@@ -200,6 +200,12 @@
 - /api/v1/schulkern.core.v1.AdapterService/DryRunRoster  [read only; roles SECRETARY,SCHOOL_ADMIN]: Reads both roster files, compares them with the school's people and stores the run with the files and its report.
 - /api/v1/schulkern.core.v1.AdapterService/GetSyncRun  [read only; roles SECRETARY,SCHOOL_ADMIN]: A stored run with its report; without an ID the newest committed roster run (run unset when there is none).
 
+### ChildListService
+
+- /api/v1/schulkern.core.v1.ChildListService/DeleteChildList  [browser only]: Removes an own list or a template.
+- /api/v1/schulkern.core.v1.ChildListService/ListChildLists  [browser only]: Reads the caller's lists, the templates, the fields she may choose and the sites and levels.
+- /api/v1/schulkern.core.v1.ChildListService/SaveChildList  [browser only]: Saves an own list or a template.
+
 ### ChoreService
 
 - /api/v1/schulkern.core.v1.ChoreService/AddChore  [roles TEACHER,SCHOOL_ADMIN]: Adds a chore to a class of the current school year.

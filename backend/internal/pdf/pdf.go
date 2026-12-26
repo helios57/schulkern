@@ -99,7 +99,7 @@ func (t Table) Render() ([]byte, error) {
 		logos[i] = t.Letterhead.Logo
 	}
 	var out bytes.Buffer
-	err = assemble(&out, pages, logos, make([][]*Picture, len(pages)), About{})
+	err = assemble(&out, pages, logos, make([][]*Picture, len(pages)), make([]bool, len(pages)), About{})
 	return out.Bytes(), err
 }
 
@@ -144,7 +144,7 @@ func (t Table) build() ([]*bytes.Buffer, error) {
 		pages = append(pages, page)
 		y = PageHeight - margin
 		if len(pages) == 1 {
-			y = drawHeader(page, t.Title, t.Subtitle, t.Letterhead)
+			y = drawHeader(page, PageWidth, PageHeight, t.Title, t.Subtitle, t.Letterhead)
 		}
 		y = row(page, widths, header, y, true)
 	}
@@ -297,8 +297,8 @@ func (c *counted) Write(b []byte) (int, error) {
 }
 
 // assemble writes the document: catalog, pages, the two fonts, then each page and its content, and at the end the logo (nil
-// for none) and what else the pages show (shown, by page).
-func assemble(w io.Writer, pages []*bytes.Buffer, logos []image.Image, shown [][]*Picture, about About) error {
+// for none) and what else the pages show (shown, by page). landscape says which pages are turned.
+func assemble(w io.Writer, pages []*bytes.Buffer, logos []image.Image, shown [][]*Picture, landscape []bool, about About) error {
 	out := &counted{w: w}
 	var offsets []int
 	obj := func(body string) {
@@ -356,8 +356,12 @@ func assemble(w io.Writer, pages []*bytes.Buffer, logos []image.Image, shown [][
 		if xobject != "" {
 			xobject = " /XObject <<" + xobject + " >>"
 		}
+		width, height := PageWidth, PageHeight
+		if landscape[i] {
+			width, height = height, width
+		}
 		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R%s >>%s >> /Contents %d 0 R >>",
-			num(PageWidth), num(PageHeight), fonts, xobject, 6+2*i))
+			num(width), num(height), fonts, xobject, 6+2*i))
 		var z bytes.Buffer
 		w := zlib.NewWriter(&z)
 		_, _ = w.Write(p.Bytes()) // a bytes.Buffer never fails
@@ -453,8 +457,8 @@ func Literal(s string) []byte {
 
 // drawHeader draws the title block of a printout on its first page (the school's mark in the theme colour, the title, the
 // subtitle and the facts) and returns the y below it.
-func drawHeader(page *bytes.Buffer, title, subtitle string, lh Letterhead) float64 {
-	y := PageHeight - margin
+func drawHeader(page *bytes.Buffer, width, height float64, title, subtitle string, lh Letterhead) float64 {
+	y := height - margin
 	x := margin
 	switch {
 	case lh.Mark != "" && lh.Logo != nil:
@@ -468,19 +472,19 @@ func drawHeader(page *bytes.Buffer, title, subtitle string, lh Letterhead) float
 		x = margin + 38
 	}
 	if title != "" {
-		text(page, "F2", titleSize, x, y-titleSize, fitAt(title, PageWidth-margin-x, titleSize))
+		text(page, "F2", titleSize, x, y-titleSize, fitAt(title, width-margin-x, titleSize))
 		y -= titleSize + 6
 	}
 	if subtitle != "" {
-		text(page, "F1", subSize, x, y-subSize, fitAt(subtitle, PageWidth-margin-x, subSize))
+		text(page, "F1", subSize, x, y-subSize, fitAt(subtitle, width-margin-x, subSize))
 		y -= subSize + 6
 	}
 	if lh.Mark != "" {
-		y = min(y, PageHeight-margin-30) - 6
+		y = min(y, height-margin-30) - 6
 	}
 	for _, f := range lh.Facts {
 		text(page, "F2", subSize, margin, y-subSize, fitAt(f.Label, factWidth-4, subSize))
-		text(page, "F1", subSize, margin+factWidth, y-subSize, fitAt(f.Value, PageWidth-margin-margin-factWidth, subSize))
+		text(page, "F1", subSize, margin+factWidth, y-subSize, fitAt(f.Value, width-margin-margin-factWidth, subSize))
 		y -= subSize + 4
 	}
 	return y - 6

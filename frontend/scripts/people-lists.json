@@ -35,6 +35,10 @@
     "core/family/restrictions.page": {
       "path": "/people/restrictions"
     },
+    "core/child-lists/child-list.page": {
+      "path": "/lists/own",
+      "as": "andrea"
+    },
     "core/lists/class-list.page": {
       "path": "/lists/classes",
       "as": "andrea"

@@ -603,6 +603,8 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	w.ids["round_id"], w.ids["plan_id"] = rounds, one(`SELECT plan_id::text FROM conference_plans`)
 	w.ids["series_id"] = one(`SELECT c.series_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid`, w.mael)
 	w.ids["kind_id"] = append(one(`SELECT kind_id::text FROM document_kinds WHERE name = 'Vertrag'`), one(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`)...)
+	w.ids["opening_id"] = []string{uuid.New().String()}
+	w.ids["list_id"] = one(`SELECT list_id::text FROM child_lists WHERE title = 'Klassenliste'`)
 	w.ids["visit_id"] = one(`INSERT INTO visits (day, parts, first_name, last_name, eats, updated_at) VALUES ('2026-11-20', B'100', 'Karl', 'Rundgang', false, '2026-11-01') RETURNING visit_id::text`)
 	// A drill that ended with the child missing, and one that runs, on which somebody has ticked her.
 	for _, ended := range []string{"'2026-11-13 09:20+01'", "NULL"} {

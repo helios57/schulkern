@@ -77,7 +77,7 @@ func TestChildData(t *testing.T) {
 		for _, who := range []string{"Mirjam Keller", "Andrea Brunner", "Karin Tobler"} {
 			p, _ := session.PrincipalFrom(s.as(who))
 			s.ok(in(func(tx pgx.Tx) error {
-				return f.Seen(context.Background(), tx, s.clock.Now(), p, s.leo, who != "Andrea Brunner")
+				return f.Seen(context.Background(), tx, s.clock.Now(), p, "FAMILY_FORM", map[string]bool{s.leo: who != "Andrea Brunner"})
 			}))
 		}
 		if got := s.text(`SELECT string_agg(actor_role || ' ' || action || ' ' || fields[1] || ' ' || purpose, ', ' ORDER BY entry_no) FROM audit.entries WHERE entry_no > $1::bigint`, before); got !=

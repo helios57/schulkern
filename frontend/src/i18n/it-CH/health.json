@@ -393,6 +393,8 @@
   "log.why.IMPORTANT_INFO": "Pagina del bambino",
   "log.why.IMPORTANT_INFO_REPORT": "Segnalazione dei genitori",
   "log.why.EMERGENCY_LIST": "Lista di emergenza",
+  "log.why.CHILD_LIST": "Elenco personale consultato",
+  "log.why.CHILD_LIST_PRINT": "Elenco personale stampato",
   "important.same": "Il testo era già così. Non è cambiato nulla.",
   "important.saved.parents": "Salvato. I genitori hanno ricevuto un avviso, senza il testo.",
   "important.saved.coach": "Salvato. Il coach ha ricevuto un avviso, senza il testo. I genitori non hanno ancora un accesso.",

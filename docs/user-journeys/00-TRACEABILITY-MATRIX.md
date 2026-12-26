@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-18.E1`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**346 requirements (311 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1447 steps · 15 personas**
+**349 requirements (314 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1452 steps · 15 personas**
 
 ## Journeys
 
@@ -261,6 +261,9 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-087` | MUST | The documents of a child, and what is missing | `UP-01`, `UP-12`, `UP-09`, `UP-04` | `UJ-17.S200`, `UJ-17.S201`, `UJ-17.S202`, `UJ-17.E200`, `UJ-17.E201`, `UJ-17.E202` |
 | `REQ-CUST-GOV-088` | MUST | Deleting, archiving and keeping documents | `UP-12`, `UP-09` | `UJ-17.S201`, `UJ-17.E203` |
 | `REQ-CUST-GOV-089` | MUST | Documents of the team | `UP-04`, `UP-09`, `UP-12` | `UJ-17.S204`, `UJ-17.S205`, `UJ-17.S206`, `UJ-17.S207`, `UJ-17.E205`, `UJ-17.E206` |
+| `REQ-CUST-GOV-090` | MUST | Lists that the team puts together itself | `UP-12`, `UP-04` | `UJ-17.S210`, `UJ-17.E210` |
+| `REQ-CUST-GOV-091` | MUST | Own lists and templates | `UP-12`, `UP-04` | `UJ-17.S210`, `UJ-17.S211`, `UJ-17.E210` |
+| `REQ-CUST-GOV-092` | MUST | Who reads what in a list, and its numbers | `UP-04`, `UP-09`, `UP-07` | `UJ-17.S211`, `UJ-17.E210`, `UJ-17.E211`, `UJ-17.E212` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3`, `UJ-08.S1`, `UJ-08.S7`, `UJ-08.S31`, `UJ-08.S32` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6`, `UJ-08.S30`, `UJ-08.E30`, `UJ-08.E31`, `UJ-08.S32` |

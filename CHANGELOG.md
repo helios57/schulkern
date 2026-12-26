@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-27: lists of children that the team puts together itself (issue 493)
+
+Under *Personen* the team has *Eigene Listen*: every child with name and class, and beside them any field that the school keeps about a child, and empty columns to tick. A list is filtered by every answer, sorted, grouped, counted, shown with or without names, and printed in portrait or landscape. The office saves templates for all, everybody her own lists. Who may not read a field sees that it is missing, and no row and no number tells its value.
+
 ## 2026-12-26: the next school year: lists, what is open, settings, and two parts for the team (issue 415, issue 525 second step)
 
 The class list and the coach list show the school year in preparation, on the page and in the PDF, marked as such; a coach changed there stands in the preparation and nobody is told. The page of that year lists what is still open before the release, each point with its children, and the overview of the school admins says how many points there are. None of them prevents anything. The school sets its last grade, whether the coach stays at a change of the level, whether half-days and lunch are checked every year, and how long a release can be taken back. An exit hands over nothing of a year in preparation, and the page of the exit says so.

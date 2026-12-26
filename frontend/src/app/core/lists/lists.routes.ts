@@ -4,6 +4,8 @@ import healthCss from '../../../styles/health.css' with { loader: 'file' };
 import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import type { DiagnosisPage } from '../../features/health/diagnosis.page';
 import { afterLoading } from '../after-loading';
+import { ChildListsApi } from '../child-lists/child-lists.api';
+import { childListsDictionary } from '../child-lists/child-lists.i18n';
 import { I18n } from '../i18n/i18n';
 import { officeOnly, officeOrTeacher } from '../people/office';
 import { settingsDictionary } from '../settings/settings.i18n';
@@ -54,6 +56,14 @@ export const listsRoutes: Routes = [
       },
       // What the families allow (slice 9B.20, board Allowed): the care staff's too.
       { path: 'allowed', loadChildren: () => import('../permissions/permissions.routes').then((m) => m.allowedRoutes) },
+      // The lists the team puts together itself (slice 9B.21, board ChildLists): the care staff's too.
+      {
+        path: 'own',
+        providers: [ChildListsApi],
+        canDeactivate: [mayLeave],
+        resolve: { childlists: () => inject(I18n).register('childlists', childListsDictionary) },
+        loadComponent: () => import('../child-lists/child-list.page').then((m) => m.ChildListPage),
+      },
       // The emergency list of the feature health (slice 9B.16), beside the lists it belongs to.
       {
         path: 'emergency',

@@ -805,6 +805,10 @@ const (
 	ActionDocumentsCorrect Action = "documents.correct"
 )
 
+// ActionChildLists is putting together, keeping and printing lists of children (ChildListService, slice 9B.21; REQ-CUST-GOV-090 to -092), the row "Lists of children put
+// together": ✓ teachers, care staff and the office, each with the fields she reads of a child; a template is the office's to keep.
+const ActionChildLists Action = "childlists.use"
+
 // ActionDailySettings is keeping the lines of the bus, the groups of the care and the prepared broadcasts (slice 6C.0): the PROFILES §3
 // row "Settings of absences, bus, care and roll call", the school admin alone.
 const ActionDailySettings Action = "daily.settings"
@@ -1042,7 +1046,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleGuardian)
 	case ActionPermissionAnswer:
 		return s.Roles&(RoleGuardian|RoleStudentOS|Office) != 0
-	case ActionPermissionRead:
+	case ActionPermissionRead, ActionChildLists:
 		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionPermissionDecide:
 		return s.Roles&Office != 0

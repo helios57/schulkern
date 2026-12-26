@@ -468,3 +468,164 @@ a.sk-lp-name {
     display: none;
   }
 }
+
+/* The lists the team puts together (core/child-lists): on a phone every child is a card, on a wide screen a table that scrolls in itself. */
+.sk-cl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.sk-cl-list {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.sk-cl-columns,
+.sk-cl-hints {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-cl-columns > li {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--sk-border);
+}
+
+.sk-cl-column {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sk-cl-filter > summary {
+  display: list-item;
+  padding: 12px 0;
+  color: var(--sk-primary-text);
+  cursor: pointer;
+}
+
+.sk-cl-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+
+.sk-cl,
+.sk-cl caption,
+.sk-cl tbody,
+.sk-cl tr,
+.sk-cl th,
+.sk-cl td {
+  display: block;
+}
+
+.sk-cl thead {
+  display: none;
+}
+
+.sk-cl caption {
+  padding: 8px 0;
+  text-align: left;
+}
+
+.sk-cl tr {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+  break-inside: avoid;
+}
+
+.sk-cl th,
+.sk-cl td {
+  padding: 2px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.sk-cl-text {
+  white-space: pre-line;
+}
+
+.sk-cl-label {
+  display: block;
+  color: var(--sk-muted);
+  font-size: var(--sk-fs-xs);
+}
+
+.sk-cl-counts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 0;
+}
+
+.sk-cl-counts dt {
+  color: var(--sk-muted);
+  font-size: var(--sk-fs-xs);
+}
+
+.sk-cl-counts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+}
+
+@media (min-width: 900px), print {
+  .sk-cl-scroll {
+    overflow-x: auto;
+  }
+
+  .sk-cl {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--sk-surface);
+  }
+
+  .sk-cl caption {
+    display: table-caption;
+  }
+
+  .sk-cl thead {
+    display: table-header-group;
+    color: var(--sk-muted);
+    font-size: var(--sk-fs-xs);
+  }
+
+  .sk-cl tbody {
+    display: table-row-group;
+  }
+
+  .sk-cl tr {
+    display: table-row;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+
+  .sk-cl th,
+  .sk-cl td {
+    display: table-cell;
+    min-width: 90px;
+    padding: 8px 12px;
+    vertical-align: top;
+    overflow-wrap: break-word;
+  }
+
+  .sk-cl-blank {
+    border: 1px solid var(--sk-border);
+  }
+
+  .sk-cl-label {
+    display: none;
+  }
+}

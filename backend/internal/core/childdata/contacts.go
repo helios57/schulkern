@@ -77,8 +77,8 @@ func takeOwn(ctx context.Context, tx pgx.Tx, t Taking) error {
 		SubjectKind: audit.KindGuardian, SubjectID: id, Field: "contact", Before: before.String(), After: after.String()})
 }
 
-// listed is a list of contacts as the form shows it: of a guardian with custody her name and what she is to the child, because her numbers are her own.
-func listed(l contacts.List) *corev1.ChildValue {
+// shown is a list of contacts as the form shows it: of a guardian with custody her name and what she is to the child, because her numbers are her own.
+func shown(l contacts.List) *corev1.ChildValue {
 	out := &corev1.EmergencyContacts{}
 	for _, c := range l.Contacts {
 		x := c.Proto()
@@ -95,7 +95,37 @@ func readContacts(ctx context.Context, tx pgx.Tx, now time.Time, _, student stri
 	if err != nil {
 		return nil, err
 	}
-	return listed(l), nil
+	return shown(l), nil
+}
+
+// contactsOfEach are the contacts for a list of children: with the numbers of the guardians, as the telephone list has them, and without whom a pickup
+// restriction names, because nobody calls her or hands the child over to her.
+func contactsOfEach(ctx context.Context, tx pgx.Tx, now time.Time, students []string) (map[string]Got, error) {
+	today := command.Today(now)
+	all, err := contacts.OfEach(ctx, tx, today, students)
+	if err != nil {
+		return nil, err
+	}
+	notTo, err := people.NotToEach(ctx, tx, people.On(today), students)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]Got{}
+	for id, l := range all {
+		l.Contacts = slices.DeleteFunc(slices.Clone(l.Contacts), func(c contacts.Contact) bool {
+			guardian := ""
+			if c.Guardian {
+				guardian = c.ID
+			}
+			return slices.ContainsFunc(notTo[id], func(n people.NotTo) bool { return n.Is(guardian, c.Name) })
+		})
+		if len(l.Contacts) > 0 {
+			p := l.Proto()
+			p.RowVersion = 0
+			out[id] = Got{Value: &corev1.ChildValue{Value: &corev1.ChildValue_Contacts{Contacts: p}}}
+		}
+	}
+	return out, nil
 }
 
 // contactRoles are the roles that the school has for a contact.
@@ -128,7 +158,7 @@ func checkContacts(ctx context.Context, tx pgx.Tx, now time.Time, student string
 	if err != nil {
 		return nil, refusal(err)
 	}
-	return listed(next), nil
+	return shown(next), nil
 }
 
 func inputs(v *corev1.ChildValue) []contacts.Input {

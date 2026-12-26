@@ -3,6 +3,7 @@
 // One line per dictionary; ci/check-locales.mjs fails when a dictionary of src/i18n/de-CH is missing.
 import type account from '../../../i18n/de-CH/account.json';
 import type auth from '../../../i18n/de-CH/auth.json';
+import type childlists from '../../../i18n/de-CH/childlists.json';
 import type comm from '../../../i18n/de-CH/comm.json';
 import type dates from '../../../i18n/de-CH/dates.json';
 import type documents from '../../../i18n/de-CH/documents.json';
@@ -48,6 +49,7 @@ import type survey from '../../../i18n/de-CH/survey.json';
 interface Dictionaries {
   account: typeof account;
   auth: typeof auth;
+  childlists: typeof childlists;
   comm: typeof comm;
   dates: typeof dates;
   devices: typeof devices;

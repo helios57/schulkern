@@ -54,6 +54,8 @@ type Field struct {
 	Key string
 	// Block is the block of the form it belongs to: the builtin code, or the ID of a block of the school.
 	Block string
+	// Title is the title of a block of the school, "" for one of the program.
+	Title string
 	// Name is the name of a field of the school, "" for one of the program.
 	Name       string
 	Kind       corev1.ChildFieldKind
@@ -68,12 +70,26 @@ type Field struct {
 	Dated, Personal bool
 	// Shared: it often says the same for brothers and sisters, so a guardian may answer it for all of them at once.
 	Shared bool
+	// Listed: only a list of children has it; the form and the page of a child leave it out, because they show it elsewhere.
+	Listed bool
+	// Open: the class list shows it, so a member of the staff reads it also of a child of her own.
+	Open bool
+	// Photo: the name is only the audience of a photo ("Klasse"); Words says the rest.
+	Photo bool
 	// ReadBy says whether somebody of the staff reads it of the child; it is never asked about a child of her own. A guardian with custody reads every field.
 	ReadBy func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error)
 	// Read returns what holds, nil for nothing; ErrUnreadable. reader is the guardian whom a personal field is about.
 	Read func(ctx context.Context, tx pgx.Tx, now time.Time, reader, student string) (*corev1.ChildValue, error)
-	// Seen keeps in the access log that p saw the value of the child; opened is false when it did not open. Nil without a log.
-	Seen func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, opened bool) error
+	// ReadByEach and ReadEach are ReadBy and Read for the children of a list at once, by child; nil: the list asks for one after the other (ReadableOf, ValuesOf).
+	ReadByEach func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, students []string) (map[string]bool, error)
+	ReadEach   func(ctx context.Context, tx pgx.Tx, now time.Time, students []string) (map[string]Got, error)
+	// OnPaper says of which children a list on paper may name it to p, who reads it; nil: of every one.
+	OnPaper func(ctx context.Context, tx pgx.Tx, p session.Principal, students []string) (map[string]bool, error)
+	// Asked says which children somebody has to answer it for: where one of them has no value, the answer is missing. Nil: nobody is asked, and a missing value
+	// says no more than that the school does not have it.
+	Asked func(ctx context.Context, tx pgx.Tx, now time.Time, students []string) (map[string]bool, error)
+	// Seen keeps in the access log that p saw the values of the children for the purpose; false for one that did not open. Nil without a log. Call it last.
+	Seen func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, purpose string, opened map[string]bool) error
 	// Check returns the value as it is stored, or INVALID_ARGUMENT; it is never asked about nothing. Nil: Clean says enough.
 	Check func(ctx context.Context, tx pgx.Tx, now time.Time, student string, v *corev1.ChildValue) (*corev1.ChildValue, error)
 	// Take puts the value where it stands, with the rights, the log and the notices of that place.
@@ -88,6 +104,53 @@ func (f Field) Proto() *corev1.ChildField {
 // Health reports whether the field belongs to the health tier.
 func (f Field) Health() bool {
 	return f.Protection == corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_HEALTH
+}
+
+// Got is the value of a child, or that it does not open.
+type Got struct {
+	Value      *corev1.ChildValue
+	Unreadable bool
+}
+
+// ReadableOf says of which of the children somebody of the staff reads the field. The caller leaves out the children of her own.
+func (f Field) ReadableOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, students []string) (map[string]bool, error) {
+	if f.Personal {
+		return nil, nil
+	}
+	if f.ReadByEach != nil {
+		return f.ReadByEach(ctx, tx, now, p, students)
+	}
+	out := map[string]bool{}
+	for _, id := range students {
+		may, err := f.ReadBy(ctx, tx, now, p, id)
+		if err != nil {
+			return nil, err
+		}
+		out[id] = may
+	}
+	return out, nil
+}
+
+// ValuesOf reads the field of the children; one without a value is missing.
+func (f Field) ValuesOf(ctx context.Context, tx pgx.Tx, now time.Time, students []string) (map[string]Got, error) {
+	if f.ReadEach != nil {
+		return f.ReadEach(ctx, tx, now, students)
+	}
+	out := map[string]Got{}
+	for _, id := range students {
+		v, err := f.Read(ctx, tx, now, "", id)
+		if errors.Is(err, ErrUnreadable) {
+			out[id] = Got{Unreadable: true}
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if v != nil {
+			out[id] = Got{Value: v}
+		}
+	}
+	return out, nil
 }
 
 // Source has fields that are read anew every time: the school's own.
@@ -279,28 +342,55 @@ func ByOffice(_ context.Context, _ pgx.Tx, _ time.Time, p session.Principal, _ s
 // Teachers lets the office, the coach and her deputy, the class teacher and the teachers of the child read a field. Between two school years those of her
 // last day count (attending.At).
 func Teachers(hooks *people.Hooks) func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
+	each := TeachersEach(hooks)
 	return func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
+		may, err := each(ctx, tx, now, p, []string{student})
+		return may[student], err
+	}
+}
+
+// TeachersEach is Teachers for several children at once.
+func TeachersEach(hooks *people.Hooks) func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, students []string) (map[string]bool, error) {
+	return func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, students []string) (map[string]bool, error) {
+		out := map[string]bool{}
 		if p.Roles&authz.Office != 0 {
-			return true, nil
+			for _, id := range students {
+				out[id] = true
+			}
+			return out, nil
 		}
-		if !p.Roles.Has(authz.RoleTeacher) {
-			return false, nil
+		if !p.Roles.Has(authz.RoleTeacher) || len(students) == 0 {
+			return out, nil
 		}
 		today := command.Today(now)
-		here, _, err := attending.At(ctx, tx, today, student)
+		here, _, err := attending.At(ctx, tx, today, students...)
 		if err != nil {
-			return false, err
+			return nil, err
 		}
-		day, ok := here[student]
-		if !ok {
-			return false, nil
+		on := map[time.Time][]string{}
+		for _, id := range students {
+			if day, ok := here[id]; ok {
+				on[day] = append(on[day], id)
+			}
 		}
-		rel, err := people.CoachRelationsAt(ctx, tx, day, today, p.UserID, student)
-		if err != nil || rel.Coachees[student] || rel.ClassMembers[student] {
-			return err == nil, err
+		for day, ids := range on {
+			rel, err := people.CoachRelationsAt(ctx, tx, day, today, p.UserID, ids...)
+			if err != nil {
+				return nil, err
+			}
+			one := ""
+			if len(ids) == 1 {
+				one = ids[0]
+			}
+			taught, err := hooks.Teaching(ctx, tx, day, p.UserID, one)
+			if err != nil {
+				return nil, err
+			}
+			for _, id := range ids {
+				out[id] = rel.Coachees[id] || rel.ClassMembers[id] || slices.ContainsFunc(taught, func(t people.Teaches) bool { return t.Student == id })
+			}
 		}
-		taught, err := hooks.Teaching(ctx, tx, day, p.UserID, student)
-		return len(taught) > 0, err
+		return out, nil
 	}
 }
 
@@ -321,7 +411,8 @@ func AsOf(ctx context.Context, tx pgx.Tx, today time.Time, student string) (time
 
 // Order sorts the fields as the blocks of the program and then those of the school stand, for a page that shows no form.
 func Order(fields []Field) {
-	place := map[string]int{"PERSONAL": 1, "OWN_CONTACT": 2, "CONTACTS": 3, "PHONES": 4, "HALF_DAYS": 5, "LUNCH": 6, "TRAVELCARD": 7, "IMPORTANT": 8, "DIAGNOSES": 9, "SKILLS": 10}
+	place := map[string]int{"PERSONAL": 1, "OWN_CONTACT": 2, "CONTACTS": 3, "PHONES": 4, "HALF_DAYS": 5, "LUNCH": 6, "TRAVELCARD": 7, "IMPORTANT": 8, "DIAGNOSES": 9, "SKILLS": 10,
+		BlockSchool: 11, "PERMISSIONS": 12, "MODULES": 13}
 	at := func(f Field) int {
 		if n := place[f.Block]; n > 0 {
 			return n

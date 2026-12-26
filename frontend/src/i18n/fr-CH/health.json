@@ -393,6 +393,8 @@
   "log.why.IMPORTANT_INFO": "Page de l'enfant",
   "log.why.IMPORTANT_INFO_REPORT": "Annonce des parents",
   "log.why.EMERGENCY_LIST": "Liste d'urgence",
+  "log.why.CHILD_LIST": "Liste personnelle consultée",
+  "log.why.CHILD_LIST_PRINT": "Liste personnelle imprimée",
   "important.same": "Le texte était déjà ainsi. Rien n'a changé.",
   "important.saved.parents": "Enregistré. Les parents ont reçu un avis, sans le texte.",
   "important.saved.coach": "Enregistré. Le coach a reçu un avis, sans le texte. Les parents n'ont pas encore d'accès.",

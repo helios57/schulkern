@@ -237,6 +237,11 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.FamilyFormService/DecideFamilyFormChange": office,
 	"/schulkern.core.v1.FamilyFormService/GetChildData":           personReaders,
 	// The diagnoses of the children (slice 9B.17; UJ-06.E83).
+	"/schulkern.core.v1.ChildListService/ListChildLists":       yearReportListers,
+	"/schulkern.core.v1.ChildListService/ReadChildList":        yearReportListers,
+	"/schulkern.core.v1.ChildListService/SaveChildList":        yearReportListers,
+	"/schulkern.core.v1.ChildListService/DeleteChildList":      yearReportListers,
+	"/schulkern.core.v1.ChildListService/PrintChildList":       yearReportListers,
 	"/schulkern.core.v1.DocumentService/GetDocumentSettings":   schoolAdmin,
 	"/schulkern.core.v1.DocumentService/SaveDocumentKind":      schoolAdmin,
 	"/schulkern.core.v1.DocumentService/RemoveDocumentKind":    schoolAdmin,

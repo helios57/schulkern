@@ -159,6 +159,11 @@ const (
 	DiagnosesPrinted Action = "DIAGNOSES_PRINTED"
 	// DocumentKindChanged: a kind of documents was added, changed or removed (slice 9B.47; subject the school, field "document_kind", before and after what is set).
 	DocumentKindChanged Action = "DOCUMENT_KIND_CHANGED"
+	// ChildListSeen: somebody opened or printed a list of children with fields that only the office reads (slice 9B.21; subject the school, field "child_list_seen" or
+	// "child_list_printed", after "<how many children>|<the names of the fields>"); the health tier has its own log.
+	ChildListSeen Action = "CHILD_LIST_SEEN"
+	// ChildListTemplate: a list for the whole team was saved or, with nothing after, removed (subject the school, field "child_list_template", after its title).
+	ChildListTemplate Action = "CHILD_LIST_TEMPLATE"
 	// StaffDocuments: somebody saw, opened, sent, checked, noted, deleted or corrected documents of a member of the team (slice 9B.48; subject the member (KindStaff),
 	// field "document", after what was done, without the kind and the file). Of a child it stands in the access log.
 	StaffDocuments Action = "STAFF_DOCUMENTS"

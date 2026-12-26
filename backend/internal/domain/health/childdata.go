@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -21,30 +23,37 @@ import (
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 )
 
-// purposeForm is the purpose of an entry of the access log about the form of the families.
-const purposeForm = "FAMILY_FORM"
-
-// ofForm says how somebody saw a health field in the form of the families: as a guardian or in the office.
-func ofForm(log *slog.Logger, field string) func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, opened bool) error {
-	return func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, opened bool) error {
-		role := asGuardian
-		if p.Roles&authz.Office != 0 && !p.Roles.Has(authz.RoleGuardian) {
-			role = officeRole(p)
-		} else if p.Roles&authz.Office != 0 {
-			own, err := familyOf(ctx, tx, now, p, student)
-			if err != nil {
+// seenOf says how somebody saw a health field in the form of the families or in a list: as a guardian or in her role at the school.
+func seenOf(log *slog.Logger, field string) func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, purpose string, opened map[string]bool) error {
+	return func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, purpose string, opened map[string]bool) error {
+		staff := p.Roles & (authz.Office | authz.RoleTeacher | authz.RoleCareStaff)
+		as := map[string]map[string]importantinfo.Text{}
+		for student, ok := range opened {
+			role := asGuardian
+			if staff != 0 {
+				own, err := familyOf(ctx, tx, now, p, student)
+				if err != nil {
+					return err
+				}
+				if own != asGuardian {
+					role = listed(p)
+				}
+			}
+			seen := importantinfo.Text{Stored: true}
+			if !ok {
+				seen.Failure = crypto.ErrOpen
+			}
+			if as[role] == nil {
+				as[role] = map[string]importantinfo.Text{}
+			}
+			as[role][student] = seen
+		}
+		for _, role := range slices.Sorted(maps.Keys(as)) {
+			if err := importantinfo.Record(ctx, tx, log, accesslog.Entry{At: now, Actor: p.UserID, Role: role, Action: accesslog.Read, Purpose: purpose}, field, as[role]); err != nil {
 				return err
 			}
-			if own != asGuardian {
-				role = officeRole(p)
-			}
 		}
-		seen := importantinfo.Text{Stored: true}
-		if !opened {
-			seen.Failure = crypto.ErrOpen
-		}
-		return importantinfo.Record(ctx, tx, log, accesslog.Entry{At: now, Actor: p.UserID, Role: role, Action: accesslog.Read, Purpose: purposeForm}, field,
-			map[string]importantinfo.Text{student: seen})
+		return nil
 	}
 }
 
@@ -70,7 +79,7 @@ func upTo(most int) func(context.Context, pgx.Tx, time.Time, string, *corev1.Chi
 // ChildData is the important information of a child in the directory of core (REQ-CUST-GOV-074), with the rights of standingOf.
 func (s *EmergencyList) ChildData() childdata.Field {
 	f := healthField("health.important", "IMPORTANT")
-	f.Seen, f.Check = ofForm(s.log, importantinfo.Field), upTo(importantinfo.MaxText)
+	f.Seen, f.Check = seenOf(s.log, importantinfo.Field), upTo(importantinfo.MaxText)
 	f.ReadBy = func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
 		st, err := s.standingOf(ctx, tx, now, p, student)
 		return st.role != "", err
@@ -81,6 +90,15 @@ func (s *EmergencyList) ChildData() childdata.Field {
 			return nil, err
 		}
 		return textOf(x.Text)
+	}
+	// A list may hang on a wall, so the same agreement counts as for the emergency list.
+	f.OnPaper = func(ctx context.Context, tx pgx.Tx, _ session.Principal, students []string) (map[string]bool, error) {
+		all, err := importantinfo.OfEach(ctx, tx, s.keys, students)
+		out := map[string]bool{}
+		for id, x := range all {
+			out[id] = x.OnList
+		}
+		return out, err
 	}
 	f.Take = func(ctx context.Context, tx pgx.Tx, t childdata.Taking) error {
 		st, err := s.standingOf(ctx, tx, t.Now, t.Actor, t.Student)
@@ -106,7 +124,7 @@ func (s *EmergencyList) ChildData() childdata.Field {
 // ChildData is the text about the diagnoses of a child in the directory of core, with the rights of sightsOf. The documents stay on their own page.
 func (s *Diagnoses) ChildData() childdata.Field {
 	f := healthField("health.diagnoses", "DIAGNOSES")
-	f.Seen, f.Check = ofForm(s.log, FieldDiagnosis), upTo(MaxDiagnosis)
+	f.Seen, f.Check = seenOf(s.log, FieldDiagnosis), upTo(MaxDiagnosis)
 	f.ReadBy = func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
 		if p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) == 0 {
 			// Nobody whose team would count: whether the child has left is all that sightsOf needs, so a list of many children is cheap.
@@ -129,6 +147,14 @@ func (s *Diagnoses) ChildData() childdata.Field {
 			return nil, err
 		}
 		return textOf(all[student].text)
+	}
+	// Whoever may not print the list of the diagnoses prints them in no other list.
+	f.OnPaper = func(_ context.Context, _ pgx.Tx, p session.Principal, students []string) (map[string]bool, error) {
+		out := map[string]bool{}
+		for _, id := range students {
+			out[id] = authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionDiagnosesPrint)
+		}
+		return out, nil
 	}
 	f.Take = func(ctx context.Context, tx pgx.Tx, t childdata.Taking) error {
 		st, child, err := s.sightOf(ctx, tx, t.Now, t.Actor, t.Student)

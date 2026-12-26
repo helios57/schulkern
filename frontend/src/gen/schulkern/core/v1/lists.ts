@@ -40,6 +40,8 @@ export enum ListKind {
   LIST_KIND_ABSENCES = 8,
   /** LIST_KIND_DOCUMENTS - What documents are missing. */
   LIST_KIND_DOCUMENTS = 9,
+  /** LIST_KIND_OWN - The lists the team puts together itself. */
+  LIST_KIND_OWN = 10,
   UNRECOGNIZED = -1,
 }
 
@@ -75,6 +77,9 @@ export function listKindFromJSON(object: any): ListKind {
     case 9:
     case "LIST_KIND_DOCUMENTS":
       return ListKind.LIST_KIND_DOCUMENTS;
+    case 10:
+    case "LIST_KIND_OWN":
+      return ListKind.LIST_KIND_OWN;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -104,6 +109,8 @@ export function listKindToJSON(object: ListKind): string {
       return "LIST_KIND_ABSENCES";
     case ListKind.LIST_KIND_DOCUMENTS:
       return "LIST_KIND_DOCUMENTS";
+    case ListKind.LIST_KIND_OWN:
+      return "LIST_KIND_OWN";
     case ListKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

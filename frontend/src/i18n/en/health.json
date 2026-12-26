@@ -393,6 +393,8 @@
   "log.why.IMPORTANT_INFO": "The child's page",
   "log.why.IMPORTANT_INFO_REPORT": "Report of the parents",
   "log.why.EMERGENCY_LIST": "Emergency list",
+  "log.why.CHILD_LIST": "Own list opened",
+  "log.why.CHILD_LIST_PRINT": "Own list printed",
   "important.same": "The text said so already. Nothing has changed.",
   "important.saved.parents": "Saved. The parents have been told, without the text.",
   "important.saved.coach": "Saved. The coach has been told, without the text. The parents have no access yet.",

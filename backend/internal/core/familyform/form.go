@@ -409,7 +409,7 @@ func sawAll(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, 
 		if x.field.Seen == nil || x.value == nil && x.waiting == nil && x.answer == nil && !x.unreadable {
 			continue
 		}
-		if err := x.field.Seen(ctx, tx, now, p, student, !x.unreadable); err != nil {
+		if err := x.field.Seen(ctx, tx, now, p, purpose, map[string]bool{student: !x.unreadable}); err != nil {
 			return err
 		}
 	}

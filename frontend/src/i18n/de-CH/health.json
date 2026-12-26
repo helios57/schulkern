@@ -393,6 +393,8 @@
   "log.why.IMPORTANT_INFO": "Seite des Kindes",
   "log.why.IMPORTANT_INFO_REPORT": "Meldung der Eltern",
   "log.why.EMERGENCY_LIST": "Notfallliste",
+  "log.why.CHILD_LIST": "Eigene Liste angesehen",
+  "log.why.CHILD_LIST_PRINT": "Eigene Liste gedruckt",
   "important.same": "Der Text war schon so. Es hat sich nichts geändert.",
   "important.saved.parents": "Gespeichert. Die Eltern haben einen Hinweis erhalten, ohne den Text.",
   "important.saved.coach": "Gespeichert. Der Coach hat einen Hinweis erhalten, ohne den Text. Die Eltern haben noch keinen Zugang.",

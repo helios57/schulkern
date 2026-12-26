@@ -393,6 +393,8 @@ const (
 	ListAbsences = "ABSENCES"
 	// ListDocuments is the list of the documents that are missing (core papers, slice 9B.47).
 	ListDocuments = "DOCUMENTS"
+	// ListOwn are the lists the team puts together itself (core childlists, slice 9B.21).
+	ListOwn = "OWN"
 )
 
 // ScopeLists says who may read each list and so keep a choice for it. A list that is new adds its line here and its value to ListKind
@@ -408,6 +410,7 @@ var ScopeLists = map[string]authz.Action{
 	ListLunch:     authz.ActionLunchList,
 	ListAbsences:  authz.ActionAbsencesRead,
 	ListDocuments: authz.ActionDocumentsWork,
+	ListOwn:       authz.ActionChildLists,
 }
 
 // Scope is what somebody narrows a list to; "" is all.

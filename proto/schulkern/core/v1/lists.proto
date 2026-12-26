@@ -96,6 +96,8 @@ enum ListKind {
   LIST_KIND_ABSENCES = 8;
   // What documents are missing.
   LIST_KIND_DOCUMENTS = 9;
+  // The lists the team puts together itself.
+  LIST_KIND_OWN = 10;
 }
 
 // The live event of the lists (scopes: the teachers and the office): a child or a contact person changed. It names nobody; the open lists load

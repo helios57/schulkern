@@ -11,7 +11,7 @@ import (
 // Margin is the page margin of every printout in points.
 const Margin = margin
 
-// Page is one A4 portrait page that a layout draws on with absolute coordinates in points, the origin at the
+// Page is one A4 page, portrait unless NewLandscape made it, that a layout draws on with absolute coordinates in points, the origin at the
 // bottom left (slice 2E.5: control sheet, week plan, week overview and catalogue). Text is Helvetica or
 // Helvetica-Bold, as in Table.
 type Page struct {
@@ -20,22 +20,37 @@ type Page struct {
 	logo image.Image
 	// pictures are what the page shows besides, each once: /P1, /P2 and so on.
 	pictures []*Picture
+	// wide turns the page: its width is the height of a portrait page.
+	wide bool
 }
 
-// NewPage returns an empty page.
+// NewPage returns an empty page in portrait.
 func NewPage() *Page { return &Page{b: &bytes.Buffer{}} }
+
+// NewLandscape returns an empty page in landscape.
+func NewLandscape() *Page { return &Page{b: &bytes.Buffer{}, wide: true} }
+
+// Size is the width and the height of the page.
+func (p *Page) Size() (width, height float64) {
+	if p.wide {
+		return PageHeight, PageWidth
+	}
+	return PageWidth, PageHeight
+}
 
 // Header draws the school's mark, the title, the subtitle and the facts of a printout at the top of the page
 // and returns the y below them.
 func (p *Page) Header(title, subtitle string, lh Letterhead) float64 {
 	p.logo = lh.Logo
-	return drawHeader(p.b, title, subtitle, lh)
+	width, height := p.Size()
+	return drawHeader(p.b, width, height, title, subtitle, lh)
 }
 
 // Text sets one line with its baseline at y; a line that is too wide for the space to the right margin is cut
 // with "…".
 func (p *Page) Text(bold bool, size, x, y float64, s string) {
-	text(p.b, font(bold), size, x, y, Cut(s, PageWidth-margin-x, size, bold))
+	width, _ := p.Size()
+	text(p.b, font(bold), size, x, y, Cut(s, width-margin-x, size, bold))
 }
 
 // TextIn sets one line cut to the width.
@@ -111,11 +126,12 @@ func (p *Page) Footer(lh Letterhead, n, m int) {
 	if lh.Footer == "" {
 		return
 	}
+	width, _ := p.Size()
 	fmt.Fprint(p.b, "0.4 g\n")
-	text(p.b, "F1", 8, margin, 24, fitAt(lh.Footer, PageWidth-2*margin-120, 8))
+	text(p.b, "F1", 8, margin, 24, fitAt(lh.Footer, width-2*margin-120, 8))
 	if lh.PageOf != "" {
 		s := strings.NewReplacer("{n}", fmt.Sprint(n), "{m}", fmt.Sprint(m)).Replace(lh.PageOf)
-		text(p.b, "F1", 8, PageWidth-margin-Width(s, 8), 24, s)
+		text(p.b, "F1", 8, width-margin-Width(s, 8), 24, s)
 	}
 	fmt.Fprint(p.b, "0 g\n")
 }
@@ -132,7 +148,7 @@ func ComposeAbout(pages []*Page, about About) []byte {
 
 // Write writes the pages as a document, one part after the other, so a large one never stands in the memory as a whole.
 func Write(w io.Writer, pages []*Page, about About) error {
-	bufs, logos, pictures := make([]*bytes.Buffer, len(pages)), make([]image.Image, len(pages)), make([][]*Picture, len(pages))
+	bufs, logos, pictures, wide := make([]*bytes.Buffer, len(pages)), make([]image.Image, len(pages)), make([][]*Picture, len(pages)), make([]bool, len(pages))
 	// A page without a header has the logo of the one before it, the pages before the first header that of the header.
 	var logo image.Image
 	for _, p := range pages {
@@ -145,9 +161,9 @@ func Write(w io.Writer, pages []*Page, about About) error {
 		if p.logo != nil {
 			logo = p.logo
 		}
-		bufs[i], logos[i], pictures[i] = p.b, logo, p.pictures
+		bufs[i], logos[i], pictures[i], wide[i] = p.b, logo, p.pictures, p.wide
 	}
-	return assemble(w, bufs, logos, pictures, about)
+	return assemble(w, bufs, logos, pictures, wide, about)
 }
 
 func font(bold bool) string {

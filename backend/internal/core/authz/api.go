@@ -115,7 +115,9 @@ var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll.", 
 	// The form of the families holds all of it: health data, the AHV number, what the school asks.
 	"/schulkern.core.v1.FamilyFormService/",
 	// What the families allow, with who answered what.
-	"/schulkern.core.v1.PermissionService/", "/schulkern.core.v1.DocumentService/"}
+	"/schulkern.core.v1.PermissionService/", "/schulkern.core.v1.DocumentService/",
+	// Whatever the school knows about its children, put together by the reader.
+	"/schulkern.core.v1.ChildListService/"}
 
 // BrowserOnlyRPC reports whether a key may never call the RPC.
 func BrowserOnlyRPC(fullMethod string) bool {

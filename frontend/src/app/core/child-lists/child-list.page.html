@@ -1,0 +1,421 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1">{{ i18n.t('childlists.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('childlists.lead') }}</p>
+  </div>
+  @if (out(); as o) {
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        [disabled]="busy() || !o.table.total?.children || (search.on() && rows().length === 0)"
+        (click)="print()"
+        data-e2e="childlists.pdf"
+      >
+        <sk-icon name="download" />{{ i18n.t('childlists.pdf') }}
+      </button>
+    </div>
+  }
+</header>
+<sk-people-tabs />
+<sk-leave />
+
+<div role="status">
+  @if (done()) {
+    <p class="sk-sm sk-m0" data-e2e="childlists.done">{{ done() }}</p>
+  }
+</div>
+@if (problem()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="childlists.problem">{{ problem() }}</p>
+}
+@if (failed() || locked()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="childlists.unloaded">
+    {{ i18n.t(locked() ? 'childlists.locked' : 'childlists.unloaded') }}
+  </p>
+  <button skButton class="sk-self-start" (click)="again()" data-e2e="childlists.again">
+    {{ i18n.t('childlists.retry') }}
+  </button>
+}
+
+@if (all(); as a) {
+  <div class="sk-cl-tools">
+    <sk-field class="sk-cl-list" [label]="i18n.t('childlists.list')">
+      <select #list skInput [disabled]="busy()" (change)="open(list)" data-e2e="childlists.choose">
+        <optgroup [label]="i18n.t('childlists.templates')">
+          @for (l of templates(); track l.id) {
+            <option [value]="l.id" [selected]="l.id === listId()">{{ l.title }}</option>
+          }
+        </optgroup>
+        @if (own().length > 0) {
+          <optgroup [label]="i18n.t('childlists.own')">
+            @for (l of own(); track l.id) {
+              <option [value]="l.id" [selected]="l.id === listId()">{{ l.title }}</option>
+            }
+          </optgroup>
+        }
+        <option value="" [selected]="listId() === ''">{{ i18n.t('childlists.new') }}</option>
+      </select>
+    </sk-field>
+    <button
+      skButton
+      [attr.aria-expanded]="editing()"
+      aria-controls="sk-cl-edit"
+      (click)="editing.set(!editing())"
+      data-e2e="childlists.edit"
+    >
+      <sk-icon name="edit" />{{ i18n.t('childlists.edit') }}
+    </button>
+  </div>
+
+  <section
+    id="sk-cl-edit"
+    class="sk-card sk-vstack"
+    [hidden]="!editing()"
+    [attr.aria-label]="i18n.t('childlists.edit')"
+  >
+    @if (editing()) {
+      <sk-field [label]="i18n.t('childlists.name')">
+        <input
+          skInput
+          maxlength="80"
+          [value]="draft().title"
+          (input)="change({ title: value($event) }, false)"
+          data-e2e="childlists.name"
+        />
+      </sk-field>
+      <h2 class="sk-h3 sk-m0">{{ i18n.t('childlists.columns') }}</h2>
+      <p class="sk-help sk-m0">{{ i18n.t('childlists.columns.help') }}</p>
+      <ol class="sk-cl-columns" data-e2e="childlists.columns">
+        @for (x of placed(); track x.c.key || 'empty ' + x.at) {
+          <li [attr.data-column]="x.at" data-e2e="childlists.column">
+            <div class="sk-cl-column">
+              @if (x.c.key) {
+                <span class="sk-grow sk-min0 sk-wrap-anywhere" data-e2e="childlists.column.name">
+                  @if (x.sensitive) {
+                    <sk-icon name="lock" />
+                  }
+                  {{ x.name || i18n.t('childlists.column.gone') }}
+                  @if (x.state === states.CHILD_LIST_COLUMN_STATE_NO_RIGHT) {
+                    <span class="sk-help sk-block">{{ i18n.t('childlists.noRight') }}</span>
+                  }
+                </span>
+              } @else {
+                <sk-field class="sk-grow sk-min0" [label]="i18n.t('childlists.empty.heading')">
+                  <input
+                    skInput
+                    maxlength="40"
+                    [value]="x.c.heading"
+                    (change)="head(x.at, value($event))"
+                    data-e2e="childlists.empty.heading"
+                  />
+                </sk-field>
+              }
+              <button
+                skButton
+                class="sk-btn--icon"
+                data-move="-1"
+                [disabled]="$first"
+                [attr.aria-label]="i18n.t('childlists.up', { name: x.name })"
+                (click)="move(x.at, -1)"
+                data-e2e="childlists.column.up"
+              >
+                <sk-icon name="up" />
+              </button>
+              <button
+                skButton
+                class="sk-btn--icon"
+                data-move="1"
+                [disabled]="$last"
+                [attr.aria-label]="i18n.t('childlists.down', { name: x.name })"
+                (click)="move(x.at, 1)"
+                data-e2e="childlists.column.down"
+              >
+                <sk-icon name="down" />
+              </button>
+              <button
+                skButton
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('childlists.remove', { name: x.name })"
+                (click)="remove(x.at)"
+                data-e2e="childlists.column.remove"
+              >
+                <sk-icon name="trash" />
+              </button>
+            </div>
+            @if (x.answers.length > 0) {
+              <details class="sk-cl-filter" data-e2e="childlists.filter">
+                <summary>
+                  {{ i18n.t('childlists.filter') }}
+                  @if (x.c.filter.length > 0) {
+                    ({{ x.c.filter.length }})
+                  }
+                </summary>
+                <div
+                  class="sk-cl-answers"
+                  role="group"
+                  [attr.aria-label]="i18n.t('childlists.filter.of', { name: x.name })"
+                >
+                  @for (v of x.answers; track v.id) {
+                    <label class="sk-check"
+                      ><input
+                        type="checkbox"
+                        [checked]="x.c.filter.includes(v.id)"
+                        (change)="narrow(x.c.key, v.id, !x.c.filter.includes(v.id))"
+                        [attr.data-answer]="v.id"
+                        data-e2e="childlists.answer"
+                      /><span class="sk-wrap-anywhere">{{ v.name }}</span></label
+                    >
+                  }
+                </div>
+              </details>
+            }
+          </li>
+        }
+      </ol>
+      <div class="sk-cl-tools">
+        <sk-field class="sk-cl-list" [label]="i18n.t('childlists.add')">
+          <select #field skInput [disabled]="full()" (change)="add(field)" data-e2e="childlists.add">
+            <option value="">{{ i18n.t('childlists.add.choose') }}</option>
+            @for (b of offered(); track b.name) {
+              <optgroup [label]="b.name">
+                @for (f of b.list; track f.key) {
+                  <option [value]="f.key">
+                    {{ f.sensitive ? i18n.t('childlists.sensitive.of', { name: f.name }) : f.name }}
+                  </option>
+                }
+              </optgroup>
+            }
+          </select>
+        </sk-field>
+        <button skButton [disabled]="full()" (click)="addEmpty()" data-e2e="childlists.add.empty">
+          <sk-icon name="plus" />{{ i18n.t('childlists.add.empty') }}
+        </button>
+      </div>
+      @if ((out()?.table?.classes ?? []).length > 0) {
+        <details class="sk-cl-filter" data-e2e="childlists.classes">
+          <summary>
+            {{ i18n.t('childlists.classes') }}
+            @if (classFilter().length > 0) {
+              ({{ classFilter().length }})
+            }
+          </summary>
+          <div class="sk-cl-answers" role="group" [attr.aria-label]="i18n.t('childlists.classes')">
+            @for (v of out()!.table.classes; track v.id) {
+              <label class="sk-check"
+                ><input
+                  type="checkbox"
+                  [checked]="classFilter().includes(v.id)"
+                  (change)="narrow('core.class', v.id, !classFilter().includes(v.id))"
+                  data-e2e="childlists.class"
+                /><span>{{ v.name }}</span></label
+              >
+            }
+          </div>
+        </details>
+      }
+      <div class="sk-place-filter">
+        <sk-field class="sk-place-pick" [label]="i18n.t('childlists.sort')">
+          <select skInput (change)="change({ sortKey: value($event) })" data-e2e="childlists.sort">
+            <option value="" [selected]="draft().sortKey === ''">{{ i18n.t('childlists.sort.last') }}</option>
+            <option value="first_name" [selected]="draft().sortKey === 'first_name'">
+              {{ i18n.t('childlists.sort.first') }}
+            </option>
+            <option value="core.class" [selected]="draft().sortKey === 'core.class'">
+              {{ i18n.t('childlists.class') }}
+            </option>
+            @for (x of placed(); track x.at) {
+              @if (x.c.key) {
+                <option [value]="x.c.key" [selected]="draft().sortKey === x.c.key">{{ x.name }}</option>
+              }
+            }
+          </select>
+        </sk-field>
+        <sk-field class="sk-place-pick" [label]="i18n.t('childlists.group')">
+          <select skInput (change)="change({ groupKey: value($event) })" data-e2e="childlists.group">
+            <option value="" [selected]="draft().groupKey === ''">{{ i18n.t('childlists.group.none') }}</option>
+            <option value="core.class" [selected]="draft().groupKey === 'core.class'">
+              {{ i18n.t('childlists.class') }}
+            </option>
+            @for (x of placed(); track x.at) {
+              @if (x.c.key) {
+                <option [value]="x.c.key" [selected]="draft().groupKey === x.c.key">{{ x.name }}</option>
+              }
+            }
+          </select>
+        </sk-field>
+        <sk-field class="sk-place-pick" [label]="i18n.t('childlists.shows')">
+          <select skInput (change)="showAs(value($event))" data-e2e="childlists.shows">
+            <option value="1" [selected]="draft().shows <= 1">{{ i18n.t('childlists.shows.children') }}</option>
+            <option value="2" [selected]="draft().shows === 2">{{ i18n.t('childlists.shows.both') }}</option>
+            <option value="3" [selected]="draft().shows === 3">{{ i18n.t('childlists.shows.numbers') }}</option>
+          </select>
+        </sk-field>
+        <sk-field class="sk-place-pick" [label]="i18n.t('childlists.page')">
+          <select skInput (change)="change({ landscape: value($event) === '1' }, false)" data-e2e="childlists.page">
+            <option value="" [selected]="!draft().landscape">{{ i18n.t('childlists.page.portrait') }}</option>
+            <option value="1" [selected]="draft().landscape">{{ i18n.t('childlists.page.landscape') }}</option>
+          </select>
+        </sk-field>
+      </div>
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="draft().descending"
+          (change)="change({ descending: !draft().descending })"
+          data-e2e="childlists.descending"
+        /><span>{{ i18n.t('childlists.descending') }}</span></label
+      >
+      <div class="sk-actions">
+        @if (mayChange()) {
+          <button
+            skButton
+            variant="primary"
+            [disabled]="busy() || !dirty()"
+            (click)="save('same')"
+            data-e2e="childlists.save"
+          >
+            {{ i18n.t('childlists.save') }}
+          </button>
+        }
+        <button skButton [disabled]="busy()" (click)="save('own')" data-e2e="childlists.save.own">
+          {{ i18n.t('childlists.save.own') }}
+        </button>
+        @if (a.mayKeepTemplates) {
+          <button skButton [disabled]="busy()" (click)="save('template')" data-e2e="childlists.save.template">
+            {{ i18n.t('childlists.save.template') }}
+          </button>
+        }
+        @if (mayChange()) {
+          @if (removing()) {
+            <button skButton [disabled]="busy()" (click)="removing.set(false)">
+              {{ i18n.t('childlists.cancel') }}
+            </button>
+            <button skButton variant="danger" [disabled]="busy()" (click)="delete()" data-e2e="childlists.delete.yes">
+              {{ i18n.t('childlists.delete.yes') }}
+            </button>
+          } @else {
+            <button
+              skButton
+              variant="ghost"
+              [disabled]="busy()"
+              (click)="removing.set(true)"
+              data-e2e="childlists.delete"
+            >
+              <sk-icon name="trash" />{{ i18n.t('childlists.delete') }}
+            </button>
+          }
+        }
+      </div>
+    }
+  </section>
+
+  <sk-place-filter
+    [sites]="a.head?.sites ?? []"
+    [levels]="a.head?.levels ?? []"
+    [pairs]="pairs()"
+    [choice]="choice()"
+    [attr.data-kept]="kept.saved()"
+    (picked)="pick($event)"
+  />
+  @if (kept.failed()) {
+    <p class="sk-error sk-m0" role="alert">{{ i18n.t('lists.notKept') }}</p>
+  }
+
+  @if (out(); as o) {
+    @if (without().length > 0) {
+      <ul class="sk-cl-hints" data-e2e="childlists.without">
+        @for (c of without(); track c.key) {
+          <li>{{ i18n.t('childlists.noRight.of', { name: c.heading }) }}</li>
+        }
+      </ul>
+    }
+    @if (o.table.withoutRight) {
+      <p class="sk-sm sk-m0" data-e2e="childlists.withoutRight">{{ i18n.t('childlists.noRight.filter') }}</p>
+    }
+    @if (gone()) {
+      <p class="sk-sm sk-m0" data-e2e="childlists.gone">{{ i18n.t('childlists.columns.gone') }}</p>
+    }
+    @if (names()) {
+      <sk-people-search [search]="search" [shown]="found()" [of]="o.table.total?.children ?? 0" />
+      @for (x of groups(); track x.at) {
+        <section
+          class="sk-cl-scroll"
+          tabindex="0"
+          [attr.aria-label]="x.g.name || draft().title || i18n.t('childlists.title')"
+        >
+          <table class="sk-cl" data-e2e="childlists.table">
+            @if (x.g.name) {
+              <caption>
+                <span class="sk-strong" data-e2e="childlists.group.name">{{ x.g.name }}</span>
+                <span class="sk-xs sk-muted sk-num"> ({{ x.rows.length }})</span>
+              </caption>
+            }
+            <thead>
+              <tr>
+                <th scope="col">{{ i18n.t('childlists.child') }}</th>
+                <th scope="col">{{ i18n.t('childlists.class') }}</th>
+                @for (h of heads(); track h.at) {
+                  <th scope="col" data-e2e="childlists.head">
+                    @if (h.c.sensitive) {
+                      <sk-icon name="lock" /><span class="sk-vh">{{ i18n.t('childlists.sensitive') }}</span>
+                    }
+                    {{ h.c.heading }}
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of x.rows; track r.studentId) {
+                <tr data-e2e="childlists.row">
+                  <th scope="row" class="sk-strong">{{ r.firstName }} {{ r.lastName }}</th>
+                  <td>{{ r.className }}</td>
+                  @for (h of heads(); track h.at) {
+                    <td [class.sk-cl-blank]="!h.c.key" data-e2e="childlists.cell">
+                      <span class="sk-cl-label" aria-hidden="true">{{ h.c.heading }}</span>
+                      @if (says(r.cells[h.at]!); as said) {
+                        <span class="sk-muted">{{ said }}</span>
+                      } @else {
+                        <span class="sk-cl-text">{{ r.cells[h.at]!.text }}</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    }
+    @if (o.table.total?.children === 0) {
+      <p class="sk-empty" data-e2e="childlists.none">{{ i18n.t('childlists.none') }}</p>
+    }
+    @if (counts() && o.table.total?.children && !search.on()) {
+      <section class="sk-card sk-vstack" aria-labelledby="sk-cl-numbers" data-e2e="childlists.numbers">
+        <h2 class="sk-h3 sk-m0" id="sk-cl-numbers">{{ i18n.t('childlists.numbers') }}</h2>
+        @if (o.table.overlapping) {
+          <p class="sk-help sk-m0" data-e2e="childlists.overlapping">{{ i18n.t('childlists.overlapping') }}</p>
+        }
+        @for (g of numbered(); track $index) {
+          <div data-e2e="childlists.count">
+            <h3 class="sk-sm sk-strong sk-m0">{{ g.name || i18n.t('childlists.total') }}: {{ g.children }}</h3>
+            <dl class="sk-cl-counts">
+              @for (n of g.numbers; track n.column) {
+                <div>
+                  <dt>{{ o.table.columns[n.column]!.heading }}</dt>
+                  <dd>
+                    @for (c of n.counts; track $index) {
+                      <span class="sk-num">{{ c.name }}: {{ c.children }}</span>
+                    }
+                    @if (n.sum) {
+                      <span class="sk-num sk-strong">{{ i18n.t('childlists.sum', { n: n.sum }) }}</span>
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+          </div>
+        }
+      </section>
+    }
+  }
+}

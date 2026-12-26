@@ -148,6 +148,7 @@ var actionRows = map[Action]string{
 	ActionOwnDocuments:          "Documents of the school",
 	ActionDocumentsRemove:       "Documents of the school",
 	ActionDocumentsWork:         "Documents of the school",
+	ActionChildLists:            "Lists of children put together",
 	ActionDocumentsCorrect:      "Documents of the school",
 	ActionDiagnosis:             "Diagnoses of a child",
 	ActionDiagnoses:             "Diagnoses of a child",
@@ -220,6 +221,8 @@ var stepUp = map[string]bool{
 	"/schulkern.health.v1.EmergencyListService/PrintEmergencyList":        true,
 	"/schulkern.core.v1.FamilyFormService/GetFamilyFormChanges":           true,
 	"/schulkern.core.v1.FamilyFormService/DecideFamilyFormChange":         true,
+	"/schulkern.core.v1.ChildListService/ReadChildList":                   true,
+	"/schulkern.core.v1.ChildListService/PrintChildList":                  true,
 	"/schulkern.core.v1.DocumentService/SaveDocumentKind":                 true,
 	"/schulkern.core.v1.DocumentService/RemoveDocumentKind":               true,
 	"/schulkern.core.v1.DocumentService/SendDocumentLetter":               true,
@@ -246,7 +249,7 @@ var stepUp = map[string]bool{
 
 // StepUpCondition says when a marked RPC asks for the second factor: "roles" for CreateStaff, which asks only when the
 // new account gets roles, "shorter" for SavePickupRestriction, which asks only for fewer days and for another account, "info" for GetRollCallChild, which asks
-// only for the important information; "" where it always asks.
+// only for the important information, "health" for a list of children, which asks when it has a column of the health tier; "" where it always asks.
 func StepUpCondition(fullMethod string) string {
 	switch fullMethod {
 	case "/schulkern.core.v1.MasterDataService/CreateStaff":
@@ -255,6 +258,8 @@ func StepUpCondition(fullMethod string) string {
 		return "shorter"
 	case "/schulkern.safety.v1.RollCallService/GetRollCallChild":
 		return "info"
+	case "/schulkern.core.v1.ChildListService/ReadChildList", "/schulkern.core.v1.ChildListService/PrintChildList":
+		return "health"
 	}
 	return ""
 }

@@ -1,0 +1,308 @@
+// ChildListService: the lists of children that the team puts together itself from what the school knows about them (Listen): the columns, a filter, the
+// order, groups and numbers, kept as an own list or as a template for everybody (REQ-CUST-GOV-090 to -092; UJ-17).
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/lists.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, "Lists of children put together"): teachers, care staff and the office. A column is read of a child by whoever reads that
+// field of her anywhere else, at the moment of the call; what somebody does not read leaves no trace in a filter, an order, a group or a number. The office
+// alone saves and removes a template; an own list is there for its owner alone. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key"
+// for a key that is no UUID or that another person or another call used.
+service ChildListService {
+  // Reads the caller's lists, the templates, the fields she may choose and the sites and levels.
+  rpc ListChildLists(ListChildListsRequest) returns (ListChildListsResponse);
+  // Works out a list with what holds now: the head first, then the rows. A field of the health tier asks for the second factor: FAILED_PRECONDITION
+  // "STEP_UP_REQUIRED". Whoever sees a sensitive field is kept in the log, once for an opening. NOT_FOUND "list"; INVALID_ARGUMENT names the part of the
+  // definition ("title", "columns", "sort", "group", "opening_id").
+  rpc ReadChildList(ReadChildListRequest) returns (stream ReadChildListResponse);
+  // Saves an own list or a template. NOT_FOUND "list"; PERMISSION_DENIED "template"; ALREADY_EXISTS "title" for a second template of the name;
+  // FAILED_PRECONDITION "full" for more than 100 own lists; ABORTED "stale"; INVALID_ARGUMENT as ReadChildList.
+  rpc SaveChildList(SaveChildListRequest) returns (SaveChildListResponse);
+  // Removes an own list or a template. NOT_FOUND "list"; PERMISSION_DENIED "template"; ABORTED "stale".
+  rpc DeleteChildList(DeleteChildListRequest) returns (DeleteChildListResponse);
+  // Reads the list as a PDF (A4), like ReadChildList. A field that stands on no paper is left out like one she does not read. FAILED_PRECONDITION "empty"
+  // without a child.
+  rpc PrintChildList(PrintChildListRequest) returns (stream PrintChildListResponse);
+}
+
+// What a list shows.
+enum ChildListShows {
+  // Not given: the children alone.
+  CHILD_LIST_SHOWS_UNSPECIFIED = 0;
+  // The children.
+  CHILD_LIST_SHOWS_CHILDREN = 1;
+  // The children and the numbers.
+  CHILD_LIST_SHOWS_BOTH = 2;
+  // The numbers alone, without a name.
+  CHILD_LIST_SHOWS_NUMBERS = 3;
+}
+
+// A column of a list.
+message ChildListColumn {
+  // The key of a field of a child ("core.birth_date"); empty for a column to write in by hand.
+  string key = 1;
+  // The heading of an empty column, at most 40 characters.
+  string heading = 2;
+  // Only the children with one of these answers (the IDs of ChildListAnswer); none for all.
+  repeated string filter = 3;
+}
+
+// What a list is made of. First name, last name and class always stand on it.
+message ChildListDefinition {
+  // The title, at most 80 characters.
+  string title = 1;
+  // The columns, at most 20, in their order; a field stands there once. A column with the key "core.class" is not shown twice, its filter counts.
+  repeated ChildListColumn columns = 2;
+  // What the children are ordered by: the key of a column, "first_name", or empty for the last name.
+  string sort_key = 3;
+  // The other way round; a child without a value stays last.
+  bool descending = 4;
+  // The key of the column whose answers are the groups; empty for none.
+  string group_key = 5;
+  // The children, the numbers or both.
+  ChildListShows shows = 6;
+  // The PDF is in landscape.
+  bool landscape = 7;
+}
+
+// A list in the choice.
+message ChildListSummary {
+  // The ID of the list (UUID).
+  string id = 1;
+  // The title.
+  string title = 2;
+  // A template for the whole team.
+  bool template = 3;
+  // What it is made of.
+  ChildListDefinition definition = 4;
+  // The version, for a change.
+  int64 row_version = 5;
+}
+
+// A field to choose.
+message ChildListField {
+  // The key.
+  string key = 1;
+  // The name, in the language of the caller.
+  string name = 2;
+  // The title of the block it belongs to, in the language of the caller.
+  string block = 3;
+  // Sensitive: only some read it, and the log keeps who saw it.
+  bool sensitive = 4;
+}
+
+// Asks for the lists.
+message ListChildListsRequest {}
+
+// The lists.
+message ListChildListsResponse {
+  // The caller's lists and the templates, by title.
+  repeated ChildListSummary lists = 1;
+  // The fields she reads of at least one child, block by block.
+  repeated ChildListField fields = 2;
+  // The sites and levels with her choice.
+  ListHead head = 3;
+  // She saves and removes templates.
+  bool may_keep_templates = 4;
+}
+
+// Asks for a list.
+message ReadChildListRequest {
+  // A saved list; empty with a definition.
+  string list_id = 1;
+  // A list as it is being put together; not read with a list_id.
+  ChildListDefinition definition = 2;
+  // Only this site; empty for all.
+  string site_id = 3;
+  // Only this level; empty for all.
+  string level_id = 4;
+  // The opening of the page (UUID): what the log keeps of it stands there once, however often the page asks again.
+  string opening_id = 5;
+}
+
+// Whether a column can be shown.
+enum ChildListColumnState {
+  // Not given.
+  CHILD_LIST_COLUMN_STATE_UNSPECIFIED = 0;
+  // It is shown.
+  CHILD_LIST_COLUMN_STATE_SHOWN = 1;
+  // The caller reads the field of no child of the list.
+  CHILD_LIST_COLUMN_STATE_NO_RIGHT = 2;
+  // The field is not there any more, or its part of the program is off.
+  CHILD_LIST_COLUMN_STATE_GONE = 3;
+}
+
+// An answer that a field has.
+message ChildListAnswer {
+  // Its ID, for a filter.
+  string id = 1;
+  // Its name, in the language of the caller.
+  string name = 2;
+}
+
+// A column of the table.
+message ChildListTableColumn {
+  // The key of the field; empty for an empty column.
+  string key = 1;
+  // The heading, in the language of the caller; also for a field she does not read, empty for one that is gone.
+  string heading = 2;
+  // Whether it is shown.
+  ChildListColumnState state = 3;
+  // Sensitive: only some read it, and the log keeps who saw it.
+  bool sensitive = 4;
+  // What she can filter by; none for a field she does not read.
+  repeated ChildListAnswer answers = 5;
+  // There are children on the list of whom she does not read it.
+  bool partly = 6;
+}
+
+// How often an answer was given.
+message ChildListCount {
+  // The name of the answer, in the language of the caller.
+  string name = 1;
+  // For how many children.
+  int32 children = 2;
+}
+
+// The numbers of a column.
+message ChildListNumbers {
+  // The place of the column in the table, from 0.
+  int32 column = 1;
+  // How often each answer was given; without an answer, unreadable and without the right each count for themselves.
+  repeated ChildListCount counts = 2;
+  // The sum of a column of numbers, over the children with a number; empty for another one, and when nobody has given one.
+  string sum = 3;
+}
+
+// A group of the table.
+message ChildListGroup {
+  // The answer that the children of the group have in common; empty for a list without groups.
+  string name = 1;
+  // How many children.
+  int32 children = 2;
+  // Its numbers, when the list shows them.
+  repeated ChildListNumbers numbers = 3;
+}
+
+// The head of a table.
+message ChildListTable {
+  // What the list is made of, as it was worked out.
+  ChildListDefinition definition = 1;
+  // The columns behind the first name, the last name and the class.
+  repeated ChildListTableColumn columns = 2;
+  // The groups in their order; one without a name when there are none.
+  repeated ChildListGroup groups = 3;
+  // All children of the list, each once.
+  ChildListGroup total = 4;
+  // A child can stand in several groups.
+  bool overlapping = 5;
+  // The filter, the groups or the order ask for a field that the caller does not read of any child: a filter then leaves nobody, the others are left out.
+  bool without_right = 6;
+  // What can be chosen of the class.
+  repeated ChildListAnswer classes = 7;
+}
+
+// What a cell says.
+enum ChildListCellState {
+  // Not given.
+  CHILD_LIST_CELL_STATE_UNSPECIFIED = 0;
+  // There is a value.
+  CHILD_LIST_CELL_STATE_VALUE = 1;
+  // The school has none.
+  CHILD_LIST_CELL_STATE_EMPTY = 2;
+  // The family is asked and has not answered.
+  CHILD_LIST_CELL_STATE_OPEN = 3;
+  // The value does not open.
+  CHILD_LIST_CELL_STATE_UNREADABLE = 4;
+  // The caller does not read it of this child.
+  CHILD_LIST_CELL_STATE_NO_RIGHT = 5;
+}
+
+// A cell.
+message ChildListCell {
+  // The value in words, in the language of the caller, line by line.
+  string text = 1;
+  // What it says.
+  ChildListCellState state = 2;
+}
+
+// A child in a group.
+message ChildListRow {
+  // The child.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // Her last name; for the care staff its first letter.
+  string last_name = 3;
+  // Her class.
+  string class_name = 4;
+  // The place of the group, from 0.
+  int32 group = 5;
+  // The cells, one for each column.
+  repeated ChildListCell cells = 6;
+}
+
+// A piece of a list.
+message ReadChildListResponse {
+  // The head, in the first piece.
+  ChildListTable table = 1;
+  // The rows, group by group; none when the list shows the numbers alone.
+  repeated ChildListRow rows = 2;
+}
+
+// Saves a list.
+message SaveChildListRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The list; empty for a new one.
+  string list_id = 2;
+  // The version she saw.
+  int64 row_version = 3;
+  // A template for the whole team; not read for a list that is there.
+  bool template = 4;
+  // What it is made of.
+  ChildListDefinition definition = 5;
+}
+
+// The list is saved.
+message SaveChildListResponse {
+  // Its ID.
+  string list_id = 1;
+  // Its version.
+  int64 row_version = 2;
+}
+
+// Removes a list.
+message DeleteChildListRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The list.
+  string list_id = 2;
+  // The version she saw.
+  int64 row_version = 3;
+}
+
+// The list is gone.
+message DeleteChildListResponse {}
+
+// Asks for the PDF.
+message PrintChildListRequest {
+  // The list, as it is read.
+  ReadChildListRequest list = 1;
+  // What the page was searched for.
+  schulkern.common.v1.ListSearch search = 2;
+}
+
+// A piece of the PDF.
+message PrintChildListResponse {
+  // The file.
+  ListFile file = 1;
+}
+
+// The live event of the lists: a template, or a list of the owner's, was saved or removed. It names nobody and no list.
+message ChildListsChanged {}

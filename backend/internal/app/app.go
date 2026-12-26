@@ -37,6 +37,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
+	"github.com/helios57/schulkern/backend/internal/core/childlists"
 	"github.com/helios57/schulkern/backend/internal/core/chores"
 	"github.com/helios57/schulkern/backend/internal/core/contacts"
 	"github.com/helios57/schulkern/backend/internal/core/dates"
@@ -271,7 +272,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	var permissionService *permissions.Service
 	maintain := func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		// The files that no record names any more go last, when the features have dropped theirs.
-		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now), permissionService.Maintain(ctx, now), papers.Maintain(ctx, pool, now))
+		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now), permissionService.Maintain(ctx, now), papers.Maintain(ctx, pool, now), childlists.Maintain(ctx, pool, now))
 		_, unused := a.blobs.RemoveUnused(ctx, pool, now)
 		_, broken := a.blobs.RemoveBroken(now)
 		return errors.Join(err, unused, broken)
@@ -476,6 +477,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The directory of the data of a child and the form of the families that fills it (slice 9B.18): the enabled features add their fields below.
 	childData := &childdata.Directory{}
 	childData.Add(childdata.Core(cfg.FieldKeys, peopleHooks, peopleService.DataChanged)...)
+	childData.Add(childdata.School(peopleHooks)...)
+	childData.AddSource(permissions.ChildData)
+	// The lists the team puts together from it (slice 9B.21).
+	corev1.RegisterChildListServiceServer(rpc, childlists.NewService(a.pool, a.clock, a.log, childData, dutyHooks))
 	forms := familyform.NewService(a.pool, a.clock, a.log, cfg.FieldKeys, childData, peopleHooks, a.jobs.Wake)
 	corev1.RegisterFamilyFormServiceServer(rpc, forms)
 	if err := forms.Start(ctx, a.jobs); err != nil {

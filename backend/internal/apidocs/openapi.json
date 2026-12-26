@@ -9453,6 +9453,122 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ChildListColumn": {
+        "description": "A column of a list.",
+        "properties": {
+          "filter": {
+            "description": "Only the children with one of these answers (the IDs of ChildListAnswer); none for all.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "heading": {
+            "description": "The heading of an empty column, at most 40 characters.",
+            "type": "string"
+          },
+          "key": {
+            "description": "The key of a field of a child (\"core.birth_date\"); empty for a column to write in by hand.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildListDefinition": {
+        "description": "What a list is made of. First name, last name and class always stand on it.",
+        "properties": {
+          "columns": {
+            "description": "The columns, at most 20, in their order; a field stands there once. A column with the key \"core.class\" is not shown twice, its filter counts.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildListColumn"
+            },
+            "type": "array"
+          },
+          "descending": {
+            "description": "The other way round; a child without a value stays last.",
+            "type": "boolean"
+          },
+          "groupKey": {
+            "description": "The key of the column whose answers are the groups; empty for none.",
+            "type": "string"
+          },
+          "landscape": {
+            "description": "The PDF is in landscape.",
+            "type": "boolean"
+          },
+          "shows": {
+            "description": "The children, the numbers or both.",
+            "enum": [
+              "CHILD_LIST_SHOWS_UNSPECIFIED",
+              "CHILD_LIST_SHOWS_CHILDREN",
+              "CHILD_LIST_SHOWS_BOTH",
+              "CHILD_LIST_SHOWS_NUMBERS"
+            ],
+            "type": "string"
+          },
+          "sortKey": {
+            "description": "What the children are ordered by: the key of a column, \"first_name\", or empty for the last name.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title, at most 80 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildListField": {
+        "description": "A field to choose.",
+        "properties": {
+          "block": {
+            "description": "The title of the block it belongs to, in the language of the caller.",
+            "type": "string"
+          },
+          "key": {
+            "description": "The key.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name, in the language of the caller.",
+            "type": "string"
+          },
+          "sensitive": {
+            "description": "Sensitive: only some read it, and the log keeps who saw it.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildListSummary": {
+        "description": "A list in the choice.",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildListDefinition",
+            "description": "What it is made of."
+          },
+          "id": {
+            "description": "The ID of the list (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version, for a change.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "template": {
+            "description": "A template for the whole team.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "The title.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ChildLunch": {
         "description": "The lunch of a child.",
         "properties": {
@@ -10890,6 +11006,33 @@
             "description": "The recovery, declined."
           }
         },
+        "type": "object"
+      },
+      "schulkern.core.v1.DeleteChildListRequest": {
+        "description": "Removes a list.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "listId": {
+            "description": "The list.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version she saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DeleteChildListResponse": {
+        "description": "The list is gone.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.DeleteDocumentRequest": {
@@ -14223,6 +14366,39 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ListChildListsRequest": {
+        "description": "Asks for the lists.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.ListChildListsResponse": {
+        "description": "The lists.",
+        "properties": {
+          "fields": {
+            "description": "The fields she reads of at least one child, block by block.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildListField"
+            },
+            "type": "array"
+          },
+          "head": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ListHead",
+            "description": "The sites and levels with her choice."
+          },
+          "lists": {
+            "description": "The caller's lists and the templates, by title.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildListSummary"
+            },
+            "type": "array"
+          },
+          "mayKeepTemplates": {
+            "description": "She saves and removes templates.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ListChoreClassesRequest": {
         "description": "Asks for the classes whose chores the caller may read; carries no fields.",
         "properties": {},
@@ -17304,6 +17480,54 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SaveChildListRequest": {
+        "description": "Saves a list.",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildListDefinition",
+            "description": "What it is made of."
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "listId": {
+            "description": "The list; empty for a new one.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version she saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "template": {
+            "description": "A template for the whole team; not read for a list that is there.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveChildListResponse": {
+        "description": "The list is saved.",
+        "properties": {
+          "listId": {
+            "description": "Its ID.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "Its version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.SaveClassRequest": {
         "description": "Asks to create or change a class of the school year.",
         "properties": {
@@ -19579,7 +19803,8 @@
               "LIST_KIND_DIAGNOSES",
               "LIST_KIND_LUNCH",
               "LIST_KIND_ABSENCES",
-              "LIST_KIND_DOCUMENTS"
+              "LIST_KIND_DOCUMENTS",
+              "LIST_KIND_OWN"
             ],
             "type": "string"
           },
@@ -58940,6 +59165,267 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.ChildListService/DeleteChildList": {
+      "post": {
+        "description": "Removes an own list or a template. NOT_FOUND \"list\"; PERMISSION_DENIED \"template\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "ChildListService_DeleteChildList",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "listId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.DeleteChildListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.DeleteChildListResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes an own list or a template.",
+        "tags": [
+          "ChildListService"
+        ],
+        "x-schulkern-action": "childlists.use",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Lists of children put together",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "list",
+          "template",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.ChildListService/ListChildLists": {
+      "post": {
+        "description": "Reads the caller's lists, the templates, the fields she may choose and the sites and levels.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "ChildListService_ListChildLists",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListChildListsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListChildListsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the caller's lists, the templates, the fields she may choose and the sites and levels.",
+        "tags": [
+          "ChildListService"
+        ],
+        "x-schulkern-action": "childlists.use",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Lists of children put together",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.ChildListService/SaveChildList": {
+      "post": {
+        "description": "Saves an own list or a template. NOT_FOUND \"list\"; PERMISSION_DENIED \"template\"; ALREADY_EXISTS \"title\" for a second template of the name; FAILED_PRECONDITION \"full\" for more than 100 own lists; ABORTED \"stale\"; INVALID_ARGUMENT as ReadChildList.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "ChildListService_SaveChildList",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "listId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "template": "\u003ctrue or false: ask the person\u003e",
+                "definition": {
+                  "title": "\u003ctitle\u003e",
+                  "columns": [
+                    {
+                      "key": "\u003ckey\u003e",
+                      "heading": "\u003cheading\u003e",
+                      "filter": [
+                        "\u003cfilter\u003e"
+                      ]
+                    }
+                  ],
+                  "sortKey": "\u003csort key\u003e",
+                  "descending": "\u003ctrue or false: ask the person\u003e",
+                  "groupKey": "\u003cgroup key\u003e",
+                  "shows": "\u003cone of: CHILD_LIST_SHOWS_CHILDREN, CHILD_LIST_SHOWS_BOTH, CHILD_LIST_SHOWS_NUMBERS\u003e",
+                  "landscape": "\u003ctrue or false: ask the person\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveChildListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveChildListResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves an own list or a template.",
+        "tags": [
+          "ChildListService"
+        ],
+        "x-schulkern-action": "childlists.use",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "ALREADY_EXISTS",
+          "FAILED_PRECONDITION",
+          "ABORTED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Lists of children put together",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "list",
+          "template",
+          "title",
+          "full",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.ChoreService/AddChore": {
       "post": {
         "description": "Adds a chore to a class of the current school year. INVALID_ARGUMENT \"name\" (empty or more than 60 characters), \"note\" (more than 200), both counted after trimming spaces, \"class_id\" (no UUID), \"idempotency_key\" (no UUID, or used before by another person or for another call); NOT_FOUND \"class\" for a class that is unknown or not of the current school year; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; ALREADY_EXISTS \"name\" for a name the class has (archived chores count).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
@@ -60164,7 +60650,7 @@
               "example": {
                 "siteId": "\u003cid from a List... answer\u003e",
                 "levelId": "\u003cid from a List... answer\u003e",
-                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES, LIST_KIND_DOCUMENTS\u003e"
+                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES, LIST_KIND_DOCUMENTS, LIST_KIND_OWN\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetListScopeRequest"
@@ -102878,6 +103364,10 @@
     {
       "description": "The RPCs of schulkern.comm.v1.ChildCalendarService.",
       "name": "ChildCalendarService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.ChildListService.",
+      "name": "ChildListService"
     },
     {
       "description": "The RPCs of schulkern.core.v1.ChoreService.",

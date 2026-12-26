@@ -3477,6 +3477,28 @@
       "h": 844,
       "title": "Settings: kinds of documents (phone)"
     },
+    "ChildLists.dc.html": {
+      "x": 0,
+      "y": 129547,
+      "w": 1280,
+      "h": 1500,
+      "title": "Lists of children put together",
+      "expand": "fill"
+    },
+    "ChildListsPhone.dc.html": {
+      "x": 1360,
+      "y": 129547,
+      "w": 390,
+      "h": 844,
+      "title": "Lists of children put together (phone)"
+    },
+    "ChildListsPdf.dc.html": {
+      "x": 1830,
+      "y": 129547,
+      "w": 794,
+      "h": 1123,
+      "title": "A list on paper (A4)"
+    },
     "DocumentListPdf.dc.html": {
       "x": 1830,
       "y": 127511,
@@ -3557,6 +3579,9 @@
     "DocumentListPdf.dc.html",
     "DocumentSettings.dc.html",
     "DocumentSettingsPhone.dc.html",
+    "ChildLists.dc.html",
+    "ChildListsPhone.dc.html",
+    "ChildListsPdf.dc.html",
     "ChildCalendar.dc.html",
     "ChildCalendarPhone.dc.html",
     "Consents.dc.html",

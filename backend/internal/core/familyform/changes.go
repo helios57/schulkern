@@ -22,6 +22,9 @@ import (
 // maxReason is the longest reason of a decision.
 const maxReason = 500
 
+// purpose is the purpose of an entry of the access log about the form.
+const purpose = "FAMILY_FORM"
+
 // keysOn are the keys of the fields that there are now: those of a feature that is off are missing.
 func (s *Service) keysOn(ctx context.Context, tx pgx.Tx) ([]string, error) {
 	fields, err := s.data.Fields(ctx, tx)
@@ -220,7 +223,7 @@ func (s *Service) GetFamilyFormChanges(ctx context.Context, req *corev1.GetFamil
 				continue
 			}
 			logged[x.field.Key] = true
-			if err := x.field.Seen(ctx, tx, now, p, student, !x.unreadable); err != nil {
+			if err := x.field.Seen(ctx, tx, now, p, purpose, map[string]bool{student: !x.unreadable}); err != nil {
 				return err
 			}
 		}
@@ -409,7 +412,7 @@ func (s *Service) GetChildData(ctx context.Context, req *corev1.GetChildDataRequ
 		}
 		childdata.Order(fields)
 		for _, f := range fields {
-			if f.Personal || f.Health() {
+			if f.Personal || f.Listed || f.Health() {
 				continue
 			}
 			may, err := f.ReadBy(ctx, tx, now, p, student)

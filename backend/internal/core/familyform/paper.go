@@ -2,7 +2,6 @@ package familyform
 
 import (
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -188,7 +187,7 @@ func (x *sheet) section(sec section, items []item) {
 	}
 	for _, it := range items {
 		x.need(3 * paperLead)
-		if name := x.name(it.field); name != "" && name != title {
+		if name := x.words().Name(it.field); name != "" && name != title {
 			x.y -= 4
 			x.text(true, 0, name)
 		}
@@ -196,15 +195,7 @@ func (x *sheet) section(sec section, items []item) {
 	}
 }
 
-// fieldNames are the fields of the program whose name is not that of their block.
-var fieldNames = map[string]string{"core.birth_date": "field.birthDate", "core.ahv_number": "field.ahv", "core.nationalities": "field.nationalities", "core.languages": "field.languages"}
-
-func (x *sheet) name(f childdata.Field) string {
-	if key := fieldNames[f.Key]; f.Name == "" && key != "" {
-		return x.t(key, "")
-	}
-	return f.Name
-}
+func (x *sheet) words() childdata.Words { return childdata.Words{Locale: x.look.Locale} }
 
 func (x *sheet) item(it item) {
 	if it.unreadable {
@@ -218,7 +209,7 @@ func (x *sheet) item(it item) {
 	case corev1.ChildFieldKind_CHILD_FIELD_KIND_CHOICE:
 		var names []string
 		for _, o := range it.field.Options {
-			names = append(names, x.option(o))
+			names = append(names, x.words().Option(o))
 		}
 		x.ticks(names, func(i int) bool { return v.GetText() == it.field.Options[i].Id })
 	case corev1.ChildFieldKind_CHILD_FIELD_KIND_WEEK:
@@ -232,7 +223,7 @@ func (x *sheet) item(it item) {
 		}
 		x.ticks(names, func(i int) bool { return v.GetLunch().GetMenu() == menus[i] })
 	default:
-		lines, room := x.lines(it.field, v)
+		lines, room := x.words().Lines(it.field, v), rooms[it.field.Kind]
 		if len(lines) == 0 {
 			lines = []string{x.t("none", "")}
 		}
@@ -242,15 +233,8 @@ func (x *sheet) item(it item) {
 				x.text(false, 0, x.t("agree", "")+" "+x.t("phones."+strings.ToLower(o.Builtin), ""))
 			}
 		}
-		x.write(room)
+		x.write(max(room, 1))
 	}
-}
-
-func (x *sheet) option(o *corev1.ChildFieldOption) string {
-	if o.Name != "" {
-		return o.Name
-	}
-	return x.t("option."+o.Builtin, "")
 }
 
 func (x *sheet) weekdays() []string {
@@ -291,63 +275,6 @@ func (x *sheet) week(w *corev1.ChildWeek) {
 	}
 }
 
-// lines are a value in words, and how many lines the family gets to write on.
-func (x *sheet) lines(f childdata.Field, v *corev1.ChildValue) (lines []string, room int) {
-	switch f.Kind {
-	case corev1.ChildFieldKind_CHILD_FIELD_KIND_DAY:
-		if day, ok := command.Day(v.GetDay()); ok {
-			lines = append(lines, day.Format(dayShown))
-		}
-		return lines, 1
-	case corev1.ChildFieldKind_CHILD_FIELD_KIND_CODES:
-		var names []string
-		for _, c := range v.GetCodes().GetCodes() {
-			names = append(names, i18n.FormCode(x.look.Locale, c))
-		}
-		if len(names) > 0 {
-			lines = append(lines, strings.Join(names, ", "))
-		}
-		return lines, 1
-	case corev1.ChildFieldKind_CHILD_FIELD_KIND_CONTACTS:
-		for i, c := range v.GetContacts().GetContacts() {
-			who := c.GetRelationship()
-			if who == "" && c.GetGuardian() {
-				who = x.t("contact.guardian", "")
-			}
-			parts := []string{strconv.Itoa(i+1) + ". " + c.GetName(), who}
-			for _, n := range c.GetPhones() {
-				parts = append(parts, lists.FormatPhone(n))
-			}
-			parts = append(parts, c.GetEmail())
-			if c.GetPickup() {
-				parts = append(parts, x.t("contact.pickup", ""))
-			}
-			lines = append(lines, joined(" · ", parts...))
-		}
-		return lines, 3
-	case corev1.ChildFieldKind_CHILD_FIELD_KIND_OWN_CONTACT:
-		a := v.GetOwnContact().GetAddress()
-		lines = append(lines, joined(", ", joined(" ", a.GetStreet(), a.GetBuildingNumber()), joined(" ", a.GetPostalCode(), a.GetTown()), a.GetCountryCode()))
-		for _, n := range v.GetOwnContact().GetPhones() {
-			kind := strings.TrimPrefix(n.GetKind().String(), "PHONE_KIND_")
-			lines = append(lines, x.t("phone."+kind, "")+": "+lists.FormatPhone(n.GetNumber()))
-		}
-		return slices.DeleteFunc(lines, func(s string) bool { return s == "" }), 3
-	case corev1.ChildFieldKind_CHILD_FIELD_KIND_PHONES:
-		for _, n := range v.GetPhones().GetPhones() {
-			lines = append(lines, n.GetLabel()+": "+lists.FormatPhone(n.GetNumber()))
-		}
-		return lines, 2
-	}
-	if v.GetText() != "" {
-		lines = strings.Split(v.GetText(), "\n")
-	}
-	if f.Kind == corev1.ChildFieldKind_CHILD_FIELD_KIND_NUMBER {
-		return lines, 1
-	}
-	return lines, 2
-}
-
-func joined(by string, parts ...string) string {
-	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), by)
-}
+// rooms are how many lines the family gets to write on; one where a kind is missing.
+var rooms = map[corev1.ChildFieldKind]int{corev1.ChildFieldKind_CHILD_FIELD_KIND_CONTACTS: 3, corev1.ChildFieldKind_CHILD_FIELD_KIND_OWN_CONTACT: 3,
+	corev1.ChildFieldKind_CHILD_FIELD_KIND_PHONES: 2, corev1.ChildFieldKind_CHILD_FIELD_KIND_TEXT: 2}

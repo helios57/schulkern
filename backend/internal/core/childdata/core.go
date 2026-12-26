@@ -36,8 +36,8 @@ func Core(keys *crypto.Keys, hooks *people.Hooks, changed func(ctx context.Conte
 		codes  = corev1.ChildFieldKind_CHILD_FIELD_KIND_CODES
 	)
 	fields := []Field{
-		{Key: "core.birth_date", Block: BlockPersonal, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_DAY, Protection: plain, ReadBy: Teachers(hooks),
-			Read: readBirth, Check: checkBirth, Take: func(ctx context.Context, tx pgx.Tx, t Taking) error {
+		{Key: "core.birth_date", Block: BlockPersonal, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_DAY, Protection: plain, ReadBy: Teachers(hooks), ReadByEach: TeachersEach(hooks),
+			Read: readBirth, ReadEach: readBirths, Check: checkBirth, Take: func(ctx context.Context, tx pgx.Tx, t Taking) error {
 				day, _ := command.Day(t.After.GetDay())
 				return people.SetBirthDate(ctx, tx, t.Now, people.Actor{UserID: t.Actor.UserID, Roles: t.Actor.Roles}, t.Student, day, reasonOf(t))
 			}},
@@ -57,11 +57,11 @@ func Core(keys *crypto.Keys, hooks *people.Hooks, changed func(ctx context.Conte
 				return setStatistics(ctx, tx, keys, t, func(s *people.Statistics) { s.AHV = t.After.GetText() })
 			}},
 		codesField("core.nationalities", codes, office, ByOffice, keys, true),
-		codesField("core.languages", codes, plain, Teachers(hooks), keys, false),
+		codesField("core.languages", codes, plain, Teachers(hooks), keys, false).each(TeachersEach(hooks)),
 		{Key: "core.own_contact", Block: BlockOwnContact, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_OWN_CONTACT, Protection: office, Personal: true, Shared: true, ReadBy: nobody,
 			Read: readOwn, Check: checkOwn, Take: takeOwn},
-		{Key: "core.contacts", Block: BlockContacts, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_CONTACTS, Protection: plain, Shared: true, Choices: contactRoles, ReadBy: Teachers(hooks),
-			Read: readContacts, Check: checkContacts, Take: takeContacts},
+		{Key: "core.contacts", Block: BlockContacts, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_CONTACTS, Protection: plain, Shared: true, Choices: contactRoles, ReadBy: Teachers(hooks), ReadByEach: TeachersEach(hooks),
+			Read: readContacts, ReadEach: contactsOfEach, Check: checkContacts, Take: takeContacts},
 	}
 	for i := range fields {
 		take := fields[i].Take
@@ -115,6 +115,21 @@ func readBirth(ctx context.Context, tx pgx.Tx, _ time.Time, _, student string) (
 	return &corev1.ChildValue{Value: &corev1.ChildValue_Day{Day: command.WireDay(*day)}}, nil
 }
 
+func readBirths(ctx context.Context, tx pgx.Tx, _ time.Time, students []string) (map[string]Got, error) {
+	rows, err := tx.Query(ctx, `SELECT student_id::text, birth_date FROM students WHERE student_id = ANY($1::uuid[]) AND birth_date IS NOT NULL`, students)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]Got{}
+	var id string
+	var day time.Time
+	_, err = pgx.ForEachRow(rows, []any{&id, &day}, func() error {
+		out[id] = Got{Value: &corev1.ChildValue{Value: &corev1.ChildValue_Day{Day: command.WireDay(day)}}}
+		return nil
+	})
+	return out, err
+}
+
 func checkBirth(_ context.Context, _ pgx.Tx, now time.Time, _ string, v *corev1.ChildValue) (*corev1.ChildValue, error) {
 	day, ok := command.Day(v.GetDay())
 	if today := command.Today(now); !ok || !day.Before(today) || day.Before(today.AddDate(-30, 0, 0)) {
@@ -144,6 +159,12 @@ func setStatistics(ctx context.Context, tx pgx.Tx, keys *crypto.Keys, t Taking, 
 	}
 	return audit.Append(ctx, tx, t.Now, audit.Entry{ActorUserID: t.Actor.UserID, ActorRoles: t.Actor.Roles, Action: audit.StatisticsChanged,
 		SubjectKind: audit.KindStudent, SubjectID: t.Student, Field: "statistics", Before: before, After: after})
+}
+
+// each adds the readers of many children at once.
+func (f Field) each(readBy func(context.Context, pgx.Tx, time.Time, principal, []string) (map[string]bool, error)) Field {
+	f.ReadByEach = readBy
+	return f
 }
 
 // codesField is a field of several codes, whose first one the statistics have.

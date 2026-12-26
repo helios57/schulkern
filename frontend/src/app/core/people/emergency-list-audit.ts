@@ -44,6 +44,12 @@ export function emergencyListChange(
       before: documentKind(i18n, entry.before),
       after: documentKind(i18n, entry.after),
     });
+  if (entry.action === 'CHILD_LIST_SEEN') {
+    const [n, fields] = [entry.after.split('|', 1)[0]!, entry.after.slice(entry.after.indexOf('|') + 1)];
+    const children = i18n.t(n === '1' ? 'people.audit.list.emergencyOne' : 'people.audit.list.emergencyMany', { n });
+    return `${fields} · ${children}`;
+  }
+  if (entry.action === 'CHILD_LIST_TEMPLATE') return entry.after || i18n.t('people.audit.list.templateGone');
   if (entry.action === 'STAFF_DOCUMENTS') {
     const key = TEAM_DOCUMENTS[entry.after];
     return key ? i18n.t(key) : '';

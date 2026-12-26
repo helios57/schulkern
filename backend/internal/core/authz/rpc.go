@@ -666,6 +666,13 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.FamilyFormService/DecideFamilyFormChange": ActionFamilyFormDecide,
 	"/schulkern.core.v1.FamilyFormService/GetChildData":           ActionChildData,
 	// The diagnoses of the children (slice 9B.17): the service decides which child.
+	// The lists of children the team puts together (slice 9B.21): the service decides about each column of each child, and who keeps a template.
+	"/schulkern.core.v1.ChildListService/ListChildLists":  ActionChildLists,
+	"/schulkern.core.v1.ChildListService/ReadChildList":   ActionChildLists,
+	"/schulkern.core.v1.ChildListService/SaveChildList":   ActionChildLists,
+	"/schulkern.core.v1.ChildListService/DeleteChildList": ActionChildLists,
+	"/schulkern.core.v1.ChildListService/PrintChildList":  ActionChildLists,
+
 	"/schulkern.core.v1.DocumentService/GetDocumentSettings":   ActionSettings,
 	"/schulkern.core.v1.DocumentService/SaveDocumentKind":      ActionSettings,
 	"/schulkern.core.v1.DocumentService/RemoveDocumentKind":    ActionSettings,

@@ -26,7 +26,7 @@ const formReason = "Formular der Familie"
 // follows the same rules, tells the same people and stands among the requests of the child.
 func (s *Service) ChildData(hooks *people.Hooks) childdata.Field {
 	return childdata.Field{Key: "schedules.week", Block: "HALF_DAYS", Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_WEEK, Protection: corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_PLAIN,
-		Dated: true, ReadBy: childdata.Teachers(hooks),
+		Dated: true, ReadBy: childdata.Teachers(hooks), ReadByEach: childdata.TeachersEach(hooks),
 		Read: func(ctx context.Context, tx pgx.Tx, now time.Time, _, student string) (*corev1.ChildValue, error) {
 			t, err := loadTimetable(ctx, tx, student)
 			if err != nil {

@@ -64,8 +64,10 @@ func (x *sick) field() childdata.Field {
 			}
 			return childdata.Text(x.text), nil
 		},
-		Seen: func(_ context.Context, _ pgx.Tx, _ time.Time, _ session.Principal, _ string, opened bool) error {
-			x.seen += map[bool]string{true: "+", false: "-"}[opened]
+		Seen: func(_ context.Context, _ pgx.Tx, _ time.Time, _ session.Principal, _ string, opened map[string]bool) error {
+			for _, ok := range opened {
+				x.seen += map[bool]string{true: "+", false: "-"}[ok]
+			}
 			return nil
 		},
 		Take: func(_ context.Context, _ pgx.Tx, t childdata.Taking) error { x.text = t.After.GetText(); return nil }}

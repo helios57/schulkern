@@ -274,9 +274,27 @@ func (w *walkWorld) carriedOut(who *testfx.RPC, name string, input protoreflect.
 	return out
 }
 
+// walkList is a list with every field that says who a child belongs to, grouped and counted.
+func walkList() *corev1.ChildListDefinition {
+	d := &corev1.ChildListDefinition{Title: "Rundgang", GroupKey: "core.coach", SortKey: "core.birth_date", Shows: corev1.ChildListShows_CHILD_LIST_SHOWS_BOTH}
+	for _, key := range []string{"core.coach", "core.birth_date", "core.contacts", "comm.phones", "schedules.week", "core.level", "core.site", "permissions.class"} {
+		d.Columns = append(d.Columns, &corev1.ChildListColumn{Key: key})
+	}
+	return d
+}
+
 // realRequests are the requests written by hand, for the commands whose answer or refusal can name children or that need more than one filled record.
 // They are made when the walk comes to the command and read the records as they are then, as the caller finds them.
 var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Message{
+	"/schulkern.core.v1.ChildListService/SaveChildList": func(_ *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.SaveChildListRequest{IdempotencyKey: uuid.New().String(), Definition: walkList()}}
+	},
+	"/schulkern.core.v1.ChildListService/ReadChildList": func(_ *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.ReadChildListRequest{OpeningId: uuid.New().String(), Definition: walkList()}}
+	},
+	"/schulkern.core.v1.ChildListService/PrintChildList": func(_ *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.PrintChildListRequest{List: &corev1.ReadChildListRequest{Definition: walkList()}}}
+	},
 	// A kind for one child: the kinds of the other records are those of the dates.
 	"/schulkern.core.v1.DocumentService/SaveDocumentKind": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.SaveDocumentKindRequest{IdempotencyKey: uuid.New().String(), Kind: &corev1.DocumentKind{Name: "Rundgang", Required: true, WarnDays: 60,

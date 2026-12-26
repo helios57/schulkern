@@ -22,3 +22,4 @@
 /schulkern.epochs.v1.ModuleService/ListAllModules
 /schulkern.epochs.v1.ModuleService/ListMyModules
 /schulkern.epochs.v1.TeacherService/FindStudents
+/schulkern.core.v1.ChildListService/ListChildLists

@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
+	"github.com/helios57/schulkern/backend/internal/core/childlists"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/familyform"
@@ -224,6 +225,15 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 		return w.health.EmergencyList().PrintEmergencyList(&healthv1.PrintEmergencyListRequest{}, &dropped[healthv1.PrintEmergencyListResponse]{ctx: ctx})
 	}
 	const documentRPC = "/schulkern.core.v1.DocumentService/"
+	sick := func() *corev1.ReadChildListRequest {
+		return &corev1.ReadChildListRequest{OpeningId: newKey(), Definition: &corev1.ChildListDefinition{Columns: []*corev1.ChildListColumn{{Key: "test.sick"}}}}
+	}
+	calls["/schulkern.core.v1.ChildListService/ReadChildList"] = func(ctx context.Context, w *stepUpWorld) error {
+		return w.lists.ReadChildList(sick(), &dropped[corev1.ReadChildListResponse]{ctx: ctx})
+	}
+	calls["/schulkern.core.v1.ChildListService/PrintChildList"] = func(ctx context.Context, w *stepUpWorld) error {
+		return w.lists.PrintChildList(&corev1.PrintChildListRequest{List: sick()}, &dropped[corev1.PrintChildListResponse]{ctx: ctx})
+	}
 	contract := func(w *stepUpWorld) string {
 		w.t.Helper()
 		var id string
@@ -342,6 +352,7 @@ type stepUpWorld struct {
 	logins   *logins.Service
 	form     *familyform.Service
 	papers   *papers.Service
+	lists    *childlists.Service
 }
 
 // dropped is a stream nobody reads.
@@ -390,6 +401,12 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 	}
 	t.Cleanup(func() { _ = files.Close() })
 	w.papers = papers.NewService(w.pool, w.clock, log, keys, files, &childdata.Directory{}, func() {})
+	// A field of the health tier, which she reads of every child.
+	data := &childdata.Directory{}
+	data.Add(childdata.School(nil)...)
+	data.Add(childdata.Field{Key: "test.sick", Block: "HEALTH", Protection: corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_HEALTH, ReadBy: childdata.ByOffice,
+		Read: func(context.Context, pgx.Tx, time.Time, string, string) (*corev1.ChildValue, error) { return nil, nil }})
+	w.lists = childlists.NewService(w.pool, w.clock, log, data, &duty.Hooks{})
 	// Another school admin, so nothing is refused for want of one.
 	w.exec(`UPDATE users SET roles = roles | $1 WHERE email = 'petra.lang@example.ch'`, int32(authz.RoleSchoolAdmin))
 	w.exec(`UPDATE school_settings SET api_access = 'staff'`)

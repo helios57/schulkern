@@ -49,21 +49,24 @@ const (
 	ListKind_LIST_KIND_ABSENCES ListKind = 8
 	// What documents are missing.
 	ListKind_LIST_KIND_DOCUMENTS ListKind = 9
+	// The lists the team puts together itself.
+	ListKind_LIST_KIND_OWN ListKind = 10
 )
 
 // Enum value maps for ListKind.
 var (
 	ListKind_name = map[int32]string{
-		0: "LIST_KIND_UNSPECIFIED",
-		1: "LIST_KIND_PHONES",
-		2: "LIST_KIND_CLASSES",
-		3: "LIST_KIND_COACHES",
-		4: "LIST_KIND_NUMBERS",
-		5: "LIST_KIND_EMERGENCY",
-		6: "LIST_KIND_DIAGNOSES",
-		7: "LIST_KIND_LUNCH",
-		8: "LIST_KIND_ABSENCES",
-		9: "LIST_KIND_DOCUMENTS",
+		0:  "LIST_KIND_UNSPECIFIED",
+		1:  "LIST_KIND_PHONES",
+		2:  "LIST_KIND_CLASSES",
+		3:  "LIST_KIND_COACHES",
+		4:  "LIST_KIND_NUMBERS",
+		5:  "LIST_KIND_EMERGENCY",
+		6:  "LIST_KIND_DIAGNOSES",
+		7:  "LIST_KIND_LUNCH",
+		8:  "LIST_KIND_ABSENCES",
+		9:  "LIST_KIND_DOCUMENTS",
+		10: "LIST_KIND_OWN",
 	}
 	ListKind_value = map[string]int32{
 		"LIST_KIND_UNSPECIFIED": 0,
@@ -76,6 +79,7 @@ var (
 		"LIST_KIND_LUNCH":       7,
 		"LIST_KIND_ABSENCES":    8,
 		"LIST_KIND_DOCUMENTS":   9,
+		"LIST_KIND_OWN":         10,
 	}
 )
 
@@ -3009,7 +3013,7 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\x0epage_per_coach\x18\x05 \x01(\bR\fpagePerCoach\x127\n" +
 	"\x06search\x18\x06 \x01(\v2\x1f.schulkern.common.v1.ListSearchR\x06search\"M\n" +
 	"\x1aExportCoachListPdfResponse\x12/\n" +
-	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file*\xf8\x01\n" +
+	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file*\x8b\x02\n" +
 	"\bListKind\x12\x19\n" +
 	"\x15LIST_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10LIST_KIND_PHONES\x10\x01\x12\x15\n" +
@@ -3020,7 +3024,9 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\x13LIST_KIND_DIAGNOSES\x10\x06\x12\x13\n" +
 	"\x0fLIST_KIND_LUNCH\x10\a\x12\x16\n" +
 	"\x12LIST_KIND_ABSENCES\x10\b\x12\x17\n" +
-	"\x13LIST_KIND_DOCUMENTS\x10\t2\xfc\v\n" +
+	"\x13LIST_KIND_DOCUMENTS\x10\t\x12\x11\n" +
+	"\rLIST_KIND_OWN\x10\n" +
+	"2\xfc\v\n" +
 	"\x12ContactListService\x12a\n" +
 	"\fGetPhoneList\x12&.schulkern.core.v1.GetPhoneListRequest\x1a'.schulkern.core.v1.GetPhoneListResponse0\x01\x12_\n" +
 	"\fSetListScope\x12&.schulkern.core.v1.SetListScopeRequest\x1a'.schulkern.core.v1.SetListScopeResponse\x12j\n" +
