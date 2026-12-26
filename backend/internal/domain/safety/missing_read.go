@@ -50,6 +50,8 @@ type missingCase struct {
 	coachID, coachName string
 	// unseen is the time of a sighting that was just taken back, for its notice.
 	unseen string
+	// seenHere: the sighting is one of the check-in, not one at the assembly point.
+	seenHere bool
 }
 
 // wasHere: a tick from before she was missed ended the case.
@@ -74,7 +76,7 @@ const cases = `
 	       coalesce(z.first_name || ' ' || z.last_name, ''), m.seen_at, m.seen_received_at, m.closed_at, coalesce(c.first_name || ' ' || c.last_name, ''),
 	       coalesce(m.outcome, ''), coalesce(w.first_name || ' ' || w.last_name, ''), m.row_version, coalesce(h.user_id::text, ''), coalesce(h.first_name || ' ' || h.last_name, ''),
 	       m.source, coalesce(m.roll_call_id::text, ''), m.level_name, m.last_seen, coalesce(m.half, 0)::int, m.window_ends, m.escalated_at, m.taken_at, coalesce(b.first_name || ' ' || b.last_name, ''), m.outcome_note, coalesce(m.police_by::text, ''),
-	       coalesce(m.since_at, m.opened_at), m.found_at, coalesce(m.outcome_user_id::text, '')
+	       coalesce(m.since_at, m.opened_at), m.found_at, coalesce(m.outcome_user_id::text, ''), m.seen_here
 	FROM missing_child_cases m JOIN students s USING (student_id) LEFT JOIN users o ON o.user_id = m.opened_by LEFT JOIN users t ON t.user_id = m.parents_told_by
 	LEFT JOIN users p ON p.user_id = m.police_by LEFT JOIN users z ON z.user_id = m.seen_by LEFT JOIN users c ON c.user_id = m.closed_by LEFT JOIN users w ON w.user_id = m.outcome_user_id
 	LEFT JOIN users b ON b.user_id = m.taken_by
@@ -92,7 +94,7 @@ func readCases(ctx context.Context, db command.Querier, where string, args ...an
 		return c, r.Scan(&c.id, &c.student, &c.first, &c.last, &c.class, &c.event, &c.site, &c.drill, &c.opened, &c.openedBy, &c.openedByName, &c.told, &c.office, &c.waitSince,
 			&c.parentsTold, &c.parentsToldBy, &c.parentsTried, &c.parentsMissed, &c.police, &c.policeOff, &c.policeBy, &c.seenState, &c.seenBy, &c.seenAt, &c.seenReceived, &c.closed, &c.closedBy, &c.outcome, &c.outcomeName,
 			&c.version, &c.coachID, &c.coachName, &c.source, &c.roll, &c.level, &c.lastSeen, &c.half, &c.windowEnds, &c.escalated, &c.taken, &c.takenBy, &c.outcomeNote, &c.policeByID,
-			&c.since, &c.found, &c.outcomeUser)
+			&c.since, &c.found, &c.outcomeUser, &c.seenHere)
 	})
 }
 
@@ -149,6 +151,7 @@ func (c *missingCase) wire(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	}
 	if c.seenAt != nil {
 		out.Seen, out.SeenReceived = &safetyv1.EvacuationTick{State: states[c.seenState], By: c.seenBy, Clock: clockAt(c.seenAt)}, clockAt(c.seenReceived)
+		out.SeenHere = c.seenHere
 	}
 	switch c.outcome {
 	case outcomeFound:

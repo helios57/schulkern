@@ -63,12 +63,17 @@ func (l *rollList) settle(ctx context.Context, tx pgx.Tx, now time.Time, d check
 		}
 	}
 	if day.case_ != nil {
-		if by == "" && day.last != nil { // seen before the end of the list, and arrived after it
-			by = day.last.userID
+		who := by
+		if who == "" && day.last != nil { // seen before the end of the list, and arrived after it
+			who = day.last.userID
 		}
-		return l.report(ctx, tx, now, d, c, day, by, lastSeen)
+		if err := l.report(ctx, tx, now, d, c, day.case_, who, lastSeen); err != nil {
+			return err
+		}
+	} else if c.open == nil {
+		return nil
 	}
-	return nil
+	return followOpen(ctx, tx, now, c.ID, by)
 }
 
 // sighted ends the cases of a child that the last sighting of the day ends.
@@ -128,10 +133,10 @@ func over(list []*missingCase, t time.Time, day *moment) (ends []*missingCase, s
 }
 
 // endSeen ends a case of a child who was seen at t and is missing since a later alarm: nobody hears of it. While the police looks for her it stays,
-// and says who saw her.
+// and says who saw her (followOpen).
 func endSeen(ctx context.Context, tx pgx.Tx, now time.Time, k *missingCase, t word) error {
 	if k.policeKnows() {
-		return seenBy(ctx, tx, now, k, t)
+		return nil
 	}
 	if err := foundAt(ctx, tx, k, t.tapped); err != nil {
 		return err
@@ -148,8 +153,7 @@ func endSeen(ctx context.Context, tx pgx.Tx, now time.Time, k *missingCase, t wo
 
 // report opens the case of a child, or lets the one of today follow. One that nobody has closed on a day before ends as replaced, so that today's alarm goes out;
 // whether the police looks for her goes on.
-func (l *rollList) report(ctx context.Context, tx pgx.Tx, now time.Time, d checkDay, c *rollChild, day moment, by, lastSeen string) error {
-	x := day.case_
+func (l *rollList) report(ctx context.Context, tx pgx.Tx, now time.Time, d checkDay, c *rollChild, x *spell, by, lastSeen string) error {
 	list, err := readCases(ctx, tx, openOfChild, c.ID)
 	if err != nil {
 		return err
@@ -168,7 +172,7 @@ func (l *rollList) report(ctx context.Context, tx pgx.Tx, now time.Time, d check
 			continue // one for which the police looks for her: she was seen since
 		}
 		if command.Today(old.opened).Equal(command.Today(now)) {
-			return follow(ctx, tx, now, old, x, day, by, lastSeen)
+			return goesOn(ctx, tx, now, old, x, lastSeen)
 		}
 		if old.policeKnows() {
 			police, policeBy = old.police, &old.policeByID
@@ -239,60 +243,18 @@ func (l *rollList) report(ctx context.Context, tx pgx.Tx, now time.Time, d check
 	return changedCase(ctx, tx, now, m)
 }
 
-// follow lets the open case of the day say what holds now: since when she is missing, whether somebody had seen her before, and that a sighting which the police was
-// told of does not hold any more. Whoever has heard that she was seen, or how a case of hers ended, hears that she is missing again; the others know it, and nobody
-// is alarmed twice. But nobody waits for an answer any more about a child who was there.
-func follow(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, x *spell, day moment, by, lastSeen string) error {
+// goesOn lets the open case of the day say since when she is missing, and whether somebody had seen her before. Nobody waits for an answer any more about a child who
+// was there.
+func goesOn(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, x *spell, lastSeen string) error {
 	alarm := c.source == sourceEvacuation
-	// A tick at the assembly point stands, however late it arrives; one of the check-in that ends no case does not hold any more, or she is missing since.
-	checkIn := c.seenState == storedState[statePresent]
-	if checkIn && alarm {
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM roll_call_marks WHERE student_id = $1::uuid AND tapped_at = $2)`, c.student, *c.seenAt).Scan(&checkIn); err != nil {
-			return err
-		}
-	}
-	// Two things leave the case open, and replay does not know them: a tick at the assembly point, and a parent who has her while the police looks for her. They
-	// hold until somebody misses her after it; the end of the alarm of this case is no such word.
-	var known *time.Time
-	if err := tx.QueryRow(ctx, `
-		SELECT greatest(max(m.seen_at) FILTER (WHERE m.source = 'EVACUATION' AND NOT EXISTS (SELECT 1 FROM roll_call_marks k WHERE k.student_id = m.student_id AND k.tapped_at = m.seen_at)),
-			max((SELECT max(a.answered_at) FROM missing_child_answers a WHERE a.case_id = m.case_id AND a.with_me AND NOT a.hint)))
-		FROM missing_child_cases m WHERE m.student_id = $1::uuid AND m.closed_at IS NULL`, c.student).Scan(&known); err != nil {
-		return err
-	}
-	var missed time.Time
-	if x.first.id != c.id {
-		missed = x.first.tapped
-	}
-	if day.last != nil && day.last.is(stateMissing) {
-		missed, by = later(missed, day.last.tapped), day.last.userID
-	}
-	var users []string
-	if known == nil || missed.After(*known) {
-		var err error
-		if users, err = audience(ctx, tx, now, c.id, heardOtherwise(c)); err != nil {
-			return err
-		}
-	}
-	if !checkIn && len(users) == 0 && (lastSeen == "" || lastSeen == c.lastSeen) && (alarm || c.source == x.source && c.since.Equal(x.first.tapped)) {
+	if (lastSeen == "" || lastSeen == c.lastSeen) && (alarm || c.source == x.source && c.since.Equal(x.first.tapped)) {
 		return nil
 	}
 	if err := tx.QueryRow(ctx, `
 		UPDATE missing_child_cases SET last_seen = CASE WHEN $2 = '' THEN last_seen ELSE $2 END, row_version = row_version + 1,
-			source = CASE WHEN $5 THEN source ELSE $3 END, half = CASE WHEN $5 THEN half ELSE $6 END, since_at = CASE WHEN $5 THEN since_at ELSE $4 END,
-			seen_state = CASE WHEN NOT $7 THEN seen_state END, seen_at = CASE WHEN NOT $7 THEN seen_at END, seen_by = CASE WHEN NOT $7 THEN seen_by END,
-			seen_received_at = CASE WHEN NOT $7 THEN seen_received_at END
-		WHERE case_id = $1::uuid RETURNING row_version, source, coalesce(since_at, opened_at), coalesce(half, 0)::int`, c.id, lastSeen, x.source, x.first.tapped, alarm, int(x.half), checkIn).Scan(&c.version, &c.source, &c.since, &c.half); err != nil {
+			source = CASE WHEN $5 THEN source ELSE $3 END, half = CASE WHEN $5 THEN half ELSE $6 END, since_at = CASE WHEN $5 THEN since_at ELSE $4 END
+		WHERE case_id = $1::uuid RETURNING row_version, source, coalesce(since_at, opened_at), coalesce(half, 0)::int`, c.id, lastSeen, x.source, x.first.tapped, alarm, int(x.half)).Scan(&c.version, &c.source, &c.since, &c.half); err != nil {
 		return err
-	}
-	what, actor := caseAgain, by
-	if checkIn && (day.found == nil || day.found.tapped.Before(*c.seenAt)) {
-		what, actor, c.unseen = caseUnseen, "", clockAt(c.seenAt)
-	}
-	if len(users) > 0 {
-		if _, err := tellThem(ctx, tx, now, actor, c, what, users); err != nil {
-			return err
-		}
 	}
 	if c.source == sourceGone && !c.waits() {
 		if err := escalate(ctx, tx, now, "", c); err != nil {
@@ -344,6 +306,11 @@ func (l *rollList) teamKnows(ctx context.Context, tx pgx.Tx, now time.Time, d ch
 				return err
 			}
 			if err := knows(ctx, tx, now, k, 0, team); err != nil {
+				return err
+			}
+			// The reminder that goes out at once says that she is missing.
+			if _, err := tx.Exec(ctx, `INSERT INTO missing_child_words (student_id, user_id, word, told_at) SELECT $1::uuid, user_id, 'MISSING', $2 FROM missing_child_told WHERE case_id = $3::uuid AND user_id = ANY($4::uuid[])
+				ON CONFLICT (student_id, user_id) DO UPDATE SET word = EXCLUDED.word, told_at = EXCLUDED.told_at`, c.ID, now, k.id, append([]string{}, team...)); err != nil {
 				return err
 			}
 			if err := changedCase(ctx, tx, now, k); err != nil {
@@ -418,32 +385,10 @@ func (s *Missing) Silent(ctx context.Context, job jobs.Job) error {
 
 const openOfChild = `WHERE m.student_id = $1::uuid AND m.closed_at IS NULL ORDER BY m.opened_at FOR UPDATE OF m`
 
-// seenBy says on a case for which the police looks for the child who saw her last.
-func seenBy(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, t word) error {
-	if c.seenState == storedState[statePresent] && !t.tapped.After(*c.seenAt) {
-		return nil
-	}
-	if _, err := tx.Exec(ctx, `UPDATE missing_child_cases SET seen_state = 'PRESENT', seen_at = $2, seen_by = NULLIF($3, '')::uuid, seen_received_at = $4, row_version = row_version + 1 WHERE case_id = $1::uuid`,
-		c.id, t.tapped, t.userID, now); err != nil {
-		return err
-	}
-	return changedCase(ctx, tx, now, c)
-}
-
-// arrive closes the case of a child whom somebody has seen; late is when she came, "" for in time. While the police looks for her, the case only says so.
-func arrive(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, late string, t word) (err error) {
-	by := t.userID
+// arrive closes the case of a child whom somebody has seen; late is when she came, "" for in time. While the police looks for her, the case only says so (followOpen).
+func arrive(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, late string, t word) error {
 	if c.policeKnows() {
-		if err := seenBy(ctx, tx, now, c, t); err != nil {
-			return err
-		}
-		if c, err = caseByID(ctx, tx, c.id); err != nil {
-			return err
-		}
-		if err := tellCase(ctx, tx, now, by, c, caseSeen, unseenBy(c)); err != nil {
-			return err
-		}
-		return changedCase(ctx, tx, now, c)
+		return nil
 	}
 	outcome := outcomeFound
 	if late != "" {
@@ -452,7 +397,7 @@ func arrive(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, late 
 	if err := foundAt(ctx, tx, c, t.tapped); err != nil {
 		return err
 	}
-	if err := closeCase(ctx, tx, now, c, by, outcome, "", late); err != nil {
+	if err := closeCase(ctx, tx, now, c, t.userID, outcome, "", late); err != nil {
 		return err
 	}
 	return changedCase(ctx, tx, now, c)

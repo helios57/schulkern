@@ -20,20 +20,24 @@ import (
 
 // The steps of a walk (TestRollCall_everyWalk).
 const (
-	fertig     = 'F' // the list of the morning is finished without her
-	sees       = 'P' // Petra ticks her now
-	sawLate    = 'L' // a tick of Petra from before the last steps arrives
-	takesBack  = 'O' // Petra takes her last tick back
-	misses     = 'M' // Daniel reports her
-	drill      = 'E' // a drill begins and ends without her
-	sawOutside = 'A' // a tick at the assembly point, from before the end of that drill, arrives
-	police     = 'B' // the police is informed about the oldest case
-	policeOff  = 'b' // and called off
-	withParent = 'W' // one of her parents has her
-	byHand     = 'C' // the school admin closes a case
-	tells      = 'T' // the school admin tells the parents, where they wait
-	nextDay    = 'N' // the afternoon ends, and the next morning begins; only in the courses
-	allSteps   = "FPLOMEABbWCT"
+	fertig      = 'F' // the list of the morning is finished without her
+	sees        = 'P' // Petra ticks her now
+	sawLate     = 'L' // a tick of Petra from before the last steps arrives
+	takesBack   = 'O' // Petra takes her last tick back
+	misses      = 'M' // Daniel reports her
+	drill       = 'E' // a drill begins and ends without her
+	sawOutside  = 'A' // a tick at the assembly point, from before the end of that drill, arrives
+	missOutside = 'm' // somebody else's «fehlt» of that assembly point arrives
+	backOutside = 'o' // an «offen» of there arrives, which takes the tick back
+	police      = 'B' // the police is informed about the oldest case
+	policeOff   = 'b' // and called off
+	withParent  = 'W' // one of her parents has her
+	without     = 'V' // and says then that she has not
+	byHand      = 'C' // the school admin closes a case
+	tells       = 'T' // the school admin tells the parents, where they wait
+	nextDay     = 'N' // the afternoon ends, and the next morning begins; only in the courses
+	allSteps    = "FPLOMEABbWCT"
+	lateSteps   = "moV" // in the courses and in the sample
 )
 
 // fact is something that was said of her, by when it was seen.
@@ -43,6 +47,9 @@ type fact struct {
 	id   string
 	half corev1.DayPart
 	step int
+	// seen is when the tap was, for one at the assembly point, which counts from the end of the alarm; parent who has her.
+	seen   time.Time
+	parent string
 	// named: the end of the list names her, although somebody has seen her before.
 	named bool
 	// confirms: she showed as missing already when the list was finished.
@@ -68,8 +75,10 @@ type walker struct {
 	// news is what each person read last: true that she is missing. knows are the cases about which she read that; ended: she has read the end, when, and nothing since.
 	news  map[string]bool
 	ended map[string]time.Time
-	// outside is when somebody could see her at the assembly point of the last drill.
+	// outside is when somebody could see her at the assembly point of the last drill, ticked the ticks that say so, taken the times of those taken back.
 	outside time.Time
+	ticked  []string
+	taken   []string
 	knows   map[string][]string
 }
 
@@ -131,6 +140,8 @@ func (w *walker) finishes() {
 	if e.SeenBy != "" && e.MissedBy != "" {
 		w.must(w.mark(karin, decide(w.julia, isMissing)))
 		w.says(misses, w.clock.Now(), "")
+		delete(w.news, "Karin")
+		delete(w.ended, "Karin")
 		e = w.row(karin, w.julia)
 	}
 	var names []string
@@ -176,24 +187,42 @@ func (w *walker) does(what rune) bool {
 		}
 		w.must(w.mark(petra, said(w.julia, isOpen, 0, w.facts[i].id)))
 		w.says(takesBack, now, "")
+		delete(w.news, "Petra")
 	case misses:
 		w.must(w.mark(daniel, said(w.julia, isMissing, 0)))
 		w.says(misses, now, "")
 	case drill:
 		w.alarm = w.starts(petra, w.svc, aDrill).EvacuationId
-		w.outside = now.Add(time.Minute)
+		w.outside, w.ticked = now.Add(time.Minute), nil
 		now = now.Add(2 * time.Minute)
 		w.clock.Set(now)
 		w.all(petra, w.svc, w.alarm, "Julia Widmer")
 		w.must(w.end(claudia, w.svc, w.alarm, "Karin Tobler"))
 		w.says(drill, now, "")
-	case sawOutside:
+	case sawOutside, missOutside, backOutside:
 		if w.outside.YearDay() != now.YearDay() || w.open(`AND event_id = '`+w.alarm+`'`) == "" {
 			return false
 		}
-		w.ticks(petra, w.svc, w.alarm, tick(w.julia, there, now.Sub(w.outside)))
-		w.news["Petra"] = false
-		w.says(sawOutside, w.outside.Add(time.Minute+time.Second), "")
+		switch what {
+		case missOutside: // the other tick had not reached her device, so it stays
+			w.ticks(lukas, w.svc, w.alarm, tick(w.julia, missing, now.Sub(w.outside.Add(20*time.Second))))
+		case backOutside:
+			w.ticks(petra, w.svc, w.alarm, tick(w.julia, open, now.Sub(w.outside.Add(40*time.Second)), w.ticked...))
+			if len(w.ticked) > 0 {
+				w.missed, w.taken = w.step, append(w.taken, w.outside.Format("15:04"))
+			}
+			w.ticked = nil
+			w.facts = slices.DeleteFunc(w.facts, func(f fact) bool { return f.what == sawOutside && f.seen.Equal(w.outside) })
+		default:
+			t := tick(w.julia, there, now.Sub(w.outside))
+			w.ticks(petra, w.svc, w.alarm, t)
+			w.ticked = append(w.ticked, t.Id)
+			w.says(sawOutside, w.outside.Add(time.Minute+time.Second), "")
+			w.facts[len(w.facts)-1].seen = w.outside
+			if w.truth() != misses {
+				w.news["Petra"] = false
+			}
+		}
 	case police, byHand:
 		id := w.open(`AND NOT coalesce(` + wanted + `, false)` + w.one(what == byHand))
 		if id == "" {
@@ -223,12 +252,27 @@ func (w *walker) does(what rune) bool {
 			return false
 		}
 		w.mother = !w.mother // then her father
-		w.news[map[bool]string{true: "Katrin", false: "Urs"}[w.mother]] = false
-		w.must(w.lost.says(map[bool]string{true: katrin, false: urs}[w.mother], id, true))
+		w.news[w.parent()] = false
+		w.must(w.lost.says(w.parents()[w.parent()], id, true))
 		w.says(byHand, now, "")
+		w.facts[len(w.facts)-1].parent = w.parent()
+	case without:
+		id := w.text(`SELECT coalesce((SELECT m.case_id::text FROM missing_child_cases m JOIN missing_child_answers a USING (case_id) JOIN users u USING (user_id) WHERE m.closed_at IS NULL AND a.with_me AND u.first_name = $1 LIMIT 1), '')`, w.parent())
+		if id == "" {
+			return false
+		}
+		w.must(w.lost.says(w.parents()[w.parent()], id, false))
+		w.facts = slices.DeleteFunc(w.facts, func(f fact) bool { return f.parent == w.parent() })
+		w.missed, w.news[w.parent()] = w.step, w.truth() == misses
+		delete(w.ended, w.parent())
 	}
 	return true
 }
+
+// parent is the one who has said last that she has her.
+func (w *walker) parent() string { return map[bool]string{true: "Katrin", false: "Urs"}[w.mother] }
+
+func (w *walker) parents() map[string]string { return map[string]string{"Katrin": katrin, "Urs": urs} }
 
 // holds asks what has to hold after every step.
 func (w *walker) holds(what rune) {
@@ -266,6 +310,7 @@ func (w *walker) holds(what rune) {
 		w.found[name] = w.step
 	}
 	w.hears(what)
+	w.fits(what)
 	w.forget()
 
 	// Nobody but the police looks for a child about whom somebody has said since where she is.
@@ -278,12 +323,10 @@ func (w *walker) holds(what rune) {
 	}
 
 	// d. Whoever is missing on a finished list has an open case, and whoever has one that nobody but the school looks for is missing.
-	l := w.mine(karin)
-	i := slices.IndexFunc(l.Entries, func(e *safetyv1.RollCallEntry) bool { return e.StudentId == w.julia })
-	if i < 0 { // not at the school in this half-day
+	l, e := w.mine(karin), w.entry()
+	if e == nil {
 		return
 	}
-	e := l.Entries[i]
 	fresh := w.text(`SELECT count(*)::text FROM missing_child_cases WHERE closed_at IS NULL AND NOT coalesce(`+wanted+`, false) AND opened_at >= $1`, w.clock.Now().Truncate(24*time.Hour))
 	if any := w.open(``); l.Done != "" && e.State == isMissing && any == "" {
 		w.fails("she is missing on the list, and has no case")
@@ -295,6 +338,16 @@ func (w *walker) holds(what rune) {
 	if l.Done != "" && w.last(misses, sees, byHand).what == misses && w.open(``) == "" {
 		w.fails("somebody has missed her last, and she has no case")
 	}
+}
+
+// entry is what the list of the half-day says of her; nil when she is not at the school in it.
+func (w *walker) entry() *safetyv1.RollCallEntry {
+	for _, e := range w.mine(karin).Entries {
+		if e.StudentId == w.julia {
+			return e
+		}
+	}
+	return nil
 }
 
 // hears asks e: whoever has read that she is missing hears the end. Nobody is left with that as the last news, unless a case is open that she knows of, or one
@@ -314,6 +367,14 @@ func (w *walker) hears(what rune) {
 	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[notice])
 	if err != nil {
 		w.t.Fatal(err)
+	}
+	// When two people contradict each other, the team is on the case, and its reminder, which goes out by itself, says that she is missing.
+	if e := w.entry(); slices.Contains([]rune{misses, sawLate, fertig}, what) && w.open(``) != "" && w.truth() == misses && e != nil && e.State == isMissing && e.SeenBy != "" && e.MissedBy != "" {
+		for _, name := range []string{"Petra", "Claudia"} {
+			w.news[name] = true
+			w.knows[name] = append(w.knows[name], strings.Fields(w.text(`SELECT string_agg(case_id::text, ' ') FROM missing_child_cases WHERE closed_at IS NULL`))...)
+			delete(w.ended, name)
+		}
 	}
 	alarmed := w.news["Katrin"] || w.news["Urs"]
 	for _, n := range list {
@@ -336,12 +397,12 @@ func (w *walker) hears(what rune) {
 			}
 			w.news[name], w.ended[name] = false, w.clock.Now()
 		case "seen", "with_parent":
-			if missing, ever := w.news[name]; p.Subject == "seen" && what != sawOutside && ever && !missing {
+			if missing, ever := w.news[name]; p.Subject == "seen" && ever && !missing {
 				w.fails("%s reads that somebody has seen her, and she knows it", name)
 			}
 			w.news[name] = false
 		case "hint":
-		case "police", "police_wait":
+		case "police", "police_wait", "escalated", "undecided", "unreached":
 			// It takes back no sighting and no end, but it is the first that somebody hears of a case that began after the end she knows.
 			_, ever := w.news[name]
 			if at, ok := w.ended[name]; !ever || ok && at.Before(n.Opened) {
@@ -352,8 +413,10 @@ func (w *walker) hears(what rune) {
 		default:
 			at := strings.TrimPrefix(p.After, "|")
 			switch {
-			case p.Subject == "unseen" && !slices.ContainsFunc(w.facts, func(f fact) bool { return f.what == sees && f.at.Format("15:04") == at && !w.stands(f) }):
+			case p.Subject == "unseen" && !slices.Contains(w.taken, at) && !slices.ContainsFunc(w.facts, func(f fact) bool { return f.what == sees && f.at.Format("15:04") == at && !w.stands(f) }):
 				w.fails("%s reads that the sighting of %s was taken back, and nobody has", name, at)
+			case p.Subject == "again" && (name == "Katrin" || name == "Urs") && w.open(`AND parents_wait_since IS NOT NULL AND parents_told_at IS NULL`) != "":
+				w.fails("%s reads that she is missing again, and somebody has yet to decide whether the parents are told", name)
 			case p.Subject == "again" && (w.truth() != misses || w.news[name]):
 				w.fails("%s reads that she is missing again, and she is not, or she knows it", name)
 			}
@@ -402,18 +465,54 @@ func (w *walker) stands(f fact) bool {
 
 // truth is what somebody has said of her last. Two things say more here than on the list: a tick at the assembly point leaves her missing there, and still somebody
 // has seen her; and the end of a list on which she shows as missing already says nothing new.
-func (w *walker) truth() rune {
+func (w *walker) truth() rune { return w.valid().what }
+
+func (w *walker) valid() fact {
 	v := *w
 	v.facts = nil
 	for _, f := range w.facts {
-		if f.what == sawOutside {
+		if f.what == sawOutside { // also where nothing but the end of its alarm was said of her
 			f.what = byHand
 		}
 		if f.what != fertig || !f.confirms {
 			v.facts = append(v.facts, f)
 		}
 	}
-	return v.last(misses, sees, byHand).what
+	return v.last(misses, sees, byHand)
+}
+
+// fits asks that the last word of each person who reads an open case, and what the case says of who saw her, are what holds of the child now.
+func (w *walker) fits(what rune) {
+	w.t.Helper()
+	if w.open(``) == "" {
+		return
+	}
+	holds := w.valid()
+	at := holds.at
+	if !holds.seen.IsZero() {
+		at = holds.seen
+	}
+	for _, seen := range strings.Fields(w.text(`SELECT coalesce(string_agg(coalesce((extract(epoch FROM seen_at) * 1000)::bigint::text, '-'), ' '), '') FROM missing_child_cases WHERE closed_at IS NULL`)) {
+		switch {
+		case holds.what == misses && seen != "-":
+			w.fails("she is missing since %s, and a case says that somebody has seen her", holds.at.Format("15:04"))
+		case (holds.what == sees || !holds.seen.IsZero()) && seen != fmt.Sprint(at.UnixMilli()):
+			w.fails("she was seen at %s, and a case says something else", at.Format("15:04"))
+		}
+	}
+	waiting := w.open(`AND parents_told_at IS NULL`) != ""
+	for _, name := range strings.Fields(w.text(`SELECT coalesce(string_agg(DISTINCT u.first_name, ' '), '') FROM missing_child_cases m JOIN missing_child_told t USING (case_id) JOIN users u USING (user_id) WHERE m.closed_at IS NULL`)) {
+		missing, ever := w.news[name]
+		parent := name == "Katrin" || name == "Urs"
+		switch {
+		case !ever || waiting && parent: // the parents wait until somebody decides
+		case name == "Petra" && holds.what != misses: // she has said it
+		case holds.what == misses && !missing:
+			w.fails("she is missing, and %s has read something else", name)
+		case (holds.what == sees || !holds.seen.IsZero()) && missing:
+			w.fails("somebody has seen her, and %s has read that she is missing", name)
+		}
+	}
 }
 
 // last is what was said of her last of these kinds, by when it was seen. A sighting that was taken back, or that somebody contradicts within a quarter of an hour,
@@ -508,19 +607,24 @@ func TestRollCall_everyWalk(t *testing.T) {
 		"FBEPMbP", "FBEPMbC", "FBEPMbW", "FELELP", "FELELC", "FELELW", "FEBLEPb", "FEBLECb", "FEBLEWb",
 		"FN", "FNP", "FNC", "FNW", "FTNP", "FTNC", "FTNW", "FTNTP", "FTNTW", "FTBNb", "FTBNP", "FTBNPb", "FTENP", "FTENC", "FETNP", "FTNEP", "FTNMC",
 		"FTNFP", "FTNFC", "FTNFTP", "FTNFTW", "FTNFBPb", "FTNFLP", "FTBNFPb", "FTENFP",
-		"EA", "EAF", "EAM", "EAP", "EAC", "FEAM", "EBAM", "EBAPO", "EAMA", "FPMC", "FPMW", "FPMTC", "FPEC", "FBWM", "FBWP", "FBWPO", "EBWM", "EBWMb", "FBEPM", "FBEPMW", "EFBLTC", "EPMBFAP", "TEFABLWB"} {
+		"EA", "EAF", "EAM", "EAP", "EAC", "FEAM", "EBAM", "EBAPO", "EAMA", "FPMC", "FPMW", "FPMTC", "FPEC", "FBWM", "FBWP", "FBWPO", "EBWM", "EBWMb", "FBEPM", "FBEPMW", "EFBLTC", "EPMBFAP", "TEFABLWB",
+		"EBPm", "EBPo", "EBPA", "EBPAO", "EBPAoO", "EBAPO", "EBAPOo", "EBAmPo", "EBMA", "EBMAo", "EBAMo", "EAPO", "EAPOo", "EmAo", "EAom", "EoAPm", "EBWV", "EBWVW", "EBAWV", "EBPWV", "EBWMV", "FBWV", "FBWVP",
+		"FBEWV", "FBEAWV", "EEBAPm", "EBPFmO", "EBAFo", "FBEPmO", "EBLM", "FBLMP", "FBLBM", "EBLoLMC", "LFBMLC", "EBPFmTmO", "EBPFTmTmO", "FTBWE", "FTBPE"} {
 		both(path)
 	}
 	for _, a := range allSteps[1:] {
 		for _, b := range allSteps[1:] {
+			// Two of the four schools for each pair, in turn, so that the walk stays within a minute.
+			n := len(list)
 			both("F" + string([]rune{a, b}))
+			list = append(list[:n], list[n+n/2%2], list[n+3-n/2%2])
 		}
 	}
 	r := rand.New(rand.NewPCG(3, 4))
 	for i := range 240 {
 		var p []rune
 		for range r.IntN(4) + 5 {
-			p = append(p, rune(allSteps[r.IntN(len(allSteps))]))
+			p = append(p, rune((allSteps + lateSteps)[r.IntN(len(allSteps+lateSteps))]))
 		}
 		list = append(list, sequence{path: string(p), ticking: i%2 == 0, any: true, wait: i%4 > 1})
 	}

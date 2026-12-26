@@ -2,7 +2,6 @@ package safety
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"time"
 
@@ -115,11 +114,10 @@ func openCase(ctx context.Context, tx pgx.Tx, now time.Time, a *alarm, p *somebo
 		since = &now
 	}
 	var id string
-	seen := seenOf(p)
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO missing_child_cases (student_id, source, event_id, drill, site_name, class_name, opened_at, opened_by, told, tells_office, parents_wait_since, seen_state, seen_at, seen_by, seen_received_at)
-		VALUES ($1::uuid, 'EVACUATION', $2::uuid, $3, $4, $5, $6, $7::uuid, $8, $9, $10, $11, $12, $13::uuid, $14) RETURNING case_id::text`,
-		p.student, a.id, a.kind == drill, a.site, p.class, now, by, told, r.office, since, seen.state, seen.at, seen.by, seen.received).Scan(&id); err != nil {
+		INSERT INTO missing_child_cases (student_id, source, event_id, drill, site_name, class_name, opened_at, opened_by, told, tells_office, parents_wait_since)
+		VALUES ($1::uuid, 'EVACUATION', $2::uuid, $3, $4, $5, $6, $7::uuid, $8, $9, $10) RETURNING case_id::text`,
+		p.student, a.id, a.kind == drill, a.site, p.class, now, by, told, r.office, since).Scan(&id); err != nil {
 		return err
 	}
 	c, err := caseByID(ctx, tx, id)
@@ -149,7 +147,10 @@ func openCase(ctx context.Context, tx pgx.Tx, now time.Time, a *alarm, p *somebo
 			return err
 		}
 	}
-	return changedCase(ctx, tx, now, c)
+	if err := changedCase(ctx, tx, now, c); err != nil {
+		return err
+	}
+	return followOpen(ctx, tx, now, c.student, by)
 }
 
 func decideBy(ctx context.Context, tx pgx.Tx, now time.Time, id string, at time.Time) error {
@@ -343,7 +344,10 @@ func (s *Missing) TellParents(ctx context.Context, req *safetyv1.TellParentsRequ
 			return nil // a second tap: they have been told
 		}
 		if c.source == sourceEvacuation {
-			return tellParents(ctx, tx, now, p.UserID, p.UserID, c, false)
+			if err := tellParents(ctx, tx, now, p.UserID, p.UserID, c, false); err != nil {
+				return err
+			}
+			return followOpen(ctx, tx, now, c.student, p.UserID)
 		}
 		r, err := readRollRules(ctx, tx, "")
 		if err != nil {
@@ -352,7 +356,10 @@ func (s *Missing) TellParents(ctx context.Context, req *safetyv1.TellParentsRequ
 		if err := tellParents(ctx, tx, now, p.UserID, p.UserID, c, r.infoOnly); err != nil {
 			return err
 		}
-		return awaitAnswer(ctx, tx, now, p.UserID, c, r)
+		if err := awaitAnswer(ctx, tx, now, p.UserID, c, r); err != nil {
+			return err
+		}
+		return followOpen(ctx, tx, now, c.student, p.UserID)
 	})
 	if err != nil {
 		return nil, err
@@ -411,47 +418,19 @@ func callOff(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, by s
 		return err
 	}
 	others := slices.DeleteFunc(slices.Clone(open), func(k *missingCase) bool { return k.id == c.id })
-	times, err := settings.ReadDay(ctx, tx)
+	w, err := whereaboutsOf(ctx, tx, now, open)
 	if err != nil {
 		return err
 	}
-	heard, err := wordsOf(ctx, tx, command.Today(now), times, []string{c.student})
-	if err != nil {
-		return err
-	}
-	_, day := replay(facts{words: heard[c.student].words, doubt: heard[c.student].doubt})
-	// Who has said where she is, the last one first.
-	type news struct {
-		at                    time.Time
-		outcome, parent, note string // no outcome for a tick
-	}
-	var known []news
-	if day.found != nil {
-		ends, _ := over(open, day.found.tapped, &day)
-		if slices.ContainsFunc(ends, func(k *missingCase) bool { return k.id == c.id }) {
-			known = append(known, news{at: day.found.tapped})
+	for _, n := range w.known {
+		if n.alarm != "" { // a tick at the assembly point ends no case
+			continue
 		}
-	} else if c.source != sourceEvacuation && c.seenState == storedState[statePresent] { // on a day before
-		known = append(known, news{at: *c.seenAt})
-	}
-	for _, w := range heard[c.student].words { // another case of hers was closed
-		if w.kind == wordClosed && w.outcome != outcomeReported && w.outcome != outcomeLeft && !w.tapped.Before(c.since) {
-			k, err := caseByID(ctx, tx, w.id)
-			if err != nil {
-				return err
+		if n.day != nil {
+			if ends, _ := over(open, n.at, n.day); !slices.ContainsFunc(ends, func(k *missingCase) bool { return k.id == c.id }) {
+				continue
 			}
-			known = append(known, news{at: w.tapped, outcome: k.outcome, parent: k.outcomeUser, note: k.outcomeNote})
 		}
-	}
-	said := news{outcome: outcomeWithParent}
-	err = tx.QueryRow(ctx, `SELECT user_id::text, answered_at FROM missing_child_answers WHERE case_id = $1::uuid AND with_me AND NOT hint ORDER BY answered_at DESC LIMIT 1`, c.id).Scan(&said.parent, &said.at)
-	if err == nil {
-		known = append(known, said)
-	} else if !errors.Is(err, pgx.ErrNoRows) {
-		return err
-	}
-	slices.SortStableFunc(known, func(a, b news) int { return b.at.Compare(a.at) })
-	for _, n := range known {
 		if _, stays := over(others, n.at, nil); stays {
 			if n.outcome == "" {
 				err = endSeen(ctx, tx, now, c, word{tick: tick{tapped: n.at}})
@@ -462,7 +441,7 @@ func callOff(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, by s
 			c.knew = &n.at
 			return err
 		}
-		if day.said == saidMissing && day.last != nil && day.last.is(stateMissing) && day.last.tapped.After(n.at) {
+		if w.overtaken(n) {
 			continue // somebody has missed her since
 		}
 		if n.outcome != "" {
@@ -627,10 +606,13 @@ func (s *Missing) AnswerMissingCase(ctx context.Context, req *safetyv1.AnswerMis
 			// She is linked for information only: somebody asks a parent with custody, and nothing else changes.
 			return tellCase(ctx, tx, now, p.UserID, c, caseHint, officeOf)
 		case !req.GetWithMe():
-			if c.source == sourceEvacuation {
-				return nil
+			if c.source != sourceEvacuation {
+				if err := escalate(ctx, tx, now, p.UserID, c); err != nil {
+					return err
+				}
 			}
-			return escalate(ctx, tx, now, p.UserID, c)
+			// Whoever has heard that she is with him hears that she is not, unless somebody has seen her.
+			return followOpen(ctx, tx, now, c.student, p.UserID)
 		case c.policeKnows():
 			if err := tellCase(ctx, tx, now, p.UserID, c, caseWithParent, staffOf); err != nil {
 				return err
@@ -645,64 +627,6 @@ func (s *Missing) AnswerMissingCase(ctx context.Context, req *safetyv1.AnswerMis
 		return nil, err
 	}
 	return out, nil
-}
-
-// late is what a case says of the ticks that arrived after the end, as its row holds it.
-type late struct {
-	state, by    *string
-	at, received *time.Time
-}
-
-func seenOf(p *somebody) late {
-	t := p.sight
-	if t == nil {
-		return late{}
-	}
-	said := storedState[t.state]
-	out := late{state: &said, at: &t.tapped, received: &t.received}
-	if t.userID != "" {
-		out.by = &t.userID
-	}
-	return out
-}
-
-// seenLate writes what the late ticks say together on the open case of the child, and tells everybody who knows of it when that is something else than before,
-// also that a sighting was taken back.
-func seenLate(ctx context.Context, tx pgx.Tx, now time.Time, event string, p *somebody, by string) error {
-	if err := oneByOne(ctx, tx); err != nil {
-		return err
-	}
-	list, err := readCases(ctx, tx, `WHERE m.event_id = $1::uuid AND m.student_id = NULLIF($2, '')::uuid AND m.closed_at IS NULL FOR UPDATE OF m`, event, p.student)
-	if err != nil || len(list) == 0 {
-		return err
-	}
-	c, seen := list[0], seenOf(p)
-	was, said := c.seenState, ""
-	if seen.state != nil {
-		said = *seen.state
-	}
-	if was == said && (said == "" || c.seenAt.Equal(*seen.at)) {
-		return nil
-	}
-	if _, err := tx.Exec(ctx, `UPDATE missing_child_cases SET seen_state = $2, seen_at = $3, seen_by = $4::uuid, seen_received_at = $5, row_version = row_version + 1 WHERE case_id = $1::uuid`,
-		c.id, seen.state, seen.at, seen.by, seen.received); err != nil {
-		return err
-	}
-	before := clockAt(c.seenAt)
-	if c, err = caseByID(ctx, tx, c.id); err != nil {
-		return err
-	}
-	switch {
-	case said == "":
-		c.unseen = before
-		err = tellCase(ctx, tx, now, by, c, caseUnseen, everybodyOf)
-	case was != said:
-		err = tellCase(ctx, tx, now, by, c, caseSeen, everybodyOf)
-	}
-	if err != nil {
-		return err
-	}
-	return changedCase(ctx, tx, now, c)
 }
 
 // Undecided is the job of parents who wait: every school admin hears again, as long as nobody has decided.

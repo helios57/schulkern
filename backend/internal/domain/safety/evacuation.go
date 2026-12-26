@@ -85,6 +85,14 @@ func (a *alarm) quiet(at time.Time) bool { return at.After(a.lastSign.Add(quietA
 // reopened: an emergency was started while the drill ran, and opened everybody again.
 func (a *alarm) reopened() bool { return a.counting.After(a.started) }
 
+// from is the instant from which the ticks count: the emergency after a drill, else the start of everything.
+func (a *alarm) from() time.Time {
+	if a.reopened() {
+		return a.counting
+	}
+	return time.Time{}
+}
+
 const alarms = `
 	SELECT e.event_id::text, e.kind, coalesce(e.site_id::text, ''), e.site_name, e.day, e.unknown, e.school, e.coming_from, e.started_at, e.counting_since,
 	       e.last_sign_at, e.ended_at, e.not_ended, coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(e.told, ''), e.expected, e.unanswered,
@@ -199,29 +207,17 @@ func readPeople(ctx context.Context, db command.Querier, a *alarm) ([]*somebody,
 		all.Here = append(all.Here, onsite.Entry{Somebody: onsite.Somebody{Kind: p.kind(), ID: p.id, First: p.first, Last: p.last}})
 	}
 	names := all.Names()
-	rows, err = db.Query(ctx, `
-		SELECT m.entry_id::text, m.mark_id::text, m.state, coalesce(m.user_id::text, ''), coalesce(u.first_name || ' ' || u.last_name, ''), m.tapped_at, m.received_at, m.late, m.replaces::text[]
-		FROM evacuation_marks m JOIN evacuation_people p USING (entry_id) LEFT JOIN users u USING (user_id) WHERE p.event_id = $1::uuid ORDER BY m.tapped_at, m.mark_id`, a.id)
+	ticks, err := ticksOf(ctx, db, a.id, "")
 	if err != nil {
 		return nil, err
 	}
-	var entry, said string
-	var t tick
-	if _, err := pgx.ForEachRow(rows, []any{&entry, &t.id, &said, &t.userID, &t.by, &t.tapped, &t.received, &t.late, &t.replaces}, func() error {
-		t.state = states[said]
+	for entry, list := range ticks {
 		if p := of[entry]; p != nil {
-			p.ticks = append(p.ticks, t)
+			p.ticks = list
 		}
-		t.replaces = nil
-		return nil
-	}); err != nil {
-		return nil, err
 	}
 	// Only an emergency after a drill has ticks that do not count.
-	var from time.Time
-	if a.reopened() {
-		from = a.counting
-	}
+	from := a.from()
 	for _, p := range out {
 		p.name = names[p.id]
 		counting, before := since(p.ticks, from)
@@ -238,6 +234,27 @@ func readPeople(ctx context.Context, db command.Querier, a *alarm) ([]*somebody,
 		return cmp.Or(cmp.Compare(x.kind(), y.kind()), strings.Compare(people.Sorted(x.name), people.Sorted(y.name)), strings.Compare(x.id, y.id))
 	})
 	return out, nil
+}
+
+// ticksOf are the ticks of an alarm by the entry of its list, in the order of the taps; student leaves out everybody else, "" nobody.
+func ticksOf(ctx context.Context, db command.Querier, event, student string) (map[string][]tick, error) {
+	rows, err := db.Query(ctx, `
+		SELECT m.entry_id::text, m.mark_id::text, m.state, coalesce(m.user_id::text, ''), coalesce(u.first_name || ' ' || u.last_name, ''), m.tapped_at, m.received_at, m.late, m.replaces::text[]
+		FROM evacuation_marks m JOIN evacuation_people p USING (entry_id) LEFT JOIN users u USING (user_id) WHERE p.event_id = $1::uuid AND ($2 = '' OR p.student_id = NULLIF($2, '')::uuid)
+		ORDER BY m.tapped_at, m.mark_id`, event, student)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]tick{}
+	var entry, said string
+	var t tick
+	_, err = pgx.ForEachRow(rows, []any{&entry, &t.id, &said, &t.userID, &t.by, &t.tapped, &t.received, &t.late, &t.replaces}, func() error {
+		t.state = states[said]
+		out[entry] = append(out[entry], t)
+		t.replaces = nil
+		return nil
+	})
+	return out, err
 }
 
 // count takes the numbers of a list.

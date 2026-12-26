@@ -229,7 +229,7 @@ export interface MissingCase {
   police: string;
   /** Who informed her. */
   policeBy: string;
-  /** A tick that arrived after the end of the alarm; its state is PRESENT or NOT_HERE. */
+  /** Who saw her last, while nobody has missed her since: a tick that arrived after the end of the alarm, PRESENT or NOT_HERE, or one of the check-in. */
   seen:
     | EvacuationTick
     | undefined;
@@ -290,6 +290,8 @@ export interface MissingCase {
   decidePart: DayPart;
   /** Of one that was FOUND: somebody had seen her at this time, "HH:MM", before she was missed, and that arrived only later; empty for none. */
   wasHere: string;
+  /** The tick in seen is one of the check-in, not one at the assembly point. */
+  seenHere: boolean;
 }
 
 /** Which cases are open. */
@@ -847,6 +849,7 @@ function createBaseMissingCase(): MissingCase {
     said: [],
     decidePart: 0,
     wasHere: "",
+    seenHere: false,
   };
 }
 
@@ -995,6 +998,9 @@ export const MissingCase: MessageFns<MissingCase> = {
     }
     if (message.wasHere !== "") {
       writer.uint32(386).string(message.wasHere);
+    }
+    if (message.seenHere !== false) {
+      writer.uint32(392).bool(message.seenHere);
     }
     return writer;
   },
@@ -1396,6 +1402,14 @@ export const MissingCase: MessageFns<MissingCase> = {
             message.wasHere = reader.string();
             continue;
           }
+          case 49: {
+            if (tag !== 392) {
+              break;
+            }
+
+            message.seenHere = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1574,6 +1588,11 @@ export const MissingCase: MessageFns<MissingCase> = {
         : isSet(object.was_here)
         ? globalThis.String(object.was_here)
         : "",
+      seenHere: isSet(object.seenHere)
+        ? globalThis.Boolean(object.seenHere)
+        : isSet(object.seen_here)
+        ? globalThis.Boolean(object.seen_here)
+        : false,
     };
   },
 
@@ -1723,6 +1742,9 @@ export const MissingCase: MessageFns<MissingCase> = {
     if (message.wasHere !== "") {
       obj.wasHere = message.wasHere;
     }
+    if (message.seenHere !== false) {
+      obj.seenHere = message.seenHere;
+    }
     return obj;
   },
 
@@ -1781,6 +1803,7 @@ export const MissingCase: MessageFns<MissingCase> = {
     message.said = object.said?.map((e) => EvacuationTick.fromPartial(e)) || [];
     message.decidePart = object.decidePart ?? 0;
     message.wasHere = object.wasHere ?? "";
+    message.seenHere = object.seenHere ?? false;
     return message;
   },
 };

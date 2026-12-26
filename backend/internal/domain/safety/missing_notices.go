@@ -15,7 +15,7 @@ import (
 )
 
 // KindMissing is a notice about a child who is missing after an alarm (subject the child, related the case), which nobody mutes. Params.Subject says what
-// happened, Before is "DRILL|14:21|Lernwil", After the state and the time of a late tick as "PRESENT|14:12" ("|14:12" for one that was taken back) or how the case ended ("FOUND",
+// happened, Before is "DRILL|14:21|Lernwil", After the state and the time of a sighting as "PRESENT|14:12" ("HERE|10:00" for one of the check-in, "|14:12" for one that was taken back) or how the case ended ("FOUND",
 // "WITH_PARENT", with "|untold" when the parents never heard of it), Message a name: who saw her, or with whom she is.
 const KindMissing = Name + ".missing"
 
@@ -39,6 +39,9 @@ const (
 
 // outcomeWasHere is a case of the check-in that ended because somebody had seen the child before she was missed: nobody has found her.
 const outcomeWasHere = "WAS_HERE"
+
+// seenHere is, in a notice, a sighting of the check-in, not one at the assembly point.
+const seenHere = "HERE"
 
 // Who hears of it (PROFILES §3, *Changes and who is informed*); $1 is the case, $2 now, $3 the bit of the school admins.
 const (
@@ -115,7 +118,11 @@ func tellThem(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *mi
 	params := notify.Params{Subject: what, Before: strings.Join([]string{kind, clockOf(c.since), c.site}, "|")}
 	switch what {
 	case caseSeen:
-		params.After, params.Message = c.seenState+"|"+clockAt(c.seenAt), c.seenBy
+		how := c.seenState
+		if c.seenHere {
+			how = seenHere
+		}
+		params.After, params.Message = how+"|"+clockAt(c.seenAt), c.seenBy
 	case caseUnseen:
 		params.After = "|" + c.unseen
 	case caseClosed:
@@ -154,11 +161,11 @@ func tellThem(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *mi
 
 // lastWord stores what each of them has heard last of the child; whoever says it knows it without a notice. SEEN is that somebody has seen her, or that a parent
 // has her, while the case stays open: the end is still to come, and an end that somebody has heard since the last open case began stays. That the police
-// is informed takes neither back, and whoever decides that the parents are told knows no more than before. What a guardian says who is linked for information only changes nothing.
+// is informed, or that somebody has to call or to decide, takes neither back, and whoever decides that the parents are told knows no more than before. What a guardian says who is linked for information only changes nothing.
 func lastWord(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *missingCase, what string, told []string) error {
 	word, keep := "MISSING", []string{}
 	switch what {
-	case casePolice, casePoliceWait:
+	case casePolice, casePoliceWait, caseEscalated, caseUndecided, caseUnreached:
 		keep = append(append(keep, told...), actor)
 	case caseParents:
 		keep = append(keep, actor)
@@ -249,11 +256,7 @@ func renderMissing(l i18n.Locale, v notify.View) notify.Text {
 		key = i18n.NoticeMissingWithParent
 	case caseSeen:
 		args["at"] = rest
-		if key = i18n.NoticeMissingSeen; how != "PRESENT" {
-			key = i18n.NoticeMissingLeft
-		} else if roll || f[0] == sourceGone {
-			key = i18n.NoticeMissingHere
-		}
+		key = map[string]i18n.Key{storedState[statePresent]: i18n.NoticeMissingSeen, storedState[stateNotHere]: i18n.NoticeMissingLeft, seenHere: i18n.NoticeMissingHere}[how]
 	default:
 		switch {
 		case how == outcomeWithParent:

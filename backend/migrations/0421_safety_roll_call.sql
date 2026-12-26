@@ -89,7 +89,8 @@ CREATE INDEX roll_call_results_day_idx ON roll_call_results (day);
 COMMENT ON TABLE roll_call_results IS 'retention: SAFETY';
 
 -- A case may come from the check-in now: ROLL_CALL for a child who did not arrive, GONE for one who was there and is gone. window_ends: until then the
--- guardians may answer before the office is called; escalated_at: it was. last_seen: where, in the words of whoever reported her. since_at is when she was
+-- guardians may answer before the office is called; escalated_at: it was. seen_here: seen_* is a tick of the check-in, not one at the
+-- assembly point. last_seen: where, in the words of whoever reported her. since_at is when she was
 -- missed first. found_at is the time of the tick that ended the case, and only that: there is a row of roll_call_marks for it. It is empty when no tick did, also
 -- when a guardian or the office said where she is; then the case counts as closed from closed_at on.
 ALTER TABLE missing_child_cases
@@ -103,6 +104,7 @@ ALTER TABLE missing_child_cases
     ADD COLUMN last_seen    text NOT NULL DEFAULT '' CHECK (char_length(last_seen) <= 120),
     ADD COLUMN since_at     timestamptz,
     ADD COLUMN found_at     timestamptz,
+    ADD COLUMN seen_here    boolean NOT NULL DEFAULT false,
     ADD COLUMN window_ends  timestamptz,
     ADD COLUMN escalated_at timestamptz,
     ADD COLUMN taken_at     timestamptz,

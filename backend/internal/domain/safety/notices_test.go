@@ -51,6 +51,7 @@ func TestRenderMissing(t *testing.T) {
 		{notify.Params{Subject: caseWithParent, Message: "Urs Widmer"}, "Julia Widmer ist bei Urs Widmer. Der Fall bleibt offen, bis die Polizei abgesagt ist."},
 		{notify.Params{Subject: caseSeen, After: "PRESENT|14:12", Message: "Lukas Meier"}, "Julia Widmer wurde am Sammelplatz gesehen, um 14:12, von Lukas Meier. Das kam erst jetzt an."},
 		{notify.Params{Subject: caseSeen, After: "NOT_HERE|14:12", Message: "Lukas Meier"}, "Julia Widmer wurde um 14:12 als nicht anwesend gemeldet, von Lukas Meier. Das kam erst jetzt an."},
+		{notify.Params{Subject: caseSeen, After: "HERE|15:02", Message: "Petra Lang"}, "Julia Widmer ist da, um 15:02 abgehakt von Petra Lang. Der Fall bleibt offen, bis die Polizei abgesagt ist."},
 		{notify.Params{Subject: caseClosed, After: outcomeFound}, "Julia Widmer ist gefunden."},
 		{notify.Params{Subject: caseClosed, After: outcomeFound + "|untold"}, "Julia Widmer ist gefunden. Die Eltern haben keinen Alarm erhalten."},
 		{notify.Params{Subject: caseClosed, After: outcomeWithParent, Message: "Urs Widmer"}, "Julia Widmer ist bei Urs Widmer."},

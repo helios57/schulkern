@@ -152,7 +152,7 @@ message MissingCase {
   string police = 19;
   // Who informed her.
   string police_by = 20;
-  // A tick that arrived after the end of the alarm; its state is PRESENT or NOT_HERE.
+  // Who saw her last, while nobody has missed her since: a tick that arrived after the end of the alarm, PRESENT or NOT_HERE, or one of the check-in.
   EvacuationTick seen = 21;
   // When it arrived, "HH:MM".
   string seen_received = 22;
@@ -209,6 +209,8 @@ message MissingCase {
   schulkern.core.v1.DayPart decide_part = 47;
   // Of one that was FOUND: somebody had seen her at this time, "HH:MM", before she was missed, and that arrived only later; empty for none.
   string was_here = 48;
+  // The tick in seen is one of the check-in, not one at the assembly point.
+  bool seen_here = 49;
 }
 
 // Which cases are open.

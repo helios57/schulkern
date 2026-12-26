@@ -267,14 +267,14 @@ func wordsOf(ctx context.Context, tx pgx.Tx, day time.Time, times settings.Schoo
 		out[id] = h
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT m.student_id::text, m.half::int, m.mark_id::text, m.state, m.arrived, m.decides, coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(m.user_id::text, ''), m.tapped_at
+		SELECT m.student_id::text, m.half::int, m.mark_id::text, m.state, m.arrived, m.decides, coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(m.user_id::text, ''), m.tapped_at, m.received_at
 		FROM roll_call_marks m LEFT JOIN users u USING (user_id) WHERE m.day = $1::date AND m.student_id = ANY($2::uuid[]) ORDER BY m.tapped_at, m.mark_id`, day, ids)
 	if err != nil {
 		return nil, err
 	}
 	var student, state string
 	var w word
-	if _, err := pgx.ForEachRow(rows, []any{&student, &w.half, &w.id, &state, &w.arrived, &w.decides, &w.tick.by, &w.userID, &w.tapped}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&student, &w.half, &w.id, &state, &w.arrived, &w.decides, &w.tick.by, &w.userID, &w.tapped, &w.received}, func() error {
 		w.kind, w.state = wordTick, states[state]
 		add(student, w)
 		return nil

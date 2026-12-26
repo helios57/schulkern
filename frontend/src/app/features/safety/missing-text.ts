@@ -31,12 +31,11 @@ export function toldText(i18n: Texts, c: MissingCase): string {
   return new Intl.ListFormat(i18n.locale(), { type: 'conjunction' }).format(who);
 }
 
-/** "Gesehen am Sammelplatz um 14:12, von Lukas Meier, erst jetzt übertragen (14:31)"; empty for no late tick. */
+/** "Gesehen am Sammelplatz um 14:12, von Lukas Meier, erst jetzt übertragen (14:31)"; empty for nobody. */
 export function seenText(i18n: Texts, c: MissingCase): string {
   if (!c.seen) return '';
   const there = c.seen.state === EvacuationState.EVACUATION_STATE_PRESENT;
-  if (c.source !== MissingSource.MISSING_SOURCE_EVACUATION)
-    return i18n.t('missing.here', { time: c.seen.clock, name: c.seen.by });
+  if (c.seenHere) return i18n.t('missing.here', { time: c.seen.clock, name: c.seen.by });
   return i18n.t(there ? 'missing.seen' : 'missing.left', {
     time: c.seen.clock,
     name: c.seen.by,
@@ -47,8 +46,9 @@ export function seenText(i18n: Texts, c: MissingCase): string {
 /** One line about a case in a list: "Die Eltern wissen es noch nicht", with the police and a late tick before it. */
 export function stateText(i18n: Texts, c: MissingCase): string {
   const there = c.seen?.state === EvacuationState.EVACUATION_STATE_PRESENT;
+  const seen = c.seen && i18n.t(there ? 'missing.group.seen' : 'missing.group.left', { time: c.seen.clock });
   return [
-    ...(c.seen ? [i18n.t(there ? 'missing.group.seen' : 'missing.group.left', { time: c.seen.clock })] : []),
+    ...(seen ? [c.seenHere ? `${seenText(i18n, c)}.` : seen] : []),
     ...(c.police ? [i18n.t('missing.police.since', { time: c.police })] : []),
     c.nobodyReached
       ? i18n.t('missing.group.unreached')

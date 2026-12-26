@@ -332,9 +332,11 @@ func TestMissing_seenLate(t *testing.T) {
 	if got := s.open(daniel); got.Seen.GetState() != notHere || got.Seen.Clock != "14:12" || got.Seen.By != "Lukas Meier" || got.SeenReceived != "14:31" {
 		t.Errorf("reported as not here: %v", got.Seen)
 	}
+	// The parents hear it with the alarm, and everybody that she was there after all.
 	s.must(s.tell(karin, c.Id))
+	s.hears("seen", "Claudia", "Daniel", "Karin", "Katrin", "Urs")
 	s.ticks(petra, s.svc, s.alarm, tick(s.julia, there, 18*time.Minute))
-	s.hears("seen", "Claudia", "Claudia", "Daniel", "Daniel", "Karin", "Karin", "Katrin", "Urs")
+	s.hears("seen", "Claudia", "Claudia", "Daniel", "Daniel", "Karin", "Karin", "Katrin", "Katrin", "Urs", "Urs")
 	if got := s.open(karin); got.Seen.GetState() != there || got.Seen.Clock != "14:13" {
 		t.Errorf("seen at the assembly point: %v", got.Seen)
 	}

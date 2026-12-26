@@ -45450,7 +45450,11 @@
           },
           "seen": {
             "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationTick",
-            "description": "A tick that arrived after the end of the alarm; its state is PRESENT or NOT_HERE."
+            "description": "Who saw her last, while nobody has missed her since: a tick that arrived after the end of the alarm, PRESENT or NOT_HERE, or one of the check-in."
+          },
+          "seenHere": {
+            "description": "The tick in seen is one of the check-in, not one at the assembly point.",
+            "type": "boolean"
           },
           "seenReceived": {
             "description": "When it arrived, \"HH:MM\".",

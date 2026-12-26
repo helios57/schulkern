@@ -420,7 +420,7 @@ type MissingCase struct {
 	Police string `protobuf:"bytes,19,opt,name=police,proto3" json:"police,omitempty"`
 	// Who informed her.
 	PoliceBy string `protobuf:"bytes,20,opt,name=police_by,json=policeBy,proto3" json:"police_by,omitempty"`
-	// A tick that arrived after the end of the alarm; its state is PRESENT or NOT_HERE.
+	// Who saw her last, while nobody has missed her since: a tick that arrived after the end of the alarm, PRESENT or NOT_HERE, or one of the check-in.
 	Seen *EvacuationTick `protobuf:"bytes,21,opt,name=seen,proto3" json:"seen,omitempty"`
 	// When it arrived, "HH:MM".
 	SeenReceived string `protobuf:"bytes,22,opt,name=seen_received,json=seenReceived,proto3" json:"seen_received,omitempty"`
@@ -476,7 +476,9 @@ type MissingCase struct {
 	// Two of them contradict each other today, and nobody has decided: the half-day of the list on which somebody says which holds; unspecified for none.
 	DecidePart v11.DayPart `protobuf:"varint,47,opt,name=decide_part,json=decidePart,proto3,enum=schulkern.core.v1.DayPart" json:"decide_part,omitempty"`
 	// Of one that was FOUND: somebody had seen her at this time, "HH:MM", before she was missed, and that arrived only later; empty for none.
-	WasHere       string `protobuf:"bytes,48,opt,name=was_here,json=wasHere,proto3" json:"was_here,omitempty"`
+	WasHere string `protobuf:"bytes,48,opt,name=was_here,json=wasHere,proto3" json:"was_here,omitempty"`
+	// The tick in seen is one of the check-in, not one at the assembly point.
+	SeenHere      bool `protobuf:"varint,49,opt,name=seen_here,json=seenHere,proto3" json:"seen_here,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -845,6 +847,13 @@ func (x *MissingCase) GetWasHere() string {
 		return x.WasHere
 	}
 	return ""
+}
+
+func (x *MissingCase) GetSeenHere() bool {
+	if x != nil {
+		return x.SeenHere
+	}
+	return false
 }
 
 // Which cases are open.
@@ -1959,7 +1968,7 @@ const file_schulkern_safety_v1_missing_proto_rawDesc = "" +
 	"\rMissingNumber\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
-	"\x05phone\x18\x03 \x01(\tR\x05phone\"\x90\r\n" +
+	"\x05phone\x18\x03 \x01(\tR\x05phone\"\xad\r\n" +
 	"\vMissingCase\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -2016,7 +2025,8 @@ const file_schulkern_safety_v1_missing_proto_rawDesc = "" +
 	"\x04said\x18. \x03(\v2#.schulkern.safety.v1.EvacuationTickR\x04said\x12;\n" +
 	"\vdecide_part\x18/ \x01(\x0e2\x1a.schulkern.core.v1.DayPartR\n" +
 	"decidePart\x12\x19\n" +
-	"\bwas_here\x180 \x01(\tR\awasHere\"\x16\n" +
+	"\bwas_here\x180 \x01(\tR\awasHere\x12\x1b\n" +
+	"\tseen_here\x181 \x01(\bR\bseenHere\"\x16\n" +
 	"\x14ListOpenCasesRequest\"O\n" +
 	"\x15ListOpenCasesResponse\x126\n" +
 	"\x05cases\x18\x01 \x03(\v2 .schulkern.safety.v1.MissingCaseR\x05cases\"0\n" +

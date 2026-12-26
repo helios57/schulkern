@@ -8,6 +8,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
@@ -942,6 +943,82 @@ func TestRollCall_onlyInfoOnlyHeard(t *testing.T) {
 	if n := s.text(`SELECT count(*)::text FROM notifications WHERE kind = $1 AND convert_from(payload, 'UTF8') LIKE '%|untold%'`, safety.KindMissing); n == "0" {
 		t.Error("nobody reads that the parents had no alarm")
 	}
+}
+
+// One sighting holds, the latest that nobody has overtaken with *fehlt*, by when it was seen and not when it arrives, whether it was ticked at the assembly point or
+// at the check-in (REQ-CUST-SAFE-002).
+func TestRollCall_oneSighting(t *testing.T) {
+	setup := func(t *testing.T) (*checkIn, *safetyv1.MissingCase, func(who string, state safetyv1.EvacuationState, at string, replaces ...string) string) {
+		s := newCheckIn(t, false, false)
+		s.rules(true, true, false)
+		s.at(12, "09:00")
+		s.alarm = s.starts(petra, s.svc, aDrill).EvacuationId
+		s.all(petra, s.svc, s.alarm, "Julia Widmer")
+		s.at(12, "09:10")
+		s.must(s.end(claudia, s.svc, s.alarm, "Karin Tobler"))
+		c := s.open(karin)
+		return s, c, func(who string, state safetyv1.EvacuationState, at string, replaces ...string) string {
+			tapped, _ := time.ParseInLocation("2006-01-02 15:04", "2027-01-12 "+at, clock.Zurich)
+			m := tick(s.julia, state, s.clock.Now().Sub(tapped), replaces...)
+			s.ticks(who, s.svc, s.alarm, m)
+			return m.Id
+		}
+	}
+	says := func(t *testing.T, s *checkIn, at string) {
+		t.Helper()
+		if got := s.open(karin).Seen.GetClock(); got != at {
+			t.Errorf("the case says that she was seen at %q, want %q", got, at)
+		}
+	}
+	for name, late := range map[string]safetyv1.EvacuationState{"missing": missing, "open": open, "there": there} {
+		t.Run("a late tick of the alarm: "+name, func(t *testing.T) {
+			s, c, arrives := setup(t)
+			s.must(s.police(karin, c.Id, true))
+			s.at(12, "10:00")
+			seen := said(s.julia, isHere, 0)
+			s.must(s.mark(petra, seen))
+			s.forget()
+			s.at(12, "10:05")
+			arrives(lukas, late, "09:03")
+			says(t, s, "10:00")
+			s.hears("unseen")
+			s.hears("seen")
+			s.must(s.mark(petra, said(s.julia, isOpen, 0, seen.Id)))
+			if late == there { // it holds again
+				says(t, s, "09:03")
+				s.hears("unseen")
+				s.hears("again")
+				return
+			}
+			says(t, s, "")
+			s.hears("unseen", "Andrea", "Claudia", "Daniel", "Karin", "Katrin", "Urs")
+		})
+	}
+	t.Run("somebody has missed her since", func(t *testing.T) {
+		s, _, arrives := setup(t)
+		s.at(12, "09:40")
+		s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
+		s.forget()
+		s.at(12, "09:45")
+		arrives(petra, there, "09:05")
+		says(t, s, "")
+		s.hears("seen")
+		s.hears("again")
+	})
+	t.Run("a parent corrects herself", func(t *testing.T) {
+		s, c, arrives := setup(t)
+		s.must(s.police(karin, c.Id, true))
+		s.must(s.says(katrin, c.Id, true))
+		s.forget()
+		s.must(s.says(katrin, c.Id, false))
+		s.hears("again", "Andrea", "Claudia", "Daniel", "Karin")
+		// Somebody has seen her as well: she is not missing again.
+		arrives(petra, there, "09:05")
+		s.must(s.says(katrin, c.Id, true))
+		s.forget()
+		s.must(s.says(katrin, c.Id, false))
+		s.hears("again")
+	})
 }
 
 // When the plan puts nobody of the team there today, whoever is called next is called at the deadline (review M6).

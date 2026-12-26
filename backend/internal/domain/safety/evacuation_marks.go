@@ -2,6 +2,7 @@ package safety
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -104,17 +105,12 @@ func (s *Attendance) MarkEvacuation(ctx context.Context, req *safetyv1.MarkEvacu
 		if !changed {
 			return nil
 		}
-		if len(late) > 0 {
-			list, err := readPeople(ctx, tx, a)
-			if err != nil {
+		for _, student := range slices.Sorted(maps.Keys(late)) {
+			if err := oneByOne(ctx, tx); err != nil {
 				return err
 			}
-			for _, x := range list {
-				if late[x.student] {
-					if err := seenLate(ctx, tx, now, a.id, x, p.UserID); err != nil {
-						return err
-					}
-				}
+			if err := followOpen(ctx, tx, now, student, p.UserID); err != nil {
+				return err
 			}
 		}
 		if err := touch(ctx, tx, a); err != nil {
