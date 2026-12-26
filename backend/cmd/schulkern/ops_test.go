@@ -59,8 +59,8 @@ func tag(t *testing.T) string {
 	_, _ = rand.Read(b[:])
 	own := "t" + hex.EncodeToString(b[:])
 	t.Cleanup(func() {
-		if err := testfx.ForgetMail(own); err != nil {
-			t.Error(err)
+		if err := testfx.ForgetMail(os.Getenv(testfx.EnvMailpitURL), own); err != nil {
+			t.Log(err)
 		}
 	})
 	return own

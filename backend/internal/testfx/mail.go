@@ -62,8 +62,8 @@ func NewMailbox(t testing.TB, c clock.Clock) *Mailbox {
 	}
 	tag := "t" + hex.EncodeToString(b[:])
 	t.Cleanup(func() {
-		if err := ForgetMail(tag); err != nil {
-			t.Errorf("testfx: %v", err)
+		if err := ForgetMail(api, tag); err != nil {
+			t.Logf("testfx: %v", err)
 		}
 	})
 	return &Mailbox{
@@ -76,15 +76,18 @@ func NewMailbox(t testing.TB, c clock.Clock) *Mailbox {
 	}
 }
 
-// ForgetMail deletes the mail whose recipients carry a test's own tag, once the test is over; without a Mailpit in the environment there is
-// none. Mailpit answers every request by looking through all it holds, one request at a time: with the 80000 messages of a run left in it,
+// forgetPatience is how long a test waits at most until its mail is gone: far less than the 15 seconds in which a server of the journeys has
+// to exit (EXIT_PATIENCE_MS in e2e/fixtures/harness.ts).
+const forgetPatience = 5 * time.Second
+
+// ForgetMail deletes the mail whose recipients carry a test's own tag from the Mailpit at api, once the test is over; without an address there
+// is none. It only tidies up: a caller logs the error, because a slow Mailpit says nothing about the test. Mailpit answers every request by looking through all it holds, one request at a time: with the 80000 messages of a run left in it,
 // each took a tenth of a second or more, and all tests that send or read mail waited in that line.
-func ForgetMail(tag string) error {
-	api := os.Getenv(EnvMailpitURL)
+func ForgetMail(api, tag string) error {
 	if api == "" {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), forgetPatience)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, api+"/api/v1/search?query="+url.QueryEscape(`to:"+`+tag+`@"`), nil)
 	if err != nil {

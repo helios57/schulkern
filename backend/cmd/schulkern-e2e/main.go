@@ -379,14 +379,14 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	// session template is kept only when the server shut down cleanly.
 	saved := false
 	defer func() {
-		if err := testfx.ForgetMail(database); err != nil {
+		if !saved {
+			if err := testfx.DropDatabase(context.Background(), admin, database); err != nil {
+				slog.Error("dropping the clone failed", "error", err.Error())
+			}
+		}
+		// Last, because a Mailpit that does not answer must not leave the clone behind.
+		if err := testfx.ForgetMail(getenv(testfx.EnvMailpitURL), database); err != nil {
 			slog.Error("the mail of the test stays in Mailpit", "error", err.Error())
-		}
-		if saved {
-			return
-		}
-		if err := testfx.DropDatabase(context.Background(), admin, database); err != nil {
-			slog.Error("dropping the clone failed", "error", err.Error())
 		}
 	}()
 	// A school before its first roster sync (UJ-13.S1): the clone keeps its school, year and staff.

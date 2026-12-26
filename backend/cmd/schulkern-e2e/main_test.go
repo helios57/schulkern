@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -96,7 +97,7 @@ func (h *harness) letGo() {
 
 func startHarness(t *testing.T, extra map[string]string) *harness {
 	t.Helper()
-	env := map[string]string{"SCHULKERN_ENV": "development"}
+	env := map[string]string{"SCHULKERN_ENV": "development", testfx.EnvMailpitURL: os.Getenv(testfx.EnvMailpitURL)}
 	for k, v := range extra {
 		env[k] = v
 	}
@@ -197,6 +198,39 @@ func TestRun_servesOnItsOwnCloneAndCleansUp(t *testing.T) {
 	// Nothing of the process is left: app, control listener and their connections (AGENTS.md §6.6).
 	http.DefaultClient.CloseIdleConnections()
 	atRest()
+}
+
+// A Mailpit that does not answer fails no test: the clone is gone before anybody asks for the mail, and the server exits well within the
+// 15 seconds that the journeys give it (EXIT_PATIENCE_MS in e2e/fixtures/harness.ts).
+func TestRun_aMailServerThatDoesNotAnswer(t *testing.T) {
+	asked := make(chan string, 1)
+	silent := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		asked <- r.Method
+		<-r.Context().Done()
+	}))
+	defer silent.Close()
+	h := startHarness(t, map[string]string{testfx.EnvMailpitURL: silent.URL})
+	http.DefaultClient.CloseIdleConnections()
+	if code, _ := h.call("POST", "/shutdown", ""); code != http.StatusAccepted {
+		t.Fatalf("/shutdown: %d", code)
+	}
+	patience := time.After(10 * time.Second)
+	select {
+	case method := <-asked:
+		if method != http.MethodDelete || databaseExists(t, h.ready.Database) {
+			t.Errorf("%s while the clone %q is still there", method, h.ready.Database)
+		}
+	case <-patience:
+		t.Fatal("nobody asked for the mail of the test")
+	}
+	select {
+	case err := <-h.done:
+		if err != nil {
+			t.Errorf("run: %v", err)
+		}
+	case <-patience:
+		t.Error("the server still waits for the mail server")
+	}
 }
 
 func TestControl_clock(t *testing.T) {
