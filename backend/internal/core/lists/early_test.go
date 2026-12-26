@@ -389,6 +389,52 @@ func TestParts_changesAndFeedback(t *testing.T) {
 	}
 }
 
+// Whoever loses a part by a change of the preparation is told with the changes, once, and gets no line; whoever still has it gets hers.
+func TestParts_lostByAnotherCoach(t *testing.T) {
+	e := newEarly(t)
+	daniel, petra := e.user("Daniel Ryser"), e.user("Petra Lang")
+	// Daniel stands nowhere, leads no class, and Emma alone brings him to a level at a site.
+	e.exec(`UPDATE classes SET class_teacher_user_id = NULL WHERE class_teacher_user_id = $1::uuid`, daniel)
+	e.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE coach_user_id = $1::uuid`, daniel, petra)
+	child := e.ids(`c.class_id IS NOT NULL AND coalesce(c.site_id, $2::uuid) = $2::uuid AND n.level_id = $3::uuid`, e.lernwil, e.oberstufe)[0]
+	name := e.text(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, child)
+	e.coach(name, "Daniel Ryser")
+	e.release(partCoaches, byPlace, func(r *corev1.SaveYearPartRequest) {
+		r.Places = []*corev1.SchoolPlace{{SiteId: e.lernwil, LevelId: e.oberstufe}}
+	})
+	told := func(who string) string {
+		return e.text(`SELECT coalesce(string_agg(split_part(kind, '.', 2), ' ' ORDER BY kind), '') FROM notifications WHERE user_id = $1::uuid AND kind LIKE '%.part\_%'`, who)
+	}
+	if told(daniel) != "part_open" {
+		t.Fatalf("Daniel was told %q", told(daniel))
+	}
+	e.exec(`DELETE FROM notifications`)
+	send := func() {
+		t.Helper()
+		changes := e.part("Karin Tobler", partCoaches).Kept.Changes
+		if len(changes) != 1 {
+			t.Fatalf("the changes: %v", changes)
+		}
+		if _, err := e.parts.SendYearPartNews(e.as("Karin Tobler"), &corev1.SendYearPartNewsRequest{IdempotencyKey: idem(), YearId: e.next, Part: partCoaches,
+			Lines: []*corev1.YearPartLine{{State: changes[0].State, Text: "x"}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.coach(name, "Petra Lang")
+	if told(daniel) != "" {
+		t.Errorf("before the changes are sent he was told %q", told(daniel))
+	}
+	send()
+	if told(daniel) != "part_withdrawn" || told(petra) != "part_news" {
+		t.Errorf("Daniel was told %q, Petra %q", told(daniel), told(petra))
+	}
+	e.coach(name, "Simon Hunziker")
+	send()
+	if told(daniel) != "part_withdrawn" {
+		t.Errorf("he is told once: %q", told(daniel))
+	}
+}
+
 // A database that fails in the middle is an answer and never half a list.
 func TestParts_everyStatement(t *testing.T) {
 	e := newEarly(t)
@@ -545,11 +591,12 @@ func TestParts_bySiteAndLevel(t *testing.T) {
 				t.Errorf("the form names %q", at)
 			}
 			// Daniel has it by his children, and reads those of the Mittelstufe where he works.
-			for _, id := range reads("Daniel Ryser") {
-				if !slices.Contains(e.ids(`n.level_id = $2::uuid`, e.mittelstufe), id) {
-					t.Errorf("Daniel reads %s, who is of another level", id)
-				}
-			}
+			is("the Mittelstufe of Daniel", reads("Daniel Ryser"), e.ids(`coalesce(c.site_id, $2::uuid) = $2::uuid AND n.level_id = $3::uuid`, e.lernwil, e.mittelstufe))
+			// Nina leads a class nobody is in yet: she works at its site, at no level in particular, until the class is archived.
+			class := e.text(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id, site_id) VALUES ($1::uuid, 'Neue Klasse', $2::uuid, $3::uuid) RETURNING class_id::text`, e.next, e.user("Nina Neu"), e.lernwil)
+			is("the Mittelstufe of Nina", reads("Nina Neu"), e.ids(`coalesce(c.site_id, $2::uuid) = $2::uuid AND n.level_id = $3::uuid`, e.lernwil, e.mittelstufe))
+			e.exec(`UPDATE classes SET archived_at = '2027-01-11' WHERE class_id = $1::uuid`, class)
+			nothing("Nina Neu")
 
 			// Petra works at both levels: she reads the one that is released, also of the children she coaches or leads herself.
 			e.exec(`INSERT INTO staff_places (user_id, site_id, level_id) SELECT $1::uuid, $2::uuid, l FROM unnest($3::uuid[]) l`, e.user("Petra Lang"), e.lernwil, []string{e.mittelstufe, e.oberstufe})

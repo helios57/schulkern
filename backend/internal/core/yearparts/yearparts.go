@@ -41,7 +41,8 @@ type Querier interface {
 }
 
 // readers is the one rule about who has a part p: whoever is of the staff today and in its audience, while the year is not released. Where somebody works is
-// what staff_works says, the same as for what she reads in the part (WorksOf); whoever works nowhere is in no choice by place. $1 is the instant, $2 the
+// what staff_works says, the same as for the children she reads in the part (WorksOf); whoever works nowhere is in no choice by place. Which dates she reads
+// in the part goes by staff_places alone, as on the page of a year that runs (core/dates): without an entry every date. $1 is the instant, $2 the
 // roles that can have it (ReadBy).
 const readers = `
 	SELECT p.academic_year_id, p.part, u.user_id, u.first_name || ' ' || u.last_name AS name, u.last_name, u.first_name, r.bits
@@ -126,6 +127,43 @@ func Readers(ctx context.Context, db Querier, now time.Time, yearID string, part
 		return nil, fmt.Errorf("yearparts: reading who has a part: %w", err)
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Reader])
+}
+
+// holders are the readers and whoever else of the staff had the part when it was last saved or its changes were sent (told_to): only they are told that it is
+// taken from them. It gives nobody a right.
+func holders(ctx context.Context, db Querier, now time.Time, yearID string, part Part) ([]Reader, error) {
+	list, err := Readers(ctx, db, now, yearID, part)
+	if err != nil {
+		return nil, err
+	}
+	in := make([]string, 0, len(list))
+	for _, r := range list {
+		in = append(in, r.UserID)
+	}
+	rows, err := db.Query(ctx, `
+		SELECT u.user_id::text, u.first_name || ' ' || u.last_name, roles_at(u.user_id, u.roles, $3) & $5 <> 0
+		FROM year_parts p JOIN users u ON u.user_id = ANY(p.told_to)
+		WHERE p.academic_year_id = $1::uuid AND p.part = $2 AND u.status <> 'LOCKED' AND roles_at(u.user_id, u.roles, $3) & $4 <> 0 AND u.user_id <> ALL($6::uuid[])
+		ORDER BY u.user_id`, yearID, string(part), now, int32(authz.StaffRoles), int32(authz.RoleSchoolAdmin), in)
+	if err != nil {
+		return nil, fmt.Errorf("yearparts: reading who had a part: %w", err)
+	}
+	more, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Reader])
+	return append(list, more...), err
+}
+
+// keepHolders stores who has the part now.
+func keepHolders(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, part Part) error {
+	list, err := Readers(ctx, tx, now, yearID, part)
+	if err != nil {
+		return err
+	}
+	users := make([]string, 0, len(list))
+	for _, r := range list {
+		users = append(users, r.UserID)
+	}
+	_, err = tx.Exec(ctx, `UPDATE year_parts SET told_to = $3::uuid[] WHERE academic_year_id = $1::uuid AND part = $2`, yearID, string(part), users)
+	return err
 }
 
 // Years are the school years in preparation of which a person has a part now. The caller has seen that she asks as one of the staff.

@@ -416,7 +416,7 @@ func (s *Service) SaveYearPart(ctx context.Context, req *corev1.SaveYearPartRequ
 				return err
 			}
 		}
-		had, err := Readers(ctx, tx, now, y.ID, part)
+		had, err := holders(ctx, tx, now, y.ID, part)
 		if err != nil {
 			return err
 		}
@@ -509,6 +509,9 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, yearID st
 			return err
 		}
 	}
+	if err := keepHolders(ctx, tx, now, yearID, part); err != nil {
+		return err
+	}
 	return remindAt(ctx, tx, now, yearID, part, k.deadline)
 }
 
@@ -549,7 +552,7 @@ func (s *Service) WithdrawYearPart(ctx context.Context, req *corev1.WithdrawYear
 		if old == nil {
 			return command.Stale()
 		}
-		had, err := Readers(ctx, tx, now, y.ID, part)
+		had, err := holders(ctx, tx, now, y.ID, part)
 		if err != nil {
 			return err
 		}
@@ -591,7 +594,7 @@ func (s *Service) YearLeaves(ctx context.Context, tx pgx.Tx, now time.Time, acto
 		if k == nil {
 			continue
 		}
-		had, err := Readers(ctx, tx, now, y.ID, part)
+		had, err := holders(ctx, tx, now, y.ID, part)
 		if err != nil {
 			return err
 		}
@@ -681,9 +684,14 @@ func (s *Service) SendYearPartNews(ctx context.Context, req *corev1.SendYearPart
 	})
 }
 
-// send tells each reader the lines about the entries she sees, or saw. A school admin is told too (but not the one who sends it): she plans with the dates.
+// send tells each reader the lines about the entries she sees, or saw, and whoever had the part and has it no more, for example because a child she worked
+// for has another coach, that it is taken from her. A school admin is told too (but not the one who sends it): she plans with the dates.
 func (s *Service) send(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, y year, part Part, message string, changes []change1, texts map[string]string,
 	out *corev1.SendYearPartNewsResponse) error {
+	had, err := holders(ctx, tx, now, y.ID, part)
+	if err != nil {
+		return err
+	}
 	has, err := Readers(ctx, tx, now, y.ID, part)
 	if err != nil {
 		return err
@@ -743,6 +751,13 @@ func (s *Service) send(ctx context.Context, tx pgx.Tx, now time.Time, p session.
 		if err := t.tell(ctx, tx, n.kind, notice{lines: n.lines, message: message}, same[n]); err != nil {
 			return err
 		}
+	}
+	_, _, gone := split(had, has)
+	if err := t.tell(ctx, tx, KindWithdrawn, notice{}, gone); err != nil {
+		return err
+	}
+	if err := keepHolders(ctx, tx, now, y.ID, part); err != nil {
+		return err
 	}
 	out.Told = t.told
 	return t.batch.Close(ctx, tx)
