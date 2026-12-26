@@ -1506,5 +1506,6 @@
   "audit.documents.DOCUMENT_RESTORED": "rétabli",
   "audit.documents.DOCUMENT_CORRECTED": "corrigé",
   "audit.documents.DOCUMENT_NOTED": "indication modifiée",
-  "audit.documents.RETENTION": "supprimés après le délai"
+  "audit.documents.RETENTION": "supprimés après le délai",
+  "audit.documents.DENIED": "accès refusé"
 }

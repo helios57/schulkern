@@ -71,9 +71,9 @@ func (s *Service) letterDay(ctx context.Context, tx pgx.Tx, c school, k kind) er
 		_, err := tx.Exec(ctx, `UPDATE document_kinds SET `+sql+` WHERE kind_id = $1::uuid`, append([]any{k.id}, args...)...)
 		return err
 	}
-	// What each school year needs again gets its letter again, a year later.
-	if k.frequency == yearly && !l.sentAt.IsZero() && command.Today(l.sentAt).Before(c.years.start()) {
-		for l.sendOn.Before(c.years.start()) {
+	// What each school year needs again gets its letter again, a year later, also when it did not go out in the last one.
+	if start := c.years.start(); k.frequency == yearly && (l.sentAt.IsZero() && l.sendOn.Before(start) || !l.sentAt.IsZero() && command.Today(l.sentAt).Before(start)) {
+		for l.sendOn.Before(start) {
 			l.sendOn = l.sendOn.AddDate(1, 0, 0)
 			if !l.dueOn.IsZero() {
 				l.dueOn = l.dueOn.AddDate(1, 0, 0)
@@ -165,7 +165,7 @@ func (s *Service) ending(ctx context.Context, tx pgx.Tx, c school, k kind) error
 	return tellDesk(ctx, tx, c.now, "", who{side: c.side}, k, KindEnding)
 }
 
-// Maintain deletes for good what has been in the bin for BinDays, and what the school keeps no longer of whoever has left (DATA-MODEL §5).
+// Maintain deletes for good what was in the bin for BinDays, in the night after the day that stood there, and what the school keeps no longer of whoever has left (DATA-MODEL §5).
 func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		for _, sd := range sides {
@@ -179,7 +179,7 @@ func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 
 func (sd *side) maintain(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	today := command.Today(now)
-	if err := sd.store.Empty(ctx, tx, now, today.AddDate(0, 0, -BinDays)); err != nil {
+	if err := sd.store.Empty(ctx, tx, now, today.AddDate(0, 0, -BinDays-1)); err != nil {
 		return err
 	}
 	kinds, err := readKinds(ctx, tx, sd.about, "")
@@ -194,35 +194,30 @@ func (sd *side) maintain(ctx context.Context, tx pgx.Tx, now time.Time) error {
 		if k.kept == nil {
 			continue
 		}
-		over := []string{}
-		for id, since := range left {
-			if !since.AddDate(*k.kept, 0, 0).After(today) {
-				over = append(over, id)
-			}
-		}
 		// Only whom there is something of is locked and written about.
 		rows, err := tx.Query(ctx, `
 			SELECT `+sd.id()+`::text FROM `+sd.store.Sealed.Table+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[])
-			UNION SELECT `+sd.id()+`::text FROM `+sd.marks+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[]) ORDER BY 1`, k.id, over)
+			UNION SELECT `+sd.id()+`::text FROM `+sd.marks+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[]) ORDER BY 1`, k.id, over(left, *k.kept, today))
 		if err != nil {
 			return err
 		}
-		if over, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
 			return err
 		}
-		if len(over) == 0 {
+		if len(ids) == 0 {
 			continue
 		}
-		if err := sd.lock(ctx, tx, over...); err != nil {
+		if err := sd.lock(ctx, tx, ids...); err != nil {
 			return err
 		}
-		if err := sd.store.ClearKind(ctx, tx, now, k.id, over); err != nil {
+		if err := sd.store.ClearKind(ctx, tx, now, k.id, ids); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM `+sd.marks+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[])`, k.id, over); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM `+sd.marks+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[])`, k.id, ids); err != nil {
 			return err
 		}
-		for _, id := range over {
+		for _, id := range ids {
 			if err := logs(ctx, tx, now, session.Principal{}, sight{role: "SYSTEM"}, who{sd, id}, accesslog.Delete, purposeRetention, ""); err != nil {
 				return err
 			}

@@ -1,11 +1,13 @@
 import { expect, test } from '../../fixtures';
 import { CERTIFICATE, fileIt, kindOf, openOwn } from '../../fixtures/documents';
+import { PETRA, planExit } from '../../fixtures/exit';
 import { pdfText } from '../../fixtures/exports';
 import { download } from '../../fixtures/lists';
-import { useSession } from '../../fixtures/login';
+import { renewFactor, useSession } from '../../fixtures/login';
+import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 
-// UJ-17.S204 to S206: the documents of the team (slice 9B.48, core; REQ-CUST-GOV-089; boards SchoolDocuments, ChildDocuments, DocumentList,
+// UJ-17.S204 to S207: the documents of the team (slice 9B.48, core; REQ-CUST-GOV-089; boards SchoolDocuments, ChildDocuments, DocumentList,
 // DocumentListPdf, DocumentSettings, Notifications). Who sees what, the retention after an exit and the scopes: Go tests of core/papers.
 
 const { karin, lukas } = seed.people;
@@ -152,4 +154,60 @@ test('the leadership adds a kind for the teachers and opens it to the secretaria
   await fileIt(office, 'Fahrausweis');
   await expect(kindOf(own, 'Fahrausweis').getByTestId('documents.status')).toHaveText('abgegeben');
   await expect(kindOf(await openOwn(office), 'Fahrausweis')).toHaveCount(0);
+});
+
+test('a shorter time says how many documents the next night deletes, and asks first @UJ-17.S207 @phone', async ({
+  page,
+  server,
+  shot,
+}) => {
+  await useSession(page, 'karin');
+  await page.goto('/papers/team');
+  await page.getByTestId('documents.filter.status').selectOption({ label: 'Alle' });
+  await page.getByTestId('documents.row.name').filter({ hasText: 'Lang Petra' }).click();
+  const card = kindOf(page, 'Diplome');
+  await fileIt(page, 'Diplome');
+  const hers = page.url();
+  const rpc = await rawRpc(page.request, server.url);
+  try {
+    await planExit(rpc, PETRA.name, lukas.name, { year: 2027, month: 1, day: 15 });
+  } finally {
+    rpc.close();
+  }
+  await server.clock.set('2027-01-15T23:59:00+01:00');
+  await server.quiesce();
+  await server.clock.set('2027-01-16T09:00:00+01:00');
+  await server.quiesce();
+  // The next morning the page signs itself in again.
+  await page.reload();
+  await expect(card.getByTestId('documents.file')).toHaveCount(1);
+  await renewFactor(page, server, 'karin', karin.email);
+
+  const years = page.getByTestId('documents.set.keptYears');
+  const shorten = async () => {
+    await page.goto('/settings/documents');
+    await page.getByRole('button', { name: 'Ändern: Diplome' }).click();
+    await expect(years).toHaveValue('1');
+    await years.fill('0');
+    await page.getByTestId('documents.set.save').click();
+    await expect(page.getByTestId('documents.set.deletes')).toContainText(
+      'Mit dieser Frist wird in der nächsten Nacht 1 Dokument endgültig gelöscht.',
+    );
+  };
+  await shorten();
+  await shot('UJ-17.S207', 'DocumentSettings');
+  await page.getByTestId('documents.set.close').click();
+  await shorten();
+  await page.getByTestId('documents.set.save').click();
+  await expect(page.getByTestId('documents.set.saved')).toHaveText('Gespeichert.');
+
+  // It is there until the night, and gone after it.
+  await page.goto(hers);
+  expect((await download(page, 'documents.open')).data.equals(CERTIFICATE.buffer)).toBe(true);
+  await shot('UJ-17.S207', 'ChildDocuments');
+  await server.clock.advance('24h');
+  await server.quiesce();
+  await page.goto(hers);
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(card.getByTestId('documents.file')).toHaveCount(0);
 });

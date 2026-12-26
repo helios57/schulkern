@@ -250,6 +250,20 @@ func (u *Upload) File(ctx context.Context, tx pgx.Tx, now time.Time, shelf Shelf
 	return d, nil
 }
 
+// Refile is File for a document that was filed for the wrong person: it keeps who sent it and when, and whether it was checked, so one that waits goes on waiting. The caller
+// removes the old one afterwards.
+func (u *Upload) Refile(ctx context.Context, tx pgx.Tx, now time.Time, shelf Shelf, was Document) error {
+	d, err := u.File(ctx, tx, now, shelf, "", true, was.Filed)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE `+u.store.Sealed.Table+` n SET by_family = o.by_family, uploaded_by = o.uploaded_by, uploaded_at = o.uploaded_at, checked_by = o.checked_by, checked_at = o.checked_at
+		FROM `+u.store.Sealed.Table+` o WHERE n.document_id = $1::uuid AND o.document_id = $2::uuid`, d.ID, was.ID); err != nil {
+		return fmt.Errorf("documents: moving: %w", err)
+	}
+	return nil
+}
+
 func stamp(t time.Time) *time.Time {
 	if t.IsZero() {
 		return nil
@@ -363,9 +377,9 @@ func (s Store) ClearAll(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	return s.remove(ctx, tx, now, `true`)
 }
 
-// Empty deletes what went to the bin on the day or before it.
+// Empty deletes what went to the bin on the day or before it, but nothing of a kind that archives by now.
 func (s Store) Empty(ctx context.Context, tx pgx.Tx, now, day time.Time) error {
-	return s.remove(ctx, tx, now, `(removed_at AT TIME ZONE 'Europe/Zurich')::date <= $1::date`, day)
+	return s.remove(ctx, tx, now, `(removed_at AT TIME ZONE 'Europe/Zurich')::date <= $1::date AND NOT EXISTS (SELECT 1 FROM document_kinds k WHERE k.kind_id = `+s.Sealed.Table+`.kind_id AND k.archive)`, day)
 }
 
 // ClearKind deletes every document of a kind of the people, also those in the bin.

@@ -16,7 +16,9 @@ import (
 const (
 	idPlaceholder   = "<id from a List... answer>"
 	boolPlaceholder = "<true or false: ask the person>"
-	textPlaceholder = "<free text from the person>"
+	// numberPlaceholder is a number a person confirms.
+	numberPlaceholder = "<number: ask the person>"
+	textPlaceholder   = "<free text from the person>"
 )
 
 func idLike(name string) bool {
@@ -141,6 +143,9 @@ func templateScalar(fd protoreflect.FieldDescriptor, depth int) (any, bool) {
 			return nil, false
 		}
 		return templateMessage(fd.Message(), depth+1), true
+	}
+	if strings.HasPrefix(string(fd.Name()), "confirm") {
+		return numberPlaceholder, true // what a person confirms, she was told
 	}
 	return "<number>", true // every number: a count, a grade, a day, an amount
 }

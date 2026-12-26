@@ -702,7 +702,7 @@ type SchoolDocument struct {
 	Unreadable bool `protobuf:"varint,9,opt,name=unreadable,proto3" json:"unreadable,omitempty"`
 	// Whether it holds today: not from an earlier year, and not run out.
 	Current bool `protobuf:"varint,10,opt,name=current,proto3" json:"current,omitempty"`
-	// Until when it lies in the bin; set only for the school leadership.
+	// The last day it lies in the bin, but for a kind that archives by now, where it stays; set only for the school leadership.
 	InBinUntil *v1.LocalDate `protobuf:"bytes,11,opt,name=in_bin_until,json=inBinUntil,proto3" json:"in_bin_until,omitempty"`
 	// Whether it was blocked as filed wrongly; only for the school leadership.
 	Blocked bool `protobuf:"varint,12,opt,name=blocked,proto3" json:"blocked,omitempty"`
@@ -1369,8 +1369,10 @@ type SaveDocumentKindRequest struct {
 	Kind *DocumentKind `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
 	// Whether the file of the letter goes.
 	RemoveLetterFile bool `protobuf:"varint,3,opt,name=remove_letter_file,json=removeLetterFile,proto3" json:"remove_letter_file,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// How many documents she knows that the next night deletes for good (deletes of an answer that saved nothing).
+	ConfirmedDeletions int32 `protobuf:"varint,4,opt,name=confirmed_deletions,json=confirmedDeletions,proto3" json:"confirmed_deletions,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *SaveDocumentKindRequest) Reset() {
@@ -1424,11 +1426,20 @@ func (x *SaveDocumentKindRequest) GetRemoveLetterFile() bool {
 	return false
 }
 
+func (x *SaveDocumentKindRequest) GetConfirmedDeletions() int32 {
+	if x != nil {
+		return x.ConfirmedDeletions
+	}
+	return 0
+}
+
 // The kind as it is now.
 type SaveDocumentKindResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The kind.
-	Kind          *DocumentKind `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	// The kind; unset when nothing was saved.
+	Kind *DocumentKind `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	// Nothing was saved: with this kept_years the next night would delete so many documents of people who left, more than were confirmed.
+	Deletes       int32 `protobuf:"varint,2,opt,name=deletes,proto3" json:"deletes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1468,6 +1479,13 @@ func (x *SaveDocumentKindResponse) GetKind() *DocumentKind {
 		return x.Kind
 	}
 	return nil
+}
+
+func (x *SaveDocumentKindResponse) GetDeletes() int32 {
+	if x != nil {
+		return x.Deletes
+	}
+	return 0
 }
 
 // Removes a kind.
@@ -1615,7 +1633,7 @@ type DocumentStateKind struct {
 	KindId string `protobuf:"bytes,1,opt,name=kind_id,json=kindId,proto3" json:"kind_id,omitempty"`
 	// The name.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// The day the letter is to go out, while it has not.
+	// The day the letter is to go out; with the two below only for a kind whose letter the caller may send.
 	SendOn *v1.LocalDate `protobuf:"bytes,3,opt,name=send_on,json=sendOn,proto3" json:"send_on,omitempty"`
 	// The deadline.
 	DueOn *v1.LocalDate `protobuf:"bytes,4,opt,name=due_on,json=dueOn,proto3" json:"due_on,omitempty"`
@@ -1803,7 +1821,9 @@ type DocumentStatePerson struct {
 	// The functions of a member of the team.
 	Roles []Role `protobuf:"varint,9,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
 	// The sites where a member of the team works; none is everywhere.
-	SiteIds       []string `protobuf:"bytes,10,rep,name=site_ids,json=siteIds,proto3" json:"site_ids,omitempty"`
+	SiteIds []string `protobuf:"bytes,10,rep,name=site_ids,json=siteIds,proto3" json:"site_ids,omitempty"`
+	// The first day of a member of the team who does not work here yet.
+	StartsOn      *v1.LocalDate `protobuf:"bytes,11,opt,name=starts_on,json=startsOn,proto3" json:"starts_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1904,6 +1924,13 @@ func (x *DocumentStatePerson) GetRoles() []Role {
 func (x *DocumentStatePerson) GetSiteIds() []string {
 	if x != nil {
 		return x.SiteIds
+	}
+	return nil
+}
+
+func (x *DocumentStatePerson) GetStartsOn() *v1.LocalDate {
+	if x != nil {
+		return x.StartsOn
 	}
 	return nil
 }
@@ -2216,7 +2243,9 @@ type GetDocumentsRequest struct {
 	// The child.
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The member of the team, in the place of the child.
-	UserId        string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	UserId string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Asked by the page of the person for its card, which every reader of that page gets: whoever may not read gets an answer without documents in the place of the refusal.
+	Card          bool `protobuf:"varint,3,opt,name=card,proto3" json:"card,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2263,6 +2292,13 @@ func (x *GetDocumentsRequest) GetUserId() string {
 		return x.UserId
 	}
 	return ""
+}
+
+func (x *GetDocumentsRequest) GetCard() bool {
+	if x != nil {
+		return x.Card
+	}
+	return false
 }
 
 // The documents of a person.
@@ -3584,13 +3620,15 @@ const file_schulkern_core_v1_documents_proto_rawDesc = "" +
 	"classNames\x122\n" +
 	"\x05sites\x18\x03 \x03(\v2\x1c.schulkern.core.v1.ListPlaceR\x05sites\x124\n" +
 	"\x06levels\x18\x04 \x03(\v2\x1c.schulkern.core.v1.ListPlaceR\x06levels\x120\n" +
-	"\x04team\x18\x05 \x03(\v2\x1c.schulkern.core.v1.ListPlaceR\x04team\"\xa5\x01\n" +
+	"\x04team\x18\x05 \x03(\v2\x1c.schulkern.core.v1.ListPlaceR\x04team\"\xd6\x01\n" +
 	"\x17SaveDocumentKindRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x123\n" +
 	"\x04kind\x18\x02 \x01(\v2\x1f.schulkern.core.v1.DocumentKindR\x04kind\x12,\n" +
-	"\x12remove_letter_file\x18\x03 \x01(\bR\x10removeLetterFile\"O\n" +
+	"\x12remove_letter_file\x18\x03 \x01(\bR\x10removeLetterFile\x12/\n" +
+	"\x13confirmed_deletions\x18\x04 \x01(\x05R\x12confirmedDeletions\"i\n" +
 	"\x18SaveDocumentKindResponse\x123\n" +
-	"\x04kind\x18\x01 \x01(\v2\x1f.schulkern.core.v1.DocumentKindR\x04kind\"]\n" +
+	"\x04kind\x18\x01 \x01(\v2\x1f.schulkern.core.v1.DocumentKindR\x04kind\x12\x18\n" +
+	"\adeletes\x18\x02 \x01(\x05R\adeletes\"]\n" +
 	"\x19RemoveDocumentKindRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\akind_id\x18\x02 \x01(\tR\x06kindId\"\x1c\n" +
@@ -3610,7 +3648,7 @@ const file_schulkern_core_v1_documents_proto_rawDesc = "" +
 	"\vrunning_out\x18\x04 \x01(\bR\n" +
 	"runningOut\x127\n" +
 	"\aends_on\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06endsOn\x12#\n" +
-	"\rearlier_years\x18\x06 \x03(\tR\fearlierYears\"\xe2\x02\n" +
+	"\rearlier_years\x18\x06 \x03(\tR\fearlierYears\"\x9f\x03\n" +
 	"\x13DocumentStatePerson\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -3625,7 +3663,8 @@ const file_schulkern_core_v1_documents_proto_rawDesc = "" +
 	"\auser_id\x18\b \x01(\tR\x06userId\x12-\n" +
 	"\x05roles\x18\t \x03(\x0e2\x17.schulkern.core.v1.RoleR\x05roles\x12\x19\n" +
 	"\bsite_ids\x18\n" +
-	" \x03(\tR\asiteIds\"\xc9\x01\n" +
+	" \x03(\tR\asiteIds\x12;\n" +
+	"\tstarts_on\x18\v \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bstartsOn\"\xc9\x01\n" +
 	"\x1aListDocumentStatesResponse\x12:\n" +
 	"\x05kinds\x18\x01 \x03(\v2$.schulkern.core.v1.DocumentStateKindR\x05kinds\x12>\n" +
 	"\x06people\x18\x02 \x03(\v2&.schulkern.core.v1.DocumentStatePersonR\x06people\x12/\n" +
@@ -3643,11 +3682,12 @@ const file_schulkern_core_v1_documents_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\akind_id\x18\x02 \x01(\tR\x06kindId\"4\n" +
 	"\x1aSendDocumentLetterResponse\x12\x16\n" +
-	"\x06people\x18\x01 \x01(\x05R\x06people\"M\n" +
+	"\x06people\x18\x01 \x01(\x05R\x06people\"a\n" +
 	"\x13GetDocumentsRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\tR\x06userId\"X\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04card\x18\x03 \x01(\bR\x04card\"X\n" +
 	"\x14GetDocumentsResponse\x12@\n" +
 	"\tdocuments\x18\x01 \x01(\v2\".schulkern.core.v1.PersonDocumentsR\tdocuments\"\x18\n" +
 	"\x16ListMyDocumentsRequest\"\x8b\x01\n" +
@@ -3876,56 +3916,57 @@ var file_schulkern_core_v1_documents_proto_depIdxs = []int32{
 	49, // 32: schulkern.core.v1.DocumentStateMark.ends_on:type_name -> schulkern.common.v1.LocalDate
 	19, // 33: schulkern.core.v1.DocumentStatePerson.marks:type_name -> schulkern.core.v1.DocumentStateMark
 	48, // 34: schulkern.core.v1.DocumentStatePerson.roles:type_name -> schulkern.core.v1.Role
-	18, // 35: schulkern.core.v1.ListDocumentStatesResponse.kinds:type_name -> schulkern.core.v1.DocumentStateKind
-	20, // 36: schulkern.core.v1.ListDocumentStatesResponse.people:type_name -> schulkern.core.v1.DocumentStatePerson
-	52, // 37: schulkern.core.v1.ListDocumentStatesResponse.head:type_name -> schulkern.core.v1.ListHead
-	53, // 38: schulkern.core.v1.ExportDocumentStatesRequest.search:type_name -> schulkern.common.v1.ListSearch
-	2,  // 39: schulkern.core.v1.ExportDocumentStatesRequest.status:type_name -> schulkern.core.v1.DocumentStatus
-	9,  // 40: schulkern.core.v1.GetDocumentsResponse.documents:type_name -> schulkern.core.v1.PersonDocuments
-	9,  // 41: schulkern.core.v1.ListMyDocumentsResponse.people:type_name -> schulkern.core.v1.PersonDocuments
-	9,  // 42: schulkern.core.v1.ListMyDocumentsResponse.own:type_name -> schulkern.core.v1.PersonDocuments
-	31, // 43: schulkern.core.v1.OpenDocumentResponse.piece:type_name -> schulkern.core.v1.DocumentPiece
-	31, // 44: schulkern.core.v1.OpenDocumentLetterResponse.piece:type_name -> schulkern.core.v1.DocumentPiece
-	3,  // 45: schulkern.core.v1.SetDocumentMarkRequest.mark:type_name -> schulkern.core.v1.DocumentMark
-	49, // 46: schulkern.core.v1.SetDocumentMarkRequest.day:type_name -> schulkern.common.v1.LocalDate
-	49, // 47: schulkern.core.v1.SetDocumentMarkRequest.valid_until:type_name -> schulkern.common.v1.LocalDate
-	11, // 48: schulkern.core.v1.DocumentService.GetDocumentSettings:input_type -> schulkern.core.v1.GetDocumentSettingsRequest
-	13, // 49: schulkern.core.v1.DocumentService.SaveDocumentKind:input_type -> schulkern.core.v1.SaveDocumentKindRequest
-	15, // 50: schulkern.core.v1.DocumentService.RemoveDocumentKind:input_type -> schulkern.core.v1.RemoveDocumentKindRequest
-	17, // 51: schulkern.core.v1.DocumentService.ListDocumentStates:input_type -> schulkern.core.v1.ListDocumentStatesRequest
-	22, // 52: schulkern.core.v1.DocumentService.ExportDocumentStates:input_type -> schulkern.core.v1.ExportDocumentStatesRequest
-	24, // 53: schulkern.core.v1.DocumentService.SendDocumentLetter:input_type -> schulkern.core.v1.SendDocumentLetterRequest
-	26, // 54: schulkern.core.v1.DocumentService.GetDocuments:input_type -> schulkern.core.v1.GetDocumentsRequest
-	28, // 55: schulkern.core.v1.DocumentService.ListMyDocuments:input_type -> schulkern.core.v1.ListMyDocumentsRequest
-	30, // 56: schulkern.core.v1.DocumentService.OpenDocument:input_type -> schulkern.core.v1.OpenDocumentRequest
-	33, // 57: schulkern.core.v1.DocumentService.OpenDocumentLetter:input_type -> schulkern.core.v1.OpenDocumentLetterRequest
-	35, // 58: schulkern.core.v1.DocumentService.CheckDocument:input_type -> schulkern.core.v1.CheckDocumentRequest
-	37, // 59: schulkern.core.v1.DocumentService.ReturnDocument:input_type -> schulkern.core.v1.ReturnDocumentRequest
-	39, // 60: schulkern.core.v1.DocumentService.DeleteDocument:input_type -> schulkern.core.v1.DeleteDocumentRequest
-	41, // 61: schulkern.core.v1.DocumentService.SettleDeletedDocument:input_type -> schulkern.core.v1.SettleDeletedDocumentRequest
-	43, // 62: schulkern.core.v1.DocumentService.CorrectDocument:input_type -> schulkern.core.v1.CorrectDocumentRequest
-	45, // 63: schulkern.core.v1.DocumentService.SetDocumentMark:input_type -> schulkern.core.v1.SetDocumentMarkRequest
-	12, // 64: schulkern.core.v1.DocumentService.GetDocumentSettings:output_type -> schulkern.core.v1.GetDocumentSettingsResponse
-	14, // 65: schulkern.core.v1.DocumentService.SaveDocumentKind:output_type -> schulkern.core.v1.SaveDocumentKindResponse
-	16, // 66: schulkern.core.v1.DocumentService.RemoveDocumentKind:output_type -> schulkern.core.v1.RemoveDocumentKindResponse
-	21, // 67: schulkern.core.v1.DocumentService.ListDocumentStates:output_type -> schulkern.core.v1.ListDocumentStatesResponse
-	23, // 68: schulkern.core.v1.DocumentService.ExportDocumentStates:output_type -> schulkern.core.v1.ExportDocumentStatesResponse
-	25, // 69: schulkern.core.v1.DocumentService.SendDocumentLetter:output_type -> schulkern.core.v1.SendDocumentLetterResponse
-	27, // 70: schulkern.core.v1.DocumentService.GetDocuments:output_type -> schulkern.core.v1.GetDocumentsResponse
-	29, // 71: schulkern.core.v1.DocumentService.ListMyDocuments:output_type -> schulkern.core.v1.ListMyDocumentsResponse
-	32, // 72: schulkern.core.v1.DocumentService.OpenDocument:output_type -> schulkern.core.v1.OpenDocumentResponse
-	34, // 73: schulkern.core.v1.DocumentService.OpenDocumentLetter:output_type -> schulkern.core.v1.OpenDocumentLetterResponse
-	36, // 74: schulkern.core.v1.DocumentService.CheckDocument:output_type -> schulkern.core.v1.CheckDocumentResponse
-	38, // 75: schulkern.core.v1.DocumentService.ReturnDocument:output_type -> schulkern.core.v1.ReturnDocumentResponse
-	40, // 76: schulkern.core.v1.DocumentService.DeleteDocument:output_type -> schulkern.core.v1.DeleteDocumentResponse
-	42, // 77: schulkern.core.v1.DocumentService.SettleDeletedDocument:output_type -> schulkern.core.v1.SettleDeletedDocumentResponse
-	44, // 78: schulkern.core.v1.DocumentService.CorrectDocument:output_type -> schulkern.core.v1.CorrectDocumentResponse
-	46, // 79: schulkern.core.v1.DocumentService.SetDocumentMark:output_type -> schulkern.core.v1.SetDocumentMarkResponse
-	64, // [64:80] is the sub-list for method output_type
-	48, // [48:64] is the sub-list for method input_type
-	48, // [48:48] is the sub-list for extension type_name
-	48, // [48:48] is the sub-list for extension extendee
-	0,  // [0:48] is the sub-list for field type_name
+	49, // 35: schulkern.core.v1.DocumentStatePerson.starts_on:type_name -> schulkern.common.v1.LocalDate
+	18, // 36: schulkern.core.v1.ListDocumentStatesResponse.kinds:type_name -> schulkern.core.v1.DocumentStateKind
+	20, // 37: schulkern.core.v1.ListDocumentStatesResponse.people:type_name -> schulkern.core.v1.DocumentStatePerson
+	52, // 38: schulkern.core.v1.ListDocumentStatesResponse.head:type_name -> schulkern.core.v1.ListHead
+	53, // 39: schulkern.core.v1.ExportDocumentStatesRequest.search:type_name -> schulkern.common.v1.ListSearch
+	2,  // 40: schulkern.core.v1.ExportDocumentStatesRequest.status:type_name -> schulkern.core.v1.DocumentStatus
+	9,  // 41: schulkern.core.v1.GetDocumentsResponse.documents:type_name -> schulkern.core.v1.PersonDocuments
+	9,  // 42: schulkern.core.v1.ListMyDocumentsResponse.people:type_name -> schulkern.core.v1.PersonDocuments
+	9,  // 43: schulkern.core.v1.ListMyDocumentsResponse.own:type_name -> schulkern.core.v1.PersonDocuments
+	31, // 44: schulkern.core.v1.OpenDocumentResponse.piece:type_name -> schulkern.core.v1.DocumentPiece
+	31, // 45: schulkern.core.v1.OpenDocumentLetterResponse.piece:type_name -> schulkern.core.v1.DocumentPiece
+	3,  // 46: schulkern.core.v1.SetDocumentMarkRequest.mark:type_name -> schulkern.core.v1.DocumentMark
+	49, // 47: schulkern.core.v1.SetDocumentMarkRequest.day:type_name -> schulkern.common.v1.LocalDate
+	49, // 48: schulkern.core.v1.SetDocumentMarkRequest.valid_until:type_name -> schulkern.common.v1.LocalDate
+	11, // 49: schulkern.core.v1.DocumentService.GetDocumentSettings:input_type -> schulkern.core.v1.GetDocumentSettingsRequest
+	13, // 50: schulkern.core.v1.DocumentService.SaveDocumentKind:input_type -> schulkern.core.v1.SaveDocumentKindRequest
+	15, // 51: schulkern.core.v1.DocumentService.RemoveDocumentKind:input_type -> schulkern.core.v1.RemoveDocumentKindRequest
+	17, // 52: schulkern.core.v1.DocumentService.ListDocumentStates:input_type -> schulkern.core.v1.ListDocumentStatesRequest
+	22, // 53: schulkern.core.v1.DocumentService.ExportDocumentStates:input_type -> schulkern.core.v1.ExportDocumentStatesRequest
+	24, // 54: schulkern.core.v1.DocumentService.SendDocumentLetter:input_type -> schulkern.core.v1.SendDocumentLetterRequest
+	26, // 55: schulkern.core.v1.DocumentService.GetDocuments:input_type -> schulkern.core.v1.GetDocumentsRequest
+	28, // 56: schulkern.core.v1.DocumentService.ListMyDocuments:input_type -> schulkern.core.v1.ListMyDocumentsRequest
+	30, // 57: schulkern.core.v1.DocumentService.OpenDocument:input_type -> schulkern.core.v1.OpenDocumentRequest
+	33, // 58: schulkern.core.v1.DocumentService.OpenDocumentLetter:input_type -> schulkern.core.v1.OpenDocumentLetterRequest
+	35, // 59: schulkern.core.v1.DocumentService.CheckDocument:input_type -> schulkern.core.v1.CheckDocumentRequest
+	37, // 60: schulkern.core.v1.DocumentService.ReturnDocument:input_type -> schulkern.core.v1.ReturnDocumentRequest
+	39, // 61: schulkern.core.v1.DocumentService.DeleteDocument:input_type -> schulkern.core.v1.DeleteDocumentRequest
+	41, // 62: schulkern.core.v1.DocumentService.SettleDeletedDocument:input_type -> schulkern.core.v1.SettleDeletedDocumentRequest
+	43, // 63: schulkern.core.v1.DocumentService.CorrectDocument:input_type -> schulkern.core.v1.CorrectDocumentRequest
+	45, // 64: schulkern.core.v1.DocumentService.SetDocumentMark:input_type -> schulkern.core.v1.SetDocumentMarkRequest
+	12, // 65: schulkern.core.v1.DocumentService.GetDocumentSettings:output_type -> schulkern.core.v1.GetDocumentSettingsResponse
+	14, // 66: schulkern.core.v1.DocumentService.SaveDocumentKind:output_type -> schulkern.core.v1.SaveDocumentKindResponse
+	16, // 67: schulkern.core.v1.DocumentService.RemoveDocumentKind:output_type -> schulkern.core.v1.RemoveDocumentKindResponse
+	21, // 68: schulkern.core.v1.DocumentService.ListDocumentStates:output_type -> schulkern.core.v1.ListDocumentStatesResponse
+	23, // 69: schulkern.core.v1.DocumentService.ExportDocumentStates:output_type -> schulkern.core.v1.ExportDocumentStatesResponse
+	25, // 70: schulkern.core.v1.DocumentService.SendDocumentLetter:output_type -> schulkern.core.v1.SendDocumentLetterResponse
+	27, // 71: schulkern.core.v1.DocumentService.GetDocuments:output_type -> schulkern.core.v1.GetDocumentsResponse
+	29, // 72: schulkern.core.v1.DocumentService.ListMyDocuments:output_type -> schulkern.core.v1.ListMyDocumentsResponse
+	32, // 73: schulkern.core.v1.DocumentService.OpenDocument:output_type -> schulkern.core.v1.OpenDocumentResponse
+	34, // 74: schulkern.core.v1.DocumentService.OpenDocumentLetter:output_type -> schulkern.core.v1.OpenDocumentLetterResponse
+	36, // 75: schulkern.core.v1.DocumentService.CheckDocument:output_type -> schulkern.core.v1.CheckDocumentResponse
+	38, // 76: schulkern.core.v1.DocumentService.ReturnDocument:output_type -> schulkern.core.v1.ReturnDocumentResponse
+	40, // 77: schulkern.core.v1.DocumentService.DeleteDocument:output_type -> schulkern.core.v1.DeleteDocumentResponse
+	42, // 78: schulkern.core.v1.DocumentService.SettleDeletedDocument:output_type -> schulkern.core.v1.SettleDeletedDocumentResponse
+	44, // 79: schulkern.core.v1.DocumentService.CorrectDocument:output_type -> schulkern.core.v1.CorrectDocumentResponse
+	46, // 80: schulkern.core.v1.DocumentService.SetDocumentMark:output_type -> schulkern.core.v1.SetDocumentMarkResponse
+	65, // [65:81] is the sub-list for method output_type
+	49, // [49:65] is the sub-list for method input_type
+	49, // [49:49] is the sub-list for extension type_name
+	49, // [49:49] is the sub-list for extension extendee
+	0,  // [0:49] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_documents_proto_init() }

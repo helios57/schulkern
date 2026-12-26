@@ -1506,5 +1506,6 @@
   "audit.documents.DOCUMENT_RESTORED": "ripristinato",
   "audit.documents.DOCUMENT_CORRECTED": "corretto",
   "audit.documents.DOCUMENT_NOTED": "annotazione modificata",
-  "audit.documents.RETENTION": "eliminati dopo il termine"
+  "audit.documents.RETENTION": "eliminati dopo il termine",
+  "audit.documents.DENIED": "accesso rifiutato"
 }

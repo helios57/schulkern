@@ -28,7 +28,6 @@ const (
 	DocumentsHeadClass           Key = "documents.head.class"
 	DocumentsHeadRoles           Key = "documents.head.roles"
 	DocumentsFoot                Key = "documents.foot"
-	DocumentsFootTeam            Key = "documents.foot.team"
 	DocumentsNone                Key = "documents.none"
 	DocumentsMissing             Key = "documents.missing"
 	DocumentsWaiting             Key = "documents.waiting"
@@ -60,7 +59,6 @@ func documentCatalogs() map[Locale]map[Key]string {
 			NoticeTeamDocumentOverdue:    "Die Frist für ein Dokument des Teams ist vorbei. Die Liste zeigt, wo es noch fehlt.",
 			NoticeTeamDocumentEnding:     "Dokumente des Teams laufen bald ab. Die Liste zeigt, welche.",
 			DocumentsHeadRoles:           "Funktion",
-			DocumentsFootTeam:            "Vertraulich. Nur für die Schulleitung.",
 			DocumentsTitle:               "Was fehlt noch?",
 			DocumentsFile:                "dokumente",
 			DocumentsHeadName:            "Name",
@@ -94,7 +92,6 @@ func documentCatalogs() map[Locale]map[Key]string {
 			NoticeTeamDocumentOverdue:    "Le délai pour un document de l'équipe est écoulé. La liste montre où il manque encore.",
 			NoticeTeamDocumentEnding:     "Des documents de l'équipe arrivent bientôt à échéance. La liste montre lesquels.",
 			DocumentsHeadRoles:           "Fonction",
-			DocumentsFootTeam:            "Confidentiel. Réservé à la direction.",
 			DocumentsTitle:               "Que manque-t-il encore?",
 			DocumentsFile:                "documents",
 			DocumentsHeadName:            "Nom",
@@ -128,7 +125,6 @@ func documentCatalogs() map[Locale]map[Key]string {
 			NoticeTeamDocumentOverdue:    "Il termine per un documento del team è scaduto. L'elenco mostra dove manca ancora.",
 			NoticeTeamDocumentEnding:     "Alcuni documenti del team stanno per scadere. L'elenco mostra quali.",
 			DocumentsHeadRoles:           "Funzione",
-			DocumentsFootTeam:            "Confidenziale. Riservato alla direzione.",
 			DocumentsTitle:               "Che cosa manca ancora?",
 			DocumentsFile:                "documenti",
 			DocumentsHeadName:            "Nome",
@@ -162,7 +158,6 @@ func documentCatalogs() map[Locale]map[Key]string {
 			NoticeTeamDocumentOverdue:    "The deadline for a document of the team is over. The list shows where it is still missing.",
 			NoticeTeamDocumentEnding:     "Documents of the team are about to run out. The list shows which.",
 			DocumentsHeadRoles:           "Function",
-			DocumentsFootTeam:            "Confidential. For the school leadership only.",
 			DocumentsTitle:               "What is still missing?",
 			DocumentsFile:                "documents",
 			DocumentsHeadName:            "Name",

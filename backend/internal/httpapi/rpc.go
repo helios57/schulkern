@@ -79,7 +79,7 @@ func NewRPCServer(base *url.URL, tickets wsgrpc.TicketStore, off func(fullMethod
 		SlowConsumerPolicy:   wsgrpc.SlowConsumerResetStream,
 		EnableCompression:    false,
 		UnaryInterceptors:    []grpc.UnaryServerInterceptor{unaryOff, authorizeUnary(refused)},
-		StreamInterceptors:   []grpc.StreamServerInterceptor{streamOff, authorizeStream},
+		StreamInterceptors:   []grpc.StreamServerInterceptor{streamOff, authorizeStream(refused)},
 	})
 	socketsByServer.Store(srv, sk)
 	refusalsByServer.Store(srv, refused)
@@ -147,12 +147,18 @@ func authorizeUnary(refused *refusals) grpc.UnaryServerInterceptor {
 	}
 }
 
-func authorizeStream(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
-	ctx, err := authorize(ss.Context(), info.FullMethod)
-	if err != nil {
-		return err
+func authorizeStream(refused *refusals) grpc.StreamServerInterceptor {
+	return func(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+		ctx, err := authorize(ss.Context(), info.FullMethod)
+		if err != nil {
+			raw, _ := wsgrpc.PrincipalFromContext(ss.Context())
+			if p, ok := principalOf(raw); ok {
+				refused.refuseStream(srv, ss, p, info.FullMethod, err, handler)
+			}
+			return err
+		}
+		return handler(srv, authorizedStream{ServerStream: ss, ctx: ctx})
 	}
-	return handler(srv, authorizedStream{ServerStream: ss, ctx: ctx})
 }
 
 type authorizedStream struct {

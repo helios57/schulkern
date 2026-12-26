@@ -279,5 +279,7 @@ export class DocumentListPage {
 
 const FILED = DocumentStatus.DOCUMENT_STATUS_FILED;
 
+/** Whoever does not work here yet gets no letter. */
 const missing = (r: DocumentStatePerson, kind: number): boolean =>
+  !r.startsOn &&
   r.marks.some((m: DocumentStateMark) => m.kind === kind && m.status === DocumentStatus.DOCUMENT_STATUS_MISSING);

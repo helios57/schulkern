@@ -382,7 +382,7 @@ describe('Dokumente in den Einstellungen', () => {
     const p = await render(DocumentSettingsPage, {
       settings: () =>
         Promise.resolve(GetDocumentSettingsResponse.fromPartial({ kinds: [kind()], classNames: ['3./4. Klasse'] })),
-      saveKind: (_: string, k: DocumentKind) => (saved.push(k), save(k)),
+      saveKind: async (_: string, k: DocumentKind) => (saved.push(k), { kind: await save(k), deletes: 0 }),
     });
     await p.click('documents.set.edit');
     await p.choose('documents.set.often', '3');
@@ -409,6 +409,29 @@ describe('Dokumente in den Einstellungen', () => {
     await p.click('documents.set.save');
     expect(p.text('documents.set.saved')).toEqual(['Gespeichert.']);
     expect(p.page.mayLeave()).toBe(true);
+  });
+
+  it('asks before a shorter time deletes documents for good, and asks again after another change', async () => {
+    const confirmed: number[] = [];
+    const p = await render(DocumentSettingsPage, {
+      settings: () => Promise.resolve(GetDocumentSettingsResponse.fromPartial({ kinds: [kind()] })),
+      saveKind: (_: string, k: DocumentKind, _drop: boolean, n: number) => (
+        confirmed.push(n),
+        Promise.resolve(n < 3 ? { kind: undefined, deletes: 3 } : { kind: k, deletes: 0 })
+      ),
+    });
+    await p.click('documents.set.edit');
+    await p.type('documents.set.keptYears', '0');
+    await p.click('documents.set.save');
+    expect(p.text('documents.set.deletes')[0]).toContain('3 Dokumente endgültig gelöscht');
+    expect(p.text('documents.set.save')).toEqual(['Speichern und löschen']);
+    expect(p.text('documents.set.saved')).toEqual(['']);
+    await p.type('documents.set.name', 'Vertrag, neu');
+    expect(p.all('documents.set.deletes')).toHaveLength(0);
+    await p.click('documents.set.save');
+    await p.click('documents.set.save');
+    expect(confirmed).toEqual([0, 0, 3]);
+    expect(p.text('documents.set.saved')).toEqual(['Gespeichert.']);
   });
 
   it('removes a kind only after a question, and says when it holds documents', async () => {
@@ -488,8 +511,10 @@ describe('Dokumente des Teams', () => {
                 { id: 's2', name: 'Wald' },
               ],
             }),
-            kinds: [DocumentStateKind.fromPartial({ kindId: 'k1', name: 'Vertrag' })],
+            kinds: [DocumentStateKind.fromPartial({ kindId: 'k1', name: 'Vertrag', sendOn: day(2027, 1, 11) })],
             people: [
+              // She starts in February, and gets no message before.
+              { ...one('d', 'Dahl', [Role.ROLE_FINANCE_ADMIN], ['s1']), startsOn: day(2027, 2, 1) },
               one('a', 'Aebi', [Role.ROLE_TEACHER], ['s1']),
               one('b', 'Brun', [Role.ROLE_SECRETARY], ['s2']),
               one('c', 'Cina', [Role.ROLE_TEACHER], []),
@@ -500,7 +525,9 @@ describe('Dokumente des Teams', () => {
       undefined,
       true,
     );
-    expect(p.text('documents.row.name')).toEqual(['Aebi X', 'Brun X', 'Cina X']);
+    expect(p.text('documents.row.name')).toEqual(['Aebi X', 'Brun X', 'Cina X', 'Dahl X']);
+    expect(p.text('documents.row.starts')).toEqual(['kommt am 01.02.2027']);
+    expect(p.text('documents.letter')[0]).toContain('3');
     await p.choose('documents.filter.site', 's2');
     expect(p.text('documents.row.name')).toEqual(['Brun X', 'Cina X']);
     await p.choose('documents.filter.role', `${Role.ROLE_TEACHER}`);
@@ -519,7 +546,7 @@ describe('Dokumente des Teams', () => {
             team: [{ id: 'petra', name: 'Lang Petra' }],
           }),
         ),
-      saveKind: (_: string, k: DocumentKind) => (saved.push(k), Promise.resolve(k)),
+      saveKind: (_: string, k: DocumentKind) => (saved.push(k), Promise.resolve({ kind: k, deletes: 0 })),
     });
     await p.click('documents.set.add');
     await p.tick('documents.set.level');
@@ -540,9 +567,9 @@ describe('Dokumente des Teams', () => {
 describe('Dokumente auf der Seite des Kindes', () => {
   it('shows each kind, and nothing for whoever may not read', async () => {
     let read: () => Promise<unknown> = () => Promise.resolve(person([state()]));
-    const p = await render(DocumentsCard, { of: () => read() });
+    const p = await render(DocumentsCard, { card: () => read() });
     await expect.poll(() => p.text('documentsCard.kind')).toEqual(['Zahnarztbestätigungfehlt noch']);
-    read = () => refused(GrpcStatus.PERMISSION_DENIED, 'student');
+    read = () => Promise.resolve(undefined);
     p.changed.set({ studentId: 'leo' });
     await p.settle();
     expect(p.all('documentsCard')).toHaveLength(0);
@@ -615,7 +642,7 @@ describe('DocumentsApi', () => {
 });
 
 it('names the kind and the years in the audit trail', async () => {
-  const p = await render(DocumentsCard, { of: () => Promise.resolve(person([])) });
+  const p = await render(DocumentsCard, { card: () => Promise.resolve(person([])) });
   const line = (after: object) =>
     emergencyListChange(p.i18n, { action: 'DOCUMENT_KIND_CHANGED', before: '', after: JSON.stringify(after) });
   expect(JSON.stringify(line({ name: 'Vertrag', kept_years: 10 }))).toContain('Vertrag');

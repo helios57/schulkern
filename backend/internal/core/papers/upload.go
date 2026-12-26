@@ -157,7 +157,12 @@ func (s *Service) take(ctx context.Context, p session.Principal, f sent, body io
 		if _, err := file.File(ctx, tx, now, Shelf, p.UserID, v.sight.own(), filed); err != nil {
 			return err
 		}
-		if err := unmark(ctx, tx, f.who, k.id, returned); err != nil {
+		// What the office files counts at once, so nobody is excused from it any more.
+		over := []string{returned}
+		if !v.sight.own() {
+			over = append(over, notNeeded)
+		}
+		if err := unmark(ctx, tx, f.who, k.id, over...); err != nil {
 			return err
 		}
 		if v.sight.own() {
@@ -165,7 +170,7 @@ func (s *Service) take(ctx context.Context, p session.Principal, f sent, body io
 				return err
 			}
 		}
-		return v.changed(ctx, tx, p, accesslog.Create, purposeSent, "")
+		return v.changed(ctx, tx, p, k, accesslog.Create, purposeSent, "")
 	})
 	if err == nil {
 		s.run.Woken()
@@ -192,6 +197,10 @@ func (s *Service) takeLetter(ctx context.Context, p session.Principal, id, name 
 		return err
 	}
 	defer file.Discard()
+	// As in documents.Take: whatever becomes of the transaction, the clean-up finds the file.
+	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return blob.MarkUnused(ctx, tx, s.clock.Now(), []string{file.Key}) }); err != nil {
+		return err
+	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		now := s.clock.Now()
 		if err := fresh(ctx, tx, now, p, sight{role: asAdmin}); err != nil {
@@ -210,7 +219,7 @@ func (s *Service) takeLetter(ctx context.Context, p session.Principal, id, name 
 		if err := setLetterFile(ctx, tx, now, k, name, contentType, file.Key); err != nil {
 			return err
 		}
-		return announce(ctx, tx, now, who{}, "")
+		return announce(ctx, tx, now)
 	})
 }
 
@@ -220,12 +229,7 @@ func (s *Service) notTaken(ctx context.Context, w http.ResponseWriter, p session
 	st, _ := status.FromError(err)
 	switch {
 	case st.Code() == codes.PermissionDenied:
-		if of.id != "" && of.side == children {
-			e := accesslog.Entry{At: s.clock.Now(), Actor: p.UserID, Role: roles(p), Action: accesslog.Denied, Student: of.id, Fields: []string{field}, Purpose: purposeSent}
-			if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { _, err := accesslog.Append(ctx, tx, e); return err }); err != nil {
-				dbfail.Log(s.log, "papers", "logging a refusal", err)
-			}
-		}
+		_ = s.noted(ctx, p, of, purposeSent, err)
 		problem(w, http.StatusForbidden, status.Convert(of.denied()).Message())
 	case st.Code() == codes.InvalidArgument, st.Code() == codes.NotFound:
 		problem(w, http.StatusBadRequest, "request")

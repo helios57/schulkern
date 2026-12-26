@@ -200,5 +200,10 @@
   "team.set.internal": "For the school leadership only: the person does not see it",
   "team.set.paper": "Paper is enough (the school leadership notes it)",
   "team.set.letter": "Notice to the team",
-  "team.set.letter.help": "On the sending day the school leadership gets a hint and sends it with one click to everybody it is missing from."
+  "team.set.letter.help": "On the sending day the school leadership gets a hint and sends it with one click to everybody it is missing from.",
+  "inBin.stays": "in the bin",
+  "team.starts": "starts on {date}",
+  "set.deletes.one": "With this time limit, 1 document will be deleted for good next night. It is of somebody who is no longer at the school.",
+  "set.deletes.other": "With this time limit, {n} documents will be deleted for good next night. They are of people who are no longer at the school.",
+  "set.deletes.yes": "Save and delete"
 }

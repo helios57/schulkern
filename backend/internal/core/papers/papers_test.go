@@ -6,10 +6,12 @@ import (
 	"crypto/rand"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -77,6 +79,7 @@ type site struct {
 	sessions          map[string]string
 	leo, nora, mael   string
 	contract, dentist string
+	dir               string
 }
 
 // newSite is the school on Wednesday 2026-11-18, 08:05, with the kinds of the start template.
@@ -86,8 +89,8 @@ func newSite(t *testing.T) *site {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &site{t: t, pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(time.Date(2026, 11, 18, 8, 5, 0, 0, clock.Zurich)), keys: keys, sessions: map[string]string{}}
-	if s.blobs, err = blob.Open(t.TempDir()); err != nil {
+	s := &site{t: t, pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(time.Date(2026, 11, 18, 8, 5, 0, 0, clock.Zurich)), keys: keys, sessions: map[string]string{}, dir: t.TempDir()}
+	if s.blobs, err = blob.Open(s.dir); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = s.blobs.Close() })
@@ -388,6 +391,21 @@ func (s *site) told(kind string) string {
 }
 
 func (s *site) forget() { s.exec(`DELETE FROM notifications`) }
+
+// orphans are the files on the disk that nobody names and the clean-up does not know.
+func (s *site) orphans() string {
+	s.t.Helper()
+	known := " " + s.text(`SELECT concat_ws(' ', (SELECT string_agg(file_key, ' ') FROM unused_files), (SELECT string_agg(file_sha256, ' ') FROM student_documents),
+		(SELECT string_agg(file_sha256, ' ') FROM staff_documents), (SELECT string_agg(notice_sha256, ' ') FROM document_kinds))`) + " "
+	var out []string
+	s.ok("the files", filepath.WalkDir(s.dir, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && len(d.Name()) == 64 && !strings.Contains(known, " "+d.Name()+" ") {
+			out = append(out, d.Name())
+		}
+		return err
+	}))
+	return strings.Join(out, " ")
+}
 
 // letterFile puts the file behind the letter of a kind.
 func (s *site) letterFile(who, kind string) string {
@@ -692,9 +710,9 @@ func TestDocuments_deletedAndKept(t *testing.T) {
 	want(t, "the office restores", s.settle(andrea, s.leo, id, true), codes.PermissionDenied, "student")
 	s.ok("restored", s.settle(karin, s.leo, id, true))
 	s.ok("again", s.remove(andrea, s.leo, id))
-	s.ok("the 29th day", papers.Maintain(ctx, s.pool, s.clock.Now().AddDate(0, 0, 29)))
+	s.ok("the night of the day that stands there", papers.Maintain(ctx, s.pool, s.clock.Now().AddDate(0, 0, 30)))
 	s.ok("it opens still", s.opens(karin, s.leo, id))
-	s.ok("the 30th", papers.Maintain(ctx, s.pool, s.clock.Now().AddDate(0, 0, 30)))
+	s.ok("the night after", papers.Maintain(ctx, s.pool, s.clock.Now().AddDate(0, 0, 31)))
 	s.eq("nothing is left", s.text(`SELECT count(*)::text FROM student_documents`), "0")
 	s.eq("its file waits to be cleaned up", s.text(`SELECT (count(*) >= 1)::text FROM unused_files`), "true")
 	id = s.mustSend(andrea, s.leo, s.dentist, "")
@@ -1174,4 +1192,172 @@ func TestDocuments_notices(t *testing.T) {
 			}
 		}
 	}
+}
+
+// UJ-17.E200: whoever is refused stands in the log, on every way, once within a minute; an ID that names nobody is no access to anybody.
+func TestDocuments_refusalsAreLogged(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	id := s.mustSend(mirjam, s.leo, s.dentist, "")
+	denied := func() string {
+		return s.text(`SELECT coalesce(string_agg(DISTINCT e.purpose, ' ' ORDER BY e.purpose), '') || ' ' || count(*) FROM audit.entries e WHERE e.action = 'DENIED' AND e.actor_id = $1::uuid`, s.user(petra))
+	}
+	ways := func() {
+		_, err := s.get(petra, s.leo)
+		want(t, "reading", err, codes.PermissionDenied, "student")
+		for _, err := range []error{s.opens(petra, s.leo, id), s.check(petra, s.leo, id), s.giveBack(petra, s.leo, id, "x"), s.remove(petra, s.leo, id), s.settle(petra, s.leo, id, true),
+			s.correct(petra, s.leo, id, "", "x"), s.mark(petra, s.leo, s.dentist, corev1.DocumentMark_DOCUMENT_MARK_NOT_NEEDED, "x", nil, nil)} {
+			want(t, "every way", err, codes.PermissionDenied, "student")
+		}
+	}
+	ways()
+	all := "DOCUMENT_CHECKED DOCUMENT_CORRECTED DOCUMENT_NOTED DOCUMENT_OPENED DOCUMENT_REMOVED DOCUMENT_RESTORED DOCUMENT_RETURNED SCHOOL_DOCUMENTS "
+	s.eq("every refusal", denied(), all+"8")
+	ways()
+	s.eq("within the minute it is the same", denied(), all+"8")
+	s.clock.Advance(time.Minute)
+	_, err := s.get(petra, s.leo)
+	want(t, "later", err, codes.PermissionDenied, "student")
+	s.eq("a minute later it is another one", denied(), all+"9")
+	_, err = s.get(petra, key())
+	want(t, "nobody", err, codes.PermissionDenied, "student")
+	s.eq("nobody is not logged", denied(), all+"9")
+
+	// The page of a child asks for its card: whoever may not read gets none, and asked for nothing.
+	s.clock.Advance(time.Minute)
+	card, err := s.svc.GetDocuments(s.as(petra), &corev1.GetDocumentsRequest{StudentId: s.leo, Card: true})
+	if err != nil || card.Documents != nil {
+		t.Errorf("the card: %v, %v", card, err)
+	}
+	s.eq("no refusal", denied(), all+"9")
+
+	// What was refused before the service saw it: by the roles or by a pickup restriction.
+	p, _ := session.PrincipalFrom(s.as(sandra))
+	const rpc = "/schulkern.core.v1.DocumentService/"
+	s.svc.Denied(s.as(sandra), p, rpc+"CheckDocument", &corev1.CheckDocumentRequest{StudentId: s.leo, DocumentId: id})
+	s.svc.Denied(s.as(sandra), p, rpc+"ListDocumentStates", &corev1.ListDocumentStatesRequest{})
+	s.svc.Denied(s.as(sandra), p, "/schulkern.core.v1.PeopleService/GetPerson", &corev1.CheckDocumentRequest{StudentId: s.leo})
+	if got := s.logged(); strings.Count(got, "DENIED Sandra") != 1 || !strings.Contains(got, "DENIED Sandra Leo DOCUMENT_CHECKED") {
+		t.Errorf("the log:\n%s", got)
+	}
+}
+
+// UJ-17.S201: the remark on what came back stays until another one is sent, whatever else is there, and reading it stands in the log.
+func TestDocuments_theRemarkStays(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	s.mustSend(andrea, s.leo, s.dentist, "")
+	id := s.mustSend(mirjam, s.leo, s.dentist, "")
+	second := s.mustSend(mirjam, s.leo, s.dentist, "")
+	s.ok("sent back", s.giveBack(andrea, s.leo, id, "Seite 2 fehlt"))
+	s.eq("beside the one that counts and the one that waits", s.state(mirjam, s.leo, s.dentist).Remark, "Seite 2 fehlt")
+	s.ok("her own back", s.remove(mirjam, s.leo, second))
+	s.eq("beside the one that counts", s.state(mirjam, s.leo, s.dentist).Remark, "Seite 2 fehlt")
+	s.mustSend(mirjam, s.leo, s.dentist, "")
+	s.eq("she sent another one", s.state(mirjam, s.leo, s.dentist).Remark, "")
+
+	// Without any document the reason alone is an access.
+	s.ok("not needed", s.mark(andrea, s.mael, s.dentist, corev1.DocumentMark_DOCUMENT_MARK_NOT_NEEDED, "zieht weg", nil, nil))
+	s.eq("read", s.state(karin, s.mael, s.dentist).Reason, "zieht weg")
+	if !strings.Contains(s.logged(), "READ Karin Mael SCHOOL_DOCUMENTS") {
+		t.Errorf("the log:\n%s", s.logged())
+	}
+
+	// What is filed or checked is there: nobody is excused from it any more. What only waits changes nothing.
+	waits := s.mustSend(sandra, s.mael, s.dentist, "")
+	s.eq("it waits", s.state(karin, s.mael, s.dentist).Reason, "zieht weg")
+	s.ok("checked", s.check(andrea, s.mael, waits))
+	s.eq("checked", s.state(karin, s.mael, s.dentist).Reason, "")
+	s.ok("not needed", s.mark(andrea, s.mael, s.dentist, corev1.DocumentMark_DOCUMENT_MARK_NOT_NEEDED, "zieht weg", nil, nil))
+	s.mustSend(andrea, s.mael, s.dentist, "")
+	s.eq("filed", s.state(karin, s.mael, s.dentist).Reason, "")
+}
+
+// UJ-17.E203: a kind that archives by now loses nothing of the bin, neither at night nor by hand.
+func TestDocuments_anArchiveKeepsTheBin(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	id := s.mustSend(andrea, s.leo, s.dentist, "")
+	s.ok("deleted", s.remove(andrea, s.leo, id))
+	s.change(s.dentist, func(k *corev1.DocumentKind) { k.Archive, k.Bin = true, false })
+	s.ok("long after", papers.Maintain(context.Background(), s.pool, s.clock.Now().AddDate(0, 0, 90)))
+	s.ok("still there", s.opens(karin, s.leo, id))
+	want(t, "for good", s.settle(karin, s.leo, id, false), codes.FailedPrecondition, "archived")
+	s.ok("restored", s.settle(karin, s.leo, id, true))
+}
+
+// UJ-17.S203: whoever keeps a kind shorter hears first how many documents the next night deletes for good, and nothing is saved before she confirms that number.
+func TestDocuments_keptShorter(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	forever := s.add(func() *corev1.DocumentKind { k := newKind("Zeugnis"); k.KeptYears = nil; return k }())
+	s.mustSend(andrea, s.nora, forever, "")
+	s.mustSend(andrea, s.nora, forever, "")
+	s.mustSend(andrea, s.leo, forever, "")
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-12-01') WHERE student_id = $1::uuid AND active_period @> DATE '2026-11-18'`, s.nora)
+	s.at(2027, 11, 30)
+	save := func(years, confirmed int32) *corev1.SaveDocumentKindResponse {
+		t.Helper()
+		k := s.kind(forever)
+		k.KeptYears = &years
+		out, err := s.svc.SaveDocumentKind(s.as(karin), &corev1.SaveDocumentKindRequest{IdempotencyKey: key(), Kind: k, ConfirmedDeletions: confirmed})
+		s.ok("saving", err)
+		return out
+	}
+	if out := save(1, 0); out.Deletes != 2 || out.Kind != nil || s.kind(forever).KeptYears != nil {
+		t.Fatalf("the question: %+v", out)
+	}
+	if out := save(1, 1); out.Deletes != 2 || out.Kind != nil {
+		t.Fatalf("fewer than there are: %+v", out)
+	}
+	if out := save(2, 0); out.Deletes != 0 || out.Kind.GetKeptYears() != 2 {
+		t.Fatalf("nothing is over yet: %+v", out)
+	}
+	if out := save(1, 2); out.Deletes != 0 || out.Kind.GetKeptYears() != 1 {
+		t.Fatalf("confirmed: %+v", out)
+	}
+	s.ok("the night", papers.Maintain(context.Background(), s.pool, time.Date(2027, 12, 1, 3, 30, 0, 0, clock.Zurich)))
+	s.eq("as she was told", s.text(`SELECT count(*)::text FROM student_documents`), "1")
+	if out := save(3, 0); out.Kind.GetKeptYears() != 3 {
+		t.Fatalf("longer asks nothing: %+v", out)
+	}
+}
+
+// UJ-17.E203: what waits to be checked goes on waiting with the right child, with who sent it and when; and no file is ever without its entry for the clean-up.
+func TestDocuments_movedAsItWas(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	id := s.mustSend(mirjam, s.leo, s.dentist, "")
+	const row = `SELECT concat_ws(' ', by_family, uploaded_by, uploaded_at, coalesce(checked_at::text, 'waits')) FROM student_documents WHERE student_id = $1::uuid`
+	was := s.text(row, s.leo)
+	s.clock.Advance(time.Minute)
+	s.ok("moved", s.correct(karin, s.leo, id, s.nora, "Schwester"))
+	s.eq("as it was", s.text(row, s.nora), was)
+	x := s.stands("it waits", mirjam, s.nora, s.dentist, waiting)
+	id = x.Documents[0].DocumentId
+	s.ok("and opens", s.opens(mirjam, s.nora, id))
+
+	// Whatever statement fails, every file on the disk is of a document or waits for the clean-up.
+	pool, cut := testfx.Faulty(t, s.pool)
+	s.on(pool, s.keys)
+	who := s.as(karin)
+	tidy := func(what string) {
+		t.Helper()
+		s.eq(what, s.orphans(), "")
+	}
+	cut.EveryStatement(t, s.pool, "moving", state, func() error {
+		_, err := s.svc.CorrectDocument(who, &corev1.CorrectDocumentRequest{IdempotencyKey: key(), StudentId: s.nora, DocumentId: id, To: s.leo, Reason: "x"})
+		if err != nil {
+			tidy("after a failed move")
+		}
+		return err
+	})
+	cut.EveryStatement(t, s.pool, "the file of the letter", state, func() error {
+		err := refused(s.letterFile(karin, s.dentist))
+		if err != nil {
+			tidy("after a failed letter")
+		}
+		return err
+	})
+	tidy("at the end")
 }

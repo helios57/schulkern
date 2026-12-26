@@ -354,7 +354,7 @@ export interface SchoolDocument {
   unreadable: boolean;
   /** Whether it holds today: not from an earlier year, and not run out. */
   current: boolean;
-  /** Until when it lies in the bin; set only for the school leadership. */
+  /** The last day it lies in the bin, but for a kind that archives by now, where it stays; set only for the school leadership. */
   inBinUntil:
     | LocalDate
     | undefined;
@@ -478,12 +478,18 @@ export interface SaveDocumentKindRequest {
     | undefined;
   /** Whether the file of the letter goes. */
   removeLetterFile: boolean;
+  /** How many documents she knows that the next night deletes for good (deletes of an answer that saved nothing). */
+  confirmedDeletions: number;
 }
 
 /** The kind as it is now. */
 export interface SaveDocumentKindResponse {
-  /** The kind. */
-  kind: DocumentKind | undefined;
+  /** The kind; unset when nothing was saved. */
+  kind:
+    | DocumentKind
+    | undefined;
+  /** Nothing was saved: with this kept_years the next night would delete so many documents of people who left, more than were confirmed. */
+  deletes: number;
 }
 
 /** Removes a kind. */
@@ -510,7 +516,7 @@ export interface DocumentStateKind {
   kindId: string;
   /** The name. */
   name: string;
-  /** The day the letter is to go out, while it has not. */
+  /** The day the letter is to go out; with the two below only for a kind whose letter the caller may send. */
   sendOn:
     | LocalDate
     | undefined;
@@ -564,6 +570,8 @@ export interface DocumentStatePerson {
   roles: Role[];
   /** The sites where a member of the team works; none is everywhere. */
   siteIds: string[];
+  /** The first day of a member of the team who does not work here yet. */
+  startsOn: LocalDate | undefined;
 }
 
 /** A piece of the list. */
@@ -620,6 +628,8 @@ export interface GetDocumentsRequest {
   studentId: string;
   /** The member of the team, in the place of the child. */
   userId: string;
+  /** Asked by the page of the person for its card, which every reader of that page gets: whoever may not read gets an answer without documents in the place of the refusal. */
+  card: boolean;
 }
 
 /** The documents of a person. */
@@ -2958,7 +2968,7 @@ export const GetDocumentSettingsResponse: MessageFns<GetDocumentSettingsResponse
 };
 
 function createBaseSaveDocumentKindRequest(): SaveDocumentKindRequest {
-  return { idempotencyKey: "", kind: undefined, removeLetterFile: false };
+  return { idempotencyKey: "", kind: undefined, removeLetterFile: false, confirmedDeletions: 0 };
 }
 
 export const SaveDocumentKindRequest: MessageFns<SaveDocumentKindRequest> = {
@@ -2971,6 +2981,9 @@ export const SaveDocumentKindRequest: MessageFns<SaveDocumentKindRequest> = {
     }
     if (message.removeLetterFile !== false) {
       writer.uint32(24).bool(message.removeLetterFile);
+    }
+    if (message.confirmedDeletions !== 0) {
+      writer.uint32(32).int32(message.confirmedDeletions);
     }
     return writer;
   },
@@ -3012,6 +3025,14 @@ export const SaveDocumentKindRequest: MessageFns<SaveDocumentKindRequest> = {
             message.removeLetterFile = reader.bool();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.confirmedDeletions = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3037,6 +3058,11 @@ export const SaveDocumentKindRequest: MessageFns<SaveDocumentKindRequest> = {
         : isSet(object.remove_letter_file)
         ? globalThis.Boolean(object.remove_letter_file)
         : false,
+      confirmedDeletions: isSet(object.confirmedDeletions)
+        ? globalThis.Number(object.confirmedDeletions)
+        : isSet(object.confirmed_deletions)
+        ? globalThis.Number(object.confirmed_deletions)
+        : 0,
     };
   },
 
@@ -3051,6 +3077,9 @@ export const SaveDocumentKindRequest: MessageFns<SaveDocumentKindRequest> = {
     if (message.removeLetterFile !== false) {
       obj.removeLetterFile = message.removeLetterFile;
     }
+    if (message.confirmedDeletions !== 0) {
+      obj.confirmedDeletions = Math.round(message.confirmedDeletions);
+    }
     return obj;
   },
 
@@ -3064,18 +3093,22 @@ export const SaveDocumentKindRequest: MessageFns<SaveDocumentKindRequest> = {
       ? DocumentKind.fromPartial(object.kind)
       : undefined;
     message.removeLetterFile = object.removeLetterFile ?? false;
+    message.confirmedDeletions = object.confirmedDeletions ?? 0;
     return message;
   },
 };
 
 function createBaseSaveDocumentKindResponse(): SaveDocumentKindResponse {
-  return { kind: undefined };
+  return { kind: undefined, deletes: 0 };
 }
 
 export const SaveDocumentKindResponse: MessageFns<SaveDocumentKindResponse> = {
   encode(message: SaveDocumentKindResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.kind !== undefined) {
       DocumentKind.encode(message.kind, writer.uint32(10).fork()).join();
+    }
+    if (message.deletes !== 0) {
+      writer.uint32(16).int32(message.deletes);
     }
     return writer;
   },
@@ -3101,6 +3134,14 @@ export const SaveDocumentKindResponse: MessageFns<SaveDocumentKindResponse> = {
             message.kind = DocumentKind.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.deletes = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3114,13 +3155,19 @@ export const SaveDocumentKindResponse: MessageFns<SaveDocumentKindResponse> = {
   },
 
   fromJSON(object: any): SaveDocumentKindResponse {
-    return { kind: isSet(object.kind) ? DocumentKind.fromJSON(object.kind) : undefined };
+    return {
+      kind: isSet(object.kind) ? DocumentKind.fromJSON(object.kind) : undefined,
+      deletes: isSet(object.deletes) ? globalThis.Number(object.deletes) : 0,
+    };
   },
 
   toJSON(message: SaveDocumentKindResponse): unknown {
     const obj: any = {};
     if (message.kind !== undefined) {
       obj.kind = DocumentKind.toJSON(message.kind);
+    }
+    if (message.deletes !== 0) {
+      obj.deletes = Math.round(message.deletes);
     }
     return obj;
   },
@@ -3133,6 +3180,7 @@ export const SaveDocumentKindResponse: MessageFns<SaveDocumentKindResponse> = {
     message.kind = (object.kind !== undefined && object.kind !== null)
       ? DocumentKind.fromPartial(object.kind)
       : undefined;
+    message.deletes = object.deletes ?? 0;
     return message;
   },
 };
@@ -3683,6 +3731,7 @@ function createBaseDocumentStatePerson(): DocumentStatePerson {
     userId: "",
     roles: [],
     siteIds: [],
+    startsOn: undefined,
   };
 }
 
@@ -3721,6 +3770,9 @@ export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
     }
     for (const v of message.siteIds) {
       writer.uint32(82).string(v!);
+    }
+    if (message.startsOn !== undefined) {
+      LocalDate.encode(message.startsOn, writer.uint32(90).fork()).join();
     }
     return writer;
   },
@@ -3828,6 +3880,14 @@ export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
             message.siteIds.push(reader.string());
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.startsOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3888,6 +3948,11 @@ export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
         : globalThis.Array.isArray(object?.site_ids)
         ? object.site_ids.map((e: any) => globalThis.String(e))
         : [],
+      startsOn: isSet(object.startsOn)
+        ? LocalDate.fromJSON(object.startsOn)
+        : isSet(object.starts_on)
+        ? LocalDate.fromJSON(object.starts_on)
+        : undefined,
     };
   },
 
@@ -3923,6 +3988,9 @@ export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
     if (message.siteIds?.length) {
       obj.siteIds = message.siteIds;
     }
+    if (message.startsOn !== undefined) {
+      obj.startsOn = LocalDate.toJSON(message.startsOn);
+    }
     return obj;
   },
 
@@ -3941,6 +4009,9 @@ export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
     message.userId = object.userId ?? "";
     message.roles = object.roles?.map((e) => e) || [];
     message.siteIds = object.siteIds?.map((e) => e) || [];
+    message.startsOn = (object.startsOn !== undefined && object.startsOn !== null)
+      ? LocalDate.fromPartial(object.startsOn)
+      : undefined;
     return message;
   },
 };
@@ -4437,7 +4508,7 @@ export const SendDocumentLetterResponse: MessageFns<SendDocumentLetterResponse> 
 };
 
 function createBaseGetDocumentsRequest(): GetDocumentsRequest {
-  return { studentId: "", userId: "" };
+  return { studentId: "", userId: "", card: false };
 }
 
 export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
@@ -4447,6 +4518,9 @@ export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
     }
     if (message.userId !== "") {
       writer.uint32(18).string(message.userId);
+    }
+    if (message.card !== false) {
+      writer.uint32(24).bool(message.card);
     }
     return writer;
   },
@@ -4480,6 +4554,14 @@ export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
             message.userId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.card = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4504,6 +4586,7 @@ export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
         : isSet(object.user_id)
         ? globalThis.String(object.user_id)
         : "",
+      card: isSet(object.card) ? globalThis.Boolean(object.card) : false,
     };
   },
 
@@ -4515,6 +4598,9 @@ export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
     if (message.userId !== "") {
       obj.userId = message.userId;
     }
+    if (message.card !== false) {
+      obj.card = message.card;
+    }
     return obj;
   },
 
@@ -4525,6 +4611,7 @@ export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
     const message = createBaseGetDocumentsRequest();
     message.studentId = object.studentId ?? "";
     message.userId = object.userId ?? "";
+    message.card = object.card ?? false;
     return message;
   },
 };
@@ -6544,7 +6631,8 @@ export const DocumentServiceDefinition = {
     /**
      * Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "team" for a kind that would change its people, "bin" for a kind that archives, "kept_years", "scope", "notice_text",
      * "due_on", "remind_days"; ALREADY_EXISTS "name"; NOT_FOUND "kind"; ABORTED "stale"; FAILED_PRECONDITION "archived" when documents that were promised to
-     * stay could be deleted afterwards.
+     * stay could be deleted afterwards. A shorter kept_years that lets the next night delete documents saves nothing and answers with their number (deletes), until the
+     * request confirms it; the key stays free.
      */
     saveDocumentKind: {
       name: "SaveDocumentKind",
@@ -6662,7 +6750,10 @@ export const DocumentServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document". */
+    /**
+     * Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document"; FAILED_PRECONDITION
+     * "archived" for deleting one whose kind archives by now.
+     */
     settleDeletedDocument: {
       name: "SettleDeletedDocument",
       requestType: SettleDeletedDocumentRequest as typeof SettleDeletedDocumentRequest,

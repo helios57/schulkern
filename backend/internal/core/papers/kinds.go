@@ -70,10 +70,10 @@ type kind struct {
 	users []string
 }
 
-// fits says whether the kind is for the person: whoever is not at the school needs nothing, and a child without a class fits no class. Of the
+// fits says whether the kind is for the person: whoever is not at the school and does not come to the team needs nothing, and a child without a class fits no class. Of the
 // team fits who has one of the functions and works at one of the sites.
 func (k kind) fits(x person) bool {
-	if !x.here {
+	if !x.here && !x.coming() {
 		return false
 	}
 	if k.onlyPeople {
@@ -346,6 +346,17 @@ func (s *Service) SaveDocumentKind(ctx context.Context, req *corev1.SaveDocument
 			if was.archive && !k.archive && was.documents > 0 {
 				return command.Refused("archived")
 			}
+			// Keeping it shorter, or for years in the place of ever, deletes for good what is over by then: she hears first how much that is.
+			if k.kept != nil && (was.kept == nil || *k.kept < *was.kept) {
+				n, err := was.ending(ctx, tx, now, *k.kept)
+				if err != nil {
+					return err
+				}
+				if n > req.GetConfirmedDeletions() {
+					out.Deletes = n
+					return command.ErrNothing
+				}
+			}
 		}
 		if err := s.write(ctx, tx, now, k, was, req.GetRemoveLetterFile()); err != nil {
 			return err
@@ -358,8 +369,19 @@ func (s *Service) SaveDocumentKind(ctx context.Context, req *corev1.SaveDocument
 		if err := audited(ctx, tx, now, p, was.text(), is[0].text()); err != nil {
 			return err
 		}
-		return announce(ctx, tx, now, who{}, "")
+		return announce(ctx, tx, now)
 	})
+}
+
+// ending is how many documents the next night deletes for good when the kind keeps them for so many years after somebody has left.
+func (k kind) ending(ctx context.Context, tx pgx.Tx, now time.Time, years int) (n int32, err error) {
+	left, err := k.side.gone(ctx, tx, now)
+	if err != nil {
+		return 0, err
+	}
+	err = tx.QueryRow(ctx, `SELECT count(*) FROM `+k.side.store.Sealed.Table+` WHERE kind_id = $1::uuid AND `+k.side.id()+` = ANY($2::uuid[])`,
+		k.id, over(left, years, command.Today(now).AddDate(0, 0, 1))).Scan(&n)
+	return n, err
 }
 
 // hold locks a kind and reads it; NOT_FOUND "kind" for none.
@@ -485,7 +507,7 @@ func (s *Service) RemoveDocumentKind(ctx context.Context, req *corev1.RemoveDocu
 		if err := audited(ctx, tx, now, p, k.text(), ""); err != nil {
 			return err
 		}
-		return announce(ctx, tx, now, who{}, "")
+		return announce(ctx, tx, now)
 	})
 }
 

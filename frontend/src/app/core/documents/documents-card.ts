@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { GrpcStatus } from 'nggorpc';
 import type { PersonDocuments } from '../../../gen/schulkern/core/v1/documents';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
 import { cardTexts } from '../lazy-card';
-import { DocumentsApi, refused } from './documents.api';
+import { DocumentsApi } from './documents.api';
 import { documentsDictionary } from './documents.i18n';
 import { statusLook } from './status';
 
@@ -71,12 +70,12 @@ export class DocumentsCard {
   private async load(): Promise<void> {
     const mine = ++this.latest;
     try {
-      const person = await this.api.of({ studentId: this.studentId(), userId: this.userId() });
-      if (mine === this.latest) this.person.set(person);
+      const person = await this.api.card({ studentId: this.studentId(), userId: this.userId() });
+      if (mine === this.latest) this.person.set(person ?? null);
     } catch (error) {
       if (mine !== this.latest) return;
       this.person.set(null);
-      if (!refused(error, GrpcStatus.PERMISSION_DENIED)) console.warn('the documents of a person did not load', error);
+      console.warn('the documents of a person did not load', error);
     }
   }
 }

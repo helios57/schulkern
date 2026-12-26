@@ -24,6 +24,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	grpcstatus "google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/account"
@@ -282,11 +284,23 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 
 	// NgGoRPC on the shared mux (slice K3): tickets in PostgreSQL, every call through authz.
-	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets(), a.features.Unimplemented, a.features.Denied)
+	// A refused call about the documents of somebody is noted, by whomever it was refused (slice 9B.47).
+	var files *papers.Service
+	refusedDocuments := func(ctx context.Context, p session.Principal, method string, req any) {
+		files.Denied(ctx, p, method, req)
+	}
+	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets(), a.features.Unimplemented, a.features.Denied, refusedDocuments)
 	// The JSON API with personal keys (slice 1D.20, ADR-29): every service registers with both, so every RPC is
 	// also POST /api/v1/{service}/{method}, through the same feature switch and authz.
-	a.api = httpapi.NewAPI(sessions, a.clock, a.log, a.features.Unimplemented, a.features.Denied)
-	rpc := httpapi.Registrar(a.rpc, a.api, keeper.Guard(a.pool), ranBefore(a.pool, a.log))
+	a.api = httpapi.NewAPI(sessions, a.clock, a.log, a.features.Unimplemented, a.features.Denied, refusedDocuments)
+	ask := keeper.Guard(a.pool)
+	rpc := httpapi.Registrar(a.rpc, a.api, func(ctx context.Context, method string, req any) (context.Context, error) {
+		in, err := ask(ctx, method, req)
+		if p, ok := session.PrincipalFrom(ctx); ok && grpcstatus.Code(err) == codes.PermissionDenied {
+			refusedDocuments(ctx, p, method, req)
+		}
+		return in, err
+	}, ranBefore(a.pool, a.log))
 	build := Build()
 	a.api.SetBuild(build)
 	// The own account (slice 1C.2): appearance and language, read again by every WhoAmI.
@@ -473,7 +487,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterPermissionServiceServer(rpc, permissionService)
 	permissions.Register(notices, topics)
 	// The documents of the school (slice 9B.47): the settings keep the sites and levels its kinds name; a job of each morning reminds.
-	files := papers.NewService(a.pool, a.clock, a.log, cfg.FieldKeys, a.blobs, childData, a.jobs.Wake).WithPerson(httpapi.PersonOf(sessions, a.log))
+	files = papers.NewService(a.pool, a.clock, a.log, cfg.FieldKeys, a.blobs, childData, a.jobs.Wake).WithPerson(httpapi.PersonOf(sessions, a.log))
 	corev1.RegisterDocumentServiceServer(rpc, files)
 	papers.Register(notices, topics)
 	usages.Add(papers.Uses{})

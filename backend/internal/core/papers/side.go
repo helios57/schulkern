@@ -21,14 +21,15 @@ import (
 // side is one sort of people whose documents the school keeps: the children (slice 9B.47) or the team (slice 9B.48). The kinds, the status, the bin, the archive and the
 // letters are the same for both; the tables, who hears of something, and where an access is noted are not.
 type side struct {
-	about           string
-	store           documents.Store
-	marks, warnings string
+	about string
+	store documents.Store
+	// people is the table of the people, marks and warnings those about their documents.
+	people, marks, warnings string
 }
 
 var (
-	children = &side{about: "CHILD", store: documents.Children, marks: "student_document_marks", warnings: "document_warnings"}
-	team     = &side{about: "TEAM", store: documents.Team, marks: "staff_document_marks", warnings: "staff_document_warnings"}
+	children = &side{about: "CHILD", store: documents.Children, people: "students", marks: "student_document_marks", warnings: "document_warnings"}
+	team     = &side{about: "TEAM", store: documents.Team, people: "users", marks: "staff_document_marks", warnings: "staff_document_warnings"}
 	sides    = []*side{children, team}
 )
 
@@ -93,42 +94,42 @@ func logs(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, st
 		Field: "document", After: purpose, Reason: reason})
 }
 
-// readTeam reads the members of the team, nil for everybody who works here today. A locked account stands on no list. Of the IDs it knows only who works here, who left, and of whom there is something:
+// readTeam reads the members of the team, nil for everybody who works here today or comes (people.TeamAt). Of the IDs it knows also who left, and of whom there is something:
 // anybody else with an account is nobody whose documents the school keeps this way.
 func readTeam(ctx context.Context, tx pgx.Tx, now time.Time, ids []string) (map[string]person, error) {
+	at, err := people.TeamAt(ctx, tx, now, ids...)
+	if err != nil {
+		return nil, err
+	}
+	known := []string{}
+	for id, m := range at {
+		if ids != nil || m.Here || !m.From.IsZero() {
+			known = append(known, id)
+		}
+	}
 	rows, err := tx.Query(ctx, `
-		SELECT x.* FROM (
-		    SELECT u.user_id::text, u.first_name, u.last_name, roles_at(u.user_id, u.roles, $1) & $2 AS roles, u.status <> 'LOCKED' AS acts,
-		           ARRAY(SELECT DISTINCT p.site_id::text FROM staff_places p WHERE p.user_id = u.user_id
-		                 AND NOT EXISTS (SELECT 1 FROM staff_places a WHERE a.user_id = u.user_id AND a.site_id IS NULL)),
-		           (SELECT max(e.last_day) FROM staff_exits e WHERE e.user_id = u.user_id AND e.state IN ('ENDED', 'DONE')) AS last_day
-		    FROM users u WHERE $3::uuid[] IS NULL OR u.user_id = ANY($3)) x
-		WHERE x.roles <> 0 AND x.acts OR $3 IS NOT NULL AND (x.roles <> 0 OR x.last_day IS NOT NULL OR EXISTS (SELECT 1 FROM staff_documents d WHERE d.user_id = x.user_id::uuid)
-		      OR EXISTS (SELECT 1 FROM staff_document_marks m WHERE m.user_id = x.user_id::uuid))`, now, int32(authz.StaffRoles), ids)
+		SELECT u.user_id::text, u.first_name, u.last_name, ARRAY(SELECT DISTINCT p.site_id::text FROM staff_places p WHERE p.user_id = u.user_id
+		       AND NOT EXISTS (SELECT 1 FROM staff_places a WHERE a.user_id = u.user_id AND a.site_id IS NULL))
+		FROM users u WHERE u.user_id = ANY($1::uuid[]) OR u.user_id = ANY($2::uuid[]) AND (EXISTS (SELECT 1 FROM staff_documents d WHERE d.user_id = u.user_id)
+		      OR EXISTS (SELECT 1 FROM staff_document_marks m WHERE m.user_id = u.user_id))`, known, ids)
 	if err != nil {
 		return nil, err
 	}
 	out := map[string]person{}
 	_, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (string, error) {
 		x := person{grade: -1}
-		var roles int32
-		var acts bool
-		var last *time.Time
-		if err := r.Scan(&x.ID, &x.FirstName, &x.LastName, &roles, &acts, &x.sites, &last); err != nil {
+		if err := r.Scan(&x.ID, &x.FirstName, &x.LastName, &x.sites); err != nil {
 			return "", err
 		}
-		x.roles = authz.Role(roles)
-		if x.here = roles != 0 && acts; roles == 0 && last != nil {
-			x.since = last.AddDate(0, 0, 1)
-		}
+		m := at[x.ID]
+		x.roles, x.here, x.from, x.since = m.Roles, m.Here, m.From, m.Since
 		out[x.ID] = x
 		return x.ID, nil
 	})
 	return out, err
 }
 
-// gone are the people who have left, with the first day on which they were not there any more. Of the team it is who has an exit that was carried out and works here no
-// more: whoever lost her roles without one is still there for the retention, and nothing of hers is deleted.
+// gone are the people who have left, with the first day on which they were not there any more (attending.At, people.TeamAt).
 func (sd *side) gone(ctx context.Context, tx pgx.Tx, now time.Time) (map[string]time.Time, error) {
 	out := map[string]time.Time{}
 	if sd == children {
@@ -138,28 +139,36 @@ func (sd *side) gone(ctx context.Context, tx pgx.Tx, now time.Time) (map[string]
 		}
 		return out, err
 	}
-	rows, err := tx.Query(ctx, `SELECT DISTINCT user_id::text FROM staff_exits WHERE state IN ('ENDED', 'DONE')`)
-	if err != nil {
-		return nil, err
-	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return nil, err
-	}
-	all, err := readTeam(ctx, tx, now, ids)
-	for id, x := range all {
-		if x.left() {
-			out[id] = x.since
+	all, err := people.TeamAt(ctx, tx, now)
+	for id, m := range all {
+		if !m.Since.IsZero() {
+			out[id] = m.Since
 		}
 	}
 	return out, err
 }
 
+// over are the people who left so long ago that the school keeps what is kept for that many years no longer on the day.
+func over(left map[string]time.Time, years int, day time.Time) []string {
+	out := []string{}
+	for id, since := range left {
+		if !since.AddDate(years, 0, 0).After(day) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 // everybody are the IDs of the people who are there, always in the same order.
 func (c school) everybody(fits func(x person) bool) []string {
+	return c.listed(func(x person) bool { return x.here && fits(x) })
+}
+
+// listed are the IDs of the people of whom it holds, in that order.
+func (c school) listed(holds func(x person) bool) []string {
 	ids := []string{}
 	for id, x := range c.people {
-		if x.here && fits(x) {
+		if holds(x) {
 			ids = append(ids, id)
 		}
 	}

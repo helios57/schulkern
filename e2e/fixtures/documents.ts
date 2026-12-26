@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '../fixtures';
 
-// The documents the school needs of a child (slice 9B.47; UJ-17.S200 to S203) and of the team (slice 9B.48; UJ-17.S204 to S206).
+// The documents the school needs of a child (slice 9B.47; UJ-17.S200 to S203) and of the team (slice 9B.48; UJ-17.S204 to S207).
 
 /** An invented certificate as a guardian has it on her phone. */
 export const CERTIFICATE = {

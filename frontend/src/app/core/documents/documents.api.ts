@@ -13,6 +13,7 @@ import {
   ListMyDocumentsResponse,
   DocumentPiece,
   PersonDocuments,
+  SaveDocumentKindResponse,
   SetDocumentMarkRequest,
 } from '../../../gen/schulkern/core/v1/documents';
 import { ContactListServiceDefinition, ListHead, ListKind } from '../../../gen/schulkern/core/v1/lists';
@@ -104,9 +105,15 @@ export class DocumentsApi {
     return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getDocumentSettings, {}));
   }
 
-  async saveKind(idempotencyKey: string, kind: DocumentKind, removeLetterFile: boolean): Promise<DocumentKind> {
-    const request = { idempotencyKey, kind, removeLetterFile };
-    return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.saveDocumentKind, request))).kind!;
+  /** The kind, or how many documents the next night would delete: then nothing is saved until that number is confirmed. */
+  saveKind(
+    idempotencyKey: string,
+    kind: DocumentKind,
+    removeLetterFile: boolean,
+    confirmedDeletions: number,
+  ): Promise<SaveDocumentKindResponse> {
+    const request = { idempotencyKey, kind, removeLetterFile, confirmedDeletions };
+    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.saveDocumentKind, request));
   }
 
   async removeKind(idempotencyKey: string, kindId: string): Promise<void> {
@@ -121,6 +128,12 @@ export class DocumentsApi {
 
   async of(owner: Owner): Promise<PersonDocuments> {
     return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getDocuments, owner))).documents!;
+  }
+
+  /** What the card on the page of a person shows; nothing for whoever may not read. */
+  async card(owner: Owner): Promise<PersonDocuments | undefined> {
+    const request = { ...owner, card: true };
+    return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getDocuments, request))).documents;
   }
 
   async states(team: boolean): Promise<DocumentStates> {

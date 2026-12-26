@@ -233,7 +233,7 @@ func TestExamples_carryNoDecisionsAndNoFixedKey(t *testing.T) {
 					t.Errorf("%s: the example carries %s", path, k)
 				}
 				// A decision is a placeholder of a person, never a value to copy.
-				if (k == "sendRequest" || strings.HasPrefix(k, "confirm") || k == "approve" || k == "accept" || k == "unlock" || k == "done" || k == "all" || k == "trial") && e != "<true or false: ask the person>" {
+				if (k == "sendRequest" || strings.HasPrefix(k, "confirm") || k == "approve" || k == "accept" || k == "unlock" || k == "done" || k == "all" || k == "trial") && e != "<true or false: ask the person>" && e != "<number: ask the person>" {
 					t.Errorf("%s: the example sets %s to %v", path, k, e)
 				}
 				if k == "idempotencyKey" && e != "<new UUID per change>" {

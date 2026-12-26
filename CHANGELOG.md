@@ -10,6 +10,8 @@ The school admin can release two more parts of that year for the team (migration
 
 ## 2026-12-26: documents of the team (issue 523, second step)
 
+Whoever keeps the documents of a kind for a shorter time reads first how many the next night deletes, and confirms it. Somebody who starts on a later day stands in the list of the team, so her contract is filed ahead. Every refused access to a document stands in the log.
+
 The same kinds of documents exist for the people who work at the school, by site and function: they send theirs under *Meine Dokumente* in the menu of the account, the school leadership checks them, and the secretariat sees only the kinds that are opened to it. The list *Was fehlt noch?* has the team beside the children, and a reminder comes before a certificate runs out (migration 0632). The start template has *Arbeitsvertrag*, *Diplome*, *Strafregisterauszug* and *Erste-Hilfe-Diplom*; each stays one year after the exit until the school sets its own number.
 
 A family, and a member of the team, now read the reason why a document is not needed.

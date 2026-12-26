@@ -37,7 +37,7 @@
             (click)="openLetter(k.state)"
             data-e2e="documents.letter.open"
           >
-            <sk-icon name="download" />{{ k.state.letterFile }}
+            <sk-icon name="download" /><span class="sk-min0 sk-wrap-anywhere">{{ k.state.letterFile }}</span>
           </button>
         }
       </div>
@@ -249,7 +249,7 @@
       <span class="sk-strong sk-block sk-wrap-anywhere" data-e2e="documents.file.name">{{
         f.fileName || i18n.t('documents.unnamed')
       }}</span>
-      <span class="sk-xs sk-muted sk-num sk-block" data-e2e="documents.file.meta">{{ meta(f) }}</span>
+      <span class="sk-xs sk-muted sk-num sk-block" data-e2e="documents.file.meta">{{ meta(f, state.archive) }}</span>
       @if (f.unreadable) {
         <span class="sk-error sk-block" data-e2e="documents.file.unreadable">{{ i18n.t('documents.unreadable') }}</span>
       }
@@ -357,11 +357,11 @@
           {{ i18n.t('documents.restore') }}
         </button>
       }
-      @if (f.inBinUntil) {
+      @if (f.inBinUntil && !state.archive) {
         <button skButton [disabled]="working()" (click)="begin('gone', state, f)" data-e2e="documents.forGood">
           {{ i18n.t('documents.forGood') }}
         </button>
-      } @else if (person().mayCorrect) {
+      } @else if (person().mayCorrect && !f.inBinUntil) {
         <button skButton [disabled]="working()" (click)="begin('correct', state, f)" data-e2e="documents.correct">
           {{ i18n.t('documents.correct') }}
         </button>

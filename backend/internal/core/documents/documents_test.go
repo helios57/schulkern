@@ -456,7 +456,7 @@ func TestDocuments_binAndKinds(t *testing.T) {
 	p := newPlace(t)
 	ctx, now := context.Background(), testfx.FixtureStart()
 	var kind string
-	if err := p.pool.QueryRow(ctx, `SELECT kind_id::text FROM document_kinds ORDER BY name LIMIT 1`).Scan(&kind); err != nil {
+	if err := p.pool.QueryRow(ctx, `SELECT kind_id::text FROM document_kinds WHERE NOT archive ORDER BY name LIMIT 1`).Scan(&kind); err != nil {
 		t.Fatal(err)
 	}
 	must := func(do func(tx pgx.Tx) error) {
@@ -515,6 +515,52 @@ func TestDocuments_binAndKinds(t *testing.T) {
 	var unused int
 	if err := p.pool.QueryRow(ctx, `SELECT count(*) FROM unused_files`).Scan(&unused); err != nil || unused < 2 {
 		t.Errorf("%d files wait for the clean-up, %v", unused, err)
+	}
+}
+
+// REQ-CUST-GOV-087 (UJ-17.E203): a document moved to the right child keeps who sent it and when, and waits there if it waited; a full shelf takes none.
+func TestDocuments_movedKeepsItsSender(t *testing.T) {
+	t.Parallel()
+	p := newPlace(t)
+	ctx, later := context.Background(), testfx.FixtureStart().Add(time.Hour)
+	move := func(was documents.Document) error {
+		t.Helper()
+		u, err := documents.Children.Take(ctx, p.pool, later, p.blobs, p.keys, p.nora, was.Name, bytes.NewReader(report))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer u.Discard()
+		return p.in(func(tx pgx.Tx) error { return u.Refile(ctx, tx, later, shelf, was) })
+	}
+	for _, waits := range []bool{true, false} {
+		if _, err := p.add(p.leo, "Vertrag.pdf", report, waits); err != nil {
+			t.Fatal(err)
+		}
+		was := p.of(p.leo)[0]
+		if err := move(was); err != nil {
+			t.Fatal(err)
+		}
+		got := p.of(p.nora)
+		if len(got) != 1 || got[0].Waiting() != waits || got[0].ByFamily != waits || got[0].UploadedByID != p.mirjam || !got[0].UploadedAt.Equal(was.UploadedAt) || !got[0].CheckedAt.Equal(was.CheckedAt) {
+			t.Errorf("moved, waiting %t: %+v", waits, got)
+		}
+		if err := p.in(func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `DELETE FROM student_documents`)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d, err := p.add(p.nora, "Vertrag.pdf", report, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.pool.Exec(ctx, `INSERT INTO student_documents (document_id, student_id, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_by, uploaded_at)
+		SELECT uuidv7(), student_id, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_by, uploaded_at FROM student_documents, generate_series(2, $1)`, documents.MaxPerShelf); err != nil {
+		t.Fatal(err)
+	}
+	if err := move(d); !errors.Is(err, documents.ErrTooMany) {
+		t.Errorf("a full shelf: %v", err)
 	}
 }
 

@@ -200,5 +200,10 @@
   "team.set.internal": "Nur für die Schulleitung: Die Person sieht es nicht",
   "team.set.paper": "Papier genügt (die Schulleitung trägt es ein)",
   "team.set.letter": "Mitteilung an das Team",
-  "team.set.letter.help": "Am Versandtag bekommt die Schulleitung einen Hinweis und sendet sie mit einem Klick an alle, bei denen es fehlt."
+  "team.set.letter.help": "Am Versandtag bekommt die Schulleitung einen Hinweis und sendet sie mit einem Klick an alle, bei denen es fehlt.",
+  "inBin.stays": "im Papierkorb",
+  "team.starts": "kommt am {date}",
+  "set.deletes.one": "Mit dieser Frist wird in der nächsten Nacht 1 Dokument endgültig gelöscht. Es ist von jemandem, der nicht mehr an der Schule ist.",
+  "set.deletes.other": "Mit dieser Frist werden in der nächsten Nacht {n} Dokumente endgültig gelöscht. Sie sind von Personen, die nicht mehr an der Schule sind.",
+  "set.deletes.yes": "Speichern und löschen"
 }

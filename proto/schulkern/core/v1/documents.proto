@@ -23,7 +23,8 @@ service DocumentService {
   rpc GetDocumentSettings(GetDocumentSettingsRequest) returns (GetDocumentSettingsResponse);
   // Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "team" for a kind that would change its people, "bin" for a kind that archives, "kept_years", "scope", "notice_text",
   // "due_on", "remind_days"; ALREADY_EXISTS "name"; NOT_FOUND "kind"; ABORTED "stale"; FAILED_PRECONDITION "archived" when documents that were promised to
-  // stay could be deleted afterwards.
+  // stay could be deleted afterwards. A shorter kept_years that lets the next night delete documents saves nothing and answers with their number (deletes), until the
+  // request confirms it; the key stays free.
   rpc SaveDocumentKind(SaveDocumentKindRequest) returns (SaveDocumentKindResponse);
   // Removes a kind that nobody has a document of. FAILED_PRECONDITION "in_use" otherwise: then it is switched off instead. NOT_FOUND "kind".
   rpc RemoveDocumentKind(RemoveDocumentKindRequest) returns (RemoveDocumentKindResponse);
@@ -53,7 +54,8 @@ service DocumentService {
   // Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION "archived"
   // for a kind that archives, "checked"; PERMISSION_DENIED "student"; NOT_FOUND "document".
   rpc DeleteDocument(DeleteDocumentRequest) returns (DeleteDocumentResponse);
-  // Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document".
+  // Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document"; FAILED_PRECONDITION
+  // "archived" for deleting one whose kind archives by now.
   rpc SettleDeletedDocument(SettleDeletedDocumentRequest) returns (SettleDeletedDocumentResponse);
   // Corrects a document that was filed wrongly: it moves to another child or another member of the team, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
   // leadership alone. INVALID_ARGUMENT "reason", "to"; PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "unreadable".
@@ -207,7 +209,7 @@ message SchoolDocument {
   bool unreadable = 9;
   // Whether it holds today: not from an earlier year, and not run out.
   bool current = 10;
-  // Until when it lies in the bin; set only for the school leadership.
+  // The last day it lies in the bin, but for a kind that archives by now, where it stays; set only for the school leadership.
   schulkern.common.v1.LocalDate in_bin_until = 11;
   // Whether it was blocked as filed wrongly; only for the school leadership.
   bool blocked = 12;
@@ -318,12 +320,16 @@ message SaveDocumentKindRequest {
   DocumentKind kind = 2;
   // Whether the file of the letter goes.
   bool remove_letter_file = 3;
+  // How many documents she knows that the next night deletes for good (deletes of an answer that saved nothing).
+  int32 confirmed_deletions = 4;
 }
 
 // The kind as it is now.
 message SaveDocumentKindResponse {
-  // The kind.
+  // The kind; unset when nothing was saved.
   DocumentKind kind = 1;
+  // Nothing was saved: with this kept_years the next night would delete so many documents of people who left, more than were confirmed.
+  int32 deletes = 2;
 }
 
 // Removes a kind.
@@ -349,7 +355,7 @@ message DocumentStateKind {
   string kind_id = 1;
   // The name.
   string name = 2;
-  // The day the letter is to go out, while it has not.
+  // The day the letter is to go out; with the two below only for a kind whose letter the caller may send.
   schulkern.common.v1.LocalDate send_on = 3;
   // The deadline.
   schulkern.common.v1.LocalDate due_on = 4;
@@ -395,6 +401,8 @@ message DocumentStatePerson {
   repeated Role roles = 9;
   // The sites where a member of the team works; none is everywhere.
   repeated string site_ids = 10;
+  // The first day of a member of the team who does not work here yet.
+  schulkern.common.v1.LocalDate starts_on = 11;
 }
 
 // A piece of the list.
@@ -449,6 +457,8 @@ message GetDocumentsRequest {
   string student_id = 1;
   // The member of the team, in the place of the child.
   string user_id = 2;
+  // Asked by the page of the person for its card, which every reader of that page gets: whoever may not read gets an answer without documents in the place of the refusal.
+  bool card = 3;
 }
 
 // The documents of a person.

@@ -200,5 +200,10 @@
   "team.set.internal": "Réservé à la direction : la personne ne le voit pas",
   "team.set.paper": "Le papier suffit (la direction le note)",
   "team.set.letter": "Message à l’équipe",
-  "team.set.letter.help": "Le jour de l’envoi, la direction reçoit un rappel et l’envoie d’un clic à toutes les personnes pour qui il manque."
+  "team.set.letter.help": "Le jour de l’envoi, la direction reçoit un rappel et l’envoie d’un clic à toutes les personnes pour qui il manque.",
+  "inBin.stays": "dans la corbeille",
+  "team.starts": "arrive le {date}",
+  "set.deletes.one": "Avec ce délai, 1 document sera supprimé définitivement la nuit prochaine. Il concerne une personne qui n’est plus à l’école.",
+  "set.deletes.other": "Avec ce délai, {n} documents seront supprimés définitivement la nuit prochaine. Ils concernent des personnes qui ne sont plus à l’école.",
+  "set.deletes.yes": "Enregistrer et supprimer"
 }

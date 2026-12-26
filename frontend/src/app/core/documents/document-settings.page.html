@@ -403,12 +403,25 @@
         /><span>{{ i18n.t('documents.set.stop') }}</span></label
       >
     }
+    @if (deletes()) {
+      <p class="sk-banner sk-m0" role="alert" data-e2e="documents.set.deletes">
+        <sk-icon name="alert" /><span>{{
+          i18n.t(deletes() === 1 ? 'documents.set.deletes.one' : 'documents.set.deletes.other', { n: deletes() })
+        }}</span>
+      </p>
+    }
     <div class="sk-actions">
       <button skButton type="button" [disabled]="busy()" (click)="close()" data-e2e="documents.set.close">
         {{ i18n.t(d.touched ? 'documents.cancel' : 'documents.set.close') }}
       </button>
-      <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="documents.set.save">
-        {{ i18n.t('documents.save') }}
+      <button
+        skButton
+        [variant]="deletes() ? 'danger' : 'primary'"
+        type="submit"
+        [disabled]="busy()"
+        data-e2e="documents.set.save"
+      >
+        {{ i18n.t(deletes() ? 'documents.set.deletes.yes' : 'documents.save') }}
       </button>
     </div>
     <sk-save-note

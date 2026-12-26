@@ -40,6 +40,33 @@ func (r *refusals) refuse(ctx context.Context, p session.Principal, method strin
 	_, _ = handler(context.WithValue(ctx, refusedKey{}, &refusedCall{principal: p, method: method, err: err}), nil)
 }
 
+// refuseStream is refuse for a call that answers with a stream: the handler reads the request first and ends with the refusal.
+func (r *refusals) refuseStream(srv any, ss grpc.ServerStream, p session.Principal, method string, err error, handler grpc.StreamHandler) {
+	if len(r.tell) == 0 || p.Roles == 0 {
+		return
+	}
+	_ = handler(srv, &refusedStream{ServerStream: ss, got: func(req any) {
+		for _, h := range r.tell {
+			h(ss.Context(), p, method, req)
+		}
+	}, err: err})
+}
+
+type refusedStream struct {
+	grpc.ServerStream
+	got func(req any)
+	err error
+}
+
+// RecvMsg reads the request, tells whom it was about and refuses it, so the service never sees the call.
+func (s *refusedStream) RecvMsg(m any) error {
+	if err := s.ServerStream.RecvMsg(m); err != nil {
+		return err
+	}
+	s.got(m)
+	return s.err
+}
+
 // wrap returns sd with handlers that stop after the request of a refused call.
 func (r *refusals) wrap(sd *grpc.ServiceDesc) *grpc.ServiceDesc {
 	out := *sd

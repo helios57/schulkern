@@ -113,7 +113,8 @@ func (v view) proto(p session.Principal) *corev1.PersonDocuments {
 		if m, ok := v.record.mark(k.id, onPaper); ok {
 			x.PaperOn = command.WireDay(m.day)
 		}
-		if m, ok := v.record.mark(k.id, returned); ok && (st.missing() || st.runningOut || !k.required) {
+		// She reads the remark until another one is sent, whatever else is there.
+		if m, ok := v.record.mark(k.id, returned); ok {
 			x.Remark = m.note
 		}
 		fits := k.fits(v.person)
@@ -164,7 +165,7 @@ func (s *Service) GetDocuments(ctx context.Context, req *corev1.GetDocumentsRequ
 		return nil, err
 	}
 	out := &corev1.GetDocumentsResponse{}
-	return out, s.logged(ctx, "reading the documents", func(tx pgx.Tx, now time.Time) error {
+	err = s.logged(ctx, "reading the documents", func(tx pgx.Tx, now time.Time) error {
 		v, err := s.of(ctx, tx, now, p, w)
 		if err != nil {
 			return err
@@ -172,6 +173,11 @@ func (s *Service) GetDocuments(ctx context.Context, req *corev1.GetDocumentsRequ
 		out.Documents, err = s.shown(ctx, tx, now, p, v)
 		return err
 	})
+	if req.GetCard() && status.Code(err) == codes.PermissionDenied {
+		// Whoever opens the page of a person asked for no document; she learns no more than that there is no card.
+		return &corev1.GetDocumentsResponse{}, nil
+	}
+	return out, s.noted(ctx, p, w, purposeSeen, err)
 }
 
 // logged runs a read that the access log hears of, so its transaction writes and commits.
@@ -179,7 +185,7 @@ func (s *Service) logged(ctx context.Context, what string, do func(tx pgx.Tx, no
 	return s.run.Done(what, pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, func(tx pgx.Tx) error { return do(tx, s.clock.Now()) })))
 }
 
-// shown is what the caller sees of a person, with the entry of the access log when a document is among it.
+// shown is what the caller sees of a person, with the entry of the access log when a document, a reason or a remark is among it.
 func (s *Service) shown(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, v view) (*corev1.PersonDocuments, error) {
 	out := v.proto(p)
 	var kept []childdata.Kept
@@ -192,7 +198,7 @@ func (s *Service) shown(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	for _, k := range kept {
 		out.Elsewhere = append(out.Elsewhere, &corev1.DocumentsElsewhere{About: k.About, Count: int32(k.Count), Waiting: int32(k.Waiting), NewestOn: command.WireDay(k.Newest)})
 	}
-	if !slices.ContainsFunc(out.States, func(x *corev1.DocumentState) bool { return len(x.Documents) > 0 }) {
+	if !slices.ContainsFunc(out.States, func(x *corev1.DocumentState) bool { return len(x.Documents) > 0 || x.Reason != "" || x.Remark != "" }) {
 		return out, nil
 	}
 	return out, logs(ctx, tx, now, p, v.sight, v.who(), accesslog.Read, purposeSeen, "")
@@ -327,7 +333,7 @@ func (s *Service) OpenDocument(req *corev1.OpenDocumentRequest, stream grpc.Serv
 		}
 		return logs(ctx, tx, now, p, v.sight, w, action, purposeOpened, "")
 	}); err != nil {
-		return err
+		return s.noted(ctx, p, w, purposeOpened, err)
 	}
 	return s.opened(ctx, func(p *corev1.DocumentPiece) error { return stream.Send(&corev1.OpenDocumentResponse{Piece: p}) },
 		d.Name, d.ContentType, func() (io.ReadCloser, error) { return documents.Open(s.blobs, d) })
@@ -405,13 +411,16 @@ func (s *Service) CheckDocument(ctx context.Context, req *corev1.CheckDocumentRe
 		if first, err := v.side.store.Check(ctx, tx, v.now, d, p.UserID); err != nil || !first {
 			return err
 		}
-		return v.changed(ctx, tx, p, accesslog.Update, purposeChecked, "")
+		if err := unmark(ctx, tx, v.who(), k.id, notNeeded); err != nil {
+			return err
+		}
+		return v.changed(ctx, tx, p, k, accesslog.Update, purposeChecked, "")
 	})
 }
 
 // changed tells the open pages and the access log.
-func (v view) changed(ctx context.Context, tx pgx.Tx, p session.Principal, action accesslog.Action, purpose, reason string) error {
-	if err := announce(ctx, tx, v.now, v.who(), v.person.CoachID); err != nil {
+func (v view) changed(ctx context.Context, tx pgx.Tx, p session.Principal, k kind, action accesslog.Action, purpose, reason string) error {
+	if err := v.announce(ctx, tx, k); err != nil {
 		return err
 	}
 	return logs(ctx, tx, v.now, p, v.sight, v.who(), action, purpose, reason)
@@ -447,12 +456,12 @@ func (s *Service) ReturnDocument(ctx context.Context, req *corev1.ReturnDocument
 		if err := s.note(ctx, tx, v.now, p.UserID, v.who(), k, returned, remark, v.today, time.Time{}); err != nil {
 			return err
 		}
-		if !k.internal && !v.person.left() {
+		if !k.internal && v.person.reads() {
 			if err := tellOwn(ctx, tx, v.now, p.UserID, v.who(), KindReturned); err != nil {
 				return err
 			}
 		}
-		return v.changed(ctx, tx, p, accesslog.Delete, purposeReturned, "")
+		return v.changed(ctx, tx, p, k, accesslog.Delete, purposeReturned, "")
 	})
 }
 
@@ -489,12 +498,12 @@ func (s *Service) DeleteDocument(ctx context.Context, req *corev1.DeleteDocument
 		if err != nil {
 			return err
 		}
-		if !own && d.ByFamily && !k.internal && !v.person.left() {
+		if !own && d.ByFamily && !k.internal && v.person.reads() {
 			if err := tellOwn(ctx, tx, v.now, p.UserID, v.who(), KindRemoved, d.UploadedByID); err != nil {
 				return err
 			}
 		}
-		return v.changed(ctx, tx, p, accesslog.Delete, purposeRemoved, "")
+		return v.changed(ctx, tx, p, k, accesslog.Delete, purposeRemoved, "")
 	})
 }
 
@@ -509,23 +518,30 @@ func (s *Service) SettleDeletedDocument(ctx context.Context, req *corev1.SettleD
 		if !v.sight.admin() {
 			return v.who().denied()
 		}
-		d, _, err := v.document(id)
+		// What is in the bin or blocked is the work of the office page, also when it is her own.
+		if err := fresh(ctx, tx, v.now, p, sight{role: asAdmin}); err != nil {
+			return err
+		}
+		d, k, err := v.document(id)
 		if err != nil {
 			return err
 		}
 		if d.RemovedAt.IsZero() && !(d.Blocked && req.GetRestore()) {
 			return errNoDocument
 		}
+		if k.archive && !req.GetRestore() {
+			return command.Refused("archived")
+		}
 		if req.GetRestore() {
 			if err := v.side.store.Restore(ctx, tx, d); err != nil {
 				return err
 			}
-			return v.changed(ctx, tx, p, accesslog.Update, purposeRestored, "")
+			return v.changed(ctx, tx, p, k, accesslog.Update, purposeRestored, "")
 		}
 		if err := v.side.store.Remove(ctx, tx, v.now, d); err != nil {
 			return err
 		}
-		return v.changed(ctx, tx, p, accesslog.Delete, purposeRemoved, "")
+		return v.changed(ctx, tx, p, k, accesslog.Delete, purposeRemoved, "")
 	})
 }
 
@@ -552,12 +568,22 @@ func (s *Service) CorrectDocument(ctx context.Context, req *corev1.CorrectDocume
 	if to == from.id {
 		return nil, command.Invalid("to")
 	}
+	var up *documents.Upload
+	var unread error
+	if to != "" {
+		if up, unread = s.sealedFor(ctx, from, id, to); up != nil {
+			defer up.Discard()
+		}
+	}
 	out := &corev1.CorrectDocumentResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "CorrectDocument", req, out, func(tx pgx.Tx, p session.Principal, v view) error {
 		if !v.sight.admin() {
 			return v.who().denied()
 		}
-		d, _, err := v.document(id)
+		if err := fresh(ctx, tx, v.now, p, sight{role: asAdmin}); err != nil {
+			return err
+		}
+		d, k, err := v.document(id)
 		if err != nil {
 			return err
 		}
@@ -568,7 +594,7 @@ func (s *Service) CorrectDocument(ctx context.Context, req *corev1.CorrectDocume
 			if err := v.side.store.Block(ctx, tx, v.now, d); err != nil {
 				return err
 			}
-			return v.changed(ctx, tx, p, accesslog.Update, purposeCorrected, reason)
+			return v.changed(ctx, tx, p, k, accesslog.Update, purposeCorrected, reason)
 		}
 		if err := v.side.lock(ctx, tx, to); err != nil {
 			return err
@@ -580,35 +606,53 @@ func (s *Service) CorrectDocument(ctx context.Context, req *corev1.CorrectDocume
 		if !right.sight.admin() {
 			return v.who().denied()
 		}
-		if err := s.move(ctx, tx, v.now, p, d, right.who()); err != nil {
+		if up == nil {
+			return unread
+		}
+		if err := up.Refile(ctx, tx, v.now, Shelf, d); errors.Is(err, documents.ErrTooMany) {
+			return command.Refused("too_many")
+		} else if err != nil {
 			return err
 		}
-		if err := v.changed(ctx, tx, p, accesslog.Update, purposeCorrected, reason); err != nil {
+		if err := v.side.store.Remove(ctx, tx, v.now, d); err != nil {
 			return err
 		}
-		return right.changed(ctx, tx, p, accesslog.Create, purposeCorrected, reason)
+		if !d.Waiting() {
+			if err := unmark(ctx, tx, right.who(), k.id, notNeeded); err != nil {
+				return err
+			}
+		}
+		if err := v.changed(ctx, tx, p, k, accesslog.Update, purposeCorrected, reason); err != nil {
+			return err
+		}
+		return right.changed(ctx, tx, p, k, accesslog.Create, purposeCorrected, reason)
 	})
 }
 
-// move seals the file anew for the person it belongs to, because the seal of a file names whose it is, and takes it from the other one.
-func (s *Service) move(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, d documents.Document, to who) error {
-	file, err := documents.Open(s.blobs, d)
-	if err != nil {
-		return command.Refused("unreadable")
-	}
-	defer func() { _ = file.Close() }()
-	up, err := to.side.store.Take(ctx, tx, now, s.blobs, s.keys, to.id, d.Name, file)
-	if err != nil {
-		return err
-	}
-	defer up.Discard()
-	if _, err := up.File(ctx, tx, now, Shelf, p.UserID, false, d.Filed); err != nil {
-		if errors.Is(err, documents.ErrTooMany) {
-			return command.Refused("too_many")
+// sealedFor seals the file of a document anew for the person it belongs to, because the seal of a file names whose it is. It runs before the command, so the file is noted as
+// unused before anything can go wrong (documents.Take), and asks for no right: the command does, and without it the file is dropped. For a document that is not there, or
+// not any more, the command has its own answer.
+func (s *Service) sealedFor(ctx context.Context, from who, id, to string) (up *documents.Upload, err error) {
+	var d documents.Document
+	err = s.run.Read(ctx, "reading a document to move", func(tx pgx.Tx, _ time.Time) error {
+		var err error
+		if d, err = from.side.store.Of(ctx, tx, s.keys, Shelf, from.id, id); errors.Is(err, documents.ErrGone) {
+			return errNoDocument
 		}
 		return err
+	})
+	if err != nil {
+		return nil, err
 	}
-	return to.side.store.Remove(ctx, tx, now, d)
+	file, err := documents.Open(s.blobs, d)
+	if err != nil {
+		return nil, command.Refused("unreadable")
+	}
+	defer func() { _ = file.Close() }()
+	if up, err = from.side.store.Take(ctx, s.pool, s.clock.Now(), s.blobs, s.keys, to, d.Name, file); err != nil {
+		return nil, s.run.Done("sealing a document anew", err)
+	}
+	return up, nil
 }
 
 // SetDocumentMark notes that a kind is not needed or that the school has it on paper. See the contract in documents.proto.
@@ -635,6 +679,9 @@ func (s *Service) SetDocumentMark(ctx context.Context, req *corev1.SetDocumentMa
 			if err := s.note(ctx, tx, v.now, p.UserID, v.who(), k, notNeeded, reason, v.today, time.Time{}); err != nil {
 				return err
 			}
+			if err := unmark(ctx, tx, v.who(), k.id, returned); err != nil {
+				return err
+			}
 		case corev1.DocumentMark_DOCUMENT_MARK_PAPER:
 			on, until, err := v.dated(k, req)
 			if err != nil {
@@ -654,7 +701,7 @@ func (s *Service) SetDocumentMark(ctx context.Context, req *corev1.SetDocumentMa
 				return err
 			}
 		}
-		return v.changed(ctx, tx, p, accesslog.Update, purposeNoted, "")
+		return v.changed(ctx, tx, p, k, accesslog.Update, purposeNoted, "")
 	})
 }
 

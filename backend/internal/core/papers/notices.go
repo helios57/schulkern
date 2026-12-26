@@ -124,6 +124,20 @@ func tellDesk(ctx context.Context, tx pgx.Tx, now time.Time, actor string, w who
 // desk are of the children the secretaries where the kind is theirs to check, and the school admins where it is not or there is no secretary for it; of the team the school
 // admins always, and the secretaries besides where the kind is theirs to check.
 func desk(ctx context.Context, tx pgx.Tx, now time.Time, w who, k kind) ([]string, error) {
+	of := func(role authz.Role) ([]string, error) { return officers(ctx, tx, now, w, role) }
+	switch {
+	case w.side == team && k.office == officeChecks:
+		return of(authz.Office)
+	case w.side == children && k.office == officeChecks:
+		if to, err := of(authz.RoleSecretary); err != nil || len(to) > 0 {
+			return to, err
+		}
+	}
+	return of(authz.RoleSchoolAdmin)
+}
+
+// officers are the active accounts with one of the roles; about a child without who reads about her only as a guardian, about a member of the team without herself.
+func officers(ctx context.Context, tx pgx.Tx, now time.Time, w who, role authz.Role) ([]string, error) {
 	kept := map[string]bool{w.id: true}
 	if w.side == children && w.id != "" {
 		all, err := people.KeptFrom(ctx, tx, command.Today(now), []string{w.id})
@@ -134,21 +148,10 @@ func desk(ctx context.Context, tx pgx.Tx, now time.Time, w who, k kind) ([]strin
 			kept[id] = is
 		}
 	}
-	of := func(role authz.Role) ([]string, error) {
-		rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(role), now)
-		if err != nil {
-			return nil, err
-		}
-		to, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		return slices.DeleteFunc(to, func(id string) bool { return kept[id] }), err
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(role), now)
+	if err != nil {
+		return nil, err
 	}
-	switch {
-	case w.side == team && k.office == officeChecks:
-		return of(authz.Office)
-	case w.side == children && k.office == officeChecks:
-		if to, err := of(authz.RoleSecretary); err != nil || len(to) > 0 {
-			return to, err
-		}
-	}
-	return of(authz.RoleSchoolAdmin)
+	to, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	return slices.DeleteFunc(to, func(id string) bool { return kept[id] }), err
 }

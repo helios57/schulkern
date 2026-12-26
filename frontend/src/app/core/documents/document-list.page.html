@@ -147,6 +147,11 @@
             >{{ r.name }}</a
           >
           <span class="sk-xs sk-muted sk-num">{{ r.group }}</span>
+          @if (r.person.startsOn) {
+            <span class="sk-xs sk-muted sk-num" data-e2e="documents.row.starts">{{
+              i18n.t('documents.team.starts', { date: date(r.person.startsOn) })
+            }}</span>
+          }
         </div>
         @for (m of r.marks; track m.mark.kind) {
           <div class="sk-cluster" data-e2e="documents.row.mark">

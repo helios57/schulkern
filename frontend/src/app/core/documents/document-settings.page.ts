@@ -122,6 +122,8 @@ export class DocumentSettingsPage {
   protected readonly saved = signal('');
   protected readonly problem = signal('');
   protected readonly stale = signal(false);
+  /** How many documents the next night deletes for good with what is typed; she is asked before it is saved. */
+  protected readonly deletes = signal(0);
   protected readonly search = new ListSearch();
   private readonly children = signal<readonly { id: string; name: string; className: string }[]>([]);
   private latest = 0;
@@ -196,6 +198,7 @@ export class DocumentSettingsPage {
     this.saved.set('');
     this.problem.set('');
     this.stale.set(false);
+    this.deletes.set(0);
     this.removing.set('');
   }
 
@@ -239,6 +242,7 @@ export class DocumentSettingsPage {
   protected type(change: Partial<Omit<Draft, 'key' | 'touched' | 'kind'>>): void {
     this.draft.update((d) => (d ? { ...d, ...change, key: crypto.randomUUID(), touched: true } : d));
     this.problem.set('');
+    this.deletes.set(0);
   }
 
   protected handle(id: string): void {
@@ -349,6 +353,7 @@ export class DocumentSettingsPage {
   protected async save(): Promise<void> {
     const d = this.draft();
     if (!d || this.busy()) return;
+    const confirmed = this.deletes();
     this.clear();
     const kind = this.wanted(d);
     if (typeof kind === 'string') {
@@ -357,9 +362,16 @@ export class DocumentSettingsPage {
     }
     this.busy.set(true);
     try {
-      const now = await this.stepUp.run(() => this.api.saveKind(d.key, kind, d.dropFile), 'documents.stepup');
+      const answer = await this.stepUp.run(
+        () => this.api.saveKind(d.key, kind, d.dropFile, confirmed),
+        'documents.stepup',
+      );
+      if (answer.deletes > 0) {
+        if (this.draft() === d) this.deletes.set(answer.deletes);
+        return;
+      }
       await this.load();
-      if (this.draft() === d) await this.shown(now);
+      if (this.draft() === d) await this.shown(answer.kind!);
       this.saved.set(this.i18n.t('documents.set.saved'));
     } catch (error) {
       this.refuse(error);

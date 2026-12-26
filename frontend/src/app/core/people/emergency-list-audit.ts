@@ -13,6 +13,7 @@ const TEAM_DOCUMENTS: Readonly<Record<string, I18nKey>> = {
   DOCUMENT_CORRECTED: 'people.audit.documents.DOCUMENT_CORRECTED',
   DOCUMENT_NOTED: 'people.audit.documents.DOCUMENT_NOTED',
   RETENTION: 'people.audit.documents.RETENTION',
+  DENIED: 'people.audit.documents.DENIED',
 };
 
 /** How long the diagnoses stay after a child left (slice 9B.17). */

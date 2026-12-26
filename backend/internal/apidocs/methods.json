@@ -12861,6 +12861,12 @@
       "json": "userId",
       "type": "string",
       "description": "The member of the team, in the place of the child."
+     },
+     {
+      "name": "card",
+      "json": "card",
+      "type": "bool",
+      "description": "Asked by the page of the person for its card, which every reader of that page gets: whoever may not read gets an answer without documents in the place of the refusal."
      }
     ]
    },
@@ -12879,9 +12885,10 @@
    },
    "example": {
     "studentId": "\u003cid from a List... answer\u003e",
-    "userId": "\u003cid from a List... answer\u003e"
+    "userId": "\u003cid from a List... answer\u003e",
+    "card": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"userId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/GetDocuments"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"userId\":\"\u003cid from a List... answer\u003e\",\"card\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/GetDocuments"
   },
   {
    "service": "DocumentService",
@@ -13100,7 +13107,7 @@
    "name": "SaveDocumentKind",
    "path": "/api/v1/schulkern.core.v1.DocumentService/SaveDocumentKind",
    "summary": "Adds or changes a kind.",
-   "description": "Adds or changes a kind. INVALID_ARGUMENT names the field: \"name\", \"every_years\", \"warn_days\", \"team\" for a kind that would change its people, \"bin\" for a kind that archives, \"kept_years\", \"scope\", \"notice_text\", \"due_on\", \"remind_days\"; ALREADY_EXISTS \"name\"; NOT_FOUND \"kind\"; ABORTED \"stale\"; FAILED_PRECONDITION \"archived\" when documents that were promised to stay could be deleted afterwards.",
+   "description": "Adds or changes a kind. INVALID_ARGUMENT names the field: \"name\", \"every_years\", \"warn_days\", \"team\" for a kind that would change its people, \"bin\" for a kind that archives, \"kept_years\", \"scope\", \"notice_text\", \"due_on\", \"remind_days\"; ALREADY_EXISTS \"name\"; NOT_FOUND \"kind\"; ABORTED \"stale\"; FAILED_PRECONDITION \"archived\" when documents that were promised to stay could be deleted afterwards. A shorter kept_years that lets the next night delete documents saves nothing and answers with their number (deletes), until the request confirms it; the key stays free.",
    "command": true,
    "template": true,
    "notes": [],
@@ -13161,6 +13168,12 @@
       "json": "removeLetterFile",
       "type": "bool",
       "description": "Whether the file of the letter goes."
+     },
+     {
+      "name": "confirmed_deletions",
+      "json": "confirmedDeletions",
+      "type": "int32",
+      "description": "How many documents she knows that the next night deletes for good (deletes of an answer that saved nothing)."
      }
     ]
    },
@@ -13173,7 +13186,13 @@
       "name": "kind",
       "json": "kind",
       "type": "DocumentKind",
-      "description": "The kind."
+      "description": "The kind; unset when nothing was saved."
+     },
+     {
+      "name": "deletes",
+      "json": "deletes",
+      "type": "int32",
+      "description": "Nothing was saved: with this kept_years the next night would delete so many documents of people who left, more than were confirmed."
      }
     ]
    },
@@ -13229,9 +13248,10 @@
      "documents": "\u003cnumber\u003e",
      "team": "\u003ctrue or false: ask the person\u003e"
     },
-    "removeLetterFile": "\u003ctrue or false: ask the person\u003e"
+    "removeLetterFile": "\u003ctrue or false: ask the person\u003e",
+    "confirmedDeletions": "\u003cnumber: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"kind\":{\"kindId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"required\":\"\u003ctrue or false: ask the person\u003e\",\"frequency\":\"\u003cone of: DOCUMENT_FREQUENCY_ONCE, DOCUMENT_FREQUENCY_YEARLY, DOCUMENT_FREQUENCY_YEARS, DOCUMENT_FREQUENCY_UNTIL\u003e\",\"everyYears\":\"\u003cnumber\u003e\",\"warnDays\":\"\u003cnumber\u003e\",\"paperOk\":\"\u003ctrue or false: ask the person\u003e\",\"archive\":\"\u003ctrue or false: ask the person\u003e\",\"bin\":\"\u003ctrue or false: ask the person\u003e\",\"internal\":\"\u003ctrue or false: ask the person\u003e\",\"coachReads\":\"\u003ctrue or false: ask the person\u003e\",\"teamReads\":\"\u003ctrue or false: ask the person\u003e\",\"office\":\"\u003cone of: DOCUMENT_OFFICE_NONE, DOCUMENT_OFFICE_READS, DOCUMENT_OFFICE_CHECKS\u003e\",\"keptYears\":\"\u003cnumber\u003e\",\"scope\":{\"siteIds\":[\"\u003cid from a List... answer\u003e\"],\"levelIds\":[\"\u003cid from a List... answer\u003e\"],\"grades\":[\"\u003cnumber\u003e\"],\"classNames\":[\"\u003cclass names\u003e\"],\"onlyPeople\":\"\u003ctrue or false: ask the person\u003e\",\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"roles\":[\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"],\"userIds\":[\"\u003cid from a List... answer\u003e\"]},\"stopped\":\"\u003ctrue or false: ask the person\u003e\",\"letter\":{\"text\":\"\u003ctext\u003e\",\"fileName\":\"\u003cfile name\u003e\",\"remindDays\":\"\u003cnumber\u003e\",\"sentAt\":\"\u003ctime, RFC 3339\u003e\"},\"rowVersion\":\"\u003cnumber\u003e\",\"documents\":\"\u003cnumber\u003e\",\"team\":\"\u003ctrue or false: ask the person\u003e\"},\"removeLetterFile\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/SaveDocumentKind"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"kind\":{\"kindId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"required\":\"\u003ctrue or false: ask the person\u003e\",\"frequency\":\"\u003cone of: DOCUMENT_FREQUENCY_ONCE, DOCUMENT_FREQUENCY_YEARLY, DOCUMENT_FREQUENCY_YEARS, DOCUMENT_FREQUENCY_UNTIL\u003e\",\"everyYears\":\"\u003cnumber\u003e\",\"warnDays\":\"\u003cnumber\u003e\",\"paperOk\":\"\u003ctrue or false: ask the person\u003e\",\"archive\":\"\u003ctrue or false: ask the person\u003e\",\"bin\":\"\u003ctrue or false: ask the person\u003e\",\"internal\":\"\u003ctrue or false: ask the person\u003e\",\"coachReads\":\"\u003ctrue or false: ask the person\u003e\",\"teamReads\":\"\u003ctrue or false: ask the person\u003e\",\"office\":\"\u003cone of: DOCUMENT_OFFICE_NONE, DOCUMENT_OFFICE_READS, DOCUMENT_OFFICE_CHECKS\u003e\",\"keptYears\":\"\u003cnumber\u003e\",\"scope\":{\"siteIds\":[\"\u003cid from a List... answer\u003e\"],\"levelIds\":[\"\u003cid from a List... answer\u003e\"],\"grades\":[\"\u003cnumber\u003e\"],\"classNames\":[\"\u003cclass names\u003e\"],\"onlyPeople\":\"\u003ctrue or false: ask the person\u003e\",\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"roles\":[\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"],\"userIds\":[\"\u003cid from a List... answer\u003e\"]},\"stopped\":\"\u003ctrue or false: ask the person\u003e\",\"letter\":{\"text\":\"\u003ctext\u003e\",\"fileName\":\"\u003cfile name\u003e\",\"remindDays\":\"\u003cnumber\u003e\",\"sentAt\":\"\u003ctime, RFC 3339\u003e\"},\"rowVersion\":\"\u003cnumber\u003e\",\"documents\":\"\u003cnumber\u003e\",\"team\":\"\u003ctrue or false: ask the person\u003e\"},\"removeLetterFile\":\"\u003ctrue or false: ask the person\u003e\",\"confirmedDeletions\":\"\u003cnumber: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/SaveDocumentKind"
   },
   {
    "service": "DocumentService",
@@ -13434,7 +13454,7 @@
    "name": "SettleDeletedDocument",
    "path": "/api/v1/schulkern.core.v1.DocumentService/SettleDeletedDocument",
    "summary": "Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone.",
-   "description": "Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND \"document\".",
+   "description": "Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND \"document\"; FAILED_PRECONDITION \"archived\" for deleting one whose kind archives by now.",
    "command": true,
    "template": true,
    "notes": [],
@@ -13451,10 +13471,12 @@
     "stepUp": true
    },
    "codes": [
-    "NOT_FOUND"
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
-    "document"
+    "document",
+    "archived"
    ],
    "warningCodes": [],
    "request": {

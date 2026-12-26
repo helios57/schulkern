@@ -92,7 +92,7 @@ type state struct {
 	status corev1.DocumentStatus
 	// day is the day of the newest one that counts, ends the last day on which it holds, zero for one that does not run out; after it is over, of the last one.
 	day, ends time.Time
-	// runningOut: it runs out within the days of the kind, or has run out.
+	// runningOut: it runs out within the days of the kind, or has run out, and no new one waits to be checked.
 	runningOut bool
 }
 
@@ -152,7 +152,7 @@ func (c school) stands(k kind, x person, r record) state {
 	}
 	_, excused := r.mark(k.id, notNeeded)
 	needed := k.required && !k.stopped && k.fits(x)
-	out.runningOut = needed && !excused && !out.ends.IsZero() && !out.ends.AddDate(0, 0, -k.warnDays).After(c.today)
+	out.runningOut = needed && !excused && !waiting && !out.ends.IsZero() && !out.ends.AddDate(0, 0, -k.warnDays).After(c.today)
 	switch {
 	case waiting:
 		out.status = corev1.DocumentStatus_DOCUMENT_STATUS_WAITING

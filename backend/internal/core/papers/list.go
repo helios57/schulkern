@@ -47,7 +47,7 @@ type line struct {
 	record record
 }
 
-// lines are the people who are at the school with the kinds the caller reads: never a child of her own, and in the list of the team the secretariat not
+// lines are the people who are at the school, and of the team also who comes, with the kinds the caller reads: never a child of her own, and in the list of the team the secretariat not
 // itself. Who has a kind that is not for her any more is listed with
 // what is there.
 func (s *Service) lines(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, sd *side) (c school, kinds []kind, out []line, err error) {
@@ -63,7 +63,7 @@ func (s *Service) lines(ctx context.Context, tx pgx.Tx, now time.Time, p session
 			kinds = append(kinds, k)
 		}
 	}
-	ids := c.everybody(func(x person) bool { return sights[x.ID].desk() })
+	ids := c.listed(func(x person) bool { return (x.here || x.coming()) && sights[x.ID].desk() })
 	records, err := s.records(ctx, tx, sd, ids)
 	if err != nil {
 		return c, nil, nil, err
@@ -153,10 +153,15 @@ func (s *Service) ListDocumentStates(req *corev1.ListDocumentStatesRequest, stre
 			return err
 		}
 		for _, k := range kinds {
-			piece.Kinds = append(piece.Kinds, &corev1.DocumentStateKind{KindId: k.id, Name: k.name, SendOn: command.WireDay(k.letter.sendOn), DueOn: command.WireDay(k.letter.dueOn), SentAt: stampOf(k.letter.sentAt)})
+			x := &corev1.DocumentStateKind{KindId: k.id, Name: k.name}
+			if k.letters(sight{role: deskRole(p)}) {
+				x.SendOn, x.DueOn, x.SentAt = command.WireDay(k.letter.sendOn), command.WireDay(k.letter.dueOn), stampOf(k.letter.sentAt)
+			}
+			piece.Kinds = append(piece.Kinds, x)
 		}
 		for _, x := range list {
-			row := &corev1.DocumentStatePerson{FirstName: x.FirstName, LastName: x.LastName, ClassName: x.ClassName, SiteId: x.SiteID, LevelId: x.LevelID, Roles: session.Roles(x.roles), SiteIds: x.sites}
+			row := &corev1.DocumentStatePerson{FirstName: x.FirstName, LastName: x.LastName, ClassName: x.ClassName, SiteId: x.SiteID, LevelId: x.LevelID, Roles: session.Roles(x.roles), SiteIds: x.sites,
+				StartsOn: command.WireDay(x.from)}
 			if req.GetTeam() {
 				row.UserId = x.ID
 			} else {
@@ -233,7 +238,7 @@ func (s *Service) ExportDocumentStates(ctx context.Context, req *corev1.ExportDo
 		sheet := lists.TextSheet{Title: t(i18n.DocumentsTitle), File: t(i18n.DocumentsFile), Heads: [3]string{t(i18n.DocumentsHeadName), t(i18n.DocumentsHeadStatus), t(i18n.DocumentsHeadClass)},
 			Of: len(list), Search: search, Foot: t(i18n.DocumentsFoot)}
 		if req.GetTeam() {
-			sheet.Heads[2], sheet.Foot = t(i18n.DocumentsHeadRoles), t(i18n.DocumentsFootTeam)
+			sheet.Heads[2] = t(i18n.DocumentsHeadRoles)
 		}
 		names, err := settings.ReadRoleNames(ctx, tx)
 		if err != nil {
@@ -279,6 +284,11 @@ func (s *Service) missing(ctx context.Context, tx pgx.Tx, c school, k kind) ([]s
 	return slices.DeleteFunc(ids, func(id string) bool { return !c.stands(k, c.people[id], records[id]).missing() }), nil
 }
 
+// letters says whether somebody of the office sends the letter of the kind: she checks it, it has a day, and somebody is asked for it who may know of it.
+func (k kind) letters(st sight) bool {
+	return st.checks(k) && !k.letter.sendOn.IsZero() && !k.stopped && !k.internal
+}
+
 // SendDocumentLetter sends the letter of a kind to everybody it is missing from. See the contract in documents.proto.
 func (s *Service) SendDocumentLetter(ctx context.Context, req *corev1.SendDocumentLetterRequest) (*corev1.SendDocumentLetterResponse, error) {
 	p, err := command.Principal(ctx)
@@ -301,7 +311,7 @@ func (s *Service) SendDocumentLetter(ctx context.Context, req *corev1.SendDocume
 		switch {
 		case !(sight{role: deskRole(p)}).checks(k):
 			return command.Missing("kind")
-		case k.letter.sendOn.IsZero() || k.stopped || k.internal:
+		case !k.letters(sight{role: deskRole(p)}):
 			return command.Refused("no_letter")
 		case !k.letter.sentAt.IsZero():
 			return command.Refused("sent")
@@ -323,6 +333,6 @@ func (s *Service) SendDocumentLetter(ctx context.Context, req *corev1.SendDocume
 		if _, err := tx.Exec(ctx, `UPDATE document_kinds SET sent_at = $2, hinted_on = coalesce(hinted_on, $3), row_version = row_version + 1 WHERE kind_id = $1::uuid`, k.id, now, c.today); err != nil {
 			return err
 		}
-		return announce(ctx, tx, now, who{}, "")
+		return announce(ctx, tx, now)
 	})
 }

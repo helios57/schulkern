@@ -356,7 +356,7 @@ export class PersonDocumentsView {
     if ((await this.work(kindId, commands[d.action], DONE[d.action])) && this.draft() === d) this.draft.set(null);
   }
 
-  protected meta(f: SchoolDocument): string {
+  protected meta(f: SchoolDocument, archive: boolean): string {
     const t = (key: I18nKey, params: Record<string, string>) => this.i18n.t(key, params);
     return [
       f.uploadedBy
@@ -364,7 +364,9 @@ export class PersonDocumentsView {
         : t('documents.sentOn', { date: zurichDay(f.uploadedAt) }),
       numericDate(f.datedOn) === zurichDay(f.uploadedAt) ? '' : t('documents.dated', { date: numericDate(f.datedOn) }),
       f.validUntil ? t('documents.until', { date: numericDate(f.validUntil) }) : '',
-      f.inBinUntil ? t('documents.inBin', { date: numericDate(f.inBinUntil) }) : '',
+      // A kind that archives by now deletes nothing any more.
+      f.inBinUntil && archive ? this.i18n.t('documents.inBin.stays') : '',
+      f.inBinUntil && !archive ? t('documents.inBin', { date: numericDate(f.inBinUntil) }) : '',
       f.blocked ? this.i18n.t('documents.blocked') : '',
     ]
       .filter(Boolean)

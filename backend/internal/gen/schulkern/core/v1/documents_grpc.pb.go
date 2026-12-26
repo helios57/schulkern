@@ -56,7 +56,8 @@ type DocumentServiceClient interface {
 	GetDocumentSettings(ctx context.Context, in *GetDocumentSettingsRequest, opts ...grpc.CallOption) (*GetDocumentSettingsResponse, error)
 	// Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "team" for a kind that would change its people, "bin" for a kind that archives, "kept_years", "scope", "notice_text",
 	// "due_on", "remind_days"; ALREADY_EXISTS "name"; NOT_FOUND "kind"; ABORTED "stale"; FAILED_PRECONDITION "archived" when documents that were promised to
-	// stay could be deleted afterwards.
+	// stay could be deleted afterwards. A shorter kept_years that lets the next night delete documents saves nothing and answers with their number (deletes), until the
+	// request confirms it; the key stays free.
 	SaveDocumentKind(ctx context.Context, in *SaveDocumentKindRequest, opts ...grpc.CallOption) (*SaveDocumentKindResponse, error)
 	// Removes a kind that nobody has a document of. FAILED_PRECONDITION "in_use" otherwise: then it is switched off instead. NOT_FOUND "kind".
 	RemoveDocumentKind(ctx context.Context, in *RemoveDocumentKindRequest, opts ...grpc.CallOption) (*RemoveDocumentKindResponse, error)
@@ -83,7 +84,8 @@ type DocumentServiceClient interface {
 	// Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION "archived"
 	// for a kind that archives, "checked"; PERMISSION_DENIED "student"; NOT_FOUND "document".
 	DeleteDocument(ctx context.Context, in *DeleteDocumentRequest, opts ...grpc.CallOption) (*DeleteDocumentResponse, error)
-	// Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document".
+	// Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document"; FAILED_PRECONDITION
+	// "archived" for deleting one whose kind archives by now.
 	SettleDeletedDocument(ctx context.Context, in *SettleDeletedDocumentRequest, opts ...grpc.CallOption) (*SettleDeletedDocumentResponse, error)
 	// Corrects a document that was filed wrongly: it moves to another child or another member of the team, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
 	// leadership alone. INVALID_ARGUMENT "reason", "to"; PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "unreadable".
@@ -304,7 +306,8 @@ type DocumentServiceServer interface {
 	GetDocumentSettings(context.Context, *GetDocumentSettingsRequest) (*GetDocumentSettingsResponse, error)
 	// Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "team" for a kind that would change its people, "bin" for a kind that archives, "kept_years", "scope", "notice_text",
 	// "due_on", "remind_days"; ALREADY_EXISTS "name"; NOT_FOUND "kind"; ABORTED "stale"; FAILED_PRECONDITION "archived" when documents that were promised to
-	// stay could be deleted afterwards.
+	// stay could be deleted afterwards. A shorter kept_years that lets the next night delete documents saves nothing and answers with their number (deletes), until the
+	// request confirms it; the key stays free.
 	SaveDocumentKind(context.Context, *SaveDocumentKindRequest) (*SaveDocumentKindResponse, error)
 	// Removes a kind that nobody has a document of. FAILED_PRECONDITION "in_use" otherwise: then it is switched off instead. NOT_FOUND "kind".
 	RemoveDocumentKind(context.Context, *RemoveDocumentKindRequest) (*RemoveDocumentKindResponse, error)
@@ -331,7 +334,8 @@ type DocumentServiceServer interface {
 	// Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION "archived"
 	// for a kind that archives, "checked"; PERMISSION_DENIED "student"; NOT_FOUND "document".
 	DeleteDocument(context.Context, *DeleteDocumentRequest) (*DeleteDocumentResponse, error)
-	// Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document".
+	// Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document"; FAILED_PRECONDITION
+	// "archived" for deleting one whose kind archives by now.
 	SettleDeletedDocument(context.Context, *SettleDeletedDocumentRequest) (*SettleDeletedDocumentResponse, error)
 	// Corrects a document that was filed wrongly: it moves to another child or another member of the team, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
 	// leadership alone. INVALID_ARGUMENT "reason", "to"; PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "unreadable".

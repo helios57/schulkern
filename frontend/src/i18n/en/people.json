@@ -1506,5 +1506,6 @@
   "audit.documents.DOCUMENT_RESTORED": "restored",
   "audit.documents.DOCUMENT_CORRECTED": "corrected",
   "audit.documents.DOCUMENT_NOTED": "note changed",
-  "audit.documents.RETENTION": "deleted after the time limit"
+  "audit.documents.RETENTION": "deleted after the time limit",
+  "audit.documents.DENIED": "access refused"
 }

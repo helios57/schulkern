@@ -1506,5 +1506,6 @@
   "audit.documents.DOCUMENT_RESTORED": "wiederhergestellt",
   "audit.documents.DOCUMENT_CORRECTED": "berichtigt",
   "audit.documents.DOCUMENT_NOTED": "Eintrag geändert",
-  "audit.documents.RETENTION": "nach Ablauf der Frist gelöscht"
+  "audit.documents.RETENTION": "nach Ablauf der Frist gelöscht",
+  "audit.documents.DENIED": "Zugriff abgelehnt"
 }

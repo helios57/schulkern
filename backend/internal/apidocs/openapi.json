@@ -12741,6 +12741,10 @@
       "schulkern.core.v1.GetDocumentsRequest": {
         "description": "A request for the documents of a person.",
         "properties": {
+          "card": {
+            "description": "Asked by the page of the person for its card, which every reader of that page gets: whoever may not read gets an answer without documents in the place of the refusal.",
+            "type": "boolean"
+          },
           "studentId": {
             "description": "The child.",
             "type": "string"
@@ -17490,6 +17494,11 @@
       "schulkern.core.v1.SaveDocumentKindRequest": {
         "description": "Saves a kind.",
         "properties": {
+          "confirmedDeletions": {
+            "description": "How many documents she knows that the next night deletes for good (deletes of an answer that saved nothing).",
+            "format": "int32",
+            "type": "integer"
+          },
           "idempotencyKey": {
             "description": "The key of the command.",
             "type": "string"
@@ -17508,9 +17517,14 @@
       "schulkern.core.v1.SaveDocumentKindResponse": {
         "description": "The kind as it is now.",
         "properties": {
+          "deletes": {
+            "description": "Nothing was saved: with this kept_years the next night would delete so many documents of people who left, more than were confirmed.",
+            "format": "int32",
+            "type": "integer"
+          },
           "kind": {
             "$ref": "#/components/schemas/schulkern.core.v1.DocumentKind",
-            "description": "The kind."
+            "description": "The kind; unset when nothing was saved."
           }
         },
         "type": "object"
@@ -18914,7 +18928,7 @@
           },
           "inBinUntil": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "Until when it lies in the bin; set only for the school leadership."
+            "description": "The last day it lies in the bin, but for a kind that archives by now, where it stays; set only for the school leadership."
           },
           "mayCheck": {
             "description": "Whether the caller may check it or send it back.",
@@ -60642,7 +60656,8 @@
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "userId": "\u003cid from a List... answer\u003e"
+                "userId": "\u003cid from a List... answer\u003e",
+                "card": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.GetDocumentsRequest"
@@ -60950,7 +60965,7 @@
     },
     "/api/v1/schulkern.core.v1.DocumentService/SaveDocumentKind": {
       "post": {
-        "description": "Adds or changes a kind. INVALID_ARGUMENT names the field: \"name\", \"every_years\", \"warn_days\", \"team\" for a kind that would change its people, \"bin\" for a kind that archives, \"kept_years\", \"scope\", \"notice_text\", \"due_on\", \"remind_days\"; ALREADY_EXISTS \"name\"; NOT_FOUND \"kind\"; ABORTED \"stale\"; FAILED_PRECONDITION \"archived\" when documents that were promised to stay could be deleted afterwards.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "description": "Adds or changes a kind. INVALID_ARGUMENT names the field: \"name\", \"every_years\", \"warn_days\", \"team\" for a kind that would change its people, \"bin\" for a kind that archives, \"kept_years\", \"scope\", \"notice_text\", \"due_on\", \"remind_days\"; ALREADY_EXISTS \"name\"; NOT_FOUND \"kind\"; ABORTED \"stale\"; FAILED_PRECONDITION \"archived\" when documents that were promised to stay could be deleted afterwards. A shorter kept_years that lets the next night delete documents saves nothing and answers with their number (deletes), until the request confirms it; the key stays free.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
         "operationId": "DocumentService_SaveDocumentKind",
         "parameters": [
           {
@@ -61018,7 +61033,8 @@
                   "documents": "\u003cnumber\u003e",
                   "team": "\u003ctrue or false: ask the person\u003e"
                 },
-                "removeLetterFile": "\u003ctrue or false: ask the person\u003e"
+                "removeLetterFile": "\u003ctrue or false: ask the person\u003e",
+                "confirmedDeletions": "\u003cnumber: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SaveDocumentKindRequest"
@@ -61280,7 +61296,7 @@
     },
     "/api/v1/schulkern.core.v1.DocumentService/SettleDeletedDocument": {
       "post": {
-        "description": "Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND \"document\".\n\nRights: roles SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "description": "Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND \"document\"; FAILED_PRECONDITION \"archived\" for deleting one whose kind archives by now.\n\nRights: roles SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
         "operationId": "DocumentService_SettleDeletedDocument",
         "parameters": [
           {
@@ -61344,13 +61360,15 @@
         "x-schulkern-action": "documents.correct",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
-          "NOT_FOUND"
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": true,
         "x-schulkern-profiles-row": "Documents of the school",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "document"
+          "document",
+          "archived"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
