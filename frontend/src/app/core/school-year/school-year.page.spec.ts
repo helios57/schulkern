@@ -4,6 +4,8 @@ import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { YearPreparation } from '../../../gen/schulkern/core/v1/school_year';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { DatesMissing } from '../dates/missing-card';
+import { EarlyDatesApi } from '../dates/parts.api';
 import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from '../people/people.i18n';
 import { SessionStore } from '../rpc/session.store';
@@ -87,8 +89,11 @@ describe('SchoolYearPage', () => {
         provideRouter([]),
         { provide: SchoolYearApi, useValue: api },
         { provide: SessionStore, useValue: { view: () => view } },
+        { provide: EarlyDatesApi, useValue: { changes: signal(0), get: () => Promise.resolve({}) } },
       ],
     });
+    // The page brings this card on its own, at any moment of a test.
+    TestBed.overrideComponent(DatesMissing, { remove: { providers: [EarlyDatesApi] } });
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('schoolyear', schoolYearDictionary);
