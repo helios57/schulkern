@@ -363,6 +363,7 @@ func TestKeeper_columnsWithoutAType(t *testing.T) {
 		"module_completions.goal_ratings": row, "module_completions.upgrades": row, "self_reflections.payload": row, "plan_reflections.payload": row,
 		"reflection_catalogs.payload": "questions of the school", "survey_settings.payload": "questions of the school", "surveys.form": "questions of the school",
 		"year_student_choices.seen":    row,
+		"year_part_told.state":         "a date of the school as the team was told of it; it names no child",
 		"announcement_changes.payload": "what changed in an announcement; one for the child alone is left out", "comm_sendings.params": event,
 	}
 	rows, err := s.pool.Query(context.Background(), `

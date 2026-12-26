@@ -260,7 +260,7 @@ func TestSealedColumns_noneIsForgotten(t *testing.T) {
 		// Protobuf messages
 		`announcement_changes.payload auth_sessions.demo_appearance background_jobs.payload comm_sendings.params device_pairings.appearance domain_events.payload module_completions.goal_ratings module_completions.upgrades notifications.payload
 		 override_requests.payload plan_reflections.payload processed_commands.response reflection_catalogs.payload school_settings.theme self_reflections.payload
-		 survey_settings.payload surveys.form sync_runs.report users.appearance year_report_versions.content`,
+		 survey_settings.payload surveys.form sync_runs.report users.appearance year_part_told.state year_report_versions.content`,
 		// hashes
 		`access_log_checks.last_hash api_keys.key_hash auth_email_tokens.token_hash auth_oauth_states.browser_hash auth_oauth_states.state_hash auth_passkey_ceremonies.token_hash auth_sessions.refresh_hash
 		 auth_sessions.session_hash auth_ws_tickets.ticket_hash backup_runs.log_hash device_codes.code_hash device_codes.refresh_hash

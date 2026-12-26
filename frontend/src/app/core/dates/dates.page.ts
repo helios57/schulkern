@@ -1,3 +1,4 @@
+import { NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,13 +22,16 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { CalendarExport } from '../account/calendar-export';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { Leave, LeaveQuestion } from '../leave';
 import { PlaceChoice, PlaceFilter } from '../lists/place-filter';
-import { monthYear, value } from '../people/labels';
+import { checked, monthYear, value } from '../people/labels';
 import { officeView } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
 import { SaveNote } from '../settings/save-note';
 import { StaleSave } from '../settings/stale';
+import { lazyCard } from '../lazy-card';
 import { DateForm } from './date-form';
+import { DateTeam } from './date-team';
 import { DatesApi } from './dates.api';
 import { daysText, holdsFor, movedDays, order, placesText, timeText } from './words';
 
@@ -39,12 +43,27 @@ interface Month {
 }
 
 /**
- * *Termine* (boards Dates, DateForm; REQ-CUST-COMM-020, -021; UJ-17.S142 to S147): the dates of the school year in the order of time, for everyone those
+ * *Termine* (boards Dates, DateForm; REQ-CUST-COMM-020, -021, -030; UJ-17.S142 to S147, S183, S184): the dates of the school year in the order of time, for everyone those
  * that concern her. The school admin adds and moves them, copies them into the next school year and releases the drafts.
  */
 @Component({
   selector: 'sk-dates-page',
-  imports: [Button, CalendarExport, Chip, DateForm, Field, Icon, Input, PlaceFilter, RouterLink, SaveNote],
+  imports: [
+    Button,
+    CalendarExport,
+    Chip,
+    DateForm,
+    DateTeam,
+    Field,
+    Icon,
+    Input,
+    LeaveQuestion,
+    NgComponentOutlet,
+    PlaceFilter,
+    RouterLink,
+    SaveNote,
+  ],
+  providers: [Leave],
   templateUrl: './dates.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +74,9 @@ export class DatesPage {
   private readonly session = inject(SessionStore);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly leave = inject(Leave);
   protected readonly value = value;
+  protected readonly checked = checked;
 
   protected readonly state = signal<ListSchoolDatesResponse | null>(null);
   protected readonly failed = signal(false);
@@ -64,6 +85,8 @@ export class DatesPage {
   protected readonly choice = signal<PlaceChoice>({ siteId: '', levelId: '' });
   /** The dates that are over are shown too. */
   protected readonly past = signal(false);
+  /** Only the dates where she herself is there (UJ-17.S184). */
+  protected readonly onlyMine = signal(false);
   /** The date in the form; a new one has no ID. */
   protected readonly draft = signal<SchoolDate | undefined>(undefined);
   /** The date whose removal is asked about. */
@@ -100,6 +123,16 @@ export class DatesPage {
         ? CalendarKind.CALENDAR_KIND_STUDENT
         : CalendarKind.CALENDAR_KIND_TEACHER,
   );
+  /** Who of the staff reads a year in preparation: the dates of it are there early for her, or she is of the office. */
+  protected readonly early = lazyCard(
+    () => import('./early-dates').then((m) => m.EarlyDates),
+    () => this.year()?.inPreparation === true && !this.admin(),
+  );
+  protected readonly earlyInputs = computed(() => ({
+    yearId: this.year()?.id ?? '',
+    yearName: this.year()?.name ?? '',
+    dates: this.state()?.dates.filter((d) => !d.draft) ?? [],
+  }));
   private readonly today = computed(() => order(this.session.me()?.today));
   /** Every level is at every site: the school says for each date where it holds. */
   protected readonly pairs = computed(() =>
@@ -107,8 +140,12 @@ export class DatesPage {
   );
   protected readonly drafts = computed(() => this.state()?.dates.filter((d) => d.draft) ?? []);
   private readonly chosen = computed(
-    () => this.state()?.dates.filter((d) => this.family() || holdsFor(d.places, this.choice())) ?? [],
+    () =>
+      this.state()?.dates.filter(
+        (d) => (this.family() || holdsFor(d.places, this.choice())) && (!this.onlyMine() || this.isMine(d)),
+      ) ?? [],
   );
+  private readonly isMine = (d: SchoolDate) => d.team.some((m) => m.userId === this.session.me()?.userId);
   private readonly isOver = (d: SchoolDate) => order(d.lastDay) < this.today();
   protected readonly overCount = computed(() => (this.year()?.over ? 0 : this.chosen().filter(this.isOver).length));
   protected readonly months = computed<Month[]>(() => {
@@ -136,8 +173,18 @@ export class DatesPage {
   private latest = 0;
   private async load(): Promise<void> {
     const call = ++this.latest;
-    const answer = await this.api.list(this.yearId());
+    const answer = await this.api.list(this.yearId()).catch((error: unknown) => {
+      // The year is not there for her (any more): the dates of today's, which the changed signal loads.
+      if (call !== this.latest || !this.yearId() || !(error instanceof GrpcError)) throw error;
+      if (error.code !== GrpcStatus.NOT_FOUND) throw error;
+      return undefined;
+    });
     if (call !== this.latest) return;
+    if (!answer) {
+      this.draft.set(undefined);
+      this.removing.set(undefined);
+      return this.yearId.set('');
+    }
     this.state.set(answer);
     this.failed.set(false);
   }
@@ -203,12 +250,21 @@ export class DatesPage {
       replaces: '',
       outdated: false,
       together: false,
+      team: [],
     });
   }
 
-  /** A date like this one on another day: for a second evening of conferences. */
+  /** A date like this one on another day, for a second evening of conferences; who is there is said anew. */
   protected another(d: SchoolDate): void {
-    this.open({ ...d, id: '', rowVersion: 0n, firstDay: undefined, lastDay: undefined, movedFrom: undefined });
+    this.open({
+      ...d,
+      id: '',
+      rowVersion: 0n,
+      firstDay: undefined,
+      lastDay: undefined,
+      movedFrom: undefined,
+      team: [],
+    });
   }
 
   protected open(d: SchoolDate): void {
@@ -233,8 +289,19 @@ export class DatesPage {
     this.focus(`[data-id="${id}"] [data-e2e="${d ? 'date.remove.cancel' : 'date.remove'}"]`);
   }
 
+  /** Who is there was changed on a date. */
+  protected teamChanged(told: number): void {
+    this.quiet();
+    if (told > 0) this.saved.set(this.told(told).trim());
+    void this.load().catch(() => this.failed.set(true));
+  }
+
   private focus(selector: string): void {
     focusAfterRender(this.injector, this.host, selector);
+  }
+
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
   }
 
   /** "3 Personen haben eine Mitteilung erhalten." after a move or a removal; nothing when nobody had to be told. */

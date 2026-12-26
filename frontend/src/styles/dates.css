@@ -1,4 +1,4 @@
-/* The dates of the school year (issue #447): boards Dates, DateForm, DateKinds and DateLetters. Semantic tokens only, no colour literals. Phone first: one
+/* The dates of the school year (issue #447): boards Dates, DatesPreview, DateForm, DateKinds and DateLetters. Semantic tokens only, no colour literals. Phone first: one
    column, targets of 44 px. */
 
 .sk-dt-lead,
@@ -158,4 +158,19 @@
   .sk-dt-lines li {
     grid-template-columns: 210px minmax(0, 1fr);
   }
+}
+
+/* Members of the team: to tick, and named under one another. */
+.sk-dt-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 0 18px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.sk-dt-names {
+  margin: 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
 }

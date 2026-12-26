@@ -171,6 +171,26 @@ export interface SchoolDate {
    * sets it.
    */
   together: boolean;
+  /** Who of the team is there, by name; for the staff alone, never in the view of a guardian or a student. The server sets it. */
+  team: DateTeamMember[];
+}
+
+/** A member of the team who is there on a date. */
+export interface DateTeamMember {
+  /** The ID of the account. */
+  userId: string;
+  /** First and last name. */
+  name: string;
+}
+
+/** A member of today's staff, for the office to choose from. */
+export interface DateStaff {
+  /** The ID of the account. */
+  userId: string;
+  /** First and last name. */
+  name: string;
+  /** Where she works; none means everywhere. */
+  places: SchoolPlace[];
 }
 
 /** A school year. */
@@ -189,7 +209,7 @@ export interface DatesYear {
   lastDay:
     | LocalDate
     | undefined;
-  /** It is not released yet: only the office finds it, and nobody hears of its dates. */
+  /** It is not released yet: the office finds it, and whoever of the team has its dates early (YearPartService); nobody else hears of them. */
   inPreparation: boolean;
 }
 
@@ -221,6 +241,28 @@ export interface ListSchoolDatesResponse {
   newTells: boolean;
   /** A draft that is released tells everyone it is for: the common release is over. */
   releaseTells: boolean;
+  /** Today's staff by name, for the office; empty for everybody else. */
+  staff: DateStaff[];
+}
+
+/** Asks to enter members of the team on a date or to take them off. */
+export interface ChangeDateTeamRequest {
+  /** A UUID per click: a repeated click or a retry changes once. */
+  idempotencyKey: string;
+  /** The ID of the date. */
+  dateId: string;
+  /** Who is there from now on; whoever is entered already stays. */
+  addUserIds: string[];
+  /** Who is not there any more; whoever is not entered is left out. */
+  removeUserIds: string[];
+  /** The capacity the caller asks in (AGENTS.md §5 Transport); unset: every one she has. */
+  view?: Role | undefined;
+}
+
+/** The answer to a change of who is there. */
+export interface ChangeDateTeamResponse {
+  /** How many people got a notice. */
+  told: number;
 }
 
 /** Asks to add or change a date. */
@@ -949,6 +991,7 @@ function createBaseSchoolDate(): SchoolDate {
     replaces: "",
     outdated: false,
     together: false,
+    team: [],
   };
 }
 
@@ -1016,6 +1059,9 @@ export const SchoolDate: MessageFns<SchoolDate> = {
     }
     if (message.together !== false) {
       writer.uint32(160).bool(message.together);
+    }
+    for (const v of message.team) {
+      DateTeamMember.encode(v!, writer.uint32(170).fork()).join();
     }
     return writer;
   },
@@ -1193,6 +1239,14 @@ export const SchoolDate: MessageFns<SchoolDate> = {
             message.together = reader.bool();
             continue;
           }
+          case 21: {
+            if (tag !== 170) {
+              break;
+            }
+
+            message.team.push(DateTeamMember.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1271,6 +1325,9 @@ export const SchoolDate: MessageFns<SchoolDate> = {
       replaces: isSet(object.replaces) ? globalThis.String(object.replaces) : "",
       outdated: isSet(object.outdated) ? globalThis.Boolean(object.outdated) : false,
       together: isSet(object.together) ? globalThis.Boolean(object.together) : false,
+      team: globalThis.Array.isArray(object?.team)
+        ? object.team.map((e: any) => DateTeamMember.fromJSON(e))
+        : [],
     };
   },
 
@@ -1336,6 +1393,9 @@ export const SchoolDate: MessageFns<SchoolDate> = {
     if (message.together !== false) {
       obj.together = message.together;
     }
+    if (message.team?.length) {
+      obj.team = message.team.map((e) => DateTeamMember.toJSON(e));
+    }
     return obj;
   },
 
@@ -1374,6 +1434,201 @@ export const SchoolDate: MessageFns<SchoolDate> = {
     message.replaces = object.replaces ?? "";
     message.outdated = object.outdated ?? false;
     message.together = object.together ?? false;
+    message.team = object.team?.map((e) => DateTeamMember.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDateTeamMember(): DateTeamMember {
+  return { userId: "", name: "" };
+}
+
+export const DateTeamMember: MessageFns<DateTeamMember> = {
+  encode(message: DateTeamMember, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DateTeamMember {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDateTeamMember();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DateTeamMember {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: DateTeamMember): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DateTeamMember>): DateTeamMember {
+    return DateTeamMember.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DateTeamMember>): DateTeamMember {
+    const message = createBaseDateTeamMember();
+    message.userId = object.userId ?? "";
+    message.name = object.name ?? "";
+    return message;
+  },
+};
+
+function createBaseDateStaff(): DateStaff {
+  return { userId: "", name: "", places: [] };
+}
+
+export const DateStaff: MessageFns<DateStaff> = {
+  encode(message: DateStaff, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    for (const v of message.places) {
+      SchoolPlace.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DateStaff {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDateStaff();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.places.push(SchoolPlace.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DateStaff {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      places: globalThis.Array.isArray(object?.places) ? object.places.map((e: any) => SchoolPlace.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: DateStaff): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.places?.length) {
+      obj.places = message.places.map((e) => SchoolPlace.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DateStaff>): DateStaff {
+    return DateStaff.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DateStaff>): DateStaff {
+    const message = createBaseDateStaff();
+    message.userId = object.userId ?? "";
+    message.name = object.name ?? "";
+    message.places = object.places?.map((e) => SchoolPlace.fromPartial(e)) || [];
     return message;
   },
 };
@@ -1643,6 +1898,7 @@ function createBaseListSchoolDatesResponse(): ListSchoolDatesResponse {
     hasNextYear: false,
     newTells: false,
     releaseTells: false,
+    staff: [],
   };
 }
 
@@ -1674,6 +1930,9 @@ export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
     }
     if (message.releaseTells !== false) {
       writer.uint32(72).bool(message.releaseTells);
+    }
+    for (const v of message.staff) {
+      DateStaff.encode(v!, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -1763,6 +2022,14 @@ export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
             message.releaseTells = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.staff.push(DateStaff.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1802,6 +2069,7 @@ export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
         : isSet(object.release_tells)
         ? globalThis.Boolean(object.release_tells)
         : false,
+      staff: globalThis.Array.isArray(object?.staff) ? object.staff.map((e: any) => DateStaff.fromJSON(e)) : [],
     };
   },
 
@@ -1834,6 +2102,9 @@ export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
     if (message.releaseTells !== false) {
       obj.releaseTells = message.releaseTells;
     }
+    if (message.staff?.length) {
+      obj.staff = message.staff.map((e) => DateStaff.toJSON(e));
+    }
     return obj;
   },
 
@@ -1851,6 +2122,223 @@ export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
     message.hasNextYear = object.hasNextYear ?? false;
     message.newTells = object.newTells ?? false;
     message.releaseTells = object.releaseTells ?? false;
+    message.staff = object.staff?.map((e) => DateStaff.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseChangeDateTeamRequest(): ChangeDateTeamRequest {
+  return { idempotencyKey: "", dateId: "", addUserIds: [], removeUserIds: [], view: undefined };
+}
+
+export const ChangeDateTeamRequest: MessageFns<ChangeDateTeamRequest> = {
+  encode(message: ChangeDateTeamRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.dateId !== "") {
+      writer.uint32(18).string(message.dateId);
+    }
+    for (const v of message.addUserIds) {
+      writer.uint32(26).string(v!);
+    }
+    for (const v of message.removeUserIds) {
+      writer.uint32(34).string(v!);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChangeDateTeamRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChangeDateTeamRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.dateId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.addUserIds.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.removeUserIds.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChangeDateTeamRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      dateId: isSet(object.dateId)
+        ? globalThis.String(object.dateId)
+        : isSet(object.date_id)
+        ? globalThis.String(object.date_id)
+        : "",
+      addUserIds: globalThis.Array.isArray(object?.addUserIds)
+        ? object.addUserIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.add_user_ids)
+        ? object.add_user_ids.map((e: any) => globalThis.String(e))
+        : [],
+      removeUserIds: globalThis.Array.isArray(object?.removeUserIds)
+        ? object.removeUserIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.remove_user_ids)
+        ? object.remove_user_ids.map((e: any) => globalThis.String(e))
+        : [],
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+    };
+  },
+
+  toJSON(message: ChangeDateTeamRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.dateId !== "") {
+      obj.dateId = message.dateId;
+    }
+    if (message.addUserIds?.length) {
+      obj.addUserIds = message.addUserIds;
+    }
+    if (message.removeUserIds?.length) {
+      obj.removeUserIds = message.removeUserIds;
+    }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChangeDateTeamRequest>): ChangeDateTeamRequest {
+    return ChangeDateTeamRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChangeDateTeamRequest>): ChangeDateTeamRequest {
+    const message = createBaseChangeDateTeamRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.dateId = object.dateId ?? "";
+    message.addUserIds = object.addUserIds?.map((e) => e) || [];
+    message.removeUserIds = object.removeUserIds?.map((e) => e) || [];
+    message.view = object.view ?? undefined;
+    return message;
+  },
+};
+
+function createBaseChangeDateTeamResponse(): ChangeDateTeamResponse {
+  return { told: 0 };
+}
+
+export const ChangeDateTeamResponse: MessageFns<ChangeDateTeamResponse> = {
+  encode(message: ChangeDateTeamResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.told !== 0) {
+      writer.uint32(8).int32(message.told);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChangeDateTeamResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChangeDateTeamResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.told = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChangeDateTeamResponse {
+    return { told: isSet(object.told) ? globalThis.Number(object.told) : 0 };
+  },
+
+  toJSON(message: ChangeDateTeamResponse): unknown {
+    const obj: any = {};
+    if (message.told !== 0) {
+      obj.told = Math.round(message.told);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChangeDateTeamResponse>): ChangeDateTeamResponse {
+    return ChangeDateTeamResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChangeDateTeamResponse>): ChangeDateTeamResponse {
+    const message = createBaseChangeDateTeamResponse();
+    message.told = object.told ?? 0;
     return message;
   },
 };
@@ -5564,6 +6052,20 @@ export const SchoolDatesServiceDefinition = {
       requestType: RemoveSchoolDateRequest as typeof RemoveSchoolDateRequest,
       requestStream: false,
       responseType: RemoveSchoolDateResponse as typeof RemoveSchoolDateResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Enters members of the team as there on a date, or takes them off (*Vom Team dabei*). The office enters anybody of today's staff, everybody else of the
+     * staff herself on a date she sees; whoever somebody else enters or takes off gets a notice, and the school admins hear when somebody does it herself. A
+     * family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date" or "person"; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
+     * "user_ids" (none, more than 200, or one both entered and taken off).
+     */
+    changeDateTeam: {
+      name: "ChangeDateTeam",
+      requestType: ChangeDateTeamRequest as typeof ChangeDateTeamRequest,
+      requestStream: false,
+      responseType: ChangeDateTeamResponse as typeof ChangeDateTeamResponse,
       responseStream: false,
       options: {},
     },

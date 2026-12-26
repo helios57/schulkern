@@ -26,6 +26,7 @@ const (
 	SchoolDatesService_ListSchoolDates_FullMethodName     = "/schulkern.core.v1.SchoolDatesService/ListSchoolDates"
 	SchoolDatesService_SaveSchoolDate_FullMethodName      = "/schulkern.core.v1.SchoolDatesService/SaveSchoolDate"
 	SchoolDatesService_RemoveSchoolDate_FullMethodName    = "/schulkern.core.v1.SchoolDatesService/RemoveSchoolDate"
+	SchoolDatesService_ChangeDateTeam_FullMethodName      = "/schulkern.core.v1.SchoolDatesService/ChangeDateTeam"
 	SchoolDatesService_CopySchoolDates_FullMethodName     = "/schulkern.core.v1.SchoolDatesService/CopySchoolDates"
 	SchoolDatesService_ReleaseSchoolDates_FullMethodName  = "/schulkern.core.v1.SchoolDatesService/ReleaseSchoolDates"
 	SchoolDatesService_PreviewHolidayFile_FullMethodName  = "/schulkern.core.v1.SchoolDatesService/PreviewHolidayFile"
@@ -61,6 +62,11 @@ type SchoolDatesServiceClient interface {
 	// Removes a date; a released one that is not over tells everyone it was for that it is cancelled. FAILED_PRECONDITION "year_over"; ABORTED "stale";
 	// NOT_FOUND "date".
 	RemoveSchoolDate(ctx context.Context, in *RemoveSchoolDateRequest, opts ...grpc.CallOption) (*RemoveSchoolDateResponse, error)
+	// Enters members of the team as there on a date, or takes them off (*Vom Team dabei*). The office enters anybody of today's staff, everybody else of the
+	// staff herself on a date she sees; whoever somebody else enters or takes off gets a notice, and the school admins hear when somebody does it herself. A
+	// family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date" or "person"; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
+	// "user_ids" (none, more than 200, or one both entered and taken off).
+	ChangeDateTeam(ctx context.Context, in *ChangeDateTeamRequest, opts ...grpc.CallOption) (*ChangeDateTeamResponse, error)
 	// Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts. Holidays and days off are not
 	// copied, nor what has a copy already. FAILED_PRECONDITION "no_next_year" while the next school year has no days; INVALID_ARGUMENT "year_id"; NOT_FOUND "year" or "date".
 	CopySchoolDates(ctx context.Context, in *CopySchoolDatesRequest, opts ...grpc.CallOption) (*CopySchoolDatesResponse, error)
@@ -134,6 +140,16 @@ func (c *schoolDatesServiceClient) RemoveSchoolDate(ctx context.Context, in *Rem
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RemoveSchoolDateResponse)
 	err := c.cc.Invoke(ctx, SchoolDatesService_RemoveSchoolDate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *schoolDatesServiceClient) ChangeDateTeam(ctx context.Context, in *ChangeDateTeamRequest, opts ...grpc.CallOption) (*ChangeDateTeamResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ChangeDateTeamResponse)
+	err := c.cc.Invoke(ctx, SchoolDatesService_ChangeDateTeam_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -299,6 +315,11 @@ type SchoolDatesServiceServer interface {
 	// Removes a date; a released one that is not over tells everyone it was for that it is cancelled. FAILED_PRECONDITION "year_over"; ABORTED "stale";
 	// NOT_FOUND "date".
 	RemoveSchoolDate(context.Context, *RemoveSchoolDateRequest) (*RemoveSchoolDateResponse, error)
+	// Enters members of the team as there on a date, or takes them off (*Vom Team dabei*). The office enters anybody of today's staff, everybody else of the
+	// staff herself on a date she sees; whoever somebody else enters or takes off gets a notice, and the school admins hear when somebody does it herself. A
+	// family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date" or "person"; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
+	// "user_ids" (none, more than 200, or one both entered and taken off).
+	ChangeDateTeam(context.Context, *ChangeDateTeamRequest) (*ChangeDateTeamResponse, error)
 	// Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts. Holidays and days off are not
 	// copied, nor what has a copy already. FAILED_PRECONDITION "no_next_year" while the next school year has no days; INVALID_ARGUMENT "year_id"; NOT_FOUND "year" or "date".
 	CopySchoolDates(context.Context, *CopySchoolDatesRequest) (*CopySchoolDatesResponse, error)
@@ -356,6 +377,9 @@ func (UnimplementedSchoolDatesServiceServer) SaveSchoolDate(context.Context, *Sa
 }
 func (UnimplementedSchoolDatesServiceServer) RemoveSchoolDate(context.Context, *RemoveSchoolDateRequest) (*RemoveSchoolDateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveSchoolDate not implemented")
+}
+func (UnimplementedSchoolDatesServiceServer) ChangeDateTeam(context.Context, *ChangeDateTeamRequest) (*ChangeDateTeamResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChangeDateTeam not implemented")
 }
 func (UnimplementedSchoolDatesServiceServer) CopySchoolDates(context.Context, *CopySchoolDatesRequest) (*CopySchoolDatesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CopySchoolDates not implemented")
@@ -467,6 +491,24 @@ func _SchoolDatesService_RemoveSchoolDate_Handler(srv interface{}, ctx context.C
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SchoolDatesServiceServer).RemoveSchoolDate(ctx, req.(*RemoveSchoolDateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SchoolDatesService_ChangeDateTeam_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChangeDateTeamRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SchoolDatesServiceServer).ChangeDateTeam(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SchoolDatesService_ChangeDateTeam_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SchoolDatesServiceServer).ChangeDateTeam(ctx, req.(*ChangeDateTeamRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -716,6 +758,10 @@ var SchoolDatesService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RemoveSchoolDate",
 			Handler:    _SchoolDatesService_RemoveSchoolDate_Handler,
+		},
+		{
+			MethodName: "ChangeDateTeam",
+			Handler:    _SchoolDatesService_ChangeDateTeam_Handler,
 		},
 		{
 			MethodName: "CopySchoolDates",

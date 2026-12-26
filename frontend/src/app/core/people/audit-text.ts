@@ -215,6 +215,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   // The lunch (slice 3A.1).
   LOGIN_SERVICE_CHANGED: 'people.trail.action.LOGIN_SERVICE_CHANGED',
   SCHOOL_DATE_CHANGED: 'people.trail.action.SCHOOL_DATE_CHANGED',
+  YEAR_PART_CHANGED: 'people.trail.action.YEAR_PART_CHANGED',
   STAFF_PLACES_CHANGED: 'people.trail.action.STAFF_PLACES_CHANGED',
   DEVICE_PAIRED: 'people.trail.action.DEVICE_PAIRED',
   DEVICE_REVOKED: 'people.trail.action.DEVICE_REVOKED',
@@ -320,6 +321,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'FAMILY_FORM_CHANGED',
       'LOGIN_SERVICE_CHANGED',
       'SCHOOL_DATE_CHANGED',
+      'YEAR_PART_CHANGED',
       'STAFF_PLACES_CHANGED',
       'DEVICE_PAIRED',
       'DEVICE_REVOKED',

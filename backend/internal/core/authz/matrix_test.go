@@ -239,6 +239,14 @@ var matrix = map[string]map[string]bool{
 	// The dates of the school year: R everyone, which of them the service decides; ✓ UP-09 alone; the letters: UP-09, UP-12.
 	"/schulkern.core.v1.SchoolDatesService/ListSchoolDates":     everyone,
 	"/schulkern.core.v1.SchoolDatesService/SaveSchoolDate":      schoolAdmin,
+	"/schulkern.core.v1.SchoolDatesService/ChangeDateTeam":      staffOnly,
+	"/schulkern.core.v1.YearPartService/GetYearPart":            staffOnly,
+	"/schulkern.core.v1.YearPartService/ConfirmYearPart":        staffOnly,
+	"/schulkern.core.v1.YearPartService/AddYearPartFeedback":    staffOnly,
+	"/schulkern.core.v1.YearPartService/SaveYearPart":           schoolAdmin,
+	"/schulkern.core.v1.YearPartService/WithdrawYearPart":       schoolAdmin,
+	"/schulkern.core.v1.YearPartService/SendYearPartNews":       schoolAdmin,
+	"/schulkern.core.v1.YearPartService/SettleYearPartFeedback": schoolAdmin,
 	"/schulkern.core.v1.SchoolDatesService/RemoveSchoolDate":    schoolAdmin,
 	"/schulkern.core.v1.SchoolDatesService/CopySchoolDates":     schoolAdmin,
 	"/schulkern.core.v1.SchoolDatesService/ReleaseSchoolDates":  schoolAdmin,
@@ -1042,6 +1050,12 @@ var personReaders = map[string]bool{
 var planReaders = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// staffOnly is everybody of the staff, whatever the role.
+var staffOnly = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": true, "UP-06": true,
+	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": true, "UP-12": true,
 }
 
 // office is the row of the office's people RPCs: UP-12 (secretary) and UP-09 (school admin).

@@ -18,6 +18,7 @@ const (
 	NoticeToStudentOf          Key = "notice.to.student_of"
 	NoticeToVisits             Key = "notice.to.visits"
 	NoticeToDates              Key = "notice.to.dates"
+	NoticeToDatesPreview       Key = "notice.to.dates_preview"
 	NoticeToFormChanges        Key = "notice.to.form_changes"
 	NoticeToFormChangesOf      Key = "notice.to.form_changes_of"
 	NoticeToForm               Key = "notice.to.form"
@@ -91,6 +92,7 @@ var leadCatalogs = map[Locale]map[Key]string{
 		NoticeToStudentOf:          "Zur Seite von {student}",
 		NoticeToVisits:             "Zu den Besuchen",
 		NoticeToDates:              "Zu den Terminen",
+		NoticeToDatesPreview:       "Zum Einblick fürs Team",
 		NoticeToFormChanges:        "Zu den Änderungen der Familie",
 		NoticeToFormChangesOf:      "Zu den Änderungen für {student}",
 		NoticeToForm:               "Zum Formular",
@@ -153,6 +155,7 @@ var leadCatalogs = map[Locale]map[Key]string{
 		NoticeToStudentOf:          "Vers la page de {student}",
 		NoticeToVisits:             "Vers les visites",
 		NoticeToDates:              "Vers les dates",
+		NoticeToDatesPreview:       "Vers l'aperçu pour l'équipe",
 		NoticeToFormChanges:        "Vers les changements de la famille",
 		NoticeToFormChangesOf:      "Vers les changements pour {student}",
 		NoticeToForm:               "Vers le formulaire",
@@ -215,6 +218,7 @@ var leadCatalogs = map[Locale]map[Key]string{
 		NoticeToStudentOf:          "Vai alla pagina di {student}",
 		NoticeToVisits:             "Vai alle visite",
 		NoticeToDates:              "Vai alle date",
+		NoticeToDatesPreview:       "Vai all'anteprima per il team",
 		NoticeToFormChanges:        "Vai alle modifiche della famiglia",
 		NoticeToFormChangesOf:      "Vai alle modifiche per {student}",
 		NoticeToForm:               "Vai al modulo",
@@ -277,6 +281,7 @@ var leadCatalogs = map[Locale]map[Key]string{
 		NoticeToStudentOf:          "Go to the page of {student}",
 		NoticeToVisits:             "Go to the visits",
 		NoticeToDates:              "Go to the dates",
+		NoticeToDatesPreview:       "Go to the preview for the team",
 		NoticeToFormChanges:        "Go to the changes of the family",
 		NoticeToFormChangesOf:      "Go to the changes for {student}",
 		NoticeToForm:               "Go to the form",

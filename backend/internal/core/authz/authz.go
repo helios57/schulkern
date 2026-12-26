@@ -678,6 +678,17 @@ const ActionDatesRead Action = "dates.read"
 // ActionDatesWrite is keeping the dates, their kinds and where the staff work: the same row, the school admin alone.
 const ActionDatesWrite Action = "dates.write"
 
+// ActionDateTeam is entering who of the team is there on a date (REQ-CUST-COMM-030): the PROFILES §3 row "Who of the team is there on a date", the staff; the
+// service lets everybody enter herself and the office anybody.
+const ActionDateTeam Action = "dates.team"
+
+// ActionYearPartRead is reading, confirming and writing back about a part of the next school year (YearPartService, REQ-CUST-GOV-079, -080): the row "Parts of
+// the next school year for the team", the staff; the service asks at every call whether she is in the audience.
+const ActionYearPartRead Action = "year.part_read"
+
+// ActionYearPartKeep is releasing a part, telling the team what changed and settling what came back: the same row, the school admin alone.
+const ActionYearPartKeep Action = "year.part_keep"
+
 // ActionHolidayFile is reading the holidays from a calendar file as drafts, which the school admin releases: the row "Holidays from a calendar file", the office.
 const ActionHolidayFile Action = "dates.holiday_file"
 
@@ -845,6 +856,8 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead, ActionDatesRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
+	case ActionDateTeam, ActionYearPartRead:
+		return s.Roles&staffRoles != 0
 	case ActionVisitSettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionAttendance, ActionVisits, ActionEvacuation, ActionActOnMissing:
@@ -861,7 +874,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionAnswerMissing:
 		return s.Roles.Has(RoleGuardian)
-	case ActionYearDecide, ActionStaffAndLinks, ActionTellParents, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionWeekPlanLevels, ActionDatesWrite, ActionDailySettings:
+	case ActionYearDecide, ActionStaffAndLinks, ActionTellParents, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionWeekPlanLevels, ActionDatesWrite, ActionYearPartKeep, ActionDailySettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0

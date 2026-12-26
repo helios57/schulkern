@@ -27,3 +27,14 @@ it('says where somebody works, and knows nothing of other entries', () => {
   expect(dateChange(i18n as never, change)).toBe('staffPlaces{"before":"staffPlaces.all\\"\\"","after":"Lernwil"}');
   expect(dateChange(i18n as never, { ...change, action: 'SETTINGS_CHANGED' })).toBeUndefined();
 });
+
+it('says for whom the dates of the next school year are there early', () => {
+  const entry = { action: 'YEAR_PART_CHANGED', field: 'DATES', before: '', after: '2027/28|PLACES|2|30.04.2027' };
+  const text = dateChange(i18n as never, entry)!;
+  expect(text).toContain('"year":"2027/28"');
+  expect(text).toContain('yearPart.none');
+  expect(text).toContain('30.04.2027');
+  const back = dateChange(i18n as never, { ...entry, before: '2027/28|TEAM|0|', after: '' })!;
+  expect(back).toContain('"year":"2027/28"');
+  expect(back).toContain('yearPart.TEAM');
+});

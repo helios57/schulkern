@@ -25,7 +25,11 @@ import { pdfOf } from '../lists/lists.api';
 import { Commands } from '../rpc/attempt';
 import { EventStream } from '../rpc/events';
 
-const EVENTS = ['schulkern.core.v1.SchoolDatesChanged', 'schulkern.core.v1.SchoolSettingsChanged'];
+const EVENTS = [
+  'schulkern.core.v1.SchoolDatesChanged',
+  'schulkern.core.v1.SchoolSettingsChanged',
+  'schulkern.core.v1.YearPartChanged',
+];
 
 /** The view of a person with several roles, which the client fills in where it matters (core/rpc/view.ts). */
 const view = Role.ROLE_UNSPECIFIED;
@@ -59,6 +63,14 @@ export class DatesApi {
   async remove(date: SchoolDate): Promise<number> {
     const answer = await this.commands.send('remove', { id: date.id, rowVersion: date.rowVersion }, (r) =>
       this.transport.request(this.rpc, this.rpc.methods.removeSchoolDate, r),
+    );
+    return answer.told;
+  }
+
+  /** Who of the team is there on a date: enters and takes off; returns how many were told. */
+  async team(dateId: string, addUserIds: string[], removeUserIds: string[]): Promise<number> {
+    const answer = await this.commands.send('team', { dateId, addUserIds, removeUserIds, view }, (r) =>
+      this.transport.request(this.rpc, this.rpc.methods.changeDateTeam, r),
     );
     return answer.told;
   }

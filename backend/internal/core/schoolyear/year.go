@@ -38,6 +38,20 @@ func InPreparation(ctx context.Context, db Querier) (y Year, ok bool, err error)
 	return y, true, nil
 }
 
+// ByID is a school year by its ID and whether it is released; ok is false for none. It is for those who may know of a year in preparation: whoever asks
+// has checked that.
+func ByID(ctx context.Context, db Querier, id string) (y Year, released, ok bool, err error) {
+	err = db.QueryRow(ctx, `SELECT academic_year_id::text, name, lower(period), upper(period) - 1, year_released(academic_year_id) FROM academic_years WHERE academic_year_id = $1::uuid`,
+		id).Scan(&y.ID, &y.Name, &y.First, &y.Last, &released)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Year{}, false, false, nil
+	}
+	if err != nil {
+		return Year{}, false, false, fmt.Errorf("schoolyear: reading a year: %w", err)
+	}
+	return y, released, true, nil
+}
+
 // Child is a child in a school year (year_enrolments): with the proposal while the year is in preparation, as she is enrolled afterwards.
 type Child struct {
 	StudentID, State string

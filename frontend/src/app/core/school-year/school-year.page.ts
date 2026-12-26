@@ -1,3 +1,4 @@
+import { NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +18,7 @@ import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { lazyCard } from '../lazy-card';
 import { Leave, LeaveQuestion } from '../leave';
 import { gradeText, numericDate, value } from '../people/labels';
 import { SessionStore } from '../rpc/session.store';
@@ -46,7 +48,7 @@ const CLASS_ERRORS: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-school-year-page',
-  imports: [RouterLink, LeaveQuestion, Button, Chip, Field, Input, Icon],
+  imports: [RouterLink, LeaveQuestion, Button, Chip, Field, Input, Icon, NgComponentOutlet],
   providers: [Leave],
   templateUrl: './school-year.page.html',
   host: { class: 'sk-page' },
@@ -66,6 +68,16 @@ export class SchoolYearPage {
   protected readonly failed = signal(false);
   protected readonly saving = signal(false);
   protected readonly problem = signal('');
+
+  /** Who of the team has not confirmed the dates of the year (UJ-07.S39). */
+  protected readonly missing = lazyCard(
+    () => import('../dates/missing-card').then((m) => m.DatesMissing),
+    () => this.admin() && !!this.year(),
+  );
+  protected readonly missingInputs = computed(() => ({
+    yearId: this.year()?.yearId ?? '',
+    yearName: this.year()?.name ?? '',
+  }));
 
   protected readonly form = signal<ClassForm | null>(null);
   protected readonly nameError = signal<I18nKey | null>(null);

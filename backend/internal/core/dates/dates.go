@@ -30,6 +30,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/core/yearparts"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
@@ -83,6 +84,8 @@ type Date struct {
 	Outdated bool
 	// Together: the draft came with others, by a copy or from a file, for the common release; it means nothing any more after that (telling).
 	Together bool
+	// Team are the accounts of the team who are there (school_date_team). It leaves the server for the staff alone (ListSchoolDates).
+	Team []string
 }
 
 // Year is a school year; Last is its last day.
@@ -96,12 +99,32 @@ type Year struct {
 // over reports whether the year has ended: its dates are history.
 func (y Year) over(today time.Time) bool { return y.Last.Before(today) }
 
-// years returns the school years the reader may know of, the newest first: the one in preparation is for the office, which plans its dates
-// (REQ-CUST-GOV-062).
-func years(ctx context.Context, db command.Querier, roles authz.Role) ([]Year, error) {
+// years returns the school years the reader may know of, the newest first: the one in preparation is for the office, which plans its dates, and for whoever
+// of the staff has its dates early (REQ-CUST-GOV-062, -079; yearparts.Readers).
+func years(ctx context.Context, db command.Querier, p session.Principal, now time.Time) ([]Year, error) {
+	if p.Roles&authz.Office != 0 {
+		return officeYears(ctx, db)
+	}
+	early := []string{}
+	if p.Roles.Staff() {
+		list, err := yearparts.Years(ctx, db, now, yearparts.Dates, p.UserID)
+		if err != nil {
+			return nil, err
+		}
+		early = append(early, list...)
+	}
+	return yearList(ctx, db, false, early)
+}
+
+// officeYears are the years the office knows of: all of them. The caller has seen that it is the office.
+func officeYears(ctx context.Context, db command.Querier) ([]Year, error) {
+	return yearList(ctx, db, true, []string{})
+}
+
+func yearList(ctx context.Context, db command.Querier, office bool, early []string) ([]Year, error) {
 	rows, err := db.Query(ctx, `
-		SELECT academic_year_id::text, name, lower(period), upper(period) - 1, year_released(academic_year_id) FROM academic_years WHERE $1 OR year_released(academic_year_id) ORDER BY lower(period) DESC`,
-		roles&authz.Office != 0)
+		SELECT academic_year_id::text, name, lower(period), upper(period) - 1, year_released(academic_year_id) FROM academic_years
+		WHERE $1 OR year_released(academic_year_id) OR academic_year_id = ANY($2::uuid[]) ORDER BY lower(period) DESC`, office, early)
 	if err != nil {
 		return nil, fmt.Errorf("dates: reading the school years: %w", err)
 	}
@@ -190,11 +213,11 @@ var dateColumns = `d.date_id::text, d.academic_year_id::text, d.kind_id::text, d
 	coalesce(to_char(d.starts_at, 'HH24:MI'), ''), coalesce(to_char(d.ends_at, 'HH24:MI'), ''), d.place, d.note, d.team_only, d.draft, d.row_version,
 	(SELECT day_off FROM date_kinds k WHERE k.kind_id = d.kind_id), coalesce(d.moved_from, '0001-01-01'), coalesce(d.moved_from_last, '0001-01-01'), coalesce(d.replaces::text, ''),
 	coalesce((SELECT h.row_version <> d.replaces_version FROM school_holidays h WHERE h.holiday_id = d.replaces), false), d.together, ` +
-	placesOf("school_date_places", "p.gone", "p.date_id = d.date_id")
+	placesOf("school_date_places", "p.gone", "p.date_id = d.date_id") + `, ARRAY(SELECT t.user_id::text FROM school_date_team t WHERE t.date_id = d.date_id ORDER BY 1)`
 
 func scanDate(r pgx.CollectableRow) (d Date, err error) {
 	var places []string
-	err = r.Scan(&d.ID, &d.YearID, &d.KindID, &d.Title, &d.First, &d.Last, &d.Start, &d.End, &d.Place, &d.Note, &d.TeamOnly, &d.Draft, &d.Version, &d.DayOff, &d.MovedFrom, &d.MovedLast, &d.Replaces, &d.Outdated, &d.Together, &places)
+	err = r.Scan(&d.ID, &d.YearID, &d.KindID, &d.Title, &d.First, &d.Last, &d.Start, &d.End, &d.Place, &d.Note, &d.TeamOnly, &d.Draft, &d.Version, &d.DayOff, &d.MovedFrom, &d.MovedLast, &d.Replaces, &d.Outdated, &d.Together, &places, &d.Team)
 	d.Places = parsePlaces(places)
 	return d, err
 }
@@ -213,9 +236,15 @@ func read(ctx context.Context, tx pgx.Tx, yearID, id string) ([]Date, error) {
 	if err != nil {
 		return nil, err
 	}
+	team, err := teamOfHolidays(ctx, tx, yearID)
+	if err != nil {
+		return nil, err
+	}
 	for _, o := range off {
 		if id == "" || id == o.ID {
-			out = append(out, ofDayOff(yearID, o))
+			d := ofDayOff(yearID, o)
+			d.Team = team[o.ID]
+			out = append(out, d)
 		}
 	}
 	slices.SortFunc(out, func(a, b Date) int {
@@ -339,7 +368,7 @@ func visible(ctx context.Context, tx pgx.Tx, p session.Principal, today time.Tim
 		}
 	}
 	return slices.DeleteFunc(slices.Clone(list), func(d Date) bool {
-		return d.Draft || !(d.DayOff || len(names[d.ID]) > 0 || p.Roles.Staff() && meet(d.Places, works))
+		return d.Draft || !(d.DayOff || len(names[d.ID]) > 0 || p.Roles.Staff() && (meet(d.Places, works) || slices.Contains(d.Team, p.UserID)))
 	}), names, nil
 }
 
@@ -415,7 +444,7 @@ func (s *Service) ListSchoolDates(ctx context.Context, req *corev1.ListSchoolDat
 	out := &corev1.ListSchoolDatesResponse{}
 	return out, s.run.Read(ctx, "reading the dates", func(tx pgx.Tx, now time.Time) error {
 		today := command.Today(now)
-		list, err := years(ctx, tx, p.Roles)
+		list, err := years(ctx, tx, p, now)
 		if err != nil {
 			return err
 		}
@@ -455,10 +484,31 @@ func (s *Service) ListSchoolDates(ctx context.Context, req *corev1.ListSchoolDat
 		if err != nil {
 			return err
 		}
+		// Who of the team is there is for the staff alone: this is the one place where it leaves the server (REQ-CUST-COMM-030).
+		var team map[string]string
+		if p.Roles.Staff() {
+			list, err := staffToday(ctx, tx, now)
+			if err != nil {
+				return err
+			}
+			team = map[string]string{}
+			for _, x := range list {
+				team[x.UserId] = x.Name
+			}
+			if p.Roles&authz.Office != 0 {
+				out.Staff = list
+			}
+		}
 		for _, d := range seen {
 			d.Together = d.Together && !common
 			x := dateProto(d)
 			x.Children = names[d.ID]
+			for _, id := range d.Team {
+				if name := team[id]; name != "" {
+					x.Team = append(x.Team, &corev1.DateTeamMember{UserId: id, Name: name})
+				}
+			}
+			slices.SortFunc(x.Team, func(a, b *corev1.DateTeamMember) int { return cmp.Compare(a.Name, b.Name) })
 			out.Dates = append(out.Dates, x)
 		}
 		return nil
@@ -472,6 +522,14 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, scope string) error 
 		return err
 	}
 	return events.Append(ctx, tx, now, events.New{Scopes: []string{scope}, Type: EventType, EntityID: audit.SchoolID, RowVersion: 1, Payload: payload})
+}
+
+// announce tells the open pages about a change of the dates of a year: everybody's, and of a year in preparation those of the staff alone.
+func announce(ctx context.Context, tx pgx.Tx, now time.Time, y Year) error {
+	if !y.Released {
+		return yearparts.ToStaff(ctx, tx, now, EventType)
+	}
+	return changed(ctx, tx, now, events.ScopeSchool)
 }
 
 // audited writes what the school admin did into the audit trail of the settings.

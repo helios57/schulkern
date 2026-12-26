@@ -1,3 +1,4 @@
+<sk-leave />
 <header class="sk-pagehead">
   <div class="sk-vstack sk-vstack--tight">
     <h1 class="sk-h1 sk-m0">{{ i18n.t('dates.title') }}</h1>
@@ -55,8 +56,17 @@
           [choice]="choice()"
           (picked)="narrowed($event)"
         />
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="onlyMine()"
+            (change)="onlyMine.set(checked($event))"
+            data-e2e="dates.onlyMine"
+          />{{ i18n.t('dates.there.only') }}</label
+        >
       }
     </div>
+    <ng-container *ngComponentOutlet="early(); inputs: earlyInputs()" />
     @if (office()) {
       <div class="sk-actions" data-e2e="dates.office">
         <a skButton [type]="null" routerLink="/dates/letters" data-e2e="dates.letters"
@@ -66,6 +76,16 @@
           <a skButton [type]="null" routerLink="/dates/kinds" data-e2e="dates.kinds"
             ><sk-icon name="settings" />{{ i18n.t('dates.kinds.title') }}</a
           >
+          @if (year()?.inPreparation) {
+            <a
+              skButton
+              [type]="null"
+              routerLink="/dates/preview"
+              [queryParams]="{ year: s.yearId }"
+              data-e2e="dates.preview"
+              ><sk-icon name="people" />{{ i18n.t('dates.preview.open') }}</a
+            >
+          }
           <button
             skButton
             [disabled]="busy() || !!noCopy()"
@@ -198,6 +218,15 @@
                     >
                   }
                 </div>
+                @if (!family()) {
+                  <sk-date-team
+                    [date]="d"
+                    [staff]="s.staff"
+                    [open]="year()?.over === false"
+                    [quiet]="d.draft || year()?.inPreparation === true"
+                    (changed)="teamChanged($event)"
+                  />
+                }
               </div>
               @if (editable()) {
                 @if (removing()?.id === d.id) {
