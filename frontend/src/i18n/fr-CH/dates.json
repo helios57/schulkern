@@ -154,6 +154,7 @@
   "there.edit": "Inscrire l’équipe",
   "there.only": "Seulement où je participe",
   "there.tells": "Qui est ajouté ou retiré reçoit un avis. Les parents ne le voient pas.",
+  "there.left": "Pas inscrit, car ne fait plus partie de l'équipe : {names}.",
   "there.quiet": "Qui ne voit pas encore la date l’apprend dès qu’elle est là. Les parents ne le voient pas.",
   "early.title": "Dates {year}: version anticipée pour l’équipe",
   "early.lead": "Cette année scolaire est encore en préparation. Les parents et les jeunes n’en voient rien.",

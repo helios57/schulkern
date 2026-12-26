@@ -927,7 +927,7 @@ type ChangeDateTeamRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The ID of the date.
 	DateId string `protobuf:"bytes,2,opt,name=date_id,json=dateId,proto3" json:"date_id,omitempty"`
-	// Who is there from now on; whoever is entered already stays.
+	// Who is there from now on; whoever is entered already stays, and whoever is not of today's staff is left out (left_out_user_ids).
 	AddUserIds []string `protobuf:"bytes,3,rep,name=add_user_ids,json=addUserIds,proto3" json:"add_user_ids,omitempty"`
 	// Who is not there any more; whoever is not entered is left out.
 	RemoveUserIds []string `protobuf:"bytes,4,rep,name=remove_user_ids,json=removeUserIds,proto3" json:"remove_user_ids,omitempty"`
@@ -1006,9 +1006,11 @@ func (x *ChangeDateTeamRequest) GetView() Role {
 type ChangeDateTeamResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How many people got a notice.
-	Told          int32 `protobuf:"varint,1,opt,name=told,proto3" json:"told,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Told int32 `protobuf:"varint,1,opt,name=told,proto3" json:"told,omitempty"`
+	// Who was to be entered and was left out, because she is not of the staff any more.
+	LeftOutUserIds []string `protobuf:"bytes,2,rep,name=left_out_user_ids,json=leftOutUserIds,proto3" json:"left_out_user_ids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ChangeDateTeamResponse) Reset() {
@@ -1046,6 +1048,13 @@ func (x *ChangeDateTeamResponse) GetTold() int32 {
 		return x.Told
 	}
 	return 0
+}
+
+func (x *ChangeDateTeamResponse) GetLeftOutUserIds() []string {
+	if x != nil {
+		return x.LeftOutUserIds
+	}
+	return nil
 }
 
 // Asks to add or change a date.
@@ -3301,9 +3310,10 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"addUserIds\x12&\n" +
 	"\x0fremove_user_ids\x18\x04 \x03(\tR\rremoveUserIds\x120\n" +
 	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\",\n" +
+	"\x05_view\"W\n" +
 	"\x16ChangeDateTeamResponse\x12\x12\n" +
-	"\x04told\x18\x01 \x01(\x05R\x04told\"\xac\x01\n" +
+	"\x04told\x18\x01 \x01(\x05R\x04told\x12)\n" +
+	"\x11left_out_user_ids\x18\x02 \x03(\tR\x0eleftOutUserIds\"\xac\x01\n" +
 	"\x15SaveSchoolDateRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x121\n" +

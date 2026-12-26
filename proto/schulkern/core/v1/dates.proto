@@ -29,7 +29,7 @@ service SchoolDatesService {
   rpc RemoveSchoolDate(RemoveSchoolDateRequest) returns (RemoveSchoolDateResponse);
   // Enters members of the team as there on a date, or takes them off (*Vom Team dabei*). The office enters anybody of today's staff, everybody else of the
   // staff herself on a date she sees; whoever somebody else enters or takes off gets a notice, and the school admins hear when somebody does it herself. A
-  // family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date" or "person"; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
+  // family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date", or "person" for an ID that is no UUID; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
   // "user_ids" (none, more than 200, or one both entered and taken off).
   rpc ChangeDateTeam(ChangeDateTeamRequest) returns (ChangeDateTeamResponse);
   // Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts. Holidays and days off are not
@@ -226,7 +226,7 @@ message ChangeDateTeamRequest {
   string idempotency_key = 1;
   // The ID of the date.
   string date_id = 2;
-  // Who is there from now on; whoever is entered already stays.
+  // Who is there from now on; whoever is entered already stays, and whoever is not of today's staff is left out (left_out_user_ids).
   repeated string add_user_ids = 3;
   // Who is not there any more; whoever is not entered is left out.
   repeated string remove_user_ids = 4;
@@ -238,6 +238,8 @@ message ChangeDateTeamRequest {
 message ChangeDateTeamResponse {
   // How many people got a notice.
   int32 told = 1;
+  // Who was to be entered and was left out, because she is not of the staff any more.
+  repeated string left_out_user_ids = 2;
 }
 
 // Asks to add or change a date.

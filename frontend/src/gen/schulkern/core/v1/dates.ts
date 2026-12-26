@@ -251,7 +251,7 @@ export interface ChangeDateTeamRequest {
   idempotencyKey: string;
   /** The ID of the date. */
   dateId: string;
-  /** Who is there from now on; whoever is entered already stays. */
+  /** Who is there from now on; whoever is entered already stays, and whoever is not of today's staff is left out (left_out_user_ids). */
   addUserIds: string[];
   /** Who is not there any more; whoever is not entered is left out. */
   removeUserIds: string[];
@@ -263,6 +263,8 @@ export interface ChangeDateTeamRequest {
 export interface ChangeDateTeamResponse {
   /** How many people got a notice. */
   told: number;
+  /** Who was to be entered and was left out, because she is not of the staff any more. */
+  leftOutUserIds: string[];
 }
 
 /** Asks to add or change a date. */
@@ -2277,13 +2279,16 @@ export const ChangeDateTeamRequest: MessageFns<ChangeDateTeamRequest> = {
 };
 
 function createBaseChangeDateTeamResponse(): ChangeDateTeamResponse {
-  return { told: 0 };
+  return { told: 0, leftOutUserIds: [] };
 }
 
 export const ChangeDateTeamResponse: MessageFns<ChangeDateTeamResponse> = {
   encode(message: ChangeDateTeamResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.told !== 0) {
       writer.uint32(8).int32(message.told);
+    }
+    for (const v of message.leftOutUserIds) {
+      writer.uint32(18).string(v!);
     }
     return writer;
   },
@@ -2309,6 +2314,14 @@ export const ChangeDateTeamResponse: MessageFns<ChangeDateTeamResponse> = {
             message.told = reader.int32();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.leftOutUserIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2322,13 +2335,23 @@ export const ChangeDateTeamResponse: MessageFns<ChangeDateTeamResponse> = {
   },
 
   fromJSON(object: any): ChangeDateTeamResponse {
-    return { told: isSet(object.told) ? globalThis.Number(object.told) : 0 };
+    return {
+      told: isSet(object.told) ? globalThis.Number(object.told) : 0,
+      leftOutUserIds: globalThis.Array.isArray(object?.leftOutUserIds)
+        ? object.leftOutUserIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.left_out_user_ids)
+        ? object.left_out_user_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
   },
 
   toJSON(message: ChangeDateTeamResponse): unknown {
     const obj: any = {};
     if (message.told !== 0) {
       obj.told = Math.round(message.told);
+    }
+    if (message.leftOutUserIds?.length) {
+      obj.leftOutUserIds = message.leftOutUserIds;
     }
     return obj;
   },
@@ -2339,6 +2362,7 @@ export const ChangeDateTeamResponse: MessageFns<ChangeDateTeamResponse> = {
   fromPartial(object: DeepPartial<ChangeDateTeamResponse>): ChangeDateTeamResponse {
     const message = createBaseChangeDateTeamResponse();
     message.told = object.told ?? 0;
+    message.leftOutUserIds = object.leftOutUserIds?.map((e) => e) || [];
     return message;
   },
 };
@@ -6058,7 +6082,7 @@ export const SchoolDatesServiceDefinition = {
     /**
      * Enters members of the team as there on a date, or takes them off (*Vom Team dabei*). The office enters anybody of today's staff, everybody else of the
      * staff herself on a date she sees; whoever somebody else enters or takes off gets a notice, and the school admins hear when somebody does it herself. A
-     * family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date" or "person"; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
+     * family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date", or "person" for an ID that is no UUID; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
      * "user_ids" (none, more than 200, or one both entered and taken off).
      */
     changeDateTeam: {

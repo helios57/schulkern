@@ -77,8 +77,8 @@ export class DateTeam {
   readonly open = input.required<boolean>();
   /** The date is a draft or of a year in preparation: whoever does not see it yet hears of it when she does. */
   readonly quiet = input(false);
-  /** Something changed; with how many people were told. */
-  readonly changed = output<number>();
+  /** Something changed; with how many people were told and the names of those left out, because they are not of the staff any more. */
+  readonly changed = output<{ told: number; left: string }>();
 
   protected readonly chosen = signal<string[] | undefined>(undefined);
   protected readonly busy = signal(false);
@@ -94,8 +94,9 @@ export class DateTeam {
   private readonly me = computed(() => this.session.me()?.userId ?? '');
   protected readonly there = computed(() => this.was().includes(this.me()));
 
-  protected self(): Promise<void> {
-    return this.there() ? this.change([], [this.me()]) : this.change([this.me()], []);
+  /** Herself alone: a form that is open stays as it is, with what is ticked in it. */
+  protected async self(): Promise<void> {
+    await (this.there() ? this.change([], [this.me()]) : this.change([this.me()], []));
   }
 
   protected edit(): void {
@@ -103,28 +104,31 @@ export class DateTeam {
     this.chosen.set([...this.opened]);
   }
 
-  protected save(list: readonly string[]): Promise<void> | void {
+  protected async save(list: readonly string[]): Promise<void> {
     const was = this.opened;
     const add = list.filter((id) => !was.includes(id));
     const remove = was.filter((id) => !list.includes(id));
     if (add.length + remove.length === 0) return this.chosen.set(undefined);
-    return this.change(add, remove);
+    if (!(await this.change(add, remove))) return;
+    // What she ticked meanwhile stays, against what is saved now.
+    if (this.chosen() === list) this.chosen.set(undefined);
+    else this.opened = list;
   }
 
-  private async change(add: string[], remove: string[]): Promise<void> {
-    if (this.busy()) return;
+  /** Whether it was saved. */
+  private async change(add: string[], remove: string[]): Promise<boolean> {
+    if (this.busy()) return false;
     this.busy.set(true);
     this.failed.set(false);
-    const chosen = this.chosen();
+    const names = new Map(this.staff().map((x) => [x.userId, x.name]));
     try {
-      const told = await this.api.team(this.date().id, add, remove);
-      // What she ticked meanwhile stays, against what is saved now.
-      if (this.chosen() === chosen) this.chosen.set(undefined);
-      else if (chosen) this.opened = chosen;
-      this.changed.emit(told);
+      const { told, leftOutUserIds } = await this.api.team(this.date().id, add, remove);
+      this.changed.emit({ told, left: leftOutUserIds.map((id) => names.get(id) ?? '–').join(', ') });
+      return true;
     } catch (error) {
       console.warn('who is there was not changed', error);
       this.failed.set(true);
+      return false;
     } finally {
       this.busy.set(false);
     }

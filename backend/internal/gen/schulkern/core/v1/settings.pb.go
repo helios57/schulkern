@@ -3413,7 +3413,8 @@ func (x *SaveTimeWindowsResponse) GetInUse() []*TimeWindowImpact {
 	return nil
 }
 
-// The event of a change (type "schulkern.core.v1.SchoolSettingsChanged", scope school, row_version
+// The event of a change (type "schulkern.core.v1.SchoolSettingsChanged", scope school, or office when only the calendar
+// of the school year in preparation changed, row_version
 // the version): the settings after it. The usage fields (`in_use`, `uses`, `open_uses` and `enrolments` on
 // windows; `in_use` and `uses` on rooms and subjects) are filled only for the school admin by
 // GetSchoolSettings and are always empty here.

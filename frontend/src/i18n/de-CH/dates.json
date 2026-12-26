@@ -154,6 +154,7 @@
   "there.edit": "Team eintragen",
   "there.only": "Nur wo ich dabei bin",
   "there.tells": "Wer neu dabei oder nicht mehr dabei ist, erhält eine Mitteilung. Eltern sehen das nicht.",
+  "there.left": "Nicht eingetragen, weil nicht mehr im Team: {names}.",
   "there.quiet": "Wer den Termin noch nicht sieht, erfährt es, sobald er da ist. Eltern sehen das nicht.",
   "early.title": "Termine {year}: Vorabversion fürs Team",
   "early.lead": "Dieses Schuljahr ist noch in Vorbereitung. Eltern und Jugendliche sehen nichts davon.",

@@ -43,7 +43,7 @@ What this means page by page:
 | :--- | :--- |
 | Start page, *Meine Woche*, timetable, planner, search, lunch, bus, documents of a family or a student | The current year. Nothing says that a preparation exists |
 | Calls with a `year_id`, epoch, offering or class of that year, also with an API key | `NOT_FOUND`, like an unknown ID |
-| Live events | `schulkern.core.v1.YearPreparationChanged`: the year's ID and nothing else, to the scope `office`. `YearPartChanged` and `SchoolDatesChanged` about that year: IDs only, to the users who read the part, never to the scope of the school. `SchoolSettingsChanged` goes to the scope `office` when only the calendar of that year changed (its days, a holiday) |
+| Live events | `schulkern.core.v1.YearPreparationChanged`: the year's ID and nothing else, to the scope `office`. `YearPartChanged` and `SchoolDatesChanged` about that year: without any content, to everybody of the staff on her own scope, whether she reads the part or not, never to the scope of the school. `SchoolSettingsChanged` goes to the scope `office` when only the calendar of that year changed (its days, a holiday) |
 | Notices, emails, push | None about the preparation, to nobody, also not to a new coach; only the reminders of §1 to the school admins, and to the staff what concerns a part released for them ([PROFILES §3](../user-profiles/PROFILES.md)) |
 | Calendar feeds, calendar links | Read facts only: the current year |
 | Person page, *Coachees*, participant lists, telephone list, day sheet, dashboard counts | Facts only. The person page shows the card *Schuljahr 2027/28* only to readers of the preparation |

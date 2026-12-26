@@ -290,9 +290,10 @@ export class DatesPage {
   }
 
   /** Who is there was changed on a date. */
-  protected teamChanged(told: number): void {
+  protected teamChanged({ told, left }: { told: number; left: string }): void {
     this.quiet();
-    if (told > 0) this.saved.set(this.told(told).trim());
+    if (told > 0 || left)
+      this.saved.set(((left && this.i18n.t('dates.there.left', { names: left })) + this.told(told)).trim());
     void this.load().catch(() => this.failed.set(true));
   }
 

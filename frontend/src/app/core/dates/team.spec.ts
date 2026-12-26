@@ -118,7 +118,8 @@ describe('who of the team is there', () => {
     team: async (...args: unknown[]) => {
       calls.push(args);
       if (args[0] === 'broken') throw new Error('away');
-      return 1;
+      const add = args[1] as string[];
+      return { told: 1, leftOutUserIds: add.filter((id) => id === 'gone') };
     },
   };
   const staff = [
@@ -170,6 +171,59 @@ describe('who of the team is there', () => {
     expect(calls).toEqual([['d', ['c'], []]]);
   });
 
+  it('keeps the open form with its ticks when she enters herself, and takes none of them as saved', async () => {
+    calls.length = 0;
+    const p = await open(DateTeam, { date: { ...evening, team: [staff[0]!] }, staff, open: true }, api);
+    await p.click('date.there.edit');
+    await p.click('staff.person', 1);
+    await p.click('date.me');
+    expect(p.all('date.there.form')).toHaveLength(1);
+    await p.click('date.there.save');
+    expect(calls).toEqual([
+      ['d', ['me'], []],
+      ['d', ['b'], []],
+    ]);
+    expect(p.all('date.there.form')).toHaveLength(0);
+  });
+
+  it('keeps what she ticks while herself is being entered', async () => {
+    const sent: unknown[][] = [];
+    let answer: () => void = () => undefined;
+    const slow = {
+      team: async (...args: unknown[]) => {
+        sent.push(args);
+        if (sent.length === 1) await new Promise<void>((resolve) => (answer = resolve));
+        return { told: 0, leftOutUserIds: [] };
+      },
+    };
+    const p = await open(DateTeam, { date: evening, staff, open: true }, slow);
+    await p.click('date.there.edit');
+    await p.click('date.me');
+    await p.click('staff.person', 1);
+    answer();
+    await p.settled();
+    await p.click('date.there.save');
+    expect(sent).toEqual([
+      ['d', ['me'], []],
+      ['d', ['b'], []],
+    ]);
+  });
+
+  it('names whoever left meanwhile and is not entered', async () => {
+    const p = await open(
+      DateTeam,
+      { date: evening, staff: [...staff, { userId: 'gone', name: 'Gina', places: [] }], open: true },
+      api,
+    );
+    const said: unknown[] = [];
+    p.fixture.componentInstance.changed.subscribe((x) => said.push(x));
+    await p.click('date.there.edit');
+    await p.click('staff.person', 1);
+    await p.click('staff.person', 2);
+    await p.click('date.there.save');
+    expect(said).toEqual([{ told: 1, left: 'Gina' }]);
+  });
+
   it('stays as it is and says so when it was not saved; a year that is over has no buttons', async () => {
     const p = await open(DateTeam, { date: { ...evening, id: 'broken' }, staff: [], open: true }, api);
     await p.click('date.me');
@@ -181,6 +235,24 @@ describe('who of the team is there', () => {
 });
 
 describe('the page of the dates', () => {
+  it('says who was not entered because she left', async () => {
+    const list = async () =>
+      ListSchoolDatesResponse.fromPartial({
+        yearId: 'y',
+        years: [{ id: 'y', name: '2027/28' }],
+        dates: [evening],
+        staff: [{ userId: 'b', name: 'Beat' }],
+      });
+    const team = async () => ({ told: 0, leftOutUserIds: ['b'] });
+    const p = await open(DatesPage, {}, { changes: signal(0), list, team });
+    await p.click('date.there.edit');
+    await p.click('staff.person');
+    await p.click('date.there.save');
+    expect((p.fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Nicht eingetragen, weil nicht mehr im Team: Beat.',
+    );
+  });
+
   it('narrows to her own dates in the view of the staff, and never in the one of her family', async () => {
     const other = { ...evening, id: 'o', title: 'Theater' };
     const view = signal(Role.ROLE_TEACHER);

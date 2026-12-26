@@ -64,7 +64,7 @@ type SchoolDatesServiceClient interface {
 	RemoveSchoolDate(ctx context.Context, in *RemoveSchoolDateRequest, opts ...grpc.CallOption) (*RemoveSchoolDateResponse, error)
 	// Enters members of the team as there on a date, or takes them off (*Vom Team dabei*). The office enters anybody of today's staff, everybody else of the
 	// staff herself on a date she sees; whoever somebody else enters or takes off gets a notice, and the school admins hear when somebody does it herself. A
-	// family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date" or "person"; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
+	// family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date", or "person" for an ID that is no UUID; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
 	// "user_ids" (none, more than 200, or one both entered and taken off).
 	ChangeDateTeam(ctx context.Context, in *ChangeDateTeamRequest, opts ...grpc.CallOption) (*ChangeDateTeamResponse, error)
 	// Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts. Holidays and days off are not
@@ -317,7 +317,7 @@ type SchoolDatesServiceServer interface {
 	RemoveSchoolDate(context.Context, *RemoveSchoolDateRequest) (*RemoveSchoolDateResponse, error)
 	// Enters members of the team as there on a date, or takes them off (*Vom Team dabei*). The office enters anybody of today's staff, everybody else of the
 	// staff herself on a date she sees; whoever somebody else enters or takes off gets a notice, and the school admins hear when somebody does it herself. A
-	// family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date" or "person"; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
+	// family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date", or "person" for an ID that is no UUID; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
 	// "user_ids" (none, more than 200, or one both entered and taken off).
 	ChangeDateTeam(context.Context, *ChangeDateTeamRequest) (*ChangeDateTeamResponse, error)
 	// Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts. Holidays and days off are not

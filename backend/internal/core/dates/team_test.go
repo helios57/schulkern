@@ -55,7 +55,6 @@ func TestTeam_whoMay(t *testing.T) {
 		{"a teacher another one", petra, d.Id, "others", []string{his}, nil, codes.PermissionDenied},
 		{"a teacher another one off", petra, d.Id, "others", nil, []string{his}, codes.PermissionDenied},
 		{"a teacher on a date she does not see", lukas, d.Id, "date", []string{his}, nil, codes.NotFound},
-		{"a guardian on a date", office, d.Id, "person", []string{s.user(mirjam)}, nil, codes.NotFound},
 		{"nobody", office, d.Id, "user_ids", nil, nil, codes.InvalidArgument},
 		{"both", office, d.Id, "user_ids", []string{his}, []string{his}, codes.InvalidArgument},
 		{"no person", office, d.Id, "person", []string{"x"}, nil, codes.NotFound},
@@ -83,6 +82,19 @@ func TestTeam_whoMay(t *testing.T) {
 	}
 	if told, err := s.team(office, d.Id, []string{his}, nil); err != nil || told != 0 {
 		t.Errorf("a second time: %d %v", told, err)
+	}
+	// Whoever is not of the staff any more is left out and named to the page; the others of the same save are entered.
+	s.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, hers)
+	if _, err := s.team(office, d.Id, nil, []string{hers, his}); err != nil {
+		t.Fatal(err)
+	}
+	out, err := s.svc.ChangeDateTeam(s.as(office), &corev1.ChangeDateTeamRequest{IdempotencyKey: key(), DateId: d.Id, AddUserIds: []string{hers, his, s.user(mirjam)}})
+	if err != nil || !slices.Equal(out.GetLeftOutUserIds(), []string{hers, s.user(mirjam)}) || s.there(office, "", d.Id) != "Lukas Meier" {
+		t.Errorf("somebody who left: %v %v, there: %s", out, err, s.there(office, "", d.Id))
+	}
+	s.exec(`UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, hers)
+	if _, err := s.team(office, d.Id, []string{hers}, nil); err != nil {
+		t.Fatal(err)
 	}
 	staff := s.list(office, "").GetStaff()
 	if len(staff) < 8 || !slices.ContainsFunc(staff, func(x *corev1.DateStaff) bool { return x.UserId == his && len(x.Places) == 1 }) || len(s.list(petra, "").GetStaff()) != 0 {
@@ -160,8 +172,9 @@ func TestTeam_whoMay(t *testing.T) {
 	if got := s.there(petra, "", d.Id); strings.Contains(got, "Lukas") {
 		t.Errorf("after she left: %q", got)
 	}
-	_, err = s.team(office, d.Id, []string{his}, nil)
-	s.refused("somebody who left", err, codes.NotFound, "person")
+	if told, err := s.team(office, d.Id, []string{his}, nil); err != nil || told != 0 || strings.Contains(s.there(petra, "", d.Id), "Lukas") {
+		t.Errorf("somebody who left is entered again: %d %v", told, err)
+	}
 	if _, err := s.team(office, d.Id, nil, []string{his}); err != nil {
 		t.Error(err)
 	}

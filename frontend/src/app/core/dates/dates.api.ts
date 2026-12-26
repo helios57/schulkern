@@ -3,6 +3,7 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom, toArray } from 'rxjs';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import {
+  ChangeDateTeamResponse,
   CopySchoolDatesResponse,
   DateKind,
   GetDateLetterRequest,
@@ -67,12 +68,11 @@ export class DatesApi {
     return answer.told;
   }
 
-  /** Who of the team is there on a date: enters and takes off; returns how many were told. */
-  async team(dateId: string, addUserIds: string[], removeUserIds: string[]): Promise<number> {
-    const answer = await this.commands.send('team', { dateId, addUserIds, removeUserIds, view }, (r) =>
+  /** Who of the team is there on a date: enters and takes off; returns how many were told and who was left out. */
+  team(dateId: string, addUserIds: string[], removeUserIds: string[]): Promise<ChangeDateTeamResponse> {
+    return this.commands.send('team', { dateId, addUserIds, removeUserIds, view }, (r) =>
       this.transport.request(this.rpc, this.rpc.methods.changeDateTeam, r),
     );
-    return answer.told;
   }
 
   /** Copies one date, or with '' every date, into the next school year. */

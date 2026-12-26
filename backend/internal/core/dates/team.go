@@ -100,16 +100,19 @@ func (s *Service) ChangeDateTeam(ctx context.Context, req *corev1.ChangeDateTeam
 		} else if len(seen) == 0 {
 			return command.Missing("date")
 		}
-		var staff int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM users WHERE user_id = ANY($1::uuid[]) AND status <> 'LOCKED' AND roles_at(user_id, roles, $2) & $3 <> 0`,
-			append([]string{}, add...), now, int32(authz.StaffRoles)).Scan(&staff); err != nil {
+		// Whoever left while the form was open is left out, and the page says who; the others are entered.
+		staff, err := collect(ctx, tx, `SELECT user_id::text FROM users WHERE user_id = ANY($1::uuid[]) AND status <> 'LOCKED' AND roles_at(user_id, roles, $2) & $3 <> 0`,
+			append([]string{}, add...), now, int32(authz.StaffRoles))
+		if err != nil {
 			return err
 		}
-		if staff != len(add) {
-			return command.Missing("person")
+		for _, id := range add {
+			if !slices.Contains(staff, id) {
+				out.LeftOutUserIds = append(out.LeftOutUserIds, id)
+			}
 		}
 		fresh, err := collect(ctx, tx, `INSERT INTO school_date_team (date_id, user_id, told) SELECT $1::uuid, x, x = $3::uuid FROM unnest($2::uuid[]) x ON CONFLICT DO NOTHING RETURNING user_id::text`,
-			d.ID, append([]string{}, add...), p.UserID)
+			d.ID, append([]string{}, staff...), p.UserID)
 		if err != nil {
 			return err
 		}
