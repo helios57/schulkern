@@ -442,6 +442,26 @@ func TestTeam_whoComes(t *testing.T) {
 	s.eq("over", s.text(`SELECT count(*)::text FROM staff_documents WHERE user_id = $1::uuid`, s.user(lukas)), "0")
 }
 
+// UJ-17.E206: he left, came back, and his last function ended yesterday, but the end could not be carried out for him: the exit of before counts for nothing, and the night deletes nothing.
+func TestTeam_whoCameBackAndEnds(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	s.mustSendTeam(karin, lukas, work, "")
+	s.exec(`INSERT INTO staff_exits (user_id, last_day, state, planned_at, ended_at, row_version) VALUES ($1::uuid, '2024-07-31', 'DONE', '2024-06-01', '2024-08-01 03:30+02', 1)`, s.user(lukas))
+	s.exec(`INSERT INTO role_terms (user_id, role, valid_until, given_at) SELECT user_id, $2, '2026-11-17', '2026-08-01' FROM users WHERE user_id = $1::uuid`, s.user(lukas), int32(authz.RoleTeacher))
+	s.eq("his function is over", s.text(`SELECT (roles_at(user_id, roles, $2) = 0 AND roles <> 0)::text FROM users WHERE user_id = $1::uuid`, s.user(lukas), s.clock.Now()), "true")
+	s.ok("the night", papers.Maintain(context.Background(), s.pool, s.clock.Now()))
+	s.eq("nothing is deleted", s.text(`SELECT count(*)::text FROM staff_documents`), "1")
+	_, err := s.ofTeam(karin, lukas)
+	s.ok("the leadership reads on", err)
+	_, err = s.ofTeam(lukas, lukas)
+	want(t, "he does not", err, codes.PermissionDenied, "user")
+	// Once the end is carried out it counts from its own day.
+	s.leaves(lukas, "2026-11-17")
+	s.ok("the night", papers.Maintain(context.Background(), s.pool, s.clock.Now()))
+	s.eq("his year begins", s.text(`SELECT count(*)::text FROM staff_documents`), "1")
+}
+
 // The live events reach only whoever reads the kind, and the list offers the letter only where it can be sent.
 func TestTeam_whoIsToldAndWhatIsOffered(t *testing.T) {
 	t.Parallel()

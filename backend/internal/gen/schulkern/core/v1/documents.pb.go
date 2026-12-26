@@ -868,7 +868,7 @@ type DocumentState struct {
 	Reason string `protobuf:"bytes,6,opt,name=reason,proto3" json:"reason,omitempty"`
 	// The day on which the school received it on paper.
 	PaperOn *v1.LocalDate `protobuf:"bytes,7,opt,name=paper_on,json=paperOn,proto3" json:"paper_on,omitempty"`
-	// The remark with which the last one was sent back.
+	// The remark with which the last one was sent back, for whoever reads the reason.
 	Remark string `protobuf:"bytes,8,opt,name=remark,proto3" json:"remark,omitempty"`
 	// The text of the letter, once it went out, and the name of its file.
 	LetterText string `protobuf:"bytes,9,opt,name=letter_text,json=letterText,proto3" json:"letter_text,omitempty"`

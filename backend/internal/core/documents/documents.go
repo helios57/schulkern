@@ -240,10 +240,14 @@ func (u *Upload) File(ctx context.Context, tx pgx.Tx, now time.Time, shelf Shelf
 	if !byFamily {
 		d.CheckedAt, checkedBy = now, userID
 	}
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO `+table+` (document_id, `+owner+`, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_by, uploaded_at, checked_by, checked_at,
+	// Each table is spelled out with the column that names the file: the clean-up keeps what stands there, and a test of the migrations reads it here.
+	into := `INSERT INTO student_documents (file_sha256, student_id, `
+	if table == Team.Sealed.Table {
+		into = `INSERT INTO staff_documents (file_sha256, user_id, `
+	}
+	if _, err := tx.Exec(ctx, into+`document_id, shelf, info_sealed, content_type, size_bytes, by_family, uploaded_by, uploaded_at, checked_by, checked_at,
 		                       kind_id, dated_on, valid_until)
-		VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, NULLIF($9, '')::uuid, $10, NULLIF($11, '')::uuid, $12, NULLIF($13, '')::uuid, $14, $15)`,
+		VALUES ($5, $2::uuid, $1::uuid, $3, $4, $6, $7, $8, NULLIF($9, '')::uuid, $10, NULLIF($11, '')::uuid, $12, NULLIF($13, '')::uuid, $14, $15)`,
 		d.ID, d.Owner, string(shelf), info, d.file, d.ContentType, d.Size, byFamily, userID, now, checkedBy, stamp(d.CheckedAt), filed.KindID, stamp(filed.Day), stamp(filed.Until)); err != nil {
 		return d, fmt.Errorf("documents: writing: %w", err)
 	}

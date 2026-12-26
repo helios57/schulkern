@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -81,6 +82,12 @@ var (
 	errDenied     = command.Denied("student")
 	errNoDocument = command.Missing("document")
 )
+
+// hidden is the answer about a document that is there and that the caller may not read: from outside it is errNoDocument, but the refusal is written down.
+type hidden struct{}
+
+func (hidden) Error() string              { return errNoDocument.Error() }
+func (hidden) GRPCStatus() *status.Status { return status.Convert(errNoDocument) }
 
 // canonical is an ID as the database spells it; the sealed values are bound to it.
 func canonical(id, field string) (string, error) {
@@ -319,17 +326,17 @@ func (s *Service) of(ctx context.Context, tx pgx.Tx, now time.Time, p session.Pr
 // who is the person of the view.
 func (v view) who() who { return who{v.side, v.person.ID} }
 
-// document finds a document the caller may read, with its kind. What lies in the bin or is blocked exists for the school leadership alone.
+// document finds a document the caller may read, with its kind; hidden for one that she may not. What lies in the bin or is blocked exists for the school leadership alone.
 func (v view) document(id string) (documents.Document, kind, error) {
-	for _, d := range v.record.files {
-		if d.ID != id || !v.sight.admin() && (!d.RemovedAt.IsZero() || d.Blocked) {
-			continue
-		}
-		if k, ok := v.kind(d.KindID); ok && v.sight.reads(k) {
-			return d, k, nil
-		}
+	i := slices.IndexFunc(v.record.files, func(d documents.Document) bool { return d.ID == id })
+	if i < 0 {
+		return documents.Document{}, kind{}, errNoDocument
 	}
-	return documents.Document{}, kind{}, errNoDocument
+	d := v.record.files[i]
+	if k, ok := v.kind(d.KindID); ok && v.sight.reads(k) && (v.sight.admin() || d.RemovedAt.IsZero() && !d.Blocked) {
+		return d, k, nil
+	}
+	return documents.Document{}, kind{}, hidden{}
 }
 
 func (c school) kind(id string) (kind, bool) {
@@ -378,7 +385,8 @@ func (s *Service) change(ctx context.Context, key, method string, req owned, out
 	if err != nil {
 		return err
 	}
-	return s.noted(ctx, p, w, purposes[method], s.run.Change(ctx, p, key, method, out, func(tx pgx.Tx, now time.Time) error {
+	unseen := false
+	err = s.run.Change(ctx, p, key, method, out, func(tx pgx.Tx, now time.Time) error {
 		if err := w.side.lock(ctx, tx, w.id); err != nil {
 			return err
 		}
@@ -389,8 +397,11 @@ func (s *Service) change(ctx context.Context, key, method string, req owned, out
 		if err := fresh(ctx, tx, now, p, v.sight); err != nil {
 			return err
 		}
-		return do(tx, p, v)
-	}))
+		err = do(tx, p, v)
+		unseen = errors.Is(err, hidden{}) // the runner keeps only the status
+		return err
+	})
+	return s.noted(ctx, p, w, purposes[method], err, unseen)
 }
 
 // announce tells the open pages of a setting, which everybody's pages follow.

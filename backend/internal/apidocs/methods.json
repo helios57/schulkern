@@ -13019,7 +13019,7 @@
    "name": "ReturnDocument",
    "path": "/api/v1/schulkern.core.v1.DocumentService/ReturnDocument",
    "summary": "Sends a document back that waits: the file goes for good and the sender reads the remark.",
-   "description": "Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT \"remark\"; FAILED_PRECONDITION \"checked\" when it was checked meanwhile; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\".",
+   "description": "Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT \"remark\"; FAILED_PRECONDITION \"checked\" when it was checked meanwhile; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\", also for one in the bin or blocked, which is restored first.",
    "command": true,
    "template": true,
    "notes": [],

@@ -43,7 +43,7 @@ CREATE TABLE document_kinds (
 );
 CREATE UNIQUE INDEX document_kinds_name_idx ON document_kinds (about, lower(name));
 CREATE INDEX document_kinds_file_idx ON document_kinds (notice_sha256);
-COMMENT ON TABLE document_kinds IS 'retention: SETTINGS';
+COMMENT ON TABLE document_kinds IS 'retention: NONE (a school setting, no personal data)';
 
 -- For whom a kind is: no row is for everybody. A child needs one of the sites, if any is named, and one of the levels, grades and classes, if any is named. A class is
 -- named, because its row lives for one school year. With only_people it is for the people named here and nobody else.
@@ -61,7 +61,7 @@ CREATE TABLE document_kind_scopes (
 CREATE INDEX document_kind_scopes_site_idx ON document_kind_scopes (site_id);
 CREATE INDEX document_kind_scopes_level_idx ON document_kind_scopes (level_id);
 CREATE INDEX document_kind_scopes_student_idx ON document_kind_scopes (student_id);
-COMMENT ON TABLE document_kind_scopes IS 'retention: SETTINGS';
+COMMENT ON TABLE document_kind_scopes IS 'retention: OPERATIONAL (a school setting; a row that names a person goes with her)';
 
 -- What a document of the school's kinds has beside its file: the kind, the day it is dated, the last day it holds, and when it went to the bin or was blocked because it
 -- was filed wrongly.

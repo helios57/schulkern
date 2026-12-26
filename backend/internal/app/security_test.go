@@ -199,6 +199,12 @@ func TestHealth_asTheAppRole(t *testing.T) {
 // staffSocket signs a member of staff in with a second factor and opens the app's socket.
 func (in *installation) staffSocket(p seed.Person) *testfx.RPC {
 	in.t.Helper()
+	return in.socketOf(p, true)
+}
+
+// socketOf signs somebody in, with a second factor or without, and opens the app's socket.
+func (in *installation) socketOf(p seed.Person, factor bool) *testfx.RPC {
+	in.t.Helper()
 	c := testfx.NewClient(in.t, in.base, in.base, "")
 	c.Clock = in.app.clock
 	if res := in.post("/auth/magic-link", `{"email":"`+p.Email+`"}`, nil); res.StatusCode != 200 {
@@ -208,7 +214,9 @@ func (in *installation) staffSocket(p seed.Person) *testfx.RPC {
 		in.t.Fatal(err)
 	}
 	cookies := c.Confirm(in.box.To(in.t, p.Email)[0].Text)
-	c.SetUpSecondFactor(cookies)
+	if factor {
+		c.SetUpSecondFactor(cookies)
+	}
 	in.t.Cleanup(c.HTTP.CloseIdleConnections)
 	return c.Socket(cookies)
 }

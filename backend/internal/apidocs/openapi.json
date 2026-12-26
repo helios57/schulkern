@@ -11252,7 +11252,7 @@
             "type": "string"
           },
           "remark": {
-            "description": "The remark with which the last one was sent back.",
+            "description": "The remark with which the last one was sent back, for whoever reads the reason.",
             "type": "string"
           },
           "required": {
@@ -60876,7 +60876,7 @@
     },
     "/api/v1/schulkern.core.v1.DocumentService/ReturnDocument": {
       "post": {
-        "description": "Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT \"remark\"; FAILED_PRECONDITION \"checked\" when it was checked meanwhile; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "description": "Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT \"remark\"; FAILED_PRECONDITION \"checked\" when it was checked meanwhile; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\", also for one in the bin or blocked, which is restored first.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
         "operationId": "DocumentService_ReturnDocument",
         "parameters": [
           {

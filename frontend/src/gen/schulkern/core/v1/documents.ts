@@ -388,7 +388,7 @@ export interface DocumentState {
   paperOn:
     | LocalDate
     | undefined;
-  /** The remark with which the last one was sent back. */
+  /** The remark with which the last one was sent back, for whoever reads the reason. */
   remark: string;
   /** The text of the letter, once it went out, and the name of its file. */
   letterText: string;
@@ -6728,7 +6728,7 @@ export const DocumentServiceDefinition = {
     },
     /**
      * Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT "remark"; FAILED_PRECONDITION "checked" when
-     * it was checked meanwhile; PERMISSION_DENIED "student"; NOT_FOUND "document".
+     * it was checked meanwhile; PERMISSION_DENIED "student"; NOT_FOUND "document", also for one in the bin or blocked, which is restored first.
      */
     returnDocument: {
       name: "ReturnDocument",

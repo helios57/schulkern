@@ -430,7 +430,7 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, k, was ki
 		return err
 	}
 	if dropFile && was.letter.file != "" {
-		if err := setLetterFile(ctx, tx, now, was, "", "", ""); err != nil {
+		if err := dropLetterFile(ctx, tx, now, was); err != nil {
 			return err
 		}
 	}
@@ -453,12 +453,16 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, k, was ki
 	return err
 }
 
-// setLetterFile puts another file behind the letter, or none; what lay there goes.
-func setLetterFile(ctx context.Context, tx pgx.Tx, now time.Time, k kind, name, contentType, file string) error {
-	if _, err := tx.Exec(ctx, `UPDATE document_kinds SET notice_name = $2, notice_type = $3, notice_sha256 = NULLIF($4, ''), row_version = row_version + 1 WHERE kind_id = $1::uuid`,
-		k.id, name, contentType, file); err != nil {
+// dropLetterFile takes the file from behind the letter.
+func dropLetterFile(ctx context.Context, tx pgx.Tx, now time.Time, k kind) error {
+	if _, err := tx.Exec(ctx, `UPDATE document_kinds SET notice_name = '', notice_type = '', notice_sha256 = NULL, row_version = row_version + 1 WHERE kind_id = $1::uuid`, k.id); err != nil {
 		return err
 	}
+	return k.fileUnused(ctx, tx, now)
+}
+
+// fileUnused leaves the file that lay behind the letter to the clean-up.
+func (k kind) fileUnused(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	if k.letter.file == "" {
 		return nil
 	}
@@ -497,7 +501,7 @@ func (s *Service) RemoveDocumentKind(ctx context.Context, req *corev1.RemoveDocu
 			return command.Refused("in_use")
 		}
 		if k.letter.file != "" {
-			if err := setLetterFile(ctx, tx, now, k, "", "", ""); err != nil {
+			if err := dropLetterFile(ctx, tx, now, k); err != nil {
 				return err
 			}
 		}

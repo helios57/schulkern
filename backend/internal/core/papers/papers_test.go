@@ -162,6 +162,9 @@ func (s *site) as(name string) context.Context {
 	return session.WithPrincipal(ctx, session.Principal{UserID: id, SessionID: s.sessions[name], Roles: authz.Role(roles)})
 }
 
+// renew is everybody giving her second factor again.
+func (s *site) renew() { s.exec(`UPDATE auth_sessions SET second_factor_at = $1`, s.clock.Now()) }
+
 // at sets the clock; whoever comes afterwards signs in again.
 func (s *site) at(y int, m time.Month, d int) {
 	s.clock.Set(time.Date(y, m, d, 9, 0, 0, 0, clock.Zurich))
@@ -499,6 +502,17 @@ func TestDocuments_fromTheFamilyToTheOffice(t *testing.T) {
 func TestDocuments_rights(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
+	// Every refusal stands in the log, whatever its answer is; the same one again only a minute later.
+	refusal := func(what, entry string, try func() error, code codes.Code, message string) {
+		t.Helper()
+		s.clock.Advance(time.Minute)
+		before := strings.Count(s.logged(), "\n"+entry)
+		want(t, what, try(), code, message)
+		if after := strings.Count(s.logged(), "\n"+entry); after != before+1 {
+			t.Errorf("%s: %q stands in the log %d times, then %d times", what, entry, before, after)
+		}
+		s.renew()
+	}
 	id := s.mustSend(mirjam, s.leo, s.dentist, "")
 	own := s.add(func() *corev1.DocumentKind {
 		k := newKind("Notiz der Schule")
@@ -528,16 +542,18 @@ func TestDocuments_rights(t *testing.T) {
 		t.Fatalf("the coach reads %+v, %v", mine, err)
 	}
 	s.ok("he opens it", s.opens(lukas, s.leo, secret))
-	want(t, "not another one", s.opens(lukas, s.leo, id), codes.NotFound, "document")
-	want(t, "he checks", s.check(lukas, s.leo, secret), codes.PermissionDenied, "student")
-	want(t, "he removes", s.remove(lukas, s.leo, secret), codes.PermissionDenied, "student")
+	refusal("not another one", "DENIED Lukas Leo DOCUMENT_OPENED", func() error { return s.opens(lukas, s.leo, id) }, codes.NotFound, "document")
+	refusal("nor removes it", "DENIED Lukas Leo DOCUMENT_REMOVED", func() error { return s.remove(lukas, s.leo, id) }, codes.NotFound, "document")
+	refusal("he checks", "DENIED Lukas Leo DOCUMENT_CHECKED", func() error { return s.check(lukas, s.leo, secret) }, codes.PermissionDenied, "student")
+	refusal("he removes", "DENIED Lukas Leo DOCUMENT_REMOVED", func() error { return s.remove(lukas, s.leo, secret) }, codes.PermissionDenied, "student")
 	s.eq("he sends", s.send(lukas, s.leo, own, "", scan), `403 {"error":"student"}`)
 
 	// The family never learns of what is internal.
 	if x := s.state(mirjam, s.leo, own); x != nil {
 		t.Errorf("the family reads %+v", x)
 	}
-	want(t, "opening it", s.opens(mirjam, s.leo, secret), codes.NotFound, "document")
+	refusal("opening it", "DENIED Mirjam Leo DOCUMENT_OPENED", func() error { return s.opens(mirjam, s.leo, secret) }, codes.NotFound, "document")
+	refusal("removing it", "DENIED Mirjam Leo DOCUMENT_REMOVED", func() error { return s.remove(mirjam, s.leo, secret) }, codes.NotFound, "document")
 	s.eq("sending one", s.send(mirjam, s.leo, own, "", scan), `403 {"error":"student"}`)
 	want(t, "checking her own", s.check(mirjam, s.leo, id), codes.PermissionDenied, "student")
 	want(t, "restoring", s.settle(mirjam, s.leo, id, true), codes.PermissionDenied, "student")
@@ -548,7 +564,22 @@ func TestDocuments_rights(t *testing.T) {
 	s.ok("she reads", s.opens(andrea, s.leo, secret))
 	want(t, "and no more", s.remove(andrea, s.leo, secret), codes.PermissionDenied, "student")
 	s.change(own, func(k *corev1.DocumentKind) { k.Office = corev1.DocumentOffice_DOCUMENT_OFFICE_NONE })
-	want(t, "not even that", s.opens(andrea, s.leo, secret), codes.NotFound, "document")
+	office := func(what, student, name, id string) {
+		t.Helper()
+		refusal(what+": opening", "DENIED Andrea "+name+" DOCUMENT_OPENED", func() error { return s.opens(andrea, student, id) }, codes.NotFound, "document")
+		refusal(what+": checking", "DENIED Andrea "+name+" DOCUMENT_CHECKED", func() error { return s.check(andrea, student, id) }, codes.NotFound, "document")
+		refusal(what+": giving back", "DENIED Andrea "+name+" DOCUMENT_RETURNED", func() error { return s.giveBack(andrea, student, id, "x") }, codes.NotFound, "document")
+		refusal(what+": deleting", "DENIED Andrea "+name+" DOCUMENT_REMOVED", func() error { return s.remove(andrea, student, id) }, codes.NotFound, "document")
+	}
+	office("a kind she does not see", s.leo, "Leo", secret)
+	// What is not there is no access to anything.
+	was := strings.Count(s.logged(), "DENIED")
+	s.clock.Advance(time.Minute)
+	for i, err := range []error{s.opens(andrea, s.leo, key()), s.check(andrea, s.leo, key()), s.giveBack(andrea, s.leo, key(), "x"), s.remove(andrea, s.leo, key())} {
+		want(t, fmt.Sprint("nothing there ", i), err, codes.NotFound, "document")
+	}
+	s.eq("no entry", strings.Count(s.logged(), "DENIED"), was)
+	s.renew()
 	if strings.Contains(s.row(andrea, s.leo), "Notiz") || !strings.Contains(s.row(karin, s.leo), "Notiz") {
 		t.Errorf("the list: %s / %s", s.row(andrea, s.leo), s.row(karin, s.leo))
 	}
@@ -577,6 +608,12 @@ func TestDocuments_rights(t *testing.T) {
 	if mine, err := s.svc.ListMyDocuments(s.as(reto), &corev1.ListMyDocumentsRequest{}); err != nil || len(mine.People) != 0 {
 		t.Errorf("his children: %v, %v", mine, err)
 	}
+
+	// After the last day the archive is closed to the secretariat.
+	elin := s.student("Elin", "Bucher")
+	contract := s.mustSend(andrea, elin, s.contract, "")
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-11-18') WHERE student_id = $1::uuid AND active_period @> DATE '2026-11-18'`, elin)
+	office("the archive of a child who left", elin, "Elin", contract)
 
 	// The staff give their second factor again after ten minutes; a guardian is not asked.
 	s.clock.Advance(11 * time.Minute)
@@ -1237,6 +1274,7 @@ func TestDocuments_refusalsAreLogged(t *testing.T) {
 	s.svc.Denied(s.as(sandra), p, rpc+"CheckDocument", &corev1.CheckDocumentRequest{StudentId: s.leo, DocumentId: id})
 	s.svc.Denied(s.as(sandra), p, rpc+"ListDocumentStates", &corev1.ListDocumentStatesRequest{})
 	s.svc.Denied(s.as(sandra), p, "/schulkern.core.v1.PeopleService/GetPerson", &corev1.CheckDocumentRequest{StudentId: s.leo})
+	s.svc.Denied(s.as(sandra), p, rpc+"GetDocuments", &corev1.GetDocumentsRequest{StudentId: s.leo, Card: true})
 	if got := s.logged(); strings.Count(got, "DENIED Sandra") != 1 || !strings.Contains(got, "DENIED Sandra Leo DOCUMENT_CHECKED") {
 		t.Errorf("the log:\n%s", got)
 	}
@@ -1246,13 +1284,24 @@ func TestDocuments_refusalsAreLogged(t *testing.T) {
 func TestDocuments_theRemarkStays(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
-	s.mustSend(andrea, s.leo, s.dentist, "")
+	first := s.mustSend(andrea, s.leo, s.dentist, "")
 	id := s.mustSend(mirjam, s.leo, s.dentist, "")
 	second := s.mustSend(mirjam, s.leo, s.dentist, "")
 	s.ok("sent back", s.giveBack(andrea, s.leo, id, "Seite 2 fehlt"))
 	s.eq("beside the one that counts and the one that waits", s.state(mirjam, s.leo, s.dentist).Remark, "Seite 2 fehlt")
 	s.ok("her own back", s.remove(mirjam, s.leo, second))
 	s.eq("beside the one that counts", s.state(mirjam, s.leo, s.dentist).Remark, "Seite 2 fehlt")
+	s.change(s.dentist, func(k *corev1.DocumentKind) { k.CoachReads = true })
+	s.eq("the office reads it", s.state(andrea, s.leo, s.dentist).Remark, "Seite 2 fehlt")
+	s.eq("the coach does not, as with a reason", s.state(lukas, s.leo, s.dentist).Remark, "")
+	s.ok("the one that counts goes", s.remove(andrea, s.leo, first))
+	s.change(s.dentist, func(k *corev1.DocumentKind) { k.Stopped = true })
+	s.eq("the kind is switched off", s.state(mirjam, s.leo, s.dentist).GetRemark(), "Seite 2 fehlt")
+	s.change(s.dentist, func(k *corev1.DocumentKind) {
+		k.Stopped, k.Scope = false, &corev1.DocumentScope{OnlyPeople: true, StudentIds: []string{s.nora, s.mael}}
+	})
+	s.eq("it is not for him any more", s.state(mirjam, s.leo, s.dentist).GetRemark(), "Seite 2 fehlt")
+	s.change(s.dentist, func(k *corev1.DocumentKind) { k.Scope = &corev1.DocumentScope{} })
 	s.mustSend(mirjam, s.leo, s.dentist, "")
 	s.eq("she sent another one", s.state(mirjam, s.leo, s.dentist).Remark, "")
 
@@ -1284,6 +1333,20 @@ func TestDocuments_anArchiveKeepsTheBin(t *testing.T) {
 	s.ok("still there", s.opens(karin, s.leo, id))
 	want(t, "for good", s.settle(karin, s.leo, id, false), codes.FailedPrecondition, "archived")
 	s.ok("restored", s.settle(karin, s.leo, id, true))
+
+	// One that still waits is not given back out of the bin, nor while it is blocked: that would delete it for good.
+	report := s.add(newKind("Zeugnis"))
+	id = s.mustSend(mirjam, s.nora, report, "")
+	s.ok("deleted while it waits", s.remove(andrea, s.nora, id))
+	s.change(report, func(k *corev1.DocumentKind) { k.Archive, k.Bin = true, false })
+	want(t, "given back out of the bin", s.giveBack(karin, s.nora, id, "x"), codes.NotFound, "document")
+	s.ok("still there", s.opens(karin, s.nora, id))
+	s.ok("restored", s.settle(karin, s.nora, id, true))
+	s.ok("blocked", s.correct(karin, s.nora, id, "", "x"))
+	want(t, "given back while it is blocked", s.giveBack(karin, s.nora, id, "x"), codes.NotFound, "document")
+	s.ok("still there", s.opens(karin, s.nora, id))
+	s.ok("taken back", s.settle(karin, s.nora, id, true))
+	s.ok("now it is given back", s.giveBack(karin, s.nora, id, "x"))
 }
 
 // UJ-17.S203: whoever keeps a kind shorter hears first how many documents the next night deletes for good, and nothing is saved before she confirms that number.

@@ -216,7 +216,11 @@ func (s *Service) takeLetter(ctx context.Context, p session.Principal, id, name 
 		if err := file.Store(); err != nil {
 			return err
 		}
-		if err := setLetterFile(ctx, tx, now, k, name, contentType, file.Key); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE document_kinds SET notice_name = $2, notice_type = $3, notice_sha256 = $4, row_version = row_version + 1 WHERE kind_id = $1::uuid`,
+			k.id, name, contentType, file.Key); err != nil {
+			return err
+		}
+		if err := k.fileUnused(ctx, tx, now); err != nil {
 			return err
 		}
 		return announce(ctx, tx, now)
@@ -229,7 +233,7 @@ func (s *Service) notTaken(ctx context.Context, w http.ResponseWriter, p session
 	st, _ := status.FromError(err)
 	switch {
 	case st.Code() == codes.PermissionDenied:
-		_ = s.noted(ctx, p, of, purposeSent, err)
+		_ = s.noted(ctx, p, of, purposeSent, err, false)
 		problem(w, http.StatusForbidden, status.Convert(of.denied()).Message())
 	case st.Code() == codes.InvalidArgument, st.Code() == codes.NotFound:
 		problem(w, http.StatusBadRequest, "request")

@@ -79,7 +79,7 @@ type DocumentServiceClient interface {
 	// Notes that the office has checked a document. PERMISSION_DENIED "student"; NOT_FOUND "document"; one that was checked before is no error.
 	CheckDocument(ctx context.Context, in *CheckDocumentRequest, opts ...grpc.CallOption) (*CheckDocumentResponse, error)
 	// Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT "remark"; FAILED_PRECONDITION "checked" when
-	// it was checked meanwhile; PERMISSION_DENIED "student"; NOT_FOUND "document".
+	// it was checked meanwhile; PERMISSION_DENIED "student"; NOT_FOUND "document", also for one in the bin or blocked, which is restored first.
 	ReturnDocument(ctx context.Context, in *ReturnDocumentRequest, opts ...grpc.CallOption) (*ReturnDocumentResponse, error)
 	// Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION "archived"
 	// for a kind that archives, "checked"; PERMISSION_DENIED "student"; NOT_FOUND "document".
@@ -329,7 +329,7 @@ type DocumentServiceServer interface {
 	// Notes that the office has checked a document. PERMISSION_DENIED "student"; NOT_FOUND "document"; one that was checked before is no error.
 	CheckDocument(context.Context, *CheckDocumentRequest) (*CheckDocumentResponse, error)
 	// Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT "remark"; FAILED_PRECONDITION "checked" when
-	// it was checked meanwhile; PERMISSION_DENIED "student"; NOT_FOUND "document".
+	// it was checked meanwhile; PERMISSION_DENIED "student"; NOT_FOUND "document", also for one in the bin or blocked, which is restored first.
 	ReturnDocument(context.Context, *ReturnDocumentRequest) (*ReturnDocumentResponse, error)
 	// Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION "archived"
 	// for a kind that archives, "checked"; PERMISSION_DENIED "student"; NOT_FOUND "document".

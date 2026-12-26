@@ -49,7 +49,7 @@ service DocumentService {
   // Notes that the office has checked a document. PERMISSION_DENIED "student"; NOT_FOUND "document"; one that was checked before is no error.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT "remark"; FAILED_PRECONDITION "checked" when
-  // it was checked meanwhile; PERMISSION_DENIED "student"; NOT_FOUND "document".
+  // it was checked meanwhile; PERMISSION_DENIED "student"; NOT_FOUND "document", also for one in the bin or blocked, which is restored first.
   rpc ReturnDocument(ReturnDocumentRequest) returns (ReturnDocumentResponse);
   // Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION "archived"
   // for a kind that archives, "checked"; PERMISSION_DENIED "student"; NOT_FOUND "document".
@@ -237,7 +237,7 @@ message DocumentState {
   string reason = 6;
   // The day on which the school received it on paper.
   schulkern.common.v1.LocalDate paper_on = 7;
-  // The remark with which the last one was sent back.
+  // The remark with which the last one was sent back, for whoever reads the reason.
   string remark = 8;
   // The text of the letter, once it went out, and the name of its file.
   string letter_text = 9;

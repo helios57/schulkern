@@ -70,9 +70,9 @@ func (r *refusals) forget(x refusal) {
 }
 
 // noted returns the answer of a call about a person, and writes a refused one down: for a child in the access log of the health tier, for a member of the team in the audit
-// trail. An ID that names nobody is no access to anybody.
-func (s *Service) noted(ctx context.Context, p session.Principal, w who, purpose string, answer error) error {
-	if status.Code(answer) != codes.PermissionDenied || w.id == "" {
+// trail. An ID that names nobody is no access to anybody. unseen: the answer is NOT_FOUND for a document that is there (hidden).
+func (s *Service) noted(ctx context.Context, p session.Principal, w who, purpose string, answer error, unseen bool) error {
+	if code := status.Code(answer); code != codes.PermissionDenied && (code != codes.NotFound || !unseen) || w.id == "" {
 		return answer
 	}
 	now := s.clock.Now()
@@ -105,13 +105,17 @@ func (s *Service) noted(ctx context.Context, p session.Principal, w who, purpose
 }
 
 // Denied writes down a call that was refused before the service saw it: by authz (feature.DeniedHandler) or by the pickup restriction (people.Keeper).
+// Whoever asked only for the card on the page of a person asked for no document.
 func (s *Service) Denied(ctx context.Context, p session.Principal, fullMethod string, req any) {
 	name, ours := strings.CutPrefix(fullMethod, "/schulkern.core.v1.DocumentService/")
 	about, ok := req.(owned)
 	if !ours || !ok || p.UserID == "" {
 		return
 	}
+	if card, ok := req.(interface{ GetCard() bool }); ok && card.GetCard() {
+		return
+	}
 	if w, err := whose(about); err == nil {
-		_ = s.noted(ctx, p, w, purposes[name], errDenied)
+		_ = s.noted(ctx, p, w, purposes[name], errDenied, false)
 	}
 }

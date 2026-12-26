@@ -113,8 +113,8 @@ func (v view) proto(p session.Principal) *corev1.PersonDocuments {
 		if m, ok := v.record.mark(k.id, onPaper); ok {
 			x.PaperOn = command.WireDay(m.day)
 		}
-		// She reads the remark until another one is sent, whatever else is there.
-		if m, ok := v.record.mark(k.id, returned); ok {
+		// She reads the remark until another one is sent, whatever else is there; it is for her and the office, as the reason is.
+		if m, ok := v.record.mark(k.id, returned); ok && (v.sight.desk() || v.sight.own()) {
 			x.Remark = m.note
 		}
 		fits := k.fits(v.person)
@@ -122,7 +122,7 @@ func (v view) proto(p session.Principal) *corev1.PersonDocuments {
 			x.LetterText, x.LetterFile, x.DueOn = k.letter.text, k.letter.name, command.WireDay(k.letter.dueOn)
 		}
 		// A kind that is not for her, or not any more, stands there only while something of it does.
-		if fits && !k.stopped || len(x.Documents) > 0 || x.Reason != "" || x.PaperOn != nil {
+		if fits && !k.stopped || len(x.Documents) > 0 || x.Reason != "" || x.Remark != "" || x.PaperOn != nil {
 			out.States = append(out.States, x)
 		}
 	}
@@ -177,7 +177,7 @@ func (s *Service) GetDocuments(ctx context.Context, req *corev1.GetDocumentsRequ
 		// Whoever opens the page of a person asked for no document; she learns no more than that there is no card.
 		return &corev1.GetDocumentsResponse{}, nil
 	}
-	return out, s.noted(ctx, p, w, purposeSeen, err)
+	return out, s.noted(ctx, p, w, purposeSeen, err, false)
 }
 
 // logged runs a read that the access log hears of, so its transaction writes and commits.
@@ -316,6 +316,7 @@ func (s *Service) OpenDocument(req *corev1.OpenDocumentRequest, stream grpc.Serv
 		return err
 	}
 	var d documents.Document
+	unseen := false
 	if err := s.logged(ctx, "opening a document", func(tx pgx.Tx, now time.Time) error {
 		v, err := s.of(ctx, tx, now, p, w)
 		if err != nil {
@@ -325,6 +326,7 @@ func (s *Service) OpenDocument(req *corev1.OpenDocumentRequest, stream grpc.Serv
 			return err
 		}
 		if d, _, err = v.document(id); err != nil {
+			unseen = errors.Is(err, hidden{})
 			return err
 		}
 		action := accesslog.Read
@@ -333,7 +335,7 @@ func (s *Service) OpenDocument(req *corev1.OpenDocumentRequest, stream grpc.Serv
 		}
 		return logs(ctx, tx, now, p, v.sight, w, action, purposeOpened, "")
 	}); err != nil {
-		return s.noted(ctx, p, w, purposeOpened, err)
+		return s.noted(ctx, p, w, purposeOpened, err, unseen)
 	}
 	return s.opened(ctx, func(p *corev1.DocumentPiece) error { return stream.Send(&corev1.OpenDocumentResponse{Piece: p}) },
 		d.Name, d.ContentType, func() (io.ReadCloser, error) { return documents.Open(s.blobs, d) })
@@ -446,6 +448,9 @@ func (s *Service) ReturnDocument(ctx context.Context, req *corev1.ReturnDocument
 		}
 		if !v.sight.checks(k) {
 			return v.who().denied()
+		}
+		if !d.RemovedAt.IsZero() || d.Blocked { // it would be gone for good, also from an archive
+			return errNoDocument
 		}
 		if !d.Waiting() {
 			return command.Refused("checked")
