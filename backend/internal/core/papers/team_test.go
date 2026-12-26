@@ -328,16 +328,23 @@ func TestTeam_deletedAndKept(t *testing.T) {
 	want(t, "a child is nobody of the team", err, codes.PermissionDenied, "user")
 
 	s.ok("a note", s.markTeam(karin, lukas, record, corev1.DocumentMark_DOCUMENT_MARK_NOT_NEEDED, "x"))
-	s.ok("ten years later, still here", papers.Maintain(ctx, s.pool, time.Date(2036, 11, 18, 4, 0, 0, 0, clock.Zurich)))
+	s.ok("twenty years later, still here", papers.Maintain(ctx, s.pool, time.Date(2046, 11, 18, 4, 0, 0, 0, clock.Zurich)))
 	s.eq("hers stays", left(work), "1")
 	s.leaves(lukas, "2026-12-31")
+	both := func() string {
+		return s.text(`SELECT (SELECT count(*) FROM staff_documents) || ' ' || (SELECT count(*) FROM staff_document_marks)`)
+	}
 	s.ok("the day before", papers.Maintain(ctx, s.pool, time.Date(2027, 12, 31, 4, 0, 0, 0, clock.Zurich)))
-	s.eq("a year is not over", left(work), "1")
+	s.eq("a year is not over", both(), "1 1")
 	s.ok("a year later", papers.Maintain(ctx, s.pool, time.Date(2028, 1, 1, 4, 0, 0, 0, clock.Zurich)))
+	s.eq("the contract stays longer than the record", both(), "1 0")
+	s.ok("the day before ten years", papers.Maintain(ctx, s.pool, time.Date(2036, 12, 31, 4, 0, 0, 0, clock.Zurich)))
+	s.eq("ten years are not over", both(), "1 0")
+	s.ok("ten years later", papers.Maintain(ctx, s.pool, time.Date(2037, 1, 1, 4, 0, 0, 0, clock.Zurich)))
 	if got := s.trail(); !strings.HasSuffix(got, "- Lukas RETENTION") {
 		t.Errorf("the trail of the night: %s", got)
 	}
-	s.eq("nothing is left", s.text(`SELECT (SELECT count(*) FROM staff_documents) || ' ' || (SELECT count(*) FROM staff_document_marks)`), "0 0")
+	s.eq("nothing is left", both(), "0 0")
 }
 
 // Whatever statement fails, nothing half done stays, and with another key a document is unreadable.
@@ -395,6 +402,8 @@ func TestTeam_whoComes(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
+	year := int32(1)
+	s.change(s.kindID(work), func(k *corev1.DocumentKind) { k.KeptYears = &year })
 	s.mustSendTeam(karin, lukas, work, "")
 	s.leaves(lukas, "2024-07-31")
 	s.exec(`UPDATE staff_exits SET ended_at = '2024-08-01 03:30+02' WHERE user_id = $1::uuid`, s.user(lukas))
@@ -446,6 +455,8 @@ func TestTeam_whoComes(t *testing.T) {
 func TestTeam_whoCameBackAndEnds(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
+	year := int32(1)
+	s.change(s.kindID(work), func(k *corev1.DocumentKind) { k.KeptYears = &year }) // so that the exit of 2024 would delete it
 	s.mustSendTeam(karin, lukas, work, "")
 	s.exec(`INSERT INTO staff_exits (user_id, last_day, state, planned_at, ended_at, row_version) VALUES ($1::uuid, '2024-07-31', 'DONE', '2024-06-01', '2024-08-01 03:30+02', 1)`, s.user(lukas))
 	s.exec(`INSERT INTO role_terms (user_id, role, valid_until, given_at) SELECT user_id, $2, '2026-11-17', '2026-08-01' FROM users WHERE user_id = $1::uuid`, s.user(lukas), int32(authz.RoleTeacher))

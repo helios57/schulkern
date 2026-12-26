@@ -12,13 +12,13 @@ The school admin can release two more parts of that year for the team (migration
 
 Whoever keeps the documents of a kind for a shorter time reads first how many the next night deletes, and confirms it. Somebody who starts on a later day stands in the list of the team, so her contract is filed ahead. Every refused access to a document stands in the log.
 
-The same kinds of documents exist for the people who work at the school, by site and function: they send theirs under *Meine Dokumente* in the menu of the account, the school leadership checks them, and the secretariat sees only the kinds that are opened to it. The list *Was fehlt noch?* has the team beside the children, and a reminder comes before a certificate runs out (migration 0632). The start template has *Arbeitsvertrag*, *Diplome*, *Strafregisterauszug* and *Erste-Hilfe-Diplom*; each stays one year after the exit until the school sets its own number.
+The same kinds of documents exist for the people who work at the school, by site and function: they send theirs under *Meine Dokumente* in the menu of the account, the school leadership checks them, and the secretariat sees only the kinds that are opened to it. The list *Was fehlt noch?* has the team beside the children, and a reminder comes before a certificate runs out (migration 0632). The start template has *Arbeitsvertrag*, *Diplome*, *Strafregisterauszug* and *Erste-Hilfe-Diplom*; the contract stays ten years after the exit, the others one, until the school sets its own number.
 
 A family, and a member of the team, now read the reason why a document is not needed.
 
 ## 2026-12-26: documents of the children (issue 523, first step)
 
-The school says which documents it needs of a child: for whom, how often, who sees them, whether they are archived or go into a bin, and how many years they stay after the child has left (every kind starts with one year; how long contracts have to stay is an open question to the owner). Families send PDF or photos and see what is missing; the office checks, gives back with a remark, enters paper and *nicht nötig*, prints what is missing and sends a message with a deadline and reminders to those from whom it is missing (migration 0631).
+The school says which documents it needs of a child: for whom, how often, who sees them, whether they are archived or go into a bin, and how many years they stay after the child has left (a contract starts with ten years, every other kind with one). Families send PDF or photos and see what is missing; the office checks, gives back with a remark, enters paper and *nicht nötig*, prints what is missing and sends a message with a deadline and reminders to those from whom it is missing (migration 0631).
 
 The start template has *Vertrag* and *Zahnarztbestätigung*. The documents about the diagnoses stay where they are; the new page leads there.
 

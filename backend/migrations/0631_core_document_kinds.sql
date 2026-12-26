@@ -106,6 +106,6 @@ CREATE INDEX document_warnings_student_idx ON document_warnings (student_id);
 COMMENT ON TABLE document_warnings IS 'retention: OPERATIONAL';
 
 -- The start template (REQ-CUST-GOV-086): data that the school changes or removes, nothing in the program knows these names.
-INSERT INTO document_kinds (name, required, frequency, archive, bin) VALUES
-    ('Vertrag', true, 'ONCE', true, false),
-    ('Zahnarztbestätigung', true, 'YEARLY', false, true);
+INSERT INTO document_kinds (name, required, frequency, archive, bin, kept_years) VALUES
+    ('Vertrag', true, 'ONCE', true, false, 10),
+    ('Zahnarztbestätigung', true, 'YEARLY', false, true, 1);

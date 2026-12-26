@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -803,7 +804,11 @@ func TestDocuments_deletedAndKept(t *testing.T) {
 	s.ok("a day too early", papers.Maintain(ctx, s.pool, time.Date(2027, 11, 30, 4, 0, 0, 0, clock.Zurich)))
 	s.ok("still there", s.opens(karin, s.nora, dentist))
 	s.ok("after a year", papers.Maintain(ctx, s.pool, time.Date(2027, 12, 1, 4, 0, 0, 0, clock.Zurich)))
-	s.eq("what stays for ever", s.text(`SELECT string_agg(k.name, ',') FROM student_documents JOIN document_kinds k USING (kind_id)`), "Zeugnis")
+	s.eq("the contract stays longer", s.text(`SELECT string_agg(k.name, ',' ORDER BY k.name) FROM student_documents JOIN document_kinds k USING (kind_id)`), "Vertrag,Zeugnis")
+	s.ok("the day before ten years", papers.Maintain(ctx, s.pool, time.Date(2036, 11, 30, 4, 0, 0, 0, clock.Zurich)))
+	s.eq("still both", s.text(`SELECT string_agg(k.name, ',' ORDER BY k.name) FROM student_documents JOIN document_kinds k USING (kind_id)`), "Vertrag,Zeugnis")
+	s.ok("after ten years", papers.Maintain(ctx, s.pool, time.Date(2036, 12, 1, 4, 0, 0, 0, clock.Zurich)))
+	s.eq("what stays for ever", s.text(`SELECT string_agg(k.name, ',' ORDER BY k.name) FROM student_documents JOIN document_kinds k USING (kind_id)`), "Zeugnis")
 	if !strings.Contains(s.logged(), "DELETE - Norah RETENTION") {
 		t.Errorf("the log:\n%s", s.logged())
 	}
@@ -915,8 +920,16 @@ func TestDocuments_settings(t *testing.T) {
 	if err != nil || len(all.Kinds) != 6 || !slices.Contains(all.ClassNames, "OS 7/8") || len(all.Levels) == 0 {
 		t.Fatalf("the start template: %v, %v", all, err)
 	}
-	if k := all.Kinds[0]; k.Name != "Vertrag" || !k.Archive || k.Bin || k.GetKeptYears() != 1 || k.Frequency != corev1.DocumentFrequency_DOCUMENT_FREQUENCY_ONCE {
+	if k := all.Kinds[0]; k.Name != "Vertrag" || !k.Archive || k.Bin || k.Frequency != corev1.DocumentFrequency_DOCUMENT_FREQUENCY_ONCE {
 		t.Errorf("the contract: %+v", k)
+	}
+	// Contracts as long as a claim out of them can live, everything else one year; the school changes both.
+	years := map[string]int32{}
+	for _, k := range all.Kinds {
+		years[k.Name] = k.GetKeptYears()
+	}
+	if want := map[string]int32{"Vertrag": 10, "Zahnarztbestätigung": 1, "Arbeitsvertrag": 10, "Diplome": 1, "Strafregisterauszug": 1, "Erste-Hilfe-Diplom": 1}; !maps.Equal(years, want) {
+		t.Errorf("the years after leaving: %v, want %v", years, want)
 	}
 	tooMany, negative := int32(51), int32(-1)
 	for field, how := range map[string]func(k *corev1.DocumentKind){

@@ -32,10 +32,10 @@ func clearDocuments(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	for _, sql := range []string{`DELETE FROM document_kinds`, `INSERT INTO document_kinds (about, name, required, frequency, every_years, archive, bin, office) VALUES
-		('CHILD', 'Vertrag', true, 'ONCE', NULL, true, false, 'CHECKS'), ('CHILD', 'Zahnarztbestätigung', true, 'YEARLY', NULL, false, true, 'CHECKS'),
-		('TEAM', 'Arbeitsvertrag', true, 'ONCE', NULL, true, false, 'NONE'), ('TEAM', 'Diplome', false, 'ONCE', NULL, false, true, 'NONE'),
-		('TEAM', 'Strafregisterauszug', true, 'ONCE', NULL, true, false, 'NONE'), ('TEAM', 'Erste-Hilfe-Diplom', true, 'YEARS', 5, false, true, 'NONE')`} {
+	for _, sql := range []string{`DELETE FROM document_kinds`, `INSERT INTO document_kinds (about, name, required, frequency, every_years, archive, bin, office, kept_years) VALUES
+		('CHILD', 'Vertrag', true, 'ONCE', NULL, true, false, 'CHECKS', 10), ('CHILD', 'Zahnarztbestätigung', true, 'YEARLY', NULL, false, true, 'CHECKS', 1),
+		('TEAM', 'Arbeitsvertrag', true, 'ONCE', NULL, true, false, 'NONE', 10), ('TEAM', 'Diplome', false, 'ONCE', NULL, false, true, 'NONE', 1),
+		('TEAM', 'Strafregisterauszug', true, 'ONCE', NULL, true, false, 'NONE', 1), ('TEAM', 'Erste-Hilfe-Diplom', true, 'YEARS', 5, false, true, 'NONE', 1)`} {
 		if _, err := tx.Exec(ctx, sql); err != nil {
 			return err
 		}

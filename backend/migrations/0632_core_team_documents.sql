@@ -69,8 +69,8 @@ CREATE INDEX staff_document_warnings_user_idx ON staff_document_warnings (user_i
 COMMENT ON TABLE staff_document_warnings IS 'retention: OPERATIONAL';
 
 -- The start template for the team (REQ-CUST-GOV-089): the school leadership alone, until the school opens a kind to the secretariat.
-INSERT INTO document_kinds (about, name, required, frequency, every_years, archive, bin, office) VALUES
-    ('TEAM', 'Arbeitsvertrag', true, 'ONCE', NULL, true, false, 'NONE'),
-    ('TEAM', 'Diplome', false, 'ONCE', NULL, false, true, 'NONE'),
-    ('TEAM', 'Strafregisterauszug', true, 'ONCE', NULL, true, false, 'NONE'),
-    ('TEAM', 'Erste-Hilfe-Diplom', true, 'YEARS', 5, false, true, 'NONE');
+INSERT INTO document_kinds (about, name, required, frequency, every_years, archive, bin, office, kept_years) VALUES
+    ('TEAM', 'Arbeitsvertrag', true, 'ONCE', NULL, true, false, 'NONE', 10),
+    ('TEAM', 'Diplome', false, 'ONCE', NULL, false, true, 'NONE', 1),
+    ('TEAM', 'Strafregisterauszug', true, 'ONCE', NULL, true, false, 'NONE', 1),
+    ('TEAM', 'Erste-Hilfe-Diplom', true, 'YEARS', 5, false, true, 'NONE', 1);
