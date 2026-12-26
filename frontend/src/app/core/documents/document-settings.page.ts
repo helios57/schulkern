@@ -15,8 +15,10 @@ import {
   DocumentFrequency,
   DocumentKind,
   DocumentOffice,
+  DocumentScope,
   GetDocumentSettingsResponse,
 } from '../../../gen/schulkern/core/v1/documents';
+import type { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { DateDots } from '../../ui/date-input';
@@ -29,7 +31,8 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { Leave, LeaveQuestion } from '../leave';
 import { PeopleSearch } from '../lists/people-search';
 import { ListSearch } from '../lists/search';
-import { GRADES, checked, gradePick, numericDate, parseDate, value } from '../people/labels';
+import { GRADES, STAFF_ROLES, checked, gradePick, numericDate, parseDate, value } from '../people/labels';
+import { ROLE_KEYS } from '../shell/shell';
 import { SaveNote } from '../settings/save-note';
 import { DocumentRefused, DocumentsApi, refused } from './documents.api';
 
@@ -52,7 +55,7 @@ interface Draft {
 }
 
 /** The lists of the scope that are ticked. */
-type Ticked = 'siteIds' | 'levelIds' | 'classNames' | 'studentIds';
+type Ticked = 'siteIds' | 'levelIds' | 'classNames' | 'studentIds' | 'userIds';
 
 /** What the server or the page finds wrong. */
 const PROBLEMS: Readonly<Record<string, I18nKey>> = {
@@ -72,7 +75,7 @@ const PROBLEMS: Readonly<Record<string, I18nKey>> = {
 const number = (text: string): number => (/^\d{1,3}$/.test(text.trim()) ? Number(text) : -1);
 
 /**
- * *Dokumente* in the school settings (boards DocumentSettings, DocumentSettingsPhone; slice 9B.47; REQ-CUST-GOV-086; UJ-17.S203): which documents the school keeps, from
+ * *Dokumente* in the school settings (boards DocumentSettings, DocumentSettingsPhone; slices 9B.47, 9B.48; REQ-CUST-GOV-086, -089; UJ-17.S203, S206): which documents the school keeps, from
  * whom, how often, who reads and checks them, how long they stay, and the letter about each.
  */
 @Component({
@@ -123,26 +126,38 @@ export class DocumentSettingsPage {
   private readonly children = signal<readonly { id: string; name: string; className: string }[]>([]);
   private latest = 0;
 
-  protected readonly rows = computed(() =>
-    (this.data()?.kinds ?? []).map((kind) => ({
-      kind,
-      meta: [
-        this.i18n.t(kind.required ? 'documents.set.required' : 'documents.set.ifThere'),
-        this.often(kind),
-        this.i18n.t(kind.documents === 1 ? 'documents.set.count.one' : 'documents.set.count.other', {
-          n: kind.documents,
-        }),
-      ].join(' · '),
-    })),
-  );
+  protected readonly groups = computed(() => [
+    { id: 'children', key: 'documents.team.children' as const, rows: this.rows(false) },
+    { id: 'team', key: 'documents.team.title' as const, rows: this.rows(true) },
+  ]);
+  private rows(team: boolean) {
+    return (this.data()?.kinds ?? [])
+      .filter((k) => k.team === team)
+      .map((kind) => ({
+        kind,
+        meta: [
+          this.i18n.t(kind.required ? 'documents.set.required' : 'documents.set.ifThere'),
+          this.often(kind),
+          this.i18n.t(kind.documents === 1 ? 'documents.set.count.one' : 'documents.set.count.other', {
+            n: kind.documents,
+          }),
+        ].join(' · '),
+      }));
+  }
+  protected readonly roles = STAFF_ROLES.map((id) => ({ id, key: ROLE_KEYS[id]! }));
   protected readonly grades = computed(() => GRADES.map((g) => ({ id: g, name: gradePick(this.i18n, g) })));
   protected readonly classes = computed(() => {
     // A class that is chosen and has nobody any more can still be taken back.
     const all = new Set([...(this.data()?.classNames ?? []), ...(this.draft()?.kind.scope?.classNames ?? [])]);
     return [...all].map((name) => ({ id: name, name }));
   });
-  protected readonly found = computed(() => this.search.find(this.children(), (c) => [c.name, c.className]));
-  protected readonly of = computed(() => this.children().length);
+  private readonly choice = computed(() =>
+    this.draft()?.kind.team
+      ? (this.data()?.team ?? []).map((x) => ({ id: x.id, name: x.name, className: '' }))
+      : this.children(),
+  );
+  protected readonly found = computed(() => this.search.find(this.choice(), (c) => [c.name, c.className]));
+  protected readonly of = computed(() => this.choice().length);
 
   constructor() {
     effect(() => {
@@ -212,7 +227,7 @@ export class DocumentSettingsPage {
       key: crypto.randomUUID(),
       touched: false,
     });
-    if (kind.scope?.onlyPeople) void this.readChildren();
+    if (kind.scope?.onlyPeople && !kind.team) void this.readChildren();
     focusAfterRender(this.injector, this.host, '[data-e2e="documents.set.name"]');
   }
 
@@ -253,6 +268,22 @@ export class DocumentSettingsPage {
     this.scope({ [list]: on ? [...now, id] : now.filter((x) => x !== id) });
   }
 
+  /** A new kind for the children or the team: whom it was for and who reads it belongs to the other. */
+  protected forTeam(team: boolean): void {
+    this.set({
+      team,
+      scope: DocumentScope.fromPartial({}),
+      office: team ? DocumentOffice.DOCUMENT_OFFICE_NONE : DocumentOffice.DOCUMENT_OFFICE_CHECKS,
+      coachReads: false,
+      teamReads: false,
+    });
+  }
+
+  protected tickRole(role: Role, on: boolean): void {
+    const now = this.draft()?.kind.scope?.roles ?? [];
+    this.scope({ roles: on ? [...now, role] : now.filter((x) => x !== role) });
+  }
+
   protected tickGrade(grade: number, on: boolean): void {
     const now = this.draft()?.kind.scope?.grades ?? [];
     this.scope({ grades: on ? [...now, grade] : now.filter((x) => x !== grade) });
@@ -260,12 +291,12 @@ export class DocumentSettingsPage {
 
   protected single(on: boolean): void {
     this.scope({ onlyPeople: on });
-    if (on && this.children().length === 0) void this.readChildren();
+    if (on && !this.draft()?.kind.team && this.children().length === 0) void this.readChildren();
   }
 
   private async readChildren(): Promise<void> {
     try {
-      const { people } = await this.api.states();
+      const { people } = await this.api.states(false);
       this.children.set(
         people
           .map((p) => ({ id: p.studentId, name: `${p.lastName} ${p.firstName}`, className: p.className }))

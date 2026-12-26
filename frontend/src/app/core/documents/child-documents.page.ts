@@ -21,7 +21,8 @@ import { Leave, LeaveQuestion } from '../leave';
 import { DocumentsApi, refused } from './documents.api';
 import { PersonDocumentsView } from './person-documents';
 
-/** *Dokumente* of one child for the staff (boards ChildDocuments, ChildDocumentsPhone; slice 9B.47; UJ-17.S201): what the list, her page and a notice open. Live. */
+/** *Dokumente* of one child for the staff, or of one member of the team (boards ChildDocuments, ChildDocumentsPhone; slices 9B.47, 9B.48; UJ-17.S201, S204): what the
+ * list, her page and a notice open. Live. */
 @Component({
   selector: 'sk-child-documents-page',
   imports: [BackLink, Button, Icon, LeaveQuestion, PersonDocumentsView, RouterLink],
@@ -48,7 +49,9 @@ import { PersonDocumentsView } from './person-documents';
     }
     @if (person(); as p) {
       @if (p.left) {
-        <p class="sk-sm sk-m0" data-e2e="documents.left">{{ i18n.t('documents.left') }}</p>
+        <p class="sk-sm sk-m0" data-e2e="documents.left">
+          {{ i18n.t(team ? 'documents.team.left' : 'documents.left') }}
+        </p>
       }
       <sk-person-documents [person]="p" (changed)="load()" />
     }
@@ -60,6 +63,7 @@ export class ChildDocumentsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(DocumentsApi);
   private readonly leave = inject(Leave);
+  protected readonly team = inject(ActivatedRoute).snapshot.data['team'] === true;
   protected readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
     initialValue: '',
   });
@@ -75,7 +79,7 @@ export class ChildDocumentsPage {
 
   constructor() {
     let shown = '';
-    // A number of this child alone: what happens to another one is no reason to read again.
+    // A number of this person alone: what happens to another one is no reason to read again.
     const moved = computed(() => this.api.changed(this.id()));
     effect(() => {
       const id = this.id();
@@ -96,7 +100,9 @@ export class ChildDocumentsPage {
   protected async load(): Promise<void> {
     const mine = ++this.latest;
     try {
-      const person = await this.api.of(this.id());
+      const person = await this.api.of(
+        this.team ? { studentId: '', userId: this.id() } : { studentId: this.id(), userId: '' },
+      );
       if (mine !== this.latest) return;
       this.person.set(person);
       this.failed.set(false);
@@ -108,7 +114,7 @@ export class ChildDocumentsPage {
       this.failed.set(!denied);
       // Whoever has lost the right reads nothing more.
       if (denied) this.person.set(null);
-      else console.warn('the documents of a child did not load', error);
+      else console.warn('the documents of a person did not load', error);
     }
   }
 }

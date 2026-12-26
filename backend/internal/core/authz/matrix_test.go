@@ -243,13 +243,13 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.DocumentService/ListDocumentStates":    office,
 	"/schulkern.core.v1.DocumentService/ExportDocumentStates":  office,
 	"/schulkern.core.v1.DocumentService/SendDocumentLetter":    office,
-	"/schulkern.core.v1.DocumentService/GetDocuments":          diagnosisReaders,
-	"/schulkern.core.v1.DocumentService/ListMyDocuments":       diagnosisSenders,
-	"/schulkern.core.v1.DocumentService/OpenDocument":          diagnosisReaders,
-	"/schulkern.core.v1.DocumentService/OpenDocumentLetter":    diagnosisSenders,
+	"/schulkern.core.v1.DocumentService/GetDocuments":          guardianOrStaff,
+	"/schulkern.core.v1.DocumentService/ListMyDocuments":       guardianOrStaff,
+	"/schulkern.core.v1.DocumentService/OpenDocument":          guardianOrStaff,
+	"/schulkern.core.v1.DocumentService/OpenDocumentLetter":    guardianOrStaff,
 	"/schulkern.core.v1.DocumentService/CheckDocument":         office,
 	"/schulkern.core.v1.DocumentService/ReturnDocument":        office,
-	"/schulkern.core.v1.DocumentService/DeleteDocument":        diagnosisSenders,
+	"/schulkern.core.v1.DocumentService/DeleteDocument":        guardianOrStaff,
 	"/schulkern.core.v1.DocumentService/SettleDeletedDocument": schoolAdmin,
 	"/schulkern.core.v1.DocumentService/CorrectDocument":       schoolAdmin,
 	"/schulkern.core.v1.DocumentService/SetDocumentMark":       office,
@@ -1110,6 +1110,12 @@ var personReaders = map[string]bool{
 var planReaders = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// guardianOrStaff is everybody but a student: a guardian for her children, everybody of the staff for herself.
+var guardianOrStaff = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": true, "UP-06": true,
+	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": true, "UP-12": true,
 }
 
 // staffOnly is everybody of the staff, whatever the role.

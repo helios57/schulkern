@@ -10,6 +10,7 @@ import {
   DocumentsChanged,
   ExportDocumentStatesRequest,
   GetDocumentSettingsResponse,
+  ListMyDocumentsResponse,
   DocumentPiece,
   PersonDocuments,
   SetDocumentMarkRequest,
@@ -50,6 +51,12 @@ export interface OpenedFile {
   readonly fileName: string;
 }
 
+/** Whose documents: a child's, or those of a member of the team. */
+export interface Owner {
+  readonly studentId: string;
+  readonly userId: string;
+}
+
 /** The list of the office as it was read. */
 export interface DocumentStates {
   readonly head: ListHead;
@@ -58,15 +65,14 @@ export interface DocumentStates {
 }
 
 /** What a file is sent with; the days as "2027-01-11", empty for none. */
-export interface SentDocument {
-  readonly studentId: string;
+export interface SentDocument extends Owner {
   readonly kindId: string;
   readonly day: string;
   readonly until: string;
 }
 
 /**
- * The documents of the school (DocumentService, slice 9B.47). `changed` counts what happened to somebody's documents, so two
+ * The documents of the school (DocumentService, slices 9B.47 and 9B.48). `changed` counts what happened to somebody's documents, so two
  * changes that arrive together are both seen. No file is kept here.
  */
 @Injectable()
@@ -80,7 +86,7 @@ export class DocumentsApi {
     const events = inject(EventStream, { optional: true });
     const moved = (id: string) => this.moves.update((all) => ({ ...all, [id]: (all[id] ?? 0) + 1 }));
     const subscriptions = [
-      events?.of(DOCUMENTS_EVENT).subscribe((e) => moved(DocumentsChanged.decode(e.payload).studentId)),
+      events?.of(DOCUMENTS_EVENT).subscribe((e) => moved(idOf(DocumentsChanged.decode(e.payload)))),
       events?.of(PEOPLE_EVENT).subscribe(() => moved('')),
       events?.snapshots.subscribe(() => moved('')),
     ];
@@ -109,18 +115,17 @@ export class DocumentsApi {
     );
   }
 
-  async mine(): Promise<PersonDocuments[]> {
-    return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.listMyDocuments, {}))).people;
+  mine(): Promise<ListMyDocumentsResponse> {
+    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.listMyDocuments, {}));
   }
 
-  async of(studentId: string): Promise<PersonDocuments> {
-    return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getDocuments, { studentId })))
-      .documents!;
+  async of(owner: Owner): Promise<PersonDocuments> {
+    return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getDocuments, owner))).documents!;
   }
 
-  async states(): Promise<DocumentStates> {
+  async states(team: boolean): Promise<DocumentStates> {
     const pieces = await firstValueFrom(
-      this.transport.request(this.rpc, this.rpc.methods.listDocumentStates, {}).pipe(toArray()),
+      this.transport.request(this.rpc, this.rpc.methods.listDocumentStates, { team }).pipe(toArray()),
     );
     return {
       head: ListHead.fromPartial(pieces[0]?.head ?? {}),
@@ -141,10 +146,10 @@ export class DocumentsApi {
       .people;
   }
 
-  async open(studentId: string, documentId: string): Promise<OpenedFile> {
+  async open(owner: Owner, documentId: string): Promise<OpenedFile> {
     return whole(
       await firstValueFrom(
-        this.transport.request(this.rpc, this.rpc.methods.openDocument, { studentId, documentId }).pipe(toArray()),
+        this.transport.request(this.rpc, this.rpc.methods.openDocument, { ...owner, documentId }).pipe(toArray()),
       ),
     );
   }
@@ -157,23 +162,23 @@ export class DocumentsApi {
     );
   }
 
-  async check(idempotencyKey: string, studentId: string, documentId: string): Promise<void> {
-    const request = { idempotencyKey, studentId, documentId };
+  async check(idempotencyKey: string, owner: Owner, documentId: string): Promise<void> {
+    const request = { idempotencyKey, ...owner, documentId };
     await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.checkDocument, request));
   }
 
-  async sendBack(idempotencyKey: string, studentId: string, documentId: string, remark: string): Promise<void> {
-    const request = { idempotencyKey, studentId, documentId, remark };
+  async sendBack(idempotencyKey: string, owner: Owner, documentId: string, remark: string): Promise<void> {
+    const request = { idempotencyKey, ...owner, documentId, remark };
     await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.returnDocument, request));
   }
 
-  async remove(idempotencyKey: string, studentId: string, documentId: string): Promise<void> {
-    const request = { idempotencyKey, studentId, documentId };
+  async remove(idempotencyKey: string, owner: Owner, documentId: string): Promise<void> {
+    const request = { idempotencyKey, ...owner, documentId };
     await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.deleteDocument, request));
   }
 
-  async settle(idempotencyKey: string, studentId: string, documentId: string, restore: boolean): Promise<void> {
-    const request = { idempotencyKey, studentId, documentId, restore };
+  async settle(idempotencyKey: string, owner: Owner, documentId: string, restore: boolean): Promise<void> {
+    const request = { idempotencyKey, ...owner, documentId, restore };
     await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.settleDeletedDocument, request));
   }
 
@@ -187,7 +192,10 @@ export class DocumentsApi {
 
   /** Sends a document. Its name travels in a header, so it stands in no address. */
   send(to: SentDocument, file: File): Promise<void> {
-    const query = new URLSearchParams({ student: to.studentId, kind: to.kindId });
+    const query = new URLSearchParams({
+      ...(to.userId ? { user: to.userId } : { student: to.studentId }),
+      kind: to.kindId,
+    });
     if (to.day) query.set('day', to.day);
     if (to.until) query.set('until', to.until);
     return this.post(`${PATH}?${query}`, file);
@@ -229,6 +237,9 @@ export class DocumentsApi {
     );
   }
 }
+
+/** The one ID of whoever it is. */
+export const idOf = (owner: Owner): string => owner.userId || owner.studentId;
 
 function whole(answers: readonly { piece?: DocumentPiece }[]): OpenedFile {
   const pieces = answers.flatMap((a) => a.piece ?? []);

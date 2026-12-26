@@ -12,7 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// REQ-TECH-QA-012, REQ-CUST-GOV-086 (slice 9B.47): a demo begins with the start template of the migration, and has a document that is missing, one that waits, one that
+// REQ-TECH-QA-012, REQ-CUST-GOV-086 (slices 9B.47, 9B.48): a demo begins with the start template of the migration, and has a document that is missing, one that waits, one that
 // is not needed and one for the coach.
 func TestWriteDemoDocuments(t *testing.T) {
 	t.Parallel()
@@ -39,8 +39,9 @@ func TestWriteDemoDocuments(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := one[string](t, pool, `SELECT concat_ws(' ', (SELECT count(*) FROM student_documents), (SELECT count(*) FROM student_documents WHERE checked_at IS NULL),
-		(SELECT count(*) FROM student_document_marks))`); got != "5 1 1" {
-		t.Errorf("the demo has %s documents, waiting and notes", got)
+		(SELECT count(*) FROM student_document_marks),
+		(SELECT count(*) FROM staff_documents), (SELECT count(*) FROM staff_documents WHERE checked_at IS NULL))`); got != "5 1 1 5 1" {
+		t.Errorf("the demo has %s documents, waiting and notes, and of the team", got)
 	}
 	leo := one[string](t, pool, `SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	all, err := documents.Children.OfEach(ctx, conn, keys, papers.Shelf, []string{leo})

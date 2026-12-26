@@ -1495,5 +1495,16 @@
   "audit.yearWait": "Freigabe des Schuljahres zurücknehmen: {before} → {after} Minuten",
   "trail.action.FAMILY_FORM_ENTERED": "Formular einer Familie vom Papier eingetragen",
   "audit.settings.roll_call": "Check-in",
-  "trail.action.DOCUMENT_KIND_CHANGED": "Dokumente der Schule"
+  "trail.action.DOCUMENT_KIND_CHANGED": "Dokumente der Schule",
+  "trail.action.STAFF_DOCUMENTS": "Dokumente des Teams",
+  "audit.documents.SCHOOL_DOCUMENTS": "angesehen",
+  "audit.documents.DOCUMENT_OPENED": "geöffnet",
+  "audit.documents.DOCUMENT_SENT": "abgelegt oder gesendet",
+  "audit.documents.DOCUMENT_CHECKED": "geprüft",
+  "audit.documents.DOCUMENT_RETURNED": "zurückgegeben",
+  "audit.documents.DOCUMENT_REMOVED": "gelöscht",
+  "audit.documents.DOCUMENT_RESTORED": "wiederhergestellt",
+  "audit.documents.DOCUMENT_CORRECTED": "berichtigt",
+  "audit.documents.DOCUMENT_NOTED": "Eintrag geändert",
+  "audit.documents.RETENTION": "nach Ablauf der Frist gelöscht"
 }

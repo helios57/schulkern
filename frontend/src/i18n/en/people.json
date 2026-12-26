@@ -1495,5 +1495,16 @@
   "audit.yearWait": "Take back the release of the school year: {before} → {after} minutes",
   "trail.action.FAMILY_FORM_ENTERED": "Form of a family entered from paper",
   "audit.settings.roll_call": "Check-in",
-  "trail.action.DOCUMENT_KIND_CHANGED": "Documents of the school"
+  "trail.action.DOCUMENT_KIND_CHANGED": "Documents of the school",
+  "trail.action.STAFF_DOCUMENTS": "Documents of the team",
+  "audit.documents.SCHOOL_DOCUMENTS": "viewed",
+  "audit.documents.DOCUMENT_OPENED": "opened",
+  "audit.documents.DOCUMENT_SENT": "filed or sent",
+  "audit.documents.DOCUMENT_CHECKED": "checked",
+  "audit.documents.DOCUMENT_RETURNED": "returned",
+  "audit.documents.DOCUMENT_REMOVED": "deleted",
+  "audit.documents.DOCUMENT_RESTORED": "restored",
+  "audit.documents.DOCUMENT_CORRECTED": "corrected",
+  "audit.documents.DOCUMENT_NOTED": "note changed",
+  "audit.documents.RETENTION": "deleted after the time limit"
 }

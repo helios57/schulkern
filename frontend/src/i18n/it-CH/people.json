@@ -1495,5 +1495,16 @@
   "audit.yearWait": "Annullare l’apertura dell’anno: {before} → {after} minuti",
   "trail.action.FAMILY_FORM_ENTERED": "Modulo di una famiglia inserito dalla carta",
   "audit.settings.roll_call": "Controllo delle presenze",
-  "trail.action.DOCUMENT_KIND_CHANGED": "Documenti della scuola"
+  "trail.action.DOCUMENT_KIND_CHANGED": "Documenti della scuola",
+  "trail.action.STAFF_DOCUMENTS": "Documenti del team",
+  "audit.documents.SCHOOL_DOCUMENTS": "consultati",
+  "audit.documents.DOCUMENT_OPENED": "aperto",
+  "audit.documents.DOCUMENT_SENT": "depositato o inviato",
+  "audit.documents.DOCUMENT_CHECKED": "verificato",
+  "audit.documents.DOCUMENT_RETURNED": "restituito",
+  "audit.documents.DOCUMENT_REMOVED": "eliminato",
+  "audit.documents.DOCUMENT_RESTORED": "ripristinato",
+  "audit.documents.DOCUMENT_CORRECTED": "corretto",
+  "audit.documents.DOCUMENT_NOTED": "annotazione modificata",
+  "audit.documents.RETENTION": "eliminati dopo il termine"
 }

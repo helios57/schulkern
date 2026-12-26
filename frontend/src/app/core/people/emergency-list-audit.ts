@@ -1,5 +1,19 @@
 import { AuditEntry } from '../../../gen/schulkern/core/v1/people';
-import { I18n } from '../i18n/i18n';
+import { I18n, I18nKey } from '../i18n/i18n';
+
+/** What was done with the documents of a member of the team (slice 9B.48); the entry names no kind and no file. */
+const TEAM_DOCUMENTS: Readonly<Record<string, I18nKey>> = {
+  SCHOOL_DOCUMENTS: 'people.audit.documents.SCHOOL_DOCUMENTS',
+  DOCUMENT_OPENED: 'people.audit.documents.DOCUMENT_OPENED',
+  DOCUMENT_SENT: 'people.audit.documents.DOCUMENT_SENT',
+  DOCUMENT_CHECKED: 'people.audit.documents.DOCUMENT_CHECKED',
+  DOCUMENT_RETURNED: 'people.audit.documents.DOCUMENT_RETURNED',
+  DOCUMENT_REMOVED: 'people.audit.documents.DOCUMENT_REMOVED',
+  DOCUMENT_RESTORED: 'people.audit.documents.DOCUMENT_RESTORED',
+  DOCUMENT_CORRECTED: 'people.audit.documents.DOCUMENT_CORRECTED',
+  DOCUMENT_NOTED: 'people.audit.documents.DOCUMENT_NOTED',
+  RETENTION: 'people.audit.documents.RETENTION',
+};
 
 /** How long the diagnoses stay after a child left (slice 9B.17). */
 const stay = (i18n: Pick<I18n, 't'>, years: string): string =>
@@ -29,6 +43,10 @@ export function emergencyListChange(
       before: documentKind(i18n, entry.before),
       after: documentKind(i18n, entry.after),
     });
+  if (entry.action === 'STAFF_DOCUMENTS') {
+    const key = TEAM_DOCUMENTS[entry.after];
+    return key ? i18n.t(key) : '';
+  }
   const diagnoses = entry.action === 'DIAGNOSES_PRINTED';
   if (entry.action !== 'EMERGENCY_LIST_PRINTED' && !diagnoses) return undefined;
   const f = JSON.parse(entry.after) as {

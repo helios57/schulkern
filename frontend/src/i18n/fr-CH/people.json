@@ -1495,5 +1495,16 @@
   "audit.yearWait": "Annuler l’ouverture de l’année : {before} → {after} minutes",
   "trail.action.FAMILY_FORM_ENTERED": "Formulaire d'une famille saisi depuis le papier",
   "audit.settings.roll_call": "Contrôle de présence",
-  "trail.action.DOCUMENT_KIND_CHANGED": "Documents de l’école"
+  "trail.action.DOCUMENT_KIND_CHANGED": "Documents de l’école",
+  "trail.action.STAFF_DOCUMENTS": "Documents de l’équipe",
+  "audit.documents.SCHOOL_DOCUMENTS": "consultés",
+  "audit.documents.DOCUMENT_OPENED": "ouvert",
+  "audit.documents.DOCUMENT_SENT": "déposé ou envoyé",
+  "audit.documents.DOCUMENT_CHECKED": "contrôlé",
+  "audit.documents.DOCUMENT_RETURNED": "renvoyé",
+  "audit.documents.DOCUMENT_REMOVED": "supprimé",
+  "audit.documents.DOCUMENT_RESTORED": "rétabli",
+  "audit.documents.DOCUMENT_CORRECTED": "corrigé",
+  "audit.documents.DOCUMENT_NOTED": "indication modifiée",
+  "audit.documents.RETENTION": "supprimés après le délai"
 }

@@ -21,6 +21,9 @@
 .sk-doc-files > li > .sk-sheet {
   align-self: stretch;
 }
+.sk-doc-list a {
+  color: var(--sk-primary-text);
+}
 .sk-doc-file {
   display: flex;
   gap: 8px;

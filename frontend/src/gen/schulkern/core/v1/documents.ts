@@ -9,6 +9,7 @@ import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { ListSearch, LocalDate } from "../../common/v1/types";
 import { ListHead, ListPlace } from "./lists";
+import { Role, roleFromJSON, roleToJSON } from "./session";
 
 export const protobufPackage = "schulkern.core.v1";
 
@@ -233,7 +234,7 @@ export function documentMarkToJSON(object: DocumentMark): string {
   }
 }
 
-/** For whom a kind is: nothing named is for everybody. Who fits needs one of the sites, if any is named, and one of the levels, grades and classes, if any is named. */
+/** For whom a kind is: nothing named is for everybody. A child who fits needs one of the sites, if any is named, and one of the levels, grades and classes, if any is named. */
 export interface DocumentScope {
   /** The sites. */
   siteIds: string[];
@@ -247,6 +248,10 @@ export interface DocumentScope {
   onlyPeople: boolean;
   /** The children. */
   studentIds: string[];
+  /** For the team: the functions; who has one of them fits. */
+  roles: Role[];
+  /** For the team: the people of only_people. */
+  userIds: string[];
 }
 
 /** The letter of the school about a kind. */
@@ -315,6 +320,8 @@ export interface DocumentKind {
   rowVersion: bigint;
   /** How many documents there are. */
   documents: number;
+  /** Whether it is a kind for the team; otherwise for the children. It never changes. */
+  team: boolean;
 }
 
 /** A document as the caller sees it. */
@@ -375,7 +382,7 @@ export interface DocumentState {
     | undefined;
   /** Whether it runs out soon or has run out. */
   runningOut: boolean;
-  /** The reason why it is not needed, for the office. */
+  /** The reason why it is not needed, for the office, the family and the member of the team herself. */
   reason: string;
   /** The day on which the school received it on paper. */
   paperOn:
@@ -425,6 +432,8 @@ export interface PersonDocuments {
   mayCorrect: boolean;
   /** Whether she has left the school. */
   left: boolean;
+  /** The member of the team, in the place of the child. */
+  userId: string;
 }
 
 /** Documents that a feature keeps with what they are about. */
@@ -455,6 +464,8 @@ export interface GetDocumentSettingsResponse {
   sites: ListPlace[];
   /** The levels of the school, to choose from, youngest first. */
   levels: ListPlace[];
+  /** The members of the team, to choose from, by name. */
+  team: ListPlace[];
 }
 
 /** Saves a kind. */
@@ -489,6 +500,8 @@ export interface RemoveDocumentKindResponse {
 
 /** A request for the list of the office. */
 export interface ListDocumentStatesRequest {
+  /** Whether it is the list of the team; otherwise that of the children. */
+  team: boolean;
 }
 
 /** A kind in the list of the office. */
@@ -545,6 +558,12 @@ export interface DocumentStatePerson {
   levelId: string;
   /** The kinds that are for her. */
   marks: DocumentStateMark[];
+  /** The member of the team, in the place of the child. */
+  userId: string;
+  /** The functions of a member of the team. */
+  roles: Role[];
+  /** The sites where a member of the team works; none is everywhere. */
+  siteIds: string[];
 }
 
 /** A piece of the list. */
@@ -569,6 +588,8 @@ export interface ExportDocumentStatesRequest {
   kindId: string;
   /** The status the page shows; not given for all. */
   status: DocumentStatus;
+  /** Whether it is the list of the team; otherwise that of the children. */
+  team: boolean;
 }
 
 /** The paper. */
@@ -597,6 +618,8 @@ export interface SendDocumentLetterResponse {
 export interface GetDocumentsRequest {
   /** The child. */
   studentId: string;
+  /** The member of the team, in the place of the child. */
+  userId: string;
 }
 
 /** The documents of a person. */
@@ -613,6 +636,8 @@ export interface ListMyDocumentsRequest {
 export interface ListMyDocumentsResponse {
   /** Each child. */
   people: PersonDocuments[];
+  /** Her own, for a member of the team. */
+  own: PersonDocuments | undefined;
 }
 
 /** Opens a document. */
@@ -621,6 +646,8 @@ export interface OpenDocumentRequest {
   studentId: string;
   /** The document. */
   documentId: string;
+  /** The member of the team, in the place of the child. */
+  userId: string;
 }
 
 /** A piece of a file. */
@@ -659,6 +686,8 @@ export interface CheckDocumentRequest {
   studentId: string;
   /** The document. */
   documentId: string;
+  /** The member of the team, in the place of the child. */
+  userId: string;
 }
 
 /** The document is checked. */
@@ -675,6 +704,8 @@ export interface ReturnDocumentRequest {
   documentId: string;
   /** What is wrong with it, at most 300 characters; the sender reads it. */
   remark: string;
+  /** The member of the team, in the place of the child. */
+  userId: string;
 }
 
 /** The document went back. */
@@ -689,6 +720,8 @@ export interface DeleteDocumentRequest {
   studentId: string;
   /** The document. */
   documentId: string;
+  /** The member of the team, in the place of the child. */
+  userId: string;
 }
 
 /** The document is deleted. */
@@ -705,6 +738,8 @@ export interface SettleDeletedDocumentRequest {
   documentId: string;
   /** Whether it comes back; otherwise it goes for good. */
   restore: boolean;
+  /** The member of the team, in the place of the child. */
+  userId: string;
 }
 
 /** The document is settled. */
@@ -719,10 +754,12 @@ export interface CorrectDocumentRequest {
   studentId: string;
   /** The document. */
   documentId: string;
-  /** The child it belongs to; "" blocks it. */
+  /** The child, or the member of the team, it belongs to; "" blocks it. */
   to: string;
   /** Why, at most 300 characters; it stands in the access log. */
   reason: string;
+  /** The member of the team, in the place of the child. */
+  userId: string;
 }
 
 /** The document is corrected. */
@@ -746,21 +783,36 @@ export interface SetDocumentMarkRequest {
     | LocalDate
     | undefined;
   /** The last day the paper holds, for DOCUMENT_FREQUENCY_UNTIL. */
-  validUntil: LocalDate | undefined;
+  validUntil:
+    | LocalDate
+    | undefined;
+  /** The member of the team, in the place of the child. */
+  userId: string;
 }
 
 /** The note is saved. */
 export interface SetDocumentMarkResponse {
 }
 
-/** The live event: something about the documents of a child changed, or a setting when no child is named. It names no kind. */
+/** The live event: something about somebody's documents changed, or a setting when nobody is named. It names no kind. */
 export interface DocumentsChanged {
-  /** The child, "" for a setting. */
+  /** The child, "" for a setting or a member of the team. */
   studentId: string;
+  /** The member of the team, in the place of the child. */
+  userId: string;
 }
 
 function createBaseDocumentScope(): DocumentScope {
-  return { siteIds: [], levelIds: [], grades: [], classNames: [], onlyPeople: false, studentIds: [] };
+  return {
+    siteIds: [],
+    levelIds: [],
+    grades: [],
+    classNames: [],
+    onlyPeople: false,
+    studentIds: [],
+    roles: [],
+    userIds: [],
+  };
 }
 
 export const DocumentScope: MessageFns<DocumentScope> = {
@@ -786,6 +838,16 @@ export const DocumentScope: MessageFns<DocumentScope> = {
     }
     for (const v of message.studentIds) {
       writer.uint32(50).string(v!);
+    }
+    if (message.roles.length !== 0) {
+      writer.uint32(58).fork();
+      for (const v of message.roles) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    for (const v of message.userIds) {
+      writer.uint32(66).string(v!);
     }
     return writer;
   },
@@ -861,6 +923,32 @@ export const DocumentScope: MessageFns<DocumentScope> = {
             message.studentIds.push(reader.string());
             continue;
           }
+          case 7: {
+            if (tag === 56) {
+              message.roles.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 58) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.roles.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.userIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -901,6 +989,14 @@ export const DocumentScope: MessageFns<DocumentScope> = {
         : globalThis.Array.isArray(object?.student_ids)
         ? object.student_ids.map((e: any) => globalThis.String(e))
         : [],
+      roles: globalThis.Array.isArray(object?.roles)
+        ? object.roles.map((e: any) => roleFromJSON(e))
+        : [],
+      userIds: globalThis.Array.isArray(object?.userIds)
+        ? object.userIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.user_ids)
+        ? object.user_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -924,6 +1020,12 @@ export const DocumentScope: MessageFns<DocumentScope> = {
     if (message.studentIds?.length) {
       obj.studentIds = message.studentIds;
     }
+    if (message.roles?.length) {
+      obj.roles = message.roles.map((e) => roleToJSON(e));
+    }
+    if (message.userIds?.length) {
+      obj.userIds = message.userIds;
+    }
     return obj;
   },
 
@@ -938,6 +1040,8 @@ export const DocumentScope: MessageFns<DocumentScope> = {
     message.classNames = object.classNames?.map((e) => e) || [];
     message.onlyPeople = object.onlyPeople ?? false;
     message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.roles = object.roles?.map((e) => e) || [];
+    message.userIds = object.userIds?.map((e) => e) || [];
     return message;
   },
 };
@@ -1136,6 +1240,7 @@ function createBaseDocumentKind(): DocumentKind {
     letter: undefined,
     rowVersion: 0n,
     documents: 0,
+    team: false,
   };
 }
 
@@ -1200,6 +1305,9 @@ export const DocumentKind: MessageFns<DocumentKind> = {
     }
     if (message.documents !== 0) {
       writer.uint32(152).int32(message.documents);
+    }
+    if (message.team !== false) {
+      writer.uint32(160).bool(message.team);
     }
     return writer;
   },
@@ -1369,6 +1477,14 @@ export const DocumentKind: MessageFns<DocumentKind> = {
             message.documents = reader.int32();
             continue;
           }
+          case 20: {
+            if (tag !== 160) {
+              break;
+            }
+
+            message.team = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1434,6 +1550,7 @@ export const DocumentKind: MessageFns<DocumentKind> = {
         ? BigInt(object.row_version)
         : 0n,
       documents: isSet(object.documents) ? globalThis.Number(object.documents) : 0,
+      team: isSet(object.team) ? globalThis.Boolean(object.team) : false,
     };
   },
 
@@ -1496,6 +1613,9 @@ export const DocumentKind: MessageFns<DocumentKind> = {
     if (message.documents !== 0) {
       obj.documents = Math.round(message.documents);
     }
+    if (message.team !== false) {
+      obj.team = message.team;
+    }
     return obj;
   },
 
@@ -1529,6 +1649,7 @@ export const DocumentKind: MessageFns<DocumentKind> = {
       ? BigInt(object.rowVersion)
       : 0n;
     message.documents = object.documents ?? 0;
+    message.team = object.team ?? false;
     return message;
   },
 };
@@ -2346,7 +2467,7 @@ export const DocumentState: MessageFns<DocumentState> = {
 };
 
 function createBasePersonDocuments(): PersonDocuments {
-  return { studentId: "", name: "", states: [], elsewhere: [], mayCorrect: false, left: false };
+  return { studentId: "", name: "", states: [], elsewhere: [], mayCorrect: false, left: false, userId: "" };
 }
 
 export const PersonDocuments: MessageFns<PersonDocuments> = {
@@ -2368,6 +2489,9 @@ export const PersonDocuments: MessageFns<PersonDocuments> = {
     }
     if (message.left !== false) {
       writer.uint32(48).bool(message.left);
+    }
+    if (message.userId !== "") {
+      writer.uint32(58).string(message.userId);
     }
     return writer;
   },
@@ -2433,6 +2557,14 @@ export const PersonDocuments: MessageFns<PersonDocuments> = {
             message.left = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2463,6 +2595,11 @@ export const PersonDocuments: MessageFns<PersonDocuments> = {
         ? globalThis.Boolean(object.may_correct)
         : false,
       left: isSet(object.left) ? globalThis.Boolean(object.left) : false,
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
     };
   },
 
@@ -2486,6 +2623,9 @@ export const PersonDocuments: MessageFns<PersonDocuments> = {
     if (message.left !== false) {
       obj.left = message.left;
     }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
     return obj;
   },
 
@@ -2500,6 +2640,7 @@ export const PersonDocuments: MessageFns<PersonDocuments> = {
     message.elsewhere = object.elsewhere?.map((e) => DocumentsElsewhere.fromPartial(e)) || [];
     message.mayCorrect = object.mayCorrect ?? false;
     message.left = object.left ?? false;
+    message.userId = object.userId ?? "";
     return message;
   },
 };
@@ -2680,7 +2821,7 @@ export const GetDocumentSettingsRequest: MessageFns<GetDocumentSettingsRequest> 
 };
 
 function createBaseGetDocumentSettingsResponse(): GetDocumentSettingsResponse {
-  return { kinds: [], classNames: [], sites: [], levels: [] };
+  return { kinds: [], classNames: [], sites: [], levels: [], team: [] };
 }
 
 export const GetDocumentSettingsResponse: MessageFns<GetDocumentSettingsResponse> = {
@@ -2696,6 +2837,9 @@ export const GetDocumentSettingsResponse: MessageFns<GetDocumentSettingsResponse
     }
     for (const v of message.levels) {
       ListPlace.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.team) {
+      ListPlace.encode(v!, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -2745,6 +2889,14 @@ export const GetDocumentSettingsResponse: MessageFns<GetDocumentSettingsResponse
             message.levels.push(ListPlace.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.team.push(ListPlace.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2767,6 +2919,7 @@ export const GetDocumentSettingsResponse: MessageFns<GetDocumentSettingsResponse
         : [],
       sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => ListPlace.fromJSON(e)) : [],
       levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => ListPlace.fromJSON(e)) : [],
+      team: globalThis.Array.isArray(object?.team) ? object.team.map((e: any) => ListPlace.fromJSON(e)) : [],
     };
   },
 
@@ -2784,6 +2937,9 @@ export const GetDocumentSettingsResponse: MessageFns<GetDocumentSettingsResponse
     if (message.levels?.length) {
       obj.levels = message.levels.map((e) => ListPlace.toJSON(e));
     }
+    if (message.team?.length) {
+      obj.team = message.team.map((e) => ListPlace.toJSON(e));
+    }
     return obj;
   },
 
@@ -2796,6 +2952,7 @@ export const GetDocumentSettingsResponse: MessageFns<GetDocumentSettingsResponse
     message.classNames = object.classNames?.map((e) => e) || [];
     message.sites = object.sites?.map((e) => ListPlace.fromPartial(e)) || [];
     message.levels = object.levels?.map((e) => ListPlace.fromPartial(e)) || [];
+    message.team = object.team?.map((e) => ListPlace.fromPartial(e)) || [];
     return message;
   },
 };
@@ -3126,11 +3283,14 @@ export const RemoveDocumentKindResponse: MessageFns<RemoveDocumentKindResponse> 
 };
 
 function createBaseListDocumentStatesRequest(): ListDocumentStatesRequest {
-  return {};
+  return { team: false };
 }
 
 export const ListDocumentStatesRequest: MessageFns<ListDocumentStatesRequest> = {
-  encode(_: ListDocumentStatesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+  encode(message: ListDocumentStatesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.team !== false) {
+      writer.uint32(8).bool(message.team);
+    }
     return writer;
   },
 
@@ -3147,6 +3307,14 @@ export const ListDocumentStatesRequest: MessageFns<ListDocumentStatesRequest> = 
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.team = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3159,20 +3327,24 @@ export const ListDocumentStatesRequest: MessageFns<ListDocumentStatesRequest> = 
     }
   },
 
-  fromJSON(_: any): ListDocumentStatesRequest {
-    return {};
+  fromJSON(object: any): ListDocumentStatesRequest {
+    return { team: isSet(object.team) ? globalThis.Boolean(object.team) : false };
   },
 
-  toJSON(_: ListDocumentStatesRequest): unknown {
+  toJSON(message: ListDocumentStatesRequest): unknown {
     const obj: any = {};
+    if (message.team !== false) {
+      obj.team = message.team;
+    }
     return obj;
   },
 
   create(base?: DeepPartial<ListDocumentStatesRequest>): ListDocumentStatesRequest {
     return ListDocumentStatesRequest.fromPartial(base ?? {});
   },
-  fromPartial(_: DeepPartial<ListDocumentStatesRequest>): ListDocumentStatesRequest {
+  fromPartial(object: DeepPartial<ListDocumentStatesRequest>): ListDocumentStatesRequest {
     const message = createBaseListDocumentStatesRequest();
+    message.team = object.team ?? false;
     return message;
   },
 };
@@ -3500,7 +3672,18 @@ export const DocumentStateMark: MessageFns<DocumentStateMark> = {
 };
 
 function createBaseDocumentStatePerson(): DocumentStatePerson {
-  return { studentId: "", firstName: "", lastName: "", className: "", siteId: "", levelId: "", marks: [] };
+  return {
+    studentId: "",
+    firstName: "",
+    lastName: "",
+    className: "",
+    siteId: "",
+    levelId: "",
+    marks: [],
+    userId: "",
+    roles: [],
+    siteIds: [],
+  };
 }
 
 export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
@@ -3525,6 +3708,19 @@ export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
     }
     for (const v of message.marks) {
       DocumentStateMark.encode(v!, writer.uint32(58).fork()).join();
+    }
+    if (message.userId !== "") {
+      writer.uint32(66).string(message.userId);
+    }
+    if (message.roles.length !== 0) {
+      writer.uint32(74).fork();
+      for (const v of message.roles) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    for (const v of message.siteIds) {
+      writer.uint32(82).string(v!);
     }
     return writer;
   },
@@ -3598,6 +3794,40 @@ export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
             message.marks.push(DocumentStateMark.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag === 72) {
+              message.roles.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 74) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.roles.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.siteIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3645,6 +3875,19 @@ export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
       marks: globalThis.Array.isArray(object?.marks)
         ? object.marks.map((e: any) => DocumentStateMark.fromJSON(e))
         : [],
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      roles: globalThis.Array.isArray(object?.roles)
+        ? object.roles.map((e: any) => roleFromJSON(e))
+        : [],
+      siteIds: globalThis.Array.isArray(object?.siteIds)
+        ? object.siteIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.site_ids)
+        ? object.site_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -3671,6 +3914,15 @@ export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
     if (message.marks?.length) {
       obj.marks = message.marks.map((e) => DocumentStateMark.toJSON(e));
     }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.roles?.length) {
+      obj.roles = message.roles.map((e) => roleToJSON(e));
+    }
+    if (message.siteIds?.length) {
+      obj.siteIds = message.siteIds;
+    }
     return obj;
   },
 
@@ -3686,6 +3938,9 @@ export const DocumentStatePerson: MessageFns<DocumentStatePerson> = {
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
     message.marks = object.marks?.map((e) => DocumentStateMark.fromPartial(e)) || [];
+    message.userId = object.userId ?? "";
+    message.roles = object.roles?.map((e) => e) || [];
+    message.siteIds = object.siteIds?.map((e) => e) || [];
     return message;
   },
 };
@@ -3794,7 +4049,7 @@ export const ListDocumentStatesResponse: MessageFns<ListDocumentStatesResponse> 
 };
 
 function createBaseExportDocumentStatesRequest(): ExportDocumentStatesRequest {
-  return { search: undefined, ids: [], kindId: "", status: 0 };
+  return { search: undefined, ids: [], kindId: "", status: 0, team: false };
 }
 
 export const ExportDocumentStatesRequest: MessageFns<ExportDocumentStatesRequest> = {
@@ -3810,6 +4065,9 @@ export const ExportDocumentStatesRequest: MessageFns<ExportDocumentStatesRequest
     }
     if (message.status !== 0) {
       writer.uint32(32).int32(message.status);
+    }
+    if (message.team !== false) {
+      writer.uint32(40).bool(message.team);
     }
     return writer;
   },
@@ -3859,6 +4117,14 @@ export const ExportDocumentStatesRequest: MessageFns<ExportDocumentStatesRequest
             message.status = reader.int32() as any;
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.team = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3881,6 +4147,7 @@ export const ExportDocumentStatesRequest: MessageFns<ExportDocumentStatesRequest
         ? globalThis.String(object.kind_id)
         : "",
       status: isSet(object.status) ? documentStatusFromJSON(object.status) : 0,
+      team: isSet(object.team) ? globalThis.Boolean(object.team) : false,
     };
   },
 
@@ -3898,6 +4165,9 @@ export const ExportDocumentStatesRequest: MessageFns<ExportDocumentStatesRequest
     if (message.status !== 0) {
       obj.status = documentStatusToJSON(message.status);
     }
+    if (message.team !== false) {
+      obj.team = message.team;
+    }
     return obj;
   },
 
@@ -3912,6 +4182,7 @@ export const ExportDocumentStatesRequest: MessageFns<ExportDocumentStatesRequest
     message.ids = object.ids?.map((e) => e) || [];
     message.kindId = object.kindId ?? "";
     message.status = object.status ?? 0;
+    message.team = object.team ?? false;
     return message;
   },
 };
@@ -4166,13 +4437,16 @@ export const SendDocumentLetterResponse: MessageFns<SendDocumentLetterResponse> 
 };
 
 function createBaseGetDocumentsRequest(): GetDocumentsRequest {
-  return { studentId: "" };
+  return { studentId: "", userId: "" };
 }
 
 export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
   encode(message: GetDocumentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
     }
     return writer;
   },
@@ -4198,6 +4472,14 @@ export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
             message.studentId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4217,6 +4499,11 @@ export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
     };
   },
 
@@ -4224,6 +4511,9 @@ export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
     const obj: any = {};
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
     }
     return obj;
   },
@@ -4234,6 +4524,7 @@ export const GetDocumentsRequest: MessageFns<GetDocumentsRequest> = {
   fromPartial(object: DeepPartial<GetDocumentsRequest>): GetDocumentsRequest {
     const message = createBaseGetDocumentsRequest();
     message.studentId = object.studentId ?? "";
+    message.userId = object.userId ?? "";
     return message;
   },
 };
@@ -4360,13 +4651,16 @@ export const ListMyDocumentsRequest: MessageFns<ListMyDocumentsRequest> = {
 };
 
 function createBaseListMyDocumentsResponse(): ListMyDocumentsResponse {
-  return { people: [] };
+  return { people: [], own: undefined };
 }
 
 export const ListMyDocumentsResponse: MessageFns<ListMyDocumentsResponse> = {
   encode(message: ListMyDocumentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.people) {
       PersonDocuments.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.own !== undefined) {
+      PersonDocuments.encode(message.own, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -4392,6 +4686,14 @@ export const ListMyDocumentsResponse: MessageFns<ListMyDocumentsResponse> = {
             message.people.push(PersonDocuments.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.own = PersonDocuments.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4409,6 +4711,7 @@ export const ListMyDocumentsResponse: MessageFns<ListMyDocumentsResponse> = {
       people: globalThis.Array.isArray(object?.people)
         ? object.people.map((e: any) => PersonDocuments.fromJSON(e))
         : [],
+      own: isSet(object.own) ? PersonDocuments.fromJSON(object.own) : undefined,
     };
   },
 
@@ -4416,6 +4719,9 @@ export const ListMyDocumentsResponse: MessageFns<ListMyDocumentsResponse> = {
     const obj: any = {};
     if (message.people?.length) {
       obj.people = message.people.map((e) => PersonDocuments.toJSON(e));
+    }
+    if (message.own !== undefined) {
+      obj.own = PersonDocuments.toJSON(message.own);
     }
     return obj;
   },
@@ -4426,12 +4732,15 @@ export const ListMyDocumentsResponse: MessageFns<ListMyDocumentsResponse> = {
   fromPartial(object: DeepPartial<ListMyDocumentsResponse>): ListMyDocumentsResponse {
     const message = createBaseListMyDocumentsResponse();
     message.people = object.people?.map((e) => PersonDocuments.fromPartial(e)) || [];
+    message.own = (object.own !== undefined && object.own !== null)
+      ? PersonDocuments.fromPartial(object.own)
+      : undefined;
     return message;
   },
 };
 
 function createBaseOpenDocumentRequest(): OpenDocumentRequest {
-  return { studentId: "", documentId: "" };
+  return { studentId: "", documentId: "", userId: "" };
 }
 
 export const OpenDocumentRequest: MessageFns<OpenDocumentRequest> = {
@@ -4441,6 +4750,9 @@ export const OpenDocumentRequest: MessageFns<OpenDocumentRequest> = {
     }
     if (message.documentId !== "") {
       writer.uint32(18).string(message.documentId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(26).string(message.userId);
     }
     return writer;
   },
@@ -4474,6 +4786,14 @@ export const OpenDocumentRequest: MessageFns<OpenDocumentRequest> = {
             message.documentId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4498,6 +4818,11 @@ export const OpenDocumentRequest: MessageFns<OpenDocumentRequest> = {
         : isSet(object.document_id)
         ? globalThis.String(object.document_id)
         : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
     };
   },
 
@@ -4509,6 +4834,9 @@ export const OpenDocumentRequest: MessageFns<OpenDocumentRequest> = {
     if (message.documentId !== "") {
       obj.documentId = message.documentId;
     }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
     return obj;
   },
 
@@ -4519,6 +4847,7 @@ export const OpenDocumentRequest: MessageFns<OpenDocumentRequest> = {
     const message = createBaseOpenDocumentRequest();
     message.studentId = object.studentId ?? "";
     message.documentId = object.documentId ?? "";
+    message.userId = object.userId ?? "";
     return message;
   },
 };
@@ -4844,7 +5173,7 @@ export const OpenDocumentLetterResponse: MessageFns<OpenDocumentLetterResponse> 
 };
 
 function createBaseCheckDocumentRequest(): CheckDocumentRequest {
-  return { idempotencyKey: "", studentId: "", documentId: "" };
+  return { idempotencyKey: "", studentId: "", documentId: "", userId: "" };
 }
 
 export const CheckDocumentRequest: MessageFns<CheckDocumentRequest> = {
@@ -4857,6 +5186,9 @@ export const CheckDocumentRequest: MessageFns<CheckDocumentRequest> = {
     }
     if (message.documentId !== "") {
       writer.uint32(26).string(message.documentId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(34).string(message.userId);
     }
     return writer;
   },
@@ -4898,6 +5230,14 @@ export const CheckDocumentRequest: MessageFns<CheckDocumentRequest> = {
             message.documentId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4927,6 +5267,11 @@ export const CheckDocumentRequest: MessageFns<CheckDocumentRequest> = {
         : isSet(object.document_id)
         ? globalThis.String(object.document_id)
         : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
     };
   },
 
@@ -4941,6 +5286,9 @@ export const CheckDocumentRequest: MessageFns<CheckDocumentRequest> = {
     if (message.documentId !== "") {
       obj.documentId = message.documentId;
     }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
     return obj;
   },
 
@@ -4952,6 +5300,7 @@ export const CheckDocumentRequest: MessageFns<CheckDocumentRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.documentId = object.documentId ?? "";
+    message.userId = object.userId ?? "";
     return message;
   },
 };
@@ -5009,7 +5358,7 @@ export const CheckDocumentResponse: MessageFns<CheckDocumentResponse> = {
 };
 
 function createBaseReturnDocumentRequest(): ReturnDocumentRequest {
-  return { idempotencyKey: "", studentId: "", documentId: "", remark: "" };
+  return { idempotencyKey: "", studentId: "", documentId: "", remark: "", userId: "" };
 }
 
 export const ReturnDocumentRequest: MessageFns<ReturnDocumentRequest> = {
@@ -5025,6 +5374,9 @@ export const ReturnDocumentRequest: MessageFns<ReturnDocumentRequest> = {
     }
     if (message.remark !== "") {
       writer.uint32(34).string(message.remark);
+    }
+    if (message.userId !== "") {
+      writer.uint32(42).string(message.userId);
     }
     return writer;
   },
@@ -5074,6 +5426,14 @@ export const ReturnDocumentRequest: MessageFns<ReturnDocumentRequest> = {
             message.remark = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5104,6 +5464,11 @@ export const ReturnDocumentRequest: MessageFns<ReturnDocumentRequest> = {
         ? globalThis.String(object.document_id)
         : "",
       remark: isSet(object.remark) ? globalThis.String(object.remark) : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
     };
   },
 
@@ -5121,6 +5486,9 @@ export const ReturnDocumentRequest: MessageFns<ReturnDocumentRequest> = {
     if (message.remark !== "") {
       obj.remark = message.remark;
     }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
     return obj;
   },
 
@@ -5133,6 +5501,7 @@ export const ReturnDocumentRequest: MessageFns<ReturnDocumentRequest> = {
     message.studentId = object.studentId ?? "";
     message.documentId = object.documentId ?? "";
     message.remark = object.remark ?? "";
+    message.userId = object.userId ?? "";
     return message;
   },
 };
@@ -5190,7 +5559,7 @@ export const ReturnDocumentResponse: MessageFns<ReturnDocumentResponse> = {
 };
 
 function createBaseDeleteDocumentRequest(): DeleteDocumentRequest {
-  return { idempotencyKey: "", studentId: "", documentId: "" };
+  return { idempotencyKey: "", studentId: "", documentId: "", userId: "" };
 }
 
 export const DeleteDocumentRequest: MessageFns<DeleteDocumentRequest> = {
@@ -5203,6 +5572,9 @@ export const DeleteDocumentRequest: MessageFns<DeleteDocumentRequest> = {
     }
     if (message.documentId !== "") {
       writer.uint32(26).string(message.documentId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(34).string(message.userId);
     }
     return writer;
   },
@@ -5244,6 +5616,14 @@ export const DeleteDocumentRequest: MessageFns<DeleteDocumentRequest> = {
             message.documentId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5273,6 +5653,11 @@ export const DeleteDocumentRequest: MessageFns<DeleteDocumentRequest> = {
         : isSet(object.document_id)
         ? globalThis.String(object.document_id)
         : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
     };
   },
 
@@ -5287,6 +5672,9 @@ export const DeleteDocumentRequest: MessageFns<DeleteDocumentRequest> = {
     if (message.documentId !== "") {
       obj.documentId = message.documentId;
     }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
     return obj;
   },
 
@@ -5298,6 +5686,7 @@ export const DeleteDocumentRequest: MessageFns<DeleteDocumentRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.documentId = object.documentId ?? "";
+    message.userId = object.userId ?? "";
     return message;
   },
 };
@@ -5355,7 +5744,7 @@ export const DeleteDocumentResponse: MessageFns<DeleteDocumentResponse> = {
 };
 
 function createBaseSettleDeletedDocumentRequest(): SettleDeletedDocumentRequest {
-  return { idempotencyKey: "", studentId: "", documentId: "", restore: false };
+  return { idempotencyKey: "", studentId: "", documentId: "", restore: false, userId: "" };
 }
 
 export const SettleDeletedDocumentRequest: MessageFns<SettleDeletedDocumentRequest> = {
@@ -5371,6 +5760,9 @@ export const SettleDeletedDocumentRequest: MessageFns<SettleDeletedDocumentReque
     }
     if (message.restore !== false) {
       writer.uint32(32).bool(message.restore);
+    }
+    if (message.userId !== "") {
+      writer.uint32(42).string(message.userId);
     }
     return writer;
   },
@@ -5420,6 +5812,14 @@ export const SettleDeletedDocumentRequest: MessageFns<SettleDeletedDocumentReque
             message.restore = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5450,6 +5850,11 @@ export const SettleDeletedDocumentRequest: MessageFns<SettleDeletedDocumentReque
         ? globalThis.String(object.document_id)
         : "",
       restore: isSet(object.restore) ? globalThis.Boolean(object.restore) : false,
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
     };
   },
 
@@ -5467,6 +5872,9 @@ export const SettleDeletedDocumentRequest: MessageFns<SettleDeletedDocumentReque
     if (message.restore !== false) {
       obj.restore = message.restore;
     }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
     return obj;
   },
 
@@ -5479,6 +5887,7 @@ export const SettleDeletedDocumentRequest: MessageFns<SettleDeletedDocumentReque
     message.studentId = object.studentId ?? "";
     message.documentId = object.documentId ?? "";
     message.restore = object.restore ?? false;
+    message.userId = object.userId ?? "";
     return message;
   },
 };
@@ -5536,7 +5945,7 @@ export const SettleDeletedDocumentResponse: MessageFns<SettleDeletedDocumentResp
 };
 
 function createBaseCorrectDocumentRequest(): CorrectDocumentRequest {
-  return { idempotencyKey: "", studentId: "", documentId: "", to: "", reason: "" };
+  return { idempotencyKey: "", studentId: "", documentId: "", to: "", reason: "", userId: "" };
 }
 
 export const CorrectDocumentRequest: MessageFns<CorrectDocumentRequest> = {
@@ -5555,6 +5964,9 @@ export const CorrectDocumentRequest: MessageFns<CorrectDocumentRequest> = {
     }
     if (message.reason !== "") {
       writer.uint32(42).string(message.reason);
+    }
+    if (message.userId !== "") {
+      writer.uint32(50).string(message.userId);
     }
     return writer;
   },
@@ -5612,6 +6024,14 @@ export const CorrectDocumentRequest: MessageFns<CorrectDocumentRequest> = {
             message.reason = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5643,6 +6063,11 @@ export const CorrectDocumentRequest: MessageFns<CorrectDocumentRequest> = {
         : "",
       to: isSet(object.to) ? globalThis.String(object.to) : "",
       reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
     };
   },
 
@@ -5663,6 +6088,9 @@ export const CorrectDocumentRequest: MessageFns<CorrectDocumentRequest> = {
     if (message.reason !== "") {
       obj.reason = message.reason;
     }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
     return obj;
   },
 
@@ -5676,6 +6104,7 @@ export const CorrectDocumentRequest: MessageFns<CorrectDocumentRequest> = {
     message.documentId = object.documentId ?? "";
     message.to = object.to ?? "";
     message.reason = object.reason ?? "";
+    message.userId = object.userId ?? "";
     return message;
   },
 };
@@ -5733,7 +6162,16 @@ export const CorrectDocumentResponse: MessageFns<CorrectDocumentResponse> = {
 };
 
 function createBaseSetDocumentMarkRequest(): SetDocumentMarkRequest {
-  return { idempotencyKey: "", studentId: "", kindId: "", mark: 0, reason: "", day: undefined, validUntil: undefined };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    kindId: "",
+    mark: 0,
+    reason: "",
+    day: undefined,
+    validUntil: undefined,
+    userId: "",
+  };
 }
 
 export const SetDocumentMarkRequest: MessageFns<SetDocumentMarkRequest> = {
@@ -5758,6 +6196,9 @@ export const SetDocumentMarkRequest: MessageFns<SetDocumentMarkRequest> = {
     }
     if (message.validUntil !== undefined) {
       LocalDate.encode(message.validUntil, writer.uint32(58).fork()).join();
+    }
+    if (message.userId !== "") {
+      writer.uint32(66).string(message.userId);
     }
     return writer;
   },
@@ -5831,6 +6272,14 @@ export const SetDocumentMarkRequest: MessageFns<SetDocumentMarkRequest> = {
             message.validUntil = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5868,6 +6317,11 @@ export const SetDocumentMarkRequest: MessageFns<SetDocumentMarkRequest> = {
         : isSet(object.valid_until)
         ? LocalDate.fromJSON(object.valid_until)
         : undefined,
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
     };
   },
 
@@ -5894,6 +6348,9 @@ export const SetDocumentMarkRequest: MessageFns<SetDocumentMarkRequest> = {
     if (message.validUntil !== undefined) {
       obj.validUntil = LocalDate.toJSON(message.validUntil);
     }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
     return obj;
   },
 
@@ -5911,6 +6368,7 @@ export const SetDocumentMarkRequest: MessageFns<SetDocumentMarkRequest> = {
     message.validUntil = (object.validUntil !== undefined && object.validUntil !== null)
       ? LocalDate.fromPartial(object.validUntil)
       : undefined;
+    message.userId = object.userId ?? "";
     return message;
   },
 };
@@ -5968,13 +6426,16 @@ export const SetDocumentMarkResponse: MessageFns<SetDocumentMarkResponse> = {
 };
 
 function createBaseDocumentsChanged(): DocumentsChanged {
-  return { studentId: "" };
+  return { studentId: "", userId: "" };
 }
 
 export const DocumentsChanged: MessageFns<DocumentsChanged> = {
   encode(message: DocumentsChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
     }
     return writer;
   },
@@ -6000,6 +6461,14 @@ export const DocumentsChanged: MessageFns<DocumentsChanged> = {
             message.studentId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6019,6 +6488,11 @@ export const DocumentsChanged: MessageFns<DocumentsChanged> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
     };
   },
 
@@ -6026,6 +6500,9 @@ export const DocumentsChanged: MessageFns<DocumentsChanged> = {
     const obj: any = {};
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
     }
     return obj;
   },
@@ -6036,6 +6513,7 @@ export const DocumentsChanged: MessageFns<DocumentsChanged> = {
   fromPartial(object: DeepPartial<DocumentsChanged>): DocumentsChanged {
     const message = createBaseDocumentsChanged();
     message.studentId = object.studentId ?? "";
+    message.userId = object.userId ?? "";
     return message;
   },
 };
@@ -6043,8 +6521,10 @@ export const DocumentsChanged: MessageFns<DocumentsChanged> = {
 /**
  * Authorization (PROFILES §3, "Documents of the school"): the school leadership decides about the kinds and reads every document; the secretariat reads or checks
  * what a kind opens to it; a guardian with custody reads and sends what is not internal; the coach and the team read what a kind opens to them. Staff
- * read about a child of their own only what they read as a guardian. Every read of a file and every change of the staff asks for a second factor of the last ten
- * minutes (FAILED_PRECONDITION "STEP_UP_REQUIRED"). Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or
+ * read about a child of their own only what they read as a guardian. Of a member of the team she reads and sends her own, the school leadership reads and checks, and the
+ * secretariat only what a kind opens to it. Every read of the documents of somebody else goes to a log. Every read of a file and every change of the staff asks for a second factor of the last ten
+ * minutes (FAILED_PRECONDITION "STEP_UP_REQUIRED"), but for her own. A request about a person names a child or a member of the team: INVALID_ARGUMENT "user_id"
+ * for both, PERMISSION_DENIED "user" in the place of "student". Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or
  * that another person or another call used.
  */
 export type DocumentServiceDefinition = typeof DocumentServiceDefinition;
@@ -6062,7 +6542,7 @@ export const DocumentServiceDefinition = {
       options: {},
     },
     /**
-     * Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "bin" for a kind that archives, "kept_years", "scope", "notice_text",
+     * Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "team" for a kind that would change its people, "bin" for a kind that archives, "kept_years", "scope", "notice_text",
      * "due_on", "remind_days"; ALREADY_EXISTS "name"; NOT_FOUND "kind"; ABORTED "stale"; FAILED_PRECONDITION "archived" when documents that were promised to
      * stay could be deleted afterwards.
      */
@@ -6083,7 +6563,7 @@ export const DocumentServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Lists for the office how each child stands with each kind, in pieces; the first piece holds the kinds. */
+    /** Lists for the office how each child, or each member of the team, stands with each kind, in pieces; the first piece holds the kinds. */
     listDocumentStates: {
       name: "ListDocumentStates",
       requestType: ListDocumentStatesRequest as typeof ListDocumentStatesRequest,
@@ -6122,7 +6602,7 @@ export const DocumentServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Reads the documents of the children the caller has custody of. */
+    /** Reads the documents of the children the caller has custody of, and her own when she works at the school. */
     listMyDocuments: {
       name: "ListMyDocuments",
       requestType: ListMyDocumentsRequest as typeof ListMyDocumentsRequest,
@@ -6192,7 +6672,7 @@ export const DocumentServiceDefinition = {
       options: {},
     },
     /**
-     * Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
+     * Corrects a document that was filed wrongly: it moves to another child or another member of the team, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
      * leadership alone. INVALID_ARGUMENT "reason", "to"; PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "unreadable".
      */
     correctDocument: {

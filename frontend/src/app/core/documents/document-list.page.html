@@ -1,7 +1,7 @@
 <header class="sk-pagehead">
   <div>
     <h1 class="sk-h1">{{ i18n.t('documents.list.title') }}</h1>
-    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('documents.list.lead') }}</p>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t(team ? 'documents.team.list.lead' : 'documents.list.lead') }}</p>
   </div>
   @if (!year()) {
     <div class="sk-actions">
@@ -18,6 +18,28 @@
   }
 </header>
 <sk-people-tabs />
+<nav class="sk-tabs" [attr.aria-label]="i18n.t('documents.title')">
+  <a
+    skButton
+    variant="ghost"
+    [type]="null"
+    routerLink="/papers/list"
+    routerLinkActive
+    ariaCurrentWhenActive="page"
+    data-e2e="documents.of.children"
+    >{{ i18n.t('documents.team.children') }}</a
+  >
+  <a
+    skButton
+    variant="ghost"
+    [type]="null"
+    routerLink="/papers/team"
+    routerLinkActive
+    ariaCurrentWhenActive="page"
+    data-e2e="documents.of.team"
+    >{{ i18n.t('documents.team.title') }}</a
+  >
+</nav>
 
 <div role="status">
   @if (done()) {
@@ -48,7 +70,9 @@
             (click)="send(x.kind.kindId)"
             data-e2e="documents.letter.yes"
           >
-            <sk-icon name="send" />{{ i18n.t('documents.letter.yes', { n: x.missing }) }}
+            <sk-icon name="send" />{{
+              i18n.t(team ? 'documents.team.letter.yes' : 'documents.letter.yes', { n: x.missing })
+            }}
           </button>
         </div>
       } @else {
@@ -64,65 +88,65 @@
       }
     </section>
   }
-  <sk-place-filter
-    [sites]="l.head.sites"
-    [levels]="l.head.levels"
-    [pairs]="pairs()"
-    [choice]="choice()"
-    [attr.data-kept]="kept.saved()"
-    (picked)="kept.pick($event)"
-  >
-    @if (classes().length > 1 || className()) {
-      <sk-field class="sk-place-pick" [label]="i18n.t('documents.class')">
-        <select skInput (change)="pickClass(value($event))" data-e2e="documents.filter.class">
-          <option value="" [selected]="className() === ''">{{ i18n.t('documents.class.all') }}</option>
-          @for (c of classes(); track c) {
-            <option [value]="c" [selected]="className() === c">{{ c }}</option>
+  @if (team) {
+    <div class="sk-place-filter">
+      @if (l.head.sites.length > 1) {
+        <sk-field class="sk-place-pick" [label]="i18n.t('documents.team.site')">
+          <select skInput (change)="pickSite(value($event))" data-e2e="documents.filter.site">
+            <option value="" [selected]="siteId() === ''">{{ i18n.t('documents.team.site.all') }}</option>
+            @for (s of l.head.sites; track s.id) {
+              <option [value]="s.id" [selected]="siteId() === s.id">{{ s.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      <sk-field class="sk-place-pick" [label]="i18n.t('documents.team.role')">
+        <select skInput (change)="pickRole(value($event))" data-e2e="documents.filter.role">
+          <option value="" [selected]="roleId() === ''">{{ i18n.t('documents.team.role.all') }}</option>
+          @for (r of roles(); track r.id) {
+            <option [value]="r.id" [selected]="roleId() === r.id">{{ r.name }}</option>
           }
         </select>
       </sk-field>
-    }
-    <sk-field class="sk-place-pick" [label]="i18n.t('documents.kind')">
-      <select skInput (change)="pickKind(value($event))" data-e2e="documents.filter.kind">
-        <option value="" [selected]="kindId() === ''">{{ i18n.t('documents.kind.all') }}</option>
-        @for (k of l.kinds; track k.kindId) {
-          <option [value]="k.kindId" [selected]="kindId() === k.kindId">{{ k.name }}</option>
-        }
-      </select>
-    </sk-field>
-    @if (!year()) {
-      <sk-field class="sk-place-pick" [label]="i18n.t('documents.status')">
-        <select skInput (change)="pickStatus(value($event))" data-e2e="documents.filter.status">
-          <option value="0" [selected]="status() === 0">{{ i18n.t('documents.status.all') }}</option>
-          @for (s of statuses; track s.status) {
-            <option [value]="s.status" [selected]="status() === s.status">{{ i18n.t(s.key) }}</option>
-          }
-        </select>
-      </sk-field>
-    }
-    @if (years().length > 0) {
-      <sk-field class="sk-place-pick" [label]="i18n.t('documents.year')">
-        <select skInput (change)="pickYear(value($event))" data-e2e="documents.filter.year">
-          <option value="" [selected]="year() === ''">{{ i18n.t('documents.year.now') }}</option>
-          @for (y of years(); track y) {
-            <option [value]="y" [selected]="year() === y">{{ y }}</option>
-          }
-        </select>
-      </sk-field>
-    }
-  </sk-place-filter>
+      <ng-container [ngTemplateOutlet]="more" [ngTemplateOutletContext]="{ $implicit: l }" />
+    </div>
+  } @else {
+    <sk-place-filter
+      [sites]="l.head.sites"
+      [levels]="l.head.levels"
+      [pairs]="pairs()"
+      [choice]="choice()"
+      [attr.data-kept]="kept.saved()"
+      (picked)="kept.pick($event)"
+    >
+      @if (classes().length > 1 || className()) {
+        <sk-field class="sk-place-pick" [label]="i18n.t('documents.class')">
+          <select skInput (change)="pickClass(value($event))" data-e2e="documents.filter.class">
+            <option value="" [selected]="className() === ''">{{ i18n.t('documents.class.all') }}</option>
+            @for (c of classes(); track c) {
+              <option [value]="c" [selected]="className() === c">{{ c }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      <ng-container [ngTemplateOutlet]="more" [ngTemplateOutletContext]="{ $implicit: l }" />
+    </sk-place-filter>
+  }
   @if (kept.failed()) {
     <p class="sk-error sk-m0" role="alert">{{ i18n.t('lists.notKept') }}</p>
   }
   <sk-people-search [search]="search" [shown]="rows().length" [of]="of()" />
   <ul class="sk-doc-list" data-e2e="documents.list">
-    @for (r of rows(); track r.person.studentId) {
+    @for (r of rows(); track idOf(r.person)) {
       <li data-e2e="documents.row">
         <div class="sk-cluster">
-          <a class="sk-strong" [routerLink]="['/papers/of', r.person.studentId]" data-e2e="documents.row.name">{{
-            r.name
-          }}</a>
-          <span class="sk-xs sk-muted sk-num">{{ r.person.className }}</span>
+          <a
+            class="sk-strong"
+            [routerLink]="[team ? '/papers/of-team' : '/papers/of', idOf(r.person)]"
+            data-e2e="documents.row.name"
+            >{{ r.name }}</a
+          >
+          <span class="sk-xs sk-muted sk-num">{{ r.group }}</span>
         </div>
         @for (m of r.marks; track m.mark.kind) {
           <div class="sk-cluster" data-e2e="documents.row.mark">
@@ -142,3 +166,34 @@
     <p class="sk-empty" data-e2e="documents.list.none">{{ i18n.t('documents.list.none') }}</p>
   }
 }
+
+<ng-template #more let-l>
+  <sk-field class="sk-place-pick" [label]="i18n.t('documents.kind')">
+    <select skInput (change)="pickKind(value($event))" data-e2e="documents.filter.kind">
+      <option value="" [selected]="kindId() === ''">{{ i18n.t('documents.kind.all') }}</option>
+      @for (k of l.kinds; track k.kindId) {
+        <option [value]="k.kindId" [selected]="kindId() === k.kindId">{{ k.name }}</option>
+      }
+    </select>
+  </sk-field>
+  @if (!year()) {
+    <sk-field class="sk-place-pick" [label]="i18n.t('documents.status')">
+      <select skInput (change)="pickStatus(value($event))" data-e2e="documents.filter.status">
+        <option value="0" [selected]="status() === 0">{{ i18n.t('documents.status.all') }}</option>
+        @for (s of statuses; track s.status) {
+          <option [value]="s.status" [selected]="status() === s.status">{{ i18n.t(s.key) }}</option>
+        }
+      </select>
+    </sk-field>
+  }
+  @if (years().length > 0) {
+    <sk-field class="sk-place-pick" [label]="i18n.t('documents.year')">
+      <select skInput (change)="pickYear(value($event))" data-e2e="documents.filter.year">
+        <option value="" [selected]="year() === ''">{{ i18n.t('documents.year.now') }}</option>
+        @for (y of years(); track y) {
+          <option [value]="y" [selected]="year() === y">{{ y }}</option>
+        }
+      </select>
+    </sk-field>
+  }
+</ng-template>

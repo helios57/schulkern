@@ -1,5 +1,5 @@
-// Package papers is the documents that the school keeps of its people (Dokumente; REQ-CUST-GOV-086 to -089; slice 9B.47): the school says which kinds it needs and
-// from whom (kinds.go), a family or the office sends a file, the office checks it (files.go, upload.go), and the list says what is missing (list.go). The files lie in the
+// Package papers is the documents that the school keeps of its people (Dokumente; REQ-CUST-GOV-086 to -089; slices 9B.47 and 9B.48): the school says which kinds it needs and
+// from whom (kinds.go), of the children or of the team (side.go), a family, a member of the team or the office sends a file, the office checks it (files.go, upload.go), and the list says what is missing (list.go). The files lie in the
 // sealed store of package documents. How somebody stands with a kind is computed at every read (state.go) and stored nowhere, and sight.of is the one place that
 // says who reads and does what with which kind of whose documents.
 package papers
@@ -18,7 +18,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
-	"github.com/helios57/schulkern/backend/internal/core/accesslog"
 	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
@@ -45,6 +44,7 @@ const BinDays = 30
 // Sealed are the sealed columns beside those of the store (`schulkern rotate-keys`): the AAD names the person and the note.
 var Sealed = []sealed.Column{
 	{Table: "student_document_marks", ID: "student_id", Column: "note_sealed", FieldColumn: "mark_id", Label: "student_document", Health: true},
+	{Table: "staff_document_marks", ID: "user_id", Column: "note_sealed", FieldColumn: "mark_id", Label: "staff_document"},
 }
 
 // EventType is the type of the live event (payload DocumentsChanged).
@@ -94,6 +94,9 @@ type person struct {
 	people.ListedStudent
 	// grade is -1 without one.
 	grade int
+	// roles are the functions of a member of the team, sites where she works; none is everywhere.
+	roles authz.Role
+	sites []string
 	// here: she is at the school; since is the day on which she was not any more, zero for one who is there or comes with the next school year.
 	here  bool
 	since time.Time
@@ -103,6 +106,7 @@ func (x person) left() bool { return !x.since.IsZero() }
 
 // school is what the questions of one call are asked of.
 type school struct {
+	side       *side
 	now, today time.Time
 	years      years
 	kinds      []kind
@@ -110,13 +114,17 @@ type school struct {
 	here       []people.Pupil
 }
 
-// read reads the school for the children of the IDs, nil for everybody who is there.
-func (s *Service) read(ctx context.Context, tx pgx.Tx, now time.Time, ids []string) (c school, err error) {
-	c = school{now: now, today: command.Today(now), people: map[string]person{}}
+// read reads the school for the people of the IDs, nil for everybody who is there.
+func (s *Service) read(ctx context.Context, tx pgx.Tx, now time.Time, sd *side, ids []string) (c school, err error) {
+	c = school{side: sd, now: now, today: command.Today(now), people: map[string]person{}}
 	if c.years, err = readYears(ctx, tx, c.today); err != nil {
 		return c, err
 	}
-	if c.kinds, err = readKinds(ctx, tx, ""); err != nil {
+	if c.kinds, err = readKinds(ctx, tx, sd.about, ""); err != nil {
+		return c, err
+	}
+	if sd == team {
+		c.people, err = readTeam(ctx, tx, now, ids)
 		return c, err
 	}
 	var left map[string]attending.Left
@@ -165,6 +173,7 @@ func (s *Service) read(ctx context.Context, tx pgx.Tx, now time.Time, ids []stri
 // The roles that the access log names.
 const (
 	asGuardian  = "GUARDIAN"
+	asSelf      = "SELF"
 	asAdmin     = "SCHOOL_ADMIN"
 	asSecretary = "SECRETARY"
 	asTeacher   = "TEACHER"
@@ -180,17 +189,19 @@ type sight struct {
 	coach, team bool
 }
 
-func (st sight) admin() bool    { return st.role == asAdmin }
-func (st sight) guardian() bool { return st.role == asGuardian }
-func (st sight) desk() bool     { return st.admin() || st.role == asSecretary }
+func (st sight) admin() bool { return st.role == asAdmin }
 
-// reads: a guardian everything that is not internal, the school leadership everything, the others what the kind opens to them. After the person has left, what is
+// own: she is her guardian, or the member of the team herself.
+func (st sight) own() bool  { return st.role == asGuardian || st.role == asSelf }
+func (st sight) desk() bool { return st.admin() || st.role == asSecretary }
+
+// reads: a guardian and the member of the team herself everything that is not internal, the school leadership everything, the others what the kind opens to them. After the person has left, what is
 // archived is for the leadership alone.
 func (st sight) reads(k kind) bool {
 	switch st.role {
 	case "":
 		return false
-	case asGuardian:
+	case asGuardian, asSelf:
 		return !k.internal
 	case asAdmin:
 		return true
@@ -200,9 +211,9 @@ func (st sight) reads(k kind) bool {
 	return st.coach && k.coachReads || st.team && k.teamReads
 }
 
-// any: she is somebody to the person: the office and a guardian always, the coach and the team when a kind is open to them.
-func (st sight) any(kinds []kind) bool {
-	return st.guardian() || st.desk() || slices.ContainsFunc(kinds, st.reads)
+// any: she is somebody to the person: her own and the school leadership always, the secretariat to a child, everybody else when a kind is open to them.
+func (st sight) any(c school) bool {
+	return st.own() || st.admin() || st.desk() && c.side == children || slices.ContainsFunc(c.kinds, st.reads)
 }
 
 // checks: she files, checks and notes.
@@ -211,8 +222,25 @@ func (st sight) checks(k kind) bool {
 }
 
 // sights is the one place that says who somebody is to the people of c. Whoever is a guardian of a child, or is kept from her by a pickup restriction, is nothing more
-// than that, whatever she is at the school (people.OwnChildren); and only with custody, not for information only, and while the child is not gone.
+// than that, whatever she is at the school (people.OwnChildren); and only with custody, not for information only, and while the child is not gone. A member of the team
+// is to herself no secretary: somebody else checks what she sends.
 func (s *Service) sights(ctx context.Context, tx pgx.Tx, p session.Principal, c school) (map[string]sight, error) {
+	if c.side == team {
+		out := map[string]sight{}
+		for id, x := range c.people {
+			switch {
+			case p.Roles.Has(authz.RoleSchoolAdmin):
+				out[id] = sight{role: asAdmin, left: x.left()}
+			case id == p.UserID:
+				if x.here && p.Roles.Staff() {
+					out[id] = sight{role: asSelf}
+				}
+			case p.Roles.Has(authz.RoleSecretary):
+				out[id] = sight{role: asSecretary, left: x.left()}
+			}
+		}
+		return out, nil
+	}
 	own, err := people.OwnChildren(ctx, tx, c.today, p.UserID)
 	if err != nil {
 		return nil, err
@@ -221,7 +249,7 @@ func (s *Service) sights(ctx context.Context, tx pgx.Tx, p session.Principal, c 
 	if err != nil {
 		return nil, err
 	}
-	team, err := dates.TeamOf(ctx, tx, c.today, p.UserID, p.Roles, c.here)
+	at, err := dates.TeamOf(ctx, tx, c.today, p.UserID, p.Roles, c.here)
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +267,7 @@ func (s *Service) sights(ctx context.Context, tx pgx.Tx, p session.Principal, c 
 			out[id] = sight{role: asSecretary, left: x.left()}
 		case !x.here:
 		case p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) != 0:
-			st := sight{role: asTeacher, coach: team.ActsAsCoach(id), team: team.Has(x.ListedStudent)}
+			st := sight{role: asTeacher, coach: at.ActsAsCoach(id), team: at.Has(x.ListedStudent)}
 			if !p.Roles.Has(authz.RoleTeacher) {
 				st.role = asCare
 			}
@@ -260,22 +288,25 @@ type view struct {
 }
 
 // of reads one person for the caller; PERMISSION_DENIED for whoever is nobody to her, also for an ID that names nobody.
-func (s *Service) of(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, id string) (v view, err error) {
-	if v.school, err = s.read(ctx, tx, now, []string{id}); err != nil {
+func (s *Service) of(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, w who) (v view, err error) {
+	if v.school, err = s.read(ctx, tx, now, w.side, []string{w.id}); err != nil {
 		return v, err
 	}
 	sights, err := s.sights(ctx, tx, p, v.school)
 	if err != nil {
 		return v, err
 	}
-	if v.sight = sights[id]; !v.sight.any(v.kinds) {
-		return v, errDenied
+	if v.sight = sights[w.id]; !v.sight.any(v.school) {
+		return v, w.denied()
 	}
-	v.person = v.people[id]
-	records, err := s.records(ctx, tx, []string{id})
-	v.record = records[id]
+	v.person = v.people[w.id]
+	records, err := s.records(ctx, tx, w.side, []string{w.id})
+	v.record = records[w.id]
 	return v, err
 }
+
+// who is the person of the view.
+func (v view) who() who { return who{v.side, v.person.ID} }
 
 // document finds a document the caller may read, with its kind. What lies in the bin or is blocked exists for the school leadership alone.
 func (v view) document(id string) (documents.Document, kind, error) {
@@ -298,9 +329,9 @@ func (c school) kind(id string) (kind, bool) {
 	return c.kinds[i], true
 }
 
-// fresh asks the staff for the second factor of the last ten minutes; a guardian is not asked.
+// fresh asks the staff for the second factor of the last ten minutes; nobody is asked about her own.
 func fresh(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, st sight) error {
-	if st.guardian() {
+	if st.own() {
 		return nil
 	}
 	err := auth.StepUp(ctx, tx, p.SessionID, now)
@@ -325,27 +356,21 @@ const (
 	purposeRetention = "RETENTION"
 )
 
-// logs appends an entry to the access log; call it last. reason stands there only for a single case that the leadership corrects.
-func logs(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, st sight, student string, action accesslog.Action, purpose, reason string) error {
-	_, err := accesslog.Append(ctx, tx, accesslog.Entry{At: now, Actor: p.UserID, Role: st.role, Action: action, Student: student, Fields: []string{field}, Purpose: purpose, Reason: reason})
-	return err
-}
-
 // change runs a command about a person: her row is held, the rights are asked under it, and the second factor after them.
-func (s *Service) change(ctx context.Context, key, method, student string, out proto.Message, do func(tx pgx.Tx, p session.Principal, v view) error) error {
+func (s *Service) change(ctx context.Context, key, method string, req owned, out proto.Message, do func(tx pgx.Tx, p session.Principal, v view) error) error {
 	p, err := command.Principal(ctx)
 	if err != nil {
 		return err
 	}
-	id, err := canonical(student, "student_id")
+	w, err := whose(req)
 	if err != nil {
 		return err
 	}
 	return s.run.Change(ctx, p, key, method, out, func(tx pgx.Tx, now time.Time) error {
-		if err := people.LockStudents(ctx, tx, []string{id}); err != nil {
+		if err := w.side.lock(ctx, tx, w.id); err != nil {
 			return err
 		}
-		v, err := s.of(ctx, tx, now, p, id)
+		v, err := s.of(ctx, tx, now, p, w)
 		if err != nil {
 			return err
 		}
@@ -356,33 +381,43 @@ func (s *Service) change(ctx context.Context, key, method, student string, out p
 	})
 }
 
-// announce tells the open pages that something about the documents of a child changed: the office, her guardians with custody and her coach. It names no kind. "" is a
-// setting, which everybody's pages follow.
-func announce(ctx context.Context, tx pgx.Tx, now time.Time, student, coach string) error {
+// announce tells the open pages that something about somebody's documents changed: the office, the guardians with custody and the coach of a child, a member of the team
+// herself. It names no kind. The zero who is a setting, which everybody's pages follow.
+func announce(ctx context.Context, tx pgx.Tx, now time.Time, w who, coach string) error {
 	scopes, entity := []string{events.ScopeSchool}, audit.SchoolID
-	if student != "" {
-		scopes, entity = []string{events.ScopeOffice}, student
-		who, err := custodians(ctx, tx, now, student)
+	changed := &corev1.DocumentsChanged{}
+	if w.side == team {
+		changed.UserId = w.id
+	} else {
+		changed.StudentId = w.id
+	}
+	if w.id != "" {
+		scopes, entity = []string{events.ScopeOffice}, w.id
+		told, err := w.circle(ctx, tx, now)
 		if err != nil {
 			return err
 		}
-		if coach != "" && !slices.Contains(who, coach) {
-			who = append(who, coach)
+		if coach != "" && !slices.Contains(told, coach) {
+			told = append(told, coach)
 		}
-		for _, id := range who {
+		for _, id := range told {
 			scopes = append(scopes, events.UserScope(id))
 		}
 	}
-	b, err := proto.Marshal(&corev1.DocumentsChanged{StudentId: student})
+	b, err := proto.Marshal(changed)
 	if err != nil {
 		return err
 	}
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: entity, Payload: b})
 }
 
-// custodians are the accounts of the guardians with custody who may hear of the child: never one whom a pickup restriction names from today on.
-func custodians(ctx context.Context, tx pgx.Tx, now time.Time, student string) ([]string, error) {
+// circle are the accounts that hear of the documents of a person as her own: the guardians of a child with custody who may hear of her, never one whom a pickup restriction
+// names from today on; or the member of the team herself.
+func (w who) circle(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
+	if w.side == team {
+		return []string{w.id}, nil
+	}
 	today := command.Today(now)
-	all, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, student)
+	all, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, w.id)
 	return people.UserIDs(people.WithCustody(all)), err
 }

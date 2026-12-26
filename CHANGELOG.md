@@ -8,6 +8,12 @@ The class list and the coach list show the school year in preparation, on the pa
 
 The school admin can release two more parts of that year for the team (migration 0610): which coach has which child, and the classes with their children. Every coach reads all children of her level at her site, never her own child. A part released for a site or level shows only its children, and goes to whoever works there or has a child or a class there. She confirms, and writes back about a child or the whole; what changes afterwards is told in one notice. Families learn nothing of it.
 
+## 2026-12-26: documents of the team (issue 523, second step)
+
+The same kinds of documents exist for the people who work at the school, by site and function: they send theirs under *Meine Dokumente* in the menu of the account, the school leadership checks them, and the secretariat sees only the kinds that are opened to it. The list *Was fehlt noch?* has the team beside the children, and a reminder comes before a certificate runs out (migration 0632). The start template has *Arbeitsvertrag*, *Diplome*, *Strafregisterauszug* and *Erste-Hilfe-Diplom*; each stays one year after the exit until the school sets its own number.
+
+A family, and a member of the team, now read the reason why a document is not needed.
+
 ## 2026-12-26: documents of the children (issue 523, first step)
 
 The school says which documents it needs of a child: for whom, how often, who sees them, whether they are archived or go into a bin, and how many years they stay after the child has left (every kind starts with one year; how long contracts have to stay is an open question to the owner). Families send PDF or photos and see what is missing; the office checks, gives back with a remark, enters paper and *nicht nötig*, prints what is missing and sends a message with a deadline and reminders to those from whom it is missing (migration 0631).

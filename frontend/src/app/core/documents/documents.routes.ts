@@ -5,7 +5,7 @@ import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import { afterLoading } from '../after-loading';
 import { I18n } from '../i18n/i18n';
 import { listsDictionary } from '../lists/lists.i18n';
-import { guardianOnly, listReaders, officeOnly } from '../people/office';
+import { documentOwners, listReaders, officeOnly } from '../people/office';
 import { settingsDictionary } from '../settings/settings.i18n';
 import { loadStyles } from '../styles';
 import { DocumentsApi } from './documents.api';
@@ -18,7 +18,7 @@ const texts = {
   styles: () => loadStyles(documentsCss),
 };
 
-/** The documents of the school (slice 9B.47), under /papers: a guardian's children, one child for the staff, and what is missing. */
+/** The documents of the school (slices 9B.47, 9B.48), under /papers: one's own and those of the children, one person for the staff, and what is missing. */
 export const documentsRoutes: Routes = [
   {
     path: '',
@@ -35,6 +35,23 @@ export const documentsRoutes: Routes = [
         loadComponent: () => import('./document-list.page').then((m) => m.DocumentListPage),
       },
       {
+        path: 'team',
+        canMatch: [officeOnly],
+        data: { team: true },
+        resolve: {
+          lists: () => inject(I18n).register('lists', listsDictionary),
+          listStyles: () => loadStyles(listsCss),
+        },
+        loadComponent: () => import('./document-list.page').then((m) => m.DocumentListPage),
+      },
+      {
+        path: 'of-team/:id',
+        canMatch: [officeOnly],
+        canDeactivate: [mayLeave],
+        data: { team: true },
+        loadComponent: () => import('./child-documents.page').then((m) => m.ChildDocumentsPage),
+      },
+      {
         path: 'of/:id',
         canMatch: [listReaders],
         canDeactivate: [mayLeave],
@@ -43,7 +60,7 @@ export const documentsRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        canMatch: [guardianOnly],
+        canMatch: [documentOwners],
         canDeactivate: [mayLeave],
         loadComponent: () => import('./my-documents.page').then((m) => m.MyDocumentsPage),
       },

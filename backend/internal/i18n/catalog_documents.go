@@ -12,12 +12,23 @@ const (
 	NoticeSchoolDocumentDue      Key = "notice.documents.due"
 	NoticeSchoolDocumentOverdue  Key = "notice.documents.overdue"
 	NoticeSchoolDocumentEnding   Key = "notice.documents.ending"
+	NoticeTeamDocumentSent       Key = "notice.documents.team_sent"
+	NoticeTeamDocumentReturned   Key = "notice.documents.team_returned"
+	NoticeTeamDocumentRemoved    Key = "notice.documents.team_removed"
+	NoticeTeamDocumentLetter     Key = "notice.documents.team_letter"
+	NoticeTeamDocumentReminder   Key = "notice.documents.team_reminder"
+	NoticeTeamDocumentExpires    Key = "notice.documents.team_expires"
+	NoticeTeamDocumentDue        Key = "notice.documents.team_due"
+	NoticeTeamDocumentOverdue    Key = "notice.documents.team_overdue"
+	NoticeTeamDocumentEnding     Key = "notice.documents.team_ending"
 	DocumentsTitle               Key = "documents.title"
 	DocumentsFile                Key = "documents.file"
 	DocumentsHeadName            Key = "documents.head.name"
 	DocumentsHeadStatus          Key = "documents.head.status"
 	DocumentsHeadClass           Key = "documents.head.class"
+	DocumentsHeadRoles           Key = "documents.head.roles"
 	DocumentsFoot                Key = "documents.foot"
+	DocumentsFootTeam            Key = "documents.foot.team"
 	DocumentsNone                Key = "documents.none"
 	DocumentsMissing             Key = "documents.missing"
 	DocumentsWaiting             Key = "documents.waiting"
@@ -39,6 +50,17 @@ func documentCatalogs() map[Locale]map[Key]string {
 			NoticeSchoolDocumentDue:      "Heute ist ein Schreiben zu einem Dokument fällig. Ein Klick verschickt es an alle, bei denen es fehlt.",
 			NoticeSchoolDocumentOverdue:  "Die Frist für ein Dokument ist vorbei. Die Liste zeigt, wo es noch fehlt.",
 			NoticeSchoolDocumentEnding:   "Dokumente laufen bald ab. Die Liste zeigt, welche.",
+			NoticeTeamDocumentSent:       "Jemand aus dem Team hat ein Dokument geschickt. Bitte prüfen.",
+			NoticeTeamDocumentReturned:   "Ein Dokument von dir ist zurück. Bei deinen Dokumenten steht, was fehlt.",
+			NoticeTeamDocumentRemoved:    "Die Schule hat ein Dokument gelöscht, das du geschickt hast.",
+			NoticeTeamDocumentLetter:     "Die Schule braucht ein Dokument von dir.",
+			NoticeTeamDocumentReminder:   "Von dir fehlt noch ein Dokument.",
+			NoticeTeamDocumentExpires:    "Ein Dokument von dir läuft bald ab. Bitte schick der Schule ein neues.",
+			NoticeTeamDocumentDue:        "Heute ist ein Schreiben an das Team zu einem Dokument fällig. Ein Klick verschickt es an alle, bei denen es fehlt.",
+			NoticeTeamDocumentOverdue:    "Die Frist für ein Dokument des Teams ist vorbei. Die Liste zeigt, wo es noch fehlt.",
+			NoticeTeamDocumentEnding:     "Dokumente des Teams laufen bald ab. Die Liste zeigt, welche.",
+			DocumentsHeadRoles:           "Funktion",
+			DocumentsFootTeam:            "Vertraulich. Nur für die Schulleitung.",
 			DocumentsTitle:               "Was fehlt noch?",
 			DocumentsFile:                "dokumente",
 			DocumentsHeadName:            "Name",
@@ -62,6 +84,17 @@ func documentCatalogs() map[Locale]map[Key]string {
 			NoticeSchoolDocumentDue:      "Une lettre concernant un document est à envoyer aujourd'hui. Un clic l'envoie à tous ceux pour qui il manque.",
 			NoticeSchoolDocumentOverdue:  "Le délai pour un document est écoulé. La liste montre où il manque encore.",
 			NoticeSchoolDocumentEnding:   "Des documents arrivent bientôt à échéance. La liste montre lesquels.",
+			NoticeTeamDocumentSent:       "Une personne de l'équipe a envoyé un document. Merci de le vérifier.",
+			NoticeTeamDocumentReturned:   "Un de tes documents t'est renvoyé. La page de tes documents indique ce qui manque.",
+			NoticeTeamDocumentRemoved:    "L'école a supprimé un document que tu avais envoyé.",
+			NoticeTeamDocumentLetter:     "L'école a besoin d'un document de ta part.",
+			NoticeTeamDocumentReminder:   "Il manque encore un document de ta part.",
+			NoticeTeamDocumentExpires:    "Un de tes documents arrive bientôt à échéance. Merci d'en envoyer un nouveau à l'école.",
+			NoticeTeamDocumentDue:        "Une lettre à l'équipe concernant un document est à envoyer aujourd'hui. Un clic l'envoie à tous ceux pour qui il manque.",
+			NoticeTeamDocumentOverdue:    "Le délai pour un document de l'équipe est écoulé. La liste montre où il manque encore.",
+			NoticeTeamDocumentEnding:     "Des documents de l'équipe arrivent bientôt à échéance. La liste montre lesquels.",
+			DocumentsHeadRoles:           "Fonction",
+			DocumentsFootTeam:            "Confidentiel. Réservé à la direction.",
 			DocumentsTitle:               "Que manque-t-il encore?",
 			DocumentsFile:                "documents",
 			DocumentsHeadName:            "Nom",
@@ -85,6 +118,17 @@ func documentCatalogs() map[Locale]map[Key]string {
 			NoticeSchoolDocumentDue:      "Oggi va inviata una lettera su un documento. Un clic la invia a tutti coloro ai quali manca.",
 			NoticeSchoolDocumentOverdue:  "Il termine per un documento è scaduto. L'elenco mostra dove manca ancora.",
 			NoticeSchoolDocumentEnding:   "Alcuni documenti stanno per scadere. L'elenco mostra quali.",
+			NoticeTeamDocumentSent:       "Una persona del team ha inviato un documento. Da verificare.",
+			NoticeTeamDocumentReturned:   "Un tuo documento è stato rinviato. Nella pagina dei tuoi documenti è indicato che cosa manca.",
+			NoticeTeamDocumentRemoved:    "La scuola ha eliminato un documento che avevi inviato.",
+			NoticeTeamDocumentLetter:     "La scuola ha bisogno di un tuo documento.",
+			NoticeTeamDocumentReminder:   "Manca ancora un tuo documento.",
+			NoticeTeamDocumentExpires:    "Un tuo documento sta per scadere. Inviane uno nuovo alla scuola.",
+			NoticeTeamDocumentDue:        "Oggi va inviata al team una lettera su un documento. Un clic la invia a tutti coloro ai quali manca.",
+			NoticeTeamDocumentOverdue:    "Il termine per un documento del team è scaduto. L'elenco mostra dove manca ancora.",
+			NoticeTeamDocumentEnding:     "Alcuni documenti del team stanno per scadere. L'elenco mostra quali.",
+			DocumentsHeadRoles:           "Funzione",
+			DocumentsFootTeam:            "Confidenziale. Riservato alla direzione.",
 			DocumentsTitle:               "Che cosa manca ancora?",
 			DocumentsFile:                "documenti",
 			DocumentsHeadName:            "Nome",
@@ -108,6 +152,17 @@ func documentCatalogs() map[Locale]map[Key]string {
 			NoticeSchoolDocumentDue:      "A letter about a document is due today. One click sends it to everybody it is missing from.",
 			NoticeSchoolDocumentOverdue:  "The deadline for a document is over. The list shows where it is still missing.",
 			NoticeSchoolDocumentEnding:   "Documents run out soon. The list shows which.",
+			NoticeTeamDocumentSent:       "Somebody of the team has sent a document. Please check it.",
+			NoticeTeamDocumentReturned:   "One of your documents has been sent back. The page with your documents says what is missing.",
+			NoticeTeamDocumentRemoved:    "The school has deleted a document you sent.",
+			NoticeTeamDocumentLetter:     "The school needs a document from you.",
+			NoticeTeamDocumentReminder:   "A document from you is still missing.",
+			NoticeTeamDocumentExpires:    "One of your documents is about to run out. Please send the school a new one.",
+			NoticeTeamDocumentDue:        "A letter to the team about a document is due today. One click sends it to everybody it is missing from.",
+			NoticeTeamDocumentOverdue:    "The deadline for a document of the team is over. The list shows where it is still missing.",
+			NoticeTeamDocumentEnding:     "Documents of the team are about to run out. The list shows which.",
+			DocumentsHeadRoles:           "Function",
+			DocumentsFootTeam:            "Confidential. For the school leadership only.",
 			DocumentsTitle:               "What is still missing?",
 			DocumentsFile:                "documents",
 			DocumentsHeadName:            "Name",

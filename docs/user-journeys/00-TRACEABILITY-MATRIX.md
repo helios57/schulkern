@@ -260,6 +260,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-086` | MUST | Kinds of documents | `UP-09`, `UP-01`, `UP-04` | `UJ-17.S203`, `UJ-17.E204` |
 | `REQ-CUST-GOV-087` | MUST | The documents of a child, and what is missing | `UP-01`, `UP-12`, `UP-09`, `UP-04` | `UJ-17.S200`, `UJ-17.S201`, `UJ-17.S202`, `UJ-17.E200`, `UJ-17.E201`, `UJ-17.E202` |
 | `REQ-CUST-GOV-088` | MUST | Deleting, archiving and keeping documents | `UP-12`, `UP-09` | `UJ-17.S201`, `UJ-17.E203` |
+| `REQ-CUST-GOV-089` | MUST | Documents of the team | `UP-04`, `UP-09`, `UP-12` | `UJ-17.S204`, `UJ-17.S205`, `UJ-17.S206`, `UJ-17.E205`, `UJ-17.E206` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3`, `UJ-08.S1`, `UJ-08.S7`, `UJ-08.S31`, `UJ-08.S32` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6`, `UJ-08.S30`, `UJ-08.E30`, `UJ-08.E31`, `UJ-08.S32` |

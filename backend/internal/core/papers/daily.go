@@ -2,7 +2,6 @@ package papers
 
 import (
 	"context"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -10,11 +9,9 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
-	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/documents"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
-	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
 // JobDaily is the job of each morning: the letters that are due, the reminders, and what runs out.
@@ -43,19 +40,21 @@ func (s *Service) daily(ctx context.Context, _ jobs.Job) error {
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM document_kinds ORDER BY kind_id FOR UPDATE`); err != nil {
 			return err
 		}
-		c, err := s.read(ctx, tx, now, nil)
-		if err != nil {
-			return err
-		}
-		for _, k := range c.kinds {
-			if k.stopped {
-				continue
-			}
-			if err := s.letterDay(ctx, tx, c, k); err != nil {
+		for _, sd := range sides {
+			c, err := s.read(ctx, tx, now, sd, nil)
+			if err != nil {
 				return err
 			}
-			if err := s.ending(ctx, tx, c, k); err != nil {
-				return err
+			for _, k := range c.kinds {
+				if k.stopped {
+					continue
+				}
+				if err := s.letterDay(ctx, tx, c, k); err != nil {
+					return err
+				}
+				if err := s.ending(ctx, tx, c, k); err != nil {
+					return err
+				}
 			}
 		}
 		return s.tomorrow(ctx, tx)
@@ -89,7 +88,7 @@ func (s *Service) letterDay(ctx context.Context, tx pgx.Tx, c school, k kind) er
 		if !l.hintedOn.IsZero() || l.sendOn.After(c.today) {
 			return nil
 		}
-		if err := tellDesk(ctx, tx, c.now, "", "", k, KindDue); err != nil {
+		if err := tellDesk(ctx, tx, c.now, "", who{side: c.side}, k, KindDue); err != nil {
 			return err
 		}
 		return set(`hinted_on = $2`, c.today)
@@ -98,12 +97,12 @@ func (s *Service) letterDay(ctx context.Context, tx pgx.Tx, c school, k kind) er
 		return nil
 	}
 	if over := l.dueOn.Before(c.today); over && l.overdueOn.IsZero() {
-		who, err := s.missing(ctx, tx, c, k)
+		late, err := s.missing(ctx, tx, c, k)
 		if err != nil {
 			return err
 		}
-		if len(who) > 0 {
-			if err := tellDesk(ctx, tx, c.now, "", "", k, KindOverdue); err != nil {
+		if len(late) > 0 {
+			if err := tellDesk(ctx, tx, c.now, "", who{side: c.side}, k, KindOverdue); err != nil {
 				return err
 			}
 		}
@@ -118,31 +117,25 @@ func (s *Service) letterDay(ctx context.Context, tx pgx.Tx, c school, k kind) er
 	if last.AddDate(0, 0, l.remindDays).After(c.today) {
 		return nil
 	}
-	who, err := s.missing(ctx, tx, c, k)
+	late, err := s.missing(ctx, tx, c, k)
 	if err != nil {
 		return err
 	}
-	for _, id := range who {
-		if err := tellFamily(ctx, tx, c.now, "", id, KindReminder); err != nil {
+	for _, id := range late {
+		if err := tellOwn(ctx, tx, c.now, "", who{c.side, id}, KindReminder); err != nil {
 			return err
 		}
 	}
 	return set(`reminded_on = $2`, c.today)
 }
 
-// ending tells of what runs out, once for each day on which something does: the family, and once the office.
+// ending tells of what runs out, once for each day on which something does: the family or the member of the team, and once the office.
 func (s *Service) ending(ctx context.Context, tx pgx.Tx, c school, k kind) error {
 	if !k.required || k.frequency != everyYears && k.frequency != untilDay {
 		return nil
 	}
-	ids := make([]string, 0, len(c.people))
-	for id, x := range c.people {
-		if k.fits(x) {
-			ids = append(ids, id)
-		}
-	}
-	slices.Sort(ids)
-	records, err := s.records(ctx, tx, ids)
+	ids := c.everybody(k.fits)
+	records, err := s.records(ctx, tx, c.side, ids)
 	if err != nil {
 		return err
 	}
@@ -152,7 +145,7 @@ func (s *Service) ending(ctx context.Context, tx pgx.Tx, c school, k kind) error
 		if !st.runningOut {
 			continue
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO document_warnings (kind_id, student_id, ends_on) VALUES ($1::uuid, $2::uuid, $3) ON CONFLICT DO NOTHING`, k.id, id, st.ends)
+		tag, err := tx.Exec(ctx, `INSERT INTO `+c.side.warnings+` (kind_id, `+c.side.id()+`, ends_on) VALUES ($1::uuid, $2::uuid, $3) ON CONFLICT DO NOTHING`, k.id, id, st.ends)
 		if err != nil {
 			return err
 		}
@@ -161,7 +154,7 @@ func (s *Service) ending(ctx context.Context, tx pgx.Tx, c school, k kind) error
 		}
 		some = true
 		if !k.internal {
-			if err := tellFamily(ctx, tx, c.now, "", id, KindExpires); err != nil {
+			if err := tellOwn(ctx, tx, c.now, "", who{c.side, id}, KindExpires); err != nil {
 				return err
 			}
 		}
@@ -169,62 +162,71 @@ func (s *Service) ending(ctx context.Context, tx pgx.Tx, c school, k kind) error
 	if !some {
 		return nil
 	}
-	return tellDesk(ctx, tx, c.now, "", "", k, KindEnding)
+	return tellDesk(ctx, tx, c.now, "", who{side: c.side}, k, KindEnding)
 }
 
 // Maintain deletes for good what has been in the bin for BinDays, and what the school keeps no longer of whoever has left (DATA-MODEL §5).
 func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		today := command.Today(now)
-		if err := documents.Children.Empty(ctx, tx, now, today.AddDate(0, 0, -BinDays)); err != nil {
-			return err
-		}
-		kinds, err := readKinds(ctx, tx, "")
-		if err != nil {
-			return err
-		}
-		_, left, err := attending.At(ctx, tx, today)
-		if err != nil {
-			return err
-		}
-		for _, k := range kinds {
-			if k.kept == nil {
-				continue
-			}
-			gone := []string{}
-			for id, x := range left {
-				if !x.Since.AddDate(*k.kept, 0, 0).After(today) {
-					gone = append(gone, id)
-				}
-			}
-			// Only whom there is something of is locked and written about.
-			rows, err := tx.Query(ctx, `
-				SELECT student_id::text FROM student_documents WHERE kind_id = $1::uuid AND student_id = ANY($2::uuid[])
-				UNION SELECT student_id::text FROM student_document_marks WHERE kind_id = $1::uuid AND student_id = ANY($2::uuid[]) ORDER BY 1`, k.id, gone)
-			if err != nil {
+		for _, sd := range sides {
+			if err := sd.maintain(ctx, tx, now); err != nil {
 				return err
-			}
-			if gone, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil || len(gone) == 0 {
-				if err != nil {
-					return err
-				}
-				continue
-			}
-			if err := people.LockStudents(ctx, tx, gone); err != nil {
-				return err
-			}
-			if err := documents.Children.ClearKind(ctx, tx, now, k.id, gone); err != nil {
-				return err
-			}
-			if _, err := tx.Exec(ctx, `DELETE FROM student_document_marks WHERE kind_id = $1::uuid AND student_id = ANY($2::uuid[])`, k.id, gone); err != nil {
-				return err
-			}
-			for _, id := range gone {
-				if _, err := accesslog.Append(ctx, tx, accesslog.Entry{At: now, Role: "SYSTEM", Action: accesslog.Delete, Student: id, Fields: []string{field}, Purpose: purposeRetention}); err != nil {
-					return err
-				}
 			}
 		}
 		return nil
 	})
+}
+
+func (sd *side) maintain(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	today := command.Today(now)
+	if err := sd.store.Empty(ctx, tx, now, today.AddDate(0, 0, -BinDays)); err != nil {
+		return err
+	}
+	kinds, err := readKinds(ctx, tx, sd.about, "")
+	if err != nil {
+		return err
+	}
+	left, err := sd.gone(ctx, tx, now)
+	if err != nil {
+		return err
+	}
+	for _, k := range kinds {
+		if k.kept == nil {
+			continue
+		}
+		over := []string{}
+		for id, since := range left {
+			if !since.AddDate(*k.kept, 0, 0).After(today) {
+				over = append(over, id)
+			}
+		}
+		// Only whom there is something of is locked and written about.
+		rows, err := tx.Query(ctx, `
+			SELECT `+sd.id()+`::text FROM `+sd.store.Sealed.Table+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[])
+			UNION SELECT `+sd.id()+`::text FROM `+sd.marks+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[]) ORDER BY 1`, k.id, over)
+		if err != nil {
+			return err
+		}
+		if over, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+			return err
+		}
+		if len(over) == 0 {
+			continue
+		}
+		if err := sd.lock(ctx, tx, over...); err != nil {
+			return err
+		}
+		if err := sd.store.ClearKind(ctx, tx, now, k.id, over); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM `+sd.marks+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[])`, k.id, over); err != nil {
+			return err
+		}
+		for _, id := range over {
+			if err := logs(ctx, tx, now, session.Principal{}, sight{role: "SYSTEM"}, who{sd, id}, accesslog.Delete, purposeRetention, ""); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

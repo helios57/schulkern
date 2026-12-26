@@ -313,6 +313,8 @@ export class Shell {
   protected readonly ownMeal = computed(
     () => this.session.features().includes('meals') && !this.meals() && staffMealView(this.session.view()),
   );
+  /** *Meine Dokumente* in the account menu (slice 9B.48): everybody who works at the school. */
+  protected readonly ownPapers = computed(() => this.ownWeek() || this.session.view() === Role.ROLE_DPO_AUDITOR);
   /** *Mein Einsatz* in the account menu (slice 7B.2): everybody who works at the school. */
   protected readonly ownWeek = computed(() => staffMealView(this.session.view()));
   /** *Exporte*: the office's of the modules (slice 2E.1), and the lunch lines for the office and finance (slice 3A.6). */

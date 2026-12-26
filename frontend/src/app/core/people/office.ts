@@ -81,6 +81,11 @@ export function staffMealView(role: Role): boolean {
   );
 }
 
+/** Who has documents of her own or of her children for the school (/papers, slices 9B.47 and 9B.48): everybody but a student. */
+export const documentOwners = viewFor(
+  (role) => role !== Role.ROLE_STUDENT_OS && role !== Role.ROLE_UNSPECIFIED && role !== Role.UNRECOGNIZED,
+);
+
 /** The own week in the staff plan (/my-staff-week, slice 7B.2). */
 export const staffWeekOnly = viewFor(staffMealView);
 

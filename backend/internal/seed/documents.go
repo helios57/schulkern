@@ -16,11 +16,13 @@ import (
 	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
-// clearDocuments takes back what visitors made of the kinds of documents: the start template of the migration stands again. The files of the children are gone before
-// (clearDiagnoses).
+// clearDocuments takes back what visitors made of the kinds of documents: the start template of the migration stands again. What the kinds hold
+// goes before.
 func clearDocuments(ctx context.Context, tx pgx.Tx, now time.Time) error {
-	if err := documents.Children.ClearAll(ctx, tx, now); err != nil {
-		return err
+	for _, store := range []documents.Store{documents.Children, documents.Team} {
+		if err := store.ClearAll(ctx, tx, now); err != nil {
+			return err
+		}
 	}
 	rows, err := tx.Query(ctx, `SELECT notice_sha256 FROM document_kinds WHERE notice_sha256 IS NOT NULL`)
 	if err != nil {
@@ -30,8 +32,10 @@ func clearDocuments(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	for _, sql := range []string{`DELETE FROM document_kinds`, `INSERT INTO document_kinds (name, required, frequency, archive, bin) VALUES
-		('Vertrag', true, 'ONCE', true, false), ('Zahnarztbestätigung', true, 'YEARLY', false, true)`} {
+	for _, sql := range []string{`DELETE FROM document_kinds`, `INSERT INTO document_kinds (about, name, required, frequency, every_years, archive, bin, office) VALUES
+		('CHILD', 'Vertrag', true, 'ONCE', NULL, true, false, 'CHECKS'), ('CHILD', 'Zahnarztbestätigung', true, 'YEARLY', NULL, false, true, 'CHECKS'),
+		('TEAM', 'Arbeitsvertrag', true, 'ONCE', NULL, true, false, 'NONE'), ('TEAM', 'Diplome', false, 'ONCE', NULL, false, true, 'NONE'),
+		('TEAM', 'Strafregisterauszug', true, 'ONCE', NULL, true, false, 'NONE'), ('TEAM', 'Erste-Hilfe-Diplom', true, 'YEARS', 5, false, true, 'NONE')`} {
 		if _, err := tx.Exec(ctx, sql); err != nil {
 			return err
 		}
@@ -53,8 +57,22 @@ var demoDocuments = []struct {
 	{first: "Lara", last: "Wenger", kind: "Zahnarztbestätigung", excused: "Die Untersuchung war im Sommer in der alten Gemeinde."},
 }
 
-// WriteDemoDocuments gives a demo that Reset has just restored documents to try (slice 9B.47): a family has one to send, one waits for the office, one is not needed, and
-// the coach reads one. Without keys nothing can be sealed, so there are only the kinds.
+// demoTeamDocuments are the same for the team: a certificate that runs out soon, one that waits for the school leadership, and what is missing.
+var demoTeamDocuments = []struct {
+	who   Person
+	kind  string
+	years int // how long ago it was issued
+	waits bool
+}{
+	{who: Lukas, kind: "Arbeitsvertrag"},
+	{who: Lukas, kind: "Strafregisterauszug", waits: true},
+	{who: Lukas, kind: "Erste-Hilfe-Diplom", years: 5},
+	{who: Andrea, kind: "Arbeitsvertrag"},
+	{who: Andrea, kind: "Diplome"},
+}
+
+// WriteDemoDocuments gives a demo that Reset has just restored documents to try (slices 9B.47, 9B.48): a family has one to send, one waits for the office, one is not
+// needed, the coach reads one, and a teacher has her own for the school leadership. Without keys nothing can be sealed, so there are only the kinds.
 func WriteDemoDocuments(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, keys *crypto.Keys, now time.Time) error {
 	return pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		today := command.Today(now)
@@ -98,6 +116,25 @@ func WriteDemoDocuments(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, 
 				by = guardian
 			}
 			if _, err := file.File(ctx, tx, now, papers.Shelf, by, x.waits, documents.Filed{KindID: kind, Day: today}); err != nil {
+				return err
+			}
+		}
+		for _, x := range demoTeamDocuments {
+			var id, name, kind string
+			if err := tx.QueryRow(ctx, `SELECT u.user_id::text, u.first_name || ' ' || u.last_name, k.kind_id::text FROM demo_personas JOIN users u USING (user_id), document_kinds k
+				WHERE persona = $1 AND k.name = $2 AND k.about = 'TEAM'`, x.who.Persona, x.kind).Scan(&id, &name, &kind); err != nil {
+				return fmt.Errorf("%s: %w", x.kind, err)
+			}
+			file, err := documents.Team.Take(ctx, tx, now, blobs, keys, id, x.kind+".pdf", bytes.NewReader(demoPaper(x.kind, name)))
+			if err != nil {
+				return err
+			}
+			defer file.Discard()
+			issued := today
+			if x.years > 0 {
+				issued = today.AddDate(-x.years, 0, 30)
+			}
+			if _, err := file.File(ctx, tx, now, papers.Shelf, id, x.waits, documents.Filed{KindID: kind, Day: issued}); err != nil {
 				return err
 			}
 		}

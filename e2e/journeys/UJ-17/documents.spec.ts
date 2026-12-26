@@ -184,7 +184,7 @@ test('the school admin adds a kind for one class that the coach may read @UJ-17.
   await useSession(page, 'karin');
   await page.goto('/settings');
   await page.getByTestId('settings.documents').click();
-  await expect(page.getByTestId('documents.set.kind')).toHaveCount(2);
+  await expect(page.getByTestId('documents.set.kinds.children').getByRole('listitem')).toHaveCount(2);
   await page.getByTestId('documents.set.add').click();
   await page.getByTestId('documents.set.save').click();
   await expect(page.getByTestId('documents.set.failed')).toHaveText('Bitte gib einen Namen ein.');
@@ -200,7 +200,7 @@ test('the school admin adds a kind for one class that the coach may read @UJ-17.
   await page.getByTestId('documents.set.save').click();
   await expect(page.getByTestId('documents.set.saved')).toHaveText('Gespeichert.');
   await page.getByTestId('documents.set.close').click();
-  await expect(page.getByTestId('documents.set.kind')).toHaveCount(3);
+  await expect(page.getByTestId('documents.set.kinds.children').getByRole('listitem')).toHaveCount(3);
 
   // Leo's family sees it at once, his sister in another class has none, and his coach reads this kind alone.
   await expect(kindOf(childOf(parent, 'Leo Keller'), 'Lernvereinbarung')).toHaveCount(1);

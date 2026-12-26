@@ -15,8 +15,10 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -47,6 +49,7 @@ type letter struct {
 
 // kind is a kind of documents.
 type kind struct {
+	side                                        *side
 	id, name                                    string
 	required, paper, archive, bin               bool
 	internal, coachReads, teamReads, onlyPeople bool
@@ -62,15 +65,23 @@ type kind struct {
 	grades        []int32
 	classes       []string
 	students      []string
+	// roles and users are for whom a kind of the team is.
+	roles authz.Role
+	users []string
 }
 
-// fits says whether the kind is for the person: whoever is not at the school needs nothing, and a child without a class fits no class.
+// fits says whether the kind is for the person: whoever is not at the school needs nothing, and a child without a class fits no class. Of the
+// team fits who has one of the functions and works at one of the sites.
 func (k kind) fits(x person) bool {
 	if !x.here {
 		return false
 	}
 	if k.onlyPeople {
-		return slices.Contains(k.students, x.ID)
+		return slices.Contains(k.students, x.ID) || slices.Contains(k.users, x.ID)
+	}
+	if k.side == team {
+		return (k.roles == 0 || k.roles&x.roles != 0) &&
+			(len(k.sites) == 0 || len(x.sites) == 0 || slices.ContainsFunc(x.sites, func(id string) bool { return slices.Contains(k.sites, id) }))
 	}
 	if len(k.sites) > 0 && !slices.Contains(k.sites, x.SiteID) {
 		return false
@@ -94,28 +105,35 @@ func none(t time.Time) *time.Time {
 	return &t
 }
 
-// readKinds reads the kinds by name, one of them, or with "" all.
-func readKinds(ctx context.Context, tx pgx.Tx, id string) ([]kind, error) {
+// readKinds reads the kinds by name: of whom, "" for both, and one of them, "" for all.
+func readKinds(ctx context.Context, tx pgx.Tx, about, id string) ([]kind, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT k.kind_id::text, k.name, k.required, k.paper_ok, k.archive, k.bin, k.internal, k.coach_reads, k.team_reads, k.only_people, k.stopped, k.frequency, k.office,
+		SELECT k.about, k.kind_id::text, k.name, k.required, k.paper_ok, k.archive, k.bin, k.internal, k.coach_reads, k.team_reads, k.only_people, k.stopped, k.frequency, k.office,
 		       coalesce(k.every_years, 0), k.warn_days, k.kept_years, k.notice_text, k.notice_name, k.notice_type, coalesce(k.notice_sha256, ''), k.send_on, k.due_on, coalesce(k.remind_days, 0),
-		       k.hinted_on, k.sent_at, k.reminded_on, k.overdue_on, k.row_version, (SELECT count(*) FROM student_documents d WHERE d.kind_id = k.kind_id),
+		       k.hinted_on, k.sent_at, k.reminded_on, k.overdue_on, k.row_version, 
+		       (SELECT count(*) FROM student_documents d WHERE d.kind_id = k.kind_id) + (SELECT count(*) FROM staff_documents d WHERE d.kind_id = k.kind_id),
 		       ARRAY(SELECT s.site_id::text FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.site_id IS NOT NULL ORDER BY 1),
 		       ARRAY(SELECT s.level_id::text FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.level_id IS NOT NULL ORDER BY 1),
 		       ARRAY(SELECT s.grade::integer FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.grade IS NOT NULL ORDER BY 1),
 		       ARRAY(SELECT s.class_name FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.class_name IS NOT NULL ORDER BY 1),
-		       ARRAY(SELECT s.student_id::text FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.student_id IS NOT NULL ORDER BY 1)
-		FROM document_kinds k WHERE $1 = '' OR k.kind_id::text = $1 ORDER BY lower(k.name), k.kind_id`, id)
+		       ARRAY(SELECT s.student_id::text FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.student_id IS NOT NULL ORDER BY 1),
+		       coalesce((SELECT bit_or(s.role) FROM document_kind_scopes s WHERE s.kind_id = k.kind_id), 0),
+		       ARRAY(SELECT s.user_id::text FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.user_id IS NOT NULL ORDER BY 1)
+		FROM document_kinds k WHERE ($1 = '' OR k.about = $1) AND ($2 = '' OR k.kind_id::text = $2) ORDER BY lower(k.name), k.kind_id`, about, id)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (k kind, err error) {
 		var send, due, hinted, sent, reminded, overdue *time.Time
+		var roles int32
 		l := &k.letter
-		err = r.Scan(&k.id, &k.name, &k.required, &k.paper, &k.archive, &k.bin, &k.internal, &k.coachReads, &k.teamReads, &k.onlyPeople, &k.stopped, &k.frequency, &k.office,
+		err = r.Scan(&about, &k.id, &k.name, &k.required, &k.paper, &k.archive, &k.bin, &k.internal, &k.coachReads, &k.teamReads, &k.onlyPeople, &k.stopped, &k.frequency, &k.office,
 			&k.years, &k.warnDays, &k.kept, &l.text, &l.name, &l.kind, &l.file, &send, &due, &l.remindDays, &hinted, &sent, &reminded, &overdue, &k.version, &k.documents,
-			&k.sites, &k.levels, &k.grades, &k.classes, &k.students)
+			&k.sites, &k.levels, &k.grades, &k.classes, &k.students, &roles, &k.users)
 		l.sendOn, l.dueOn, l.hintedOn, l.sentAt, l.remindedOn, l.overdueOn = day(send), day(due), day(hinted), day(sent), day(reminded), day(overdue)
+		if k.roles, k.side = authz.Role(roles), children; about == team.about {
+			k.side = team
+		}
 		return k, err
 	})
 }
@@ -131,7 +149,8 @@ func (k kind) proto() *corev1.DocumentKind {
 	out := &corev1.DocumentKind{KindId: k.id, Name: k.name, Required: k.required, Frequency: corev1.DocumentFrequency(slices.Index(frequencies, k.frequency)), EveryYears: int32(k.years),
 		WarnDays: int32(k.warnDays), PaperOk: k.paper, Archive: k.archive, Bin: k.bin, Internal: k.internal, CoachReads: k.coachReads, TeamReads: k.teamReads,
 		Office: corev1.DocumentOffice(slices.Index(offices, k.office)), Stopped: k.stopped, RowVersion: k.version, Documents: int32(k.documents),
-		Scope: &corev1.DocumentScope{SiteIds: k.sites, LevelIds: k.levels, Grades: k.grades, ClassNames: k.classes, OnlyPeople: k.onlyPeople, StudentIds: k.students},
+		Scope: &corev1.DocumentScope{SiteIds: k.sites, LevelIds: k.levels, Grades: k.grades, ClassNames: k.classes, OnlyPeople: k.onlyPeople, StudentIds: k.students,
+			Roles: session.Roles(k.roles), UserIds: k.users}, Team: k.side == team,
 		Letter: &corev1.DocumentLetter{Text: k.letter.text, FileName: k.letter.name, SendOn: command.WireDay(k.letter.sendOn), DueOn: command.WireDay(k.letter.dueOn),
 			RemindDays: int32(k.letter.remindDays), SentAt: stampOf(k.letter.sentAt)}}
 	if k.kept != nil {
@@ -146,9 +165,9 @@ func (k kind) text() string {
 	if k.id == "" {
 		return ""
 	}
-	b, _ := json.Marshal(map[string]any{"name": k.name, "required": k.required, "frequency": k.frequency, "years": k.years, "warn_days": k.warnDays, "paper": k.paper, "archive": k.archive, "bin": k.bin,
+	b, _ := json.Marshal(map[string]any{"about": k.side.about, "name": k.name, "required": k.required, "frequency": k.frequency, "years": k.years, "warn_days": k.warnDays, "paper": k.paper, "archive": k.archive, "bin": k.bin,
 		"internal": k.internal, "coach": k.coachReads, "team": k.teamReads, "office": k.office, "kept_years": k.kept, "stopped": k.stopped, "sites": len(k.sites), "levels": len(k.levels),
-		"grades": k.grades, "classes": k.classes, "only_people": k.onlyPeople, "people": len(k.students), "send_on": k.letter.sendOn.Format(time.DateOnly), "due_on": k.letter.dueOn.Format(time.DateOnly),
+		"grades": k.grades, "classes": k.classes, "only_people": k.onlyPeople, "people": len(k.students) + len(k.users), "roles": k.roles.Names(), "send_on": k.letter.sendOn.Format(time.DateOnly), "due_on": k.letter.dueOn.Format(time.DateOnly),
 		"remind_days": k.letter.remindDays})
 	return string(b)
 }
@@ -157,13 +176,21 @@ func (k kind) text() string {
 func (s *Service) GetDocumentSettings(ctx context.Context, _ *corev1.GetDocumentSettingsRequest) (*corev1.GetDocumentSettingsResponse, error) {
 	out := &corev1.GetDocumentSettingsResponse{}
 	return out, s.run.Read(ctx, "reading the kinds", func(tx pgx.Tx, now time.Time) error {
-		c, err := s.read(ctx, tx, now, nil)
+		c, err := s.read(ctx, tx, now, children, nil)
 		if err != nil {
 			return err
 		}
-		for _, k := range c.kinds {
+		staff, err := s.read(ctx, tx, now, team, nil)
+		if err != nil {
+			return err
+		}
+		for _, k := range slices.Concat(c.kinds, staff.kinds) {
 			out.Kinds = append(out.Kinds, k.proto())
 		}
+		for _, x := range staff.people {
+			out.Team = append(out.Team, &corev1.ListPlace{Id: x.ID, Name: x.LastName + " " + x.FirstName})
+		}
+		slices.SortFunc(out.Team, func(a, b *corev1.ListPlace) int { return people.Naturally(a.Name+a.Id, b.Name+b.Id) })
 		for _, x := range c.people {
 			if x.ClassName != "" && !slices.Contains(out.ClassNames, x.ClassName) {
 				out.ClassNames = append(out.ClassNames, x.ClassName)
@@ -193,10 +220,13 @@ const maxScope = 200
 
 // wanted reads and checks the kind of a request.
 func wanted(in *corev1.DocumentKind) (kind, error) {
-	k := kind{id: in.GetKindId(), required: in.GetRequired(), paper: in.GetPaperOk(), archive: in.GetArchive(), bin: in.GetBin(), internal: in.GetInternal(), coachReads: in.GetCoachReads(),
+	k := kind{side: children, id: in.GetKindId(), required: in.GetRequired(), paper: in.GetPaperOk(), archive: in.GetArchive(), bin: in.GetBin(), internal: in.GetInternal(), coachReads: in.GetCoachReads(),
 		teamReads: in.GetTeamReads(), stopped: in.GetStopped(), warnDays: int(in.GetWarnDays()), years: int(in.GetEveryYears()), version: in.GetRowVersion(),
 		onlyPeople: in.GetScope().GetOnlyPeople(), grades: in.GetScope().GetGrades(), classes: in.GetScope().GetClassNames()}
 	var err error
+	if in.GetTeam() {
+		k.side = team
+	}
 	if k.name, err = command.Name("name", in.GetName(), 80); err != nil {
 		return k, err
 	}
@@ -235,7 +265,7 @@ func wanted(in *corev1.DocumentKind) (kind, error) {
 	for _, x := range []struct {
 		from []string
 		to   *[]string
-	}{{sc.GetSiteIds(), &k.sites}, {sc.GetLevelIds(), &k.levels}, {sc.GetStudentIds(), &k.students}} {
+	}{{sc.GetSiteIds(), &k.sites}, {sc.GetLevelIds(), &k.levels}, {sc.GetStudentIds(), &k.students}, {sc.GetUserIds(), &k.users}} {
 		for _, id := range x.from {
 			if id, err = canonical(id, "scope"); err != nil {
 				return k, err
@@ -243,12 +273,22 @@ func wanted(in *corev1.DocumentKind) (kind, error) {
 			*x.to = append(*x.to, id)
 		}
 	}
-	if len(k.sites)+len(k.levels)+len(k.grades)+len(k.classes)+len(k.students) > maxScope || k.onlyPeople && len(k.students) == 0 ||
+	var known bool
+	if k.roles, known = rolesOf(sc.GetRoles()); !known {
+		return k, command.Invalid("scope")
+	}
+	// What a kind of the other sort of people has is none of it.
+	if k.side == team {
+		k.coachReads, k.teamReads, k.levels, k.grades, k.classes, k.students = false, false, nil, nil, nil, nil
+	} else {
+		k.roles, k.users = 0, nil
+	}
+	if len(k.sites)+len(k.users)+len(k.levels)+len(k.grades)+len(k.classes)+len(k.students) > maxScope || k.onlyPeople && len(k.students)+len(k.users) == 0 ||
 		slices.ContainsFunc(k.grades, func(g int32) bool { return g < 0 || g > 12 }) || slices.ContainsFunc(k.classes, func(c string) bool { return c == "" || len(c) > 60 }) {
 		return k, command.Invalid("scope")
 	}
 	if !k.onlyPeople {
-		k.students = nil
+		k.students, k.users = nil, nil
 	}
 	l := in.GetLetter()
 	if k.letter.text, err = command.Text("notice_text", l.GetText(), 2000); err != nil {
@@ -296,6 +336,9 @@ func (s *Service) SaveDocumentKind(ctx context.Context, req *corev1.SaveDocument
 			if was, err = hold(ctx, tx, k.id); err != nil {
 				return err
 			}
+			if was.side != k.side {
+				return command.Invalid("team")
+			}
 			if was.version != k.version {
 				return command.Stale()
 			}
@@ -307,7 +350,7 @@ func (s *Service) SaveDocumentKind(ctx context.Context, req *corev1.SaveDocument
 		if err := s.write(ctx, tx, now, k, was, req.GetRemoveLetterFile()); err != nil {
 			return err
 		}
-		is, err := readKinds(ctx, tx, k.id)
+		is, err := readKinds(ctx, tx, "", k.id)
 		if err != nil {
 			return err
 		}
@@ -315,7 +358,7 @@ func (s *Service) SaveDocumentKind(ctx context.Context, req *corev1.SaveDocument
 		if err := audited(ctx, tx, now, p, was.text(), is[0].text()); err != nil {
 			return err
 		}
-		return announce(ctx, tx, now, "", "")
+		return announce(ctx, tx, now, who{}, "")
 	})
 }
 
@@ -324,7 +367,7 @@ func hold(ctx context.Context, tx pgx.Tx, id string) (kind, error) {
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM document_kinds WHERE kind_id = $1::uuid FOR UPDATE`, id); err != nil {
 		return kind{}, err
 	}
-	list, err := readKinds(ctx, tx, id)
+	list, err := readKinds(ctx, tx, "", id)
 	if err != nil {
 		return kind{}, err
 	}
@@ -347,8 +390,8 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, k, was ki
 	}
 	_, err := tx.Exec(ctx, `
 		INSERT INTO document_kinds (kind_id, name, required, frequency, every_years, warn_days, paper_ok, archive, bin, internal, coach_reads, team_reads, office, kept_years, only_people,
-		                            stopped, notice_text, send_on, due_on, remind_days)
-		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+		                            stopped, notice_text, send_on, due_on, remind_days, about)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $22)
 		ON CONFLICT (kind_id) DO UPDATE SET name = $2, required = $3, frequency = $4, every_years = $5, warn_days = $6, paper_ok = $7, archive = $8, bin = $9, internal = $10, coach_reads = $11,
 		    team_reads = $12, office = $13, kept_years = $14, only_people = $15, stopped = $16, notice_text = $17, send_on = $18, due_on = $19, remind_days = $20,
 		    hinted_on = CASE WHEN $21 THEN NULL ELSE document_kinds.hinted_on END, sent_at = CASE WHEN $21 THEN NULL ELSE document_kinds.sent_at END,
@@ -356,7 +399,7 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, k, was ki
 		    overdue_on = CASE WHEN document_kinds.due_on IS DISTINCT FROM $19 THEN NULL ELSE document_kinds.overdue_on END,
 		    row_version = document_kinds.row_version + 1`,
 		k.id, k.name, k.required, k.frequency, every, k.warnDays, k.paper, k.archive, k.bin, k.internal, k.coachReads, k.teamReads, k.office, k.kept, k.onlyPeople, k.stopped,
-		l.text, none(l.sendOn), none(l.dueOn), remind, anew)
+		l.text, none(l.sendOn), none(l.dueOn), remind, anew, k.side.about)
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
 		return status.Error(codes.AlreadyExists, "name")
@@ -373,13 +416,15 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, k, was ki
 		return err
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO document_kind_scopes (kind_id, site_id, level_id, grade, class_name, student_id)
+		INSERT INTO document_kind_scopes (kind_id, site_id, level_id, grade, class_name, student_id, role, user_id)
 		SELECT DISTINCT $1::uuid, x.* FROM (
-		    SELECT unnest($2::uuid[]), NULL::uuid, NULL::smallint, NULL, NULL::uuid
-		    UNION ALL SELECT NULL, unnest($3::uuid[]), NULL, NULL, NULL
-		    UNION ALL SELECT NULL, NULL, unnest($4::smallint[]), NULL, NULL
-		    UNION ALL SELECT NULL, NULL, NULL, unnest($5::text[]), NULL
-		    UNION ALL SELECT NULL, NULL, NULL, NULL, unnest($6::uuid[])) x`, k.id, k.sites, k.levels, k.grades, k.classes, k.students)
+		    SELECT unnest($2::uuid[]), NULL::uuid, NULL::smallint, NULL, NULL::uuid, NULL::integer, NULL::uuid
+		    UNION ALL SELECT NULL, unnest($3::uuid[]), NULL, NULL, NULL, NULL, NULL
+		    UNION ALL SELECT NULL, NULL, unnest($4::smallint[]), NULL, NULL, NULL, NULL
+		    UNION ALL SELECT NULL, NULL, NULL, unnest($5::text[]), NULL, NULL, NULL
+		    UNION ALL SELECT NULL, NULL, NULL, NULL, unnest($6::uuid[]), NULL, NULL
+		    UNION ALL SELECT NULL, NULL, NULL, NULL, NULL, unnest($7::integer[]), NULL
+		    UNION ALL SELECT NULL, NULL, NULL, NULL, NULL, NULL, unnest($8::uuid[])) x`, k.id, k.sites, k.levels, k.grades, k.classes, k.students, k.roles.Each(), k.users)
 	if errors.As(err, &pg) && pg.Code == "23503" {
 		return command.Invalid("scope")
 	}
@@ -423,7 +468,7 @@ func (s *Service) RemoveDocumentKind(ctx context.Context, req *corev1.RemoveDocu
 			return err
 		}
 		var used bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_document_marks WHERE kind_id = $1::uuid)`, id).Scan(&used); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_document_marks WHERE kind_id = $1::uuid) OR EXISTS (SELECT 1 FROM staff_document_marks WHERE kind_id = $1::uuid)`, id).Scan(&used); err != nil {
 			return err
 		}
 		if used || k.documents > 0 {
@@ -440,7 +485,7 @@ func (s *Service) RemoveDocumentKind(ctx context.Context, req *corev1.RemoveDocu
 		if err := audited(ctx, tx, now, p, k.text(), ""); err != nil {
 			return err
 		}
-		return announce(ctx, tx, now, "", "")
+		return announce(ctx, tx, now, who{}, "")
 	})
 }
 

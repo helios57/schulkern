@@ -20,11 +20,10 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/documents"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
-// Path takes a document: POST with ?student=<id>&kind=<id>, for a kind that holds until a day &until=YYYY-MM-DD, from the office also &day=YYYY-MM-DD, the bytes as the
+// Path takes a document: POST with ?student=<id> or, for a member of the team, ?user=<id>, and &kind=<id>, for a kind that holds until a day &until=YYYY-MM-DD, from the office also &day=YYYY-MM-DD, the bytes as the
 // body and the name of the file, percent-encoded, in the header NameHeader, so no name stands in an address or in the log of a proxy. LetterPath takes the
 // file of the letter of a kind: POST with ?kind=<id>.
 const (
@@ -36,13 +35,13 @@ const (
 // Routes mounts the uploads.
 func (s *Service) Routes(handle func(pattern string, h http.Handler)) {
 	own := http.NewCrossOriginProtection()
-	handle("POST "+Path, own.Handler(s.upload(func(r *http.Request, p session.Principal, name string, body io.Reader) (string, error) {
+	handle("POST "+Path, own.Handler(s.upload(func(r *http.Request, p session.Principal, name string, body io.Reader) (who, error) {
 		q := r.URL.Query()
-		id, err := canonical(q.Get("student"), "student")
+		id, err := named(q.Get("student"), q.Get("user"))
 		if err != nil {
-			return "", err
+			return who{}, err
 		}
-		f := sent{person: id, name: name}
+		f := sent{who: id, name: name}
 		if f.kind, err = canonical(q.Get("kind"), "kind"); err != nil {
 			return id, err
 		}
@@ -56,12 +55,12 @@ func (s *Service) Routes(handle func(pattern string, h http.Handler)) {
 		}
 		return id, s.take(r.Context(), p, f, body)
 	})))
-	handle("POST "+LetterPath, own.Handler(s.upload(func(r *http.Request, p session.Principal, name string, body io.Reader) (string, error) {
+	handle("POST "+LetterPath, own.Handler(s.upload(func(r *http.Request, p session.Principal, name string, body io.Reader) (who, error) {
 		id, err := canonical(r.URL.Query().Get("kind"), "kind")
 		if err != nil {
-			return "", err
+			return who{}, err
 		}
-		return "", s.takeLetter(r.Context(), p, id, name, body)
+		return who{}, s.takeLetter(r.Context(), p, id, name, body)
 	})))
 }
 
@@ -76,8 +75,8 @@ func problem(w http.ResponseWriter, code int, what string) {
 // errDay is a day that is missing or cannot be.
 var errDay = errors.New("papers: the day")
 
-// upload reads the request; take returns the child it named.
-func (s *Service) upload(take func(r *http.Request, p session.Principal, name string, body io.Reader) (string, error)) http.HandlerFunc {
+// upload reads the request; take returns whom it named.
+func (s *Service) upload(take func(r *http.Request, p session.Principal, name string, body io.Reader) (who, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, ok := s.person(r)
 		if !ok {
@@ -93,9 +92,9 @@ func (s *Service) upload(take func(r *http.Request, p session.Principal, name st
 			problem(w, http.StatusRequestEntityTooLarge, "size")
 			return
 		}
-		student, err := take(r, p, name, http.MaxBytesReader(w, r.Body, documents.MaxBytes+1))
+		of, err := take(r, p, name, http.MaxBytesReader(w, r.Body, documents.MaxBytes+1))
 		if err != nil {
-			s.notTaken(r.Context(), w, p, student, err)
+			s.notTaken(r.Context(), w, p, of, err)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -105,22 +104,23 @@ func (s *Service) upload(take func(r *http.Request, p session.Principal, name st
 
 // sent is an upload as it was asked for.
 type sent struct {
-	person, kind, name string
-	day, until         time.Time
+	who
+	kind, name string
+	day, until time.Time
 }
 
 // take keeps a file as a document of a person. The rights come before the first byte, and once more when the file is there.
 func (s *Service) take(ctx context.Context, p session.Principal, f sent, body io.Reader) error {
 	rights := func(tx pgx.Tx, now time.Time) (v view, k kind, filed documents.Filed, err error) {
 		if !authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionDocuments) {
-			return v, k, filed, errDenied
+			return v, k, filed, f.denied()
 		}
-		if v, err = s.of(ctx, tx, now, p, f.person); err != nil {
+		if v, err = s.of(ctx, tx, now, p, f.who); err != nil {
 			return v, k, filed, err
 		}
 		var known bool
 		if k, known = v.kind(f.kind); !known || !v.maySend(k) {
-			return v, k, filed, errDenied
+			return v, k, filed, f.denied()
 		}
 		if err = fresh(ctx, tx, now, p, v.sight); err != nil {
 			return v, k, filed, err
@@ -140,13 +140,13 @@ func (s *Service) take(ctx context.Context, p session.Principal, f sent, body io
 	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { _, _, _, err := rights(tx, s.clock.Now()); return err }); err != nil {
 		return err
 	}
-	file, err := documents.Children.Take(ctx, s.pool, s.clock.Now(), s.blobs, s.keys, f.person, f.name, body)
+	file, err := f.side.store.Take(ctx, s.pool, s.clock.Now(), s.blobs, s.keys, f.id, f.name, body)
 	if err != nil {
 		return err
 	}
 	defer file.Discard()
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := people.LockStudents(ctx, tx, []string{f.person}); err != nil {
+		if err := f.side.lock(ctx, tx, f.id); err != nil {
 			return err
 		}
 		now := s.clock.Now()
@@ -154,14 +154,14 @@ func (s *Service) take(ctx context.Context, p session.Principal, f sent, body io
 		if err != nil {
 			return err
 		}
-		if _, err := file.File(ctx, tx, now, Shelf, p.UserID, v.sight.guardian(), filed); err != nil {
+		if _, err := file.File(ctx, tx, now, Shelf, p.UserID, v.sight.own(), filed); err != nil {
 			return err
 		}
-		if err := unmark(ctx, tx, f.person, k.id, returned); err != nil {
+		if err := unmark(ctx, tx, f.who, k.id, returned); err != nil {
 			return err
 		}
-		if v.sight.guardian() {
-			if err := tellDesk(ctx, tx, now, p.UserID, f.person, k, KindSent); err != nil {
+		if v.sight.own() {
+			if err := tellDesk(ctx, tx, now, p.UserID, f.who, k, KindSent); err != nil {
 				return err
 			}
 		}
@@ -210,23 +210,23 @@ func (s *Service) takeLetter(ctx context.Context, p session.Principal, id, name 
 		if err := setLetterFile(ctx, tx, now, k, name, contentType, file.Key); err != nil {
 			return err
 		}
-		return announce(ctx, tx, now, "", "")
+		return announce(ctx, tx, now, who{}, "")
 	})
 }
 
 // notTaken answers an upload that became no document.
-func (s *Service) notTaken(ctx context.Context, w http.ResponseWriter, p session.Principal, student string, err error) {
+func (s *Service) notTaken(ctx context.Context, w http.ResponseWriter, p session.Principal, of who, err error) {
 	var long *http.MaxBytesError
 	st, _ := status.FromError(err)
 	switch {
 	case st.Code() == codes.PermissionDenied:
-		if student != "" {
-			e := accesslog.Entry{At: s.clock.Now(), Actor: p.UserID, Role: roles(p), Action: accesslog.Denied, Student: student, Fields: []string{field}, Purpose: purposeSent}
+		if of.id != "" && of.side == children {
+			e := accesslog.Entry{At: s.clock.Now(), Actor: p.UserID, Role: roles(p), Action: accesslog.Denied, Student: of.id, Fields: []string{field}, Purpose: purposeSent}
 			if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { _, err := accesslog.Append(ctx, tx, e); return err }); err != nil {
 				dbfail.Log(s.log, "papers", "logging a refusal", err)
 			}
 		}
-		problem(w, http.StatusForbidden, "student")
+		problem(w, http.StatusForbidden, status.Convert(of.denied()).Message())
 	case st.Code() == codes.InvalidArgument, st.Code() == codes.NotFound:
 		problem(w, http.StatusBadRequest, "request")
 	case errors.Is(err, errDay):

@@ -159,6 +159,9 @@ const (
 	DiagnosesPrinted Action = "DIAGNOSES_PRINTED"
 	// DocumentKindChanged: a kind of documents was added, changed or removed (slice 9B.47; subject the school, field "document_kind", before and after what is set).
 	DocumentKindChanged Action = "DOCUMENT_KIND_CHANGED"
+	// StaffDocuments: somebody saw, opened, sent, checked, noted, deleted or corrected documents of a member of the team (slice 9B.48; subject the member (KindStaff),
+	// field "document", after what was done, without the kind and the file). Of a child it stands in the access log.
+	StaffDocuments Action = "STAFF_DOCUMENTS"
 	// DiagnosisSettingsChanged: how many years the diagnoses stay after a child left (subject the school, field "diagnosis_retention_years", 0 for ever).
 	DiagnosisSettingsChanged Action = "DIAGNOSIS_SETTINGS_CHANGED"
 	// FamilyFormChanged: the form of the families was put together otherwise (subject the school, field "family_form", before and after a level with its blocks or

@@ -28,7 +28,7 @@ const RotateKeysUsage = "usage: schulkern rotate-keys [--leave-damaged] [--lost 
 
 // SealedColumns are all columns of sealed values: core's and those of every feature of the catalog, enabled or not.
 func SealedColumns() []sealed.Column {
-	out := []sealed.Column{auth.Sealed, auth.SealedNext, people.Sealed, adapters.Sealed, push.Sealed, documents.Children.Sealed}
+	out := []sealed.Column{auth.Sealed, auth.SealedNext, people.Sealed, adapters.Sealed, push.Sealed, documents.Children.Sealed, documents.Team.Sealed}
 	out = append(out, familyform.Sealed...)
 	out = append(out, papers.Sealed...)
 	for _, f := range Catalog() {

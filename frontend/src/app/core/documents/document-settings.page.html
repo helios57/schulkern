@@ -26,58 +26,75 @@
       <sk-icon name="plus" />{{ i18n.t('documents.set.add') }}
     </button>
   }
-  <ul class="sk-doc-list" data-e2e="documents.set.kinds">
-    @for (r of rows(); track r.kind.kindId) {
-      <li data-e2e="documents.set.kind">
-        <span class="sk-min0">
-          <span class="sk-strong sk-block sk-wrap-anywhere">{{ r.kind.name }}</span>
-          <span class="sk-xs sk-muted sk-num sk-block">{{ r.meta }}</span>
-        </span>
-        @if (r.kind.stopped) {
-          <span skChip data-e2e="documents.set.stopped"><sk-icon name="minus" />{{ i18n.t('documents.set.off') }}</span>
-        }
-        <span class="sk-actions">
-          @if (removing() === r.kind.kindId) {
-            <button skButton [disabled]="busy()" (click)="removing.set('')">{{ i18n.t('documents.cancel') }}</button>
-            <button
-              skButton
-              variant="danger"
-              [disabled]="busy()"
-              (click)="remove(r.kind)"
-              data-e2e="documents.set.remove.yes"
-            >
-              {{ i18n.t('documents.set.remove.yes') }}
-            </button>
-          } @else {
-            <button
-              skButton
-              [disabled]="busy()"
-              [attr.aria-label]="i18n.t('documents.set.edit.of', { name: r.kind.name })"
-              (click)="edit(r.kind)"
-              data-e2e="documents.set.edit"
-            >
-              <sk-icon name="edit" />{{ i18n.t('documents.set.edit') }}
-            </button>
-            @if (r.kind.documents === 0) {
-              <button
-                skButton
-                [disabled]="busy()"
-                [attr.aria-label]="i18n.t('documents.set.remove.of', { name: r.kind.name })"
-                (click)="removing.set(r.kind.kindId)"
-                data-e2e="documents.set.remove"
+  @for (g of groups(); track g.id) {
+    @if (g.rows.length > 0) {
+      <h2 class="sk-h2 sk-m0">{{ i18n.t(g.key) }}</h2>
+      <ul class="sk-doc-list" [attr.data-e2e]="`documents.set.kinds.${g.id}`">
+        @for (r of g.rows; track r.kind.kindId) {
+          <li data-e2e="documents.set.kind">
+            <span class="sk-min0">
+              <span class="sk-strong sk-block sk-wrap-anywhere">{{ r.kind.name }}</span>
+              <span class="sk-xs sk-muted sk-num sk-block">{{ r.meta }}</span>
+            </span>
+            @if (r.kind.stopped) {
+              <span skChip data-e2e="documents.set.stopped"
+                ><sk-icon name="minus" />{{ i18n.t('documents.set.off') }}</span
               >
-                <sk-icon name="trash" />{{ i18n.t('documents.set.remove') }}
-              </button>
             }
-          }
-        </span>
-      </li>
+            <span class="sk-actions">
+              @if (removing() === r.kind.kindId) {
+                <button skButton [disabled]="busy()" (click)="removing.set('')">
+                  {{ i18n.t('documents.cancel') }}
+                </button>
+                <button
+                  skButton
+                  variant="danger"
+                  [disabled]="busy()"
+                  (click)="remove(r.kind)"
+                  data-e2e="documents.set.remove.yes"
+                >
+                  {{ i18n.t('documents.set.remove.yes') }}
+                </button>
+              } @else {
+                <button
+                  skButton
+                  [disabled]="busy()"
+                  [attr.aria-label]="i18n.t('documents.set.edit.of', { name: r.kind.name })"
+                  (click)="edit(r.kind)"
+                  data-e2e="documents.set.edit"
+                >
+                  <sk-icon name="edit" />{{ i18n.t('documents.set.edit') }}
+                </button>
+                @if (r.kind.documents === 0) {
+                  <button
+                    skButton
+                    [disabled]="busy()"
+                    [attr.aria-label]="i18n.t('documents.set.remove.of', { name: r.kind.name })"
+                    (click)="removing.set(r.kind.kindId)"
+                    data-e2e="documents.set.remove"
+                  >
+                    <sk-icon name="trash" />{{ i18n.t('documents.set.remove') }}
+                  </button>
+                }
+              }
+            </span>
+          </li>
+        }
+      </ul>
     }
-  </ul>
+  }
 }
 
 @if (draft(); as d) {
   <form class="sk-card sk-vstack" novalidate (submit)="$event.preventDefault(); save()" data-e2e="documents.set.form">
+    @if (!d.kind.kindId) {
+      <sk-field [label]="i18n.t('documents.set.about')">
+        <select skInput (change)="forTeam(value($event) === 'team')" data-e2e="documents.set.about">
+          <option value="children" [selected]="!d.kind.team">{{ i18n.t('documents.team.children') }}</option>
+          <option value="team" [selected]="d.kind.team">{{ i18n.t('documents.team.title') }}</option>
+        </select>
+      </sk-field>
+    }
     <sk-field [label]="i18n.t('documents.set.name')">
       <input
         skInput
@@ -137,19 +154,19 @@
         [checked]="d.kind.paperOk"
         (change)="set({ paperOk: checked($event) })"
         data-e2e="documents.set.paper"
-      /><span>{{ i18n.t('documents.set.paper') }}</span></label
+      /><span>{{ i18n.t(d.kind.team ? 'documents.team.set.paper' : 'documents.set.paper') }}</span></label
     >
 
     <fieldset class="sk-doc-set">
       <legend class="sk-label">{{ i18n.t('documents.set.who') }}</legend>
-      <p class="sk-help sk-m0">{{ i18n.t('documents.set.who.help') }}</p>
+      <p class="sk-help sk-m0">{{ i18n.t(d.kind.team ? 'documents.team.set.who.help' : 'documents.set.who.help') }}</p>
       <label class="sk-check"
         ><input
           type="checkbox"
           [checked]="d.kind.scope!.onlyPeople"
           (change)="single(checked($event))"
           data-e2e="documents.set.single"
-        /><span>{{ i18n.t('documents.set.single') }}</span></label
+        /><span>{{ i18n.t(d.kind.team ? 'documents.team.set.single' : 'documents.set.single') }}</span></label
       >
       @if (d.kind.scope!.onlyPeople) {
         <sk-people-search [search]="search" [shown]="found().length" [of]="of()" />
@@ -158,8 +175,8 @@
             <label class="sk-check"
               ><input
                 type="checkbox"
-                [checked]="d.kind.scope!.studentIds.includes(c.id)"
-                (change)="tick('studentIds', c.id, checked($event))"
+                [checked]="(d.kind.team ? d.kind.scope!.userIds : d.kind.scope!.studentIds).includes(c.id)"
+                (change)="tick(d.kind.team ? 'userIds' : 'studentIds', c.id, checked($event))"
                 data-e2e="documents.set.child"
               /><span
                 >{{ c.name }} <span class="sk-muted">{{ c.className }}</span></span
@@ -183,44 +200,60 @@
             }
           </div>
         }
-        <span class="sk-sm sk-strong">{{ i18n.t('documents.set.levels') }}</span>
-        <div class="sk-doc-choices">
-          @for (x of data()?.levels; track x.id) {
-            <label class="sk-check"
-              ><input
-                type="checkbox"
-                [checked]="d.kind.scope!.levelIds.includes(x.id)"
-                (change)="tick('levelIds', x.id, checked($event))"
-                data-e2e="documents.set.level"
-              /><span>{{ x.name }}</span></label
-            >
-          }
-        </div>
-        <details>
-          <summary class="sk-doc-more">{{ i18n.t('documents.set.gradesClasses') }}</summary>
+        @if (d.kind.team) {
+          <span class="sk-sm sk-strong">{{ i18n.t('documents.team.role') }}</span>
           <div class="sk-doc-choices">
-            @for (x of grades(); track x.id) {
+            @for (x of roles; track x.id) {
               <label class="sk-check"
                 ><input
                   type="checkbox"
-                  [checked]="d.kind.scope!.grades.includes(x.id)"
-                  (change)="tickGrade(x.id, checked($event))"
-                  data-e2e="documents.set.grade"
-                /><span>{{ x.name }}</span></label
+                  [checked]="d.kind.scope!.roles.includes(x.id)"
+                  (change)="tickRole(x.id, checked($event))"
+                  data-e2e="documents.set.role"
+                /><span>{{ i18n.t(x.key) }}</span></label
               >
             }
-            @for (x of classes(); track x.id) {
+          </div>
+        } @else {
+          <span class="sk-sm sk-strong">{{ i18n.t('documents.set.levels') }}</span>
+          <div class="sk-doc-choices">
+            @for (x of data()?.levels; track x.id) {
               <label class="sk-check"
                 ><input
                   type="checkbox"
-                  [checked]="d.kind.scope!.classNames.includes(x.id)"
-                  (change)="tick('classNames', x.id, checked($event))"
-                  data-e2e="documents.set.class"
+                  [checked]="d.kind.scope!.levelIds.includes(x.id)"
+                  (change)="tick('levelIds', x.id, checked($event))"
+                  data-e2e="documents.set.level"
                 /><span>{{ x.name }}</span></label
               >
             }
           </div>
-        </details>
+          <details>
+            <summary class="sk-doc-more">{{ i18n.t('documents.set.gradesClasses') }}</summary>
+            <div class="sk-doc-choices">
+              @for (x of grades(); track x.id) {
+                <label class="sk-check"
+                  ><input
+                    type="checkbox"
+                    [checked]="d.kind.scope!.grades.includes(x.id)"
+                    (change)="tickGrade(x.id, checked($event))"
+                    data-e2e="documents.set.grade"
+                  /><span>{{ x.name }}</span></label
+                >
+              }
+              @for (x of classes(); track x.id) {
+                <label class="sk-check"
+                  ><input
+                    type="checkbox"
+                    [checked]="d.kind.scope!.classNames.includes(x.id)"
+                    (change)="tick('classNames', x.id, checked($event))"
+                    data-e2e="documents.set.class"
+                  /><span>{{ x.name }}</span></label
+                >
+              }
+            </div>
+          </details>
+        }
       }
     </fieldset>
 
@@ -233,29 +266,31 @@
           }
         </select>
       </sk-field>
-      <label class="sk-check"
-        ><input
-          type="checkbox"
-          [checked]="d.kind.coachReads"
-          (change)="set({ coachReads: checked($event) })"
-          data-e2e="documents.set.coach"
-        /><span>{{ i18n.t('documents.set.coach') }}</span></label
-      >
-      <label class="sk-check"
-        ><input
-          type="checkbox"
-          [checked]="d.kind.teamReads"
-          (change)="set({ teamReads: checked($event) })"
-          data-e2e="documents.set.team"
-        /><span>{{ i18n.t('documents.set.team') }}</span></label
-      >
+      @if (!d.kind.team) {
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="d.kind.coachReads"
+            (change)="set({ coachReads: checked($event) })"
+            data-e2e="documents.set.coach"
+          /><span>{{ i18n.t('documents.set.coach') }}</span></label
+        >
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="d.kind.teamReads"
+            (change)="set({ teamReads: checked($event) })"
+            data-e2e="documents.set.team"
+          /><span>{{ i18n.t('documents.set.team') }}</span></label
+        >
+      }
       <label class="sk-check"
         ><input
           type="checkbox"
           [checked]="d.kind.internal"
           (change)="set({ internal: checked($event) })"
           data-e2e="documents.set.internal"
-        /><span>{{ i18n.t('documents.set.internal') }}</span></label
+        /><span>{{ i18n.t(d.kind.team ? 'documents.team.set.internal' : 'documents.set.internal') }}</span></label
       >
     </fieldset>
 
@@ -282,8 +317,10 @@
     </fieldset>
 
     <fieldset class="sk-doc-set">
-      <legend class="sk-label">{{ i18n.t('documents.set.letter') }}</legend>
-      <p class="sk-help sk-m0">{{ i18n.t('documents.set.letter.help') }}</p>
+      <legend class="sk-label">{{ i18n.t(d.kind.team ? 'documents.team.set.letter' : 'documents.set.letter') }}</legend>
+      <p class="sk-help sk-m0">
+        {{ i18n.t(d.kind.team ? 'documents.team.set.letter.help' : 'documents.set.letter.help') }}
+      </p>
       <sk-field [label]="i18n.t('documents.set.text')">
         <textarea
           skInput

@@ -1,7 +1,7 @@
 // Package documents is the sealed store for the documents of a person (REQ-CUST-GOV-073, REQ-TECH-SEC-005; ADR-24): a report somebody hands in as a
 // PDF or a photo. It lies in core, so whoever keeps such documents has them here, each on a shelf of its own (Shelf); it knows nothing of
-// what they are about. There is a store for the documents of a child (Children). Who may send, read, check and delete one is for the feature to decide, which also appends the entry of the access log and
-// tells the people concerned.
+// what they are about. There is a store for the documents of a child (Children) and one for those of a member of the team (Team). Who may send, read, check and
+// delete one is for the feature to decide, which also appends the entry of the access log and tells the people concerned.
 //
 // The file lies in the blob store sealed under a key of its own (crypto.SealFile). That key and the name of the file are one sealed value of the
 // row, bound to the person and the document: the rotation of the field keys seals this value anew, and with the row the file is lost for good,
@@ -48,6 +48,9 @@ type Store struct{ Sealed sealed.Column }
 
 // Children is the store for the documents of the children.
 var Children = Store{sealed.Column{Table: "student_documents", ID: "student_id", Column: "info_sealed", FieldColumn: "document_id", Label: "student_document", Health: true}}
+
+// Team is the store for the documents of the members of the team.
+var Team = Store{sealed.Column{Table: "staff_documents", ID: "user_id", Column: "info_sealed", FieldColumn: "document_id", Label: "staff_document"}}
 
 var (
 	// ErrType is a file that is neither a PDF nor a JPEG or PNG picture.
@@ -202,8 +205,8 @@ func (s Store) Take(ctx context.Context, db blob.Beginner, now time.Time, blobs 
 // Discard drops a file that became no document.
 func (u *Upload) Discard() { u.file.Discard() }
 
-// Save puts the file on a shelf of the person. What a guardian sends waits for the office (Check). The caller holds the person's row
-// (people.LockStudents).
+// Save puts the file on a shelf of the person. What a guardian or the person herself sends waits for the office (Check). The caller holds the
+// person's row.
 func (u *Upload) Save(ctx context.Context, tx pgx.Tx, now time.Time, shelf Shelf, userID string, byFamily bool) (Document, error) {
 	return u.File(ctx, tx, now, shelf, userID, byFamily, Filed{})
 }

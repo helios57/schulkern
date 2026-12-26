@@ -107,5 +107,6 @@
   "loss.other.leave": "Abandonner et continuer",
   "loss.other.stay": "Garder",
   "push.open": "Ouvrir",
-  "push.close": "Fermer l’avis"
+  "push.close": "Fermer l’avis",
+  "account.papers": "Mes documents"
 }

@@ -9315,6 +9315,10 @@
           "studentId": {
             "description": "The child.",
             "type": "string"
+          },
+          "userId": {
+            "description": "The member of the team, in the place of the child.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -10427,7 +10431,11 @@
             "type": "string"
           },
           "to": {
-            "description": "The child it belongs to; \"\" blocks it.",
+            "description": "The child, or the member of the team, it belongs to; \"\" blocks it.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The member of the team, in the place of the child.",
             "type": "string"
           }
         },
@@ -10898,6 +10906,10 @@
           "studentId": {
             "description": "The child.",
             "type": "string"
+          },
+          "userId": {
+            "description": "The member of the team, in the place of the child.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -11048,6 +11060,10 @@
             "description": "Whether it is switched off: nothing is missing any more, and what is there stays.",
             "type": "boolean"
           },
+          "team": {
+            "description": "Whether it is a kind for the team; otherwise for the children. It never changes.",
+            "type": "boolean"
+          },
           "teamReads": {
             "description": "Whether the team of the child's level reads it.",
             "type": "boolean"
@@ -11092,7 +11108,7 @@
         "type": "object"
       },
       "schulkern.core.v1.DocumentScope": {
-        "description": "For whom a kind is: nothing named is for everybody. Who fits needs one of the sites, if any is named, and one of the levels, grades and classes, if any is named.",
+        "description": "For whom a kind is: nothing named is for everybody. A child who fits needs one of the sites, if any is named, and one of the levels, grades and classes, if any is named.",
         "properties": {
           "classNames": {
             "description": "The names of the classes.",
@@ -11120,6 +11136,27 @@
             "description": "Only the people of student_ids, whatever else is named.",
             "type": "boolean"
           },
+          "roles": {
+            "description": "For the team: the functions; who has one of them fits.",
+            "items": {
+              "description": "The roles of AUTH-AND-SECURITY §3 (internal/core/authz).",
+              "enum": [
+                "ROLE_UNSPECIFIED",
+                "ROLE_GUARDIAN",
+                "ROLE_STUDENT_OS",
+                "ROLE_TEACHER",
+                "ROLE_SECRETARY",
+                "ROLE_KITCHEN_STAFF",
+                "ROLE_CARE_STAFF",
+                "ROLE_BUS_DRIVER",
+                "ROLE_FINANCE_ADMIN",
+                "ROLE_SCHOOL_ADMIN",
+                "ROLE_DPO_AUDITOR"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "siteIds": {
             "description": "The sites.",
             "items": {
@@ -11129,6 +11166,13 @@
           },
           "studentIds": {
             "description": "The children.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "userIds": {
+            "description": "For the team: the people of only_people.",
             "items": {
               "type": "string"
             },
@@ -11204,7 +11248,7 @@
             "description": "The day on which the school received it on paper."
           },
           "reason": {
-            "description": "The reason why it is not needed, for the office.",
+            "description": "The reason why it is not needed, for the office, the family and the member of the team herself.",
             "type": "string"
           },
           "remark": {
@@ -11575,6 +11619,10 @@
               "DOCUMENT_STATUS_NOT_NEEDED"
             ],
             "type": "string"
+          },
+          "team": {
+            "description": "Whether it is the list of the team; otherwise that of the children.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -12679,6 +12727,13 @@
               "$ref": "#/components/schemas/schulkern.core.v1.ListPlace"
             },
             "type": "array"
+          },
+          "team": {
+            "description": "The members of the team, to choose from, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ListPlace"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -12688,6 +12743,10 @@
         "properties": {
           "studentId": {
             "description": "The child.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The member of the team, in the place of the child.",
             "type": "string"
           }
         },
@@ -14442,6 +14501,10 @@
       "schulkern.core.v1.ListMyDocumentsResponse": {
         "description": "The documents of the caller's children.",
         "properties": {
+          "own": {
+            "$ref": "#/components/schemas/schulkern.core.v1.PersonDocuments",
+            "description": "Her own, for a member of the team."
+          },
           "people": {
             "description": "Each child.",
             "items": {
@@ -15888,6 +15951,10 @@
           "studentId": {
             "description": "The child.",
             "type": "string"
+          },
+          "userId": {
+            "description": "The member of the team, in the place of the child.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -16966,6 +17033,10 @@
           },
           "studentId": {
             "description": "The child.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The member of the team, in the place of the child.",
             "type": "string"
           }
         },
@@ -19377,6 +19448,10 @@
             "description": "The child.",
             "type": "string"
           },
+          "userId": {
+            "description": "The member of the team, in the place of the child.",
+            "type": "string"
+          },
           "validUntil": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The last day the paper holds, for DOCUMENT_FREQUENCY_UNTIL."
@@ -19816,6 +19891,10 @@
           },
           "studentId": {
             "description": "The child.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The member of the team, in the place of the child.",
             "type": "string"
           }
         },
@@ -60165,7 +60244,8 @@
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "documentId": "\u003cid from a List... answer\u003e"
+                "documentId": "\u003cid from a List... answer\u003e",
+                "userId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.CheckDocumentRequest"
@@ -60229,7 +60309,7 @@
     },
     "/api/v1/schulkern.core.v1.DocumentService/CorrectDocument": {
       "post": {
-        "description": "Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school leadership alone. INVALID_ARGUMENT \"reason\", \"to\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\"; FAILED_PRECONDITION \"unreadable\".\n\nRights: roles SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "description": "Corrects a document that was filed wrongly: it moves to another child or another member of the team, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school leadership alone. INVALID_ARGUMENT \"reason\", \"to\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\"; FAILED_PRECONDITION \"unreadable\".\n\nRights: roles SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
         "operationId": "DocumentService_CorrectDocument",
         "parameters": [
           {
@@ -60250,7 +60330,8 @@
                 "studentId": "\u003cid from a List... answer\u003e",
                 "documentId": "\u003cid from a List... answer\u003e",
                 "to": "\u003cto\u003e",
-                "reason": "\u003cfree text from the person\u003e"
+                "reason": "\u003cfree text from the person\u003e",
+                "userId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.CorrectDocumentRequest"
@@ -60286,7 +60367,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it.",
+        "summary": "Corrects a document that was filed wrongly: it moves to another child or another member of the team, or it is blocked and only the school leadership still sees it.",
         "tags": [
           "DocumentService"
         ],
@@ -60318,7 +60399,7 @@
     },
     "/api/v1/schulkern.core.v1.DocumentService/DeleteDocument": {
       "post": {
-        "description": "Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION \"archived\" for a kind that archives, \"checked\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\".\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "description": "Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION \"archived\" for a kind that archives, \"checked\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\".\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
         "operationId": "DocumentService_DeleteDocument",
         "parameters": [
           {
@@ -60337,7 +60418,8 @@
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "documentId": "\u003cid from a List... answer\u003e"
+                "documentId": "\u003cid from a List... answer\u003e",
+                "userId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.DeleteDocumentRequest"
@@ -60395,8 +60477,14 @@
         ],
         "x-schulkern-roles": [
           "GUARDIAN",
+          "TEACHER",
           "SECRETARY",
-          "SCHOOL_ADMIN"
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": true,
         "x-schulkern-step-up-when": "",
@@ -60421,7 +60509,8 @@
                   "\u003cid from a List... answer\u003e"
                 ],
                 "kindId": "\u003cid from a List... answer\u003e",
-                "status": "\u003cone of: DOCUMENT_STATUS_NONE, DOCUMENT_STATUS_MISSING, DOCUMENT_STATUS_WAITING, DOCUMENT_STATUS_FILED, DOCUMENT_STATUS_NOT_NEEDED\u003e"
+                "status": "\u003cone of: DOCUMENT_STATUS_NONE, DOCUMENT_STATUS_MISSING, DOCUMENT_STATUS_WAITING, DOCUMENT_STATUS_FILED, DOCUMENT_STATUS_NOT_NEEDED\u003e",
+                "team": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.ExportDocumentStatesRequest"
@@ -60546,13 +60635,14 @@
     },
     "/api/v1/schulkern.core.v1.DocumentService/GetDocuments": {
       "post": {
-        "description": "Reads the documents of one person as far as the caller may. PERMISSION_DENIED \"student\".\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Reads the documents of one person as far as the caller may. PERMISSION_DENIED \"student\".\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "DocumentService_GetDocuments",
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "studentId": "\u003cid from a List... answer\u003e"
+                "studentId": "\u003cid from a List... answer\u003e",
+                "userId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.GetDocumentsRequest"
@@ -60607,8 +60697,12 @@
           "GUARDIAN",
           "TEACHER",
           "SECRETARY",
+          "KITCHEN_STAFF",
           "CARE_STAFF",
-          "SCHOOL_ADMIN"
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
@@ -60617,7 +60711,7 @@
     },
     "/api/v1/schulkern.core.v1.DocumentService/ListMyDocuments": {
       "post": {
-        "description": "Reads the documents of the children the caller has custody of.\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Reads the documents of the children the caller has custody of, and her own when she works at the school.\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "DocumentService_ListMyDocuments",
         "requestBody": {
           "content": {
@@ -60657,7 +60751,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Reads the documents of the children the caller has custody of.",
+        "summary": "Reads the documents of the children the caller has custody of, and her own when she works at the school.",
         "tags": [
           "DocumentService"
         ],
@@ -60670,8 +60764,14 @@
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
           "GUARDIAN",
+          "TEACHER",
           "SECRETARY",
-          "SCHOOL_ADMIN"
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
@@ -60781,7 +60881,8 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "documentId": "\u003cid from a List... answer\u003e",
-                "remark": "\u003cremark\u003e"
+                "remark": "\u003cremark\u003e",
+                "userId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.ReturnDocumentRequest"
@@ -60849,7 +60950,7 @@
     },
     "/api/v1/schulkern.core.v1.DocumentService/SaveDocumentKind": {
       "post": {
-        "description": "Adds or changes a kind. INVALID_ARGUMENT names the field: \"name\", \"every_years\", \"warn_days\", \"bin\" for a kind that archives, \"kept_years\", \"scope\", \"notice_text\", \"due_on\", \"remind_days\"; ALREADY_EXISTS \"name\"; NOT_FOUND \"kind\"; ABORTED \"stale\"; FAILED_PRECONDITION \"archived\" when documents that were promised to stay could be deleted afterwards.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "description": "Adds or changes a kind. INVALID_ARGUMENT names the field: \"name\", \"every_years\", \"warn_days\", \"team\" for a kind that would change its people, \"bin\" for a kind that archives, \"kept_years\", \"scope\", \"notice_text\", \"due_on\", \"remind_days\"; ALREADY_EXISTS \"name\"; NOT_FOUND \"kind\"; ABORTED \"stale\"; FAILED_PRECONDITION \"archived\" when documents that were promised to stay could be deleted afterwards.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
         "operationId": "DocumentService_SaveDocumentKind",
         "parameters": [
           {
@@ -60898,6 +60999,12 @@
                     "onlyPeople": "\u003ctrue or false: ask the person\u003e",
                     "studentIds": [
                       "\u003cid from a List... answer\u003e"
+                    ],
+                    "roles": [
+                      "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+                    ],
+                    "userIds": [
+                      "\u003cid from a List... answer\u003e"
                     ]
                   },
                   "stopped": "\u003ctrue or false: ask the person\u003e",
@@ -60908,7 +61015,8 @@
                     "sentAt": "\u003ctime, RFC 3339\u003e"
                   },
                   "rowVersion": "\u003cnumber\u003e",
-                  "documents": "\u003cnumber\u003e"
+                  "documents": "\u003cnumber\u003e",
+                  "team": "\u003ctrue or false: ask the person\u003e"
                 },
                 "removeLetterFile": "\u003ctrue or false: ask the person\u003e"
               },
@@ -60966,6 +61074,7 @@
           "name",
           "every_years",
           "warn_days",
+          "team",
           "bin",
           "kept_years",
           "scope",
@@ -61100,7 +61209,8 @@
                   "year": "\u003cnumber\u003e",
                   "month": "\u003cnumber\u003e",
                   "day": "\u003cnumber\u003e"
-                }
+                },
+                "userId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetDocumentMarkRequest"
@@ -61190,7 +61300,8 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "documentId": "\u003cid from a List... answer\u003e",
-                "restore": "\u003ctrue or false: ask the person\u003e"
+                "restore": "\u003ctrue or false: ask the person\u003e",
+                "userId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SettleDeletedDocumentRequest"

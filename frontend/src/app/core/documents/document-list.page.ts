@@ -1,12 +1,13 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
 import { GrpcStatus } from 'nggorpc';
 import { DocumentStateMark, DocumentStatePerson, DocumentStatus } from '../../../gen/schulkern/core/v1/documents';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
+import type { Role } from '../../../gen/schulkern/core/v1/session';
 import { StepUp, StepUpCancelled } from '../auth/step-up';
 import { I18n } from '../i18n/i18n';
 import { KeptChoice, oneAtATime } from '../lists/kept-choice';
@@ -14,20 +15,33 @@ import { PeopleSearch } from '../lists/people-search';
 import { PeopleTabs } from '../lists/people-tabs';
 import { PlaceFilter, shownChoice } from '../lists/place-filter';
 import { ListSearch } from '../lists/search';
-import { numericDate, value } from '../people/labels';
+import { STAFF_ROLES, numericDate, value } from '../people/labels';
 import { saveFile } from '../save-file';
+import { ROLE_KEYS } from '../shell/shell';
 import { WayBack } from '../way-back';
-import { DocumentStates, DocumentsApi, refused } from './documents.api';
+import { DocumentStates, DocumentsApi, idOf, refused } from './documents.api';
 import { STATUSES, statusLook } from './status';
 
 /**
- * *Was fehlt noch?* (boards DocumentList, DocumentListPhone, DocumentListPdf; slice 9B.47; REQ-CUST-GOV-088; UJ-17.S202): every child with the status of each kind,
- * by site, level, class, kind, status and school year, on paper as it is shown, and the letters that are due. The server sends the list once; the filters work here.
+ * *Was fehlt noch?* (boards DocumentList, DocumentListPhone, DocumentListPdf; slices 9B.47, 9B.48; REQ-CUST-GOV-088, -089; UJ-17.S202, S205): every child, or every member
+ * of the team, with the status of each kind, by site, level, class or function, kind, status and school year, on paper as it is shown, and the letters that are due. The server sends the list once; the filters work here.
  * Live.
  */
 @Component({
   selector: 'sk-document-list-page',
-  imports: [Button, Chip, Field, Icon, Input, PeopleSearch, PeopleTabs, PlaceFilter, RouterLink],
+  imports: [
+    Button,
+    Chip,
+    Field,
+    Icon,
+    Input,
+    NgTemplateOutlet,
+    PeopleSearch,
+    PeopleTabs,
+    PlaceFilter,
+    RouterLink,
+    RouterLinkActive,
+  ],
   templateUrl: './document-list.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,14 +54,25 @@ export class DocumentListPage {
   protected readonly value = value;
   protected readonly date = numericDate;
   protected readonly statuses = STATUSES;
+  protected readonly idOf = idOf;
+  /** The list of the team in the place of that of the children. */
+  private readonly from = inject(ActivatedRoute).snapshot;
+  protected readonly team = this.from.data['team'] === true;
 
   protected readonly list = signal<DocumentStates | null>(null);
   protected readonly failed = signal(false);
   protected readonly kept = new KeptChoice((c) => this.api.choose(c));
   protected readonly search = new ListSearch();
   private readonly pickedClass = signal('');
+  private readonly pickedSite = signal('');
+  private readonly pickedRole = signal('');
   private readonly pickedKind = signal('');
-  protected readonly status = signal<DocumentStatus>(DocumentStatus.DOCUMENT_STATUS_MISSING);
+  // The notice about a document that was sent leads to what waits.
+  protected readonly status = signal<DocumentStatus>(
+    this.from.queryParamMap.has('waiting')
+      ? DocumentStatus.DOCUMENT_STATUS_WAITING
+      : DocumentStatus.DOCUMENT_STATUS_MISSING,
+  );
   private readonly pickedYear = signal('');
   protected readonly busy = signal(false);
   protected readonly done = signal('');
@@ -62,7 +87,25 @@ export class DocumentListPage {
     return shownChoice(this.kept.picked(), head?.sites ?? [], head?.levels ?? [], this.people());
   });
   protected readonly pairs = this.people;
+  /** The site and the function of the list of the team. */
+  protected readonly siteId = computed(() =>
+    this.list()?.head.sites.some((s) => s.id === this.pickedSite()) ? this.pickedSite() : '',
+  );
+  protected readonly roles = computed(() => {
+    const held = new Set(this.people().flatMap((r) => r.roles));
+    return STAFF_ROLES.filter((r) => held.has(r)).map((r) => ({ id: `${r}`, name: this.role(r) }));
+  });
+  protected readonly roleId = computed(() =>
+    this.roles().some((r) => r.id === this.pickedRole()) ? this.pickedRole() : '',
+  );
   private readonly there = computed(() => {
+    // Whoever has no site works at every one.
+    if (this.team)
+      return this.people().filter(
+        (r) =>
+          (!this.siteId() || r.siteIds.length === 0 || r.siteIds.includes(this.siteId())) &&
+          (!this.roleId() || r.roles.some((x) => `${x}` === this.roleId())),
+      );
     const { siteId, levelId } = this.choice();
     return this.people().filter((r) => (!siteId || r.siteId === siteId) && (!levelId || r.levelId === levelId));
   });
@@ -90,6 +133,7 @@ export class DocumentListPage {
       .map((person) => ({
         person,
         name: `${person.lastName} ${person.firstName}`,
+        group: this.team ? person.roles.map((r) => this.role(r)).join(', ') : person.className,
         marks: person.marks
           .map((m) => ({ kind: kinds[m.kind]!, mark: m, look: statusLook(year ? FILED : m.status) }))
           .filter(
@@ -104,9 +148,9 @@ export class DocumentListPage {
       .sort((a, b) => a.name.localeCompare(b.name, this.i18n.locale()));
   });
   protected readonly of = computed(() => this.found().length);
-  protected readonly rows = computed(() => this.search.find(this.found(), (r) => [r.name, r.person.className]));
+  protected readonly rows = computed(() => this.search.find(this.found(), (r) => [r.name, r.group]));
 
-  /** The letters that are due and have not gone out, with how many children it is missing from. */
+  /** The letters that are due and have not gone out, with how many people it is missing from. */
   protected readonly letters = computed(() =>
     (this.list()?.kinds ?? [])
       .map((k, i) => ({ kind: k, missing: this.people().filter((r) => missing(r, i)).length }))
@@ -117,7 +161,7 @@ export class DocumentListPage {
   private readonly load = oneAtATime(async () => {
     const call = ++this.latest;
     try {
-      const list = await this.api.states();
+      const list = await this.api.states(this.team);
       if (call !== this.latest) return;
       this.list.set(list);
       this.failed.set(false);
@@ -131,6 +175,8 @@ export class DocumentListPage {
   constructor() {
     const back = inject(WayBack);
     back.keep('documents.class', this.pickedClass);
+    back.keep('documents.site', this.pickedSite);
+    back.keep('documents.role', this.pickedRole);
     back.keep('documents.kind', this.pickedKind);
     back.keep('documents.status', this.status);
     back.keep('documents.year', this.pickedYear);
@@ -142,6 +188,19 @@ export class DocumentListPage {
 
   protected again(): void {
     void this.load();
+  }
+
+  private role(role: Role): string {
+    const key = ROLE_KEYS[role];
+    return key ? this.i18n.t(key) : '';
+  }
+
+  protected pickSite(id: string): void {
+    this.pickedSite.set(id);
+  }
+
+  protected pickRole(id: string): void {
+    this.pickedRole.set(id);
   }
 
   protected pickClass(name: string): void {
@@ -171,7 +230,16 @@ export class DocumentListPage {
     return this.work(async () => {
       const n = await this.api.sendLetter(this.asked, kindId);
       this.asking.set('');
-      this.done.set(this.i18n.t(n === 1 ? 'documents.letter.sent.one' : 'documents.letter.sent.other', { n }));
+      this.done.set(
+        this.i18n.t(
+          this.team
+            ? 'documents.team.letter.sent'
+            : n === 1
+              ? 'documents.letter.sent.one'
+              : 'documents.letter.sent.other',
+          { n },
+        ),
+      );
       await this.load();
     });
   }
@@ -179,10 +247,11 @@ export class DocumentListPage {
   protected print(): Promise<void> {
     return this.work(async () => {
       const file = await this.api.print({
-        search: this.search.printed(this.rows().map((r) => r.person.studentId)),
-        ids: this.rows().map((r) => r.person.studentId),
+        search: this.search.printed(this.rows().map((r) => idOf(r.person))),
+        ids: this.rows().map((r) => idOf(r.person)),
         kindId: this.kindId(),
         status: this.status(),
+        team: this.team,
       });
       saveFile(this.document, file);
       this.done.set(this.i18n.t('documents.printed'));

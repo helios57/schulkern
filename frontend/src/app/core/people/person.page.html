@@ -303,6 +303,9 @@
         }
       </section>
 
+      @if (staff()) {
+        <sk-documents-slot [userId]="p.id" />
+      }
       @if (student()) {
         <sk-contact-persons [studentId]="p.id" />
         <sk-year-card [studentId]="p.id" />

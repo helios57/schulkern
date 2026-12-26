@@ -107,5 +107,6 @@
   "loss.other.leave": "Discard and go on",
   "loss.other.stay": "Keep them",
   "push.open": "Open",
-  "push.close": "Close the hint"
+  "push.close": "Close the hint",
+  "account.papers": "My documents"
 }

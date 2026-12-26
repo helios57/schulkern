@@ -46,19 +46,21 @@ const (
 //
 // Authorization (PROFILES §3, "Documents of the school"): the school leadership decides about the kinds and reads every document; the secretariat reads or checks
 // what a kind opens to it; a guardian with custody reads and sends what is not internal; the coach and the team read what a kind opens to them. Staff
-// read about a child of their own only what they read as a guardian. Every read of a file and every change of the staff asks for a second factor of the last ten
-// minutes (FAILED_PRECONDITION "STEP_UP_REQUIRED"). Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or
+// read about a child of their own only what they read as a guardian. Of a member of the team she reads and sends her own, the school leadership reads and checks, and the
+// secretariat only what a kind opens to it. Every read of the documents of somebody else goes to a log. Every read of a file and every change of the staff asks for a second factor of the last ten
+// minutes (FAILED_PRECONDITION "STEP_UP_REQUIRED"), but for her own. A request about a person names a child or a member of the team: INVALID_ARGUMENT "user_id"
+// for both, PERMISSION_DENIED "user" in the place of "student". Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or
 // that another person or another call used.
 type DocumentServiceClient interface {
 	// Reads the kinds of the school with everything that is set about them.
 	GetDocumentSettings(ctx context.Context, in *GetDocumentSettingsRequest, opts ...grpc.CallOption) (*GetDocumentSettingsResponse, error)
-	// Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "bin" for a kind that archives, "kept_years", "scope", "notice_text",
+	// Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "team" for a kind that would change its people, "bin" for a kind that archives, "kept_years", "scope", "notice_text",
 	// "due_on", "remind_days"; ALREADY_EXISTS "name"; NOT_FOUND "kind"; ABORTED "stale"; FAILED_PRECONDITION "archived" when documents that were promised to
 	// stay could be deleted afterwards.
 	SaveDocumentKind(ctx context.Context, in *SaveDocumentKindRequest, opts ...grpc.CallOption) (*SaveDocumentKindResponse, error)
 	// Removes a kind that nobody has a document of. FAILED_PRECONDITION "in_use" otherwise: then it is switched off instead. NOT_FOUND "kind".
 	RemoveDocumentKind(ctx context.Context, in *RemoveDocumentKindRequest, opts ...grpc.CallOption) (*RemoveDocumentKindResponse, error)
-	// Lists for the office how each child stands with each kind, in pieces; the first piece holds the kinds.
+	// Lists for the office how each child, or each member of the team, stands with each kind, in pieces; the first piece holds the kinds.
 	ListDocumentStates(ctx context.Context, in *ListDocumentStatesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListDocumentStatesResponse], error)
 	// Prints the list as the page shows it. INVALID_ARGUMENT "search", "kind" or "status".
 	ExportDocumentStates(ctx context.Context, in *ExportDocumentStatesRequest, opts ...grpc.CallOption) (*ExportDocumentStatesResponse, error)
@@ -67,7 +69,7 @@ type DocumentServiceClient interface {
 	SendDocumentLetter(ctx context.Context, in *SendDocumentLetterRequest, opts ...grpc.CallOption) (*SendDocumentLetterResponse, error)
 	// Reads the documents of one person as far as the caller may. PERMISSION_DENIED "student".
 	GetDocuments(ctx context.Context, in *GetDocumentsRequest, opts ...grpc.CallOption) (*GetDocumentsResponse, error)
-	// Reads the documents of the children the caller has custody of.
+	// Reads the documents of the children the caller has custody of, and her own when she works at the school.
 	ListMyDocuments(ctx context.Context, in *ListMyDocumentsRequest, opts ...grpc.CallOption) (*ListMyDocumentsResponse, error)
 	// Opens a document, in pieces. PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "STEP_UP_REQUIRED", "unreadable" when it does not open now.
 	OpenDocument(ctx context.Context, in *OpenDocumentRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[OpenDocumentResponse], error)
@@ -83,7 +85,7 @@ type DocumentServiceClient interface {
 	DeleteDocument(ctx context.Context, in *DeleteDocumentRequest, opts ...grpc.CallOption) (*DeleteDocumentResponse, error)
 	// Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document".
 	SettleDeletedDocument(ctx context.Context, in *SettleDeletedDocumentRequest, opts ...grpc.CallOption) (*SettleDeletedDocumentResponse, error)
-	// Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
+	// Corrects a document that was filed wrongly: it moves to another child or another member of the team, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
 	// leadership alone. INVALID_ARGUMENT "reason", "to"; PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "unreadable".
 	CorrectDocument(ctx context.Context, in *CorrectDocumentRequest, opts ...grpc.CallOption) (*CorrectDocumentResponse, error)
 	// Notes for one person that a kind is not needed, with a reason, or that the school has it on paper; or takes the note back. INVALID_ARGUMENT "reason", "day",
@@ -292,19 +294,21 @@ func (c *documentServiceClient) SetDocumentMark(ctx context.Context, in *SetDocu
 //
 // Authorization (PROFILES §3, "Documents of the school"): the school leadership decides about the kinds and reads every document; the secretariat reads or checks
 // what a kind opens to it; a guardian with custody reads and sends what is not internal; the coach and the team read what a kind opens to them. Staff
-// read about a child of their own only what they read as a guardian. Every read of a file and every change of the staff asks for a second factor of the last ten
-// minutes (FAILED_PRECONDITION "STEP_UP_REQUIRED"). Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or
+// read about a child of their own only what they read as a guardian. Of a member of the team she reads and sends her own, the school leadership reads and checks, and the
+// secretariat only what a kind opens to it. Every read of the documents of somebody else goes to a log. Every read of a file and every change of the staff asks for a second factor of the last ten
+// minutes (FAILED_PRECONDITION "STEP_UP_REQUIRED"), but for her own. A request about a person names a child or a member of the team: INVALID_ARGUMENT "user_id"
+// for both, PERMISSION_DENIED "user" in the place of "student". Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or
 // that another person or another call used.
 type DocumentServiceServer interface {
 	// Reads the kinds of the school with everything that is set about them.
 	GetDocumentSettings(context.Context, *GetDocumentSettingsRequest) (*GetDocumentSettingsResponse, error)
-	// Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "bin" for a kind that archives, "kept_years", "scope", "notice_text",
+	// Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "team" for a kind that would change its people, "bin" for a kind that archives, "kept_years", "scope", "notice_text",
 	// "due_on", "remind_days"; ALREADY_EXISTS "name"; NOT_FOUND "kind"; ABORTED "stale"; FAILED_PRECONDITION "archived" when documents that were promised to
 	// stay could be deleted afterwards.
 	SaveDocumentKind(context.Context, *SaveDocumentKindRequest) (*SaveDocumentKindResponse, error)
 	// Removes a kind that nobody has a document of. FAILED_PRECONDITION "in_use" otherwise: then it is switched off instead. NOT_FOUND "kind".
 	RemoveDocumentKind(context.Context, *RemoveDocumentKindRequest) (*RemoveDocumentKindResponse, error)
-	// Lists for the office how each child stands with each kind, in pieces; the first piece holds the kinds.
+	// Lists for the office how each child, or each member of the team, stands with each kind, in pieces; the first piece holds the kinds.
 	ListDocumentStates(*ListDocumentStatesRequest, grpc.ServerStreamingServer[ListDocumentStatesResponse]) error
 	// Prints the list as the page shows it. INVALID_ARGUMENT "search", "kind" or "status".
 	ExportDocumentStates(context.Context, *ExportDocumentStatesRequest) (*ExportDocumentStatesResponse, error)
@@ -313,7 +317,7 @@ type DocumentServiceServer interface {
 	SendDocumentLetter(context.Context, *SendDocumentLetterRequest) (*SendDocumentLetterResponse, error)
 	// Reads the documents of one person as far as the caller may. PERMISSION_DENIED "student".
 	GetDocuments(context.Context, *GetDocumentsRequest) (*GetDocumentsResponse, error)
-	// Reads the documents of the children the caller has custody of.
+	// Reads the documents of the children the caller has custody of, and her own when she works at the school.
 	ListMyDocuments(context.Context, *ListMyDocumentsRequest) (*ListMyDocumentsResponse, error)
 	// Opens a document, in pieces. PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "STEP_UP_REQUIRED", "unreadable" when it does not open now.
 	OpenDocument(*OpenDocumentRequest, grpc.ServerStreamingServer[OpenDocumentResponse]) error
@@ -329,7 +333,7 @@ type DocumentServiceServer interface {
 	DeleteDocument(context.Context, *DeleteDocumentRequest) (*DeleteDocumentResponse, error)
 	// Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document".
 	SettleDeletedDocument(context.Context, *SettleDeletedDocumentRequest) (*SettleDeletedDocumentResponse, error)
-	// Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
+	// Corrects a document that was filed wrongly: it moves to another child or another member of the team, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
 	// leadership alone. INVALID_ARGUMENT "reason", "to"; PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "unreadable".
 	CorrectDocument(context.Context, *CorrectDocumentRequest) (*CorrectDocumentResponse, error)
 	// Notes for one person that a kind is not needed, with a reason, or that the school has it on paper; or takes the note back. INVALID_ARGUMENT "reason", "day",

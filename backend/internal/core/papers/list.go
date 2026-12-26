@@ -12,8 +12,10 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/lists"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -45,10 +47,11 @@ type line struct {
 	record record
 }
 
-// lines are the people who are at the school with the kinds the caller reads: never a child of her own. Who has a kind that is not for her any more is listed with
+// lines are the people who are at the school with the kinds the caller reads: never a child of her own, and in the list of the team the secretariat not
+// itself. Who has a kind that is not for her any more is listed with
 // what is there.
-func (s *Service) lines(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal) (c school, kinds []kind, out []line, err error) {
-	if c, err = s.read(ctx, tx, now, nil); err != nil {
+func (s *Service) lines(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, sd *side) (c school, kinds []kind, out []line, err error) {
+	if c, err = s.read(ctx, tx, now, sd, nil); err != nil {
 		return c, nil, nil, err
 	}
 	sights, err := s.sights(ctx, tx, p, c)
@@ -60,13 +63,8 @@ func (s *Service) lines(ctx context.Context, tx pgx.Tx, now time.Time, p session
 			kinds = append(kinds, k)
 		}
 	}
-	ids := make([]string, 0, len(c.here))
-	for _, x := range c.here {
-		if sights[x.ID].desk() {
-			ids = append(ids, x.ID)
-		}
-	}
-	records, err := s.records(ctx, tx, ids)
+	ids := c.everybody(func(x person) bool { return sights[x.ID].desk() })
+	records, err := s.records(ctx, tx, sd, ids)
 	if err != nil {
 		return c, nil, nil, err
 	}
@@ -107,8 +105,29 @@ func (c school) earlier(k kind, r record) []string {
 
 const perPiece = 200
 
+func sideOf(isTeam bool) *side {
+	if isTeam {
+		return team
+	}
+	return children
+}
+
+// headOfTeam is the filter of the list of the team: the sites somebody can work at. Its choice is not kept.
+func headOfTeam(ctx context.Context, tx pgx.Tx) (*corev1.ListHead, error) {
+	rows, err := tx.Query(ctx, `SELECT site_id::text, name FROM sites ORDER BY lower(name)`)
+	if err != nil {
+		return nil, err
+	}
+	head := &corev1.ListHead{}
+	head.Sites, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.ListPlace, error) {
+		p := &corev1.ListPlace{}
+		return p, r.Scan(&p.Id, &p.Name)
+	})
+	return head, err
+}
+
 // ListDocumentStates reads the list of the office. See the contract in documents.proto.
-func (s *Service) ListDocumentStates(_ *corev1.ListDocumentStatesRequest, stream grpc.ServerStreamingServer[corev1.ListDocumentStatesResponse]) error {
+func (s *Service) ListDocumentStates(req *corev1.ListDocumentStatesRequest, stream grpc.ServerStreamingServer[corev1.ListDocumentStatesResponse]) error {
 	ctx := stream.Context()
 	p, err := command.Principal(ctx)
 	if err != nil {
@@ -117,22 +136,32 @@ func (s *Service) ListDocumentStates(_ *corev1.ListDocumentStatesRequest, stream
 	piece := &corev1.ListDocumentStatesResponse{}
 	var all []*corev1.DocumentStatePerson
 	if err := s.run.Read(ctx, "listing how the documents stand", func(tx pgx.Tx, now time.Time) error {
-		c, kinds, list, err := s.lines(ctx, tx, now, p)
+		c, kinds, list, err := s.lines(ctx, tx, now, p, sideOf(req.GetTeam()))
 		if err != nil {
 			return err
 		}
-		seen := lists.Seen{}
-		for _, x := range list {
-			seen.List = append(seen.List, x.ListedStudent)
+		if req.GetTeam() {
+			piece.Head, err = headOfTeam(ctx, tx)
+		} else {
+			seen := lists.Seen{}
+			for _, x := range list {
+				seen.List = append(seen.List, x.ListedStudent)
+			}
+			piece.Head, err = (lists.Reader{Now: now}).Head(ctx, tx, p.UserID, lists.ListDocuments, seen)
 		}
-		if piece.Head, err = (lists.Reader{Now: now}).Head(ctx, tx, p.UserID, lists.ListDocuments, seen); err != nil {
+		if err != nil {
 			return err
 		}
 		for _, k := range kinds {
 			piece.Kinds = append(piece.Kinds, &corev1.DocumentStateKind{KindId: k.id, Name: k.name, SendOn: command.WireDay(k.letter.sendOn), DueOn: command.WireDay(k.letter.dueOn), SentAt: stampOf(k.letter.sentAt)})
 		}
 		for _, x := range list {
-			row := &corev1.DocumentStatePerson{StudentId: x.ID, FirstName: x.FirstName, LastName: x.LastName, ClassName: x.ClassName, SiteId: x.SiteID, LevelId: x.LevelID}
+			row := &corev1.DocumentStatePerson{FirstName: x.FirstName, LastName: x.LastName, ClassName: x.ClassName, SiteId: x.SiteID, LevelId: x.LevelID, Roles: session.Roles(x.roles), SiteIds: x.sites}
+			if req.GetTeam() {
+				row.UserId = x.ID
+			} else {
+				row.StudentId = x.ID
+			}
 			for i, k := range kinds {
 				if st, ok := x.states[k.id]; ok {
 					row.Marks = append(row.Marks, &corev1.DocumentStateMark{Kind: int32(i), Status: st.status, DatedOn: command.WireDay(st.day), RunningOut: st.runningOut, EndsOn: command.WireDay(st.ends),
@@ -192,7 +221,7 @@ func (s *Service) ExportDocumentStates(ctx context.Context, req *corev1.ExportDo
 	}
 	out := &corev1.ExportDocumentStatesResponse{}
 	return out, s.run.Read(ctx, "printing how the documents stand", func(tx pgx.Tx, now time.Time) error {
-		_, kinds, list, err := s.lines(ctx, tx, now, p)
+		_, kinds, list, err := s.lines(ctx, tx, now, p, sideOf(req.GetTeam()))
 		if err != nil {
 			return err
 		}
@@ -203,6 +232,13 @@ func (s *Service) ExportDocumentStates(ctx context.Context, req *corev1.ExportDo
 		t := func(k i18n.Key) string { return i18n.T(look.Locale, k, nil) }
 		sheet := lists.TextSheet{Title: t(i18n.DocumentsTitle), File: t(i18n.DocumentsFile), Heads: [3]string{t(i18n.DocumentsHeadName), t(i18n.DocumentsHeadStatus), t(i18n.DocumentsHeadClass)},
 			Of: len(list), Search: search, Foot: t(i18n.DocumentsFoot)}
+		if req.GetTeam() {
+			sheet.Heads[2], sheet.Foot = t(i18n.DocumentsHeadRoles), t(i18n.DocumentsFootTeam)
+		}
+		names, err := settings.ReadRoleNames(ctx, tx)
+		if err != nil {
+			return err
+		}
 		slices.SortStableFunc(list, func(a, b line) int { return people.Naturally(a.LastName+" "+a.FirstName, b.LastName+" "+b.FirstName) })
 		for _, x := range list {
 			if !shown[x.ID] {
@@ -220,8 +256,12 @@ func (s *Service) ExportDocumentStates(ctx context.Context, req *corev1.ExportDo
 				}
 				texts = append(texts, text)
 			}
+			remark := x.ClassName
+			if req.GetTeam() {
+				remark = notify.RolesText(look.Locale, names, strings.Join(x.roles.Names(), ","))
+			}
 			if len(texts) > 0 {
-				sheet.Rows = append(sheet.Rows, lists.TextRow{Name: x.LastName + " " + x.FirstName, Text: strings.Join(texts, "\n"), Remark: x.ClassName})
+				sheet.Rows = append(sheet.Rows, lists.TextRow{Name: x.LastName + " " + x.FirstName, Text: strings.Join(texts, "\n"), Remark: remark})
 			}
 		}
 		out.FileName, out.Pdf, err = lists.TextsPDF(ctx, tx, now, p.UserID, sheet)
@@ -231,14 +271,8 @@ func (s *Service) ExportDocumentStates(ctx context.Context, req *corev1.ExportDo
 
 // missing are the people from whom the kind is missing, nobody left out.
 func (s *Service) missing(ctx context.Context, tx pgx.Tx, c school, k kind) ([]string, error) {
-	var ids []string
-	for id, x := range c.people {
-		if k.fits(x) {
-			ids = append(ids, id)
-		}
-	}
-	slices.Sort(ids)
-	records, err := s.records(ctx, tx, ids)
+	ids := c.everybody(k.fits)
+	records, err := s.records(ctx, tx, c.side, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -272,23 +306,23 @@ func (s *Service) SendDocumentLetter(ctx context.Context, req *corev1.SendDocume
 		case !k.letter.sentAt.IsZero():
 			return command.Refused("sent")
 		}
-		c, err := s.read(ctx, tx, now, nil)
+		c, err := s.read(ctx, tx, now, k.side, nil)
 		if err != nil {
 			return err
 		}
-		who, err := s.missing(ctx, tx, c, k)
+		late, err := s.missing(ctx, tx, c, k)
 		if err != nil {
 			return err
 		}
-		for _, id := range who {
-			if err := tellFamily(ctx, tx, now, p.UserID, id, KindLetter); err != nil {
+		for _, id := range late {
+			if err := tellOwn(ctx, tx, now, p.UserID, who{c.side, id}, KindLetter); err != nil {
 				return err
 			}
 		}
-		out.People = int32(len(who))
+		out.People = int32(len(late))
 		if _, err := tx.Exec(ctx, `UPDATE document_kinds SET sent_at = $2, hinted_on = coalesce(hinted_on, $3), row_version = row_version + 1 WHERE kind_id = $1::uuid`, k.id, now, c.today); err != nil {
 			return err
 		}
-		return announce(ctx, tx, now, "", "")
+		return announce(ctx, tx, now, who{}, "")
 	})
 }

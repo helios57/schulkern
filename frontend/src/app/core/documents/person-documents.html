@@ -17,7 +17,7 @@
       }
     </div>
     @if (k.state.internal) {
-      <p class="sk-xs sk-muted sk-m0" data-e2e="documents.internal">{{ i18n.t('documents.internal') }}</p>
+      <p class="sk-xs sk-muted sk-m0" data-e2e="documents.internal">{{ i18n.t(wording('documents.internal')) }}</p>
     }
     @if (k.state.letterText || k.state.letterFile || k.state.dueOn) {
       <div class="sk-doc-letter sk-vstack sk-vstack--tight" data-e2e="documents.letter">
@@ -124,7 +124,7 @@
         data-e2e="documents.form"
       >
         @if (draft()!.action === 'unneeded') {
-          <sk-field [label]="i18n.t('documents.unneeded.why')" [help]="i18n.t('documents.unneeded.help')">
+          <sk-field [label]="i18n.t('documents.unneeded.why')" [help]="i18n.t(wording('documents.unneeded.help'))">
             <textarea
               skInput
               rows="2"
@@ -210,7 +210,7 @@
     }
   </section>
 } @empty {
-  <p class="sk-empty" data-e2e="documents.none">{{ i18n.t('documents.none') }}</p>
+  <p class="sk-empty" data-e2e="documents.none">{{ i18n.t(wording('documents.none')) }}</p>
 }
 @for (e of person().elsewhere; track e.about) {
   <a
@@ -267,8 +267,8 @@
         <sk-field [label]="i18n.t('documents.correct.to')" [help]="i18n.t('documents.correct.help')">
           <select skInput (change)="type({ to: value($event) })" data-e2e="documents.to">
             <option value="" [selected]="draft()!.to === ''">{{ i18n.t('documents.correct.block') }}</option>
-            @for (c of children(); track c.id) {
-              @if (c.id !== person().studentId) {
+            @for (c of others(); track c.id) {
+              @if (c.id !== (person().userId || person().studentId)) {
                 <option [value]="c.id" [selected]="draft()!.to === c.id">{{ c.name }}</option>
               }
             }
@@ -277,7 +277,7 @@
       }
       <sk-field
         [label]="i18n.t(draft()!.action === 'return' ? 'documents.return.why' : 'documents.correct.why')"
-        [help]="draft()!.action === 'return' ? i18n.t('documents.return.help') : ''"
+        [help]="draft()!.action === 'return' ? i18n.t(wording('documents.return.help')) : ''"
       >
         <textarea
           skInput

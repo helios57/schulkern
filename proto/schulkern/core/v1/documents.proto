@@ -7,25 +7,28 @@ package schulkern.core.v1;
 import "google/protobuf/timestamp.proto";
 import "schulkern/common/v1/types.proto";
 import "schulkern/core/v1/lists.proto";
+import "schulkern/core/v1/session.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
 // Authorization (PROFILES §3, "Documents of the school"): the school leadership decides about the kinds and reads every document; the secretariat reads or checks
 // what a kind opens to it; a guardian with custody reads and sends what is not internal; the coach and the team read what a kind opens to them. Staff
-// read about a child of their own only what they read as a guardian. Every read of a file and every change of the staff asks for a second factor of the last ten
-// minutes (FAILED_PRECONDITION "STEP_UP_REQUIRED"). Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or
+// read about a child of their own only what they read as a guardian. Of a member of the team she reads and sends her own, the school leadership reads and checks, and the
+// secretariat only what a kind opens to it. Every read of the documents of somebody else goes to a log. Every read of a file and every change of the staff asks for a second factor of the last ten
+// minutes (FAILED_PRECONDITION "STEP_UP_REQUIRED"), but for her own. A request about a person names a child or a member of the team: INVALID_ARGUMENT "user_id"
+// for both, PERMISSION_DENIED "user" in the place of "student". Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or
 // that another person or another call used.
 service DocumentService {
   // Reads the kinds of the school with everything that is set about them.
   rpc GetDocumentSettings(GetDocumentSettingsRequest) returns (GetDocumentSettingsResponse);
-  // Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "bin" for a kind that archives, "kept_years", "scope", "notice_text",
+  // Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "team" for a kind that would change its people, "bin" for a kind that archives, "kept_years", "scope", "notice_text",
   // "due_on", "remind_days"; ALREADY_EXISTS "name"; NOT_FOUND "kind"; ABORTED "stale"; FAILED_PRECONDITION "archived" when documents that were promised to
   // stay could be deleted afterwards.
   rpc SaveDocumentKind(SaveDocumentKindRequest) returns (SaveDocumentKindResponse);
   // Removes a kind that nobody has a document of. FAILED_PRECONDITION "in_use" otherwise: then it is switched off instead. NOT_FOUND "kind".
   rpc RemoveDocumentKind(RemoveDocumentKindRequest) returns (RemoveDocumentKindResponse);
 
-  // Lists for the office how each child stands with each kind, in pieces; the first piece holds the kinds.
+  // Lists for the office how each child, or each member of the team, stands with each kind, in pieces; the first piece holds the kinds.
   rpc ListDocumentStates(ListDocumentStatesRequest) returns (stream ListDocumentStatesResponse);
   // Prints the list as the page shows it. INVALID_ARGUMENT "search", "kind" or "status".
   rpc ExportDocumentStates(ExportDocumentStatesRequest) returns (ExportDocumentStatesResponse);
@@ -35,7 +38,7 @@ service DocumentService {
 
   // Reads the documents of one person as far as the caller may. PERMISSION_DENIED "student".
   rpc GetDocuments(GetDocumentsRequest) returns (GetDocumentsResponse);
-  // Reads the documents of the children the caller has custody of.
+  // Reads the documents of the children the caller has custody of, and her own when she works at the school.
   rpc ListMyDocuments(ListMyDocumentsRequest) returns (ListMyDocumentsResponse);
   // Opens a document, in pieces. PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "STEP_UP_REQUIRED", "unreadable" when it does not open now.
   rpc OpenDocument(OpenDocumentRequest) returns (stream OpenDocumentResponse);
@@ -52,7 +55,7 @@ service DocumentService {
   rpc DeleteDocument(DeleteDocumentRequest) returns (DeleteDocumentResponse);
   // Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document".
   rpc SettleDeletedDocument(SettleDeletedDocumentRequest) returns (SettleDeletedDocumentResponse);
-  // Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
+  // Corrects a document that was filed wrongly: it moves to another child or another member of the team, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
   // leadership alone. INVALID_ARGUMENT "reason", "to"; PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "unreadable".
   rpc CorrectDocument(CorrectDocumentRequest) returns (CorrectDocumentResponse);
   // Notes for one person that a kind is not needed, with a reason, or that the school has it on paper; or takes the note back. INVALID_ARGUMENT "reason", "day",
@@ -102,7 +105,7 @@ enum DocumentStatus {
   DOCUMENT_STATUS_NOT_NEEDED = 5;
 }
 
-// For whom a kind is: nothing named is for everybody. Who fits needs one of the sites, if any is named, and one of the levels, grades and classes, if any is named.
+// For whom a kind is: nothing named is for everybody. A child who fits needs one of the sites, if any is named, and one of the levels, grades and classes, if any is named.
 message DocumentScope {
   // The sites.
   repeated string site_ids = 1;
@@ -116,6 +119,10 @@ message DocumentScope {
   bool only_people = 5;
   // The children.
   repeated string student_ids = 6;
+  // For the team: the functions; who has one of them fits.
+  repeated Role roles = 7;
+  // For the team: the people of only_people.
+  repeated string user_ids = 8;
 }
 
 // The letter of the school about a kind.
@@ -174,6 +181,8 @@ message DocumentKind {
   int64 row_version = 18;
   // How many documents there are.
   int32 documents = 19;
+  // Whether it is a kind for the team; otherwise for the children. It never changes.
+  bool team = 20;
 }
 
 // A document as the caller sees it.
@@ -222,7 +231,7 @@ message DocumentState {
   schulkern.common.v1.LocalDate ends_on = 4;
   // Whether it runs out soon or has run out.
   bool running_out = 5;
-  // The reason why it is not needed, for the office.
+  // The reason why it is not needed, for the office, the family and the member of the team herself.
   string reason = 6;
   // The day on which the school received it on paper.
   schulkern.common.v1.LocalDate paper_on = 7;
@@ -268,6 +277,8 @@ message PersonDocuments {
   bool may_correct = 5;
   // Whether she has left the school.
   bool left = 6;
+  // The member of the team, in the place of the child.
+  string user_id = 7;
 }
 
 // Documents that a feature keeps with what they are about.
@@ -295,6 +306,8 @@ message GetDocumentSettingsResponse {
   repeated ListPlace sites = 3;
   // The levels of the school, to choose from, youngest first.
   repeated ListPlace levels = 4;
+  // The members of the team, to choose from, by name.
+  repeated ListPlace team = 5;
 }
 
 // Saves a kind.
@@ -325,7 +338,10 @@ message RemoveDocumentKindRequest {
 message RemoveDocumentKindResponse {}
 
 // A request for the list of the office.
-message ListDocumentStatesRequest {}
+message ListDocumentStatesRequest {
+  // Whether it is the list of the team; otherwise that of the children.
+  bool team = 1;
+}
 
 // A kind in the list of the office.
 message DocumentStateKind {
@@ -373,6 +389,12 @@ message DocumentStatePerson {
   string level_id = 6;
   // The kinds that are for her.
   repeated DocumentStateMark marks = 7;
+  // The member of the team, in the place of the child.
+  string user_id = 8;
+  // The functions of a member of the team.
+  repeated Role roles = 9;
+  // The sites where a member of the team works; none is everywhere.
+  repeated string site_ids = 10;
 }
 
 // A piece of the list.
@@ -395,6 +417,8 @@ message ExportDocumentStatesRequest {
   string kind_id = 3;
   // The status the page shows; not given for all.
   DocumentStatus status = 4;
+  // Whether it is the list of the team; otherwise that of the children.
+  bool team = 5;
 }
 
 // The paper.
@@ -423,6 +447,8 @@ message SendDocumentLetterResponse {
 message GetDocumentsRequest {
   // The child.
   string student_id = 1;
+  // The member of the team, in the place of the child.
+  string user_id = 2;
 }
 
 // The documents of a person.
@@ -438,6 +464,8 @@ message ListMyDocumentsRequest {}
 message ListMyDocumentsResponse {
   // Each child.
   repeated PersonDocuments people = 1;
+  // Her own, for a member of the team.
+  PersonDocuments own = 2;
 }
 
 // Opens a document.
@@ -446,6 +474,8 @@ message OpenDocumentRequest {
   string student_id = 1;
   // The document.
   string document_id = 2;
+  // The member of the team, in the place of the child.
+  string user_id = 3;
 }
 
 // A piece of a file.
@@ -484,6 +514,8 @@ message CheckDocumentRequest {
   string student_id = 2;
   // The document.
   string document_id = 3;
+  // The member of the team, in the place of the child.
+  string user_id = 4;
 }
 
 // The document is checked.
@@ -499,6 +531,8 @@ message ReturnDocumentRequest {
   string document_id = 3;
   // What is wrong with it, at most 300 characters; the sender reads it.
   string remark = 4;
+  // The member of the team, in the place of the child.
+  string user_id = 5;
 }
 
 // The document went back.
@@ -512,6 +546,8 @@ message DeleteDocumentRequest {
   string student_id = 2;
   // The document.
   string document_id = 3;
+  // The member of the team, in the place of the child.
+  string user_id = 4;
 }
 
 // The document is deleted.
@@ -527,6 +563,8 @@ message SettleDeletedDocumentRequest {
   string document_id = 3;
   // Whether it comes back; otherwise it goes for good.
   bool restore = 4;
+  // The member of the team, in the place of the child.
+  string user_id = 5;
 }
 
 // The document is settled.
@@ -540,10 +578,12 @@ message CorrectDocumentRequest {
   string student_id = 2;
   // The document.
   string document_id = 3;
-  // The child it belongs to; "" blocks it.
+  // The child, or the member of the team, it belongs to; "" blocks it.
   string to = 4;
   // Why, at most 300 characters; it stands in the access log.
   string reason = 5;
+  // The member of the team, in the place of the child.
+  string user_id = 6;
 }
 
 // The document is corrected.
@@ -575,13 +615,17 @@ message SetDocumentMarkRequest {
   schulkern.common.v1.LocalDate day = 6;
   // The last day the paper holds, for DOCUMENT_FREQUENCY_UNTIL.
   schulkern.common.v1.LocalDate valid_until = 7;
+  // The member of the team, in the place of the child.
+  string user_id = 8;
 }
 
 // The note is saved.
 message SetDocumentMarkResponse {}
 
-// The live event: something about the documents of a child changed, or a setting when no child is named. It names no kind.
+// The live event: something about somebody's documents changed, or a setting when nobody is named. It names no kind.
 message DocumentsChanged {
-  // The child, "" for a setting.
+  // The child, "" for a setting or a member of the team.
   string student_id = 1;
+  // The member of the team, in the place of the child.
+  string user_id = 2;
 }

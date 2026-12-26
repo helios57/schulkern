@@ -60,7 +60,8 @@ const (
 	state    = `SELECT concat_ws(' ', (SELECT count(*) FROM student_documents WHERE removed_at IS NULL AND blocked_at IS NULL AND checked_at IS NOT NULL), (SELECT count(*) FROM student_documents),
 		(SELECT count(*) FROM student_document_marks), (SELECT count(*) FROM notifications), (SELECT count(*) FROM audit.entries), (SELECT count(*) FROM domain_events),
 		(SELECT count(*) FROM processed_commands), (SELECT sum(row_version) FROM document_kinds), (SELECT count(*) FROM document_kinds), (SELECT count(*) FROM document_warnings),
-		(SELECT count(*) FROM admin_audit_log))`
+		(SELECT count(*) FROM admin_audit_log), (SELECT count(*) FROM staff_documents), (SELECT count(*) FROM staff_documents WHERE checked_at IS NOT NULL),
+		(SELECT count(*) FROM staff_documents WHERE removed_at IS NOT NULL OR blocked_at IS NOT NULL), (SELECT count(*) FROM staff_document_marks), (SELECT count(*) FROM staff_document_warnings))`
 )
 
 var scan = []byte("%PDF-1.7 Kinderzahnarzt " + strings.Repeat("Kontrolle ", 20000))
@@ -638,6 +639,7 @@ func TestDocuments_whatIsMissing(t *testing.T) {
 	s.ok("not needed", s.mark(andrea, s.leo, s.contract, corev1.DocumentMark_DOCUMENT_MARK_NOT_NEEDED, "Vertrag mit der Gemeinde", nil, nil))
 	s.stands("the family", mirjam, s.leo, s.contract, excused)
 	s.eq("the office reads why", s.state(karin, s.leo, s.contract).Reason, "Vertrag mit der Gemeinde")
+	s.eq("the family too", s.state(mirjam, s.leo, s.contract).Reason, "Vertrag mit der Gemeinde")
 	s.ok("needed after all", s.mark(andrea, s.leo, s.contract, corev1.DocumentMark_DOCUMENT_MARK_UNSPECIFIED, "", nil, nil))
 	s.stands("missing", mirjam, s.leo, s.contract, missing)
 
@@ -855,7 +857,7 @@ func TestDocuments_settings(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	all, err := s.svc.GetDocumentSettings(s.as(karin), &corev1.GetDocumentSettingsRequest{})
-	if err != nil || len(all.Kinds) != 2 || !slices.Contains(all.ClassNames, "OS 7/8") || len(all.Levels) == 0 {
+	if err != nil || len(all.Kinds) != 6 || !slices.Contains(all.ClassNames, "OS 7/8") || len(all.Levels) == 0 {
 		t.Fatalf("the start template: %v, %v", all, err)
 	}
 	if k := all.Kinds[0]; k.Name != "Vertrag" || !k.Archive || k.Bin || k.GetKeptYears() != 1 || k.Frequency != corev1.DocumentFrequency_DOCUMENT_FREQUENCY_ONCE {
@@ -1159,7 +1161,11 @@ func TestDocuments_notices(t *testing.T) {
 	t.Parallel()
 	notices, topics := notify.NewRegistry(), &notify.Topics{}
 	papers.Register(notices, topics)
-	for _, kind := range []string{papers.KindSent, papers.KindReturned, papers.KindRemoved, papers.KindLetter, papers.KindReminder, papers.KindExpires, papers.KindDue, papers.KindOverdue, papers.KindEnding} {
+	about := []string{papers.KindSent, papers.KindReturned, papers.KindRemoved, papers.KindLetter, papers.KindReminder, papers.KindExpires, papers.KindDue, papers.KindOverdue, papers.KindEnding}
+	for _, kind := range about {
+		about = append(about, papers.OfTeam(kind))
+	}
+	for _, kind := range about {
 		for _, l := range i18n.Locales {
 			v := notify.View{Kind: kind, SubjectID: "7", Student: &notify.Student{FirstName: "Leo", LastName: "Keller"}}
 			x, ok := notices.Render(l, v)

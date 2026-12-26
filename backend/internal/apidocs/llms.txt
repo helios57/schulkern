@@ -225,12 +225,12 @@
 ### DocumentService
 
 - /api/v1/schulkern.core.v1.DocumentService/CheckDocument  [browser only]: Notes that the office has checked a document.
-- /api/v1/schulkern.core.v1.DocumentService/CorrectDocument  [browser only]: Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it.
+- /api/v1/schulkern.core.v1.DocumentService/CorrectDocument  [browser only]: Corrects a document that was filed wrongly: it moves to another child or another member of the team, or it is blocked and only the school leadership still sees it.
 - /api/v1/schulkern.core.v1.DocumentService/DeleteDocument  [browser only]: Deletes a document: into the bin, or for good where the kind has none.
 - /api/v1/schulkern.core.v1.DocumentService/ExportDocumentStates  [browser only]: Prints the list as the page shows it.
 - /api/v1/schulkern.core.v1.DocumentService/GetDocumentSettings  [browser only]: Reads the kinds of the school with everything that is set about them.
 - /api/v1/schulkern.core.v1.DocumentService/GetDocuments  [browser only]: Reads the documents of one person as far as the caller may.
-- /api/v1/schulkern.core.v1.DocumentService/ListMyDocuments  [browser only]: Reads the documents of the children the caller has custody of.
+- /api/v1/schulkern.core.v1.DocumentService/ListMyDocuments  [browser only]: Reads the documents of the children the caller has custody of, and her own when she works at the school.
 - /api/v1/schulkern.core.v1.DocumentService/RemoveDocumentKind  [browser only]: Removes a kind that nobody has a document of.
 - /api/v1/schulkern.core.v1.DocumentService/ReturnDocument  [browser only]: Sends a document back that waits: the file goes for good and the sender reads the remark.
 - /api/v1/schulkern.core.v1.DocumentService/SaveDocumentKind  [browser only]: Adds or changes a kind.

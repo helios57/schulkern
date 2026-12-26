@@ -32,7 +32,7 @@ import { focusAfterRender } from '../focus';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { numericDate, parseDate, value, zurichDay } from '../people/labels';
 import { saveFile } from '../save-file';
-import { DocumentRefused, DocumentsApi, refused } from './documents.api';
+import { DocumentRefused, DocumentsApi, Owner, idOf, refused } from './documents.api';
 import { statusLook } from './status';
 
 /** What a form of the page does: it is one of them at a time. */
@@ -46,14 +46,14 @@ interface Draft {
   readonly text: string;
   readonly day: string;
   readonly until: string;
-  /** The child a document belongs to; "" blocks it. */
+  /** The person a document belongs to; "" blocks it. */
   readonly to: string;
   readonly key: string;
   readonly touched: boolean;
 }
 
-/** A child that a document can be moved to. */
-interface Child {
+/** Somebody that a document can be moved to. */
+interface Person {
   readonly id: string;
   readonly name: string;
 }
@@ -64,6 +64,15 @@ const REFUSED: Readonly<Record<DocumentRefused['problem'], I18nKey>> = {
   too_many: 'documents.refused.tooMany',
   day: 'documents.refused.day',
   other: 'documents.failed',
+};
+
+/** What a text about a family is for a member of the team. */
+const FOR_TEAM: Partial<Record<I18nKey, I18nKey>> = {
+  'documents.internal': 'documents.team.internal',
+  'documents.none': 'documents.team.none',
+  'documents.unneeded.help': 'documents.team.unneeded.help',
+  'documents.return.help': 'documents.team.return.help',
+  'documents.done.returned': 'documents.team.done.returned',
 };
 
 const DONE: Readonly<Record<Action, I18nKey>> = {
@@ -80,8 +89,8 @@ const iso = (d: LocalDate | undefined) =>
   d ? `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}` : '';
 
 /**
- * The documents of one child, kind by kind (boards SchoolDocuments, ChildDocuments; slice 9B.47; REQ-CUST-GOV-086, -087; UJ-17.S200, S201): the status, what lies there,
- * what an earlier year left, and what the reader may do. The family sends, the office checks, notes and deletes, the school leadership restores and corrects. The page
+ * The documents of one person, kind by kind (boards SchoolDocuments, ChildDocuments; slices 9B.47, 9B.48; REQ-CUST-GOV-086, -087, -089; UJ-17.S200, S201, S204): the status, what lies there,
+ * what an earlier year left, and what the reader may do. The family, or the member of the team herself, sends, the office checks, notes and deletes, the school leadership restores and corrects. The page
  * around it reads the documents and gives them anew after `changed`.
  */
 @Component({
@@ -104,7 +113,7 @@ export class PersonDocumentsView {
   protected readonly max = 300;
 
   readonly person = input.required<PersonDocuments>();
-  /** Her guardian reads it: no second factor is asked for. */
+  /** Her guardian or she herself reads it: no second factor is asked for. */
   readonly family = input(false);
   readonly changed = output<void>();
 
@@ -115,7 +124,7 @@ export class PersonDocumentsView {
   protected readonly about = signal('');
   protected readonly done = signal('');
   protected readonly problem = signal('');
-  protected readonly children = signal<readonly Child[]>([]);
+  protected readonly others = signal<readonly Person[]>([]);
 
   protected readonly kinds = computed(() =>
     this.person().states.map((s) => ({
@@ -128,10 +137,10 @@ export class PersonDocumentsView {
   );
 
   constructor() {
-    // Another child: nothing of the one before stays.
+    // Another person: nothing of the one before stays.
     let shown = '';
     effect(() => {
-      const id = this.person().studentId;
+      const id = idOf(this.person());
       untracked(() => {
         if (shown && shown !== id) {
           this.draft.set(null);
@@ -140,6 +149,17 @@ export class PersonDocumentsView {
         shown = id;
       });
     });
+  }
+
+  /** Whose documents these are, as a request names her. */
+  private owner(): Owner {
+    const { studentId, userId } = this.person();
+    return { studentId, userId };
+  }
+
+  /** The key of the text for a member of the team where it speaks of a family. */
+  protected wording(key: I18nKey): I18nKey {
+    return (this.person().userId && FOR_TEAM[key]) || key;
   }
 
   /** Something is typed or on its way that was not saved: the page asks before she goes. */
@@ -179,23 +199,23 @@ export class PersonDocumentsView {
       touched: false,
     });
     focusAfterRender(this.injector, this.host, '[data-form] textarea, [data-form] input, [data-form] button');
-    if (action === 'correct' && this.children().length === 0) void this.readChildren();
+    if (action === 'correct' && this.others().length === 0) void this.readOthers();
   }
 
   /** Whom a document can be moved to. */
-  private async readChildren(): Promise<void> {
+  private async readOthers(): Promise<void> {
     try {
-      const { people } = await this.api.states();
-      this.children.set(
+      const { people } = await this.api.states(!!this.person().userId);
+      this.others.set(
         people
           .map((p) => ({
-            id: p.studentId,
+            id: idOf(p),
             name: `${p.lastName} ${p.firstName}${p.className ? `, ${p.className}` : ''}`,
           }))
           .sort((a, b) => a.name.localeCompare(b.name, this.i18n.locale())),
       );
     } catch (error) {
-      console.warn('the children did not load', error);
+      console.warn('the people did not load', error);
       this.problem.set(this.i18n.t('documents.failed'));
     }
   }
@@ -208,8 +228,8 @@ export class PersonDocumentsView {
   /** Runs what changes or opens something, one after the other, and says what became of it. */
   private async work(kindId: string, command: () => Promise<void>, done: I18nKey | null): Promise<boolean> {
     if (this.working()) return false;
-    const id = this.person().studentId;
-    const here = () => id === this.person().studentId;
+    const id = idOf(this.person());
+    const here = () => id === idOf(this.person());
     this.quiet();
     this.about.set(kindId);
     this.working.set(true);
@@ -217,7 +237,7 @@ export class PersonDocumentsView {
       await (this.family() ? command() : this.stepUp.run(command, 'documents.stepup'));
       if (!here()) return false;
       if (done) {
-        this.done.set(this.i18n.t(done));
+        this.done.set(this.i18n.t(this.wording(done)));
         this.changed.emit();
       }
       return true;
@@ -234,8 +254,12 @@ export class PersonDocumentsView {
   }
 
   protected open(state: DocumentState, doc: SchoolDocument): Promise<boolean> {
-    const id = this.person().studentId;
-    return this.work(state.kindId, async () => saveFile(this.document, await this.api.open(id, doc.documentId)), null);
+    const owner = this.owner();
+    return this.work(
+      state.kindId,
+      async () => saveFile(this.document, await this.api.open(owner, doc.documentId)),
+      null,
+    );
   }
 
   protected openLetter(state: DocumentState): Promise<boolean> {
@@ -243,19 +267,19 @@ export class PersonDocumentsView {
   }
 
   protected check(state: DocumentState, doc: SchoolDocument): Promise<boolean> {
-    const [key, id] = [crypto.randomUUID(), this.person().studentId];
-    return this.work(state.kindId, () => this.api.check(key, id, doc.documentId), 'documents.done.checked');
+    const [key, owner] = [crypto.randomUUID(), this.owner()];
+    return this.work(state.kindId, () => this.api.check(key, owner, doc.documentId), 'documents.done.checked');
   }
 
   protected restore(state: DocumentState, doc: SchoolDocument): Promise<boolean> {
-    const [key, id] = [crypto.randomUUID(), this.person().studentId];
-    return this.work(state.kindId, () => this.api.settle(key, id, doc.documentId, true), 'documents.done.restored');
+    const [key, owner] = [crypto.randomUUID(), this.owner()];
+    return this.work(state.kindId, () => this.api.settle(key, owner, doc.documentId, true), 'documents.done.restored');
   }
 
   protected takeBack(state: DocumentState): Promise<boolean> {
-    const [idempotencyKey, studentId] = [crypto.randomUUID(), this.person().studentId];
+    const [idempotencyKey, owner] = [crypto.randomUUID(), this.owner()];
     const mark = DocumentMark.DOCUMENT_MARK_UNSPECIFIED;
-    const request = { idempotencyKey, studentId, kindId: state.kindId, mark, reason: '', day: undefined };
+    const request = { idempotencyKey, ...owner, kindId: state.kindId, mark, reason: '', day: undefined };
     return this.work(
       state.kindId,
       () => this.api.mark({ ...request, validUntil: undefined }),
@@ -283,7 +307,7 @@ export class PersonDocumentsView {
     const days = draft?.action === 'send' && draft.kindId === state.kindId ? this.days(draft, state) : {};
     if (!days) return;
     const to = {
-      studentId: this.person().studentId,
+      ...this.owner(),
       kindId: state.kindId,
       day: iso(days.day),
       until: iso(days.until),
@@ -302,7 +326,7 @@ export class PersonDocumentsView {
     const d = this.draft();
     if (!d) return;
     const { key: idempotencyKey, documentId, kindId, text } = d;
-    const studentId = this.person().studentId;
+    const owner = this.owner();
     if ((d.action === 'return' || d.action === 'correct' || d.action === 'unneeded') && !text.trim()) {
       this.about.set(kindId);
       this.problem.set(this.i18n.t('documents.reason.missing'));
@@ -313,7 +337,7 @@ export class PersonDocumentsView {
     const mark = (what: DocumentMark) =>
       this.api.mark({
         idempotencyKey,
-        studentId,
+        ...owner,
         kindId,
         mark: what,
         reason: text,
@@ -322,10 +346,10 @@ export class PersonDocumentsView {
       });
     const commands: Record<Action, () => Promise<void>> = {
       send: () => Promise.resolve(),
-      return: () => this.api.sendBack(idempotencyKey, studentId, documentId, text),
-      delete: () => this.api.remove(idempotencyKey, studentId, documentId),
-      gone: () => this.api.settle(idempotencyKey, studentId, documentId, false),
-      correct: () => this.api.correct({ idempotencyKey, studentId, documentId, to: d.to, reason: text }),
+      return: () => this.api.sendBack(idempotencyKey, owner, documentId, text),
+      delete: () => this.api.remove(idempotencyKey, owner, documentId),
+      gone: () => this.api.settle(idempotencyKey, owner, documentId, false),
+      correct: () => this.api.correct({ idempotencyKey, ...owner, documentId, to: d.to, reason: text }),
       unneeded: () => mark(DocumentMark.DOCUMENT_MARK_NOT_NEEDED),
       paper: () => mark(DocumentMark.DOCUMENT_MARK_PAPER),
     };
