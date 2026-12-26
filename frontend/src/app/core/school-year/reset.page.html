@@ -54,6 +54,11 @@
               : i18n.t('schoolyear.remove.text', { year: y.name })
           }}
         </p>
+        @if (c.teamHasParts) {
+          <p class="sk-sm sk-m0" data-e2e="schoolyear.remove.team">
+            {{ i18n.t('schoolyear.remove.team', { year: y.name }) }}
+          </p>
+        }
         <button
           skButton
           variant="danger"

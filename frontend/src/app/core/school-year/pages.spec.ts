@@ -18,7 +18,16 @@ async function render<T>(page: Type<T>, students: YearStudent[], params: Record<
   const changes = signal(0);
   const saved: YearStudentSave[][] = [];
   const server = { students };
-  const preview = { choices: 1, moves: 0, classes: 0, entries: 0, holidays: 2, removable: true, state: 'a' };
+  const preview = {
+    choices: 1,
+    moves: 0,
+    classes: 0,
+    entries: 0,
+    holidays: 2,
+    removable: true,
+    state: 'a',
+    teamHasParts: false,
+  };
   const seen = (_: string, state: string) =>
     state === preview.state ? Promise.resolve() : Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale'));
   const api = {
@@ -230,10 +239,12 @@ describe('the reset of the preparation', () => {
     const { api, press, texts, changes, settle, go } = await render(YearResetPage, []);
     expect(texts('schoolyear.reset.goes')[0]).toContain('von Hand gesetzt ist (1)');
     expect(texts('schoolyear.remove.text')[0]).toContain('Ferien und freie Tage eingetragen (2)');
-    Object.assign(api.preview, { choices: 4, state: 'b' });
+    expect(texts('schoolyear.remove.team')).toEqual([]);
+    Object.assign(api.preview, { choices: 4, state: 'b', teamHasParts: true });
     changes.set(1);
     await settle();
     expect(texts('schoolyear.reset.goes')[0]).toContain('(4)');
+    expect(texts('schoolyear.remove.team')[0]).toContain('Das Team sieht die Termine 2027/28 schon');
     Object.assign(api.preview, { choices: 5, state: 'c' });
     await press('schoolyear.reset.confirm');
     expect(api.reset).toHaveBeenLastCalledWith('y1', 'b');

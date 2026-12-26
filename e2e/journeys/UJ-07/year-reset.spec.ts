@@ -1,4 +1,5 @@
 import { expect, test } from '../../fixtures';
+import { asStaff, nextYear, releaseDates } from '../../fixtures/early-dates';
 import { signIn, storedFactor } from '../../fixtures/login';
 import { child, createYear, group, inPreparation, openChild, schoolClass } from '../../fixtures/school-year';
 import { seed } from '../../fixtures/seed';
@@ -17,17 +18,26 @@ test.describe('UJ-07 the preparation is reset', () => {
     const andrea = await newPage();
     storedFactor(server, 'andrea', seed.people.andrea.email);
     await signIn(andrea, server, mail, seed.people.andrea.email);
-    await server.quiesce();
-    const told = (await mail.recipients()).length;
+    const lukas = await newPage();
+    await asStaff(lukas, server, mail, 'lukas');
 
-    // Nothing is planned in it yet: it goes, and is there again when it is created anew.
+    // Nothing is planned in it yet: it goes, and is there again when it is created anew. The team has its dates already and hears that they are gone.
     await page.goto('/school-year/reset');
+    await expect(page.getByTestId('schoolyear.remove.text')).toBeVisible();
+    await expect(page.getByTestId('schoolyear.remove.team')).toHaveCount(0);
+    await releaseDates(page, server, await nextYear(page, server));
+    await expect(page.getByTestId('schoolyear.remove.team')).toContainText('Das Team sieht die Termine 2027/28 schon');
     await expect(page.getByTestId('schoolyear.reset.goes')).toHaveText('nichts, es steht nichts von Hand');
     await expect(page.getByTestId('schoolyear.remove.text')).toContainText('noch nichts geplant');
     await page.getByTestId('schoolyear.remove').click();
     await expect(page).toHaveURL('/settings');
     await page.goto('/school-year');
     await expect(page.getByTestId('schoolyear.none')).toBeVisible();
+    await lukas.goto('/notifications');
+    await expect(lukas.getByTestId('notifications.entry').first()).toContainText('2027/28');
+    await expect(lukas.getByTestId('notifications.entry').first()).toContainText('Du siehst sie im Moment nicht mehr');
+    await server.quiesce();
+    const told = (await mail.recipients()).length;
     await createYear(page, server, true);
     await page.goto('/school-year/reset');
     await expect(page.getByTestId('schoolyear.remove.text')).toContainText('Ferien und freie Tage eingetragen (1)');

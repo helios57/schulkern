@@ -36,12 +36,13 @@ export async function prepareDates(
 ): Promise<{ year: string; ids: string[] }> {
   await inPreparation(page, server, mail, TODAY);
   await setUpPlaces(page, server);
-  const year = await withRpc(
-    page,
-    server,
-    async (rpc) => (await listDates(rpc)).years.find((y) => y.name === '2027/28')!.id,
-  );
+  const year = await nextYear(page, server);
   return { year, ids: await writeDates(page, server, list, year) };
+}
+
+/** The ID of the year in preparation. */
+export function nextYear(page: Page, server: Server): Promise<string> {
+  return withRpc(page, server, async (rpc) => (await listDates(rpc)).years.find((y) => y.name === '2027/28')!.id);
 }
 
 /** A holiday from a calendar file, which is a draft until its release. */

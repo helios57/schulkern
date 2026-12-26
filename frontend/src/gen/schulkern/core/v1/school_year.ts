@@ -531,6 +531,8 @@ export interface PreviewYearResetResponse {
   holidays: number;
   /** What was read, for the reset or the removal: another one as soon as something changed. */
   state: string;
+  /** Something of the year is released to the team already (its dates): it stays after a reset; when the year is removed, whoever has it is told. */
+  teamHasParts: boolean;
 }
 
 /** Takes back everything that stands by hand. */
@@ -4393,7 +4395,16 @@ export const PreviewYearResetRequest: MessageFns<PreviewYearResetRequest> = {
 };
 
 function createBasePreviewYearResetResponse(): PreviewYearResetResponse {
-  return { choices: 0, moves: 0, classes: 0, entries: 0, removable: false, holidays: 0, state: "" };
+  return {
+    choices: 0,
+    moves: 0,
+    classes: 0,
+    entries: 0,
+    removable: false,
+    holidays: 0,
+    state: "",
+    teamHasParts: false,
+  };
 }
 
 export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
@@ -4418,6 +4429,9 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
     }
     if (message.state !== "") {
       writer.uint32(58).string(message.state);
+    }
+    if (message.teamHasParts !== false) {
+      writer.uint32(64).bool(message.teamHasParts);
     }
     return writer;
   },
@@ -4491,6 +4505,14 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
             message.state = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.teamHasParts = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4512,6 +4534,11 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
       removable: isSet(object.removable) ? globalThis.Boolean(object.removable) : false,
       holidays: isSet(object.holidays) ? globalThis.Number(object.holidays) : 0,
       state: isSet(object.state) ? globalThis.String(object.state) : "",
+      teamHasParts: isSet(object.teamHasParts)
+        ? globalThis.Boolean(object.teamHasParts)
+        : isSet(object.team_has_parts)
+        ? globalThis.Boolean(object.team_has_parts)
+        : false,
     };
   },
 
@@ -4538,6 +4565,9 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
     if (message.state !== "") {
       obj.state = message.state;
     }
+    if (message.teamHasParts !== false) {
+      obj.teamHasParts = message.teamHasParts;
+    }
     return obj;
   },
 
@@ -4553,6 +4583,7 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
     message.removable = object.removable ?? false;
     message.holidays = object.holidays ?? 0;
     message.state = object.state ?? "";
+    message.teamHasParts = object.teamHasParts ?? false;
     return message;
   },
 };

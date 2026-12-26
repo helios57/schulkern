@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"uuid"
@@ -365,7 +366,12 @@ func TestRemovedYear(t *testing.T) {
 	events := func() string {
 		return p.text(`SELECT count(*)::text FROM domain_events WHERE type = $1 AND scopes = ARRAY['user:' || $2]`, yearparts.EventType, p.user(petra))
 	}
+	unseen := seen()
 	p.release(&corev1.SaveYearPartRequest{Audience: persons, UserIds: []string{p.user(petra), p.user(lukas)}})
+	if out, err := years.PreviewYearReset(p.as(karin), &corev1.PreviewYearResetRequest{YearId: p.next}); err != nil || !out.TeamHasParts {
+		t.Errorf("the question does not say that the team has the dates: %v %v", out, err)
+	}
+	p.refused("the team got the dates after she read the question", remove(unseen), codes.Aborted, "stale")
 	p.forget()
 	before := events()
 	p.refused("a year that is another one than she saw", remove("old"), codes.Aborted, "stale")
@@ -383,6 +389,47 @@ func TestRemovedYear(t *testing.T) {
 	p.next = p.text(`SELECT academic_year_id::text FROM academic_years WHERE name = '2027/28'`)
 	if err := remove(seen()); err != nil || p.notices() != "0" {
 		t.Errorf("a year without a part: %v, %s notices", err, p.notices())
+	}
+}
+
+// The dates are taken back and their year is removed at the same moment: whoever had them is told once.
+func TestRemovedWhileTakenBack(t *testing.T) {
+	p := newPlan(t)
+	ctx := context.Background()
+	p.exec(`DELETE FROM school_dates WHERE academic_year_id = $1::uuid`, p.next)
+	years := yearrpc.NewService(p.pool, p.clock, slog.New(slog.NewTextHandler(io.Discard, nil))).KeptBy(dates.HasDates).BeforeRemoval(p.svc.YearLeaves, func() {})
+	p.release(&corev1.SaveYearPartRequest{Audience: persons, UserIds: []string{p.user(petra)}})
+	seen, err := years.PreviewYearReset(p.as(karin), &corev1.PreviewYearResetRequest{YearId: p.next})
+	if err != nil {
+		t.Fatal(err)
+	}
+	version, admin := p.kept().RowVersion, p.as(karin)
+	p.forget()
+	// Both wait for the same row, so that they run right after each other.
+	hold, err := p.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = hold.Rollback(ctx) }()
+	if _, err := hold.Exec(ctx, `SELECT 1 FROM school_settings FOR UPDATE`); err != nil {
+		t.Fatal(err)
+	}
+	var both sync.WaitGroup
+	both.Go(func() {
+		_, _ = p.svc.WithdrawYearPart(admin, &corev1.WithdrawYearPartRequest{IdempotencyKey: key(), YearId: p.next, Part: part, RowVersion: version})
+	})
+	both.Go(func() {
+		_, _ = years.RemoveSchoolYear(admin, &corev1.RemoveSchoolYearRequest{IdempotencyKey: key(), YearId: p.next, State: seen.State})
+	})
+	testfx.Eventually(t, "both wait", func() bool {
+		return p.text(`SELECT count(*)::text FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == "2"
+	})
+	if err := hold.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	both.Wait()
+	if got := p.told(yearparts.KindWithdrawn); got != petra || p.notices() != "1" {
+		t.Errorf("told %q, %s notices", got, p.notices())
 	}
 }
 

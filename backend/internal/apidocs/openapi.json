@@ -14579,6 +14579,10 @@
           "state": {
             "description": "What was read, for the reset or the removal: another one as soon as something changed.",
             "type": "string"
+          },
+          "teamHasParts": {
+            "description": "Something of the year is released to the team already (its dates): it stays after a reset; when the year is removed, whoever has it is told.",
+            "type": "boolean"
           }
         },
         "type": "object"

@@ -2275,7 +2275,9 @@ type PreviewYearResetResponse struct {
 	// Its holidays: they stay after a reset and go with the year.
 	Holidays int32 `protobuf:"varint,6,opt,name=holidays,proto3" json:"holidays,omitempty"`
 	// What was read, for the reset or the removal: another one as soon as something changed.
-	State         string `protobuf:"bytes,7,opt,name=state,proto3" json:"state,omitempty"`
+	State string `protobuf:"bytes,7,opt,name=state,proto3" json:"state,omitempty"`
+	// Something of the year is released to the team already (its dates): it stays after a reset; when the year is removed, whoever has it is told.
+	TeamHasParts  bool `protobuf:"varint,8,opt,name=team_has_parts,json=teamHasParts,proto3" json:"team_has_parts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2357,6 +2359,13 @@ func (x *PreviewYearResetResponse) GetState() string {
 		return x.State
 	}
 	return ""
+}
+
+func (x *PreviewYearResetResponse) GetTeamHasParts() bool {
+	if x != nil {
+		return x.TeamHasParts
+	}
+	return false
 }
 
 // Takes back everything that stands by hand.
@@ -2780,7 +2789,7 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\bclass_id\x18\x03 \x01(\tR\aclassId\"\x19\n" +
 	"\x17RemoveYearClassResponse\"2\n" +
 	"\x17PreviewYearResetRequest\x12\x17\n" +
-	"\ayear_id\x18\x01 \x01(\tR\x06yearId\"\xce\x01\n" +
+	"\ayear_id\x18\x01 \x01(\tR\x06yearId\"\xf4\x01\n" +
 	"\x18PreviewYearResetResponse\x12\x18\n" +
 	"\achoices\x18\x01 \x01(\x05R\achoices\x12\x14\n" +
 	"\x05moves\x18\x02 \x01(\x05R\x05moves\x12\x18\n" +
@@ -2788,7 +2797,8 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\aentries\x18\x04 \x01(\x05R\aentries\x12\x1c\n" +
 	"\tremovable\x18\x05 \x01(\bR\tremovable\x12\x1a\n" +
 	"\bholidays\x18\x06 \x01(\x05R\bholidays\x12\x14\n" +
-	"\x05state\x18\a \x01(\tR\x05state\"u\n" +
+	"\x05state\x18\a \x01(\tR\x05state\x12$\n" +
+	"\x0eteam_has_parts\x18\b \x01(\bR\fteamHasParts\"u\n" +
 	"\x1bResetYearPreparationRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x12\x14\n" +

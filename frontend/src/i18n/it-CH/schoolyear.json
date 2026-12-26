@@ -170,6 +170,7 @@
   "remove.title": "Rimuovere l’anno scolastico",
   "remove.text": "Nell’anno {year} non è ancora pianificato nulla. Puoi rimuoverlo e crearlo di nuovo.",
   "remove.holidays": "Nell’anno {year} ci sono solo vacanze e giorni liberi ({n}). Se lo rimuovi, spariscono anche loro.",
+  "remove.team": "Il team vede già le date {year}. Chi le ha riceve un avviso se rimuovi l’anno scolastico.",
   "remove.do": "Rimuovere l’anno {year}",
   "remove.not": "L’anno scolastico non si può rimuovere perché vi è già pianificato qualcosa (per esempio epoche, date o modelli dei rapporti annuali)."
 }

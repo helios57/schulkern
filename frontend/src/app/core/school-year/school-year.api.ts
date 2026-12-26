@@ -16,6 +16,9 @@ import { PEOPLE_EVENT } from '../people/people.api';
 import { EventStream } from '../rpc/events';
 import { SETTINGS_CHANGED } from '../rpc/session.store';
 
+/** The live event of a part of the year that the team gets or loses. */
+const PART_EVENT = 'schulkern.core.v1.YearPartChanged';
+
 /** The live event of a change in the year in preparation (scope office). */
 export const YEAR_EVENT = 'schulkern.core.v1.YearPreparationChanged';
 
@@ -41,6 +44,7 @@ export class SchoolYearApi {
     const live = [
       events.of(YEAR_EVENT).subscribe(moved),
       events.of(PEOPLE_EVENT).subscribe(moved),
+      events.of(PART_EVENT).subscribe(moved),
       events.of(SETTINGS_CHANGED).subscribe(moved),
       events.snapshots.subscribe(moved),
     ];

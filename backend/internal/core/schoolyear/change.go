@@ -485,6 +485,8 @@ type Prepared struct {
 	Choices, Moves, Classes int
 	// Entries (children who enter) and Holidays stay, like what features plan in the year (epochs). With the year itself the holidays go.
 	Entries, Holidays int
+	// Parts are what the team has already of the year (year_parts): they go with the year too.
+	Parts int
 	// State is another one as soon as something of it changed, also when the numbers are the same.
 	State string
 }
@@ -505,19 +507,21 @@ func Count(ctx context.Context, db Querier, yearID string, without ...string) (p
 		     moves AS (SELECT * FROM year_class_moves WHERE academic_year_id = $1::uuid AND set_at IS NOT NULL),
 		     entries AS (SELECT student_id FROM year_enrolments($1::uuid, year_base_day($1::uuid)) WHERE from_class_id IS NULL AND student_id <> ALL($2::uuid[])),
 		     holidays AS (SELECT * FROM school_holidays WHERE academic_year_id = $1::uuid),
+		     parts AS (SELECT part FROM year_parts WHERE academic_year_id = $1::uuid),
 		     changed AS (
 		        SELECT n.class_id FROM now n WHERE NOT EXISTS (SELECT 1 FROM copied c WHERE c.class_id = n.copied_from AND c.name = n.name AND c.site_id IS NOT DISTINCT FROM n.site_id
 		                 AND c.places IS NOT DISTINCT FROM n.places AND n.class_teacher_user_id IS NOT DISTINCT FROM CASE WHEN staff_goes_before(c.class_teacher_user_id, (SELECT lower(period) FROM academic_years WHERE academic_year_id = $1::uuid)) THEN NULL ELSE c.class_teacher_user_id END)
 		        UNION ALL SELECT c.class_id FROM copied c WHERE NOT EXISTS (SELECT 1 FROM now n WHERE n.copied_from = c.class_id))
-		SELECT (SELECT count(*) FROM choices)::int, (SELECT count(*) FROM moves)::int, (SELECT count(*) FROM changed)::int, (SELECT count(*) FROM entries)::int, (SELECT count(*) FROM holidays)::int,
+		SELECT (SELECT count(*) FROM choices)::int, (SELECT count(*) FROM moves)::int, (SELECT count(*) FROM changed)::int, (SELECT count(*) FROM entries)::int, (SELECT count(*) FROM holidays)::int, (SELECT count(*) FROM parts)::int,
 		       encode(sha256(convert_to(concat_ws('#',
 		           (SELECT string_agg(concat_ws('|', student_id, row_version), ',' ORDER BY student_id) FROM choices),
 		           (SELECT string_agg(concat_ws('|', from_class_id, new_grade, row_version), ',' ORDER BY from_class_id, new_grade) FROM moves),
 		           (SELECT string_agg(concat_ws('|', class_id, name, coalesce(site_id::text, '-'), coalesce(class_teacher_user_id::text, '-'), coalesce(places, 0)), ',' ORDER BY class_id) FROM now),
 		           (SELECT string_agg(class_id::text, ',' ORDER BY class_id) FROM changed),
 		           (SELECT string_agg(student_id::text, ',' ORDER BY student_id) FROM entries),
-		           (SELECT string_agg(concat_ws('|', holiday_id, name, first_day, last_day), ',' ORDER BY holiday_id) FROM holidays)), 'UTF8')), 'hex')`,
-		yearID, append([]string{}, without...)).Scan(&p.Choices, &p.Moves, &p.Classes, &p.Entries, &p.Holidays, &p.State)
+		           (SELECT string_agg(concat_ws('|', holiday_id, name, first_day, last_day), ',' ORDER BY holiday_id) FROM holidays),
+		           (SELECT string_agg(part, ',' ORDER BY part) FROM parts)), 'UTF8')), 'hex')`,
+		yearID, append([]string{}, without...)).Scan(&p.Choices, &p.Moves, &p.Classes, &p.Entries, &p.Holidays, &p.Parts, &p.State)
 	if err != nil {
 		return Prepared{}, fmt.Errorf("schoolyear: counting the preparation: %w", err)
 	}
@@ -576,6 +580,10 @@ type Leaving func(ctx context.Context, tx pgx.Tx, now time.Time, actorID, yearID
 // Remove takes back the creation of a school year in preparation with its classes and holidays. ErrNotEmpty: a child enters with it, or a feature has
 // planned something in it; ErrStale as for Reset. leaving runs before the year goes; nil for nothing.
 func Remove(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID string, seen Seen, leaving Leaving, keeps ...Keeps) error {
+	// The parts change under this lock (yearparts), and it comes before the year, as there: a part taken back at the same moment is told once.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM school_settings FOR UPDATE`); err != nil {
+		return fmt.Errorf("schoolyear: holding the settings: %w", err)
+	}
 	if err := holdAlone(ctx, tx, yearID); err != nil {
 		return err
 	}

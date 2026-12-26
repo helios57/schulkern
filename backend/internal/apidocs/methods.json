@@ -19796,6 +19796,12 @@
       "json": "state",
       "type": "string",
       "description": "What was read, for the reset or the removal: another one as soon as something changed."
+     },
+     {
+      "name": "team_has_parts",
+      "json": "teamHasParts",
+      "type": "bool",
+      "description": "Something of the year is released to the team already (its dates): it stays after a reset; when the year is removed, whoever has it is told."
      }
     ]
    },
