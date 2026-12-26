@@ -69,8 +69,13 @@ export class PermissionsApi {
     return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getPermissionSettings, {}));
   }
 
-  async saveTopic(idempotencyKey: string, topic: PermissionTopic, askAgain: boolean): Promise<void> {
-    const request = { idempotencyKey, topic, askAgain };
+  async saveTopic(
+    idempotencyKey: string,
+    topic: PermissionTopic,
+    askAgain: boolean,
+    dropChildNo = false,
+  ): Promise<void> {
+    const request = { idempotencyKey, topic, askAgain, dropChildNo };
     await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.savePermissionTopic, request));
   }
 

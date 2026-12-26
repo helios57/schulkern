@@ -99,6 +99,22 @@ test('the school admin says what the families are asked, and on which level @UJ-
   );
   expect((await noticeList(mother))[0]).toContain(`neu auch ${NORAH.name} selbst`);
   await shot('UJ-17.S194', 'PermissionSettings');
+
+  // Nora says no. When the children answer no more, her no would fall away: the page says so and asks first.
+  const child = await newPage();
+  await noraSignsIn(page, child, server, mail);
+  await answer(child, server, NORAH.name, 'Klasse', 0);
+  await takeOver(page, server);
+  await page.reload();
+  await photos.getByTestId('permissionSettings.edit').click();
+  await levels.filter({ hasText: LEVEL }).getByTestId('permissionSettings.level.child').uncheck();
+  await expect(page.getByTestId('permissionSettings.level.falls')).toContainText('das Nein eines Kindes nicht mehr');
+  await page.getByTestId('permissionSettings.save').click();
+  await expect(page.getByTestId('permissionSettings.failed')).toContainText('Bitte bestätige');
+  await shot('UJ-17.S194', 'PermissionSettings');
+  await page.getByTestId('permissionSettings.dropNo').check();
+  await page.getByTestId('permissionSettings.save').click();
+  await expect(photos.getByTestId('permissionSettings.topic.levels')).not.toContainText('auch das Kind');
 });
 
 test('a mother and her daughter answer, and the office takes it over @UJ-17.S195 @phone', async ({

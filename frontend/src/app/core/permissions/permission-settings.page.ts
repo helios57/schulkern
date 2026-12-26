@@ -36,6 +36,8 @@ interface Draft {
   readonly touched: boolean;
   /** Families have answered the text that changes: she says that they are asked again. */
   readonly again: boolean;
+  /** She says that the no of the children counts no more where they do not answer any longer. */
+  readonly dropNo: boolean;
 }
 
 /** What a refused save says, by the message of the server. */
@@ -43,6 +45,7 @@ const PROBLEMS: Readonly<Record<string, I18nKey>> = {
   name: 'permissions.settings.problem.name',
   description: 'permissions.settings.problem.description',
   options: 'permissions.settings.problem.options',
+  child_no: 'permissions.settings.problem.childNo',
   in_use: 'permissions.settings.problem.inUse',
 };
 
@@ -141,12 +144,14 @@ export class PermissionSettingsPage {
       asked: true,
       childAnswers: false,
       childOpen: 0,
+      childNo: 0,
     }));
     this.draft.set({
       topic: topic ?? PermissionTopic.fromPartial({ offered: true, options: ['', ''], levels }),
       key: crypto.randomUUID(),
       touched: false,
       again: false,
+      dropNo: false,
     });
     focusAfterRender(this.injector, this.host, '[data-e2e="permissionSettings.form"] input');
   }
@@ -157,6 +162,15 @@ export class PermissionSettingsPage {
 
   protected setAgain(again: boolean): void {
     this.draft.update((d) => d && { ...d, again, key: crypto.randomUUID() });
+  }
+
+  protected setDropNo(dropNo: boolean): void {
+    this.draft.update((d) => d && { ...d, dropNo, key: crypto.randomUUID() });
+  }
+
+  /** How many children have said no on a level where only their parents answer from now on. */
+  protected falls(level: PermissionLevel): number {
+    return level.asked && !level.childAnswers ? level.childNo : 0;
   }
 
   protected setOption(at: number, text: string): void {
@@ -187,7 +201,7 @@ export class PermissionSettingsPage {
     if (!d || this.busy()) return;
     this.say();
     await this.send(async () => {
-      await this.api.saveTopic(d.key, d.topic, d.again);
+      await this.api.saveTopic(d.key, d.topic, d.again, d.dropNo && d.topic.levels.some((l) => this.falls(l) > 0));
       // What was typed while it was being saved stays.
       if (this.draft()?.key === d.key) this.draft.set(undefined);
       await this.load();

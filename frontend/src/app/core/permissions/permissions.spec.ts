@@ -437,6 +437,29 @@ describe('the settings of the permissions', () => {
     expect(page.all('permissionSettings.level.opens')).toHaveLength(0);
   });
 
+  it('asks before the no of the children counts no more', async () => {
+    const os = { levelId: 'os', name: 'OS', asked: true, childAnswers: true, childNo: 3 };
+    const topics = [{ id: 'class', name: 'Klasse', photo: true, offered: true, levels: [os] }];
+    const saved: unknown[][] = [];
+    const page = await render(PermissionSettingsPage, {
+      settings: async () => GetPermissionSettingsResponse.fromPartial({ topics }),
+      saveTopic: async (...args: unknown[]) => {
+        saved.push(args);
+        if (saved.length === 1) throw refusal(GrpcStatus.FAILED_PRECONDITION, 'child_no');
+      },
+    });
+    await page.click('permissionSettings.edit', 0);
+    expect(page.all('permissionSettings.level.falls')).toHaveLength(0);
+    await page.click('permissionSettings.level.child');
+    expect(page.texts('permissionSettings.level.falls')[0]).toContain('das Nein von 3 Kindern nicht mehr');
+    await page.click('permissionSettings.save');
+    expect(page.texts('permissionSettings.failed')[0]).toContain('Bitte bestätige');
+    await page.click('permissionSettings.dropNo');
+    await page.click('permissionSettings.save');
+    expect(saved.map((s) => s[3])).toEqual([false, true]);
+    expect(page.all('permissionSettings.form')).toHaveLength(0);
+  });
+
   it('a level that is not asked asks no child either', async () => {
     const page = await render(PermissionSettingsPage, { settings: async () => settings });
     await page.click('permissionSettings.edit', 0);

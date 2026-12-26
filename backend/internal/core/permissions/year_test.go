@@ -179,6 +179,56 @@ func TestPermissions_capitalLetters(t *testing.T) {
 	want(t, "a yes about a child who has left", s.paper(andrea, up(s.leo), up(village), up(s.user(mirjam)), yes), codes.PermissionDenied, "student")
 }
 
+// UJ-17.S194: the school lets the child answer no more. Her no would fall away without a word, so the school admin reads before how many do, and says that she wants it.
+func TestSettings_theNoOfTheChildFallsAway(t *testing.T) {
+	s := newSite(t)
+	const nora = "Nora Keller"
+	level := s.text(`SELECT permission_level($1::uuid, '2027-01-11')::text`, s.nora)
+	set := func(asked, child bool) (*corev1.PermissionTopic, int32) {
+		t.Helper()
+		x, n := s.topic(s.photos), int32(-1)
+		for _, l := range x.Levels {
+			if l.LevelId == level {
+				n, l.Asked, l.ChildAnswers = l.ChildNo, asked, child
+			} else if l.ChildNo != 0 {
+				t.Errorf("%s: %d", l.Name, l.ChildNo)
+			}
+		}
+		return x, n
+	}
+	refused := func(what string, count int32) {
+		t.Helper()
+		x, n := set(true, false)
+		if n != count {
+			t.Errorf("%s: %d, want %d", what, n, count)
+		}
+		_, err := s.save(x, false)
+		want(t, what, err, codes.FailedPrecondition, "child_no")
+	}
+	s.levelOf(s.photos, s.nora, true, true)
+	s.mustAnswer(mirjam, s.nora, s.photos, yes)
+	s.mustAnswer(nora, s.nora, s.photos, no)
+	refused("it waits for the office", 1)
+	s.take()
+	refused("it holds", 1)
+	s.eq("nothing changed", s.holds(lukas, s.nora, s.photos), "0")
+
+	// A level that is asked no more allows nothing; asked again without the child, her no would be gone too.
+	x, _ := set(false, false)
+	s.mustSave(x, false)
+	refused("asked again", 1)
+
+	x, _ = set(true, false)
+	if _, err := s.svc.SavePermissionTopic(s.as(karin), &corev1.SavePermissionTopicRequest{IdempotencyKey: key(), Topic: x, DropChildNo: true}); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("the yes of her mother holds", s.holds(lukas, s.nora, s.photos), "1")
+	if _, n := set(true, false); n != 0 {
+		t.Errorf("afterwards: %d", n)
+	}
+	s.levelOf(s.photos, s.nora, true, false)
+}
+
 // UJ-17.S194: the school lets the child answer too. The school admin reads before how many permissions are open then, and whoever has to do something hears of it once.
 func TestSettings_theChildAnswersToo(t *testing.T) {
 	s := newSite(t)

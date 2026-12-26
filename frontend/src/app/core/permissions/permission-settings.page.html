@@ -209,6 +209,21 @@
                 }}
               </p>
             }
+            @if (falls(l); as n) {
+              <p class="sk-help sk-m0" role="status" data-e2e="permissionSettings.level.falls">
+                {{
+                  i18n.t(n === 1 ? 'permissions.settings.child.falls.one' : 'permissions.settings.child.falls', { n })
+                }}
+              </p>
+              <label class="sk-check">
+                <input
+                  type="checkbox"
+                  [checked]="x.dropNo"
+                  (change)="setDropNo(!x.dropNo)"
+                  data-e2e="permissionSettings.dropNo"
+                /><span>{{ i18n.t('permissions.settings.dropNo') }}</span>
+              </label>
+            }
           </fieldset>
         }
         @if (askAgain() || x.again) {

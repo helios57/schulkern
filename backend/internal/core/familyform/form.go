@@ -530,11 +530,12 @@ func (s *Service) keepAnswer(ctx context.Context, tx pgx.Tx, now time.Time, w fi
 	if err != nil {
 		return 0, outdated, err
 	}
-	return version, outdated, tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		INSERT INTO family_form_answers (answer_id, student_id, user_id, field_key, payload_sealed, over, saved_at, entered_by)
 		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, NULLIF($6, '')::uuid, $7, NULLIF($8, '')::uuid)
 		ON CONFLICT (answer_id) DO UPDATE SET payload_sealed = EXCLUDED.payload_sealed, over = EXCLUDED.over, saved_at = EXCLUDED.saved_at,
 			row_version = family_form_answers.row_version + 1 RETURNING row_version`, a.id, student, w.user, x.field.Key, sealed, a.over, now, w.by).Scan(&version)
+	return version, outdated, err
 }
 
 // ConfirmFamilyForm sends the answers to the office. See the contract in family_form.proto.

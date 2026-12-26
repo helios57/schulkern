@@ -32,6 +32,11 @@ export interface PermissionLevel {
   childAnswers: boolean;
   /** For how many children of this level the permission that holds is open once they answer too, until they have; 0 where they do already. Not read when saving. */
   childOpen: number;
+  /**
+   * How many children of this level have said no themselves, which counts no more once only the parents answer; 0 where the children do not answer now. Not read when
+   * saving.
+   */
+  childNo: number;
 }
 
 /** Something the school asks. */
@@ -80,6 +85,8 @@ export interface SavePermissionTopicRequest {
     | undefined;
   /** The families that have answered are asked again. */
   askAgain: boolean;
+  /** The no of the children counts no more where they do not answer any longer. */
+  dropChildNo: boolean;
 }
 
 /** The topic was saved. */
@@ -359,7 +366,7 @@ export interface PermissionsChanged {
 }
 
 function createBasePermissionLevel(): PermissionLevel {
-  return { levelId: "", name: "", asked: false, childAnswers: false, childOpen: 0 };
+  return { levelId: "", name: "", asked: false, childAnswers: false, childOpen: 0, childNo: 0 };
 }
 
 export const PermissionLevel: MessageFns<PermissionLevel> = {
@@ -378,6 +385,9 @@ export const PermissionLevel: MessageFns<PermissionLevel> = {
     }
     if (message.childOpen !== 0) {
       writer.uint32(40).int32(message.childOpen);
+    }
+    if (message.childNo !== 0) {
+      writer.uint32(48).int32(message.childNo);
     }
     return writer;
   },
@@ -435,6 +445,14 @@ export const PermissionLevel: MessageFns<PermissionLevel> = {
             message.childOpen = reader.int32();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.childNo = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -466,6 +484,11 @@ export const PermissionLevel: MessageFns<PermissionLevel> = {
         : isSet(object.child_open)
         ? globalThis.Number(object.child_open)
         : 0,
+      childNo: isSet(object.childNo)
+        ? globalThis.Number(object.childNo)
+        : isSet(object.child_no)
+        ? globalThis.Number(object.child_no)
+        : 0,
     };
   },
 
@@ -486,6 +509,9 @@ export const PermissionLevel: MessageFns<PermissionLevel> = {
     if (message.childOpen !== 0) {
       obj.childOpen = Math.round(message.childOpen);
     }
+    if (message.childNo !== 0) {
+      obj.childNo = Math.round(message.childNo);
+    }
     return obj;
   },
 
@@ -499,6 +525,7 @@ export const PermissionLevel: MessageFns<PermissionLevel> = {
     message.asked = object.asked ?? false;
     message.childAnswers = object.childAnswers ?? false;
     message.childOpen = object.childOpen ?? 0;
+    message.childNo = object.childNo ?? 0;
     return message;
   },
 };
@@ -890,7 +917,7 @@ export const GetPermissionSettingsResponse: MessageFns<GetPermissionSettingsResp
 };
 
 function createBaseSavePermissionTopicRequest(): SavePermissionTopicRequest {
-  return { idempotencyKey: "", topic: undefined, askAgain: false };
+  return { idempotencyKey: "", topic: undefined, askAgain: false, dropChildNo: false };
 }
 
 export const SavePermissionTopicRequest: MessageFns<SavePermissionTopicRequest> = {
@@ -903,6 +930,9 @@ export const SavePermissionTopicRequest: MessageFns<SavePermissionTopicRequest> 
     }
     if (message.askAgain !== false) {
       writer.uint32(24).bool(message.askAgain);
+    }
+    if (message.dropChildNo !== false) {
+      writer.uint32(32).bool(message.dropChildNo);
     }
     return writer;
   },
@@ -944,6 +974,14 @@ export const SavePermissionTopicRequest: MessageFns<SavePermissionTopicRequest> 
             message.askAgain = reader.bool();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.dropChildNo = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -969,6 +1007,11 @@ export const SavePermissionTopicRequest: MessageFns<SavePermissionTopicRequest> 
         : isSet(object.ask_again)
         ? globalThis.Boolean(object.ask_again)
         : false,
+      dropChildNo: isSet(object.dropChildNo)
+        ? globalThis.Boolean(object.dropChildNo)
+        : isSet(object.drop_child_no)
+        ? globalThis.Boolean(object.drop_child_no)
+        : false,
     };
   },
 
@@ -983,6 +1026,9 @@ export const SavePermissionTopicRequest: MessageFns<SavePermissionTopicRequest> 
     if (message.askAgain !== false) {
       obj.askAgain = message.askAgain;
     }
+    if (message.dropChildNo !== false) {
+      obj.dropChildNo = message.dropChildNo;
+    }
     return obj;
   },
 
@@ -996,6 +1042,7 @@ export const SavePermissionTopicRequest: MessageFns<SavePermissionTopicRequest> 
       ? PermissionTopic.fromPartial(object.topic)
       : undefined;
     message.askAgain = object.askAgain ?? false;
+    message.dropChildNo = object.dropChildNo ?? false;
     return message;
   },
 };
@@ -3889,7 +3936,8 @@ export const PermissionServiceDefinition = {
     /**
      * Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only
      * a no holds. INVALID_ARGUMENT "name", "description", "options", "levels"; ALREADY_EXISTS "name"; FAILED_PRECONDITION "ask_again" when families have
-     * answered the text that changes, until ask_again is set; NOT_FOUND "topic"; ABORTED "stale".
+     * answered the text that changes, until ask_again is set, "child_no" when the no of
+     * a child counts no more because her level does not ask her any longer, until drop_child_no is set; NOT_FOUND "topic"; ABORTED "stale".
      */
     savePermissionTopic: {
       name: "SavePermissionTopic",

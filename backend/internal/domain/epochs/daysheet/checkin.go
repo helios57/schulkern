@@ -99,7 +99,8 @@ func (s *Service) participants(ctx context.Context, db catalog.DB, day time.Time
 		LEFT JOIN module_ticks t ON t.offering_id = en.offering_id AND t.day = $2::date AND t.student_id = st.student_id LEFT JOIN users u ON u.user_id = t.marked_by
 		WHERE en.offering_id = ANY($1::uuid[]) AND en.status = 'CONFIRMED'
 		ORDER BY st.first_name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.student_id`, func(q pgx.CollectableRow) (x row, err error) {
-		return x, q.Scan(&x.offering, &x.id, &x.name, &x.class, &x.coaches, &x.here, &x.by, &x.at)
+		err = q.Scan(&x.offering, &x.id, &x.name, &x.class, &x.coaches, &x.here, &x.by, &x.at)
+		return x, err
 	}, ids, dateText(day))
 	if r.err != nil {
 		return nil, r.err
@@ -160,7 +161,10 @@ func teachersOf(ctx context.Context, db catalog.DB, offerings []string) ([]teach
 	r := &reader{ctx: ctx, db: db}
 	list := rows(r, `SELECT t.offering_id::text, u.user_id::text, u.first_name || ' ' || u.last_name FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id
 		WHERE t.offering_id = ANY($1::uuid[]) ORDER BY u.last_name COLLATE "und-x-icu", u.first_name, u.user_id`,
-		func(q pgx.CollectableRow) (x teacherOf, err error) { return x, q.Scan(&x.offering, &x.id, &x.name) }, offerings)
+		func(q pgx.CollectableRow) (x teacherOf, err error) {
+			err = q.Scan(&x.offering, &x.id, &x.name)
+			return x, err
+		}, offerings)
 	return list, r.err
 }
 

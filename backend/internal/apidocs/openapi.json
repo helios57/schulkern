@@ -14954,6 +14954,11 @@
             "description": "The child answers too, and the more careful answer holds.",
             "type": "boolean"
           },
+          "childNo": {
+            "description": "How many children of this level have said no themselves, which counts no more once only the parents answer; 0 where the children do not answer now. Not read when saving.",
+            "format": "int32",
+            "type": "integer"
+          },
           "childOpen": {
             "description": "For how many children of this level the permission that holds is open once they answer too, until they have; 0 where they do already. Not read when saving.",
             "format": "int32",
@@ -17135,6 +17140,10 @@
         "properties": {
           "askAgain": {
             "description": "The families that have answered are asked again.",
+            "type": "boolean"
+          },
+          "dropChildNo": {
+            "description": "The no of the children counts no more where they do not answer any longer.",
             "type": "boolean"
           },
           "idempotencyKey": {
@@ -65414,7 +65423,7 @@
     },
     "/api/v1/schulkern.core.v1.PermissionService/SavePermissionTopic": {
       "post": {
-        "description": "Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only a no holds. INVALID_ARGUMENT \"name\", \"description\", \"options\", \"levels\"; ALREADY_EXISTS \"name\"; FAILED_PRECONDITION \"ask_again\" when families have answered the text that changes, until ask_again is set; NOT_FOUND \"topic\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only a no holds. INVALID_ARGUMENT \"name\", \"description\", \"options\", \"levels\"; ALREADY_EXISTS \"name\"; FAILED_PRECONDITION \"ask_again\" when families have answered the text that changes, until ask_again is set, \"child_no\" when the no of a child counts no more because her level does not ask her any longer, until drop_child_no is set; NOT_FOUND \"topic\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "PermissionService_SavePermissionTopic",
         "parameters": [
           {
@@ -65447,13 +65456,15 @@
                       "name": "\u003cname\u003e",
                       "asked": "\u003ctrue or false: ask the person\u003e",
                       "childAnswers": "\u003ctrue or false: ask the person\u003e",
-                      "childOpen": "\u003cnumber\u003e"
+                      "childOpen": "\u003cnumber\u003e",
+                      "childNo": "\u003cnumber\u003e"
                     }
                   ],
                   "rowVersion": "\u003cnumber\u003e",
                   "answered": "\u003cnumber\u003e"
                 },
-                "askAgain": "\u003ctrue or false: ask the person\u003e"
+                "askAgain": "\u003ctrue or false: ask the person\u003e",
+                "dropChildNo": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SavePermissionTopicRequest"
@@ -65511,6 +65522,7 @@
           "options",
           "levels",
           "ask_again",
+          "child_no",
           "topic",
           "stale"
         ],

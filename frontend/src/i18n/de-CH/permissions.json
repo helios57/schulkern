@@ -80,6 +80,9 @@
   "settings.child": "Das Kind antwortet auch",
   "settings.child.opens": "Dadurch sind {n} Einwilligungen wieder offen, bis die Kinder selbst geantwortet haben. Die Kinder und ihre Eltern bekommen eine Mitteilung.",
   "settings.child.opens.one": "Dadurch ist eine Einwilligung wieder offen, bis das Kind selbst geantwortet hat. Das Kind und seine Eltern bekommen eine Mitteilung.",
+  "settings.child.falls": "Dadurch zählt das Nein von {n} Kindern nicht mehr. Wo die Eltern Ja gesagt haben, ist es dann erlaubt.",
+  "settings.child.falls.one": "Dadurch zählt das Nein eines Kindes nicht mehr. Haben die Eltern Ja gesagt, ist es dann erlaubt.",
+  "settings.dropNo": "Das Nein der Kinder soll nicht mehr zählen",
   "settings.again": "Alle Familien noch einmal fragen",
   "settings.add": "Einwilligung hinzufügen",
   "settings.edit.of": "{name} ändern",
@@ -94,5 +97,6 @@
   "settings.problem.options": "Es braucht mindestens zwei verschiedene Antworten.",
   "settings.problem.taken": "Diesen Namen gibt es schon.",
   "settings.problem.inUse": "Es haben schon Familien geantwortet. Nimm stattdessen den Haken bei «Die Familien werden gefragt» weg.",
+  "settings.problem.childNo": "Es haben Kinder selbst Nein gesagt. Bitte bestätige, dass ihr Nein nicht mehr zählen soll.",
   "settings.problem.again": "Es haben schon Familien geantwortet. Mit dem neuen Text gilt nur noch ihr Nein, bis sie wieder antworten."
 }

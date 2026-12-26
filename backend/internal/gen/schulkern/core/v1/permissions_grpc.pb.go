@@ -46,7 +46,8 @@ type PermissionServiceClient interface {
 	GetPermissionSettings(ctx context.Context, in *GetPermissionSettingsRequest, opts ...grpc.CallOption) (*GetPermissionSettingsResponse, error)
 	// Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only
 	// a no holds. INVALID_ARGUMENT "name", "description", "options", "levels"; ALREADY_EXISTS "name"; FAILED_PRECONDITION "ask_again" when families have
-	// answered the text that changes, until ask_again is set; NOT_FOUND "topic"; ABORTED "stale".
+	// answered the text that changes, until ask_again is set, "child_no" when the no of
+	// a child counts no more because her level does not ask her any longer, until drop_child_no is set; NOT_FOUND "topic"; ABORTED "stale".
 	SavePermissionTopic(ctx context.Context, in *SavePermissionTopicRequest, opts ...grpc.CallOption) (*SavePermissionTopicResponse, error)
 	// Removes a topic of the school with every answer to it. FAILED_PRECONDITION "in_use" when somebody has answered: then it is asked no more instead.
 	// NOT_FOUND "topic", also for the photos.
@@ -188,7 +189,8 @@ type PermissionServiceServer interface {
 	GetPermissionSettings(context.Context, *GetPermissionSettingsRequest) (*GetPermissionSettingsResponse, error)
 	// Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only
 	// a no holds. INVALID_ARGUMENT "name", "description", "options", "levels"; ALREADY_EXISTS "name"; FAILED_PRECONDITION "ask_again" when families have
-	// answered the text that changes, until ask_again is set; NOT_FOUND "topic"; ABORTED "stale".
+	// answered the text that changes, until ask_again is set, "child_no" when the no of
+	// a child counts no more because her level does not ask her any longer, until drop_child_no is set; NOT_FOUND "topic"; ABORTED "stale".
 	SavePermissionTopic(context.Context, *SavePermissionTopicRequest) (*SavePermissionTopicResponse, error)
 	// Removes a topic of the school with every answer to it. FAILED_PRECONDITION "in_use" when somebody has answered: then it is asked no more instead.
 	// NOT_FOUND "topic", also for the photos.

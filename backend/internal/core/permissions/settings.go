@@ -29,6 +29,11 @@ const (
 	maxTopics  = 30
 )
 
+// childNo are the children who have said no themselves, taken over or not.
+const childNo = `
+	SELECT topic_id, student_id FROM permission_held WHERE user_id IS NULL AND choice = 0
+	UNION SELECT topic_id, student_id FROM permission_requests WHERE user_id IS NULL AND choice = 0`
+
 // GetPermissionSettings reads the topics. See the contract in permissions.proto.
 func (s *Service) GetPermissionSettings(ctx context.Context, _ *corev1.GetPermissionSettingsRequest) (*corev1.GetPermissionSettingsResponse, error) {
 	out := &corev1.GetPermissionSettingsResponse{}
@@ -68,16 +73,19 @@ func (s *Service) GetPermissionSettings(ctx context.Context, _ *corev1.GetPermis
 				WHERE EXISTS (SELECT 1 FROM permission_held h WHERE h.topic_id = t.topic_id AND h.student_id = k.s AND h.choice > 0)
 				  AND NOT EXISTS (SELECT 1 FROM permission_held h WHERE h.topic_id = t.topic_id AND h.student_id = k.s AND h.user_id IS NULL AND (h.choice = 0 OR h.text_version = t.text_version))
 				  AND permission_child(t.topic_id, k.s, $2::date) IS FALSE AND permission_choice(t.topic_id, k.s, $2::date) > 0
-				GROUP BY t.topic_id, k.level_id)
-			SELECT t.topic_id::text, l.level_id::text, l.name, coalesce(p.asked, true), coalesce(p.child_answers, false), coalesce(o.n, 0)
+				GROUP BY t.topic_id, k.level_id),
+			closes AS (SELECT t.topic_id, k.level_id, count(*)::int AS n FROM (`+childNo+`) t JOIN kids k ON k.s = t.student_id
+				WHERE permission_child(t.topic_id, k.s, $2::date) OR NOT permission_asked(t.topic_id, k.s, $2::date) GROUP BY t.topic_id, k.level_id)
+			SELECT t.topic_id::text, l.level_id::text, l.name, coalesce(p.asked, true), coalesce(p.child_answers, false), coalesce(o.n, 0), coalesce(c.n, 0)
 			FROM permission_topics t CROSS JOIN school_levels l LEFT JOIN permission_levels p ON p.topic_id = t.topic_id AND p.level_id = l.level_id
-			LEFT JOIN opens o ON o.topic_id = t.topic_id AND o.level_id = l.level_id ORDER BY l.grade_from, l.level_id`, slices.Collect(maps.Keys(here)), command.ISO(today)); err != nil {
+			LEFT JOIN opens o ON o.topic_id = t.topic_id AND o.level_id = l.level_id
+			LEFT JOIN closes c ON c.topic_id = t.topic_id AND c.level_id = l.level_id ORDER BY l.grade_from, l.level_id`, slices.Collect(maps.Keys(here)), command.ISO(today)); err != nil {
 			return err
 		}
 		var id string
 		for rows.Next() {
 			x := &corev1.PermissionLevel{}
-			if err := rows.Scan(&id, &x.LevelId, &x.Name, &x.Asked, &x.ChildAnswers, &x.ChildOpen); err != nil {
+			if err := rows.Scan(&id, &x.LevelId, &x.Name, &x.Asked, &x.ChildAnswers, &x.ChildOpen, &x.ChildNo); err != nil {
 				return err
 			}
 			of[id].Levels = append(of[id].Levels, x)
@@ -132,8 +140,26 @@ func (s *Service) SavePermissionTopic(ctx context.Context, req *corev1.SavePermi
 		if err != nil {
 			return err
 		}
+		saidNo, err := column(ctx, tx, `
+			SELECT student_id::text FROM (`+childNo+`) x WHERE topic_id = $1::uuid
+				AND (permission_child($1::uuid, student_id, $2::date) OR NOT permission_asked($1::uuid, student_id, $2::date))`, id, today)
+		if err != nil {
+			return err
+		}
 		if err := saveLevels(ctx, tx, id, in.GetLevels()); err != nil {
 			return err
+		}
+		// Where the child answers no more, her no falls away and a yes of the parents holds: the school admin says that she wants this.
+		dropped, err := column(ctx, tx, `
+			SELECT s::text FROM unnest($2::uuid[]) s WHERE permission_asked($1::uuid, s, $3::date) AND permission_child($1::uuid, s, $3::date) IS FALSE`, id, saidNo, today)
+		if err == nil {
+			dropped, err = stay(ctx, tx, now, dropped)
+		}
+		if err != nil {
+			return err
+		}
+		if len(dropped) > 0 && !req.GetDropChildNo() {
+			return command.Refused("child_no")
 		}
 		// Where the child answers from now on, what was allowed is open until she has.
 		opened, err := column(ctx, tx, `

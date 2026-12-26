@@ -39,7 +39,10 @@ type PermissionLevel struct {
 	// The child answers too, and the more careful answer holds.
 	ChildAnswers bool `protobuf:"varint,4,opt,name=child_answers,json=childAnswers,proto3" json:"child_answers,omitempty"`
 	// For how many children of this level the permission that holds is open once they answer too, until they have; 0 where they do already. Not read when saving.
-	ChildOpen     int32 `protobuf:"varint,5,opt,name=child_open,json=childOpen,proto3" json:"child_open,omitempty"`
+	ChildOpen int32 `protobuf:"varint,5,opt,name=child_open,json=childOpen,proto3" json:"child_open,omitempty"`
+	// How many children of this level have said no themselves, which counts no more once only the parents answer; 0 where the children do not answer now. Not read when
+	// saving.
+	ChildNo       int32 `protobuf:"varint,6,opt,name=child_no,json=childNo,proto3" json:"child_no,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -105,6 +108,13 @@ func (x *PermissionLevel) GetChildAnswers() bool {
 func (x *PermissionLevel) GetChildOpen() int32 {
 	if x != nil {
 		return x.ChildOpen
+	}
+	return 0
+}
+
+func (x *PermissionLevel) GetChildNo() int32 {
+	if x != nil {
+		return x.ChildNo
 	}
 	return 0
 }
@@ -336,7 +346,9 @@ type SavePermissionTopicRequest struct {
 	// The topic.
 	Topic *PermissionTopic `protobuf:"bytes,2,opt,name=topic,proto3" json:"topic,omitempty"`
 	// The families that have answered are asked again.
-	AskAgain      bool `protobuf:"varint,3,opt,name=ask_again,json=askAgain,proto3" json:"ask_again,omitempty"`
+	AskAgain bool `protobuf:"varint,3,opt,name=ask_again,json=askAgain,proto3" json:"ask_again,omitempty"`
+	// The no of the children counts no more where they do not answer any longer.
+	DropChildNo   bool `protobuf:"varint,4,opt,name=drop_child_no,json=dropChildNo,proto3" json:"drop_child_no,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -388,6 +400,13 @@ func (x *SavePermissionTopicRequest) GetTopic() *PermissionTopic {
 func (x *SavePermissionTopicRequest) GetAskAgain() bool {
 	if x != nil {
 		return x.AskAgain
+	}
+	return false
+}
+
+func (x *SavePermissionTopicRequest) GetDropChildNo() bool {
+	if x != nil {
+		return x.DropChildNo
 	}
 	return false
 }
@@ -2049,14 +2068,15 @@ var File_schulkern_core_v1_permissions_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_permissions_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/core/v1/permissions.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a#schulkern/core/v1/family_form.proto\"\x9a\x01\n" +
+	"#schulkern/core/v1/permissions.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a#schulkern/core/v1/family_form.proto\"\xb5\x01\n" +
 	"\x0fPermissionLevel\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05asked\x18\x03 \x01(\bR\x05asked\x12#\n" +
 	"\rchild_answers\x18\x04 \x01(\bR\fchildAnswers\x12\x1d\n" +
 	"\n" +
-	"child_open\x18\x05 \x01(\x05R\tchildOpen\"\x9a\x02\n" +
+	"child_open\x18\x05 \x01(\x05R\tchildOpen\x12\x19\n" +
+	"\bchild_no\x18\x06 \x01(\x05R\achildNo\"\x9a\x02\n" +
 	"\x0fPermissionTopic\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -2073,11 +2093,12 @@ const file_schulkern_core_v1_permissions_proto_rawDesc = "" +
 	"\x06topics\x18\x01 \x03(\v2\".schulkern.core.v1.PermissionTopicR\x06topics\x12(\n" +
 	"\x10withdraw_at_once\x18\x02 \x01(\bR\x0ewithdrawAtOnce\x12\x1f\n" +
 	"\vrow_version\x18\x03 \x01(\x03R\n" +
-	"rowVersion\"\x9c\x01\n" +
+	"rowVersion\"\xc0\x01\n" +
 	"\x1aSavePermissionTopicRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x128\n" +
 	"\x05topic\x18\x02 \x01(\v2\".schulkern.core.v1.PermissionTopicR\x05topic\x12\x1b\n" +
-	"\task_again\x18\x03 \x01(\bR\baskAgain\"-\n" +
+	"\task_again\x18\x03 \x01(\bR\baskAgain\x12\"\n" +
+	"\rdrop_child_no\x18\x04 \x01(\bR\vdropChildNo\"-\n" +
 	"\x1bSavePermissionTopicResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"b\n" +
 	"\x1cRemovePermissionTopicRequest\x12'\n" +

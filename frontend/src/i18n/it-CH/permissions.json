@@ -80,6 +80,9 @@
   "settings.child": "Anche il bambino risponde",
   "settings.child.opens": "{n} autorizzazioni saranno di nuovo senza risposta finché i bambini non avranno risposto. I bambini e i loro genitori ricevono un avviso.",
   "settings.child.opens.one": "Un'autorizzazione sarà di nuovo senza risposta finché il bambino non avrà risposto. Il bambino e i suoi genitori ricevono un avviso.",
+  "settings.child.falls": "Il no di {n} bambini non conterà più. Dove i genitori hanno detto sì, sarà allora permesso.",
+  "settings.child.falls.one": "Il no di un bambino non conterà più. Se i genitori hanno detto sì, sarà allora permesso.",
+  "settings.dropNo": "Il no dei bambini non deve più contare",
   "settings.again": "Chiedere ancora una volta a tutte le famiglie",
   "settings.add": "Aggiungi un’autorizzazione",
   "settings.edit.of": "Modifica {name}",
@@ -94,5 +97,6 @@
   "settings.problem.options": "Servono almeno due risposte diverse.",
   "settings.problem.taken": "Questo nome esiste già.",
   "settings.problem.inUse": "Alcune famiglie hanno già risposto. Togli invece la spunta «Si chiede alle famiglie».",
+  "settings.problem.childNo": "Alcuni bambini hanno detto no loro stessi. Conferma che il loro no non deve più contare.",
   "settings.problem.again": "Alcune famiglie hanno già risposto. Con il nuovo testo vale solo il loro no, finché non rispondono di nuovo."
 }

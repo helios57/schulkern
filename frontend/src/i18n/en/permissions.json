@@ -80,6 +80,9 @@
   "settings.child": "The child answers too",
   "settings.child.opens": "{n} permissions are open again until the children have answered themselves. The children and their parents get a notice.",
   "settings.child.opens.one": "One permission is open again until the child has answered. The child and the parents get a notice.",
+  "settings.child.falls": "The no of {n} children counts no more. Where the parents have said yes, it is allowed then.",
+  "settings.child.falls.one": "The no of one child counts no more. If the parents have said yes, it is allowed then.",
+  "settings.dropNo": "The no of the children shall count no more",
   "settings.again": "Ask every family again",
   "settings.add": "Add a permission",
   "settings.edit.of": "Change {name}",
@@ -94,5 +97,6 @@
   "settings.problem.options": "It needs at least two different answers.",
   "settings.problem.taken": "This name exists already.",
   "settings.problem.inUse": "Families have answered already. Untick «The families are asked» instead.",
+  "settings.problem.childNo": "Children have said no themselves. Please confirm that their no shall count no more.",
   "settings.problem.again": "Families have answered already. With the new text only their no holds until they answer again."
 }
