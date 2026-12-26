@@ -1,6 +1,7 @@
 {
   "title": "Panoramica delle password",
-  "lead": "Dati di accesso degli allievi ai servizi della scuola. Una password appare solo quando la mostri, e ogni volta resta nel registro.",
+  "lead": "Dati di accesso degli allievi ai servizi della scuola. Una password appare solo quando la mostri.",
+  "lead.logged": "Dati di accesso degli allievi ai servizi della scuola. Una password appare solo quando la mostri, e ogni volta resta nel registro.",
   "demo": "Questa demo è pubblica. Non inserire password vere.",
   "failed": "Non ha funzionato. Riprova.",
   "filter": "Selezione",

@@ -292,7 +292,11 @@ export interface ListLoginsResponse {
   /** The caller may change the services. */
   canEditServices: boolean;
   /** What she narrowed the list to last; unset until she chose, then every child stands there. */
-  scope: LoginScope | undefined;
+  scope:
+    | LoginScope
+    | undefined;
+  /** Uncovering and printing are entries of the log; the page says so only then. */
+  logReads: boolean;
 }
 
 /** A site and a level a list is narrowed to. */
@@ -1294,6 +1298,7 @@ function createBaseListLoginsResponse(): ListLoginsResponse {
     canPrintClass: false,
     canEditServices: false,
     scope: undefined,
+    logReads: false,
   };
 }
 
@@ -1319,6 +1324,9 @@ export const ListLoginsResponse: MessageFns<ListLoginsResponse> = {
     }
     if (message.scope !== undefined) {
       LoginScope.encode(message.scope, writer.uint32(58).fork()).join();
+    }
+    if (message.logReads !== false) {
+      writer.uint32(64).bool(message.logReads);
     }
     return writer;
   },
@@ -1392,6 +1400,14 @@ export const ListLoginsResponse: MessageFns<ListLoginsResponse> = {
             message.scope = LoginScope.decode(reader, reader.uint32());
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.logReads = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1425,6 +1441,11 @@ export const ListLoginsResponse: MessageFns<ListLoginsResponse> = {
         ? globalThis.Boolean(object.can_edit_services)
         : false,
       scope: isSet(object.scope) ? LoginScope.fromJSON(object.scope) : undefined,
+      logReads: isSet(object.logReads)
+        ? globalThis.Boolean(object.logReads)
+        : isSet(object.log_reads)
+        ? globalThis.Boolean(object.log_reads)
+        : false,
     };
   },
 
@@ -1451,6 +1472,9 @@ export const ListLoginsResponse: MessageFns<ListLoginsResponse> = {
     if (message.scope !== undefined) {
       obj.scope = LoginScope.toJSON(message.scope);
     }
+    if (message.logReads !== false) {
+      obj.logReads = message.logReads;
+    }
     return obj;
   },
 
@@ -1468,6 +1492,7 @@ export const ListLoginsResponse: MessageFns<ListLoginsResponse> = {
     message.scope = (object.scope !== undefined && object.scope !== null)
       ? LoginScope.fromPartial(object.scope)
       : undefined;
+    message.logReads = object.logReads ?? false;
     return message;
   },
 };

@@ -1,6 +1,7 @@
 {
   "title": "Passwörter Übersicht",
-  "lead": "Zugangsdaten der Kinder für die Dienste der Schule. Ein Passwort erscheint erst, wenn du es aufdeckst, und jedes Aufdecken steht im Protokoll.",
+  "lead": "Zugangsdaten der Kinder für die Dienste der Schule. Ein Passwort erscheint erst, wenn du es aufdeckst.",
+  "lead.logged": "Zugangsdaten der Kinder für die Dienste der Schule. Ein Passwort erscheint erst, wenn du es aufdeckst, und jedes Aufdecken steht im Protokoll.",
   "demo": "Diese Demo ist öffentlich. Trage hier keine echten Passwörter ein.",
   "failed": "Das hat nicht geklappt. Bitte versuche es nochmals.",
   "filter": "Auswahl",

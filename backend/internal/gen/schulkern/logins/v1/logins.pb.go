@@ -605,7 +605,9 @@ type ListLoginsResponse struct {
 	// The caller may change the services.
 	CanEditServices bool `protobuf:"varint,6,opt,name=can_edit_services,json=canEditServices,proto3" json:"can_edit_services,omitempty"`
 	// What she narrowed the list to last; unset until she chose, then every child stands there.
-	Scope         *LoginScope `protobuf:"bytes,7,opt,name=scope,proto3" json:"scope,omitempty"`
+	Scope *LoginScope `protobuf:"bytes,7,opt,name=scope,proto3" json:"scope,omitempty"`
+	// Uncovering and printing are entries of the log; the page says so only then.
+	LogReads      bool `protobuf:"varint,8,opt,name=log_reads,json=logReads,proto3" json:"log_reads,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -687,6 +689,13 @@ func (x *ListLoginsResponse) GetScope() *LoginScope {
 		return x.Scope
 	}
 	return nil
+}
+
+func (x *ListLoginsResponse) GetLogReads() bool {
+	if x != nil {
+		return x.LogReads
+	}
+	return false
 }
 
 // A site and a level a list is narrowed to.
@@ -2880,7 +2889,7 @@ const file_schulkern_logins_v1_logins_proto_rawDesc = "" +
 	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06leftOn\x12=\n" +
 	"\n" +
 	"deleted_on\x18\v \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tdeletedOn\x129\n" +
-	"\x06logins\x18\f \x03(\v2!.schulkern.logins.v1.LoginSummaryR\x06logins\"\x83\x03\n" +
+	"\x06logins\x18\f \x03(\v2!.schulkern.logins.v1.LoginSummaryR\x06logins\"\xa0\x03\n" +
 	"\x12ListLoginsResponse\x12=\n" +
 	"\bservices\x18\x01 \x03(\v2!.schulkern.logins.v1.LoginServiceR\bservices\x12=\n" +
 	"\bstudents\x18\x02 \x03(\v2!.schulkern.logins.v1.LoginStudentR\bstudents\x120\n" +
@@ -2888,7 +2897,8 @@ const file_schulkern_logins_v1_logins_proto_rawDesc = "" +
 	"\x06levels\x18\x04 \x03(\v2\x1a.schulkern.logins.v1.NamedR\x06levels\x12&\n" +
 	"\x0fcan_print_class\x18\x05 \x01(\bR\rcanPrintClass\x12*\n" +
 	"\x11can_edit_services\x18\x06 \x01(\bR\x0fcanEditServices\x125\n" +
-	"\x05scope\x18\a \x01(\v2\x1f.schulkern.logins.v1.LoginScopeR\x05scope\"@\n" +
+	"\x05scope\x18\a \x01(\v2\x1f.schulkern.logins.v1.LoginScopeR\x05scope\x12\x1b\n" +
+	"\tlog_reads\x18\b \x01(\bR\blogReads\"@\n" +
 	"\n" +
 	"LoginScope\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x19\n" +

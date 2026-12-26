@@ -478,7 +478,7 @@
 
 ### `UJ-17.S180` — The Log Holds Changes Only
 1. **Action:** `UP-09` opens *Dienste* and takes the tick from *Auch Aufdecken und Drucken im Protokoll festhalten*; `UP-04` uncovers Nora's *Lernplattform*, prints her slip and saves a new password; `UP-09` opens *Protokoll* and the *Änderungsprotokoll* (screens: `LoginServices`, `LoginLog`, `AuditTrail`).
-2. **Expected:** The log says *"Wer wann welche Zugangsdaten eingetragen, geändert oder gelöscht hat. …"* and has one entry, *Geändert* by Lukas Meier. The audit trail names the switch. *(Go)* By default uncovering and printing are entries, and they are again once the tick is back.
+2. **Expected:** The log says *"Wer wann welche Zugangsdaten eingetragen, geändert oder gelöscht hat. …"* and has one entry, *Geändert* by Lukas Meier. *Zugangsdaten* says *"… und jedes Aufdecken steht im Protokoll."* to `UP-04` before, and not any more after. The audit trail names the switch. *(Go)* By default uncovering and printing are entries, and they are again once the tick is back.
 
 ### `UJ-17.S181` — A Calendar at a Date Field
 1. **Action:** In the form of a new date `UP-09` clicks the field *Von*, goes to the next month and clicks 3 February; then she takes 10 February with the keys, looks a month further and presses Escape; then she types `15022027` (screens: `DateForm`).

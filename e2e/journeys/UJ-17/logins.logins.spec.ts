@@ -370,6 +370,12 @@ test.describe('UJ-17 the logins of the children', () => {
       account: (await serviceIds(rpc))[LOGINS.account]!,
       nora: await studentId(rpc, 'Norah Keller'),
     }));
+    const coach = await newPage();
+    await useSession(coach, 'lukas');
+    await openLogins(coach);
+    await expect(coach.getByTestId('logins.lead')).toHaveText(
+      'Zugangsdaten der Kinder für die Dienste der Schule. Ein Passwort erscheint erst, wenn du es aufdeckst, und jedes Aufdecken steht im Protokoll.',
+    );
     await page.goto('/logins/services');
     await expect(page.getByTestId('service.logReads')).toBeChecked();
     await page.getByTestId('service.logReads').click();
@@ -379,10 +385,12 @@ test.describe('UJ-17 the logins of the children', () => {
     await expect(page.getByTestId('service.logReads')).not.toBeChecked();
     await shot('UJ-17.S180', 'LoginServices');
 
-    const coach = await newPage();
-    await useSession(coach, 'lukas');
     await openLogins(coach);
     const part = await openChild(coach, 'Keller Norah', LOGINS.account);
+    // The list has loaded: before it the page does not know the setting.
+    await expect(coach.getByTestId('logins.lead')).toHaveText(
+      'Zugangsdaten der Kinder für die Dienste der Schule. Ein Passwort erscheint erst, wenn du es aufdeckst.',
+    );
     await part.getByTestId('login.reveal').click();
     await expect(part.getByTestId('login.text').getByText(LOGINS.nora.covered)).toBeVisible();
     await downloadOf(coach, () => coach.getByTestId('login.print').click());

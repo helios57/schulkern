@@ -1,6 +1,7 @@
 {
   "title": "Password overview",
-  "lead": "The children's logins for the services of the school. A password appears only when you uncover it, and every time is logged.",
+  "lead": "The children's logins for the services of the school. A password appears only when you uncover it.",
+  "lead.logged": "The children's logins for the services of the school. A password appears only when you uncover it, and every time is logged.",
   "demo": "This demo is public. Do not enter any real passwords here.",
   "failed": "That did not work. Please try again.",
   "filter": "Selection",

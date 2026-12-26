@@ -189,6 +189,8 @@ message ListLoginsResponse {
   bool can_edit_services = 6;
   // What she narrowed the list to last; unset until she chose, then every child stands there.
   LoginScope scope = 7;
+  // Uncovering and printing are entries of the log; the page says so only then.
+  bool log_reads = 8;
 }
 
 // A site and a level a list is narrowed to.

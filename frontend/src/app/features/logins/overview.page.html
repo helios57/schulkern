@@ -1,7 +1,9 @@
 <header class="sk-pagehead">
   <div>
     <h1 class="sk-h1">{{ i18n.t('logins.title') }}</h1>
-    <p class="sk-sm sk-muted sk-m0 sk-lg-lead">{{ i18n.t('logins.lead') }}</p>
+    <p class="sk-sm sk-muted sk-m0 sk-lg-lead" data-e2e="logins.lead">
+      {{ i18n.t(data()?.logReads ? 'logins.lead.logged' : 'logins.lead') }}
+    </p>
   </div>
   <div class="sk-actions">
     @if (canEnter()) {

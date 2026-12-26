@@ -1,6 +1,7 @@
 {
   "title": "Aperçu des mots de passe",
-  "lead": "Données d'accès des enfants pour les services de l'école. Un mot de passe n'apparaît que lorsque tu l'affiches, et chaque affichage est inscrit au journal.",
+  "lead": "Données d'accès des enfants pour les services de l'école. Un mot de passe n'apparaît que lorsque tu l'affiches.",
+  "lead.logged": "Données d'accès des enfants pour les services de l'école. Un mot de passe n'apparaît que lorsque tu l'affiches, et chaque affichage est inscrit au journal.",
   "demo": "Cette démo est publique. N'y saisis aucun vrai mot de passe.",
   "failed": "Cela n'a pas fonctionné. Réessaie, s'il te plaît.",
   "filter": "Sélection",

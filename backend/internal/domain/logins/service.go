@@ -330,6 +330,9 @@ func (s *Service) ListLogins(ctx context.Context, _ *loginsv1.ListLoginsRequest)
 		if out.Scope, err = scopeOf(ctx, tx, p.UserID); err != nil {
 			return err
 		}
+		if out.LogReads, err = logReads(ctx, tx); err != nil {
+			return err
+		}
 		if out.Sites, err = readNamed(ctx, tx, sitesSQL); err != nil {
 			return err
 		}

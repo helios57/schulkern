@@ -37747,6 +37747,10 @@
             },
             "type": "array"
           },
+          "logReads": {
+            "description": "Uncovering and printing are entries of the log; the page says so only then.",
+            "type": "boolean"
+          },
           "scope": {
             "$ref": "#/components/schemas/schulkern.logins.v1.LoginScope",
             "description": "What she narrowed the list to last; unset until she chose, then every child stands there."
