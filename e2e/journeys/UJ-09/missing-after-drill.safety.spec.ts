@@ -93,9 +93,13 @@ test.describe('UJ-09 somebody is missing after a drill', () => {
     await daniel.goto('/');
     await expect(daniel.getByTestId('missing.card')).toBeVisible();
     await shot('UJ-09.S89', 'Home', daniel);
-    // Neither the secretary nor the parents were told.
-    for (const p of [andrea, katrin, urs]) {
+    // Neither the secretary nor the parents were told: she hears of the drill without a name and may read the case, they find nothing.
+    await andrea.goto('/notifications');
+    await expect(andrea.getByTestId('notifications.list')).toContainText('Übung in Lernwil beendet: 1 Kind fehlt.');
+    await expect(andrea.getByTestId('notifications.list')).not.toContainText('Julia');
+    for (const p of [katrin, urs]) {
       await p.goto('/notifications');
+      await expect(p.getByTestId('notifications.empty')).toBeVisible();
       await expect(p.getByTestId('shell.main')).not.toContainText('Julia');
     }
     await expect(katrin.getByTestId('missing.card')).toHaveCount(0);
