@@ -35,7 +35,7 @@ export function byKey(key: string, now: number): number | undefined {
 /**
  * The handle at the right edge of the menu (issue 504, boards Dashboard, Home; UJ-13.S21): the mouse or the arrow keys make the menu wider or narrower,
  * Enter or a double click gives it the width of its longest name back. Very narrow, only the icons stand there, and the name comes on hover and focus.
- * The device keeps the width. The frame loads it after itself; on a phone the menu is the bar at the bottom, and there is no handle (menu.css).
+ * The device keeps the width. The frame shows it after itself, and boot.js loads it with the frame (frontend/scripts/starts.mjs); on a phone the menu is the bar at the bottom, and there is no handle (menu.css).
  */
 @Component({
   selector: 'sk-menu-width',

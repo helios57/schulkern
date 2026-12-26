@@ -10,7 +10,11 @@ const LOCALES = ['de-CH', 'fr-CH', 'it-CH', 'en'];
 /** The modules of a start page by their source (what an import() of a route names), its dictionaries and its sheets. */
 export const STARTS = {
   // Everyone signed in, whatever page she opens.
-  shell: { modules: ['core/shell/shell.routes'], texts: ['shell', 'requests'], styles: [] },
+  shell: {
+    modules: ['core/shell/shell.routes', 'core/shell/menu-width'],
+    texts: ['shell', 'requests'],
+    styles: ['menu'],
+  },
   // The pages before the sign-in.
   login: { modules: ['core/auth/auth.routes'], texts: ['shell', 'auth'], styles: ['auth'] },
   // The start page without a feature (board Home).
