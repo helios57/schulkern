@@ -94,7 +94,14 @@ test.describe('the start pages load in one wave', () => {
           .sort(),
       ];
     });
-    expect(ahead, 'and not those of the signed-in area').toEqual(own);
+    expect(ahead, 'its own list').toEqual(own);
+    // The list follows what the build finds behind the page: an import from the signed-in area would lengthen both.
+    const texts = await Promise.all(ahead.map(async (file) => (await page.request.get(file)).text()));
+    expect(
+      ahead.filter((_, i) => texts[i]!.includes('shell.account.signout')),
+      'no file of the signed-in area',
+    ).toEqual([]);
+    expect(ahead.length, 'nor more files than the page needs').toBeLessThanOrEqual(15);
   });
 });
 

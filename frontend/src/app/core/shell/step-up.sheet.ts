@@ -16,13 +16,11 @@ import { Passkeys } from '../auth/passkeys';
 import { StepUpPrompt } from '../auth/step-up';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
-import { cardTexts } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { SignIn } from '../auth/sign-in';
-import { stepUpDictionary } from './step-up.i18n';
 
 type Problem =
   | { kind: 'wrong' }
@@ -42,12 +40,10 @@ type Problem =
   selector: 'sk-step-up-sheet',
   imports: [Button, Field, Icon, Input],
   templateUrl: './step-up.sheet.html',
-  host: { '[class.sk-fb-layer]': 'texts()' },
+  host: { class: 'sk-fb-layer' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StepUpSheet {
-  /** The prompt stands there with its texts, never without. */
-  protected readonly texts = cardTexts(['stepUp', stepUpDictionary]);
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(SessionStore);
   private readonly auth = inject(AuthService);

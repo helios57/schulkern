@@ -44,6 +44,8 @@ const mirjam: WhoAmIResponse = {
 };
 
 describe('Shell', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   async function render(roles: Role[]) {
     TestBed.configureTestingModule({
       providers: [
@@ -460,15 +462,23 @@ describe('Shell', () => {
   });
 
   it('brings the sheet for the second factor with its texts, and keeps the page usable until it is there', async () => {
-    const { at, fixture } = await render([Role.ROLE_SCHOOL_ADMIN]);
+    const { at, fixture, i18n } = await render([Role.ROLE_SCHOOL_ADMIN]);
     const inert = () => at('shell.app')!.hasAttribute('inert');
+    const register = i18n.register.bind(i18n);
+    let come: () => void = () => undefined;
+    const texts = new Promise<void>((resolve) => (come = resolve));
+    vi.spyOn(i18n, 'register').mockImplementation((...part) => texts.then(() => register(...part)));
     const action = TestBed.inject(StepUp).run(
       () => Promise.reject(new AuthError('STEP_UP_REQUIRED', 'asked again')),
       'stepUp.action.roles',
     );
     const ended = action.catch((error: Error) => error.name);
     await vi.waitUntil(() => TestBed.inject(StepUp).prompt() !== null);
+    // The sheet itself is there by then: without its texts it does not stand there, and the page is in reach.
+    await import('./step-up.sheet');
+    await fixture.whenStable();
     expect([at('shell.stepUp'), inert()]).toEqual([null, false]);
+    come();
     await vi.waitUntil(() => at('shell.stepUp.title') !== null);
     expect(at('shell.stepUp.title')!.textContent).toBe('Bestätige, dass du es bist');
     expect(at('shell.stepUp.action')!.textContent).toContain('Rollen ändern');
@@ -477,6 +487,55 @@ describe('Shell', () => {
     expect(await ended).toBe('StepUpCancelled');
     await fixture.whenStable();
     expect([at('shell.stepUp'), inert()]).toEqual([null, false]);
+  });
+
+  it.each([
+    [
+      'is gone after a roll-out',
+      'main-2.js',
+      'Es gibt eine neue Version. Lade neu und versuch es dann noch einmal.',
+      true,
+    ],
+    ['does not come', 'main-1.js', 'Das hat nicht geklappt. Versuch es noch einmal.', false],
+    [
+      'does not come, and the server is away',
+      null,
+      'Keine Verbindung. Versuch es noch einmal, sobald sie wieder da ist.',
+      false,
+    ],
+  ])('ends the action with a message when the sheet for the second factor %s', async (_, served, text, reload) => {
+    const { at, fixture, i18n } = await render([Role.ROLE_SCHOOL_ADMIN]);
+    const module = document.createElement('script');
+    module.type = 'module';
+    module.setAttribute('src', 'main-1.js');
+    const found = document.querySelector.bind(document);
+    vi.spyOn(document, 'querySelector').mockImplementation((selector: string) =>
+      selector.startsWith('script') ? module : found(selector),
+    );
+    vi.spyOn(TestBed.inject(PageOwner), 'fetch').mockImplementation(async () => {
+      if (served === null) throw new TypeError('Failed to fetch');
+      return new Response(`<script src="${served}" type="module"></script>`);
+    });
+    const register = vi
+      .spyOn(i18n, 'register')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch dynamically imported module: http://localhost/chunk-A.js'));
+    const change = () =>
+      TestBed.inject(StepUp)
+        .run(() => Promise.reject(new AuthError('STEP_UP_REQUIRED', 'asked again')), 'stepUp.action.roles')
+        .catch((error: Error) => error.name);
+    expect(await change()).toBe('StepUpCancelled');
+    await vi.waitUntil(() => at('shell.notOpened.why')?.textContent === text);
+    await fixture.whenStable();
+    expect([at('shell.stepUp'), at('shell.app')!.hasAttribute('inert')]).toEqual([null, false]);
+    expect(at('shell.notOpened.again')?.textContent?.trim()).toBe(reload ? 'Neu laden' : undefined);
+
+    // The next try finds it, and nothing is said any more.
+    register.mockRestore();
+    const next = change();
+    await vi.waitUntil(() => at('shell.stepUp') !== null);
+    expect(at('shell.notOpened')).toBeNull();
+    at('shell.stepUp.cancel')!.click();
+    expect(await next).toBe('StepUpCancelled');
   });
 
   it('asks before a sign-out loses entries that nobody else has, and wipes them before the request', async () => {

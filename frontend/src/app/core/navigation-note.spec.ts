@@ -5,6 +5,7 @@ import { NoAnswer } from './auth/auth.service';
 import { I18n } from './i18n/i18n';
 import { NavigationNote } from './navigation-note';
 import { NotOpened } from './not-opened';
+import { TooLate } from './page-owner';
 import { SessionEnd } from './session-end';
 import { LossSheet } from './shell/loss.sheet';
 import { shellDictionary } from './shell/shell.i18n';
@@ -125,6 +126,35 @@ describe('NavigationNote', () => {
     }
     // Nothing is left that the browser would ask about once more; her session goes on.
     expect([opened, ended, end.ended]).toEqual([['/health'], ['left'], false]);
+  });
+
+  it('only offers the new version when a part of the open page is gone, and loads that page when she says so', async () => {
+    const { why, opened } = setUp('main-1.js', 'main-2.js');
+    await why.goTo('/here');
+    why.partFailed(GONE);
+    await vi.waitUntil(() => why.note()?.why === 'version');
+    await settle();
+    expect([opened, why.note()]).toEqual([[], { why: 'version', to: '/here', part: true }]);
+    await why.again(why.note()!);
+    expect(opened).toEqual(['/here']);
+    why.partCame();
+    expect(why.note()).toBeNull();
+    // What is said of a page stays.
+    await why.goTo('/gone');
+    why.partCame();
+    expect(why.note()?.to).toBe('/gone');
+  });
+
+  it('tells for a part, too, whether the file is gone, the network is away or slow, or it is a defect', async () => {
+    const { why, handled } = setUp();
+    why.partFailed(GONE);
+    await settle();
+    expect(why.note()?.why).toBe('failed');
+    why.partFailed(new TooLate());
+    expect([why.note()?.why, handled]).toEqual(['offline', []]);
+    const defect = new Error('x is undefined');
+    why.partFailed(defect);
+    expect([why.note()?.why, handled]).toEqual(['failed', [defect]]);
   });
 
   it('leads to the sign-in after a session that ended, whatever page was asked for', async () => {

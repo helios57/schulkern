@@ -4,7 +4,8 @@ import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 import { I18n } from './i18n/i18n';
-import { cardTexts, lazyCard } from './lazy-card';
+import { PART_WAIT_MS, cardTexts, lazyCard } from './lazy-card';
+import { TooLate } from './page-owner';
 
 @Component({ selector: 'sk-test-card', template: '' })
 class Card {}
@@ -130,5 +131,57 @@ describe('a card that loads on its own', () => {
     fail(new TypeError('Failed to fetch'));
     await settle();
     expect(card()).toBe(Card);
+  });
+
+  describe('that an action waits for', () => {
+    /** The action waits while `on`; it ends with `failed`. */
+    const waiting = (...loads: (() => Promise<never>)[]) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      const on = signal(true);
+      const load = vi.fn(() => Promise.resolve(Card));
+      for (const x of loads) load.mockImplementationOnce(x);
+      const failed = vi.fn<(error: unknown) => void>(() => on.set(false));
+      return { on, load, failed, card: TestBed.runInInjectionContext(() => lazyCard(load, on, failed)) };
+    };
+    afterEach(() => vi.useRealTimers());
+
+    it('ends the action when its file is gone, and comes with the next one', async () => {
+      const { on, load, failed, card } = waiting(away);
+      await settle();
+      expect(failed).toHaveBeenCalledExactlyOnceWith(new TypeError('Failed to fetch dynamically imported module'));
+      window.dispatchEvent(new Event('online'));
+      await settle();
+      expect([card(), load.mock.calls.length]).toEqual([null, 1]);
+      on.set(true);
+      await settle();
+      expect([card(), failed.mock.calls.length]).toEqual([Card, 1]);
+    });
+
+    it('waits for a slow file, but not for ever', async () => {
+      vi.useFakeTimers();
+      const { on, failed, card } = waiting(() => new Promise<never>(() => undefined));
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(PART_WAIT_MS - 1);
+      expect(failed).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(failed).toHaveBeenCalledOnce();
+      expect(failed.mock.calls[0]![0]).toBeInstanceOf(TooLate);
+      on.set(true);
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(card()).toBe(Card);
+    });
+
+    it('says nothing when the action has ended meanwhile', async () => {
+      let fail: (error: Error) => void = () => undefined;
+      const { on, failed } = waiting(() => new Promise<never>((_, reject) => (fail = reject)));
+      await settle();
+      on.set(false);
+      await settle();
+      fail(new TypeError('Failed to fetch'));
+      await settle();
+      expect(failed).not.toHaveBeenCalled();
+    });
   });
 });

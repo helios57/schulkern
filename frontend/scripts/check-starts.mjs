@@ -11,7 +11,6 @@ import { STARTS } from './starts.mjs';
 const LATER = {
   'core/feedback/feedback.sheet': 'the sheet of the feedback, when somebody opens it',
   'feedback.css': 'its style sheet',
-  'core/shell/step-up.sheet': 'the prompt for the second factor, when an action asks for it',
 };
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'app');

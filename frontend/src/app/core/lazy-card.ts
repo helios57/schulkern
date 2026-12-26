@@ -2,17 +2,33 @@ import { DOCUMENT, DestroyRef, Signal, Type, effect, inject, signal, untracked }
 import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { filter, skip } from 'rxjs';
 import { DictionaryLoader, I18n } from './i18n/i18n';
+import { inTime } from './page-owner';
+
+/** How long an action waits for a part that has to be there before it can go on. */
+export const PART_WAIT_MS = 10_000;
 
 /**
  * A part that a page or the shell loads on its own, while `on` says so. When the network or the server was away while it loaded, the page stays as it is, and the
  * part comes with the connection. Called where inject() works.
+ *
+ * An action that waits for its part (a prompt whose answer it needs) must not wait for a file that is gone or a network that hangs: it says so with `failed`, which
+ * is called when the part did not come, after PART_WAIT_MS at the latest, and ends the action.
  */
-export function lazyCard<T>(load: () => Promise<Type<T>>, on: () => boolean = () => true): Signal<Type<T> | null> {
+export function lazyCard<T>(
+  load: () => Promise<Type<T>>,
+  on: () => boolean = () => true,
+  failed?: (error: unknown) => void,
+): Signal<Type<T> | null> {
   const card = signal<Type<T> | null>(null);
   const bring = untilThere(async () => {
     if (untracked(card) || !untracked(on)) return;
-    const type = await load();
-    if (untracked(on)) card.set(type);
+    try {
+      const type = await (failed ? inTime(load(), PART_WAIT_MS) : load());
+      if (untracked(on)) card.set(type);
+    } catch (error) {
+      if (untracked(on)) failed?.(error);
+      throw error;
+    }
   });
   effect(() => {
     if (on()) void bring();
