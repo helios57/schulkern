@@ -57,7 +57,9 @@ export default defineConfig<HarnessOptions>({
     locale: 'de-CH',
     timezoneId: 'Europe/Zurich',
     testIdAttribute: 'data-e2e',
-    trace: 'retain-on-failure',
+    // Without the film pictures of every page, which cost a tenth of the processor time of all tests that pass: a failed test still leaves
+    // the snapshot of the page at every step, the network, the console and the screenshot of the end.
+    trace: { mode: 'retain-on-failure', screenshots: false },
     screenshot: 'only-on-failure',
     actionTimeout: 5_000,
     navigationTimeout: 10_000,
