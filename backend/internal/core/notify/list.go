@@ -339,11 +339,5 @@ func ListChanged(ctx context.Context, db outbox.DB, now time.Time, userID string
 // changed tells the open devices of each account that her list changed: one event per account, on
 // her own scope and with her own ID as the entity, so no event names another recipient.
 func changed(ctx context.Context, db outbox.DB, now time.Time, userIDs ...string) error {
-	for _, id := range userIDs {
-		if err := outbox.Append(ctx, db, now, outbox.New{Scopes: []string{outbox.UserScope(id)}, Type: EventChanged,
-			EntityID: id, RowVersion: 1, Payload: []byte{}}); err != nil {
-			return err
-		}
-	}
-	return nil
+	return outbox.AppendToUsers(ctx, db, now, EventChanged, userIDs)
 }

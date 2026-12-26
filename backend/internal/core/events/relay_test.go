@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/outbox"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -145,6 +147,61 @@ func TestRelay_fiftyConcurrentWritersLeaveNoGapInPublishedSeq(t *testing.T) {
 	}
 	if hub.Head() != writers {
 		t.Fatalf("hub head %d, want %d", hub.Head(), writers)
+	}
+}
+
+// The same event for many accounts in one statement (outbox.AppendToUsers) is what one Append for each of them writes: the same rows,
+// published in the order the accounts were named, between the events before and after it.
+func TestRelay_oneStatementForManyAccountsIsOneEventForEach(t *testing.T) {
+	ctx := context.Background()
+	users := make([]string, 120)
+	for i := range users {
+		users[i] = uuidN((i*37)%len(users) + 1) // no order of their own
+	}
+	school := func(name string) events.New {
+		return events.New{Scopes: []string{"school"}, Type: name, EntityID: uuidN(500), RowVersion: 1}
+	}
+	published := func(append func(tx pgx.Tx) error) []string {
+		pool := testfx.NewPool(t)
+		r := startRelay(t, pool, events.NewHub())
+		if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			if err := events.Append(ctx, tx, at, school("test.Before")); err != nil {
+				return err
+			}
+			if err := append(tx); err != nil {
+				return err
+			}
+			return events.Append(ctx, tx, at, school("test.After"))
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Drain(ctx); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := pool.Query(ctx, `SELECT concat_ws(' ', published_seq, created_at, scopes, type, entity_id, row_version, payload) FROM domain_events ORDER BY published_seq NULLS FIRST`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	each := published(func(tx pgx.Tx) error {
+		for _, id := range users {
+			if err := events.Append(ctx, tx, at, events.New{Scopes: []string{events.UserScope(id)}, Type: "test.Thing", EntityID: id, RowVersion: 1}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	together := published(func(tx pgx.Tx) error { return outbox.AppendToUsers(ctx, tx, at, "test.Thing", users) })
+	if len(each) != len(users)+2 || !slices.Equal(together, each) {
+		t.Fatalf("one statement publishes\n%s\none for each\n%s", strings.Join(together, "\n"), strings.Join(each, "\n"))
+	}
+	if none := published(func(tx pgx.Tx) error { return outbox.AppendToUsers(ctx, tx, at, "test.Thing", nil) }); len(none) != 2 {
+		t.Fatalf("nobody to tell: %v", none)
 	}
 }
 

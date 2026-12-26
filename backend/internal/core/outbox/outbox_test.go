@@ -35,6 +35,12 @@ func TestAppend(t *testing.T) {
 	if err := outbox.Append(ctx, pool, at, bad); err == nil || !strings.Contains(err.Error(), "appending test.Thing") {
 		t.Fatalf("an entity that is no UUID: %v", err)
 	}
+	if err := outbox.AppendToUsers(ctx, pool, at, "test.Thing", []string{ok.EntityID, "kein-uuid"}); err == nil || !strings.Contains(err.Error(), "appending test.Thing") {
+		t.Fatalf("an account that is no UUID: %v", err)
+	}
+	if err := outbox.AppendToUsers(ctx, pool, at, "test.Thing", nil); err != nil {
+		t.Fatalf("nobody to tell: %v", err)
+	}
 	if err := outbox.Append(ctx, pool, at, ok); err != nil {
 		t.Fatal(err)
 	}

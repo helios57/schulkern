@@ -104,6 +104,23 @@ func Enqueue(ctx context.Context, db DB, now time.Time, job New) error {
 	return nil
 }
 
+// EnqueueAll stores a job of one kind for each payload, due at once, in one statement.
+func EnqueueAll(ctx context.Context, db DB, now time.Time, feature, kind string, payloads [][]byte) error {
+	if len(payloads) == 0 {
+		return nil
+	}
+	if feature == "" || kind == "" {
+		return errors.New("jobs: a job needs a feature and a kind")
+	}
+	if _, err := db.Exec(ctx, `
+		INSERT INTO background_jobs (feature, kind, payload, status, run_at, created_at)
+		SELECT $1, $2, p.payload, 'QUEUED', $4, $4 FROM unnest($3::bytea[]) WITH ORDINALITY p (payload, n) ORDER BY p.n`,
+		feature, kind, payloads, now); err != nil {
+		return fmt.Errorf("jobs: enqueueing %s: %w", kind, err)
+	}
+	return nil
+}
+
 // Job is a claimed job as its handler sees it.
 type Job struct {
 	ID      string

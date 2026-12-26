@@ -326,15 +326,17 @@ func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) 
 // Close queues the neutral email of every person told, and the push to her devices, in the change's transaction. Wake the job
 // runner after the commit.
 func (b *Batch) Close(ctx context.Context, db jobs.DB) error {
+	mails := make([][]byte, 0, len(b.mailed))
 	for _, m := range b.mailed {
 		payload := protowire.AppendString(protowire.AppendTag(nil, mailUser, protowire.BytesType), m.userID)
 		payload = protowire.AppendString(protowire.AppendTag(payload, mailKind, protowire.BytesType), m.kind)
 		if m.id != "" {
 			payload = protowire.AppendString(protowire.AppendTag(payload, mailID, protowire.BytesType), m.id)
 		}
-		if err := jobs.Enqueue(ctx, db, b.now, jobs.New{Feature: jobs.FeatureCore, Kind: JobNoticeEmail, Payload: payload}); err != nil {
-			return err
-		}
+		mails = append(mails, payload)
+	}
+	if err := jobs.EnqueueAll(ctx, db, b.now, jobs.FeatureCore, JobNoticeEmail, mails); err != nil {
+		return err
 	}
 	b.mailed = nil
 	for _, d := range b.pushed {

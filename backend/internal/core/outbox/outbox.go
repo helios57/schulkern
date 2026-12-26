@@ -54,6 +54,23 @@ func Append(ctx context.Context, db DB, now time.Time, e New) error {
 	return nil
 }
 
+// AppendToUsers writes the same event without a payload for each account, on its own scope and with its own ID as the entity, so no
+// event names another recipient: in one statement, because a notice to a class has a hundred recipients.
+func AppendToUsers(ctx context.Context, db DB, now time.Time, typ string, userIDs []string) error {
+	if len(userIDs) == 0 {
+		return nil
+	}
+	if _, err := db.Exec(ctx, `
+		WITH appended AS (
+		    INSERT INTO domain_events (created_at, scopes, type, entity_id, row_version, payload)
+		    SELECT $1, ARRAY[$2 || u.id::text], $3, u.id, 1, '' FROM unnest($4::uuid[]) WITH ORDINALITY u (id, n) ORDER BY u.n)
+		SELECT pg_notify($5, '')`,
+		now, UserScope(""), typ, userIDs, Channel); err != nil {
+		return fmt.Errorf("events: appending %s: %w", typ, err)
+	}
+	return nil
+}
+
 // UserScope is the scope of a person's own data.
 func UserScope(userID string) string { return "user:" + userID }
 

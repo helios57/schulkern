@@ -3,12 +3,15 @@ package jobs_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -57,6 +60,61 @@ func runDue(t *testing.T, r *jobs.Runner) int {
 		t.Fatal(err)
 	}
 	return ran
+}
+
+// Many jobs of one kind in one statement are the jobs that Enqueue would store one after the other, and they run in the order given.
+func TestEnqueueAll(t *testing.T) {
+	ctx := context.Background()
+	payloads := make([][]byte, 60)
+	for i := range payloads {
+		payloads[i] = []byte(fmt.Sprintf("job %d", (i*37)%len(payloads))) // no order of their own
+	}
+	payloads[1] = []byte{}
+	stored := func(enqueue func(pool *pgxpool.Pool) error) (rows, ran []string) {
+		pool := testfx.NewPool(t)
+		if err := enqueue(pool); err != nil {
+			t.Fatal(err)
+		}
+		found, err := pool.Query(ctx, `SELECT concat_ws(' ', feature, kind, payload, coalesce(idempotency_key, 'no key'), status, attempts, run_at, created_at) FROM background_jobs WHERE kind = 'test.note' ORDER BY job_id`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rows, err = pgx.CollectRows(found, pgx.RowTo[string]); err != nil {
+			t.Fatal(err)
+		}
+		runner := jobs.NewRunner(pool, clocktest.NewFakeClock(start), quiet())
+		runner.Register("test.note", func(_ context.Context, job jobs.Job) error {
+			ran = append(ran, string(job.Payload))
+			return nil
+		})
+		runDue(t, runner)
+		return rows, ran
+	}
+	wantRows, wantRan := stored(func(pool *pgxpool.Pool) error {
+		for _, p := range payloads {
+			if err := jobs.Enqueue(ctx, pool, start, jobs.New{Feature: jobs.FeatureCore, Kind: "test.note", Payload: p}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	rows, ran := stored(func(pool *pgxpool.Pool) error {
+		return jobs.EnqueueAll(ctx, pool, start, jobs.FeatureCore, "test.note", payloads)
+	})
+	if len(wantRows) != len(payloads) || !slices.Equal(rows, wantRows) || len(wantRan) != len(payloads) || !slices.Equal(ran, wantRan) {
+		t.Fatalf("stored %q\nwant %q\nran %q\nwant %q", rows, wantRows, ran, wantRan)
+	}
+	pool := testfx.NewPool(t)
+	if err := jobs.EnqueueAll(ctx, pool, start, jobs.FeatureCore, "test.note", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := jobs.EnqueueAll(ctx, pool, start, "", "test.note", payloads); err == nil {
+		t.Fatal("jobs without a feature were stored")
+	}
+	pool.Close()
+	if err := jobs.EnqueueAll(ctx, pool, start, jobs.FeatureCore, "test.note", payloads); err == nil {
+		t.Fatal("jobs were stored without a database")
+	}
 }
 
 func TestRunDue_runsWhatIsDueByTheInjectedClock(t *testing.T) {
