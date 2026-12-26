@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -89,17 +88,7 @@ func collect(cmd *exec.Cmd) result {
 // dsn is the connection string of the pool's database, as an operator's Secret holds it.
 func dsn(t *testing.T, pool *pgxpool.Pool) string {
 	t.Helper()
-	c := pool.Config().ConnConfig
-	u := url.URL{Scheme: "postgres", Host: net.JoinHostPort(c.Host, strconv.Itoa(int(c.Port))), Path: "/" + c.Database}
-	if c.Password != "" {
-		u.User = url.UserPassword(c.User, c.Password)
-	} else {
-		u.User = url.User(c.User)
-	}
-	if c.TLSConfig == nil {
-		u.RawQuery = "sslmode=disable"
-	}
-	return u.String()
+	return testfx.DSN(pool.Config().ConnConfig)
 }
 
 // nextPort counts the ports freeAddr has handed out.

@@ -13,7 +13,7 @@
 // Environment:
 //
 //	SCHULKERN_TEST_DB_URL            superuser DSN of the maintenance database,
-//	                                 e.g. postgres://postgres@postgres:5432/postgres
+//	                                 e.g. postgres://postgres@/postgres?host=/var/run/postgresql
 //	SCHULKERN_TEST_DB_UNAVAILABLE=1  declares that there is no PostgreSQL here:
 //	                                 tests skip instead of failing
 //	SCHULKERN_TEST_RUN_ID            eight hex digits that start the name of every
@@ -39,10 +39,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"regexp"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -108,6 +111,27 @@ func AdminConfig() (*pgx.ConnConfig, error) {
 		return nil, fmt.Errorf("testfx: parsing %s: %w", EnvURL, err)
 	}
 	return cfg, nil
+}
+
+// DSN is the connection string of a config, as an operator's Secret holds it. A server reached through its socket (deploy/compose.yaml) has
+// its directory as the host, which stands in the query of the URL.
+func DSN(c *pgx.ConnConfig) string {
+	u := url.URL{Scheme: "postgres", User: url.User(c.User), Path: "/" + c.Database}
+	if c.Password != "" {
+		u.User = url.UserPassword(c.User, c.Password)
+	}
+	q := url.Values{}
+	if network, _ := pgconn.NetworkAddress(c.Host, c.Port); network == "unix" {
+		q.Set("host", c.Host)
+		q.Set("port", strconv.Itoa(int(c.Port)))
+	} else {
+		u.Host = net.JoinHostPort(c.Host, strconv.Itoa(int(c.Port)))
+	}
+	if c.TLSConfig == nil {
+		q.Set("sslmode", "disable")
+	}
+	u.RawQuery = q.Encode()
+	return u.String()
 }
 
 // FixtureStart is the instant every fixture begins at: Monday, 11 January 2027, 08:00 in Zurich,

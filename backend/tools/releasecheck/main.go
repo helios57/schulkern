@@ -27,7 +27,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -103,15 +102,8 @@ func check(binary string, idleLimit int, features string) (summary string, err e
 	port := probe.Addr().(*net.TCPAddr).Port
 	probe.Close()
 
-	dsn := url.URL{Scheme: "postgres", Host: net.JoinHostPort(admin.Host, strconv.Itoa(int(admin.Port))), Path: "/" + database}
-	if admin.Password != "" {
-		dsn.User = url.UserPassword(admin.User, admin.Password)
-	} else {
-		dsn.User = url.User(admin.User)
-	}
-	if admin.TLSConfig == nil {
-		dsn.RawQuery = "sslmode=disable"
-	}
+	dsn := admin.Copy()
+	dsn.Database = database
 
 	fieldKey := make([]byte, 32)
 	_, _ = rand.Read(fieldKey) // never fails
@@ -122,7 +114,7 @@ func check(binary string, idleLimit int, features string) (summary string, err e
 		"SCHULKERN_ENV=development",
 		"SCHULKERN_BASE_URL=http://" + addr,
 		"SCHULKERN_LISTEN_ADDR=" + addr,
-		"SCHULKERN_DB_URL=" + dsn.String(),
+		"SCHULKERN_DB_URL=" + testfx.DSN(dsn),
 		// The mail server is named, not contacted: nothing asks for a mail here.
 		"SMTP_HOST=127.0.0.1",
 		"SMTP_PORT=1",

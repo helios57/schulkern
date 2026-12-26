@@ -4,9 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"net"
-	"net/url"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -19,16 +16,9 @@ import (
 
 // dsnFor is a connection string for the config, signed in as user (with password, if any).
 func dsnFor(c *pgx.ConnConfig, user, password string) string {
-	u := url.URL{Scheme: "postgres", Host: net.JoinHostPort(c.Host, strconv.Itoa(int(c.Port))), Path: "/" + c.Database}
-	if password != "" {
-		u.User = url.UserPassword(user, password)
-	} else {
-		u.User = url.User(user)
-	}
-	if c.TLSConfig == nil {
-		u.RawQuery = "sslmode=disable"
-	}
-	return u.String()
+	as := c.Copy()
+	as.User, as.Password = user, password
+	return testfx.DSN(as)
 }
 
 func superDSN(pool *pgxpool.Pool) string {

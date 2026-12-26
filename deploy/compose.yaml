@@ -22,6 +22,9 @@ services:
     command: ["postgres", "-c", "max_connections=300", "-c", "max_locks_per_transaction=256", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all", "-c", "fsync=off", "-c", "full_page_writes=off", "-c", "timezone=Europe/Zurich"]
     volumes:
       - pgdata:/var/lib/postgresql
+      # The tests reach it through its socket: a test sends tens of thousands of short statements, and over the network of the containers
+      # each costs a multiple.
+      - pgsocket:/var/run/postgresql
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres"]
       interval: 1s
@@ -53,7 +56,7 @@ services:
         condition: service_started
     environment:
       # Superuser DSN of the maintenance database; internal/testfx builds templates and clones from it.
-      SCHULKERN_TEST_DB_URL: postgres://postgres@postgres:5432/postgres
+      SCHULKERN_TEST_DB_URL: postgres://postgres@/postgres?host=/var/run/postgresql
       SCHULKERN_TEST_SMTP_ADDR: mailpit:1025
       SCHULKERN_TEST_MAILPIT_URL: http://mailpit:8025
       GATES_ONLY: ${GATES_ONLY:-}
@@ -71,11 +74,13 @@ services:
       - angular_cache:/work/frontend/.angular
       - go_mod:/go/pkg/mod
       - cache:/cache
+      - pgsocket:/var/run/postgresql
 
 volumes:
   # Per project (one project per working copy, ci/compose.sh): the data and what depends on the
   # checkout's lockfile and sources.
   pgdata:
+  pgsocket:
   node_modules_root:
   node_modules_frontend:
   node_modules_e2e:

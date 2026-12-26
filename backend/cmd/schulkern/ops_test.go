@@ -9,11 +9,9 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -192,7 +190,7 @@ func TestInstall_bootstrapInitAndTheFirstSignIn(t *testing.T) {
 	c := pool.Config().ConnConfig
 	appCfg := c.Copy()
 	appCfg.User, appCfg.Password = app.AppRole, appPassword
-	appDSN := dsnWith(appCfg)
+	appDSN := testfx.DSN(appCfg)
 	mine := tag(t)
 	admin := tagged("admin@demo.schulkern.test", mine)
 	operator := tagged("betrieb@demo.schulkern.test", mine)
@@ -250,20 +248,6 @@ func TestInstall_bootstrapInitAndTheFirstSignIn(t *testing.T) {
 			t.Fatalf("an output names an address:\n%s", r.output())
 		}
 	}
-}
-
-// dsnWith is the URL form of a connection config.
-func dsnWith(c *pgx.ConnConfig) string {
-	u := url.URL{Scheme: "postgres", Host: net.JoinHostPort(c.Host, strconv.Itoa(int(c.Port))), Path: "/" + c.Database}
-	if c.Password != "" {
-		u.User = url.UserPassword(c.User, c.Password)
-	} else {
-		u.User = url.User(c.User)
-	}
-	if c.TLSConfig == nil {
-		u.RawQuery = "sslmode=disable"
-	}
-	return u.String()
 }
 
 // putBlob stores a file in a blob directory the way internal/core/blob does, and returns its key.
@@ -387,7 +371,7 @@ func TestAccessLog_theAppRoleOnlyAppends(t *testing.T) {
 	pool := testfx.NewEmpty(t)
 	c := pool.Config().ConnConfig.Copy()
 	c.User, c.Password = app.AppRole, appPassword
-	env := map[string]string{"SCHULKERN_BOOTSTRAP_DB_URL": dsn(t, pool), "SCHULKERN_DB_URL": dsnWith(c)}
+	env := map[string]string{"SCHULKERN_BOOTSTRAP_DB_URL": dsn(t, pool), "SCHULKERN_DB_URL": testfx.DSN(c)}
 	if r := schulkern(t, bin, env, "check-access-log"); r.code != 1 || !strings.Contains(r.stderr, "cannot be reached") && !strings.Contains(r.stderr, "a new installation runs `schulkern bootstrap`") {
 		t.Fatalf("a check before bootstrap: %d\n%s", r.code, r.output())
 	}
@@ -550,21 +534,22 @@ func maps(m map[string]string) map[string]string {
 // proxy forwards TCP connections to PostgreSQL and can cut them all: the database becomes
 // unreachable for the installation, as when its pod restarts or the network breaks.
 type proxy struct {
-	ln     net.Listener
-	target string
-	mu     sync.Mutex
-	down   bool
-	conns  map[net.Conn]struct{}
-	wg     sync.WaitGroup
+	ln              net.Listener
+	network, target string
+	mu              sync.Mutex
+	down            bool
+	conns           map[net.Conn]struct{}
+	wg              sync.WaitGroup
 }
 
-func newProxy(t *testing.T, target string) *proxy {
+func newProxy(t *testing.T, db *pgx.ConnConfig) *proxy {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &proxy{ln: ln, target: target, conns: map[net.Conn]struct{}{}}
+	p := &proxy{ln: ln, conns: map[net.Conn]struct{}{}}
+	p.network, p.target = pgconn.NetworkAddress(db.Host, db.Port)
 	p.wg.Add(1)
 	go p.accept()
 	t.Cleanup(func() {
@@ -588,7 +573,7 @@ func (p *proxy) accept() {
 			c.Close()
 			continue
 		}
-		up, err := net.Dial("tcp", p.target)
+		up, err := net.Dial(p.network, p.target)
 		if err != nil {
 			p.mu.Unlock()
 			c.Close()
@@ -637,10 +622,10 @@ func TestDatabaseOutage_readyzFailsAndTheClientResumesWithoutADoubleCommand(t *t
 	mine := tag(t)
 	retag(t, pool, mine)
 	c := pool.Config().ConnConfig
-	p := newProxy(t, net.JoinHostPort(c.Host, strconv.Itoa(int(c.Port))))
+	p := newProxy(t, c)
 	through := c.Copy()
 	through.Host, through.Port = "127.0.0.1", uint16(p.ln.Addr().(*net.TCPAddr).Port)
-	s := runServer(t, bin, devEnv(t, dsnWith(through), tagged("betrieb@demo.schulkern.test", mine)))
+	s := runServer(t, bin, devEnv(t, testfx.DSN(through), tagged("betrieb@demo.schulkern.test", mine)))
 
 	// UP-01 is connected and listens for her live updates.
 	cookies := s.client.FullSession(tagged(seed.Mirjam.Email, mine))
@@ -806,7 +791,7 @@ func TestBackupAndRestore_asTheAppRoleIntoANewDatabase(t *testing.T) {
 	appDSN := func(pool *pgxpool.Pool, password string) string {
 		c := pool.Config().ConnConfig.Copy()
 		c.User, c.Password = app.AppRole, password
-		return dsnWith(c)
+		return testfx.DSN(c)
 	}
 	bootstrap := func(pool *pgxpool.Pool, password string) result {
 		t.Helper()

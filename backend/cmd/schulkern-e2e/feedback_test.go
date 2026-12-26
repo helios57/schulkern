@@ -6,9 +6,7 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"net"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -66,16 +64,8 @@ func (h *harness) cloneDSN() string {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	dsn := url.URL{Scheme: "postgres", Host: net.JoinHostPort(admin.Host, strconv.Itoa(int(admin.Port))), Path: "/" + h.ready.Database}
-	if admin.Password != "" {
-		dsn.User = url.UserPassword(admin.User, admin.Password)
-	} else {
-		dsn.User = url.User(admin.User)
-	}
-	if admin.TLSConfig == nil {
-		dsn.RawQuery = "sslmode=disable"
-	}
-	return dsn.String()
+	admin.Database = h.ready.Database
+	return testfx.DSN(admin)
 }
 
 func send(t *testing.T, rpc *testfx.RPC, req *corev1.FeedbackServiceSendRequest) *corev1.FeedbackItem {

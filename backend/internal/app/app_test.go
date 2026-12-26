@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -608,7 +609,7 @@ func TestStart_retriesTheFirstDatabaseConnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = proxy.Close() })
-	target := net.JoinHostPort(real.Host, fmt.Sprint(real.Port))
+	network, target := pgconn.NetworkAddress(real.Host, real.Port)
 	go func() {
 		for {
 			c, err := proxy.Accept()
@@ -617,7 +618,7 @@ func TestStart_retriesTheFirstDatabaseConnect(t *testing.T) {
 			}
 			go func() {
 				defer c.Close()
-				u, err := net.Dial("tcp", target)
+				u, err := net.Dial(network, target)
 				if err != nil {
 					return
 				}
