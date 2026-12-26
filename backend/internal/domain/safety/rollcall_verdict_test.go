@@ -1021,6 +1021,93 @@ func TestRollCall_oneSighting(t *testing.T) {
 	})
 }
 
+// What a case that is closed says of the child counts for no case that began after it, and whoever has read the end hears when she is missing again
+// (REQ-CUST-SAFE-002).
+func TestRollCall_missingAgainAfterTheEnd(t *testing.T) {
+	again := func(t *testing.T) (*checkIn, *safetyv1.MissingCase) {
+		s := newCheckIn(t, false, false)
+		c := s.lostAt(12, "08:10")
+		s.at(12, "08:40")
+		s.must(s.close(karin, c.Id))
+		s.forget()
+		s.at(12, "09:30")
+		s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
+		return s, s.open(karin)
+	}
+	t.Run("the police is called off", func(t *testing.T) {
+		s, c := again(t)
+		s.must(s.police(karin, c.Id, true))
+		s.at(12, "10:58")
+		s.alarm = s.starts(petra, s.svc, aDrill).EvacuationId
+		s.all(petra, s.svc, s.alarm, "Julia Widmer")
+		s.at(12, "11:00")
+		s.must(s.end(claudia, s.svc, s.alarm, "Karin Tobler"))
+		s.must(s.police(karin, c.Id, false))
+		if got, err := s.read(karin, c.Id); err != nil || got.Closed != "" {
+			t.Errorf("the case since 09:30: %v, %v", got, err)
+		}
+	})
+	t.Run("a restriction keeps her from somebody who has read the end", func(t *testing.T) {
+		s := newCheckIn(t, false, false)
+		s.rules(true, true, false)
+		s.at(12, "09:00")
+		s.alarm = s.starts(petra, s.svc, aDrill).EvacuationId
+		s.all(petra, s.svc, s.alarm, "Julia Widmer")
+		s.at(12, "09:10")
+		s.must(s.end(claudia, s.svc, s.alarm, "Karin Tobler"))
+		s.must(s.close(karin, s.open(karin).Id))
+		s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
+			SELECT $1::uuid, guardian_id, 'x', daterange('2027-01-12', NULL), '2027-01-12 09:20+01' FROM guardians JOIN users USING (user_id) WHERE email = $2`, s.julia, urs)
+		s.forget()
+		s.at(12, "10:00")
+		s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
+		s.must(s.finish(daniel, s.julia))
+		s.hears("again", "Claudia")
+		if n := s.text(`SELECT count(*)::text FROM missing_child_cases m JOIN missing_child_told t USING (case_id) JOIN users u USING (user_id) WHERE m.closed_at IS NULL AND u.email = $1`, urs); n != "0" {
+			t.Error("whom the restriction names is on the new case")
+		}
+	})
+	t.Run("nobody has decided whether the parents are told", func(t *testing.T) {
+		s := newCheckIn(t, false, true)
+		c := s.lostAt(12, "08:10")
+		if c.ParentsTold == "" {
+			s.must(s.tell(karin, c.Id))
+		}
+		s.at(12, "08:40")
+		s.must(s.close(karin, c.Id))
+		s.forget()
+		s.at(12, "09:30")
+		s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
+		s.must(s.close(karin, s.open(karin).Id))
+		if got := s.heard("closed"); slices.Contains(got, "Katrin") || slices.Contains(got, "Urs") {
+			t.Errorf("the end of a case of which no parent was told: %v", got)
+		}
+	})
+	t.Run("an earlier sighting holds again on the new case", func(t *testing.T) {
+		s := newCheckIn(t, false, false)
+		s.rules(true, true, false)
+		s.at(12, "09:00")
+		s.alarm = s.starts(petra, s.svc, aDrill).EvacuationId
+		s.all(petra, s.svc, s.alarm, "Julia Widmer")
+		s.at(12, "09:10")
+		s.must(s.end(claudia, s.svc, s.alarm, "Karin Tobler"))
+		s.at(12, "09:20")
+		s.ticks(petra, s.svc, s.alarm, tick(s.julia, there, 15*time.Minute))
+		s.at(12, "10:00")
+		seen := said(s.julia, isHere, 0)
+		s.must(s.mark(petra, seen))
+		s.forget()
+		s.at(12, "10:05")
+		s.must(s.mark(petra, said(s.julia, isOpen, 0, seen.Id)))
+		if got := s.open(karin); got.Seen.GetClock() != "09:05" || got.SeenHere {
+			t.Errorf("the new case: %v", got)
+		}
+		s.hears("seen", "Andrea", "Karin", "Katrin", "Urs")
+		s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
+		s.hears("again", "Andrea", "Claudia", "Karin", "Katrin", "Urs")
+	})
+}
+
 // When the plan puts nobody of the team there today, whoever is called next is called at the deadline (review M6).
 func TestRollCall_nobodyPlanned(t *testing.T) {
 	s := newCheckIn(t, true, false)

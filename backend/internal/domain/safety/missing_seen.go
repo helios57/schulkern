@@ -29,15 +29,36 @@ type miss struct {
 	by, alarm string
 }
 
+// saw is a sighting of the check-in; back is that its author has taken it back, and not that somebody contradicts it.
+type saw struct {
+	at   time.Time
+	by   string
+	back bool
+}
+
 // whereabouts is all that was said of a child who has an open case, by when it was seen and not by when it arrives: known holds the last one first.
 type whereabouts struct {
 	known  []news
 	misses []miss
+	ticked []saw
 }
 
 // overtaken: somebody has missed her after it. The end of an alarm is no such word against a tick of its own assembly point, which was tapped before it.
 func (w whereabouts) overtaken(n news) bool {
 	return slices.ContainsFunc(w.misses, func(m miss) bool { return m.at.After(n.at) && (m.alarm == "" || m.alarm != n.alarm) })
+}
+
+// takenBack: the sighting that the case told does not hold any more, and nobody contradicts it. by becomes its author when it is one of the check-in, where only she
+// takes it back.
+func (w whereabouts) takenBack(at time.Time, by *string) bool {
+	if slices.ContainsFunc(w.known, func(n news) bool { return n.tick != nil && n.at.Equal(at) }) {
+		return false // somebody has missed her since
+	}
+	i := slices.IndexFunc(w.ticked, func(s saw) bool { return s.at.Equal(at) })
+	if i >= 0 && w.ticked[i].back {
+		*by = w.ticked[i].by
+	}
+	return i < 0 || w.ticked[i].back
 }
 
 // whereaboutsOf reads what was said of a child since the first of her open cases began.
@@ -111,7 +132,15 @@ func whereaboutsOf(ctx context.Context, tx pgx.Tx, now time.Time, open []*missin
 		if err != nil {
 			return w, err
 		}
-		h, rest := heard[student], heldHere
+		h := heard[student]
+		for _, t := range h.words {
+			if t.is(statePresent) {
+				w.ticked = append(w.ticked, saw{at: t.tapped, by: t.userID, back: slices.ContainsFunc(h.words, func(o word) bool {
+					return o.is(stateOpen) && o.by(t) && o.half == t.half && o.tapped.After(t.tapped)
+				})})
+			}
+		}
+		rest := heldHere
 		if _, done := h.results[settings.Morning]; done { // as checkDay.morning
 			rest = heldOpen
 		}
@@ -167,12 +196,30 @@ func followOpen(ctx context.Context, tx pgx.Tx, now time.Time, student, by strin
 	}
 	// Guardians of an earlier case do not hear that she is missing again while somebody has yet to decide whether they are told of a later one.
 	undecided := slices.ContainsFunc(open, (*missingCase).undecided)
+	if lost {
+		if err := rejoin(ctx, tx, now, student, undecided); err != nil {
+			return err
+		}
+	}
 	for _, c := range open {
 		if err := follow(ctx, tx, now, c, w, seen, lost, undecided, by); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// rejoin puts whoever has read today how a case of the child ended on the open ones, because she is missing again: there they read it, and can open what they read.
+// It lets nobody in whom a pickup restriction names, and no guardian while somebody has yet to decide.
+func rejoin(ctx context.Context, tx pgx.Tx, now time.Time, student string, undecided bool) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO missing_child_told (case_id, user_id, parent)
+		SELECT m.case_id, w.user_id, x.parent FROM missing_child_cases m JOIN missing_child_words w USING (student_id)
+		CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM missing_child_told t JOIN missing_child_cases o USING (case_id) WHERE o.student_id = $1::uuid AND t.user_id = w.user_id AND t.parent) AS parent) x
+		WHERE m.student_id = $1::uuid AND m.closed_at IS NULL AND w.word = 'ENDED' AND (w.told_at AT TIME ZONE 'Europe/Zurich')::date = $2::date
+		  AND NOT (x.parent AND $3) AND NOT pickup_restricted(m.student_id, w.user_id, daterange($2::date, NULL))
+		ON CONFLICT (case_id, user_id) DO NOTHING`, student, command.Today(now), undecided)
+	return err
 }
 
 func follow(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, w whereabouts, seen *news, lost, undecided bool, by string) error {
@@ -203,7 +250,7 @@ func follow(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, w whe
 		}
 	case !lost:
 		who = ""
-	case before != nil && !slices.ContainsFunc(w.known, func(n news) bool { return n.tick != nil && n.at.Equal(*before) }):
+	case before != nil && w.takenBack(*before, &actor):
 		what, c.unseen = caseUnseen, clockAt(before)
 	default:
 		if undecided {

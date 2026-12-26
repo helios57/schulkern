@@ -349,6 +349,7 @@ func TestMissing_seenLate(t *testing.T) {
 	s.must(s.close(daniel, c.Id))
 
 	s.exec(`DELETE FROM missing_child_cases`)
+	s.exec(`DELETE FROM missing_child_words`)
 	s.exec(`DELETE FROM evacuation_events`)
 	s.exec(`DELETE FROM notifications`)
 	c = s.ends()

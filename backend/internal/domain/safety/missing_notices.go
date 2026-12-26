@@ -66,10 +66,10 @@ func heardOtherwise(c *missingCase) string {
 	return `SELECT k.user_id FROM (` + readersOf(c) + `) k JOIN missing_child_words w USING (user_id) JOIN missing_child_cases m USING (student_id) WHERE m.case_id = $1::uuid AND w.word <> 'MISSING'`
 }
 
-// unseenBy are those who know of the case, and have not heard since it was opened that somebody has seen the child, or how a case of hers ended.
+// unseenBy are those who know of the case, and have heard last that the child is missing, or nothing.
 func unseenBy(c *missingCase) string {
 	return `SELECT k.user_id FROM (` + readersOf(c) + `) k WHERE NOT EXISTS (SELECT 1 FROM missing_child_words w JOIN missing_child_cases m USING (student_id)
-		WHERE m.case_id = $1::uuid AND w.user_id = k.user_id AND w.word <> 'MISSING' AND w.told_at >= m.opened_at)`
+		WHERE m.case_id = $1::uuid AND w.user_id = k.user_id AND w.word <> 'MISSING')`
 }
 
 // readersOf is everybody who knows of the case. Guardians who know of her case of a day before hear nothing of the one that took its place while somebody has yet

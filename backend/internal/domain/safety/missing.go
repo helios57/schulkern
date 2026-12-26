@@ -423,7 +423,7 @@ func callOff(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, by s
 		return err
 	}
 	for _, n := range w.known {
-		if n.alarm != "" { // a tick at the assembly point ends no case
+		if n.alarm != "" || n.outcome != "" && n.at.Before(c.since) { // a tick at the assembly point ends no case, nor does what closed another one before this one began
 			continue
 		}
 		if n.day != nil {

@@ -368,14 +368,6 @@ func (w *walker) hears(what rune) {
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	// When two people contradict each other, the team is on the case, and its reminder, which goes out by itself, says that she is missing.
-	if e := w.entry(); slices.Contains([]rune{misses, sawLate, fertig}, what) && w.open(``) != "" && w.truth() == misses && e != nil && e.State == isMissing && e.SeenBy != "" && e.MissedBy != "" {
-		for _, name := range []string{"Petra", "Claudia"} {
-			w.news[name] = true
-			w.knows[name] = append(w.knows[name], strings.Fields(w.text(`SELECT string_agg(case_id::text, ' ') FROM missing_child_cases WHERE closed_at IS NULL`))...)
-			delete(w.ended, name)
-		}
-	}
 	alarmed := w.news["Katrin"] || w.news["Urs"]
 	for _, n := range list {
 		name, id := n.Name, n.Case
@@ -413,6 +405,8 @@ func (w *walker) hears(what rune) {
 		default:
 			at := strings.TrimPrefix(p.After, "|")
 			switch {
+			case p.Subject == "unseen" && name == "Petra", p.Subject == "again" && what == misses && name == "Daniel":
+				w.fails("%s has said it, and reads it", name)
 			case p.Subject == "unseen" && !slices.Contains(w.taken, at) && !slices.ContainsFunc(w.facts, func(f fact) bool { return f.what == sees && f.at.Format("15:04") == at && !w.stands(f) }):
 				w.fails("%s reads that the sighting of %s was taken back, and nobody has", name, at)
 			case p.Subject == "again" && (name == "Katrin" || name == "Urs") && w.open(`AND parents_wait_since IS NOT NULL AND parents_told_at IS NULL`) != "":
@@ -423,6 +417,14 @@ func (w *walker) hears(what rune) {
 			w.news[name] = true
 			delete(w.ended, name)
 			w.knows[name] = append(w.knows[name], id)
+		}
+	}
+	// When two people contradict each other, the team is on the case, and its reminder, which goes out by itself, says that she is missing.
+	if e := w.entry(); slices.Contains([]rune{misses, sawLate, fertig}, what) && w.open(``) != "" && w.truth() == misses && e != nil && e.State == isMissing && e.SeenBy != "" && e.MissedBy != "" {
+		for _, name := range []string{"Petra", "Claudia"} {
+			w.news[name] = true
+			w.knows[name] = append(w.knows[name], strings.Fields(w.text(`SELECT string_agg(case_id::text, ' ') FROM missing_child_cases WHERE closed_at IS NULL`))...)
+			delete(w.ended, name)
 		}
 	}
 	// Whoever closes a case, or says where she is, knows it without a notice.
@@ -456,10 +458,10 @@ func (w *walker) hears(what rune) {
 	}
 }
 
-// stands: nobody has taken the sighting back, or contradicted it shortly after.
+// stands: nobody has taken the sighting back; one that somebody contradicts is not taken back.
 func (w *walker) stands(f fact) bool {
 	return !slices.ContainsFunc(w.facts, func(o fact) bool {
-		return (o.what == takesBack || o.what == misses) && !o.at.Before(f.at) && o.at.Sub(f.at) <= 15*time.Minute
+		return o.what == takesBack && !o.at.Before(f.at) && o.at.Sub(f.at) <= 15*time.Minute
 	})
 }
 
@@ -501,7 +503,13 @@ func (w *walker) fits(what rune) {
 		}
 	}
 	waiting := w.open(`AND parents_told_at IS NULL`) != ""
-	for _, name := range strings.Fields(w.text(`SELECT coalesce(string_agg(DISTINCT u.first_name, ' '), '') FROM missing_child_cases m JOIN missing_child_told t USING (case_id) JOIN users u USING (user_id) WHERE m.closed_at IS NULL`)) {
+	names := strings.Fields(w.text(`SELECT coalesce(string_agg(DISTINCT u.first_name, ' '), '') FROM missing_child_cases m JOIN missing_child_told t USING (case_id) JOIN users u USING (user_id) WHERE m.closed_at IS NULL`))
+	for name, at := range w.ended { // whoever has read today how a case ended hears it too when she is missing again
+		if at.YearDay() == w.clock.Now().YearDay() && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	for _, name := range names {
 		missing, ever := w.news[name]
 		parent := name == "Katrin" || name == "Urs"
 		switch {
