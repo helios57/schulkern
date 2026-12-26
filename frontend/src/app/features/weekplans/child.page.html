@@ -164,7 +164,7 @@
           <ul class="sk-wp-tasks">
             @for (t of a.tasks; track t.id) {
               <li class="sk-wp-task" [class.sk-wp-task--important]="t.important" data-e2e="weekplan.task">
-                @if (editing() === t.id) {
+                @if (data()!.canAdd && form()?.task() === t.id) {
                   <form class="sk-wp-own" (submit)="saveOwn($event)">
                     <sk-field [label]="i18n.t('weekplans.own.text')">
                       <input
@@ -172,8 +172,8 @@
                         type="text"
                         autocomplete="off"
                         [maxLength]="maxText"
-                        [value]="text()"
-                        (input)="text.set(value($event))"
+                        [value]="form()!.text()"
+                        (input)="form()!.text.set(value($event))"
                         data-e2e="weekplan.own.text"
                       />
                     </sk-field>
@@ -183,10 +183,18 @@
                       </p>
                     }
                     <div class="sk-actions">
-                      <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="weekplan.own.save">
+                      <button
+                        skButton
+                        variant="primary"
+                        type="submit"
+                        [disabled]="form()!.sending() !== undefined"
+                        data-e2e="weekplan.own.save"
+                      >
                         {{ i18n.t('weekplans.save') }}
                       </button>
-                      <button skButton (click)="stop()">{{ i18n.t('weekplans.cancel') }}</button>
+                      <button skButton (click)="close()" data-e2e="weekplan.own.cancel">
+                        {{ i18n.t('weekplans.cancel') }}
+                      </button>
                     </div>
                   </form>
                 } @else {
@@ -296,7 +304,7 @@
           <p class="sk-sm sk-muted sk-m0">{{ i18n.t('weekplans.area.empty') }}</p>
         }
         @if (data()!.canAdd && a.id) {
-          @if (adding() === a.id) {
+          @if (form()?.area === a.id && !form()!.task()) {
             <form class="sk-wp-own" (submit)="saveOwn($event)">
               <sk-field [label]="i18n.t('weekplans.own.text')">
                 <input
@@ -304,16 +312,24 @@
                   type="text"
                   autocomplete="off"
                   [maxLength]="maxText"
-                  [value]="text()"
-                  (input)="text.set(value($event))"
+                  [value]="form()!.text()"
+                  (input)="form()!.text.set(value($event))"
                   data-e2e="weekplan.own.text"
                 />
               </sk-field>
               <div class="sk-actions">
-                <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="weekplan.own.save">
+                <button
+                  skButton
+                  variant="primary"
+                  type="submit"
+                  [disabled]="form()!.sending() !== undefined"
+                  data-e2e="weekplan.own.save"
+                >
                   {{ i18n.t('weekplans.save') }}
                 </button>
-                <button skButton (click)="stop()">{{ i18n.t('weekplans.cancel') }}</button>
+                <button skButton (click)="close()" data-e2e="weekplan.own.cancel">
+                  {{ i18n.t('weekplans.cancel') }}
+                </button>
               </div>
             </form>
           } @else {

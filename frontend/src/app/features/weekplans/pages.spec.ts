@@ -205,7 +205,7 @@ describe('the week plan of a child', () => {
       });
     /** The page with a table that somebody else can change, and the saves it sends. */
     const open = async (first: ReturnType<typeof table>) => {
-      const state = { now: plan(first), refusal: undefined as Error | undefined, hangs: false };
+      const state = { now: plan(first), refusal: undefined as Error | undefined, hangs: false, denied: false };
       const answers: (() => void)[] = [];
       const fill = vi.fn((...[, line, position, before, text]: [string, number, number, string, string]) => {
         if (state.hangs) return new Promise((resolve) => answers.push(() => resolve({})));
@@ -217,7 +217,10 @@ describe('the week plan of a child', () => {
           ? Promise.resolve({})
           : Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale'));
       });
-      const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(state.now), fill });
+      const page = await render(WeekPlanChildPage, {
+        child: () => (state.denied ? refused(GrpcStatus.PERMISSION_DENIED, 'student') : Promise.resolve(state.now)),
+        fill,
+      });
       const cell = (nth: number) => page.all('weekplan.cell')[nth] as HTMLInputElement;
       return {
         page,
@@ -401,6 +404,35 @@ describe('the week plan of a child', () => {
       expect(t.fill).toHaveBeenLastCalledWith('a', 1, 1, 'Mo', 'Momo');
     });
 
+    it('a word whose answer was lost is her own: no conflict with herself, and what she typed since is saved over it', async () => {
+      const t = await open(table(1, ''));
+      t.state.refusal = lost();
+      await t.write(0, 'Mo');
+      await t.leave(0);
+      t.state.refusal = undefined;
+      await t.write(0, 'Momo');
+      t.state.now = plan(table(1, 'Mo')); // it got through, and the page has not read it yet
+      await t.leave(0);
+      expect(t.page.all('weekplan.cell.conflict')).toHaveLength(0);
+      expect(t.fill).toHaveBeenLastCalledWith('a', 1, 1, 'Mo', 'Momo');
+      expect(t.fill).toHaveBeenCalledTimes(3);
+      expect(t.page.closing()).toBe(false);
+      // The word of somebody else is still a conflict.
+      await t.write(0, 'Pippi');
+      t.state.now = plan(table(1, 'Heidi'));
+      await t.leave(0);
+      expect(t.page.all('weekplan.cell.conflict')).toHaveLength(1);
+    });
+
+    it('what she types in a cell stays to be copied when she may not read the plan any more', async () => {
+      const t = await open(table(1, ''));
+      await t.write(0, 'Momo');
+      t.state.denied = true;
+      await t.page.change();
+      expect(t.page.all('weekplan.denied')).toHaveLength(1);
+      expect(t.page.text('weekplan.homeless.text')).toContain('Momo');
+    });
+
     it('does not repeat a refusal by itself', async () => {
       const t = await open(table(1, ''));
       t.state.refusal = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'level_off');
@@ -443,44 +475,276 @@ describe('the week plan of a child', () => {
     expect(page.closing()).toBe(false);
   });
 
-  it('an own task: what she types while it is saved stays, and a text of another device is shown before hers goes over it', async () => {
-    const withOwn = (text?: string) =>
-      child({
-        plan: {
-          ...child().plan!,
-          areas: [{ id: 'l', name: 'Lesen', tasks: text ? [{ id: 'o', text, own: true }] : [] }],
+  describe('the form of her own tasks', () => {
+    const lost = () => new GrpcError(GrpcStatus.UNAVAILABLE, 'Connection lost');
+    const stale = () => new GrpcError(GrpcStatus.ABORTED, 'stale');
+    /** The page over a server that holds two of her tasks and answers a save when the test says so. */
+    const open = async () => {
+      const server = {
+        areas: [
+          { id: 'l', name: 'Lesen', tasks: [{ id: 'A', text: 'Karteikarten', own: true }] },
+          { id: 's', name: 'Schreiben', tasks: [{ id: 'B', text: 'Brief', own: true }] },
+        ],
+        canAdd: true,
+        denied: false,
+      };
+      const find = (id: string) => server.areas.flatMap((a) => a.tasks).find((t) => t.id === id);
+      const store = (own: { taskId: string; areaId: string; text: string }) => {
+        const task = find(own.taskId);
+        if (task) task.text = own.text;
+        else server.areas.find((a) => a.id === own.areaId)!.tasks.push({ id: 'N', text: own.text, own: true });
+        return own.taskId || 'N';
+      };
+      type Own = { planId: string; taskId: string; areaId: string; before: string; text: string };
+      const answers: { ok: () => void; error: (e: Error) => void }[] = [];
+      const saveOwn = vi.fn(
+        (own: Own): Promise<string> =>
+          new Promise((resolve, reject) => answers.push({ ok: () => resolve(store(own)), error: reject })),
+      );
+      const removeOwn = (id: string) => {
+        server.areas.forEach((a) => (a.tasks = a.tasks.filter((t) => t.id !== id)));
+        return Promise.resolve();
+      };
+      const now = () =>
+        server.denied
+          ? refused(GrpcStatus.PERMISSION_DENIED, 'student')
+          : Promise.resolve(
+              child({ canAdd: server.canAdd, plan: { ...child().plan!, areas: structuredClone(server.areas) } }),
+            );
+      const page = await render(WeekPlanChildPage, { child: now, saveOwn, removeOwn });
+      const input = () => page.all('weekplan.own.text')[0] as HTMLInputElement | undefined;
+      return {
+        page,
+        server,
+        find,
+        store,
+        saveOwn,
+        /** The button of this task or area. */
+        press: async (id: string, name: string) => {
+          const button = page
+            .all(id)
+            .find((b) => `${b.getAttribute('aria-label') ?? ''}${b.textContent ?? ''}`.includes(name));
+          button!.click();
+          await page.settle();
         },
+        answer: async (error?: Error) => {
+          const a = answers.shift()!;
+          if (error) a.error(error);
+          else a.ok();
+          await page.settle();
+        },
+        /** Where the open form stands and what is in it. */
+        form: () => {
+          const at = input();
+          if (!at) return 'closed';
+          const area = at.closest('[data-e2e="weekplan.area"]')!.querySelector('h3')!.textContent!.trim();
+          return `${at.closest('[data-e2e="weekplan.task"]') ? 'edit' : 'new'} in ${area}: ${at.value}`;
+        },
+        list: () => page.all('weekplan.task.text').map((t) => t.textContent),
+        asks: () => page.all('shell.leave').length > 0,
+      };
+    };
+
+    const NEW = 'new in Lesen: Referat';
+    const EDIT = 'edit in Lesen: Referat';
+    // What the server says to the save, what stands in the form then, and the tasks beside it. A form that is open for a task hides its line.
+    const rows: [
+      start: 'new' | 'edit',
+      meanwhile: string,
+      answer: 'ok' | 'stale' | 'lost',
+      form: string,
+      list: string[],
+    ][] = [
+      ['new', 'nothing', 'ok', 'closed', ['Karteikarten', 'Referat', 'Brief']],
+      ['new', 'nothing', 'stale', NEW, ['Karteikarten', 'Brief']],
+      ['new', 'nothing', 'lost', NEW, ['Karteikarten', 'Brief']],
+      ['new', 'types on', 'ok', 'edit in Lesen: Referat 2', ['Karteikarten', 'Brief']],
+      ['new', 'types on', 'stale', 'new in Lesen: Referat 2', ['Karteikarten', 'Brief']],
+      ['new', 'types on', 'lost', 'new in Lesen: Referat 2', ['Karteikarten', 'Brief']],
+      ['new', 'other area', 'ok', 'new in Schreiben: Vokabeln', ['Karteikarten', 'Referat', 'Brief']],
+      ['new', 'other area', 'stale', 'new in Schreiben: Vokabeln', ['Karteikarten', 'Brief']],
+      ['new', 'other area', 'lost', 'new in Schreiben: Vokabeln', ['Karteikarten', 'Brief']],
+      ['new', 'other task', 'ok', 'edit in Schreiben: Vokabeln', ['Karteikarten', 'Referat']],
+      ['new', 'other task', 'stale', 'edit in Schreiben: Vokabeln', ['Karteikarten']],
+      ['new', 'other task', 'lost', 'edit in Schreiben: Vokabeln', ['Karteikarten']],
+      ['new', 'cancel', 'ok', 'closed', ['Karteikarten', 'Referat', 'Brief']],
+      ['new', 'cancel', 'stale', 'closed', ['Karteikarten', 'Brief']],
+      ['new', 'cancel', 'lost', 'closed', ['Karteikarten', 'Brief']],
+      ['new', 'deletes another', 'ok', 'closed', ['Karteikarten', 'Referat']],
+      ['new', 'deletes another', 'stale', NEW, ['Karteikarten']],
+      ['new', 'deletes another', 'lost', NEW, ['Karteikarten']],
+      ['edit', 'nothing', 'ok', 'closed', ['Referat', 'Brief']],
+      ['edit', 'nothing', 'stale', EDIT, ['Brief']],
+      ['edit', 'nothing', 'lost', EDIT, ['Brief']],
+      ['edit', 'types on', 'ok', 'edit in Lesen: Referat 2', ['Brief']],
+      ['edit', 'types on', 'stale', 'edit in Lesen: Referat 2', ['Brief']],
+      ['edit', 'types on', 'lost', 'edit in Lesen: Referat 2', ['Brief']],
+      ['edit', 'other area', 'ok', 'new in Schreiben: Vokabeln', ['Referat', 'Brief']],
+      ['edit', 'other area', 'stale', 'new in Schreiben: Vokabeln', ['Karten', 'Brief']],
+      ['edit', 'other area', 'lost', 'new in Schreiben: Vokabeln', ['Karteikarten', 'Brief']],
+      ['edit', 'other task', 'ok', 'edit in Schreiben: Vokabeln', ['Referat']],
+      ['edit', 'other task', 'stale', 'edit in Schreiben: Vokabeln', ['Karten']],
+      ['edit', 'other task', 'lost', 'edit in Schreiben: Vokabeln', ['Karteikarten']],
+      ['edit', 'cancel', 'ok', 'closed', ['Referat', 'Brief']],
+      ['edit', 'cancel', 'stale', 'closed', ['Karten', 'Brief']],
+      ['edit', 'cancel', 'lost', 'closed', ['Karteikarten', 'Brief']],
+      ['edit', 'deletes another', 'ok', 'closed', ['Referat']],
+      ['edit', 'deletes another', 'stale', EDIT, []],
+      ['edit', 'deletes another', 'lost', EDIT, []],
+      // The task is gone: her words stand where she can copy them.
+      ['edit', 'deletes it', 'stale', 'closed', ['Brief']],
+      ['edit', 'deletes it', 'lost', 'closed', ['Brief']],
+    ];
+    it.each(rows)('%s, meanwhile %s, answer %s: %s', async (start, meanwhile, answer, form, list) => {
+      const t = await open();
+      if (start === 'new') await t.press('weekplan.own.add', 'Lesen');
+      else await t.press('weekplan.own.edit', 'Karteikarten');
+      await t.page.type('weekplan.own.text', 'Referat');
+      await t.page.click('weekplan.own.save');
+      const leaves = ['other area', 'other task', 'cancel'].includes(meanwhile);
+      // Words that are not even sent: she is asked at once, and lets them go.
+      if (leaves || meanwhile === 'types on') await t.page.type('weekplan.own.text', 'Referat 2');
+      if (meanwhile === 'other area') await t.press('weekplan.own.add', 'Schreiben');
+      if (meanwhile === 'other task') await t.press('weekplan.own.edit', 'Brief');
+      if (meanwhile === 'cancel') await t.page.click('weekplan.own.cancel');
+      if (meanwhile === 'deletes another') await t.press('weekplan.own.remove', 'Brief');
+      // On another device: here the form stands in the place of its line.
+      if (meanwhile === 'deletes it') {
+        t.server.areas[0]!.tasks = [];
+        await t.page.change();
+      }
+      expect(t.asks()).toBe(leaves);
+      if (leaves) await t.page.click('shell.leave.go');
+      if (meanwhile.startsWith('other')) await t.page.type('weekplan.own.text', 'Vokabeln');
+      if (answer === 'stale' && t.find('A') && start === 'edit') t.find('A')!.text = 'Karten';
+      await t.answer(answer === 'ok' ? undefined : answer === 'stale' ? stale() : lost());
+      expect(t.form()).toBe(form);
+      expect(t.list()).toEqual(list);
+      expect(t.asks()).toBe(false);
+      expect(t.page.text('weekplan.homeless.own')).toBe(meanwhile === 'deletes it' ? 'Referat' : '');
+      expect(t.page.all('weekplan.problem')).toHaveLength(answer === 'ok' || leaves ? 0 : 1);
+      expect(t.page.all('weekplan.own.other')).toHaveLength(
+        answer === 'stale' && form.startsWith('edit in Lesen') ? 1 : 0,
+      );
+      // The next save goes to the task or the area the form stands for, over what she saw there.
+      if (form === 'closed') return;
+      await t.page.click('weekplan.own.save');
+      const [, kind, area, text] = /^(\w+) in (\w+): (.*)$/.exec(form)!;
+      const inLesen = area === 'Lesen';
+      const task = kind === 'new' ? '' : !inLesen ? 'B' : start === 'new' ? 'N' : 'A';
+      const before =
+        kind === 'new' ? '' : task === 'B' ? 'Brief' : { ok: 'Referat', stale: 'Karten', lost: 'Karteikarten' }[answer];
+      const sent = t.saveOwn.mock.lastCall![0];
+      expect([sent.taskId, sent.before, sent.text]).toEqual([task, before, text]);
+      if (kind === 'new') expect(sent.areaId).toBe(inLesen ? 'l' : 's');
+    });
+
+    it('asks before another form takes the place of unsaved words, and only then', async () => {
+      const t = await open();
+      const others: [string, () => Promise<void>, string][] = [
+        ['another area', () => t.press('weekplan.own.add', 'Schreiben'), 'new in Schreiben: '],
+        ['another task', () => t.press('weekplan.own.edit', 'Brief'), 'edit in Schreiben: Brief'],
+        ['cancel', () => t.page.click('weekplan.own.cancel'), 'closed'],
+      ];
+      for (const [, go, then] of others) {
+        for (const typed of [false, true]) {
+          await t.press('weekplan.own.edit', 'Karteikarten');
+          if (typed) await t.page.type('weekplan.own.text', 'Referat');
+          await go();
+          expect(t.asks()).toBe(typed);
+          if (typed) {
+            await t.page.click('shell.leave.stay');
+            expect(t.form()).toBe(EDIT);
+            await go();
+            await t.page.click('shell.leave.go');
+          }
+          expect(t.form()).toBe(then);
+          if (then !== 'closed') await t.page.click('weekplan.own.cancel');
+          expect(t.form()).toBe('closed');
+        }
+      }
+      // Deleting another task takes nothing from her.
+      await t.press('weekplan.own.edit', 'Karteikarten');
+      await t.page.type('weekplan.own.text', 'Referat');
+      await t.press('weekplan.own.remove', 'Brief');
+      expect(t.form()).toBe(EDIT);
+      expect(t.asks()).toBe(false);
+    });
+
+    it('a save under way holds her only until the answer', async () => {
+      const t = await open();
+      await t.press('weekplan.own.add', 'Lesen');
+      await t.page.type('weekplan.own.text', 'Referat');
+      await t.page.click('weekplan.own.save');
+      expect(t.page.closing()).toBe(true);
+      await t.press('weekplan.own.add', 'Schreiben');
+      expect(t.asks()).toBe(false);
+      await t.answer();
+      expect(t.form()).toBe('new in Schreiben: ');
+      expect(t.list()).toEqual(['Karteikarten', 'Referat', 'Brief']);
+      expect(t.page.closing()).toBe(false);
+    });
+
+    it('the old text typed again while the new one is on its way is unsaved too', async () => {
+      const t = await open();
+      await t.press('weekplan.own.edit', 'Karteikarten');
+      await t.page.type('weekplan.own.text', 'Referat');
+      await t.page.click('weekplan.own.save');
+      await t.page.type('weekplan.own.text', 'Karteikarten');
+      expect(t.page.closing()).toBe(true);
+      await t.page.click('weekplan.own.cancel');
+      expect(t.asks()).toBe(true);
+      await t.page.click('shell.leave.stay');
+      await t.answer();
+      expect(t.form()).toBe('edit in Lesen: Karteikarten');
+      expect(t.page.closing()).toBe(true);
+    });
+
+    it('a save whose answer was lost is her own word: no second task, and no notice of another device', async () => {
+      const t = await open();
+      await t.press('weekplan.own.add', 'Lesen');
+      await t.page.type('weekplan.own.text', 'Referat');
+      await t.page.click('weekplan.own.save');
+      t.store({ taskId: '', areaId: 'l', text: 'Referat' });
+      await t.answer(lost());
+      await t.page.type('weekplan.own.text', 'Referat über Pandas');
+      await t.page.click('weekplan.own.save');
+      expect(t.saveOwn.mock.lastCall![0]).toMatchObject({
+        taskId: 'N',
+        before: 'Referat',
+        text: 'Referat über Pandas',
       });
-    let now = withOwn();
-    let answer!: () => void;
-    const saveOwn = vi.fn((): Promise<string> => new Promise((resolve) => (answer = () => resolve('o'))));
-    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(now), saveOwn });
-    await page.click('weekplan.own.add');
-    await page.type('weekplan.own.text', 'Referat');
-    await page.click('weekplan.own.save');
-    expect(saveOwn).toHaveBeenLastCalledWith('p', '', 'l', '', 'Referat');
-    await page.type('weekplan.own.text', 'Referat über Pandas');
-    now = withOwn('Referat');
-    answer();
-    await page.settle();
-    const typed = () => (page.all('weekplan.own.text')[0] as HTMLInputElement).value;
-    expect(typed()).toBe('Referat über Pandas');
-    expect(page.all('weekplan.own.other')).toHaveLength(0);
-    // Her other device was faster.
-    saveOwn.mockImplementationOnce(() => refused(GrpcStatus.ABORTED, 'stale'));
-    now = withOwn('Referat über Bären');
-    await page.click('weekplan.own.save');
-    expect(saveOwn).toHaveBeenLastCalledWith('p', 'o', '', 'Referat', 'Referat über Pandas');
-    expect(typed()).toBe('Referat über Pandas');
-    expect(page.text('weekplan.own.other')).toContain('Inzwischen steht hier: «Referat über Bären»');
-    await page.click('weekplan.own.save');
-    expect(saveOwn).toHaveBeenLastCalledWith('p', 'o', '', 'Referat über Bären', 'Referat über Pandas');
-    // The task is gone meanwhile: her words stay to be copied.
-    now = withOwn();
-    await page.change();
-    expect(page.text('weekplan.homeless.own')).toBe('Referat über Pandas');
-    await page.click('weekplan.homeless.drop');
-    expect(page.all('weekplan.homeless')).toHaveLength(0);
+      // Again, and the page does not even know what stands there.
+      t.store({ taskId: 'N', areaId: '', text: 'Referat über Pandas' });
+      await t.answer(lost());
+      expect(t.page.all('weekplan.own.other')).toHaveLength(0);
+      await t.page.type('weekplan.own.text', 'Referat über Bären');
+      t.find('N')!.text = 'Referat';
+      await t.page.click('weekplan.own.save');
+      await t.answer(stale());
+      expect(t.saveOwn).toHaveBeenCalledTimes(4);
+      expect(t.saveOwn.mock.lastCall![0]).toMatchObject({ before: 'Referat', text: 'Referat über Bären' });
+      await t.answer();
+      expect(t.form()).toBe('closed');
+      expect(t.page.all('weekplan.problem')).toHaveLength(0);
+    });
+
+    it('her words stay to be copied when she may not write there or not read any more', async () => {
+      for (const right of ['canAdd', 'denied'] as const) {
+        const t = await open();
+        await t.press('weekplan.own.edit', 'Karteikarten');
+        await t.page.type('weekplan.own.text', 'Referat');
+        t.server[right] = right === 'denied';
+        await t.page.change();
+        expect(t.form()).toBe('closed');
+        expect(t.page.text('weekplan.homeless.own')).toBe('Referat');
+        expect(t.page.closing()).toBe(true);
+        await t.page.click('weekplan.homeless.drop');
+        expect(t.page.all('weekplan.homeless')).toHaveLength(0);
+        expect(t.page.closing()).toBe(false);
+        TestBed.resetTestingModule();
+      }
+    });
   });
 
   it('prints her plan, and empty forms only for whoever makes her plans', async () => {

@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { GrpcError, NG_GO_RPC_CLIENT } from 'nggorpc';
+import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom, toArray } from 'rxjs';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -9,6 +9,7 @@ import {
   GetWeekPlansResponse,
   ListWeekPlansResponse,
   NewWeekPlanTask,
+  SaveOwnWeekPlanTaskRequest,
   SaveWeekPlanRequest,
   SaveWeekPlanResponse,
   WeekPlanChoice,
@@ -32,6 +33,17 @@ const view = Role.ROLE_UNSPECIFIED;
 
 /** What the server refused, by its word; '' for a lost connection. */
 export const reasonOf = (error: unknown): string => (error instanceof GrpcError ? error.message : '');
+
+const REFUSED = [
+  GrpcStatus.INVALID_ARGUMENT,
+  GrpcStatus.NOT_FOUND,
+  GrpcStatus.PERMISSION_DENIED,
+  GrpcStatus.FAILED_PRECONDITION,
+];
+
+/** The server refused, and would refuse the same again. Otherwise the answer was lost: the change may be saved or not. */
+export const answered = (error: unknown): boolean =>
+  error instanceof GrpcError && (REFUSED.includes(error.code) || error.message === 'stale');
 
 /** A picture with more pixels is made smaller before it is sent, also where the file is small: the server opens none that takes too much of its memory. */
 const MAX_PIXELS = 2_000_000;
@@ -133,10 +145,9 @@ export class WeekPlansApi {
     );
   }
 
-  /** before is what the task said on her screen. Returns the task. */
-  async saveOwn(planId: string, taskId: string, areaId: string, before: string, text: string): Promise<string> {
-    const own = { planId, taskId, areaId, before, text };
-    const answer = await this.commands.send('saveOwnWeekPlanTask', own, (request) =>
+  /** before is what the task said on her screen; the form brings its attempts. Returns the task. */
+  async saveOwn(own: Omit<SaveOwnWeekPlanTaskRequest, 'idempotencyKey'>, commands: Commands): Promise<string> {
+    const answer = await commands.send('saveOwnWeekPlanTask', own, (request) =>
       this.transport.request(this.rpc, this.rpc.methods.saveOwnWeekPlanTask, request),
     );
     return answer.taskId;

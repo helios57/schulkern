@@ -1,7 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { WeekPlan, WeekPlanTable, WeekPlanTask } from '../../../gen/schulkern/weekplans/v1/weekplans';
-import { GrpcError, GrpcStatus } from 'nggorpc';
-import { WeekPlansApi, reasonOf } from './weekplans.api';
+import { WeekPlansApi, answered, reasonOf } from './weekplans.api';
 
 /** A cell by its task, its line and its column, both from 1 on: it stays the same cell when the table gets wider or longer. */
 export interface CellAt {
@@ -19,6 +18,8 @@ interface Typed extends CellAt {
   readonly state: 'typed' | 'saving' | 'saved' | 'failed' | 'stale';
   /** The save failed on its way, so it is sent again once the connection is back; a refusal waits for her. */
   readonly again: boolean;
+  /** What she sent without getting an answer: it may stand in the cell, and then it is hers. */
+  readonly unanswered: readonly string[];
 }
 
 const keyOf = (c: CellAt) => `${c.task} ${c.line} ${c.position}`;
@@ -28,14 +29,6 @@ export function cellOf(table: WeekPlanTable | undefined, line: number, position:
   if (!table || line > table.rows || position > table.columns.length) return undefined;
   return table.cells[(line - 1) * table.columns.length + position - 1] ?? '';
 }
-
-/** What a refusal of the server is: the same save would be refused again. */
-const REFUSED = [
-  GrpcStatus.INVALID_ARGUMENT,
-  GrpcStatus.NOT_FOUND,
-  GrpcStatus.PERMISSION_DENIED,
-  GrpcStatus.FAILED_PRECONDITION,
-];
 
 /**
  * What is typed into the tables of a week plan and is not on the server yet (REQ-CUST-ACAD-097). It belongs to the page, not to a table: when the coach
@@ -104,11 +97,21 @@ export class TableDrafts {
     this.canFill.set(canFill);
     // It was saved, only the answer was lost; or both wrote the same.
     const there = (t: Typed) => (t.state === 'failed' || t.state === 'stale') && this.stored(t) === t.text;
-    // The other word was taken back: hers can be saved like any other.
-    const again = (t: Typed): Typed =>
-      t.state === 'stale' && this.same(t) ? { ...t, state: 'failed', again: true } : t;
+    const own: Typed[] = [];
+    const again = (t: Typed): Typed => {
+      const stands = this.stored(t);
+      if (stands !== undefined && t.unanswered.includes(stands)) {
+        // A save of hers got through, only its answer was lost: what she typed since goes over it.
+        const next: Typed = { ...t, base: stands, unanswered: [], state: t.state === 'stale' ? 'typed' : t.state };
+        if (t.state === 'stale') own.push(next);
+        return next;
+      }
+      // The other word was taken back: hers can be saved like any other.
+      return t.state === 'stale' && this.same(t) ? { ...t, state: 'failed', again: true } : t;
+    };
     const left = [...this.typed()].filter(([, t]) => t.state !== 'saved' && !there(t));
     this.typed.set(new Map(left.map(([key, t]) => [key, again(t)])));
+    own.forEach((t) => void this.save(t));
     if (this.back) this.retry();
     this.back = false;
   }
@@ -126,7 +129,7 @@ export class TableDrafts {
   type(cell: CellAt, label: string, text: string): void {
     const before = this.at(cell);
     const base = before?.base ?? this.stored(cell) ?? '';
-    this.put({ ...cell, label, text, base, state: 'typed', again: false });
+    this.put({ ...cell, label, text, base, state: 'typed', again: false, unanswered: before?.unanswered ?? [] });
   }
 
   private put(t: Typed): void {
@@ -154,8 +157,13 @@ export class TableDrafts {
     const end = (change: Partial<Typed>) => {
       const now = this.at(cell);
       if (!now) return;
-      const base = change.state === 'saved' ? t.text : now.base;
-      this.put(now.state === 'saving' && now.text === t.text ? { ...now, ...change, base } : { ...now, base });
+      const facts: Partial<Typed> =
+        change.state === 'saved'
+          ? { base: t.text, unanswered: [] }
+          : change.again
+            ? { unanswered: [...now.unanswered, t.text] }
+            : {};
+      this.put({ ...now, ...(now.state === 'saving' && now.text === t.text ? change : {}), ...facts });
     };
     try {
       await this.api.fill(t.task, t.line, t.position, t.base, t.text);
@@ -166,7 +174,7 @@ export class TableDrafts {
       if (reasonOf(error) === 'stale') {
         end({ state: 'stale' });
         this.after(); // the other word
-      } else end({ state: 'failed', again: !(error instanceof GrpcError && REFUSED.includes(error.code)) });
+      } else end({ state: 'failed', again: !answered(error) });
     }
   }
 

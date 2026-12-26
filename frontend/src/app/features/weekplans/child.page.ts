@@ -11,7 +11,7 @@ import type {
 } from '../../../gen/schulkern/weekplans/v1/weekplans';
 import { BackLink } from '../../core/back-link';
 import { I18n } from '../../core/i18n/i18n';
-import { Leave, LeaveQuestion } from '../../core/leave';
+import { Leave, LeaveQuestion, TypedForm } from '../../core/leave';
 import { checked, numericDate, value } from '../../core/people/labels';
 import { saveFile } from '../../core/save-file';
 import { Button } from '../../ui/button';
@@ -19,6 +19,7 @@ import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { MAX_TEXT } from './draft';
+import { OwnForm } from './own-form';
 import { WeekPicture } from './picture';
 import { WeekPrint } from './print-card';
 import { ReflectionCard } from './reflection-card';
@@ -82,26 +83,31 @@ export class WeekPlanChildPage {
   protected readonly problem = signal('');
   protected readonly busy = signal(false);
   protected readonly note = signal('');
-  /** The area whose line for an own task is open, and what is typed there. */
-  protected readonly adding = signal('');
-  protected readonly text = signal('');
-  /** The own task that is changed. */
-  protected readonly editing = signal('');
-  /** What it said when she opened it, and what it says now: she may have changed it on another device. */
-  private readonly opened = signal('');
-  private readonly edited = computed(() =>
+  /** The own task she writes or changes. */
+  protected readonly form = signal<OwnForm | undefined>(undefined);
+  private readonly ownTasks = computed(() =>
     this.areas()
       .flatMap((a) => a.tasks)
-      .find((t) => t.id === this.editing()),
+      .filter((t) => t.own),
   );
+  /** The task of the form as the plan has it now. */
+  private readonly edited = computed(() => this.ownTasks().find((t) => t.id === this.form()?.task()));
+  /** What another device of hers wrote there meanwhile. */
   protected readonly changedTo = computed(() => {
-    const now = this.edited()?.text;
-    return now !== undefined && now !== this.opened() ? now : undefined;
+    const [f, now] = [this.form(), this.edited()?.text];
+    return !f || now === undefined || now === f.base() || f.sent.has(now) ? undefined : now;
+  });
+  /** What she typed in the form and the server does not have. */
+  private readonly typed = computed(() => {
+    const f = this.form();
+    const text = f?.text().trim() ?? '';
+    return !f || text === f.base() || text === this.edited()?.text ? '' : text;
   });
   /** What she typed for a task or an area that is gone, or that she may not write in any more: it stays in sight to be copied. */
   protected readonly homeless = computed(() => {
-    const has = this.adding() ? this.data()?.canAdd && this.areas().some((a) => a.id === this.adding()) : this.edited();
-    return (this.adding() || this.editing()) && !has ? this.text().trim() : '';
+    const f = this.form();
+    const has = f?.task() ? this.edited() : this.areas().some((a) => a.id === f?.area);
+    return this.data()?.canAdd && has ? '' : this.typed();
   });
   /** *Entwurf löschen* was clicked. */
   protected readonly removing = signal(false);
@@ -157,10 +163,7 @@ export class WeekPlanChildPage {
       this.planId();
       untracked(() => void this.load());
     });
-    inject(Leave).watch({
-      dirty: () => (this.adding() !== '' || this.editing() !== '') && this.text().trim() !== '',
-      discard: () => this.stop(),
-    });
+    this.leave.watch(this.own);
   }
 
   protected days(p: Pick<WeekPlan, 'firstDay' | 'lastDay'>): string {
@@ -183,6 +186,7 @@ export class WeekPlanChildPage {
       if (call !== this.latest) return;
       if (reasonOf(error) === 'student' || reasonOf(error) === 'plan') {
         this.data.set(undefined);
+        this.drafts.read(undefined, false);
         this.denied.set(true);
       } else this.failed.set(true);
     }
@@ -190,6 +194,7 @@ export class WeekPlanChildPage {
 
   protected async choose(params: { child?: string; plan?: string }): Promise<void> {
     if (!(await this.leave.mayLeave())) return;
+    this.form.set(undefined);
     this.note.set('');
     await this.router.navigate([], { relativeTo: this.route, queryParams: params, queryParamsHandling: 'replace' });
   }
@@ -224,48 +229,91 @@ export class WeekPlanChildPage {
     if (this.ticks().size === 0) await this.load();
   }
 
-  protected open(area: string, task?: WeekPlanTask): void {
+  /** The form as something that asks before its words are lost. */
+  private readonly own: TypedForm = {
+    dirty: () => this.form()?.sending() !== undefined || this.typed() !== '',
+    discard: () => this.form.set(undefined),
+    settles: () => {
+      const f = this.form();
+      return f?.sending() === f?.text() ? f?.answer : undefined;
+    },
+  };
+
+  /** The last click that opens or closes the form counts. */
+  private turn = 0;
+  /** Puts another form in the place of the open one, or none; asks first when words would be lost. */
+  private async replace(next?: OwnForm): Promise<void> {
+    const turn = ++this.turn;
+    if (!(await this.leave.mayLeave([this.own])) || turn !== this.turn) return;
     this.problem.set('');
-    this.adding.set(task ? '' : area);
-    this.editing.set(task?.id ?? '');
-    this.text.set(task?.text ?? '');
-    this.opened.set(task?.text ?? '');
+    this.form.set(next);
   }
 
-  protected stop(): void {
-    this.adding.set('');
-    this.editing.set('');
-    this.text.set('');
+  protected open(area: string, task?: WeekPlanTask): Promise<void> {
+    return this.replace(new OwnForm(this.plan()!.id, area, new Set(this.ownTasks().map((t) => t.id)), task));
+  }
+
+  protected close(): Promise<void> {
+    return this.replace();
   }
 
   /** She has copied the words that have no field any more. */
   protected drop(): void {
     this.drafts.forget(this.drafts.homeless());
-    if (this.homeless()) this.stop();
+    if (this.homeless()) this.form.set(undefined);
   }
 
-  protected saveOwn(event: Event): Promise<void> {
+  protected async saveOwn(event: Event): Promise<void> {
     event.preventDefault();
-    const typed = this.text();
+    const f = this.form();
+    if (!f || !f.text().trim() || f.sending() !== undefined) return;
+    this.problem.set('');
+    this.note.set('');
+    f.answer = this.sendOwn(f);
+    await f.answer;
+  }
+
+  /** Sends the form and says whether it was saved. The answer changes this form alone, and what is said on the page only while it is open. */
+  private async sendOwn(f: OwnForm): Promise<boolean> {
+    const typed = f.text();
     const text = typed.trim();
-    const plan = this.plan();
-    if (!text || !plan) return Promise.resolve();
-    const [task, area] = [this.editing(), this.adding()];
-    return this.act(async () => {
-      const id = await this.api.saveOwn(plan.id, task, area, this.edited()?.text ?? '', text);
-      if (this.text() === typed) return this.stop();
+    f.sending.set(typed);
+    const open = () => this.form() === f;
+    // The answer to a new task was lost, but it is there: from now on she changes it.
+    const there = f.task() ? undefined : this.ownTasks().find((t) => !f.known.has(t.id) && f.sent.has(t.text));
+    if (there) f.task.set(there.id);
+    f.sent.add(text);
+    const own = { planId: f.plan, taskId: f.task(), areaId: f.area, before: this.edited()?.text ?? f.base(), text };
+    try {
+      const id = await this.api.saveOwn(own, f.commands);
+      if (open() && f.text() === typed) {
+        this.form.set(undefined);
+        void this.load();
+        return true;
+      }
       // She typed on while it was saved: that is a change of the saved task.
       await this.load();
-      this.adding.set('');
-      this.editing.set(id);
-      this.opened.set(text);
-    });
+      f.base.set(text);
+      f.task.set(id);
+      return true;
+    } catch (error) {
+      await this.load();
+      const now = this.edited()?.text;
+      // Only her own save before stood there, whose answer was lost.
+      if (open() && reasonOf(error) === 'stale' && now !== undefined && now !== own.before && f.sent.has(now)) {
+        f.base.set(now);
+        return this.sendOwn(f);
+      }
+      if (open()) this.refused(error);
+      return false;
+    } finally {
+      if (f.sending() === typed) f.sending.set(undefined);
+    }
   }
 
   protected removeOwn(task: WeekPlanTask): Promise<void> {
     return this.act(async () => {
       await this.api.removeOwn(task.id);
-      this.stop();
     });
   }
 
