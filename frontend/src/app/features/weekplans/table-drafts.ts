@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { WeekPlan, WeekPlanTable, WeekPlanTask } from '../../../gen/schulkern/weekplans/v1/weekplans';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { WeekPlansApi } from './weekplans.api';
+import { WeekPlansApi, reasonOf } from './weekplans.api';
 
 /** A cell by its task, its line and its column, both from 1 on: it stays the same cell when the table gets wider or longer. */
 export interface CellAt {
@@ -15,7 +15,8 @@ interface Typed extends CellAt {
   readonly text: string;
   /** What the server had in the cell when she began to type. */
   readonly base: string;
-  readonly state: 'typed' | 'saving' | 'saved' | 'failed';
+  /** stale: somebody else filled in the cell meanwhile, and the server did not write over it. */
+  readonly state: 'typed' | 'saving' | 'saved' | 'failed' | 'stale';
   /** The save failed on its way, so it is sent again once the connection is back; a refusal waits for her. */
   readonly again: boolean;
 }
@@ -49,13 +50,23 @@ export class TableDrafts {
   /** Reads the plan again after a save. */
   after: () => unknown = () => undefined;
 
-  readonly dirty = computed(() => [...this.typed().values()].some((t) => t.state === 'typed' || t.state === 'failed'));
+  /** The saves that are under way, the last one of each cell. */
+  private readonly running = new Map<string, Promise<void>>();
+
+  /** Everything the server has not answered yet counts, also what is on its way: on a dead connection it would be lost. */
+  readonly dirty = computed(() => [...this.typed().values()].some((t) => t.state !== 'saved'));
+
+  /** The answers to come, when everything she typed is on its way. */
+  settles(): Promise<boolean> | undefined {
+    if ([...this.typed().values()].some((t) => t.state !== 'saved' && t.state !== 'saving')) return undefined;
+    return Promise.all(this.running.values()).then(() => !this.dirty());
+  }
 
   private readonly has = (c: CellAt) => this.canFill() && this.stored(c) !== undefined;
 
   /** The words without a field: the plan does not have the cell any more, or she may not fill it in any more. */
   readonly homeless = computed(() =>
-    [...this.typed().values()].filter((t) => (t.state === 'typed' || t.state === 'failed') && !this.has(t)),
+    [...this.typed().values()].filter((t) => t.state !== 'saving' && t.state !== 'saved' && !this.has(t)),
   );
 
   at(cell: CellAt): Typed | undefined {
@@ -63,7 +74,27 @@ export class TableDrafts {
   }
 
   failedIn(task: string): boolean {
-    return [...this.typed().values()].some((t) => t.task === task && t.state === 'failed' && this.has(t));
+    return [...this.typed().values()].some(
+      (t) => t.task === task && this.has(t) && (t.state === 'failed' || (t.state === 'stale' && this.same(t))),
+    );
+  }
+
+  /** The cell says what it said when she began to type. */
+  private same(t: Typed): boolean {
+    return this.stored(t) === t.base;
+  }
+
+  /** The cells of a task where somebody else wrote meanwhile, each with the other word: she decides which one stays. */
+  conflictsIn(task: string): (Typed & { other: string })[] {
+    return [...this.typed().values()]
+      .filter((t) => t.task === task && t.state === 'stale' && this.has(t) && !this.same(t))
+      .map((t) => ({ ...t, other: this.stored(t)! }));
+  }
+
+  /** Her word goes over the one she sees beside it. */
+  keep(t: Typed & { other: string }): Promise<void> {
+    this.put({ ...t, base: t.other, state: 'typed' });
+    return this.save(t);
   }
 
   /** The plan was read: the words of the server take over where they have what was saved. */
@@ -71,8 +102,13 @@ export class TableDrafts {
     const tasks = [...(plan?.areas ?? []).flatMap((a) => a.tasks), ...(plan?.loose ?? [])];
     this.tasks.set(new Map(tasks.map((t) => [t.id, t])));
     this.canFill.set(canFill);
-    const there = (t: Typed) => t.state === 'failed' && this.stored(t) === t.text; // it was saved, only the answer was lost
-    this.typed.update((all) => new Map([...all].filter(([, t]) => t.state !== 'saved' && !there(t))));
+    // It was saved, only the answer was lost; or both wrote the same.
+    const there = (t: Typed) => (t.state === 'failed' || t.state === 'stale') && this.stored(t) === t.text;
+    // The other word was taken back: hers can be saved like any other.
+    const again = (t: Typed): Typed =>
+      t.state === 'stale' && this.same(t) ? { ...t, state: 'failed', again: true } : t;
+    const left = [...this.typed()].filter(([, t]) => t.state !== 'saved' && !there(t));
+    this.typed.set(new Map(left.map(([key, t]) => [key, again(t)])));
     if (this.back) this.retry();
     this.back = false;
   }
@@ -97,32 +133,45 @@ export class TableDrafts {
     this.typed.update((all) => new Map(all).set(keyOf(t), t));
   }
 
-  /** Saves a cell she leaves, when there is something the server does not have. */
+  /** Saves a cell, when there is something the server does not have: the one way for a cell she leaves, a new connection and her decision. */
   async save(cell: CellAt): Promise<void> {
     const t = this.at(cell);
     if (!t || (t.state !== 'typed' && t.state !== 'failed') || !this.has(cell)) return;
     this.put({ ...t, state: 'saving' });
+    const key = keyOf(cell);
+    // One after the other: the next save is based on what the one before wrote.
+    const run = (this.running.get(key) ?? Promise.resolve()).then(() => this.send(cell));
+    this.running.set(key, run);
+    await run;
+    if (this.running.get(key) === run) this.running.delete(key);
+  }
+
+  /** The server compares what stood in the cell when she began to type, so nobody's word is written over. */
+  private async send(cell: CellAt): Promise<void> {
+    const t = this.at(cell);
+    if (t?.state !== 'saving') return;
     // Only what is still the same: a word typed meanwhile waits for its own save.
     const end = (change: Partial<Typed>) => {
       const now = this.at(cell);
-      if (now?.state === 'saving' && now.text === t.text) this.put({ ...now, ...change });
-      else if (now && change.state === 'saved') this.put({ ...now, base: t.text });
+      if (!now) return;
+      const base = change.state === 'saved' ? t.text : now.base;
+      this.put(now.state === 'saving' && now.text === t.text ? { ...now, ...change, base } : { ...now, base });
     };
     try {
-      await this.api.fill(t.task, t.line, t.position, t.text);
+      await this.api.fill(t.task, t.line, t.position, t.base, t.text);
       end({ state: 'saved' });
       this.after();
     } catch (error) {
       console.warn('the cell was not saved', error);
-      end({ state: 'failed', again: !(error instanceof GrpcError && REFUSED.includes(error.code)) });
+      if (reasonOf(error) === 'stale') {
+        end({ state: 'stale' });
+        this.after(); // the other word
+      } else end({ state: 'failed', again: !(error instanceof GrpcError && REFUSED.includes(error.code)) });
     }
   }
 
-  /** A cell somebody else filled in meanwhile is not written over by itself: it keeps saying that her words are not saved, and she decides. */
   private retry(): void {
-    for (const t of this.typed().values()) {
-      if (t.state === 'failed' && t.again && this.stored(t) === t.base) void this.save(t);
-    }
+    for (const t of this.typed().values()) if (t.state === 'failed' && t.again) void this.save(t);
   }
 
   forget(cells: readonly CellAt[] = [...this.typed().values()]): void {

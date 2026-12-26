@@ -182,5 +182,13 @@
   "picture.colours": "Cette image a des couleurs d’imprimerie (CMYK). Enregistre-la en JPG ou PNG normal (RVB) et ajoute-la de nouveau.",
   "table.failed": "Pas enregistré. Tes mots sont encore là. Schulkern réessaie dès que la connexion est rétablie ou quand tu quittes le champ.",
   "table.homeless": "Ces mots ne sont pas enregistrés, car leur champ n’existe plus ici. Copie ce dont tu as encore besoin.",
-  "table.homeless.drop": "Ne plus afficher"
+  "table.homeless.drop": "Ne plus afficher",
+  "table.conflict": "{cell} : quelqu’un d’autre a écrit ici entre-temps.",
+  "table.conflict.other": "Il y a maintenant : «{text}»",
+  "table.conflict.empty": "Le champ est maintenant vide.",
+  "table.conflict.mine": "Ton texte : «{text}»",
+  "table.conflict.take": "Laisser ainsi",
+  "table.conflict.keep": "Enregistrer mon texte",
+  "own.other": "Il y a maintenant : «{text}». Si tu enregistres, c’est ton texte qui compte.",
+  "atOnce": "Au maximum {max} à la fois, {n} sont choisis. Choisis moins d’enfants."
 }

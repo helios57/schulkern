@@ -33,8 +33,10 @@ func TestPlan_fromOneWeekToTheNext(t *testing.T) {
 	s.ok(tick(sums.Id, sums.Steps[0].Id, true))
 	own, err := s.svc.SaveOwnWeekPlanTask(norah, &weekplansv1.SaveOwnWeekPlanTaskRequest{IdempotencyKey: key(), PlanId: first.PlanId, AreaId: view.Plan.Areas[1].Id, Text: "Referat"})
 	s.ok(err)
-	_, err = s.svc.SaveOwnWeekPlanTask(norah, &weekplansv1.SaveOwnWeekPlanTaskRequest{IdempotencyKey: key(), PlanId: first.PlanId, TaskId: own.TaskId, Text: "Referat über Pandas"})
+	_, err = s.svc.SaveOwnWeekPlanTask(norah, &weekplansv1.SaveOwnWeekPlanTaskRequest{IdempotencyKey: key(), PlanId: first.PlanId, TaskId: own.TaskId, Before: "Referat", Text: "Referat über Pandas"})
 	s.ok(err)
+	_, err = s.svc.SaveOwnWeekPlanTask(norah, &weekplansv1.SaveOwnWeekPlanTaskRequest{IdempotencyKey: key(), PlanId: first.PlanId, TaskId: own.TaskId, Before: "Referat", Text: "Referat über Bären"})
+	s.want("from another device, over a text she did not see", err, codes.Aborted, "stale")
 
 	// Lukas's form was opened before she ticked: he renames, removes and adds, and nothing of hers is lost.
 	edit := form(s.norah, view.Plan)

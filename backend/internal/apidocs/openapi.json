@@ -44002,6 +44002,10 @@
             "description": "The area of a new one.",
             "type": "string"
           },
+          "before": {
+            "description": "What the task said when it was opened; nothing for a new one.",
+            "type": "string"
+          },
           "idempotencyKey": {
             "description": "Once per command.",
             "type": "string"
@@ -44034,6 +44038,10 @@
       "schulkern.weekplans.v1.SaveWeekPlanCellRequest": {
         "description": "The request of SaveWeekPlanCell.",
         "properties": {
+          "before": {
+            "description": "What stood in the cell when she began to write; empty for an empty cell.",
+            "type": "string"
+          },
           "idempotencyKey": {
             "description": "Once per command.",
             "type": "string"
@@ -92815,7 +92823,7 @@
     },
     "/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveOwnWeekPlanTask": {
       "post": {
-        "description": "Saves a task of the child's own, *von mir*, without task_id a new one: the child alone. INVALID_ARGUMENT \"idempotency_key\", \"plan_id\", \"task_id\", \"area_id\" or \"text\"; PERMISSION_DENIED \"student\", also for a task of the coach; NOT_FOUND \"plan\" or \"task\"; FAILED_PRECONDITION \"level_off\", or \"full\" from 40 on.\n\nRights: roles STUDENT_OS (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves a task of the child's own, *von mir*, without task_id a new one: the child alone. INVALID_ARGUMENT \"idempotency_key\", \"plan_id\", \"task_id\", \"area_id\", \"text\" or \"before\"; PERMISSION_DENIED \"student\", also for a task of the coach; NOT_FOUND \"plan\" or \"task\"; FAILED_PRECONDITION \"level_off\", or \"full\" from 40 on; ABORTED \"stale\" when the area is gone, or when neither before nor text stands in the task any more: she changed it on another device.\n\nRights: roles STUDENT_OS (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
         "operationId": "WeekPlanService_SaveOwnWeekPlanTask",
         "parameters": [
           {
@@ -92836,7 +92844,8 @@
                 "planId": "\u003cid from a List... answer\u003e",
                 "taskId": "\u003cid from a List... answer\u003e",
                 "areaId": "\u003cid from a List... answer\u003e",
-                "text": "\u003ctext\u003e"
+                "text": "\u003ctext\u003e",
+                "before": "\u003cbefore\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.weekplans.v1.SaveOwnWeekPlanTaskRequest"
@@ -92882,7 +92891,8 @@
           "INVALID_ARGUMENT",
           "PERMISSION_DENIED",
           "NOT_FOUND",
-          "FAILED_PRECONDITION"
+          "FAILED_PRECONDITION",
+          "ABORTED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "weekplans",
@@ -92894,11 +92904,13 @@
           "task_id",
           "area_id",
           "text",
+          "before",
           "student",
           "plan",
           "task",
           "level_off",
-          "full"
+          "full",
+          "stale"
         ],
         "x-schulkern-roles": [
           "STUDENT_OS"
@@ -93047,7 +93059,7 @@
     },
     "/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanCell": {
       "post": {
-        "description": "Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them. INVALID_ARGUMENT \"idempotency_key\", \"task_id\", \"cell\" (not in the table) or \"text\"; NOT_FOUND \"task\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"level_off\".\n\nRights: roles STUDENT_OS, TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "description": "Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them. INVALID_ARGUMENT \"idempotency_key\", \"task_id\", \"cell\" (not in the table), \"text\" or \"before\"; NOT_FOUND \"task\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"level_off\"; ABORTED \"stale\" when neither before nor text stands in the cell any more: somebody else filled it in meanwhile.\n\nRights: roles STUDENT_OS, TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
         "operationId": "WeekPlanService_SaveWeekPlanCell",
         "parameters": [
           {
@@ -93069,7 +93081,8 @@
                 "line": "\u003cnumber\u003e",
                 "position": "\u003cnumber\u003e",
                 "text": "\u003ctext\u003e",
-                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+                "before": "\u003cbefore\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.weekplans.v1.SaveWeekPlanCellRequest"
@@ -93115,7 +93128,8 @@
           "INVALID_ARGUMENT",
           "NOT_FOUND",
           "PERMISSION_DENIED",
-          "FAILED_PRECONDITION"
+          "FAILED_PRECONDITION",
+          "ABORTED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "weekplans",
@@ -93126,9 +93140,11 @@
           "task_id",
           "cell",
           "text",
+          "before",
           "task",
           "student",
-          "level_off"
+          "level_off",
+          "stale"
         ],
         "x-schulkern-roles": [
           "STUDENT_OS",

@@ -32,7 +32,7 @@ type Service struct {
 	keys   *crypto.Keys
 	people *people.Hooks
 	blobs  *blob.Store
-	// printing lets one file be made and sent at a time; sendWithin is how long its reader has.
+	// printing lets one file be made and sent at a time; sendWithin is how long its reader has for a piece.
 	printing   chan struct{}
 	sendWithin time.Duration
 }

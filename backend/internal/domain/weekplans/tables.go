@@ -70,6 +70,10 @@ func (s *Service) SaveWeekPlanCell(ctx context.Context, req *weekplansv1.SaveWee
 	if err != nil {
 		return nil, err
 	}
+	before, err := command.Text("before", req.GetBefore(), maxCell)
+	if err != nil {
+		return nil, err
+	}
 	out := &weekplansv1.SaveWeekPlanCellResponse{}
 	if err := s.run.Change(ctx, p, req.GetIdempotencyKey(), "SaveWeekPlanCell", out, func(tx pgx.Tx, now time.Time) error {
 		x, h, _, err := s.task(ctx, tx, now, p, req.GetTaskId())
@@ -83,6 +87,15 @@ func (s *Service) SaveWeekPlanCell(ctx context.Context, req *weekplansv1.SaveWee
 		}
 		if !inside {
 			return command.Invalid("cell")
+		}
+		// The plan is held, so nobody writes between this and the save. What stands there already was saved, only the answer was lost.
+		var stands string
+		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT text FROM week_plan_cells WHERE task_id = $1::uuid AND line = $2 AND position = $3), '')`,
+			req.GetTaskId(), req.GetLine(), req.GetPosition()).Scan(&stands); err != nil {
+			return fmt.Errorf("weekplans: reading a cell: %w", err)
+		}
+		if stands != before && stands != text {
+			return command.Stale()
 		}
 		if text == "" {
 			_, err = tx.Exec(ctx, `DELETE FROM week_plan_cells WHERE task_id = $1::uuid AND line = $2 AND position = $3`, req.GetTaskId(), req.GetLine(), req.GetPosition())

@@ -537,6 +537,8 @@ export interface SaveOwnWeekPlanTaskRequest {
   areaId: string;
   /** What to do, at most 300 characters. */
   text: string;
+  /** What the task said when it was opened; nothing for a new one. */
+  before: string;
 }
 
 /** The answer of SaveOwnWeekPlanTask. */
@@ -666,6 +668,8 @@ export interface SaveWeekPlanCellRequest {
   text: string;
   /** The view of a person with several roles; it narrows her rights to it and never gives one. */
   view: Role;
+  /** What stood in the cell when she began to write; empty for an empty cell. */
+  before: string;
 }
 
 /** The answer of SaveWeekPlanCell. */
@@ -5276,7 +5280,7 @@ export const TickWeekPlanTaskResponse: MessageFns<TickWeekPlanTaskResponse> = {
 };
 
 function createBaseSaveOwnWeekPlanTaskRequest(): SaveOwnWeekPlanTaskRequest {
-  return { idempotencyKey: "", planId: "", taskId: "", areaId: "", text: "" };
+  return { idempotencyKey: "", planId: "", taskId: "", areaId: "", text: "", before: "" };
 }
 
 export const SaveOwnWeekPlanTaskRequest: MessageFns<SaveOwnWeekPlanTaskRequest> = {
@@ -5295,6 +5299,9 @@ export const SaveOwnWeekPlanTaskRequest: MessageFns<SaveOwnWeekPlanTaskRequest> 
     }
     if (message.text !== "") {
       writer.uint32(42).string(message.text);
+    }
+    if (message.before !== "") {
+      writer.uint32(50).string(message.before);
     }
     return writer;
   },
@@ -5352,6 +5359,14 @@ export const SaveOwnWeekPlanTaskRequest: MessageFns<SaveOwnWeekPlanTaskRequest> 
             message.text = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.before = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5387,6 +5402,7 @@ export const SaveOwnWeekPlanTaskRequest: MessageFns<SaveOwnWeekPlanTaskRequest> 
         ? globalThis.String(object.area_id)
         : "",
       text: isSet(object.text) ? globalThis.String(object.text) : "",
+      before: isSet(object.before) ? globalThis.String(object.before) : "",
     };
   },
 
@@ -5407,6 +5423,9 @@ export const SaveOwnWeekPlanTaskRequest: MessageFns<SaveOwnWeekPlanTaskRequest> 
     if (message.text !== "") {
       obj.text = message.text;
     }
+    if (message.before !== "") {
+      obj.before = message.before;
+    }
     return obj;
   },
 
@@ -5420,6 +5439,7 @@ export const SaveOwnWeekPlanTaskRequest: MessageFns<SaveOwnWeekPlanTaskRequest> 
     message.taskId = object.taskId ?? "";
     message.areaId = object.areaId ?? "";
     message.text = object.text ?? "";
+    message.before = object.before ?? "";
     return message;
   },
 };
@@ -6668,7 +6688,7 @@ export const WeekPlansChanged: MessageFns<WeekPlansChanged> = {
 };
 
 function createBaseSaveWeekPlanCellRequest(): SaveWeekPlanCellRequest {
-  return { idempotencyKey: "", taskId: "", line: 0, position: 0, text: "", view: 0 };
+  return { idempotencyKey: "", taskId: "", line: 0, position: 0, text: "", view: 0, before: "" };
 }
 
 export const SaveWeekPlanCellRequest: MessageFns<SaveWeekPlanCellRequest> = {
@@ -6690,6 +6710,9 @@ export const SaveWeekPlanCellRequest: MessageFns<SaveWeekPlanCellRequest> = {
     }
     if (message.view !== 0) {
       writer.uint32(48).int32(message.view);
+    }
+    if (message.before !== "") {
+      writer.uint32(58).string(message.before);
     }
     return writer;
   },
@@ -6755,6 +6778,14 @@ export const SaveWeekPlanCellRequest: MessageFns<SaveWeekPlanCellRequest> = {
             message.view = reader.int32() as any;
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.before = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6783,6 +6814,7 @@ export const SaveWeekPlanCellRequest: MessageFns<SaveWeekPlanCellRequest> = {
       position: isSet(object.position) ? globalThis.Number(object.position) : 0,
       text: isSet(object.text) ? globalThis.String(object.text) : "",
       view: isSet(object.view) ? roleFromJSON(object.view) : 0,
+      before: isSet(object.before) ? globalThis.String(object.before) : "",
     };
   },
 
@@ -6806,6 +6838,9 @@ export const SaveWeekPlanCellRequest: MessageFns<SaveWeekPlanCellRequest> = {
     if (message.view !== 0) {
       obj.view = roleToJSON(message.view);
     }
+    if (message.before !== "") {
+      obj.before = message.before;
+    }
     return obj;
   },
 
@@ -6820,6 +6855,7 @@ export const SaveWeekPlanCellRequest: MessageFns<SaveWeekPlanCellRequest> = {
     message.position = object.position ?? 0;
     message.text = object.text ?? "";
     message.view = object.view ?? 0;
+    message.before = object.before ?? "";
     return message;
   },
 };
@@ -8415,8 +8451,8 @@ export const WeekPlanServiceDefinition = {
     },
     /**
      * Saves a task of the child's own, *von mir*, without task_id a new one: the child alone. INVALID_ARGUMENT "idempotency_key", "plan_id", "task_id",
-     * "area_id" or "text"; PERMISSION_DENIED "student", also for a task of the coach; NOT_FOUND "plan" or "task"; FAILED_PRECONDITION "level_off", or "full"
-     * from 40 on.
+     * "area_id", "text" or "before"; PERMISSION_DENIED "student", also for a task of the coach; NOT_FOUND "plan" or "task"; FAILED_PRECONDITION "level_off", or
+     * "full" from 40 on; ABORTED "stale" when the area is gone, or when neither before nor text stands in the task any more: she changed it on another device.
      */
     saveOwnWeekPlanTask: {
       name: "SaveOwnWeekPlanTask",
@@ -8465,8 +8501,8 @@ export const WeekPlanServiceDefinition = {
     },
     /**
      * Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them.
-     * INVALID_ARGUMENT "idempotency_key", "task_id", "cell" (not in the table) or "text"; NOT_FOUND "task"; PERMISSION_DENIED "student"; FAILED_PRECONDITION
-     * "level_off".
+     * INVALID_ARGUMENT "idempotency_key", "task_id", "cell" (not in the table), "text" or "before"; NOT_FOUND "task"; PERMISSION_DENIED "student";
+     * FAILED_PRECONDITION "level_off"; ABORTED "stale" when neither before nor text stands in the cell any more: somebody else filled it in meanwhile.
      */
     saveWeekPlanCell: {
       name: "SaveWeekPlanCell",
@@ -8513,8 +8549,8 @@ export const WeekPlanServiceDefinition = {
     /**
      * Prints plans as a PDF, one child after the other: large with one plan to a page and its pictures, compact with two weeks to a page. For everybody who reads
      * the plans; an empty form is for whoever makes them. A hidden look back is printed for nobody, and nothing says so. INVALID_ARGUMENT "plan_ids",
-     * "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; DEADLINE_EXCEEDED for a file that
-     * is not taken within two minutes.
+     * "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; DEADLINE_EXCEEDED for a file of
+     * which nothing is taken for two minutes, or that is not taken within twenty.
      */
     printWeekPlans: {
       name: "PrintWeekPlans",

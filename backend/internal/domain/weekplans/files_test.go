@@ -7,10 +7,12 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/pictures"
@@ -38,18 +40,34 @@ func TestPaper_twoChildrenWithTheSameShortName(t *testing.T) {
 				out = append(out, name)
 			}
 		}
-		return strings.Join(out, ", ")
+		return strings.Join(out, "; ")
 	}
 	for _, paper := range []weekplansv1.WeekPlanPaper{large, compact} {
-		same(t, "together", titles(&weekplansv1.PrintWeekPlansRequest{PlanIds: []string{plans[s.leo], plans[s.mael]}, Paper: paper}), "Leo Keller, Leo Kunz")
-		same(t, "one alone", titles(&weekplansv1.PrintWeekPlansRequest{PlanIds: []string{plans[s.leo]}, Paper: paper}), "Leo Keller")
-		same(t, "a form", titles(&weekplansv1.PrintWeekPlansRequest{StudentIds: []string{s.mael}, Paper: paper}), "Leo Kunz")
-		same(t, "nobody else", titles(&weekplansv1.PrintWeekPlansRequest{PlanIds: []string{plans[s.norah]}, Paper: paper}), "Norah K.")
+		same(t, "together", titles(&weekplansv1.PrintWeekPlansRequest{PlanIds: []string{plans[s.leo], plans[s.mael]}, Paper: paper}), "Leo Keller, 3./4. Klasse; Leo Kunz, 3./4. Klasse")
+		same(t, "one alone", titles(&weekplansv1.PrintWeekPlansRequest{PlanIds: []string{plans[s.leo]}, Paper: paper}), "Leo Keller, 3./4. Klasse")
+		same(t, "a form", titles(&weekplansv1.PrintWeekPlansRequest{StudentIds: []string{s.mael}, Paper: paper}), "Leo Kunz, 3./4. Klasse")
+		same(t, "nobody else", titles(&weekplansv1.PrintWeekPlansRequest{PlanIds: []string{plans[s.norah]}, Paper: paper}), "Norah K., OS 7/8")
 	}
 	file, err := s.export(lukas, s.leo)
 	s.ok(err)
-	has(t, "the file", words(file), "Wochenplan von Leo Keller")
+	has(t, "the file", words(file), "Wochenplan von Leo Keller, 3./4. Klasse")
 	same(t, "her page", s.read(lukas, s.mael, "").Name, "Leo Kunz")
+	// In two classes both are still told apart, on paper alone and together, and each page of a long plan says whose it is.
+	s.exec(`UPDATE student_enrollments e SET class_id = n.class_id FROM classes c, classes n WHERE e.student_id = $1::uuid AND c.class_id = e.class_id AND n.academic_year_id = c.academic_year_id AND n.name = 'Basisstufe'`, s.mael)
+	same(t, "his page", s.read(lukas, s.mael, "").Name, "Leo K.")
+	same(t, "two classes", titles(&weekplansv1.PrintWeekPlansRequest{PlanIds: []string{plans[s.leo], plans[s.mael]}, Paper: large}), "Leo Keller, 3./4. Klasse; Leo Kunz, Basisstufe")
+	same(t, "one of them", titles(&weekplansv1.PrintWeekPlansRequest{PlanIds: []string{plans[s.mael]}, Paper: large}), "Leo Kunz, Basisstufe")
+	long := make([]string, 40)
+	for i := range long {
+		long[i] = fmt.Sprint("Aufgabe ", i)
+	}
+	plan, err := s.write(lukas, s.leo, "2027-01-18", "2027-01-22", true, area("Lesen", long...), area("Rechnen", long...))
+	s.ok(err)
+	file, _, err = s.print(lukas, &weekplansv1.PrintWeekPlansRequest{PlanIds: []string{plan.PlanId}, Paper: large})
+	s.ok(err)
+	if n := strings.Count(words(file), "Wochenplan von Leo Keller, 3./4. Klasse"); n != pages(file) || n < 2 {
+		t.Errorf("%d of %d pages say whose they are", n, pages(file))
+	}
 	// Both have left.
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-16') WHERE student_id = ANY($1::uuid[])`, []string{s.leo, s.mael})
 	s.clock.Set(time.Date(2027, 1, 20, 8, 0, 0, 0, clock.Zurich))
@@ -157,4 +175,27 @@ func TestExport_oneAtATimeAndNobodyBlocksIt(t *testing.T) {
 		t.Errorf("the next one: %v", err)
 	}
 	s.want("the slow one", <-slow, codes.DeadlineExceeded, "the file was not taken in time")
+}
+
+// The time runs for each piece anew: a slow reader who goes on taking gets the whole file, one who stops does not, and nobody holds the others for ever.
+func TestExport_aSlowReaderWhoGoesOnTaking(t *testing.T) {
+	for _, x := range []struct {
+		what   string
+		pieces int
+		each   time.Duration
+		want   codes.Code
+	}{{"slow, but on it", 6, 90 * time.Second, codes.OK}, {"stops taking", 6, 3 * time.Minute, codes.DeadlineExceeded}, {"takes for ever", 30, 90 * time.Second, codes.DeadlineExceeded}} {
+		synctest.Test(t, func(t *testing.T) {
+			got := 0
+			err := weekplans.SendFile(t.Context(), x.pieces, func([]byte) error {
+				time.Sleep(x.each)
+				got++
+				return nil
+			})
+			time.Sleep(x.each) // the sender of a file that was given up ends too
+			if status.Code(err) != x.want || x.want == codes.OK && got != x.pieces {
+				t.Errorf("%s: %v after %d of %d pieces", x.what, err, got, x.pieces)
+			}
+		})
+	}
 }

@@ -100,6 +100,7 @@ func TestRequests_theOtherCalls(t *testing.T) {
 	_, bad["task_id own"] = s.svc.SaveOwnWeekPlanTask(lukas, &weekplansv1.SaveOwnWeekPlanTaskRequest{PlanId: key(), TaskId: "x"})
 	_, bad["area_id own"] = s.svc.SaveOwnWeekPlanTask(lukas, &weekplansv1.SaveOwnWeekPlanTaskRequest{PlanId: key()})
 	_, bad["text own"] = s.svc.SaveOwnWeekPlanTask(lukas, &weekplansv1.SaveOwnWeekPlanTaskRequest{PlanId: key(), AreaId: key()})
+	_, bad["before own"] = s.svc.SaveOwnWeekPlanTask(lukas, &weekplansv1.SaveOwnWeekPlanTaskRequest{PlanId: key(), AreaId: key(), Text: "x", Before: strings.Repeat("x", 301)})
 	_, bad["task_id remove"] = s.svc.RemoveOwnWeekPlanTask(lukas, nil)
 	_, bad["task_id tick"] = s.svc.TickWeekPlanTask(lukas, nil)
 	_, bad["step_id tick"] = s.svc.TickWeekPlanTask(lukas, &weekplansv1.TickWeekPlanTaskRequest{TaskId: key(), StepId: "x"})

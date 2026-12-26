@@ -118,6 +118,13 @@ export class ReflectionCard {
     undefined,
   );
   protected readonly busy = signal(false);
+  /** What is on its way, the texts or the hiding: whether it was saved. */
+  private readonly sent = signal<Promise<boolean> | undefined>(undefined);
+  private sending: Texts | undefined;
+  private readonly typed = computed(() => {
+    const o = this.opened();
+    return !!o && PARTS.some((p) => o.texts[p.part] !== o.before[p.part]);
+  });
   protected readonly stale = new StaleSave();
   private readonly problem = signal(false);
   protected readonly refusal = computed(() => {
@@ -128,11 +135,12 @@ export class ReflectionCard {
 
   constructor() {
     const forget = inject(Leave).watch({
-      dirty: () => {
-        const o = this.opened();
-        return !!o && PARTS.some((p) => o.texts[p.part] !== o.before[p.part]);
+      dirty: () => !!this.sent() || this.typed(),
+      discard: () => {
+        this.opened.set(undefined);
+        this.sent.set(undefined);
       },
-      discard: () => this.opened.set(undefined),
+      settles: () => (this.typed() && this.opened()!.texts !== this.sending ? undefined : this.sent()),
     });
     inject(DestroyRef).onDestroy(forget);
   }
@@ -153,6 +161,7 @@ export class ReflectionCard {
     event.preventDefault();
     const o = this.opened();
     if (!o || this.busy()) return;
+    this.sending = o.texts;
     await this.act(async () => {
       await this.api.reflect(o.planId, o.version, o.texts);
       // What is typed while it was saved stays in the form, over the new version.
@@ -178,6 +187,14 @@ export class ReflectionCard {
 
   private async act(run: () => Promise<void>): Promise<boolean> {
     if (this.busy()) return false;
+    const sent = this.answer(run);
+    this.sent.set(sent);
+    const saved = await sent;
+    if (this.sent() === sent) this.sent.set(undefined);
+    return saved;
+  }
+
+  private async answer(run: () => Promise<void>): Promise<boolean> {
     this.busy.set(true);
     this.problem.set(false);
     this.stale.clear();

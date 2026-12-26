@@ -247,8 +247,8 @@
 2. **Expected:** Leaving with typed words asks first. After the save the two parts she filled in stand there. Mirjam Keller reads them and has no button to write or hide.
 
 ### `UJ-15.S92` — The Child Fills In a Table
-1. **Action:** This week's plan of `UP-03` has *Lesetagebuch führen* with the table *gelesen / Titel*. She writes *Seiten 1 bis 9* and *Das Dorf am See* into the first line and loads the page again; `UP-04` and Mirjam Keller have her plan open (screens: `WeekTaskPlan`).
-2. **Expected:** Each cell is saved when she leaves it, and both words are there after the reload. `UP-04` sees them live. Mirjam Keller reads them and has no field to write in.
+1. **Action:** This week's plan of `UP-03` has *Lesetagebuch führen* with the table *gelesen / Titel*. She writes *Seiten 1 bis 9* and *Das Dorf am See* into the first line and loads the page again; `UP-04` and Mirjam Keller have her plan open. Then `UP-04` types *Momo* into the cell with *Das Dorf am See*, and before he leaves it she writes *Heidi* there (screens: `WeekTaskPlan`).
+2. **Expected:** Each cell is saved when she leaves it, and both words are there after the reload. `UP-04` sees them live. *Heidi* is saved; when `UP-04` leaves the cell, nothing is written over: he sees *Jetzt steht hier: «Heidi»* beside his own *Momo* and chooses *Meinen Text speichern*, and she sees *Momo* live. Mirjam Keller reads them and has no field to write in.
 
 ## Edge Cases
 

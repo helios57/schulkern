@@ -2619,7 +2619,9 @@ type SaveOwnWeekPlanTaskRequest struct {
 	// The area of a new one.
 	AreaId string `protobuf:"bytes,4,opt,name=area_id,json=areaId,proto3" json:"area_id,omitempty"`
 	// What to do, at most 300 characters.
-	Text          string `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
+	Text string `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
+	// What the task said when it was opened; nothing for a new one.
+	Before        string `protobuf:"bytes,6,opt,name=before,proto3" json:"before,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2685,6 +2687,13 @@ func (x *SaveOwnWeekPlanTaskRequest) GetAreaId() string {
 func (x *SaveOwnWeekPlanTaskRequest) GetText() string {
 	if x != nil {
 		return x.Text
+	}
+	return ""
+}
+
+func (x *SaveOwnWeekPlanTaskRequest) GetBefore() string {
+	if x != nil {
+		return x.Before
 	}
 	return ""
 }
@@ -3446,7 +3455,9 @@ type SaveWeekPlanCellRequest struct {
 	// What to write, at most 100 characters; empty empties the cell.
 	Text string `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
 	// The view of a person with several roles; it narrows her rights to it and never gives one.
-	View          v11.Role `protobuf:"varint,6,opt,name=view,proto3,enum=schulkern.core.v1.Role" json:"view,omitempty"`
+	View v11.Role `protobuf:"varint,6,opt,name=view,proto3,enum=schulkern.core.v1.Role" json:"view,omitempty"`
+	// What stood in the cell when she began to write; empty for an empty cell.
+	Before        string `protobuf:"bytes,7,opt,name=before,proto3" json:"before,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3521,6 +3532,13 @@ func (x *SaveWeekPlanCellRequest) GetView() v11.Role {
 		return x.View
 	}
 	return v11.Role(0)
+}
+
+func (x *SaveWeekPlanCellRequest) GetBefore() string {
+	if x != nil {
+		return x.Before
+	}
+	return ""
 }
 
 // The answer of SaveWeekPlanCell.
@@ -4657,13 +4675,14 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\astep_id\x18\x03 \x01(\tR\x06stepId\x12\x12\n" +
 	"\x04done\x18\x04 \x01(\bR\x04done\x12+\n" +
 	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"\x1a\n" +
-	"\x18TickWeekPlanTaskResponse\"\xa4\x01\n" +
+	"\x18TickWeekPlanTaskResponse\"\xbc\x01\n" +
 	"\x1aSaveOwnWeekPlanTaskRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\aplan_id\x18\x02 \x01(\tR\x06planId\x12\x17\n" +
 	"\atask_id\x18\x03 \x01(\tR\x06taskId\x12\x17\n" +
 	"\aarea_id\x18\x04 \x01(\tR\x06areaId\x12\x12\n" +
-	"\x04text\x18\x05 \x01(\tR\x04text\"6\n" +
+	"\x04text\x18\x05 \x01(\tR\x04text\x12\x16\n" +
+	"\x06before\x18\x06 \x01(\tR\x06before\"6\n" +
 	"\x1bSaveOwnWeekPlanTaskResponse\x12\x17\n" +
 	"\atask_id\x18\x01 \x01(\tR\x06taskId\"\x8d\x01\n" +
 	"\x1cRemoveOwnWeekPlanTaskRequest\x12'\n" +
@@ -4713,14 +4732,15 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\x10WeekPlansChanged\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x17\n" +
-	"\aplan_id\x18\x02 \x01(\tR\x06planId\"\xcc\x01\n" +
+	"\aplan_id\x18\x02 \x01(\tR\x06planId\"\xe4\x01\n" +
 	"\x17SaveWeekPlanCellRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12\x12\n" +
 	"\x04line\x18\x03 \x01(\x05R\x04line\x12\x1a\n" +
 	"\bposition\x18\x04 \x01(\x05R\bposition\x12\x12\n" +
 	"\x04text\x18\x05 \x01(\tR\x04text\x12+\n" +
-	"\x04view\x18\x06 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"\x1a\n" +
+	"\x04view\x18\x06 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\x12\x16\n" +
+	"\x06before\x18\a \x01(\tR\x06before\"\x1a\n" +
 	"\x18SaveWeekPlanCellResponse\"\x84\x01\n" +
 	"\x19AddWeekPlanPictureRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x12\n" +

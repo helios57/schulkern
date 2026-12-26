@@ -93,13 +93,17 @@ func (s *Service) SaveOwnWeekPlanTask(ctx context.Context, req *weekplansv1.Save
 	if err != nil {
 		return nil, err
 	}
+	before, err := command.Text("before", req.GetBefore(), maxText)
+	if err != nil {
+		return nil, err
+	}
 	out := &weekplansv1.SaveOwnWeekPlanTaskResponse{}
 	if err := s.run.Change(ctx, p, req.GetIdempotencyKey(), "SaveOwnWeekPlanTask", out, func(tx pgx.Tx, now time.Time) error {
 		x, h, err := s.held(ctx, tx, now, p, req.GetPlanId(), func(x sight) bool { return x.own })
 		if err != nil {
 			return err
 		}
-		if out.TaskId, err = writeOwn(ctx, tx, h.id, req, text); err != nil {
+		if out.TaskId, err = writeOwn(ctx, tx, h.id, req, before, text); err != nil {
 			return err
 		}
 		return s.changed(ctx, tx, now, p, x, h.id, true, false)
@@ -110,11 +114,12 @@ func (s *Service) SaveOwnWeekPlanTask(ctx context.Context, req *weekplansv1.Save
 }
 
 // writeOwn saves a task of the child and returns its id.
-func writeOwn(ctx context.Context, tx pgx.Tx, planID string, req *weekplansv1.SaveOwnWeekPlanTaskRequest, text string) (string, error) {
+func writeOwn(ctx context.Context, tx pgx.Tx, planID string, req *weekplansv1.SaveOwnWeekPlanTaskRequest, before, text string) (string, error) {
 	fail := func(err error) (string, error) { return "", fmt.Errorf("weekplans: saving an own task: %w", err) }
 	if id := req.GetTaskId(); id != "" {
 		var own bool
-		err := tx.QueryRow(ctx, `UPDATE week_plan_tasks SET text = CASE WHEN own THEN $3 ELSE text END WHERE task_id = $1::uuid AND plan_id = $2::uuid RETURNING own`, id, planID, text).Scan(&own)
+		var stands string
+		err := tx.QueryRow(ctx, `SELECT own, text FROM week_plan_tasks WHERE task_id = $1::uuid AND plan_id = $2::uuid`, id, planID).Scan(&own, &stands)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			return "", command.Missing("task")
@@ -122,6 +127,11 @@ func writeOwn(ctx context.Context, tx pgx.Tx, planID string, req *weekplansv1.Sa
 			return fail(err)
 		case !own:
 			return "", errDenied
+		case stands != before && stands != text:
+			return "", command.Stale() // she changed it on another device
+		}
+		if _, err := tx.Exec(ctx, `UPDATE week_plan_tasks SET text = $2 WHERE task_id = $1::uuid`, id, text); err != nil {
+			return fail(err)
 		}
 		return id, nil
 	}

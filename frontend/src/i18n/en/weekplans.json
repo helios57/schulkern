@@ -182,5 +182,13 @@
   "picture.colours": "This picture has printing colours (CMYK). Save it as a normal JPG or PNG (RGB) and upload it again.",
   "table.failed": "Not saved. Your words are still here. Schulkern tries again as soon as the connection is back or when you leave the field.",
   "table.homeless": "These words are not saved, because their field is not here any more. Copy what you still need.",
-  "table.homeless.drop": "Do not show any more"
+  "table.homeless.drop": "Do not show any more",
+  "table.conflict": "{cell}: somebody else has written here in the meantime.",
+  "table.conflict.other": "It now says: “{text}”",
+  "table.conflict.empty": "The field is now empty.",
+  "table.conflict.mine": "Your text: “{text}”",
+  "table.conflict.take": "Leave it like this",
+  "table.conflict.keep": "Save my text",
+  "own.other": "It now says: “{text}”. If you save, your text counts.",
+  "atOnce": "At most {max} at once, {n} are chosen. Choose fewer children."
 }

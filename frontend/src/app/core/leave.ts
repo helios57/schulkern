@@ -20,7 +20,15 @@ import { Icon } from '../ui/icon';
 export interface TypedForm {
   dirty(): boolean;
   discard(): void;
+  /**
+   * What is on its way to the server while nothing else is unsaved: false when it was not saved. Whoever leaves in that moment is asked only when the answer
+   * does not come at once. Undefined when something waits for the person.
+   */
+  settles?(): Promise<boolean> | undefined;
 }
+
+/** How long a page waits for an answer that is under way before it asks: the usual save is through long before, a dead connection is not worth more. */
+export const ANSWER_MS = 1000;
 
 /**
  * The one question before typed entries are lost, for a page and the forms in it: another page, another child, the sign-out, a closed window. Provide it
@@ -54,7 +62,19 @@ export class Leave {
   /** Whether the page may go, or only some of its forms; asks when something typed would be lost. */
   mayLeave(only?: readonly TypedForm[]): Promise<boolean> | boolean {
     const forms = () => only ?? this.forms();
-    if (!forms().some((f) => f.dirty()) || this.unsaved.released) return true;
+    const unsaved = () => forms().filter((f) => f.dirty());
+    if (unsaved().length === 0 || this.unsaved.released) return true;
+    const answers = unsaved().map((f) => f.settles?.());
+    if (answers.some((a) => !a)) return this.ask(forms);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<boolean>((resolve) => (timer = setTimeout(() => resolve(false), ANSWER_MS)));
+    return Promise.race([Promise.all(answers).then((all) => all.every(Boolean)), late]).then((saved) => {
+      clearTimeout(timer);
+      return (saved && unsaved().length === 0) || this.unsaved.released || this.ask(forms);
+    });
+  }
+
+  private ask(forms: () => readonly TypedForm[]): Promise<boolean> {
     this.asking()?.(false);
     return new Promise<boolean>((resolve) =>
       this.asking.set((leave) => {

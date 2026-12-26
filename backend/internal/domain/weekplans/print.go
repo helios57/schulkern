@@ -118,7 +118,7 @@ func (s *Service) ExportWeekPlans(req *weekplansv1.ExportWeekPlansRequest, strea
 			return command.Missing("plan")
 		}
 		slices.Reverse(plans)
-		one := sheet{name: x.short}
+		one := sheet{name: x.paper}
 		for _, h := range plans {
 			w, err := s.week(ctx, tx, x, h)
 			if err != nil {
@@ -134,8 +134,9 @@ func (s *Service) ExportWeekPlans(req *weekplansv1.ExportWeekPlansRequest, strea
 	})
 }
 
-// sendWithin is how long the reader of a file has to take it: one who takes none does not keep the others waiting.
-const sendWithin = 2 * time.Minute
+// sendWithin is how long the reader of a file has to take its next piece: one who takes none does not keep the others waiting. Whoever goes on taking has
+// sendAtMost for the whole file.
+const sendWithin, sendAtMost = 2 * time.Minute, 20 * time.Minute
 
 // make reads what a file needs, draws it and sends it in pieces as it is written, so it stands in the memory nowhere as a whole. One file is made at a time, and
 // the next one waits until it is sent.
@@ -155,9 +156,9 @@ func (s *Service) make(ctx context.Context, p session.Principal, what string, re
 	}); err != nil {
 		return err
 	}
-	within, end := context.WithTimeout(ctx, s.sendWithin)
+	within, end := context.WithTimeout(ctx, sendAtMost)
 	defer end()
-	w := newPieces(within, func(b []byte) error { return send(&weekplansv1.WeekPlanFile{FileName: f.name, Data: b}) })
+	w := newPieces(within, s.sendWithin, func(b []byte) error { return send(&weekplansv1.WeekPlanFile{FileName: f.name, Data: b}) })
 	return s.run.Done(what, w.close(draw(f).write(w)))
 }
 
@@ -167,13 +168,14 @@ const pieceBytes = 128 << 10
 // pieces hands what is written on in pieces. They are sent beside the writer, so it can stop waiting for a reader who takes none.
 type pieces struct {
 	ctx  context.Context
+	each time.Duration // for one piece
 	next []byte
 	out  chan []byte
 	sent chan error
 }
 
-func newPieces(ctx context.Context, send func([]byte) error) *pieces {
-	w := &pieces{ctx: ctx, out: make(chan []byte), sent: make(chan error, 1)}
+func newPieces(ctx context.Context, each time.Duration, send func([]byte) error) *pieces {
+	w := &pieces{ctx: ctx, each: each, out: make(chan []byte), sent: make(chan error, 1)}
 	go func() {
 		var err error
 		for b := range w.out {
@@ -203,13 +205,15 @@ func (w *pieces) Write(b []byte) (int, error) {
 func (w *pieces) flush() error {
 	b := w.next
 	w.next = nil
+	within, end := context.WithTimeout(w.ctx, w.each)
+	defer end()
 	select {
 	case w.out <- b:
 		return nil
 	case err := <-w.sent: // the sender has stopped
 		w.sent <- err
 		return err
-	case <-w.ctx.Done():
+	case <-within.Done():
 		return errSlow
 	}
 }
@@ -225,10 +229,12 @@ func (w *pieces) close(err error) error {
 	if err != nil {
 		return err
 	}
+	within, end := context.WithTimeout(w.ctx, w.each)
+	defer end()
 	select {
 	case err := <-w.sent:
 		return err
-	case <-w.ctx.Done():
+	case <-within.Done():
 		return errSlow
 	}
 }
@@ -290,7 +296,7 @@ func (s *Service) filled(ctx context.Context, tx pgx.Tx, now time.Time, p sessio
 			if err != nil {
 				return err
 			}
-			one := sheet{name: x.short, weeks: []week{first}}
+			one := sheet{name: x.paper, weeks: []week{first}}
 			if compact {
 				next := week{class: first.class, coach: first.coach, areas: areaNames(first.plan)}
 				for _, r := range released { // the newest first: the last one that is later is the next
@@ -340,7 +346,7 @@ func (s *Service) forms(ctx context.Context, tx pgx.Tx, now time.Time, p session
 			       (SELECT areas FROM week_plan_levels WHERE level_id = $2::uuid))`, x.ID, x.LevelID).Scan(&w.areas); err != nil {
 			return err
 		}
-		one := sheet{name: x.short, weeks: []week{w}}
+		one := sheet{name: x.paper, weeks: []week{w}}
 		if compact {
 			one.weeks = append(one.weeks, w)
 		}

@@ -3,8 +3,10 @@ package weekplans_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"image/jpeg"
 	"strings"
+	"sync"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -106,19 +108,24 @@ func TestTables_filledInAndKept(t *testing.T) {
 		return strings.Join(x.Columns, "/") + ": " + strings.Join(x.Cells, ",")
 	}
 	task := s.read(lukas, s.norah, plan.PlanId).Plan.Areas[0].Tasks[0].Id
-	fill := func(ctx context.Context, line, position int32, text string) error {
-		_, err := s.svc.SaveWeekPlanCell(ctx, &weekplansv1.SaveWeekPlanCellRequest{IdempotencyKey: key(), TaskId: task, Line: line, Position: position, Text: text})
+	fill := func(ctx context.Context, line, position int32, before, text string) error {
+		_, err := s.svc.SaveWeekPlanCell(ctx, &weekplansv1.SaveWeekPlanCellRequest{IdempotencyKey: key(), TaskId: task, Line: line, Position: position, Before: before, Text: text})
 		return err
 	}
-	s.ok(fill(norah, 2, 2, " Momo "))
-	s.ok(fill(lukas, 1, 1, "S. 5"))
-	s.ok(fill(norah, 1, 1, "S. 6"))
+	s.ok(fill(norah, 2, 2, "", " Momo "))
+	s.ok(fill(norah, 2, 2, "", "Momo")) // the answer was lost, she sends it again
+	s.ok(fill(lukas, 1, 1, "", "S. 5"))
+	s.want("over a word she did not see", fill(norah, 1, 1, "", "S. 7"), codes.Aborted, "stale")
+	s.want("emptied over a word she did not see", fill(norah, 1, 1, "S. 4", ""), codes.Aborted, "stale")
+	same(t, "nothing is written over", view(plan.PlanId), "gelesen/Titel: S. 5,,,Momo")
+	s.ok(fill(norah, 1, 1, " S. 5", "S. 6"))
 	same(t, "the table", view(plan.PlanId), "gelesen/Titel: S. 6,,,Momo")
-	s.want("her mother", fill(s.as("Mirjam Keller"), 1, 1, "x"), codes.PermissionDenied, "student")
+	s.want("her mother", fill(s.as("Mirjam Keller"), 1, 1, "", "x"), codes.PermissionDenied, "student")
 	for _, at := range [][2]int32{{0, 1}, {3, 1}, {1, 0}, {1, 3}} {
-		s.want("beside the table", fill(norah, at[0], at[1], "x"), codes.InvalidArgument, "cell")
+		s.want("beside the table", fill(norah, at[0], at[1], "", "x"), codes.InvalidArgument, "cell")
 	}
-	s.want("too long", fill(norah, 1, 1, strings.Repeat("x", 101)), codes.InvalidArgument, "text")
+	s.want("too long", fill(norah, 1, 1, "", strings.Repeat("x", 101)), codes.InvalidArgument, "text")
+	s.want("too long before", fill(norah, 1, 1, strings.Repeat("x", 101), ""), codes.InvalidArgument, "before")
 	_, err = s.svc.SaveWeekPlanCell(norah, &weekplansv1.SaveWeekPlanCellRequest{IdempotencyKey: key(), TaskId: "x"})
 	s.want("no task", err, codes.InvalidArgument, "task_id")
 
@@ -149,7 +156,7 @@ func TestTables_filledInAndKept(t *testing.T) {
 	s.ok(err)
 	same(t, "taken over", view(after.PlanId), "Seiten: S. 6,,")
 	same(t, "the old one", view(plan.PlanId), "Seiten/Titel/Sterne: S. 6,,,,Momo,,,,")
-	s.ok(fill(norah, 1, 1, ""))
+	s.ok(fill(norah, 1, 1, "S. 6", ""))
 	same(t, "emptied", view(plan.PlanId), "Seiten/Titel/Sterne: ,,,,Momo,,,,")
 
 	for what, bad := range map[string]*weekplansv1.WeekPlanTable{
@@ -163,4 +170,33 @@ func TestTables_filledInAndKept(t *testing.T) {
 	bad.Tasks[0].PictureId = "x"
 	_, err = s.write(lukas, s.leo, "2027-01-11", "2027-01-15", true, bad)
 	s.want("no picture", err, codes.InvalidArgument, "picture_id")
+}
+
+// Two fill in the same cell at the same moment, each over the word she saw: one word stands there, and whoever comes second hears of it.
+func TestTables_twoWritersInOneCell(t *testing.T) {
+	s := newSite(t)
+	writers := []context.Context{s.as("Lukas Meier"), s.as("Norah Keller")}
+	diary := &weekplansv1.NewWeekPlanArea{Name: "Lesen", Tasks: []*weekplansv1.NewWeekPlanTask{{Text: "Lesetagebuch", Table: &weekplansv1.WeekPlanTable{Columns: []string{"Titel"}, Rows: 1}}}}
+	_, err := s.write(writers[0], s.norah, "2027-01-11", "2027-01-15", true, diary)
+	s.ok(err)
+	stands := ""
+	for round := range 5 {
+		words, errs := []string{fmt.Sprint("Momo ", round), fmt.Sprint("Heidi ", round)}, make([]error, 2)
+		task := s.read(writers[0], s.norah, "").Plan.Areas[0].Tasks[0].Id
+		var wg sync.WaitGroup
+		for i := range writers {
+			wg.Go(func() {
+				_, errs[i] = s.svc.SaveWeekPlanCell(writers[i], &weekplansv1.SaveWeekPlanCellRequest{IdempotencyKey: key(), TaskId: task, Line: 1, Position: 1, Before: stands, Text: words[i]})
+			})
+		}
+		wg.Wait()
+		first := 0
+		if errs[0] != nil {
+			first = 1
+		}
+		s.ok(errs[first])
+		s.want("the second", errs[1-first], codes.Aborted, "stale")
+		stands = words[first]
+		same(t, "the cell", s.read(writers[0], s.norah, "").Plan.Areas[0].Tasks[0].Table.Cells[0], stands)
+	}
 }

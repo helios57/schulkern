@@ -36,6 +36,9 @@ export const reasonOf = (error: unknown): string => (error instanceof GrpcError 
 /** A picture with more pixels is made smaller before it is sent, also where the file is small: the server opens none that takes too much of its memory. */
 const MAX_PIXELS = 2_000_000;
 
+/** How many children get a paper or a task at once; the server takes no more. */
+export const MAX_AT_ONCE = 100;
+
 /** Why a picture was not added. */
 export function pictureProblem(error: unknown): I18nKey {
   const reason = reasonOf(error);
@@ -130,10 +133,13 @@ export class WeekPlansApi {
     );
   }
 
-  saveOwn(planId: string, taskId: string, areaId: string, text: string): Promise<unknown> {
-    return this.commands.send('saveOwnWeekPlanTask', { planId, taskId, areaId, text }, (request) =>
+  /** before is what the task said on her screen. Returns the task. */
+  async saveOwn(planId: string, taskId: string, areaId: string, before: string, text: string): Promise<string> {
+    const own = { planId, taskId, areaId, before, text };
+    const answer = await this.commands.send('saveOwnWeekPlanTask', own, (request) =>
       this.transport.request(this.rpc, this.rpc.methods.saveOwnWeekPlanTask, request),
     );
+    return answer.taskId;
   }
 
   removeOwn(taskId: string): Promise<unknown> {
@@ -158,9 +164,9 @@ export class WeekPlansApi {
     );
   }
 
-  /** A cell is an attempt of its own: several of them are saved side by side. */
-  fill(taskId: string, line: number, position: number, text: string): Promise<unknown> {
-    return new Commands().send('saveWeekPlanCell', { taskId, line, position, text, view }, (request) =>
+  /** A cell is an attempt of its own: several of them are saved side by side. before is what stood in it when she began to type. */
+  fill(taskId: string, line: number, position: number, before: string, text: string): Promise<unknown> {
+    return new Commands().send('saveWeekPlanCell', { taskId, line, position, before, text, view }, (request) =>
       this.transport.request(this.rpc, this.rpc.methods.saveWeekPlanCell, request),
     );
   }

@@ -87,6 +87,22 @@ export class WeekPlanChildPage {
   protected readonly text = signal('');
   /** The own task that is changed. */
   protected readonly editing = signal('');
+  /** What it said when she opened it, and what it says now: she may have changed it on another device. */
+  private readonly opened = signal('');
+  private readonly edited = computed(() =>
+    this.areas()
+      .flatMap((a) => a.tasks)
+      .find((t) => t.id === this.editing()),
+  );
+  protected readonly changedTo = computed(() => {
+    const now = this.edited()?.text;
+    return now !== undefined && now !== this.opened() ? now : undefined;
+  });
+  /** What she typed for a task or an area that is gone, or that she may not write in any more: it stays in sight to be copied. */
+  protected readonly homeless = computed(() => {
+    const has = this.adding() ? this.data()?.canAdd && this.areas().some((a) => a.id === this.adding()) : this.edited();
+    return (this.adding() || this.editing()) && !has ? this.text().trim() : '';
+  });
   /** *Entwurf löschen* was clicked. */
   protected readonly removing = signal(false);
   protected readonly printing = signal(false);
@@ -116,7 +132,16 @@ export class WeekPlanChildPage {
 
   constructor() {
     this.drafts.after = () => this.load();
-    this.leave.watch({ dirty: this.drafts.dirty, discard: () => this.drafts.forget() });
+    this.leave.watch({
+      dirty: this.drafts.dirty,
+      discard: () => this.drafts.forget(),
+      settles: () => this.drafts.settles(),
+    });
+    this.leave.watch({
+      dirty: () => this.ticks().size > 0,
+      discard: () => this.ticks.set(new Set()),
+      settles: () => Promise.all(this.ticks()).then((all) => all.every(Boolean)),
+    });
     // Back again: the plan as it is now first, then what could not be saved meanwhile.
     let seen = this.api.connects();
     effect(() => {
@@ -143,13 +168,13 @@ export class WeekPlanChildPage {
   }
 
   private latest = 0;
-  /** While a tick is under way no older answer takes it off the screen again. */
-  private ticking = 0;
+  /** The ticks that are under way, each with whether it was saved: no older answer takes them off the screen again. */
+  private readonly ticks = signal<ReadonlySet<Promise<boolean>>>(new Set());
   protected async load(): Promise<void> {
     const call = ++this.latest;
     try {
       const answer = await this.api.child(this.asked(), this.planId());
-      if (call !== this.latest || this.ticking > 0) return;
+      if (call !== this.latest || untracked(this.ticks).size > 0) return;
       this.data.set(answer);
       this.drafts.read(answer.plan, answer.canTick);
       this.failed.set(false);
@@ -186,14 +211,17 @@ export class WeekPlanChildPage {
           }
         : d,
     );
-    this.ticking++;
-    try {
-      await this.api.tick(taskId, stepId, done);
-    } catch (error) {
-      this.refused(error);
-    } finally {
-      if (--this.ticking === 0) await this.load();
-    }
+    const sent = this.api.tick(taskId, stepId, done).then(
+      () => true,
+      (error: unknown) => {
+        this.refused(error);
+        return false;
+      },
+    );
+    this.ticks.update((all) => new Set(all).add(sent));
+    await sent;
+    this.ticks.update((all) => new Set([...all].filter((t) => t !== sent)));
+    if (this.ticks().size === 0) await this.load();
   }
 
   protected open(area: string, task?: WeekPlanTask): void {
@@ -201,6 +229,7 @@ export class WeekPlanChildPage {
     this.adding.set(task ? '' : area);
     this.editing.set(task?.id ?? '');
     this.text.set(task?.text ?? '');
+    this.opened.set(task?.text ?? '');
   }
 
   protected stop(): void {
@@ -209,15 +238,27 @@ export class WeekPlanChildPage {
     this.text.set('');
   }
 
+  /** She has copied the words that have no field any more. */
+  protected drop(): void {
+    this.drafts.forget(this.drafts.homeless());
+    if (this.homeless()) this.stop();
+  }
+
   protected saveOwn(event: Event): Promise<void> {
     event.preventDefault();
-    const text = this.text().trim();
+    const typed = this.text();
+    const text = typed.trim();
     const plan = this.plan();
     if (!text || !plan) return Promise.resolve();
     const [task, area] = [this.editing(), this.adding()];
     return this.act(async () => {
-      await this.api.saveOwn(plan.id, task, area, text);
-      this.stop();
+      const id = await this.api.saveOwn(plan.id, task, area, this.edited()?.text ?? '', text);
+      if (this.text() === typed) return this.stop();
+      // She typed on while it was saved: that is a change of the saved task.
+      await this.load();
+      this.adding.set('');
+      this.editing.set(id);
+      this.opened.set(text);
     });
   }
 

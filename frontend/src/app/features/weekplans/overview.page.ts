@@ -21,7 +21,7 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { MAX_TEXT } from './draft';
 import { WeekPrint } from './print-card';
-import { WeekPlansApi, dayOf, isoOf, reasonOf } from './weekplans.api';
+import { MAX_AT_ONCE, WeekPlansApi, dayOf, isoOf, reasonOf } from './weekplans.api';
 
 /**
  * *Wochenplan* of the team (boards WeekTasks, WeekTasksPhone; REQ-CUST-ACAD-095, -098; UJ-16.S101, S104): the children by site, level and coach with the
@@ -44,6 +44,7 @@ export class WeekPlansPage {
   protected readonly value = value;
   protected readonly checked = checked;
   protected readonly maxText = MAX_TEXT;
+  protected readonly most = MAX_AT_ONCE;
   private readonly session = inject(SessionStore);
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
 

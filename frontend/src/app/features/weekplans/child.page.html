@@ -54,15 +54,18 @@
     (closed)="printing.set(false)"
   />
 }
-@if (drafts.homeless().length > 0) {
+@if (drafts.homeless().length > 0 || homeless()) {
   <section class="sk-card sk-vstack" role="alert" data-e2e="weekplan.homeless">
     <p class="sk-m0">{{ i18n.t('weekplans.table.homeless') }}</p>
     <ul class="sk-m0">
       @for (t of drafts.homeless(); track $index) {
         <li class="sk-wrap-anywhere" data-e2e="weekplan.homeless.text">{{ t.label }}: {{ t.text }}</li>
       }
+      @if (homeless(); as text) {
+        <li class="sk-wrap-anywhere" data-e2e="weekplan.homeless.own">{{ text }}</li>
+      }
     </ul>
-    <button skButton class="sk-self-start" (click)="drafts.forget(drafts.homeless())" data-e2e="weekplan.homeless.drop">
+    <button skButton class="sk-self-start" (click)="drop()" data-e2e="weekplan.homeless.drop">
       {{ i18n.t('weekplans.table.homeless.drop') }}
     </button>
   </section>
@@ -174,6 +177,11 @@
                         data-e2e="weekplan.own.text"
                       />
                     </sk-field>
+                    @if (changedTo(); as now) {
+                      <p class="sk-sm sk-m0 sk-wrap-anywhere" role="status" data-e2e="weekplan.own.other">
+                        {{ i18n.t('weekplans.own.other', { text: now }) }}
+                      </p>
+                    }
                     <div class="sk-actions">
                       <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="weekplan.own.save">
                         {{ i18n.t('weekplans.save') }}

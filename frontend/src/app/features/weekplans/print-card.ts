@@ -6,7 +6,7 @@ import { checked } from '../../core/people/labels';
 import { saveFile } from '../../core/save-file';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
-import { WeekPlansApi } from './weekplans.api';
+import { MAX_AT_ONCE, WeekPlansApi } from './weekplans.api';
 
 /**
  * *Drucken* of the week plans (boards WeekTasks, WeekTaskPlan; REQ-CUST-ACAD-099; UJ-16.S107): large or compact, filled or empty, with or without the look
@@ -70,13 +70,18 @@ import { WeekPlansApi } from './weekplans.api';
           skButton
           variant="primary"
           type="submit"
-          [disabled]="busy() || chosen().length === 0"
+          [disabled]="busy() || chosen().length === 0 || chosen().length > most"
           data-e2e="weekprint.go"
         >
           <sk-icon name="download" />{{ i18n.t('weekplans.print.go', { n: chosen().length }) }}
         </button>
         <button skButton (click)="closed.emit()" data-e2e="weekprint.close">{{ i18n.t('weekplans.cancel') }}</button>
       </div>
+      @if (chosen().length > most) {
+        <p class="sk-sm sk-m0" role="status" data-e2e="weekprint.many">
+          {{ i18n.t('weekplans.atOnce', { max: most, n: chosen().length }) }}
+        </p>
+      }
       @if (failed()) {
         <p class="sk-error sk-m0" role="alert" data-e2e="weekprint.failed">{{ i18n.t('weekplans.print.failed') }}</p>
       }
@@ -95,6 +100,7 @@ export class WeekPrint {
   private readonly api = inject(WeekPlansApi);
   private readonly document = inject(DOCUMENT);
   protected readonly checked = checked;
+  protected readonly most = MAX_AT_ONCE;
   protected readonly compact = signal(false);
   protected readonly wantsEmpty = signal(false);
   protected readonly blank = computed(

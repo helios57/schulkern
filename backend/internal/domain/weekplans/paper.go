@@ -283,9 +283,18 @@ func (q *paper) page() {
 }
 
 // child begins a new sheet.
-func (q *paper) child(name string) {
-	q.title = i18n.T(q.f.look.Locale, i18n.WeekPlanTitle, map[string]string{"name": name})
+func (q *paper) child(x sheet, w week) {
+	q.of(x, w)
 	q.page()
+}
+
+// of names the child and the class of the week on every page that begins from now on: a page that falls out of the pile finds its way back.
+func (q *paper) of(x sheet, w week) {
+	name := x.name
+	if w.class != "" {
+		name += ", " + w.class
+	}
+	q.title = i18n.T(q.f.look.Locale, i18n.WeekPlanTitle, map[string]string{"name": name})
 }
 
 // put draws the blocks one after the other, on further pages where they do not fit.
@@ -342,7 +351,7 @@ func (f *printed) large(reflection bool) *paper {
 	q := &paper{f: f}
 	for _, x := range f.sheets {
 		for _, w := range x.weeks {
-			q.child(x.name)
+			q.child(x, w)
 			q.put(f.fitted(w, largeSizes, reflection, q.y-bottom))
 		}
 	}
@@ -353,10 +362,11 @@ func (f *printed) large(reflection bool) *paper {
 func (f *printed) compact(reflection bool) *paper {
 	q := &paper{f: f}
 	for _, x := range f.sheets {
-		q.child(x.name)
+		q.child(x, x.weeks[0])
 		half := (q.y - bottom - between) / 2
 		middle, sheets := q.y-half-between, len(q.pages)
 		for i, w := range x.weeks {
+			q.of(x, w)
 			if i > 0 {
 				if len(q.pages) == sheets && q.y >= middle {
 					q.y = middle
@@ -375,9 +385,10 @@ func (f *printed) compact(reflection bool) *paper {
 func (f *printed) all() *paper {
 	q := &paper{f: f}
 	for _, x := range f.sheets {
-		q.child(x.name)
+		q.child(x, x.weeks[0])
 		full := q.y - bottom
 		for i, w := range x.weeks {
+			q.of(x, w)
 			c := &column{f: f, z: exportSizes}
 			c.week(w, true, false)
 			if i > 0 {

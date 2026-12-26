@@ -81,7 +81,7 @@ func TestCalls_aDatabaseThatGoesAwayInTheMiddle(t *testing.T) {
 			return err
 		}},
 		{"change own", func() error {
-			_, err := svc.SaveOwnWeekPlanTask(norah, &weekplansv1.SaveOwnWeekPlanTaskRequest{IdempotencyKey: key(), PlanId: plan.PlanId, TaskId: own.TaskId, Text: "y"})
+			_, err := svc.SaveOwnWeekPlanTask(norah, &weekplansv1.SaveOwnWeekPlanTaskRequest{IdempotencyKey: key(), PlanId: plan.PlanId, TaskId: own.TaskId, Before: "Referat", Text: "y"})
 			return err
 		}},
 		{"remove own", func() error {

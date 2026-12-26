@@ -146,7 +146,7 @@
                 skButton
                 variant="primary"
                 type="submit"
-                [disabled]="busy() || adding().length === 0"
+                [disabled]="busy() || adding().length === 0 || adding().length > most"
                 data-e2e="weekplans.many.save"
               >
                 {{ i18n.t('weekplans.many.save', { n: adding().length }) }}
@@ -154,6 +154,11 @@
               <button skButton (click)="task.set(undefined)">{{ i18n.t('weekplans.cancel') }}</button>
             </div>
           </form>
+        }
+        @if (task() && adding().length > most) {
+          <p class="sk-sm sk-m0" role="status" data-e2e="weekplans.many.limit">
+            {{ i18n.t('weekplans.atOnce', { max: most, n: adding().length }) }}
+          </p>
         }
         @if (problem()) {
           <p class="sk-error sk-m0" role="alert" data-e2e="weekplans.many.failed">{{ problem() }}</p>

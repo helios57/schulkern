@@ -331,9 +331,9 @@ test.describe('UJ-16 the week plans', () => {
     const lines = pdfLines(two);
     expect(pdfPages(two)).toBe(2);
     for (const text of [
-      'Wochenplan von Leo K.',
+      'Wochenplan von Leo K., 3./4. Klasse',
       'Einmaleins 6er-Reihe',
-      'Wochenplan von Norah K.',
+      'Wochenplan von Norah K., OS 7/8',
       'Herausforderungen',
     ])
       expect(lines).toContain(text);

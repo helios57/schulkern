@@ -86,8 +86,8 @@ type WeekPlanServiceClient interface {
 	// "step_id"; PERMISSION_DENIED "student"; NOT_FOUND "task" for one that is not there any more; FAILED_PRECONDITION "level_off".
 	TickWeekPlanTask(ctx context.Context, in *TickWeekPlanTaskRequest, opts ...grpc.CallOption) (*TickWeekPlanTaskResponse, error)
 	// Saves a task of the child's own, *von mir*, without task_id a new one: the child alone. INVALID_ARGUMENT "idempotency_key", "plan_id", "task_id",
-	// "area_id" or "text"; PERMISSION_DENIED "student", also for a task of the coach; NOT_FOUND "plan" or "task"; FAILED_PRECONDITION "level_off", or "full"
-	// from 40 on.
+	// "area_id", "text" or "before"; PERMISSION_DENIED "student", also for a task of the coach; NOT_FOUND "plan" or "task"; FAILED_PRECONDITION "level_off", or
+	// "full" from 40 on; ABORTED "stale" when the area is gone, or when neither before nor text stands in the task any more: she changed it on another device.
 	SaveOwnWeekPlanTask(ctx context.Context, in *SaveOwnWeekPlanTaskRequest, opts ...grpc.CallOption) (*SaveOwnWeekPlanTaskResponse, error)
 	// Removes a task of the child's own: the child, and whoever makes her plans. INVALID_ARGUMENT "idempotency_key" or "task_id"; PERMISSION_DENIED "student",
 	// also for a task of the coach; NOT_FOUND "task"; FAILED_PRECONDITION "level_off".
@@ -100,8 +100,8 @@ type WeekPlanServiceClient interface {
 	// "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "level_off".
 	HideWeekPlanReflection(ctx context.Context, in *HideWeekPlanReflectionRequest, opts ...grpc.CallOption) (*HideWeekPlanReflectionResponse, error)
 	// Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them.
-	// INVALID_ARGUMENT "idempotency_key", "task_id", "cell" (not in the table) or "text"; NOT_FOUND "task"; PERMISSION_DENIED "student"; FAILED_PRECONDITION
-	// "level_off".
+	// INVALID_ARGUMENT "idempotency_key", "task_id", "cell" (not in the table), "text" or "before"; NOT_FOUND "task"; PERMISSION_DENIED "student";
+	// FAILED_PRECONDITION "level_off"; ABORTED "stale" when neither before nor text stands in the cell any more: somebody else filled it in meanwhile.
 	SaveWeekPlanCell(ctx context.Context, in *SaveWeekPlanCellRequest, opts ...grpc.CallOption) (*SaveWeekPlanCellResponse, error)
 	// Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin
 	// alone, with a name). INVALID_ARGUMENT "idempotency_key", "name", "data" (no JPEG or PNG, or too large) or "colours" (a JPEG in CMYK); PERMISSION_DENIED "school" for the collection, or
@@ -114,8 +114,8 @@ type WeekPlanServiceClient interface {
 	GetWeekPlanPicture(ctx context.Context, in *GetWeekPlanPictureRequest, opts ...grpc.CallOption) (*GetWeekPlanPictureResponse, error)
 	// Prints plans as a PDF, one child after the other: large with one plan to a page and its pictures, compact with two weeks to a page. For everybody who reads
 	// the plans; an empty form is for whoever makes them. A hidden look back is printed for nobody, and nothing says so. INVALID_ARGUMENT "plan_ids",
-	// "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; DEADLINE_EXCEEDED for a file that
-	// is not taken within two minutes.
+	// "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; DEADLINE_EXCEEDED for a file of
+	// which nothing is taken for two minutes, or that is not taken within twenty.
 	PrintWeekPlans(ctx context.Context, in *PrintWeekPlansRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PrintWeekPlansResponse], error)
 	// Hands out all released plans of a child as one PDF, the oldest first, with the look backs that are not hidden, for everybody who reads them.
 	// INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student"; NOT_FOUND "plan" for none.
@@ -380,8 +380,8 @@ type WeekPlanServiceServer interface {
 	// "step_id"; PERMISSION_DENIED "student"; NOT_FOUND "task" for one that is not there any more; FAILED_PRECONDITION "level_off".
 	TickWeekPlanTask(context.Context, *TickWeekPlanTaskRequest) (*TickWeekPlanTaskResponse, error)
 	// Saves a task of the child's own, *von mir*, without task_id a new one: the child alone. INVALID_ARGUMENT "idempotency_key", "plan_id", "task_id",
-	// "area_id" or "text"; PERMISSION_DENIED "student", also for a task of the coach; NOT_FOUND "plan" or "task"; FAILED_PRECONDITION "level_off", or "full"
-	// from 40 on.
+	// "area_id", "text" or "before"; PERMISSION_DENIED "student", also for a task of the coach; NOT_FOUND "plan" or "task"; FAILED_PRECONDITION "level_off", or
+	// "full" from 40 on; ABORTED "stale" when the area is gone, or when neither before nor text stands in the task any more: she changed it on another device.
 	SaveOwnWeekPlanTask(context.Context, *SaveOwnWeekPlanTaskRequest) (*SaveOwnWeekPlanTaskResponse, error)
 	// Removes a task of the child's own: the child, and whoever makes her plans. INVALID_ARGUMENT "idempotency_key" or "task_id"; PERMISSION_DENIED "student",
 	// also for a task of the coach; NOT_FOUND "task"; FAILED_PRECONDITION "level_off".
@@ -394,8 +394,8 @@ type WeekPlanServiceServer interface {
 	// "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "level_off".
 	HideWeekPlanReflection(context.Context, *HideWeekPlanReflectionRequest) (*HideWeekPlanReflectionResponse, error)
 	// Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them.
-	// INVALID_ARGUMENT "idempotency_key", "task_id", "cell" (not in the table) or "text"; NOT_FOUND "task"; PERMISSION_DENIED "student"; FAILED_PRECONDITION
-	// "level_off".
+	// INVALID_ARGUMENT "idempotency_key", "task_id", "cell" (not in the table), "text" or "before"; NOT_FOUND "task"; PERMISSION_DENIED "student";
+	// FAILED_PRECONDITION "level_off"; ABORTED "stale" when neither before nor text stands in the cell any more: somebody else filled it in meanwhile.
 	SaveWeekPlanCell(context.Context, *SaveWeekPlanCellRequest) (*SaveWeekPlanCellResponse, error)
 	// Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin
 	// alone, with a name). INVALID_ARGUMENT "idempotency_key", "name", "data" (no JPEG or PNG, or too large) or "colours" (a JPEG in CMYK); PERMISSION_DENIED "school" for the collection, or
@@ -408,8 +408,8 @@ type WeekPlanServiceServer interface {
 	GetWeekPlanPicture(context.Context, *GetWeekPlanPictureRequest) (*GetWeekPlanPictureResponse, error)
 	// Prints plans as a PDF, one child after the other: large with one plan to a page and its pictures, compact with two weeks to a page. For everybody who reads
 	// the plans; an empty form is for whoever makes them. A hidden look back is printed for nobody, and nothing says so. INVALID_ARGUMENT "plan_ids",
-	// "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; DEADLINE_EXCEEDED for a file that
-	// is not taken within two minutes.
+	// "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; DEADLINE_EXCEEDED for a file of
+	// which nothing is taken for two minutes, or that is not taken within twenty.
 	PrintWeekPlans(*PrintWeekPlansRequest, grpc.ServerStreamingServer[PrintWeekPlansResponse]) error
 	// Hands out all released plans of a child as one PDF, the oldest first, with the look backs that are not hidden, for everybody who reads them.
 	// INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student"; NOT_FOUND "plan" for none.

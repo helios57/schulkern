@@ -12,6 +12,7 @@ import {
   WeekPlanLevel,
 } from '../../../gen/schulkern/weekplans/v1/weekplans';
 import { I18n } from '../../core/i18n/i18n';
+import { ANSWER_MS } from '../../core/leave';
 import { listsDictionary } from '../../core/lists/lists.i18n';
 import { SessionStore } from '../../core/rpc/session.store';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
@@ -74,6 +75,14 @@ async function render<T>(
   await settle();
   return {
     all,
+    /** Asks to go elsewhere, as the router and the sign-out do; the answer when nothing holds her. */
+    go: () => (fixture.componentInstance as { mayLeave(): Promise<boolean> | boolean }).mayLeave(),
+    /** Whether the browser asks before the tab is closed. */
+    closing: () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    },
     settle,
     change: async () => {
       changes.update((n) => n + 1);
@@ -196,14 +205,29 @@ describe('the week plan of a child', () => {
       });
     /** The page with a table that somebody else can change, and the saves it sends. */
     const open = async (first: ReturnType<typeof table>) => {
-      const state = { now: plan(first), refusal: undefined as Error | undefined };
-      const fill = vi.fn(() => (state.refusal ? Promise.reject(state.refusal) : Promise.resolve({})));
+      const state = { now: plan(first), refusal: undefined as Error | undefined, hangs: false };
+      const answers: (() => void)[] = [];
+      const fill = vi.fn((...[, line, position, before, text]: [string, number, number, string, string]) => {
+        if (state.hangs) return new Promise((resolve) => answers.push(() => resolve({})));
+        if (state.refusal) return Promise.reject(state.refusal);
+        const t = state.now.plan!.areas[0]!.tasks[0]!.table!;
+        const stands = t.cells[(line - 1) * t.columns.length + position - 1];
+        // As the server does.
+        return stands === before || stands === text
+          ? Promise.resolve({})
+          : Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale'));
+      });
       const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(state.now), fill });
       const cell = (nth: number) => page.all('weekplan.cell')[nth] as HTMLInputElement;
       return {
         page,
         state,
         fill,
+        /** The server answers what it kept waiting. */
+        answer: async () => {
+          answers.splice(0).forEach((a) => a());
+          await page.settle();
+        },
         cells: () => page.all('weekplan.cell').map((c) => (c as HTMLInputElement).value),
         /** Types as she does: into the cell, and on to another one. */
         write: async (nth: number, text: string) => {
@@ -226,7 +250,7 @@ describe('the week plan of a child', () => {
       expect(t.cells()).toEqual(['S. 5', 'Momo']);
       t.state.refusal = lost();
       await t.leave(1);
-      expect(t.fill).toHaveBeenLastCalledWith('a', 1, 2, 'Momo');
+      expect(t.fill).toHaveBeenLastCalledWith('a', 1, 2, '', 'Momo');
       expect(t.page.all('weekplan.cell.failed')).toHaveLength(1);
       expect(t.cells()).toEqual(['S. 5', 'Momo']);
       t.state.refusal = undefined;
@@ -249,7 +273,7 @@ describe('the week plan of a child', () => {
       await t.page.change();
       expect(t.cells()).toEqual(['', '', 'vier', 'Seite 9', '', '']);
       await t.leave(3);
-      expect(t.fill).toHaveBeenLastCalledWith('a', 2, 1, 'Seite 9');
+      expect(t.fill).toHaveBeenLastCalledWith('a', 2, 1, '', 'Seite 9');
     });
 
     it('words whose column, table or task is gone stay in sight to be copied, and are never sent elsewhere', async () => {
@@ -293,14 +317,88 @@ describe('the week plan of a child', () => {
       await t.page.change();
       expect(t.fill).toHaveBeenCalledTimes(2); // a live change is no new connection
       await t.page.reconnect();
-      expect(t.fill).toHaveBeenCalledTimes(3);
-      expect(t.fill).toHaveBeenLastCalledWith('a', 1, 1, 'Seite 9');
+      expect(t.fill).toHaveBeenCalledTimes(4);
+      expect(t.fill).toHaveBeenCalledWith('a', 1, 1, '', 'Seite 9');
+      expect(t.fill).toHaveBeenLastCalledWith('a', 1, 2, '', 'Momo');
       expect(t.cells()[1]).toBe('Momo');
-      expect(t.page.all('weekplan.cell.failed')).toHaveLength(1);
-      // Saved after all, only the answer was lost: the next reading says so.
+      expect(t.page.text('weekplan.cell.other')).toBe('Jetzt steht hier: «Das Dorf am See»');
+      // Both wrote the same in the end: there is nothing to decide.
       t.state.now = plan(table(2, 'Seite 9', 'Momo'));
       await t.page.change();
+      expect(t.page.all('weekplan.cell.conflict')).toHaveLength(0);
       expect(t.page.all('weekplan.cell.failed')).toHaveLength(0);
+    });
+
+    it('shows both words when somebody else filled in the cell meanwhile, and she decides', async () => {
+      const t = await open(table(1, 'alt', ''));
+      const other = plan(table(1, 'Heidi', ''));
+      await t.write(0, 'Momo');
+      t.state.now = other;
+      await t.leave(0);
+      expect(t.fill).toHaveBeenLastCalledWith('a', 1, 1, 'alt', 'Momo');
+      expect(t.cells()[0]).toBe('Momo');
+      expect(t.page.text('weekplan.cell.conflict')).toContain('gelesen, Zeile 1: Inzwischen hat jemand anderes');
+      expect(t.page.text('weekplan.cell.other')).toBe('Jetzt steht hier: «Heidi»');
+      expect(t.page.text('weekplan.cell.mine')).toBe('Dein Text: «Momo»');
+      await t.leave(0);
+      await t.page.reconnect();
+      expect(t.fill).toHaveBeenCalledTimes(1); // nothing goes over it by itself
+      expect(t.page.closing()).toBe(true);
+      await t.page.click('weekplan.cell.keep');
+      expect(t.fill).toHaveBeenLastCalledWith('a', 1, 1, 'Heidi', 'Momo');
+      expect(t.page.all('weekplan.cell.conflict')).toHaveLength(0);
+      // The other way: hers goes.
+      t.state.now = plan(table(1, 'Momo', ''));
+      await t.page.change();
+      await t.write(0, 'Pippi');
+      t.state.now = other;
+      await t.leave(0);
+      await t.page.click('weekplan.cell.take');
+      expect(t.cells()[0]).toBe('Heidi');
+      expect(t.fill).toHaveBeenCalledTimes(3);
+      expect(t.page.closing()).toBe(false);
+    });
+
+    it('a word on its way counts as unsaved: she is asked when the answer does not come at once, and before the tab closes', async () => {
+      const t = await open(table(1, ''));
+      t.state.hangs = true;
+      await t.write(0, 'Momo');
+      await t.leave(0);
+      expect(t.page.closing()).toBe(true);
+      // The answer comes at once: nobody is asked.
+      const quick = t.page.go();
+      await t.page.settle();
+      expect(t.page.all('shell.leave')).toHaveLength(0);
+      await t.answer();
+      expect(await quick).toBe(true);
+      t.state.now = plan(table(1, 'Momo'));
+      await t.page.change();
+      expect(t.page.closing()).toBe(false);
+      // It does not come.
+      await t.write(0, 'Heidi');
+      await t.leave(0);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const dead = t.page.go();
+      vi.advanceTimersByTime(ANSWER_MS);
+      vi.useRealTimers();
+      await t.page.settle();
+      expect(t.page.all('shell.leave')).toHaveLength(1);
+      await t.page.click('shell.leave.stay');
+      expect(await dead).toBe(false);
+      expect(t.cells()[0]).toBe('Heidi');
+    });
+
+    it('saves a cell one after the other, each over what the one before wrote', async () => {
+      const t = await open(table(1, ''));
+      t.state.hangs = true;
+      await t.write(0, 'Mo');
+      await t.leave(0);
+      await t.write(0, 'Momo');
+      await t.leave(0);
+      expect(t.fill).toHaveBeenCalledTimes(1);
+      await t.answer();
+      expect(t.fill).toHaveBeenCalledTimes(2);
+      expect(t.fill).toHaveBeenLastCalledWith('a', 1, 1, 'Mo', 'Momo');
     });
 
     it('does not repeat a refusal by itself', async () => {
@@ -312,6 +410,77 @@ describe('the week plan of a child', () => {
       expect(t.fill).toHaveBeenCalledTimes(1);
       expect(t.page.all('weekplan.cell.failed')).toHaveLength(1);
     });
+  });
+
+  it('a tick on its way counts as unsaved, and a refused one keeps her here', async () => {
+    let answer!: (ok: boolean) => void;
+    const tick = () =>
+      new Promise((resolve, reject) => (answer = (ok) => (ok ? resolve({}) : reject(new Error('lost')))));
+    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(child()), tick });
+    for (const ok of [true, false]) {
+      expect(page.closing()).toBe(false);
+      await page.click('weekplan.tick');
+      expect(page.closing()).toBe(true);
+      const leaves = page.go();
+      answer(ok);
+      await page.settle();
+      expect(page.all('shell.leave')).toHaveLength(ok ? 0 : 1);
+      if (!ok) await page.click('shell.leave.stay');
+      expect(await leaves).toBe(ok);
+    }
+    expect(page.all('weekplan.problem')).toHaveLength(1);
+  });
+
+  it('hiding the look back counts as unsaved while it is on its way', async () => {
+    let answer!: () => void;
+    const hide = () => new Promise((resolve) => (answer = () => resolve({})));
+    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(child({ canHide: true })), hide });
+    await page.click('weekplan.reflection.hide');
+    expect(page.closing()).toBe(true);
+    const leaves = page.go();
+    answer();
+    expect(await leaves).toBe(true);
+    expect(page.closing()).toBe(false);
+  });
+
+  it('an own task: what she types while it is saved stays, and a text of another device is shown before hers goes over it', async () => {
+    const withOwn = (text?: string) =>
+      child({
+        plan: {
+          ...child().plan!,
+          areas: [{ id: 'l', name: 'Lesen', tasks: text ? [{ id: 'o', text, own: true }] : [] }],
+        },
+      });
+    let now = withOwn();
+    let answer!: () => void;
+    const saveOwn = vi.fn((): Promise<string> => new Promise((resolve) => (answer = () => resolve('o'))));
+    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(now), saveOwn });
+    await page.click('weekplan.own.add');
+    await page.type('weekplan.own.text', 'Referat');
+    await page.click('weekplan.own.save');
+    expect(saveOwn).toHaveBeenLastCalledWith('p', '', 'l', '', 'Referat');
+    await page.type('weekplan.own.text', 'Referat über Pandas');
+    now = withOwn('Referat');
+    answer();
+    await page.settle();
+    const typed = () => (page.all('weekplan.own.text')[0] as HTMLInputElement).value;
+    expect(typed()).toBe('Referat über Pandas');
+    expect(page.all('weekplan.own.other')).toHaveLength(0);
+    // Her other device was faster.
+    saveOwn.mockImplementationOnce(() => refused(GrpcStatus.ABORTED, 'stale'));
+    now = withOwn('Referat über Bären');
+    await page.click('weekplan.own.save');
+    expect(saveOwn).toHaveBeenLastCalledWith('p', 'o', '', 'Referat', 'Referat über Pandas');
+    expect(typed()).toBe('Referat über Pandas');
+    expect(page.text('weekplan.own.other')).toContain('Inzwischen steht hier: «Referat über Bären»');
+    await page.click('weekplan.own.save');
+    expect(saveOwn).toHaveBeenLastCalledWith('p', 'o', '', 'Referat über Bären', 'Referat über Pandas');
+    // The task is gone meanwhile: her words stay to be copied.
+    now = withOwn();
+    await page.change();
+    expect(page.text('weekplan.homeless.own')).toBe('Referat über Pandas');
+    await page.click('weekplan.homeless.drop');
+    expect(page.all('weekplan.homeless')).toHaveLength(0);
   });
 
   it('prints her plan, and empty forms only for whoever makes her plans', async () => {
@@ -500,6 +669,27 @@ describe('the overview of the week plans', () => {
     expect(print).toHaveBeenLastCalledWith(['pb'], false, 1, false);
     await page.click('weekplans.many.save');
     expect(addToMany).toHaveBeenCalledWith(['pb'], 'Lesen', expect.objectContaining({ text: 'Gedicht' }));
+  });
+
+  it('names the limit when more than 100 are chosen, and sends nothing', async () => {
+    const rows = Array.from({ length: 101 }, (_, n) => ({
+      studentId: `s${n}`,
+      name: `Kind ${n}.`,
+      canEdit: true,
+      plan: { id: `p${n}` },
+    }));
+    const all = Promise.resolve(ListWeekPlansResponse.fromPartial({ ...list, rows }));
+    const page = await render(WeekPlansPage, { list: () => all });
+    const off = (id: string) => (page.all(id)[0] as HTMLButtonElement).disabled;
+    await page.click('weekplans.many.all');
+    await page.click('weekplans.many.open');
+    await page.click('weekplans.many.print');
+    const limit = 'Höchstens 100 auf einmal, gewählt sind 101. Wähle weniger Kinder aus.';
+    expect([page.text('weekprint.many'), page.text('weekplans.many.limit')]).toEqual([limit, limit]);
+    expect([off('weekprint.go'), off('weekplans.many.save')]).toEqual([true, true]);
+    await page.click('weekplans.row.pick');
+    expect([...page.all('weekprint.many'), ...page.all('weekplans.many.limit')]).toHaveLength(0);
+    expect([off('weekprint.go'), off('weekplans.many.save')]).toEqual([false, false]);
   });
 
   it('a new plan is for the week she looks at', async () => {

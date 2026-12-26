@@ -182,5 +182,13 @@
   "picture.colours": "Questa immagine ha colori da stampa (CMYK). Salvala come normale JPG o PNG (RGB) e caricala di nuovo.",
   "table.failed": "Non salvato. Le tue parole ci sono ancora. Schulkern riprova appena torna la connessione o quando lasci il campo.",
   "table.homeless": "Queste parole non sono salvate, perché il loro campo qui non c’è più. Copia quello che ti serve ancora.",
-  "table.homeless.drop": "Non mostrare più"
+  "table.homeless.drop": "Non mostrare più",
+  "table.conflict": "{cell}: nel frattempo qualcun altro ha scritto qui.",
+  "table.conflict.other": "Ora c’è scritto: «{text}»",
+  "table.conflict.empty": "Ora il campo è vuoto.",
+  "table.conflict.mine": "Il tuo testo: «{text}»",
+  "table.conflict.take": "Lascia così",
+  "table.conflict.keep": "Salva il mio testo",
+  "own.other": "Ora c’è scritto: «{text}». Se salvi, vale il tuo testo.",
+  "atOnce": "Al massimo {max} alla volta, ne hai scelti {n}. Scegli meno bambini."
 }

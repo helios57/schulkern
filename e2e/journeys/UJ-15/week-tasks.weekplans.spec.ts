@@ -159,11 +159,26 @@ test.describe('UJ-15 the week plan of a child', () => {
     await page.reload();
     await expect(cells.nth(0)).toHaveValue('Seiten 1 bis 9');
 
+    // Both write into the same cell: Nora is first, and her coach decides over the word he sees.
+    const his = coach.getByTestId('weekplan.cell');
+    await his.nth(1).fill('Momo');
+    await cells.nth(1).fill('Heidi');
+    await cells.nth(2).focus();
+    await expect(coach.getByTestId('weekplan.cell.conflict')).toHaveCount(0);
+    await his.nth(2).focus();
+    await expect(coach.getByTestId('weekplan.cell.other')).toHaveText('Jetzt steht hier: «Heidi»');
+    await expect(coach.getByTestId('weekplan.cell.mine')).toHaveText('Dein Text: «Momo»');
+    await expect(cells.nth(1)).toHaveValue('Heidi');
+    await shot('UJ-15.S92', 'WeekTaskPlan', coach);
+    await coach.getByTestId('weekplan.cell.keep').click();
+    await expect(coach.getByTestId('weekplan.cell.conflict')).toHaveCount(0);
+    await expect(cells.nth(1)).toHaveValue('Momo');
+
     const mother = await newPage();
     await signIn(mother, server, mail, seed.people.mirjam.email);
     await openWeekPlans(mother);
     await mother.getByTestId('weekplan.child').nth(1).click();
-    await expect(mother.getByTestId('weekplan.cell').nth(1)).toHaveText('Das Dorf am See');
+    await expect(mother.getByTestId('weekplan.cell').nth(1)).toHaveText('Momo');
     await expect(mother.locator('input[data-e2e="weekplan.cell"]')).toHaveCount(0);
   });
 });

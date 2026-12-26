@@ -116,7 +116,7 @@ func TestPaper_aHiddenLookBackIsOnNone(t *testing.T) {
 	without := map[string]string{}
 	for _, name := range readers {
 		without[name] = of(s.as(name))
-		has(t, name, without[name], "Wochenplan von Norah K.", "04.01.2027 bis 08.01.2027", "Coach: Lukas Meier", "Buch", "Herausforderungen")
+		has(t, name, without[name], "Wochenplan von Norah K., OS 7/8", "04.01.2027 bis 08.01.2027", "Coach: Lukas Meier", "Buch", "Herausforderungen")
 		hasNot(t, name, without[name], "ENTWURF")
 	}
 	_, err = s.svc.SaveWeekPlanReflection(lukas, &weekplansv1.SaveWeekPlanReflectionRequest{IdempotencyKey: key(), PlanId: plan.PlanId, Challenges: "SEHR PERSOENLICH"})

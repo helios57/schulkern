@@ -182,5 +182,13 @@
   "picture.colours": "Dieses Bild hat Druckfarben (CMYK). Speichere es als normales JPG oder PNG (RGB) und lade es nochmals hoch.",
   "table.failed": "Nicht gespeichert. Deine Worte stehen noch da. Schulkern versucht es nochmals, sobald die Verbindung zurück ist oder wenn du das Feld verlässt.",
   "table.homeless": "Diese Worte sind nicht gespeichert, denn ihr Feld gibt es hier nicht mehr. Kopiere, was du noch brauchst.",
-  "table.homeless.drop": "Nicht mehr zeigen"
+  "table.homeless.drop": "Nicht mehr zeigen",
+  "table.conflict": "{cell}: Inzwischen hat jemand anderes hier geschrieben.",
+  "table.conflict.other": "Jetzt steht hier: «{text}»",
+  "table.conflict.empty": "Jetzt ist das Feld leer.",
+  "table.conflict.mine": "Dein Text: «{text}»",
+  "table.conflict.take": "So lassen",
+  "table.conflict.keep": "Meinen Text speichern",
+  "own.other": "Inzwischen steht hier: «{text}». Speicherst du, gilt dein Text.",
+  "atOnce": "Höchstens {max} auf einmal, gewählt sind {n}. Wähle weniger Kinder aus."
 }

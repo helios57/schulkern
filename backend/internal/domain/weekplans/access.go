@@ -22,6 +22,9 @@ type sight struct {
 	people.ListedStudent
 	// short is her name as a list shows it, unique among the children of her class (people.ShortNames), also where she stands alone.
 	short string
+	// paper is her name on paper, unique among all the children of the school: a paper lies beside those of other classes, and an old plan names the class of
+	// its first day.
+	paper string
 	// levelOn: her level works with week plans. While it does not, her plans are read and not changed.
 	levelOn bool
 	// read opens the released plans.
@@ -98,6 +101,16 @@ func (s *Service) sights(ctx context.Context, db people.Querier, now time.Time, 
 	if err != nil {
 		return nil, err
 	}
+	for _, x := range former {
+		everybody = append(everybody, x.ListedStudent)
+	}
+	for i := range everybody {
+		everybody[i].ClassID = ""
+	}
+	paper := people.ShortNames(everybody)
+	for i := range list {
+		list[i].paper = paper[list[i].ID]
+	}
 	own, err := people.OwnChildren(ctx, db, today, p.UserID)
 	if err != nil {
 		return nil, err
@@ -106,6 +119,10 @@ func (s *Service) sights(ctx context.Context, db people.Querier, now time.Time, 
 		return nil, err
 	}
 	for _, x := range former {
+		if !slices.Contains(gone, x.ID) {
+			continue
+		}
+		x.paper = paper[x.ID]
 		x.read = p.Roles.Has(authz.RoleSchoolAdmin) && !own[x.ID]
 		x.coach = x.read
 		x.gone = left[x.ID].Last
@@ -117,7 +134,7 @@ func (s *Service) sights(ctx context.Context, db people.Querier, now time.Time, 
 	return slices.DeleteFunc(list, func(x sight) bool { return !x.read }), nil
 }
 
-// names are these children who have left, by last name: nothing but their names is asked about them. No two of all who have left read the same.
+// names are all children who have left, by last name, and none when ids is empty: nothing but their names is asked about them. No two of them read the same.
 func names(ctx context.Context, db people.Querier, ids []string, left map[string]attending.Left) ([]sight, error) {
 	if len(ids) == 0 {
 		return nil, nil
@@ -140,7 +157,7 @@ func names(ctx context.Context, db people.Querier, ids []string, left map[string
 	for i := range out {
 		out[i].short = short[out[i].ID]
 	}
-	return slices.DeleteFunc(out, func(x sight) bool { return !slices.Contains(ids, x.ID) }), nil
+	return out, nil
 }
 
 // place is a site with a level.
