@@ -41,7 +41,8 @@ services:
       - pgdata:/var/lib/postgresql
     networks: [db]
     healthcheck:
-      test: [CMD, pg_isready, -U, postgres, -d, schulkern]
+      # Over TCP: the server that the image runs only to set up a fresh volume answers on the socket alone, and bootstrap must not meet it.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, schulkern]
       interval: 2s
       timeout: 3s
       retries: 60
