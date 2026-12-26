@@ -315,3 +315,33 @@ func TestAsOf(t *testing.T) {
 		INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT $1::uuid, class_id, 5, '[2027-08-16,2028-07-08)' FROM c RETURNING grade::text`, s.mael)
 	asOf("enrolled for the next year", day(7, 20), day(7, 20))
 }
+
+// REQ-CUST-GOV-086: the page with the documents of a child names what a feature keeps itself, asked for this child and this reader; a feature
+// that has nothing of her, or nothing this reader may know of, is not named, and one that cannot answer is no "nothing".
+func TestFilesOf(t *testing.T) {
+	s := newSite(t)
+	newest := s.now.Add(-time.Hour)
+	s.dir.AddFiles(func(_ context.Context, _ pgx.Tx, now time.Time, p session.Principal, student string) (childdata.Kept, error) {
+		if !now.Equal(s.now) || p.UserID != s.andrea.UserID || student != s.mael {
+			return childdata.Kept{About: "DIAGNOSES"}, nil
+		}
+		return childdata.Kept{About: "DIAGNOSES", Count: 2, Waiting: 1, Newest: newest}, nil
+	})
+	of := func(p session.Principal, student string) (out []childdata.Kept, err error) {
+		return out, s.in(func(tx pgx.Tx) error { out, err = s.dir.FilesOf(bg, tx, s.now, p, student); return err })
+	}
+	got, err := of(s.andrea, s.mael)
+	if want := (childdata.Kept{About: "DIAGNOSES", Count: 2, Waiting: 1, Newest: newest}); err != nil || len(got) != 1 || got[0] != want {
+		t.Errorf("the secretariat reads %+v, %v; want %+v", got, err, want)
+	}
+	if got, err := of(s.petra, s.mael); err != nil || len(got) != 0 {
+		t.Errorf("who may not know of them reads %+v, %v", got, err)
+	}
+	down := status.Error(codes.Unavailable, "down")
+	s.dir.AddFiles(func(context.Context, pgx.Tx, time.Time, session.Principal, string) (childdata.Kept, error) {
+		return childdata.Kept{}, down
+	})
+	if got, err := of(s.andrea, s.mael); status.Code(err) != codes.Unavailable || got != nil {
+		t.Errorf("with a feature that cannot answer: %+v, %v", got, err)
+	}
+}
