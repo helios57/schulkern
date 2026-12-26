@@ -397,6 +397,8 @@ restore backend/internal/i18n/catalog_printouts.go
 mkdir -p "$T/docs/user-journeys"
 echo 'She creates a module of the kind *Lernzeit*; the module *Lernzeit* may keep its title.' > "$T/docs/user-journeys/UJ-99-planted.md"
 must_fail "the old name of a Modulform in a journey" 'UJ-99-planted\.md:1 says "kind \*Lernzeit\*"' node "$T/ci/check-locales.mjs"
+echo 'A module of the *Modulform Lernzeit* counts no weekly hours.' > "$T/docs/user-journeys/UJ-99-planted.md"
+must_fail "the old name right behind the word Modulform" 'UJ-99-planted\.md:1 says "Modulform Lernzeit"' node "$T/ci/check-locales.mjs"
 rm "$T/docs/user-journeys/UJ-99-planted.md"
 
 # --- hard-coded text in templates (ci/check-template-text.mjs) -------------------------------------

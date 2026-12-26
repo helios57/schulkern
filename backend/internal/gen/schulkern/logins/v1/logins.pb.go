@@ -2794,7 +2794,7 @@ func (x *ListLoginLogResponse) GetLogReads() bool {
 // The live event: the login of a child, or a service, changed. It holds IDs only, never a value or who did it.
 type LoginsChanged struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The child; "" when the service itself changed or was removed.
+	// The child; "" when the service itself changed or was removed, or, without a service, what the log holds.
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The service.
 	ServiceId string `protobuf:"bytes,2,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`

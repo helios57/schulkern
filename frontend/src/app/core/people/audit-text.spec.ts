@@ -345,6 +345,9 @@ describe('the texts of the audit trail', () => {
     );
     expect(text.action(changed)).toBe('people.trail.action.OFFERING_CHANGED');
     expect(text.offeringValues('max=6')).toBe('people.trail.offering.max 6');
+    expect(text.offeringValues('kind=STUDY_TIME; hours=')).toBe(
+      'people.trail.offering.kind people.trail.kind.studyTime, people.trail.offering.hours people.trail.offering.none',
+    );
     const draw = entry({
       action: 'DRAW_RUN',
       override: false,

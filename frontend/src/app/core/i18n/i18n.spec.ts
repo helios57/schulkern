@@ -71,7 +71,9 @@ describe('I18n', () => {
     expect(i18n.t('modules.kind.studyTime')).toBe('Atelierzeit');
     i18n.setRoleNames([]);
     expect(i18n.t('modules.kind.studyTime')).toBe('Atelierzeit');
+    expect(i18n.t('people.trail.kind.studyTime')).toBe('Atelierzeit');
     i18n.setStudyTimeName('');
+    expect(i18n.t('people.trail.kind.studyTime')).toBe('people.trail.kind.studyTime');
     expect(i18n.t('modules.kind.studyTime')).toBe(builtin);
   });
 

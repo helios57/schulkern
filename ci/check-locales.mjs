@@ -1,6 +1,7 @@
 // Locale gate (ADR-15): every dictionary exists in all four locales with the same keys, no empty
 // text, no key twice, the same placeholders, and de-CH without the sharp s. No text of a dictionary or a
-// Go catalog holds a word the school replaced (docs/GLOSSARY.md, issue #517).
+// Go catalog holds a word the school replaced (docs/GLOSSARY.md, issue #517), and no journey or requirement
+// calls the Modulform or a page by it.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -106,10 +107,11 @@ for (const name of existsSync(catalogs) ? readdirSync(catalogs).sort() : []) {
         retired(`${name}:${i + 1}`, text);
     });
 }
-// The journeys and requirements quote the screens. *Lernzeit* is also the title of a module of the test data, so there only the Modulform counts.
+// The journeys and requirements quote the screens. *Lernzeit* is also the title of a module of the test data, so there only the Modulform counts:
+// "kind *Lernzeit*", "*Modulform* … *Lernzeit*", its column in a table of offerings, and "Modulform Lernzeit".
 const DOC_WORDS = [
   ...RETIRED.filter(([word]) => !/Lernzeit|Wochenpl/.test(word.source)),
-  [/(?:kind|\*Modulform\*|\| – \|)[^|."]{0,40}?\*Lernzeit\*/, '*Blockzeit*'],
+  [/(?:kind|\*Modulform\*|\| – \|)[^|."]{0,40}?\*Lernzeit\*|Modulform [*«]?Lernzeit/, '*Blockzeit*'],
 ];
 for (const dir of ['user-journeys', 'requirements'].map((d) => join(root, 'docs', d)).filter((d) => existsSync(d)))
   for (const file of readdirSync(dir, { recursive: true })

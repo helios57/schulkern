@@ -643,7 +643,7 @@ export interface ListLoginLogResponse {
 
 /** The live event: the login of a child, or a service, changed. It holds IDs only, never a value or who did it. */
 export interface LoginsChanged {
-  /** The child; "" when the service itself changed or was removed. */
+  /** The child; "" when the service itself changed or was removed, or, without a service, what the log holds. */
   studentId: string;
   /** The service. */
   serviceId: string;
