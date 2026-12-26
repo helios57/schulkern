@@ -23,8 +23,8 @@ env:
   # The number of journey parts; the job "shards" derives the matrix of the job "journeys" (1 … JOURNEY_SHARDS) from it.
   JOURNEY_SHARDS: "12"
   # The number of Go test parts; the matrix of the job "go-test" is 1 … GO_SHARDS (job "shards").
-  # Three: with two, the longer part took up to 21 minutes and ended last (issue 495).
-  GO_SHARDS: "3"
+  # Four: with three, the longest part ended after every journey part. With 12 journey parts a run has 18 jobs at once at most; GitHub starts 20.
+  GO_SHARDS: "4"
   # Two journey workers per job: with four, the race-enabled servers and browsers overload the 4-core runner.
   SCHULKERN_E2E_WORKERS: "2"
   # The base the step gate compares PLAN's Finished slices with (it may only grow): the commit
