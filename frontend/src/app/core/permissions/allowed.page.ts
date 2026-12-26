@@ -12,7 +12,7 @@ import { PeopleSearch } from '../lists/people-search';
 import { PeopleTabs } from '../lists/people-tabs';
 import { PlaceChoice, PlaceFilter, placeLine, shownChoice } from '../lists/place-filter';
 import { ListSearch } from '../lists/search';
-import { value, zurichDay } from '../people/labels';
+import { numericDate, value, zurichDay } from '../people/labels';
 import { saveFile } from '../save-file';
 import { WayBack } from '../way-back';
 import { PermissionsApi, choiceName, choices, topicName } from './permissions.api';
@@ -20,6 +20,9 @@ import { PermissionsApi, choiceName, choices, topicName } from './permissions.ap
 /** The answers to filter by, beside the places of the answers themselves. */
 const OPEN = 'open';
 const WITHDRAWN = 'withdrawn';
+
+/** How many answers go to the server at once (TakeOverPermissions takes no more). */
+const PORTION = 500;
 
 /** Whether an answer is the chosen one. */
 function fits(answer: AllowedAnswer, wanted: string): boolean {
@@ -100,7 +103,12 @@ export class AllowedPage {
       .map((r) => ({
         id: r.child.studentId,
         name: `${r.child.firstName} ${r.child.lastName}`,
-        className: r.child.className,
+        className: [
+          r.child.className,
+          r.child.comesOn ? this.i18n.t('permissions.comesOn', { date: numericDate(r.child.comesOn) }) : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
         answers: r.answers.map((a) => ({
           id: a.topic.id,
           topic: topicName(this.i18n, a.topic),
@@ -175,18 +183,28 @@ export class AllowedPage {
 
   protected async takeOver(ids: readonly string[]): Promise<void> {
     if (this.busy() || ids.length === 0) return;
-    if (this.takeKey.ids !== ids.join()) this.takeKey = { ids: ids.join(), key: crypto.randomUUID() };
     this.start();
+    let done = 0;
     try {
-      await this.api.takeOver(this.takeKey.key, ids);
-      this.takeKey = { ids: '', key: '' };
+      // The server takes a limited number at once: many go one portion after the other.
+      while (done < ids.length) {
+        const portion = ids.slice(done, done + PORTION);
+        if (this.takeKey.ids !== portion.join()) this.takeKey = { ids: portion.join(), key: crypto.randomUUID() };
+        await this.api.takeOver(this.takeKey.key, portion);
+        this.takeKey = { ids: '', key: '' };
+        done += portion.length;
+      }
       await this.load();
       this.note.set(this.i18n.t(ids.length === 1 ? 'permissions.taken.one' : 'permissions.taken', { n: ids.length }));
     } catch (error) {
       console.warn('the answers were not taken over', error);
       const gone = refused(error, GrpcStatus.FAILED_PRECONDITION);
-      if (gone) await this.load();
-      this.problem.set(this.i18n.t(gone ? 'permissions.gone' : 'permissions.failed'));
+      if (gone || done > 0) await this.load();
+      this.problem.set(
+        done > 0
+          ? this.i18n.t('permissions.taken.part', { n: done, of: ids.length })
+          : this.i18n.t(gone ? 'permissions.gone' : 'permissions.failed'),
+      );
     } finally {
       this.busy.set(false);
     }

@@ -6,6 +6,7 @@ syntax = "proto3";
 package schulkern.core.v1;
 
 import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
 import "schulkern/core/v1/family_form.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
@@ -29,7 +30,8 @@ service PermissionService {
   // Reads what is asked for the caller's children, for a student herself, or for the child student_id names, which the office may read too.
   // PERMISSION_DENIED "student".
   rpc ListPermissions(ListPermissionsRequest) returns (ListPermissionsResponse);
-  // Answers for a child. It waits until the office takes it over, except what the office enters from paper. PERMISSION_DENIED "student"; NOT_FOUND "topic";
+  // Answers for a child. It waits until the office takes it over, except what the office enters from paper and what ends a permission of a child who has left.
+  // PERMISSION_DENIED "student", also for a new permission of a child who has left; NOT_FOUND "topic";
   // INVALID_ARGUMENT "choice", "user_id", "note"; ABORTED "stale" when the text is another one by now.
   rpc AnswerPermission(AnswerPermissionRequest) returns (AnswerPermissionResponse);
 
@@ -159,6 +161,8 @@ message ChildPermissions {
   repeated ChildPermission topics = 6;
   // Who may answer, for whoever enters a paper; for the office alone.
   repeated PermissionPerson people = 7;
+  // She has left the school: only a no, or an answer more careful than the own one, is taken, and it holds at once.
+  bool left = 8;
 }
 
 // Somebody who answers for a child.
@@ -287,6 +291,8 @@ message AllowedChild {
   string level_id = 6;
   // What is allowed, for each topic that is asked on her level.
   repeated AllowedAnswer answers = 7;
+  // Her first day, while she comes later; for the office alone.
+  schulkern.common.v1.LocalDate comes_on = 8;
 }
 
 // What is allowed for a child in one topic. Never who said so.

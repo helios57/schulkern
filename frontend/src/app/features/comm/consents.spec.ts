@@ -115,6 +115,26 @@ describe('the page of the consents', () => {
     expect(words(el(f, 'consents.said'))).toContain('sobald das Sekretariat sie übernommen hat');
   });
 
+  it('takes a no at once after the child has left, and offers no yes any more', async () => {
+    let list = [mine(true)];
+    const leo = () => ({ ...child('Leo', [photo(CLASS, 'Klasse', list)]), left: true });
+    await setUp({
+      list: () => Promise.resolve([leo()]),
+      setPhoto: (_: string, __: PhotoConsent, granted: boolean) => {
+        list = [mine(granted)];
+        return Promise.resolve(leo());
+      },
+    });
+    const f = TestBed.createComponent(ConsentsPage);
+    await settle(f);
+    expect(words(f.nativeElement as HTMLElement)).toContain('Leo ist nicht mehr an der Schule.');
+    expect(el(f, 'consents.photo.yes')).toBeNull();
+    await click(f, 'consents.photo.no');
+    expect(words(el(f, 'consents.ask'))).not.toContain('Sekretariat');
+    await click(f, 'consents.revoke');
+    expect(pressed(f, 'consents.photo.no')).toBe('true');
+  });
+
   it('asks before a no that hides photos, keeps on request, and shows what holds when a change fails', async () => {
     const sent: [string, boolean, number][] = [];
     let fail: Error | undefined;

@@ -56,7 +56,8 @@ type PermissionServiceClient interface {
 	// Reads what is asked for the caller's children, for a student herself, or for the child student_id names, which the office may read too.
 	// PERMISSION_DENIED "student".
 	ListPermissions(ctx context.Context, in *ListPermissionsRequest, opts ...grpc.CallOption) (*ListPermissionsResponse, error)
-	// Answers for a child. It waits until the office takes it over, except what the office enters from paper. PERMISSION_DENIED "student"; NOT_FOUND "topic";
+	// Answers for a child. It waits until the office takes it over, except what the office enters from paper and what ends a permission of a child who has left.
+	// PERMISSION_DENIED "student", also for a new permission of a child who has left; NOT_FOUND "topic";
 	// INVALID_ARGUMENT "choice", "user_id", "note"; ABORTED "stale" when the text is another one by now.
 	AnswerPermission(ctx context.Context, in *AnswerPermissionRequest, opts ...grpc.CallOption) (*AnswerPermissionResponse, error)
 	// Lists what is allowed for the children the caller sees at the school, and for the office what waits for it.
@@ -197,7 +198,8 @@ type PermissionServiceServer interface {
 	// Reads what is asked for the caller's children, for a student herself, or for the child student_id names, which the office may read too.
 	// PERMISSION_DENIED "student".
 	ListPermissions(context.Context, *ListPermissionsRequest) (*ListPermissionsResponse, error)
-	// Answers for a child. It waits until the office takes it over, except what the office enters from paper. PERMISSION_DENIED "student"; NOT_FOUND "topic";
+	// Answers for a child. It waits until the office takes it over, except what the office enters from paper and what ends a permission of a child who has left.
+	// PERMISSION_DENIED "student", also for a new permission of a child who has left; NOT_FOUND "topic";
 	// INVALID_ARGUMENT "choice", "user_id", "note"; ABORTED "stale" when the text is another one by now.
 	AnswerPermission(context.Context, *AnswerPermissionRequest) (*AnswerPermissionResponse, error)
 	// Lists what is allowed for the children the caller sees at the school, and for the office what waits for it.

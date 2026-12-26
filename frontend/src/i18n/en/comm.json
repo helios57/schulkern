@@ -393,6 +393,7 @@
   "consents.account": "Account",
   "consents.card": "Photos and forms of the school: what holds for your children",
   "consents.lead": "You can change or revoke every consent at any time.",
+  "consents.left": "{name} is no longer at the school. You can still revoke what is allowed. It holds at once.",
   "consents.lead.read": "What holds for {name}.",
   "consents.photos": "Photos of {name}",
   "consents.photos.help": "Who may see photos on which one recognises {name}? Without consent the school publishes none. If somebody who may consent says no, it is no.",

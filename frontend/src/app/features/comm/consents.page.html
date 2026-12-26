@@ -12,7 +12,11 @@
     <h1 class="sk-h1" data-e2e="consents.title">{{ i18n.t('comm.consents') }}</h1>
     @if (child(); as c) {
       <p class="sk-sm sk-muted sk-m0">
-        {{ i18n.t(c.mayChange ? 'comm.consents.lead' : 'comm.consents.lead.read', { name: c.firstName }) }}
+        {{
+          i18n.t(c.left ? 'comm.consents.left' : c.mayChange ? 'comm.consents.lead' : 'comm.consents.lead.read', {
+            name: c.firstName,
+          })
+        }}
       </p>
     }
   </div>
@@ -69,15 +73,17 @@
                   role="group"
                   [attr.aria-label]="i18n.t('comm.consents.decide', { audience: p.name })"
                 >
-                  <button
-                    type="button"
-                    [attr.aria-pressed]="own(p) === true"
-                    [disabled]="busy()"
-                    (click)="decide(p, true)"
-                    data-e2e="consents.photo.yes"
-                  >
-                    {{ i18n.t('comm.consents.allow') }}
-                  </button>
+                  @if (!c.left) {
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="own(p) === true"
+                      [disabled]="busy()"
+                      (click)="decide(p, true)"
+                      data-e2e="consents.photo.yes"
+                    >
+                      {{ i18n.t('comm.consents.allow') }}
+                    </button>
+                  }
                   <button
                     type="button"
                     [attr.aria-pressed]="own(p) === false"

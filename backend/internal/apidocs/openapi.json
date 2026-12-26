@@ -3284,6 +3284,10 @@
             },
             "type": "array"
           },
+          "left": {
+            "description": "She has left the school: about photos only a no is taken, and it holds at once.",
+            "type": "boolean"
+          },
           "mayChange": {
             "description": "The caller may decide.",
             "type": "boolean"
@@ -8627,6 +8631,10 @@
             "description": "Her class.",
             "type": "string"
           },
+          "comesOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Her first day, while she comes later; for the office alone."
+          },
           "firstName": {
             "description": "First name.",
             "type": "string"
@@ -9398,6 +9406,10 @@
           "firstName": {
             "description": "Her first name.",
             "type": "string"
+          },
+          "left": {
+            "description": "She has left the school: only a no, or an answer more careful than the own one, is taken, and it holds at once.",
+            "type": "boolean"
           },
           "mayAnswer": {
             "description": "The caller answers for her, or is the child and answers herself.",
@@ -63660,7 +63672,7 @@
     },
     "/api/v1/schulkern.core.v1.PermissionService/AnswerPermission": {
       "post": {
-        "description": "Answers for a child. It waits until the office takes it over, except what the office enters from paper. PERMISSION_DENIED \"student\"; NOT_FOUND \"topic\"; INVALID_ARGUMENT \"choice\", \"user_id\", \"note\"; ABORTED \"stale\" when the text is another one by now.\n\nRights: roles GUARDIAN, STUDENT_OS, SECRETARY, SCHOOL_ADMIN (row \"Permissions of a child\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Answers for a child. It waits until the office takes it over, except what the office enters from paper and what ends a permission of a child who has left. PERMISSION_DENIED \"student\", also for a new permission of a child who has left; NOT_FOUND \"topic\"; INVALID_ARGUMENT \"choice\", \"user_id\", \"note\"; ABORTED \"stale\" when the text is another one by now.\n\nRights: roles GUARDIAN, STUDENT_OS, SECRETARY, SCHOOL_ADMIN (row \"Permissions of a child\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "PermissionService_AnswerPermission",
         "parameters": [
           {

@@ -115,7 +115,7 @@
         <li class="sk-card sk-vstack" data-e2e="allowed.child">
           <div>
             <span class="sk-strong sk-block" data-e2e="allowed.child.name">{{ r.name }}</span>
-            <span class="sk-xs sk-muted sk-block">{{ r.className }}</span>
+            <span class="sk-xs sk-muted sk-num sk-block" data-e2e="allowed.child.class">{{ r.className }}</span>
           </div>
           <dl class="sk-kv">
             @for (a of r.answers; track a.id) {

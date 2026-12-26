@@ -11,6 +11,7 @@
 package corev1
 
 import (
+	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -738,7 +739,9 @@ type ChildPermissions struct {
 	// The topics.
 	Topics []*ChildPermission `protobuf:"bytes,6,rep,name=topics,proto3" json:"topics,omitempty"`
 	// Who may answer, for whoever enters a paper; for the office alone.
-	People        []*PermissionPerson `protobuf:"bytes,7,rep,name=people,proto3" json:"people,omitempty"`
+	People []*PermissionPerson `protobuf:"bytes,7,rep,name=people,proto3" json:"people,omitempty"`
+	// She has left the school: only a no, or an answer more careful than the own one, is taken, and it holds at once.
+	Left          bool `protobuf:"varint,8,opt,name=left,proto3" json:"left,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -820,6 +823,13 @@ func (x *ChildPermissions) GetPeople() []*PermissionPerson {
 		return x.People
 	}
 	return nil
+}
+
+func (x *ChildPermissions) GetLeft() bool {
+	if x != nil {
+		return x.Left
+	}
+	return false
 }
 
 // Somebody who answers for a child.
@@ -1485,7 +1495,9 @@ type AllowedChild struct {
 	// Her level.
 	LevelId string `protobuf:"bytes,6,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
 	// What is allowed, for each topic that is asked on her level.
-	Answers       []*AllowedAnswer `protobuf:"bytes,7,rep,name=answers,proto3" json:"answers,omitempty"`
+	Answers []*AllowedAnswer `protobuf:"bytes,7,rep,name=answers,proto3" json:"answers,omitempty"`
+	// Her first day, while she comes later; for the office alone.
+	ComesOn       *v1.LocalDate `protobuf:"bytes,8,opt,name=comes_on,json=comesOn,proto3" json:"comes_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1565,6 +1577,13 @@ func (x *AllowedChild) GetLevelId() string {
 func (x *AllowedChild) GetAnswers() []*AllowedAnswer {
 	if x != nil {
 		return x.Answers
+	}
+	return nil
+}
+
+func (x *AllowedChild) GetComesOn() *v1.LocalDate {
+	if x != nil {
+		return x.ComesOn
 	}
 	return nil
 }
@@ -2030,7 +2049,7 @@ var File_schulkern_core_v1_permissions_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_permissions_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/core/v1/permissions.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#schulkern/core/v1/family_form.proto\"\x9a\x01\n" +
+	"#schulkern/core/v1/permissions.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a#schulkern/core/v1/family_form.proto\"\x9a\x01\n" +
 	"\x0fPermissionLevel\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -2075,7 +2094,7 @@ const file_schulkern_core_v1_permissions_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\"Z\n" +
 	"\x17ListPermissionsResponse\x12?\n" +
-	"\bchildren\x18\x01 \x03(\v2#.schulkern.core.v1.ChildPermissionsR\bchildren\"\x90\x02\n" +
+	"\bchildren\x18\x01 \x03(\v2#.schulkern.core.v1.ChildPermissionsR\bchildren\"\xa4\x02\n" +
 	"\x10ChildPermissions\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -2086,7 +2105,8 @@ const file_schulkern_core_v1_permissions_proto_rawDesc = "" +
 	"may_answer\x18\x04 \x01(\bR\tmayAnswer\x12\x12\n" +
 	"\x04self\x18\x05 \x01(\bR\x04self\x12:\n" +
 	"\x06topics\x18\x06 \x03(\v2\".schulkern.core.v1.ChildPermissionR\x06topics\x12;\n" +
-	"\x06people\x18\a \x03(\v2#.schulkern.core.v1.PermissionPersonR\x06people\"?\n" +
+	"\x06people\x18\a \x03(\v2#.schulkern.core.v1.PermissionPersonR\x06people\x12\x12\n" +
+	"\x04left\x18\b \x01(\bR\x04left\"?\n" +
 	"\x10PermissionPerson\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\xe0\x02\n" +
@@ -2138,7 +2158,7 @@ const file_schulkern_core_v1_permissions_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
 	"\aoptions\x18\x03 \x03(\tR\aoptions\x12\x14\n" +
-	"\x05photo\x18\x04 \x01(\bR\x05photo\"\xf8\x01\n" +
+	"\x05photo\x18\x04 \x01(\bR\x05photo\"\xb3\x02\n" +
 	"\fAllowedChild\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -2149,7 +2169,8 @@ const file_schulkern_core_v1_permissions_proto_rawDesc = "" +
 	"class_name\x18\x04 \x01(\tR\tclassName\x12\x17\n" +
 	"\asite_id\x18\x05 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x06 \x01(\tR\alevelId\x12:\n" +
-	"\aanswers\x18\a \x03(\v2 .schulkern.core.v1.AllowedAnswerR\aanswers\"\x83\x01\n" +
+	"\aanswers\x18\a \x03(\v2 .schulkern.core.v1.AllowedAnswerR\aanswers\x129\n" +
+	"\bcomes_on\x18\b \x01(\v2\x1e.schulkern.common.v1.LocalDateR\acomesOn\"\x83\x01\n" +
 	"\rAllowedAnswer\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x1b\n" +
 	"\x06choice\x18\x02 \x01(\x05H\x00R\x06choice\x88\x01\x01\x12/\n" +
@@ -2244,6 +2265,7 @@ var file_schulkern_core_v1_permissions_proto_goTypes = []any{
 	(*PermissionsChanged)(nil),            // 28: schulkern.core.v1.PermissionsChanged
 	(*timestamppb.Timestamp)(nil),         // 29: google.protobuf.Timestamp
 	(*FamilyFormPlace)(nil),               // 30: schulkern.core.v1.FamilyFormPlace
+	(*v1.LocalDate)(nil),                  // 31: schulkern.common.v1.LocalDate
 }
 var file_schulkern_core_v1_permissions_proto_depIdxs = []int32{
 	0,  // 0: schulkern.core.v1.PermissionTopic.levels:type_name -> schulkern.core.v1.PermissionLevel
@@ -2261,30 +2283,31 @@ var file_schulkern_core_v1_permissions_proto_depIdxs = []int32{
 	30, // 12: schulkern.core.v1.ListAllowedResponse.levels:type_name -> schulkern.core.v1.FamilyFormPlace
 	23, // 13: schulkern.core.v1.ListAllowedResponse.requests:type_name -> schulkern.core.v1.PermissionRequest
 	22, // 14: schulkern.core.v1.AllowedChild.answers:type_name -> schulkern.core.v1.AllowedAnswer
-	29, // 15: schulkern.core.v1.PermissionRequest.at:type_name -> google.protobuf.Timestamp
-	2,  // 16: schulkern.core.v1.PermissionService.GetPermissionSettings:input_type -> schulkern.core.v1.GetPermissionSettingsRequest
-	4,  // 17: schulkern.core.v1.PermissionService.SavePermissionTopic:input_type -> schulkern.core.v1.SavePermissionTopicRequest
-	6,  // 18: schulkern.core.v1.PermissionService.RemovePermissionTopic:input_type -> schulkern.core.v1.RemovePermissionTopicRequest
-	8,  // 19: schulkern.core.v1.PermissionService.SavePermissionRules:input_type -> schulkern.core.v1.SavePermissionRulesRequest
-	10, // 20: schulkern.core.v1.PermissionService.ListPermissions:input_type -> schulkern.core.v1.ListPermissionsRequest
-	16, // 21: schulkern.core.v1.PermissionService.AnswerPermission:input_type -> schulkern.core.v1.AnswerPermissionRequest
-	18, // 22: schulkern.core.v1.PermissionService.ListAllowed:input_type -> schulkern.core.v1.ListAllowedRequest
-	24, // 23: schulkern.core.v1.PermissionService.TakeOverPermissions:input_type -> schulkern.core.v1.TakeOverPermissionsRequest
-	26, // 24: schulkern.core.v1.PermissionService.ExportAllowed:input_type -> schulkern.core.v1.ExportAllowedRequest
-	3,  // 25: schulkern.core.v1.PermissionService.GetPermissionSettings:output_type -> schulkern.core.v1.GetPermissionSettingsResponse
-	5,  // 26: schulkern.core.v1.PermissionService.SavePermissionTopic:output_type -> schulkern.core.v1.SavePermissionTopicResponse
-	7,  // 27: schulkern.core.v1.PermissionService.RemovePermissionTopic:output_type -> schulkern.core.v1.RemovePermissionTopicResponse
-	9,  // 28: schulkern.core.v1.PermissionService.SavePermissionRules:output_type -> schulkern.core.v1.SavePermissionRulesResponse
-	11, // 29: schulkern.core.v1.PermissionService.ListPermissions:output_type -> schulkern.core.v1.ListPermissionsResponse
-	17, // 30: schulkern.core.v1.PermissionService.AnswerPermission:output_type -> schulkern.core.v1.AnswerPermissionResponse
-	19, // 31: schulkern.core.v1.PermissionService.ListAllowed:output_type -> schulkern.core.v1.ListAllowedResponse
-	25, // 32: schulkern.core.v1.PermissionService.TakeOverPermissions:output_type -> schulkern.core.v1.TakeOverPermissionsResponse
-	27, // 33: schulkern.core.v1.PermissionService.ExportAllowed:output_type -> schulkern.core.v1.ExportAllowedResponse
-	25, // [25:34] is the sub-list for method output_type
-	16, // [16:25] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	31, // 15: schulkern.core.v1.AllowedChild.comes_on:type_name -> schulkern.common.v1.LocalDate
+	29, // 16: schulkern.core.v1.PermissionRequest.at:type_name -> google.protobuf.Timestamp
+	2,  // 17: schulkern.core.v1.PermissionService.GetPermissionSettings:input_type -> schulkern.core.v1.GetPermissionSettingsRequest
+	4,  // 18: schulkern.core.v1.PermissionService.SavePermissionTopic:input_type -> schulkern.core.v1.SavePermissionTopicRequest
+	6,  // 19: schulkern.core.v1.PermissionService.RemovePermissionTopic:input_type -> schulkern.core.v1.RemovePermissionTopicRequest
+	8,  // 20: schulkern.core.v1.PermissionService.SavePermissionRules:input_type -> schulkern.core.v1.SavePermissionRulesRequest
+	10, // 21: schulkern.core.v1.PermissionService.ListPermissions:input_type -> schulkern.core.v1.ListPermissionsRequest
+	16, // 22: schulkern.core.v1.PermissionService.AnswerPermission:input_type -> schulkern.core.v1.AnswerPermissionRequest
+	18, // 23: schulkern.core.v1.PermissionService.ListAllowed:input_type -> schulkern.core.v1.ListAllowedRequest
+	24, // 24: schulkern.core.v1.PermissionService.TakeOverPermissions:input_type -> schulkern.core.v1.TakeOverPermissionsRequest
+	26, // 25: schulkern.core.v1.PermissionService.ExportAllowed:input_type -> schulkern.core.v1.ExportAllowedRequest
+	3,  // 26: schulkern.core.v1.PermissionService.GetPermissionSettings:output_type -> schulkern.core.v1.GetPermissionSettingsResponse
+	5,  // 27: schulkern.core.v1.PermissionService.SavePermissionTopic:output_type -> schulkern.core.v1.SavePermissionTopicResponse
+	7,  // 28: schulkern.core.v1.PermissionService.RemovePermissionTopic:output_type -> schulkern.core.v1.RemovePermissionTopicResponse
+	9,  // 29: schulkern.core.v1.PermissionService.SavePermissionRules:output_type -> schulkern.core.v1.SavePermissionRulesResponse
+	11, // 30: schulkern.core.v1.PermissionService.ListPermissions:output_type -> schulkern.core.v1.ListPermissionsResponse
+	17, // 31: schulkern.core.v1.PermissionService.AnswerPermission:output_type -> schulkern.core.v1.AnswerPermissionResponse
+	19, // 32: schulkern.core.v1.PermissionService.ListAllowed:output_type -> schulkern.core.v1.ListAllowedResponse
+	25, // 33: schulkern.core.v1.PermissionService.TakeOverPermissions:output_type -> schulkern.core.v1.TakeOverPermissionsResponse
+	27, // 34: schulkern.core.v1.PermissionService.ExportAllowed:output_type -> schulkern.core.v1.ExportAllowedResponse
+	26, // [26:35] is the sub-list for method output_type
+	17, // [17:26] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_permissions_proto_init() }

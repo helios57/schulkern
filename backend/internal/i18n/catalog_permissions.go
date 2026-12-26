@@ -22,6 +22,7 @@ const (
 	AllowedChild               Key = "allowed.child"
 	AllowedWhat                Key = "allowed.what"
 	AllowedClass               Key = "allowed.class"
+	AllowedFrom                Key = "allowed.from"
 	AllowedYes                 Key = "allowed.yes"
 	AllowedNo                  Key = "allowed.no"
 	AllowedWithdrawal          Key = "allowed.withdrawal"
@@ -50,6 +51,7 @@ func permissionCatalogs() map[Locale]map[Key]string {
 			AllowedChild:               "Kind",
 			AllowedWhat:                "Was gilt",
 			AllowedClass:               "Klasse",
+			AllowedFrom:                "Eintritt am {date}",
 			AllowedYes:                 "erlaubt",
 			AllowedNo:                  "nicht erlaubt",
 			AllowedWithdrawal:          "Widerruf gemeldet",
@@ -74,6 +76,7 @@ func permissionCatalogs() map[Locale]map[Key]string {
 			AllowedChild:               "Enfant",
 			AllowedWhat:                "Ce qui est valable",
 			AllowedClass:               "Classe",
+			AllowedFrom:                "arrive le {date}",
 			AllowedYes:                 "autorisé",
 			AllowedNo:                  "pas autorisé",
 			AllowedWithdrawal:          "retrait annoncé",
@@ -98,6 +101,7 @@ func permissionCatalogs() map[Locale]map[Key]string {
 			AllowedChild:               "Bambino",
 			AllowedWhat:                "Che cosa vale",
 			AllowedClass:               "Classe",
+			AllowedFrom:                "arriva il {date}",
 			AllowedYes:                 "permesso",
 			AllowedNo:                  "non permesso",
 			AllowedWithdrawal:          "revoca annunciata",
@@ -122,6 +126,7 @@ func permissionCatalogs() map[Locale]map[Key]string {
 			AllowedChild:               "Child",
 			AllowedWhat:                "What holds",
 			AllowedClass:               "Class",
+			AllowedFrom:                "starts on {date}",
 			AllowedYes:                 "allowed",
 			AllowedNo:                  "not allowed",
 			AllowedWithdrawal:          "withdrawal reported",

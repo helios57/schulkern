@@ -64,7 +64,7 @@ func Register(notices *notify.Registry, topics *notify.Topics) {
 		{KindMissing, i18n.NoticePermissionMissing, authz.RoleStudentOS, "/permissions"},
 	} {
 		notify.RegisterTopic(x.kind, i18n.NoticeTopicPermissions)
-		notices.Register(x.kind, notify.Renderer{AboutStudent: true, MessageInText: true, View: x.view, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		notices.Register(x.kind, notify.Renderer{AboutStudent: true, AfterLeaving: x.kind == KindTeam, MessageInText: true, View: x.view, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			name := v.Params.Subject
 			if v.Params.Before == photo {
 				name = i18n.T(l, i18n.PermissionPhotos, map[string]string{"audience": name})

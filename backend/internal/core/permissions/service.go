@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
@@ -78,27 +79,67 @@ func lock(ctx context.Context, tx pgx.Tx, student string) error {
 	return err
 }
 
-// Maintain deletes what is over (DATA-MODEL §5): what waits for the office when the child has left or whoever answered may not decide any more, and the answers a
-// year after a child has left.
-func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
-	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		today := command.Today(now)
-		_, left, err := attending.At(ctx, tx, today)
-		if err != nil {
+// Maintain ends what is over (DATA-MODEL §5). Of what waits when a child has left, a no and an answer that is more careful than the one it replaces hold now, because
+// nobody takes them over any more; a yes is deleted, like whatever waits from somebody who may not decide any more, and the answers go a year after a child has left.
+func (s *Service) Maintain(ctx context.Context, now time.Time) error {
+	today := command.Today(now)
+	_, left, err := attending.At(ctx, s.pool, today)
+	if err != nil {
+		return err
+	}
+	gone, old := []string{}, []string{}
+	for id, l := range left {
+		gone = append(gone, id)
+		if !l.Since.AddDate(1, 0, 0).After(today) {
+			old = append(old, id)
+		}
+	}
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT student_id::text FROM permission_requests WHERE student_id = ANY($1::uuid[]) ORDER BY 1`, gone)
+	if err != nil {
+		return err
+	}
+	waits, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	for _, id := range waits {
+		if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return s.settle(ctx, tx, now, id) }); err != nil {
 			return err
 		}
-		gone, old := []string{}, []string{}
-		for id, l := range left {
-			gone = append(gone, id)
-			if !l.Since.AddDate(1, 0, 0).After(today) {
-				old = append(old, id)
-			}
-		}
-		if _, err := tx.Exec(ctx, `
-			DELETE FROM permission_requests WHERE student_id = ANY($1::uuid[]) OR user_id IS NOT NULL AND NOT may_consent(user_id, student_id, $2::date)`, gone, command.ISO(today)); err != nil {
+	}
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM permission_requests WHERE user_id IS NOT NULL AND NOT may_consent(user_id, student_id, $1::date)`, command.ISO(today)); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `DELETE FROM permission_answers WHERE student_id = ANY($1::uuid[])`, old)
+		_, err := tx.Exec(ctx, `DELETE FROM permission_answers WHERE student_id = ANY($1::uuid[])`, old)
 		return err
 	})
+}
+
+// settle ends what waits about a child who has left.
+func (s *Service) settle(ctx context.Context, tx pgx.Tx, now time.Time, student string) error {
+	if err := lock(ctx, tx, student); err != nil {
+		return err
+	}
+	today := command.ISO(command.Today(now))
+	ids, err := column(ctx, tx, `
+		SELECT q.request_id::text FROM permission_waiting($2::date) q JOIN permission_texts t ON t.topic_id = q.topic_id
+		LEFT JOIN permission_held h ON h.topic_id = q.topic_id AND h.student_id = q.student_id AND h.user_id IS NOT DISTINCT FROM q.user_id AND h.text_version = t.text_version
+		WHERE q.student_id = $1::uuid AND (q.choice = 0 OR q.choice < h.choice)`, student, today)
+	if err != nil {
+		return err
+	}
+	list, err := taken(ctx, tx, today, ids)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM permission_requests WHERE student_id = $1::uuid`, student); err != nil {
+		return err
+	}
+	if len(list) > 0 {
+		if err := s.apply(ctx, tx, now, session.Principal{}, student, list, false); err != nil {
+			return err
+		}
+	}
+	return announce(ctx, tx, now, student)
 }

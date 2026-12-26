@@ -192,6 +192,26 @@ describe('what the school asks a family', () => {
     expect(sent.map((r) => [r.userId, r.note, r.choice])).toEqual([['mirjam', 'Ordner 3', 2]]);
   });
 
+  it('about a child who has left she can only take back what is allowed', async () => {
+    const own = (choice: number) => ({ userId: 'mirjam', own: true, choice, holds: true });
+    let now = child({ choice: 1, answers: [own(1)] }, { left: true });
+    const sent: number[] = [];
+    const page = await render(PermissionsPage, {
+      permissions: async () => [now],
+      answer: async (request: AnswerPermissionRequest) => {
+        sent.push(request.choice);
+        now = child({ choice: 0, answers: [own(0)] }, { left: true });
+      },
+    });
+    const offered = () => page.all('permissions.choice').map((e) => e.parentElement!.textContent!.trim());
+    expect(page.texts('permissions.child.left')[0]).toContain('Nicht mehr an der Schule');
+    expect(offered()).toEqual(['Nein', 'Im Einzelfall']);
+    await page.click('permissions.choice', 0);
+    await page.click('permissions.save');
+    expect(sent).toEqual([0]);
+    expect(offered()).toEqual(['Nein']);
+  });
+
   it('without a right the page says so', async () => {
     const page = await render(PermissionsPage, {
       permissions: () => Promise.reject(refusal(GrpcStatus.PERMISSION_DENIED, 'student')),
@@ -290,6 +310,44 @@ describe('what is allowed', () => {
     await page.click('allowed.request.take', 1);
     expect(taken).toEqual([['r1', 'r2'], ['r2']]);
     expect(page.texts('allowed.note')).toEqual(['Übernommen.']);
+  });
+});
+
+describe('many answers at once', () => {
+  it('go in portions, and a failure in the middle says how many hold', async () => {
+    const requests = Array.from({ length: 1201 }, (_, i) => ({ id: `r${i}`, studentId: 'norah', topicId: 'village' }));
+    let waits = requests;
+    const calls: { key: string; n: number }[] = [];
+    const page = await render(AllowedPage, {
+      allowed: async () => ListAllowedResponse.fromPartial({ requests: waits, mayTakeOver: true }),
+      takeOver: async (key: string, ids: string[]) => {
+        calls.push({ key, n: ids.length });
+        if (calls.length === 2) throw refusal(GrpcStatus.UNAVAILABLE);
+        waits = waits.filter((r) => !ids.includes(r.id));
+      },
+    });
+    await page.click('allowed.takeAll');
+    expect(page.texts('allowed.problem')[0]).toContain('500 von 1201 Antworten übernommen');
+    expect(page.all('allowed.request')).toHaveLength(701);
+    await page.click('allowed.takeAll');
+    expect(calls.map((c) => c.n)).toEqual([500, 500, 500, 201]);
+    // The lost portion goes out again under its key.
+    expect(calls[2]!.key).toBe(calls[1]!.key);
+    expect(page.texts('allowed.note')).toEqual(['701 Antworten übernommen.']);
+  });
+
+  it('a child who comes later stands there with her first day', async () => {
+    const comesOn = { year: 2027, month: 2, day: 1 };
+    const page = await render(AllowedPage, {
+      allowed: async () =>
+        ListAllowedResponse.fromPartial({
+          topics: [{ id: 'class', name: 'Klasse', photo: true }],
+          children: [
+            { studentId: 'mia', firstName: 'Mia', className: '1. Klasse', comesOn, answers: [{ topicId: 'class' }] },
+          ],
+        }),
+    });
+    expect(page.texts('allowed.child.class')).toEqual(['1. Klasse · Eintritt am 01.02.2027']);
   });
 });
 

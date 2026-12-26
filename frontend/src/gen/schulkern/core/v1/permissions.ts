@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
+import { LocalDate } from "../../common/v1/types";
 import { FamilyFormPlace } from "./family_form";
 
 export const protobufPackage = "schulkern.core.v1";
@@ -141,6 +142,8 @@ export interface ChildPermissions {
   topics: ChildPermission[];
   /** Who may answer, for whoever enters a paper; for the office alone. */
   people: PermissionPerson[];
+  /** She has left the school: only a no, or an answer more careful than the own one, is taken, and it holds at once. */
+  left: boolean;
 }
 
 /** Somebody who answers for a child. */
@@ -273,6 +276,8 @@ export interface AllowedChild {
   levelId: string;
   /** What is allowed, for each topic that is asked on her level. */
   answers: AllowedAnswer[];
+  /** Her first day, while she comes later; for the office alone. */
+  comesOn: LocalDate | undefined;
 }
 
 /** What is allowed for a child in one topic. Never who said so. */
@@ -1522,7 +1527,7 @@ export const ListPermissionsResponse: MessageFns<ListPermissionsResponse> = {
 };
 
 function createBaseChildPermissions(): ChildPermissions {
-  return { studentId: "", firstName: "", name: "", mayAnswer: false, self: false, topics: [], people: [] };
+  return { studentId: "", firstName: "", name: "", mayAnswer: false, self: false, topics: [], people: [], left: false };
 }
 
 export const ChildPermissions: MessageFns<ChildPermissions> = {
@@ -1547,6 +1552,9 @@ export const ChildPermissions: MessageFns<ChildPermissions> = {
     }
     for (const v of message.people) {
       PermissionPerson.encode(v!, writer.uint32(58).fork()).join();
+    }
+    if (message.left !== false) {
+      writer.uint32(64).bool(message.left);
     }
     return writer;
   },
@@ -1620,6 +1628,14 @@ export const ChildPermissions: MessageFns<ChildPermissions> = {
             message.people.push(PermissionPerson.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.left = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1657,6 +1673,7 @@ export const ChildPermissions: MessageFns<ChildPermissions> = {
       people: globalThis.Array.isArray(object?.people)
         ? object.people.map((e: any) => PermissionPerson.fromJSON(e))
         : [],
+      left: isSet(object.left) ? globalThis.Boolean(object.left) : false,
     };
   },
 
@@ -1683,6 +1700,9 @@ export const ChildPermissions: MessageFns<ChildPermissions> = {
     if (message.people?.length) {
       obj.people = message.people.map((e) => PermissionPerson.toJSON(e));
     }
+    if (message.left !== false) {
+      obj.left = message.left;
+    }
     return obj;
   },
 
@@ -1698,6 +1718,7 @@ export const ChildPermissions: MessageFns<ChildPermissions> = {
     message.self = object.self ?? false;
     message.topics = object.topics?.map((e) => ChildPermission.fromPartial(e)) || [];
     message.people = object.people?.map((e) => PermissionPerson.fromPartial(e)) || [];
+    message.left = object.left ?? false;
     return message;
   },
 };
@@ -2835,7 +2856,16 @@ export const AllowedTopic: MessageFns<AllowedTopic> = {
 };
 
 function createBaseAllowedChild(): AllowedChild {
-  return { studentId: "", firstName: "", lastName: "", className: "", siteId: "", levelId: "", answers: [] };
+  return {
+    studentId: "",
+    firstName: "",
+    lastName: "",
+    className: "",
+    siteId: "",
+    levelId: "",
+    answers: [],
+    comesOn: undefined,
+  };
 }
 
 export const AllowedChild: MessageFns<AllowedChild> = {
@@ -2860,6 +2890,9 @@ export const AllowedChild: MessageFns<AllowedChild> = {
     }
     for (const v of message.answers) {
       AllowedAnswer.encode(v!, writer.uint32(58).fork()).join();
+    }
+    if (message.comesOn !== undefined) {
+      LocalDate.encode(message.comesOn, writer.uint32(66).fork()).join();
     }
     return writer;
   },
@@ -2933,6 +2966,14 @@ export const AllowedChild: MessageFns<AllowedChild> = {
             message.answers.push(AllowedAnswer.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.comesOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2980,6 +3021,11 @@ export const AllowedChild: MessageFns<AllowedChild> = {
       answers: globalThis.Array.isArray(object?.answers)
         ? object.answers.map((e: any) => AllowedAnswer.fromJSON(e))
         : [],
+      comesOn: isSet(object.comesOn)
+        ? LocalDate.fromJSON(object.comesOn)
+        : isSet(object.comes_on)
+        ? LocalDate.fromJSON(object.comes_on)
+        : undefined,
     };
   },
 
@@ -3006,6 +3052,9 @@ export const AllowedChild: MessageFns<AllowedChild> = {
     if (message.answers?.length) {
       obj.answers = message.answers.map((e) => AllowedAnswer.toJSON(e));
     }
+    if (message.comesOn !== undefined) {
+      obj.comesOn = LocalDate.toJSON(message.comesOn);
+    }
     return obj;
   },
 
@@ -3021,6 +3070,9 @@ export const AllowedChild: MessageFns<AllowedChild> = {
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
     message.answers = object.answers?.map((e) => AllowedAnswer.fromPartial(e)) || [];
+    message.comesOn = (object.comesOn !== undefined && object.comesOn !== null)
+      ? LocalDate.fromPartial(object.comesOn)
+      : undefined;
     return message;
   },
 };
@@ -3881,7 +3933,8 @@ export const PermissionServiceDefinition = {
       options: {},
     },
     /**
-     * Answers for a child. It waits until the office takes it over, except what the office enters from paper. PERMISSION_DENIED "student"; NOT_FOUND "topic";
+     * Answers for a child. It waits until the office takes it over, except what the office enters from paper and what ends a permission of a child who has left.
+     * PERMISSION_DENIED "student", also for a new permission of a child who has left; NOT_FOUND "topic";
      * INVALID_ARGUMENT "choice", "user_id", "note"; ABORTED "stale" when the text is another one by now.
      */
     answerPermission: {

@@ -1,6 +1,7 @@
 package permissions
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -84,6 +85,9 @@ func printed(l i18n.Locale, all *corev1.ListAllowedResponse, children, asked map
 			continue
 		}
 		var lines []string
+		if d := c.GetComesOn(); d != nil {
+			lines = append(lines, i18n.T(l, i18n.AllowedFrom, map[string]string{"date": fmt.Sprintf("%02d.%02d.%d", d.GetDay(), d.GetMonth(), d.GetYear())}))
+		}
 		for _, topic := range all.GetTopics() {
 			i := slices.IndexFunc(c.GetAnswers(), func(a *corev1.AllowedAnswer) bool { return a.GetTopicId() == topic.GetId() })
 			if i < 0 || !asked[topic.GetId()] {

@@ -74,8 +74,11 @@ type Renderer struct {
 	Children bool
 	// Care: it is also for the care staff, about a child at the school whose matter they share with a teacher (a conference with her parents). Every other
 	// entry about a student is closed to them.
-	Care   bool
-	Render func(l i18n.Locale, v View) Text
+	Care bool
+	// AfterLeaving: the office finds it also when the child has left the school, because it still has something to do or to know then (a permission that ends,
+	// photos outside Schulkern). Every other entry about her leaves the lists of the staff with her.
+	AfterLeaving bool
+	Render       func(l i18n.Locale, v View) Text
 	// View is the role the notice is for, when it is for one alone (the coach's notice of a submitted plan), or the roles of the office: a
 	// reader with several roles opens it in that view, the first of them she has. Without it an entry about a child of hers opens in her view as a guardian.
 	View authz.Role

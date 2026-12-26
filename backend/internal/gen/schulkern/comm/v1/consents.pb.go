@@ -366,7 +366,9 @@ type ChildConsents struct {
 	// The forms, the newest first.
 	Forms []*ConsentForm `protobuf:"bytes,6,rep,name=forms,proto3" json:"forms,omitempty"`
 	// Who may consent for the child; only for whoever may consent and for the office.
-	Guardians     []*ConsentGuardian `protobuf:"bytes,7,rep,name=guardians,proto3" json:"guardians,omitempty"`
+	Guardians []*ConsentGuardian `protobuf:"bytes,7,rep,name=guardians,proto3" json:"guardians,omitempty"`
+	// She has left the school: about photos only a no is taken, and it holds at once.
+	Left          bool `protobuf:"varint,8,opt,name=left,proto3" json:"left,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -448,6 +450,13 @@ func (x *ChildConsents) GetGuardians() []*ConsentGuardian {
 		return x.Guardians
 	}
 	return nil
+}
+
+func (x *ChildConsents) GetLeft() bool {
+	if x != nil {
+		return x.Left
+	}
+	return false
 }
 
 // Asks for consents.
@@ -1198,7 +1207,7 @@ const file_schulkern_comm_v1_consents_proto_rawDesc = "" +
 	"\tcancelled\x18\t \x01(\bR\tcancelled\">\n" +
 	"\x0fConsentGuardian\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\xb1\x02\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xc5\x02\n" +
 	"\rChildConsents\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -1209,7 +1218,8 @@ const file_schulkern_comm_v1_consents_proto_rawDesc = "" +
 	"may_change\x18\x04 \x01(\bR\tmayChange\x127\n" +
 	"\x06photos\x18\x05 \x03(\v2\x1f.schulkern.comm.v1.PhotoConsentR\x06photos\x124\n" +
 	"\x05forms\x18\x06 \x03(\v2\x1e.schulkern.comm.v1.ConsentFormR\x05forms\x12@\n" +
-	"\tguardians\x18\a \x03(\v2\".schulkern.comm.v1.ConsentGuardianR\tguardians\"o\n" +
+	"\tguardians\x18\a \x03(\v2\".schulkern.comm.v1.ConsentGuardianR\tguardians\x12\x12\n" +
+	"\x04left\x18\b \x01(\bR\x04left\"o\n" +
 	"\x13ListConsentsRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +

@@ -2,6 +2,7 @@ package permissions_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -103,6 +104,19 @@ func TestPermissions_aChildWhoComesLater(t *testing.T) {
 	if len(r) != 1 || r[0].StudentId != mia || r[0].ClassName == "" {
 		t.Fatalf("what waits: %v", r)
 	}
+	names := func(who string) (out []string) {
+		for _, c := range s.allowed(who).Children {
+			if c.LastName == "Keller" {
+				out = append(out, fmt.Sprintf("%s %d.%d.", c.FirstName, c.GetComesOn().GetDay(), c.GetComesOn().GetMonth()))
+			}
+		}
+		return out
+	}
+	s.eq("by name, with her first day", fmt.Sprint(names(andrea)), "[Leo 0.0. Mia 1.2. Norah 0.0.]")
+	s.eq("not for the team", fmt.Sprint(names(lukas)), "[Leo 0.0. Norah 0.0.]")
+	if text := s.printed(andrea, mia, s.photos); !strings.Contains(text, "Eintritt am 01.02.2027") {
+		t.Errorf("the PDF: %s", text)
+	}
 	s.take()
 	s.eq("the office reads it", s.holds(andrea, mia, s.photos), "1")
 	s.eq("the team not yet", s.holds(lukas, mia, s.photos), "")
@@ -161,7 +175,8 @@ func TestPermissions_capitalLetters(t *testing.T) {
 		t.Error(err)
 	}
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-10') WHERE student_id = $1::uuid`, s.leo)
-	want(t, "a child who has left", s.paper(andrea, s.leo, s.photos, s.user(mirjam), no), codes.PermissionDenied, "student")
+	village = s.village()
+	want(t, "a yes about a child who has left", s.paper(andrea, up(s.leo), up(village), up(s.user(mirjam)), yes), codes.PermissionDenied, "student")
 }
 
 // UJ-17.S194: the school lets the child answer too. The school admin reads before how many permissions are open then, and whoever has to do something hears of it once.

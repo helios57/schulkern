@@ -2,6 +2,7 @@ package permissions
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
@@ -39,23 +41,24 @@ func (s *Service) ListAllowed(ctx context.Context, req *corev1.ListAllowedReques
 
 func list(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, one string, out *corev1.ListAllowedResponse) error {
 	today := command.Today(now)
-	here, _, err := people.WhoIsHere(ctx, tx, today)
+	days, left, err := attending.At(ctx, tx, today)
 	if err != nil {
 		return err
 	}
+	coming := map[string]time.Time{}
 	if p.Roles&authz.Office != 0 {
 		// Their families answer already, and the office takes it over.
-		coming, err := attending.Coming(ctx, tx, today)
-		if err != nil {
+		if coming, err = attending.Coming(ctx, tx, today); err != nil {
 			return err
 		}
-		later, err := people.ListedOn(ctx, tx, coming)
-		if err != nil {
-			return err
+		maps.Copy(days, coming)
+		if x, gone := left[one]; gone {
+			days[one] = x.Last // on her own page, where the office enters what still ends a permission
 		}
-		for _, x := range later {
-			here = append(here, people.Pupil{ListedStudent: x, Day: coming[x.ID]})
-		}
+	}
+	here, err := people.ListedOn(ctx, tx, days)
+	if err != nil {
+		return err
 	}
 	own, err := people.OwnChildren(ctx, tx, today, p.UserID)
 	if err != nil {
@@ -72,6 +75,9 @@ func list(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, on
 		c := &corev1.AllowedChild{StudentId: x.ID, FirstName: x.FirstName, LastName: x.LastName, ClassName: x.ClassName, SiteId: x.SiteID, LevelId: x.LevelID}
 		if p.Roles&(authz.Office|authz.RoleTeacher) == 0 {
 			c.LastName = initial(x.LastName) // the care staff reads no last names of all children (people.ShortNames)
+		}
+		if day, later := coming[x.ID]; later {
+			c.ComesOn = &commonv1.LocalDate{Year: int32(day.Year()), Month: int32(day.Month()), Day: int32(day.Day())}
 		}
 		of[x.ID], ids, sites[x.SiteID], levels[x.LevelID] = c, append(ids, x.ID), true, true
 		out.Children = append(out.Children, c)
@@ -114,7 +120,7 @@ func list(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, on
 			out.Levels = append(out.Levels, &corev1.FamilyFormPlace{Id: x.ID, Name: x.Name})
 		}
 	}
-	if !out.MayTakeOver {
+	if _, gone := left[one]; gone || !out.MayTakeOver {
 		return nil
 	}
 	out.Requests, err = waiting(ctx, tx, today, ids, of)
@@ -200,7 +206,7 @@ func (s *Service) takeOver(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		return err
 	}
 	for _, c := range children {
-		if !r.desk(c) {
+		if !r.desk(c) || r.left[c] {
 			return errDenied
 		}
 		// In one order for everybody; the guardians do not change their answers meanwhile.
@@ -208,26 +214,13 @@ func (s *Service) takeOver(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			return err
 		}
 	}
-	rows, err := tx.Query(ctx, `
-		DELETE FROM permission_requests q USING permission_texts t
-		WHERE q.request_id = ANY($1::uuid[]) AND t.topic_id = q.topic_id AND q.request_id IN (SELECT w.request_id FROM permission_waiting($2::date) w)
-		RETURNING q.request_id::text, q.student_id::text, q.topic_id::text, coalesce(q.user_id::text, ''), q.choice::int, q.text_version, q.asked_at, coalesce(t.reach, ''), t.name, coalesce(t.options, '{}')`,
-		ids, r.today)
-	if err != nil {
-		return err
-	}
-	taken, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (x request, err error) {
-		err = row.Scan(&x.id, &x.Student, &x.Topic, &x.User, &x.Choice, &x.TextVersion, &x.at, &x.topic.reach, &x.topic.name, &x.topic.options)
-		x.topic.id = x.Topic
-		return x, err
-	})
+	taken, err := taken(ctx, tx, r.today, ids)
 	if err != nil {
 		return err
 	}
 	if len(taken) != len(ids) {
 		return command.Refused("gone") // the page asks again, and she sees what waits now
 	}
-	slices.SortFunc(taken, func(a, b request) int { return strings.Compare(a.id, b.id) }) // the oldest first
 	for _, c := range children {
 		var hers []request
 		for _, x := range taken {
@@ -243,4 +236,23 @@ func (s *Service) takeOver(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		}
 	}
 	return nil
+}
+
+// taken takes the answers that still count out of what waits, the oldest first; the caller lets them hold.
+func taken(ctx context.Context, tx pgx.Tx, today string, ids []string) ([]request, error) {
+	rows, err := tx.Query(ctx, `
+		DELETE FROM permission_requests q USING permission_texts t
+		WHERE q.request_id = ANY($1::uuid[]) AND t.topic_id = q.topic_id AND q.request_id IN (SELECT w.request_id FROM permission_waiting($2::date) w)
+		RETURNING q.request_id::text, q.student_id::text, q.topic_id::text, coalesce(q.user_id::text, ''), q.choice::int, q.text_version, q.asked_at, coalesce(t.reach, ''), t.name, coalesce(t.options, '{}')`,
+		ids, today)
+	if err != nil {
+		return nil, err
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (x request, err error) {
+		err = row.Scan(&x.id, &x.Student, &x.Topic, &x.User, &x.Choice, &x.TextVersion, &x.at, &x.topic.reach, &x.topic.name, &x.topic.options)
+		x.topic.id = x.Topic
+		return x, err
+	})
+	slices.SortFunc(out, func(a, b request) int { return strings.Compare(a.id, b.id) })
+	return out, err
 }

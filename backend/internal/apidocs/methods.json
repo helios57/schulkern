@@ -18274,7 +18274,7 @@
    "name": "AnswerPermission",
    "path": "/api/v1/schulkern.core.v1.PermissionService/AnswerPermission",
    "summary": "Answers for a child.",
-   "description": "Answers for a child. It waits until the office takes it over, except what the office enters from paper. PERMISSION_DENIED \"student\"; NOT_FOUND \"topic\"; INVALID_ARGUMENT \"choice\", \"user_id\", \"note\"; ABORTED \"stale\" when the text is another one by now.",
+   "description": "Answers for a child. It waits until the office takes it over, except what the office enters from paper and what ends a permission of a child who has left. PERMISSION_DENIED \"student\", also for a new permission of a child who has left; NOT_FOUND \"topic\"; INVALID_ARGUMENT \"choice\", \"user_id\", \"note\"; ABORTED \"stale\" when the text is another one by now.",
    "command": true,
    "template": true,
    "notes": [],

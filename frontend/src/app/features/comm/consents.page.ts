@@ -69,7 +69,8 @@ export class ConsentsPage {
   protected readonly effect = computed(() => {
     const [c, p] = [this.child(), this.question()];
     if (!c || !p) return '';
-    const text = `${this.i18n.t(EFFECTS[p.reach]!, { name: c.firstName })} ${this.i18n.t('comm.consents.ask.office')}`;
+    const effect = this.i18n.t(EFFECTS[p.reach]!, { name: c.firstName });
+    const text = c.left ? effect : `${effect} ${this.i18n.t('comm.consents.ask.office')}`;
     const still = c.photos.find((x) => x.reach === PhotoReach.PHOTO_REACH_CLASS && x.state === GIVEN);
     if (p.reach !== PhotoReach.PHOTO_REACH_SCHOOL || !still) return text;
     return `${text} ${this.i18n.t('comm.consents.ask.still', { name: c.firstName, audience: still.name })}`;

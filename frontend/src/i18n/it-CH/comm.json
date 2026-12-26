@@ -393,6 +393,7 @@
   "consents.account": "Account",
   "consents.card": "Foto e moduli della scuola: che cosa vale per i tuoi figli",
   "consents.lead": "Puoi modificare o revocare ogni consenso in qualsiasi momento.",
+  "consents.left": "{name} non è più a scuola. Puoi ancora revocare ciò che è permesso. Vale subito.",
   "consents.lead.read": "Che cosa vale per {name}.",
   "consents.photos": "Foto di {name}",
   "consents.photos.help": "Chi può vedere le foto in cui si riconosce {name}? Senza consenso la scuola non ne pubblica. Se una persona che può acconsentire dice no, vale il no.",

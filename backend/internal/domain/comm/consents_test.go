@@ -1,6 +1,7 @@
 package comm_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -797,6 +798,55 @@ func TestConsents_revoked(t *testing.T) {
 	}
 }
 
+// UJ-17.E192: after a child has left, the photo consent can still be revoked; it holds at once, and the office looks outside Schulkern. A no that waited when she left
+// does the same in the night.
+func TestConsents_revokedAfterLeaving(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	for _, reach := range []commv1.PhotoReach{forClass, forPublic} {
+		s.mustConsent(mirjam, leo, reach, true)
+		s.mustConsent(sandra, mael, reach, true)
+	}
+	if _, err := s.consents.SetPhotoConsent(s.as(sandra), s.photoRequest(mael, forPublic, false)); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = ANY($1::uuid[])`, []string{leo, mael}, s.clock.Now().Format(time.DateOnly))
+	today := s.clock.Now().Format(time.DateOnly)
+	outside := func() string {
+		return get[string](s, `SELECT coalesce(string_agg(first_name, ',' ORDER BY first_name), '') FROM photo_takedowns JOIN students USING (student_id) WHERE asked_at IS NOT NULL`)
+	}
+	holds := func(id, reach string) bool {
+		return get[bool](s, `SELECT photo_consent($1::uuid, $2, $3::date)`, id, reach, today)
+	}
+	for _, reach := range []commv1.PhotoReach{forClass, forPublic} {
+		out, err := s.consents.SetPhotoConsent(s.as(mirjam), s.photoRequest(leo, reach, false))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !out.Child.Left {
+			t.Error("her page does not say that he has left")
+		}
+	}
+	_, err := s.consents.SetPhotoConsent(s.as(mirjam), s.photoRequest(leo, forClass, true))
+	s.want("a new yes", err, codes.PermissionDenied, "student")
+	if holds(leo, "CLASS") || holds(leo, "PUBLIC") {
+		t.Error("her no does not hold")
+	}
+	s.eq("the office looks", outside(), "Leo")
+	if !holds(mael, "PUBLIC") {
+		t.Error("what waits holds before the night")
+	}
+	if err := s.permissions.Maintain(context.Background(), s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if holds(mael, "PUBLIC") || !holds(mael, "CLASS") {
+		t.Error("the no that waited does not hold alone")
+	}
+	s.eq("and for him", outside(), "Leo,Mael")
+	s.last(andrea, "Mael Wyss: «Öffentlich» widerrufen. Bitte prüfe Website, Flyer und Zeitung.")
+}
+
 // The consent for the public ends without a no as well: with another text of the audience and with the right of whoever gave it. The office
 // looks each time, once per child, also when the no follows later.
 func TestConsents_publicEndsWithoutANo(t *testing.T) {
@@ -912,10 +962,17 @@ func TestConsents_paper(t *testing.T) {
 	s.exec(`DELETE FROM student_guardians WHERE guardian_id = $1::uuid`, link)
 	period := get[string](s, `SELECT active_period::text FROM student_enrollments WHERE student_id = $1::uuid`, mael)
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`, mael, s.clock.Now().Format(time.DateOnly))
-	s.want("a child who has left", enter(andrea, s.user(reto), "Papier", false), codes.PermissionDenied, "student")
+	s.want("a yes about a child who has left", enter(andrea, s.user(sandra), "Papier", true), codes.PermissionDenied, "student")
 	s.exec(`UPDATE student_enrollments SET active_period = $2::daterange WHERE student_id = $1::uuid`, mael, period)
 	// The same for a form.
 	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
+	s.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
+		VALUES ($1::uuid, $2::uuid, true, true, false, false, true, false, '[2026-08-01,)')`, mael, link)
+	for _, up := range []func(string) string{strings.ToLower, strings.ToUpper} {
+		_, err := s.consents.AnswerConsent(s.as(andrea), &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: up(a.Id), StudentId: up(mael), Agrees: true, Version: 1, GuardianUserId: up(s.user(sandra)), Note: "Telefon"})
+		s.want("a form of her own child", err, codes.PermissionDenied, "student")
+	}
+	s.exec(`DELETE FROM student_guardians WHERE guardian_id = $1::uuid`, link)
 	_, err := s.consents.AnswerConsent(s.as(andrea), &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: a.Id, StudentId: mael, Agrees: false, Version: 1, GuardianUserId: s.user(sandra), Note: "Telefon"})
 	if err != nil {
 		t.Fatal(err)

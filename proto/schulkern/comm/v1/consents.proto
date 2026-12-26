@@ -112,6 +112,8 @@ message ChildConsents {
   repeated ConsentForm forms = 6;
   // Who may consent for the child; only for whoever may consent and for the office.
   repeated ConsentGuardian guardians = 7;
+  // She has left the school: about photos only a no is taken, and it holds at once.
+  bool left = 8;
 }
 
 // Asks for consents.

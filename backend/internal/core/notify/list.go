@@ -75,6 +75,7 @@ type row struct {
 	restricted                                  bool // the student is kept from the reader
 	named                                       bool // some student is
 	visitor                                     string
+	left                                        bool // the student has left the school
 }
 
 // load reads the reader's stored entries, newest first; with ids only those.
@@ -125,12 +126,13 @@ func load(ctx context.Context, db DB, userID string, today time.Time, ids []stri
 		}
 	}
 	if len(students) > 0 {
-		here, _, err := attending.At(ctx, db, today, students...)
+		here, left, err := attending.At(ctx, db, today, students...)
 		if err != nil {
 			return nil, err
 		}
 		for i := range out {
 			_, out[i].student.Sight.Enrolled = here[out[i].student.ID]
+			_, out[i].left = left[out[i].student.ID]
 		}
 	}
 	names, err := settings.ReadRoleNames(ctx, db)
@@ -163,7 +165,7 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 		v.Student = &s
 	}
 	if renderer.AboutStudent && (v.Student == nil || !authz.SeesStudent(reader, v.Student.Sight) &&
-		!(renderer.Care && v.Student.Sight.Enrolled && reader.Roles.Has(authz.RoleCareStaff))) {
+		!(renderer.Care && v.Student.Sight.Enrolled && reader.Roles.Has(authz.RoleCareStaff)) && !(renderer.AfterLeaving && r.left && reader.Roles&authz.Office != 0)) {
 		return Entry{}, false
 	}
 	if r.restricted && !(renderer.Own && r.subjectKind == SubjectAccount) {

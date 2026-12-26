@@ -393,6 +393,7 @@
   "consents.account": "Konto",
   "consents.card": "Fotos und Formulare der Schule: Was für deine Kinder gilt",
   "consents.lead": "Du kannst jede Einwilligung jederzeit ändern oder widerrufen.",
+  "consents.left": "{name} ist nicht mehr an der Schule. Du kannst noch widerrufen, was erlaubt ist. Das gilt sofort.",
   "consents.lead.read": "Was für {name} gilt.",
   "consents.photos": "Fotos von {name}",
   "consents.photos.help": "Wer darf Fotos sehen, auf denen man {name} erkennt? Ohne Einwilligung veröffentlicht die Schule keine. Sagt eine Person, die einwilligen darf, Nein, gilt Nein.",

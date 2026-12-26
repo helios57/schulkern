@@ -142,6 +142,8 @@ export interface ChildConsents {
   forms: ConsentForm[];
   /** Who may consent for the child; only for whoever may consent and for the office. */
   guardians: ConsentGuardian[];
+  /** She has left the school: about photos only a no is taken, and it holds at once. */
+  left: boolean;
 }
 
 /** Asks for consents. */
@@ -726,7 +728,16 @@ export const ConsentGuardian: MessageFns<ConsentGuardian> = {
 };
 
 function createBaseChildConsents(): ChildConsents {
-  return { studentId: "", firstName: "", name: "", mayChange: false, photos: [], forms: [], guardians: [] };
+  return {
+    studentId: "",
+    firstName: "",
+    name: "",
+    mayChange: false,
+    photos: [],
+    forms: [],
+    guardians: [],
+    left: false,
+  };
 }
 
 export const ChildConsents: MessageFns<ChildConsents> = {
@@ -751,6 +762,9 @@ export const ChildConsents: MessageFns<ChildConsents> = {
     }
     for (const v of message.guardians) {
       ConsentGuardian.encode(v!, writer.uint32(58).fork()).join();
+    }
+    if (message.left !== false) {
+      writer.uint32(64).bool(message.left);
     }
     return writer;
   },
@@ -824,6 +838,14 @@ export const ChildConsents: MessageFns<ChildConsents> = {
             message.guardians.push(ConsentGuardian.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.left = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -861,6 +883,7 @@ export const ChildConsents: MessageFns<ChildConsents> = {
       guardians: globalThis.Array.isArray(object?.guardians)
         ? object.guardians.map((e: any) => ConsentGuardian.fromJSON(e))
         : [],
+      left: isSet(object.left) ? globalThis.Boolean(object.left) : false,
     };
   },
 
@@ -887,6 +910,9 @@ export const ChildConsents: MessageFns<ChildConsents> = {
     if (message.guardians?.length) {
       obj.guardians = message.guardians.map((e) => ConsentGuardian.toJSON(e));
     }
+    if (message.left !== false) {
+      obj.left = message.left;
+    }
     return obj;
   },
 
@@ -902,6 +928,7 @@ export const ChildConsents: MessageFns<ChildConsents> = {
     message.photos = object.photos?.map((e) => PhotoConsent.fromPartial(e)) || [];
     message.forms = object.forms?.map((e) => ConsentForm.fromPartial(e)) || [];
     message.guardians = object.guardians?.map((e) => ConsentGuardian.fromPartial(e)) || [];
+    message.left = object.left ?? false;
     return message;
   },
 };

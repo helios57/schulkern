@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -433,31 +434,129 @@ func TestPermissions_theSchoolChanges(t *testing.T) {
 	s.mustAnswer(father, s.nora, id, no)
 	s.exec(`UPDATE student_guardians sg SET consent_authority = false FROM guardians g WHERE g.guardian_id = sg.guardian_id AND g.user_id = $1::uuid`, s.user(father))
 	s.eq("he may not decide any more", s.holds(lukas, s.nora, id), "2")
-	if err := permissions.Maintain(context.Background(), s.pool, s.clock.Now()); err != nil {
+	if err := s.svc.Maintain(context.Background(), s.clock.Now()); err != nil {
 		t.Fatal(err)
 	}
 	s.eq("the night deletes it", s.text(`SELECT count(*)::text FROM permission_requests`), "0")
 	want(t, "he may not answer", s.answer(father, s.nora, id, yes), codes.PermissionDenied, "student")
 }
 
-// What waits is gone when the child has left, and the answers a year later.
+// UJ-17.E192: when a child has left, a no that waits holds, because nobody takes it over any more, and a yes is gone; the answers go a year later.
 func TestMaintain_afterTheChildHasLeft(t *testing.T) {
 	s := newSite(t)
 	id := s.village()
 	s.mustAnswer(mirjam, s.nora, id, 2)
+	s.mustAnswer(mirjam, s.nora, s.photos, yes)
+	s.mustAnswer(mirjam, s.leo, id, 2)
 	s.take()
 	s.mustAnswer(mirjam, s.nora, id, no)
-	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-30') WHERE student_id = $1::uuid`, s.nora)
+	s.mustAnswer(mirjam, s.leo, id, 1) // less than before, and no no
+	s.mustAnswer(mirjam, s.leo, s.photos, yes)
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-30') WHERE student_id = ANY($1::uuid[])`, []string{s.nora, s.leo})
+	told := s.got(permissions.KindTeam, karin)
 	for _, x := range []struct {
-		at   time.Time
-		want string
-	}{{time.Date(2027, 1, 20, 4, 0, 0, 0, clock.Zurich), "1 1"}, {time.Date(2027, 2, 10, 4, 0, 0, 0, clock.Zurich), "0 1"}, {time.Date(2028, 1, 15, 4, 0, 0, 0, clock.Zurich), "0 1"}, {time.Date(2028, 2, 10, 4, 0, 0, 0, clock.Zurich), "0 0"}} {
+		at                           time.Time
+		waits, village, photos, leos string
+	}{
+		{time.Date(2027, 1, 20, 4, 0, 0, 0, clock.Zurich), "3", "2", "1", "2 open"},
+		{time.Date(2027, 2, 10, 4, 0, 0, 0, clock.Zurich), "0", "0", "1", "1 open"},
+		{time.Date(2028, 1, 15, 4, 0, 0, 0, clock.Zurich), "0", "0", "1", "1 open"},
+		{time.Date(2028, 2, 10, 4, 0, 0, 0, clock.Zurich), "0", "open", "1", "open open"},
+	} {
 		s.clock.Set(x.at)
-		if err := permissions.Maintain(context.Background(), s.pool, s.clock.Now()); err != nil {
+		s.changed = nil
+		if err := s.svc.Maintain(context.Background(), s.clock.Now()); err != nil {
 			t.Fatal(err)
 		}
-		s.eq(x.at.Format(time.DateOnly), s.text(`SELECT (SELECT count(*) FROM permission_requests) || ' ' || (SELECT count(*) FROM permission_answers)`), x.want)
+		day := x.at.Format(time.DateOnly)
+		choice := func(topic, student string) string {
+			return s.text(`SELECT coalesce(permission_choice($1::uuid, $2::uuid, $3::date)::text, 'open')`, topic, student, day)
+		}
+		s.eq(day+" waits", s.text(`SELECT count(*)::text FROM permission_requests`), x.waits)
+		s.eq(day+" the village", choice(id, s.nora), x.village)
+		s.eq(day+" the photos", choice(s.photos, s.nora), x.photos)
+		s.eq(day+" her brother", choice(id, s.leo)+" "+choice(s.photos, s.leo), x.leos)
+		if first := day == "2027-02-10"; first != (len(s.changed) == 2) {
+			t.Errorf("%s: the features follow %v", day, s.changed)
+		}
 	}
+	s.eq("the school admin hears of both", told+" "+s.got(permissions.KindTeam, karin), "3 5")
+	s.eq("the trail", s.text(`SELECT count(*)::text FROM admin_audit_log WHERE action = 'PERMISSION_ANSWER_TAKEN' AND actor_user_id IS NULL`), "2")
+}
+
+// UJ-17.E192, E193: after a child has left, what is allowed can be taken back, and it holds at once; nothing new is allowed.
+func TestPermissions_afterTheChildHasLeft(t *testing.T) {
+	s := newSite(t)
+	father, id := s.father(), s.village()
+	const nora = "Nora Keller"
+	s.levelOf(s.photos, s.nora, true, true)
+	for _, who := range []string{mirjam, father, nora} {
+		s.mustAnswer(who, s.nora, s.photos, yes)
+	}
+	s.mustAnswer(mirjam, s.nora, id, 1)
+	s.take()
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-10') WHERE student_id = ANY($1::uuid[])`, []string{s.nora, s.leo})
+	choice := func(topic string) string {
+		return s.text(`SELECT coalesce(permission_choice($1::uuid, $2::uuid, '2027-01-11')::text, 'open')`, topic, s.nora)
+	}
+	out, err := s.svc.ListPermissions(s.as(mirjam), &corev1.ListPermissionsRequest{})
+	if err != nil || len(out.Children) != 1 || !out.Children[0].Left || !out.Children[0].MayAnswer || len(out.Children[0].Topics) != 2 {
+		t.Fatalf("her page, without her son about whom nobody said anything: %v, %v", out, err)
+	}
+	want(t, "more than before", s.answer(mirjam, s.nora, id, 2), codes.PermissionDenied, "student")
+	want(t, "a first yes", s.answer(father, s.nora, id, 1), codes.PermissionDenied, "student")
+	want(t, "a yes about her son", s.answer(mirjam, s.leo, s.photos, yes), codes.PermissionDenied, "student")
+	want(t, "a yes from paper", s.paper(andrea, s.nora, id, s.user(father), 2), codes.PermissionDenied, "student")
+	s.eq("nothing changed", choice(id)+choice(s.photos), "11")
+	s.changed = nil
+	s.mustAnswer(mirjam, s.nora, id, no)
+	s.eq("her no holds at once", choice(id)+" "+s.text(`SELECT count(*)::text FROM permission_requests`), "0 0")
+	if len(s.changed) != 1 {
+		t.Errorf("the features follow %v", s.changed)
+	}
+	s.eq("the school admin hears", s.got(permissions.KindTeam, karin), "3")
+	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		reg := notify.NewRegistry()
+		permissions.Register(reg, notify.NewTopics())
+		list, _, err := notify.NewReader(reg).List(context.Background(), tx, authz.Subject{UserID: s.user(karin), Roles: authz.RoleSchoolAdmin}, s.clock.Now(), i18n.DeCH, 0)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(list, func(e notify.Entry) bool {
+			return strings.Contains(e.What, "Dorf am Mittag") && strings.Contains(e.What, "Nein")
+		}) {
+			t.Errorf("she does not find the notice about a child who has left: %v", list)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	want(t, "no way back", s.answer(mirjam, s.nora, id, 1), codes.PermissionDenied, "student")
+
+	card, err := s.svc.ListAllowed(s.as(andrea), &corev1.ListAllowedRequest{StudentId: s.nora})
+	if err != nil || len(card.Children) != 1 {
+		t.Fatalf("the office on her page: %v, %v", card, err)
+	}
+	s.eq("she is not on the list", s.holds(andrea, s.nora, s.photos), "")
+	if card, err = s.svc.ListAllowed(s.as(lukas), &corev1.ListAllowedRequest{StudentId: s.nora}); err != nil || len(card.Children) != 0 {
+		t.Errorf("a teacher on her page: %v, %v", card, err)
+	}
+	if err := s.paper(andrea, s.nora, s.photos, s.user(father), no); err != nil {
+		t.Errorf("a no from paper: %v", err)
+	}
+	s.eq("it holds", choice(s.photos), "0")
+
+	// A no that waited when she left, and that the mother says again before the night.
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-07-03') WHERE student_id = $1::uuid`, s.leo)
+	s.mustAnswer(mirjam, s.leo, s.photos, yes)
+	s.take()
+	s.mustAnswer(mirjam, s.leo, s.photos, no)
+	request := s.text(`SELECT request_id::text FROM permission_requests`)
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-10') WHERE student_id = $1::uuid`, s.leo)
+	_, err = s.svc.TakeOverPermissions(s.as(andrea), &corev1.TakeOverPermissionsRequest{IdempotencyKey: key(), RequestIds: []string{request}})
+	want(t, "the office takes over nothing more", err, codes.PermissionDenied, "student")
+	s.mustAnswer(mirjam, s.leo, s.photos, no)
+	s.eq("it holds", s.text(`SELECT photo_consent($1::uuid, 'CLASS', '2027-01-11')::text`, s.leo), "false")
 }
 
 // UJ-17.E193: a child reads and says only what is hers, nobody of the team learns who said no, and the office never decides about a child of its own.
@@ -613,6 +712,15 @@ func (x *sheet) Send(p *corev1.ExportAllowedResponse) error {
 }
 
 // UJ-17.S196: the file holds what the page shows, and nobody whom the reader does not see.
+func (s *site) printed(who, student, topic string) string {
+	s.t.Helper()
+	out := &sheet{ctx: s.as(who)}
+	if err := s.svc.ExportAllowed(&corev1.ExportAllowedRequest{StudentIds: []string{student}, TopicIds: []string{topic}}, out); err != nil {
+		s.t.Fatal(err)
+	}
+	return string(pdftest.Plain(out.data))
+}
+
 func TestExportAllowed(t *testing.T) {
 	s := newSite(t)
 	id := s.village()

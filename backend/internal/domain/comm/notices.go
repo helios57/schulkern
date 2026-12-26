@@ -113,7 +113,7 @@ func Renderers() map[string]notify.Renderer {
 			return consentText(l, v, i18n.NoticeFormLate, announcementPath(v.RelatedID))
 		}},
 		// The task of the office, also of somebody whose own child is on the photo.
-		KindTakedown: {AboutStudent: true, View: authz.Office, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindTakedown: {AboutStudent: true, AfterLeaving: true, View: authz.Office, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return consentText(l, v, i18n.NoticeTakedown, ConsentsPath)
 		}},
 		KindConferencesOpen:  conference(i18n.NoticeConferencesOpen),

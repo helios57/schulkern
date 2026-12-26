@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -132,6 +133,15 @@ func consents(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	})
 	if err != nil {
 		return nil, err
+	}
+	_, left, err := attending.At(ctx, tx, dayOf(now), students...)
+	if err != nil {
+		return nil, err
+	}
+	for id := range left {
+		if x := of[id]; x != nil {
+			x.Left = true
+		}
 	}
 	reads := func(student string) bool { return of[student].MayChange || isOffice(p) }
 	if err := photoConsents(ctx, tx, p, today, students, of, reads); err != nil {
@@ -291,6 +301,10 @@ func decides(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time,
 		if !may {
 			return d, invalid("guardian_user_id")
 		}
+		// Nobody of the office enters a paper for a child of her own: one rule for every consent (core/permissions).
+		if err := permissions.MayEnter(ctx, tx, now, p, student, d.user, d.note); err != nil {
+			return d, err
+		}
 	}
 	_, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('comm.consent:' || $1))`, student)
 	return d, err
@@ -436,7 +450,7 @@ func consentsLive(ctx context.Context, tx pgx.Tx, now time.Time, student string)
 // AnswerConsent answers a consent form for a child.
 func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerConsentRequest) (*commv1.AnswerConsentResponse, error) {
 	out := &commv1.AnswerConsentResponse{}
-	student, guardian := canonical(req.GetStudentId()), canonical(req.GetGuardianUserId())
+	student, guardian, announcement := canonical(req.GetStudentId()), canonical(req.GetGuardianUserId()), canonical(req.GetAnnouncementId())
 	return out, s.command(ctx, req.GetIdempotencyKey(), "AnswerConsent", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
 		if err := holdGuardian(ctx, tx, p, guardian); err != nil {
 			return err
@@ -446,7 +460,7 @@ func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerCon
 			return err
 		}
 		// One answer to a form at a time: what the answers of all children come to is written as a whole.
-		a, err := r.readable(ctx, tx, req.GetAnnouncementId(), " FOR UPDATE OF a")
+		a, err := r.readable(ctx, tx, announcement, " FOR UPDATE OF a")
 		if err != nil {
 			return err
 		}
@@ -481,7 +495,7 @@ func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerCon
 		return err
 	}, func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
 		if guardian == "" {
-			out.Child, err = s.childAgain(ctx, tx, p, now, req.GetAnnouncementId(), student)
+			out.Child, err = s.childAgain(ctx, tx, p, now, announcement, student)
 		}
 		return err
 	})

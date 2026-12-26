@@ -105,7 +105,9 @@ export class PermissionsPage {
       id,
       topic,
       name: topicName(this.i18n, topic),
-      choices: choices(this.i18n, topic),
+      choices: choices(this.i18n, topic)
+        .map((name, choice) => ({ name, choice }))
+        .filter((c) => !child.left || c.choice <= this.most(topic)),
       chosen: draft?.choice ?? own?.choice,
       draft,
       canAnswer: this.paperOf() ? this.person() !== undefined && this.asks(topic) : topic.mayAnswer,
@@ -126,8 +128,17 @@ export class PermissionsPage {
     return this.person() !== '' || topic.childAnswers;
   }
 
+  /** The most that whoever answers may still say about a child who has left: what she said and still counts, else no. */
+  private most(topic: ChildPermission): number {
+    return this.answersOf(topic).find((a) => a.holds)?.choice ?? 0;
+  }
+
+  private answersOf(topic: ChildPermission): PermissionAnswer[] {
+    return topic.answers.filter((a) => (this.paperOf() ? a.userId === this.person() : a.own));
+  }
+
   private answerOf(topic: ChildPermission): PermissionAnswer | undefined {
-    const mine = topic.answers.filter((a) => (this.paperOf() ? a.userId === this.person() : a.own));
+    const mine = this.answersOf(topic);
     return mine.find((a) => a.waiting) ?? mine[0];
   }
 

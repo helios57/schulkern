@@ -61,6 +61,9 @@
   @for (r of rows(); track r.child.studentId) {
     <section class="sk-card sk-vstack" [attr.aria-labelledby]="`pm-${r.child.studentId}`" data-e2e="permissions.child">
       <h2 class="sk-h3 sk-m0" [id]="`pm-${r.child.studentId}`" data-e2e="permissions.child.name">{{ r.title }}</h2>
+      @if (r.child.left) {
+        <p class="sk-sm sk-m0" data-e2e="permissions.child.left">{{ i18n.t('permissions.left') }}</p>
+      }
       @for (t of r.topics; track t.id) {
         <div class="sk-ff-field" data-e2e="permissions.topic">
           <h3 class="sk-label sk-m0 sk-wrap-anywhere" data-e2e="permissions.topic.name">{{ t.name }}</h3>
@@ -102,15 +105,15 @@
           @if (t.canAnswer) {
             <fieldset class="sk-ff-set" [disabled]="saving() === t.id">
               <legend class="sk-vh">{{ t.name }}</legend>
-              @for (c of t.choices; track $index) {
+              @for (c of t.choices; track c.choice) {
                 <label class="sk-check">
                   <input
                     type="radio"
                     [name]="t.id"
-                    [checked]="t.chosen === $index"
-                    (change)="choose(t.id, t.topic, $index)"
+                    [checked]="t.chosen === c.choice"
+                    (change)="choose(t.id, t.topic, c.choice)"
                     data-e2e="permissions.choice"
-                  /><span class="sk-wrap-anywhere">{{ c }}</span>
+                  /><span class="sk-wrap-anywhere">{{ c.name }}</span>
                 </label>
               }
             </fieldset>
