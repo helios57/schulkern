@@ -2,8 +2,8 @@ package people
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -27,12 +27,118 @@ func (s stint) meets(o stint) bool { return !s.Last.Before(o.First) && !o.Last.B
 
 func (s stint) period() string { return periodText(s.First, s.Last) }
 
+// clip is the part of s within the days first to last; false when there is none.
+func (s stint) clip(first, last time.Time) (stint, bool) {
+	if s.First.Before(first) {
+		s.First = first
+	}
+	if s.Last.After(last) {
+		s.Last = last
+	}
+	return s, !s.Last.Before(s.First)
+}
+
+// cut are the parts of s outside the days of the others.
+func (s stint) cut(others []stint) []stint {
+	parts := []stint{s}
+	for _, o := range others {
+		var next []stint
+		for _, p := range parts {
+			if !p.meets(o) {
+				next = append(next, p)
+				continue
+			}
+			if before, ok := p.clip(p.First, o.First.AddDate(0, 0, -1)); ok {
+				next = append(next, before)
+			}
+			if after, ok := p.clip(o.Last.AddDate(0, 0, 1), p.Last); ok {
+				next = append(next, after)
+			}
+		}
+		parts = next
+	}
+	return parts
+}
+
+// stay is a stretch of days on which a child is at the school: an enrolment, hers when the coach is the coach of the child then, or a gap between two school
+// years, in which nobody is a coachee.
+type stay struct {
+	First, Last time.Time
+	Hers, Gap   bool
+}
+
+// coacheeDays are the stretches of a child in their order, seen from one coach. A gap belongs to the coach before it: what a family was told of its days stays
+// told, and a child who comes to the coach after it is hers from the first day of school on.
+type coacheeDays []stay
+
+// of are the parts of s on which the child is with the coach.
+func (c coacheeDays) of(s stint) (out []stint) {
+	hers := false
+	for _, x := range c {
+		if !x.Gap {
+			hers = x.Hers
+		}
+		p, ok := s.clip(x.First, x.Last)
+		if !hers || !ok {
+			continue
+		}
+		if n := len(out); n > 0 && out[n-1].Last.AddDate(0, 0, 1).Equal(p.First) {
+			out[n-1].Last = p.Last
+		} else {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (c coacheeDays) all(list []stint) (out []stint) {
+	for _, s := range list {
+		out = append(out, c.of(s)...)
+	}
+	return out
+}
+
+// coached reports whether the child is a coachee on one of the days, not only in a gap.
+func (c coacheeDays) coached(s stint) bool {
+	return slices.ContainsFunc(c, func(x stay) bool { return x.Hers && s.meets(stint{First: x.First, Last: x.Last}) })
+}
+
+// childNews is familyNews for one child on the days on which it is with the coach: of the other days the family hears nothing, because it reads who the coach
+// is, and what it knows of them is kept as it is. appointments are those that cover the child, said those of them the family is to hear of. unread says that
+// nobody tells the family of the other coach: then it reads what became of those days too.
+func childNews(today time.Time, coachName string, coachGone, unread bool, days coacheeDays, known, appointments, said []stint) (say []notify.Params, keep []stint) {
+	mine := known
+	if !unread {
+		mine = days.all(known)
+	}
+	// In the gap alone nobody is a coachee, so only a family that was told of these days hears of them.
+	tell := slices.DeleteFunc(days.all(said), func(s stint) bool {
+		return s.Last.Before(today) || !days.coached(s) && !slices.ContainsFunc(mine, s.meets)
+	})
+	say, keep = familyNews(today, coachName, coachGone, mine, days.all(appointments), tell)
+	for _, k := range known {
+		keep = append(keep, k.cut(append(slices.Clone(mine), keep...))...)
+	}
+	slices.SortFunc(keep, func(a, b stint) int { return a.First.Compare(b.First) })
+	// What was one period for the family stays one.
+	var out []stint
+	for _, k := range keep {
+		if n := len(out); n > 0 && out[n-1].UserID == k.UserID && out[n-1].Last.AddDate(0, 0, 1).Equal(k.First) &&
+			slices.ContainsFunc(known, func(w stint) bool { return w.UserID == k.UserID && w.has(out[n-1].Last) && w.has(k.First) }) {
+			out[n-1].Last = k.Last
+		} else if !k.Last.Before(today) {
+			out = append(out, k)
+		}
+	}
+	return say, out
+}
+
 // familyNews compares what the family of a child knows about the deputies of its coach with who really stands in for this child (real, also on the days that
-// have passed) and returns the notices and what the family knows afterwards. said is the period the coach wants told now, nil for none; coachGone says that the
+// have passed) and returns the notices and what the family knows afterwards. said are the periods the coach wants told now; coachGone says that the
 // coach is not there any more, so nobody reads that she is the coach again. The family reads said, unless she knows it. What she knew of the other days stays
 // without a word while somebody stands in on all of them; else she reads once what became of it: the days that are left, that it is over, or that nothing comes
 // of it. known are periods without a common day that are not over.
-func familyNews(today time.Time, coachName string, coachGone bool, known, real []stint, said *stint) (say []notify.Params, keep []stint) {
+func familyNews(today time.Time, coachName string, coachGone bool, known, real, said []stint) (say []notify.Params, keep []stint) {
 	who := func(day time.Time) string {
 		if i := slices.IndexFunc(real, func(r stint) bool { return r.has(day) }); i >= 0 {
 			return real[i].UserID
@@ -56,12 +162,12 @@ func familyNews(today time.Time, coachName string, coachGone bool, known, real [
 	hers := func(s stint) func(time.Time) bool { return func(day time.Time) bool { return who(day) == s.UserID } }
 
 	rest := slices.Clone(known)
-	if said != nil {
-		now := *said
-		same := func(k stint) bool { return k.UserID == said.UserID && k.meets(*said) }
+	var told []stint
+	for _, now := range said {
+		same := func(k stint) bool { return k.UserID == now.UserID && k.meets(now) }
 		// Her period was moved to other days before it began: that is a change of it as well.
 		moved := func(k stint) bool {
-			return k.UserID == said.UserID && !k.First.Before(today) && some(k, alone) && !some(k, hers(k))
+			return k.UserID == now.UserID && !k.First.Before(today) && some(k, alone) && !some(k, hers(k))
 		}
 		i := slices.IndexFunc(rest, same)
 		if i < 0 {
@@ -84,13 +190,12 @@ func familyNews(today time.Time, coachName string, coachGone bool, known, real [
 			}
 		}
 		rest = slices.DeleteFunc(rest, func(k stint) bool { return k.UserID == now.UserID && k.meets(now) })
-		said = &now
-		keep = append(keep, now)
+		told, keep = append(told, now), append(keep, now)
 	}
 	// Of somebody who comes back later the family reads the days that are over, not that all is over.
 	comesBack := func(k stint) bool {
 		later := func(o stint) bool { return o.UserID == k.UserID && o.First.After(k.Last) }
-		return slices.ContainsFunc(rest, later) || said != nil && later(*said)
+		return slices.ContainsFunc(rest, later) || slices.ContainsFunc(told, later)
 	}
 	// Somebody else stood in on the days before today, and she on none.
 	replaced := func(k stint) bool {
@@ -109,14 +214,8 @@ func familyNews(today time.Time, coachName string, coachGone bool, known, real [
 	for _, k := range rest {
 		if !some(k, alone) {
 			// Somebody stands in on every day; only said takes the place of what she knew.
-			parts := []stint{k}
-			if said != nil && k.meets(*said) {
-				before, after := k, k
-				before.Last, after.First = said.First.AddDate(0, 0, -1), said.Last.AddDate(0, 0, 1)
-				parts = []stint{before, after}
-			}
-			for _, p := range parts {
-				if !p.Last.Before(p.First) && !p.Last.Before(today) {
+			for _, p := range k.cut(told) {
+				if !p.Last.Before(today) {
 					keep = append(keep, p)
 				}
 			}
@@ -161,38 +260,24 @@ func (k stint) left(today time.Time, hers func(time.Time) bool) stint {
 	return out
 }
 
-// deputyNews is what changed among the deputies of a coach: known is knownOf from before, said the appointment the families are to hear of, nil for none.
+// deputyNews is what changed among the deputies of a coach: known is knownOf from before, said are the appointments the families are to hear of.
 type deputyNews struct {
-	coach, coachName string
-	coachGone        bool
-	known            map[string][]stint
-	said             *Deputy
+	coach, coachName  string
+	coachGone, unread bool
+	known             map[string][]stint
+	said              []Deputy
 }
 
-// tell writes the notices to the families of the coachees (each with a login herself and her guardians with custody or academic view), and what they know now.
-func (n deputyNews) tell(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch) error {
-	if n.said == nil && len(n.known) == 0 {
+// tell writes the notices to the families (each child with a login herself and her guardians with custody or academic view), and what they know now. It compares
+// every child whose family knows something and every one that is a coachee on a day of said; with only, these children alone.
+func (n deputyNews) tell(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch, only ...string) error {
+	if len(n.said) == 0 && len(n.known) == 0 {
 		return nil
 	}
-	mine, err := OwnCoachees(ctx, db, today, n.coach)
+	days, err := daysOf(ctx, db, today, n.coach, slices.Collect(maps.Keys(n.known)))
 	if err != nil {
 		return err
 	}
-	mine = slices.DeleteFunc(mine, func(id string) bool { return len(n.known[id]) == 0 })
-	hears := []string{}
-	if n.said != nil {
-		if hears, err = OwnCoachees(ctx, db, coacheesDay(today, n.said.First), n.coach); err != nil {
-			return err
-		}
-		hears = slices.DeleteFunc(hears, func(id string) bool { return !n.said.covers(id) })
-	}
-	mine = append(mine, hears...)
-	slices.Sort(mine)
-	return n.tellFamilies(ctx, db, today, batch, slices.Compact(mine), hears)
-}
-
-// tellFamilies is tell for these children; hears are the ones who are to hear of said.
-func (n deputyNews) tellFamilies(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch, children, hears []string) error {
 	rows, err := db.Query(ctx, deputySQL+` WHERE d.coach_user_id = $1::uuid ORDER BY d.period`, n.coach)
 	if err != nil {
 		return fmt.Errorf("people: reading the deputies: %w", err)
@@ -201,25 +286,32 @@ func (n deputyNews) tellFamilies(ctx context.Context, db TxDB, today time.Time, 
 	if err != nil {
 		return fmt.Errorf("people: reading the deputies: %w", err)
 	}
-	for _, id := range children {
-		var real []stint
-		for _, d := range all {
+	covering := func(list []Deputy, id string) (out []stint) {
+		for _, d := range list {
 			if d.covers(id) {
-				real = append(real, d.stint())
+				out = append(out, d.stint())
 			}
 		}
-		var said *stint
-		day := today
-		if slices.Contains(hears, id) {
-			s := n.said.stint()
-			said, day = &s, coacheesDay(today, s.First)
+		return out
+	}
+	for _, id := range slices.Sorted(maps.Keys(days)) {
+		if len(only) > 0 && !slices.Contains(only, id) {
+			continue
 		}
-		say, keep := familyNews(today, n.coachName, n.coachGone, n.known[id], real, said)
-		if err := keepKnown(ctx, db, today, all, n.coach, id, keep); err != nil {
-			return err
+		known, had := n.known[id]
+		say, keep := childNews(today, n.coachName, n.coachGone, n.unread, days[id], known, covering(all, id), covering(n.said, id))
+		if had || len(keep) > 0 {
+			if err := keepKnown(ctx, db, today, all, n.coach, id, keep); err != nil {
+				return err
+			}
 		}
 		if len(say) == 0 {
 			continue
+		}
+		// The guardians are those of the first day it is about, or of today when that is over.
+		day := today
+		if about := append(slices.Clone(keep), known...); len(about) > 0 {
+			day = coacheesDay(today, slices.MinFunc(about, func(a, b stint) int { return a.First.Compare(b.First) }).First)
 		}
 		family, _, err := familyOf(ctx, db, day, id)
 		if err != nil {
@@ -239,16 +331,74 @@ func (n deputyNews) tellFamilies(ctx context.Context, db TxDB, today time.Time, 
 	return nil
 }
 
+// daysOf reads the days of every coachee of the coach and of the children of known, by child (attending_stays: who is at the school between two school years).
+// While a change of the coach can still be undone, the family knows of the coach before it alone, and so does this.
+func daysOf(ctx context.Context, db Querier, today time.Time, coach string, known []string) (map[string]coacheeDays, error) {
+	rows, err := db.Query(ctx, `
+		WITH days AS (
+			SELECT a.student_id, a.period, e.student_id IS NULL AS gap,
+			       CASE WHEN m.student_id IS NOT NULL AND a.period @> $2::date THEN m.before_id ELSE coalesce(e.coach_user_id, c.class_teacher_user_id) END AS coach
+			FROM attending_stays($2::date) a LEFT JOIN student_enrollments e ON e.student_id = a.student_id AND e.active_period = a.period
+			LEFT JOIN classes c ON c.class_id = e.class_id LEFT JOIN coach_moves m ON m.student_id = a.student_id)
+		SELECT student_id::text, lower(period), least(coalesce(upper(period), 'infinity'), '2200-01-01'::date) - 1, NOT gap AND coalesce(coach = $1::uuid, false), gap
+		FROM days WHERE student_id = ANY($3::uuid[]) OR student_id IN (SELECT student_id FROM days WHERE NOT gap AND coach = $1::uuid)
+		ORDER BY student_id, lower(period)`, coach, today.Format(time.DateOnly), append([]string{}, known...))
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the days of the coachees: %w", err)
+	}
+	out := map[string]coacheeDays{}
+	var id string
+	var s stay
+	if _, err := pgx.ForEachRow(rows, []any{&id, &s.First, &s.Last, &s.Hers, &s.Gap}, func() error {
+		out[id] = append(out[id], s)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("people: reading the days of the coachees: %w", err)
+	}
+	return out, nil
+}
+
+// believed is knownOf on the days on which each child is with the coach: what a change of her deputies is compared with.
+func believed(ctx context.Context, db Querier, today time.Time, coach string) (map[string][]stint, error) {
+	known, err := knownOf(ctx, db, today, coach)
+	if err != nil || len(known) == 0 {
+		return nil, err
+	}
+	days, err := daysOf(ctx, db, today, coach, slices.Collect(maps.Keys(known)))
+	if err != nil {
+		return nil, err
+	}
+	for id := range known {
+		known[id] = days[id].all(known[id])
+	}
+	return known, nil
+}
+
 func (d *Deputy) stint() stint {
 	return stint{UserID: d.UserID, Name: d.Name, First: d.First, Last: d.Last}
 }
 
-// tellNewCoachDeputies follows a change of the coach, which the family reads by itself: what it knew of the deputies of the coach before is over with it, and it
-// hears who stands in for the new one where the families of her coachees are told, but not of somebody of leaves, who goes herself.
-func tellNewCoachDeputies(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch, student, before string, after coachRef, leaves ...string) error {
-	if before != "" {
-		if err := keepKnown(ctx, db, today, nil, before, student, nil); err != nil {
+// tellNewCoachDeputies follows a change of the coach, which the family reads by itself: what it knew of the deputies of the coach before is over with it on the
+// days on which the child is not with her any more, and it hears who stands in for the new one on the days on which it is with her, where the families of her
+// coachees are told, but not of somebody of leaves, who goes herself. The caller holds the deputies of both (holdDeputies). unread is a change nobody tells the family: then it reads what became of those days.
+func tellNewCoachDeputies(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch, student string, before, after coachRef, unread bool, leaves ...string) error {
+	if before.id != "" {
+		known, err := knownOf(ctx, db, today, before.id)
+		if err != nil {
 			return err
+		}
+		news := deputyNews{coach: before.id, coachName: before.name, coachGone: true, unread: unread, known: map[string][]stint{student: known[student]}}
+		if len(known[student]) > 0 {
+			if !unread {
+				days, err := daysOf(ctx, db, today, before.id, []string{student})
+				if err != nil {
+					return err
+				}
+				news.known[student] = days[student].all(known[student])
+			}
+			if err := news.tell(ctx, db, today, batch, student); err != nil {
+				return err
+			}
 		}
 	}
 	if after.id == "" {
@@ -258,24 +408,19 @@ func tellNewCoachDeputies(ctx context.Context, db TxDB, today time.Time, batch *
 	if err != nil {
 		return fmt.Errorf("people: reading the deputies: %w", err)
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Deputy])
+	said, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Deputy])
 	if err != nil {
 		return fmt.Errorf("people: reading the deputies: %w", err)
 	}
-	for _, d := range list {
-		if !d.covers(student) || slices.Contains(leaves, d.UserID) {
-			continue
-		}
-		known, err := knownOf(ctx, db, today, after.id)
-		if err != nil {
-			return err
-		}
-		news := deputyNews{coach: after.id, coachName: after.name, known: known, said: &d}
-		if err := news.tellFamilies(ctx, db, today, batch, []string{student}, []string{student}); err != nil {
-			return err
-		}
+	said = slices.DeleteFunc(said, func(d Deputy) bool { return !d.covers(student) || slices.Contains(leaves, d.UserID) })
+	if len(said) == 0 {
+		return nil
 	}
-	return nil
+	known, err := knownOf(ctx, db, today, after.id)
+	if err != nil {
+		return err
+	}
+	return deputyNews{coach: after.id, coachName: after.name, known: map[string][]stint{student: known[student]}, said: said}.tell(ctx, db, today, batch, student)
 }
 
 // knownOf reads what the families of the coachees of a coach know about today and the days to come, by child. It is read before an appointment changes.
@@ -299,7 +444,8 @@ func knownOf(ctx context.Context, db Querier, today time.Time, coach string) (ma
 	return out, nil
 }
 
-// keepKnown writes down what the family of a coachee of the coach knows from now on, each period at one of the appointments of its days.
+// keepKnown writes down what the family of a coachee of the coach knows from now on, each period at one of the appointments of its days. Days with none are days
+// on which the child is with another coach: nothing of them is left.
 func keepKnown(ctx context.Context, db TxDB, today time.Time, all []Deputy, coach, student string, keep []stint) error {
 	if _, err := db.Exec(ctx, `DELETE FROM coach_deputy_told t USING coach_deputies d WHERE d.deputy_id = t.deputy_id AND d.coach_user_id = $1::uuid AND t.student_id = $2::uuid AND t.last_day >= $3::date`,
 		coach, student, today.Format(time.DateOnly)); err != nil {
@@ -308,7 +454,7 @@ func keepKnown(ctx context.Context, db TxDB, today time.Time, all []Deputy, coac
 	for _, k := range keep {
 		i := slices.IndexFunc(all, func(d Deputy) bool { return d.stint().meets(k) && !d.Last.Before(today) })
 		if i < 0 {
-			return errors.New("people: a family is to know of a deputy on days on which nobody stands in")
+			continue
 		}
 		if _, err := db.Exec(ctx, `
 			INSERT INTO coach_deputy_told (deputy_id, student_id, told_user_id, first_day, last_day) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::date, $5::date)

@@ -732,3 +732,40 @@ func TestEndStaffAccess_theStaffPlanEnds(t *testing.T) {
 		t.Errorf("%d plans of somebody who had none", n)
 	}
 }
+
+// He leaves with the end of the school year, or in the middle of it with a child that would come to him after the holidays: what the families were told of the
+// deputies of August is said where it is not true any more and nothing else tells them.
+func TestHandOver_theDeputiesOfTheNextYear(t *testing.T) {
+	for _, c := range []struct {
+		name                string
+		last                string // his last day
+		successor           bool
+		leo, lara, ofMiriam string
+	}{
+		{"at the end of the year, nobody follows", "2027-07-31", false, "Simon Hunziker does not come", "Simon Hunziker does not come", "Lukas Meier does not come"},
+		{"at the end of the year, Petra follows", "2027-07-31", true, "", "", "Petra Lang from"},
+		{"in January, nobody follows", "2027-01-15", false, "Simon Hunziker does not come", "Simon Hunziker does not come", "Lukas Meier does not come"},
+		// Both read nothing of the coach of the next year: Leo's family that Petra is his coach now, Lara's not even that.
+		{"in January, Petra follows", "2027-01-15", true, "Simon Hunziker does not come", "Simon Hunziker does not come", "Petra Lang from"},
+	} {
+		x := newExit(t)
+		simon, leo, lara := x.user("Simon", "Hunziker"), x.student("Leo", "Keller"), x.student("Lara", "Wenger")
+		x.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, lara, x.miriam)
+		hers := x.ids(`SELECT e.student_id::text FROM student_enrollments e JOIN classes c USING (class_id) WHERE coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid AND e.student_id <> $2::uuid ORDER BY 1 LIMIT 1`, x.miriam, lara)
+		x.nextYear(map[string][]string{x.lukas: {leo, lara}, x.miriam: hers})
+		x.last, _ = time.Parse(time.DateOnly, c.last)
+		x.plan.LastDay = x.last
+		if !c.successor {
+			x.plan.Successor, x.plan.Fallback = people.Taker{}, people.Taker{}
+		}
+		x.deputy(x.lukas, simon, "[2027-08-20,2027-09-01)")
+		x.deputy(x.miriam, x.lukas, "[2027-08-20,2027-09-01)")
+		x.familiesKnow()
+		x.exec(`DELETE FROM notifications`)
+		x.mustRun()
+		heard := x.familyReads()
+		if a, b, of := heard(leo), heard(lara), heard(hers[0]); a != c.leo || b != c.lara || of != c.ofMiriam {
+			t.Errorf("%s: Leo %q, Lara %q, the child of Miriam %q; want %q, %q, %q", c.name, a, b, of, c.leo, c.lara, c.ofMiriam)
+		}
+	}
+}

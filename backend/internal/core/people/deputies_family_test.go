@@ -16,12 +16,15 @@ func worldDay(n int) time.Time { return time.Date(2026, 11, n, 0, 0, 0, 0, time.
 
 const worldDays = 7
 
-// deputyWorld is one child, the appointments of its coach and a family that knows only what it reads.
+// deputyWorld is one child, the appointments of one coach and a family that knows only what it reads of them.
 type deputyWorld struct {
-	list  []worldDeputy
-	known []stint
-	reads [worldDays + 1]string // whom the family believes in on a day, by its notices alone
-	log   []string
+	// plan says for each day who the coach of the child is: her own letter or another one, "g" for a gap between two school years, "." for a day before or
+	// after her time at the school. A stretch of one letter is an enrolment. "" is this coach on every day.
+	plan, letter string
+	list         []worldDeputy
+	known        []stint
+	reads        [worldDays + 1]string // whom the family believes in on a day, by its notices alone
+	log          []string
 }
 
 type worldDeputy struct {
@@ -39,9 +42,53 @@ func (w *deputyWorld) real() (out []stint) {
 	return out
 }
 
+// hers reports whether the child is with the coach on a day; a gap belongs to the coach before it.
+func (w *deputyWorld) hers(day int) bool {
+	if w.plan == "" {
+		return true
+	}
+	before := strings.TrimRight(w.plan[:day], "g")
+	return strings.HasSuffix(before, w.letter)
+}
+
+// days is the plan as the database has it.
+func (w *deputyWorld) days() (out coacheeDays) {
+	if w.plan == "" {
+		return coacheeDays{{First: worldDay(1), Last: worldDay(worldDays), Hers: true}}
+	}
+	for d := 1; d <= worldDays; d++ {
+		c := w.plan[d-1 : d]
+		switch {
+		case c == ".":
+		case d > 1 && w.plan[d-2:d-1] == c:
+			out[len(out)-1].Last = worldDay(d)
+		default:
+			out = append(out, stay{First: worldDay(d), Last: worldDay(d), Hers: c == w.letter, Gap: c == "g"})
+		}
+	}
+	return out
+}
+
+// hears reports whether the family is to hear of said on a day: the child is with the coach, and a coachee on one of the days around it, not only in a gap.
+func (w *deputyWorld) hears(said stint, day int) bool {
+	in := func(d int) bool { return d >= 1 && d <= worldDays && said.has(worldDay(d)) && w.hers(d) }
+	if !in(day) {
+		return false
+	}
+	first, last := day, day
+	for in(first - 1) {
+		first--
+	}
+	for in(last + 1) {
+		last++
+	}
+	return w.plan == "" || strings.Contains(w.plan[first-1:last], w.letter)
+}
+
+// at is who stands in for the coach at the child, "" when the child is not with her.
 func (w *deputyWorld) at(day int) (who string, tell bool) {
 	for _, d := range w.list {
-		if d.covers && d.has(worldDay(day)) {
+		if d.covers && w.hers(day) && d.has(worldDay(day)) {
 			return d.UserID, d.tell
 		}
 	}
@@ -49,8 +96,9 @@ func (w *deputyWorld) at(day int) (who string, tell bool) {
 }
 
 // step tells the family and checks what it reads against who stands in; "" when all is well.
-func (w *deputyWorld) step(today int, said *stint) string {
-	say, keep := familyNews(worldDay(today), "Lukas Meier", false, w.known, w.real(), said)
+// unread: nobody tells the family of the other coach.
+func (w *deputyWorld) step(today int, unread bool, said ...stint) string {
+	say, keep := childNews(worldDay(today), "Lukas Meier", unread, unread, w.days(), w.known, w.real(), said)
 	w.known = keep
 	days := func(p string) (int, int) {
 		first, last, _ := strings.Cut(p, "|")
@@ -86,6 +134,9 @@ func (w *deputyWorld) step(today int, said *stint) string {
 			if who, _ := w.at(today); who != "" {
 				return "reads that the coach is the coach again, and " + who + " stands in today"
 			}
+			if !w.hers(today) {
+				return "reads that the coach is the coach again, and the child is with another one"
+			}
 			if w.reads[today] != p.Subject {
 				return "reads the end of somebody it does not know of"
 			}
@@ -99,13 +150,19 @@ func (w *deputyWorld) step(today int, said *stint) string {
 	}
 	for d := today; d <= worldDays; d++ {
 		who, tell := w.at(d)
+		if !w.hers(d) && !unread {
+			continue // the family reads who the coach is on these days
+		}
 		switch knows := w.reads[d]; {
 		case knows != "" && who == "":
 			return fmt.Sprintf("believes in %s on day %d, and nobody stands in", knows, d)
 		case knows != "" && knows != who && tell:
 			return fmt.Sprintf("believes in %s on day %d, and it was to hear of %s", knows, d, who)
-		case said != nil && said.has(worldDay(d)) && knows != said.UserID:
-			return fmt.Sprintf("does not know of %s on day %d", said.UserID, d)
+		}
+		for _, x := range said {
+			if w.hears(x, d) && w.reads[d] != x.UserID {
+				return fmt.Sprintf("does not know of %s on day %d", x.UserID, d)
+			}
 		}
 		stored := ""
 		for _, k := range keep {
@@ -159,12 +216,12 @@ func (w *deputyWorld) set(today, i int, in worldDeputy) bool {
 		}
 	}
 	w.list = list
-	var said *stint
+	var said []stint
 	if in.tell && in.covers {
-		said = &in.stint
+		said = append(said, in.stint)
 	}
 	w.log = append(w.log, fmt.Sprintf("day %d: %s %s, tick %t, the child %t", today, in.UserID, in.period(), in.tell, in.covers))
-	return w.check(today, said)
+	return w.check(today, false, said...)
 }
 
 // end does what RemoveCoachDeputy does.
@@ -180,11 +237,11 @@ func (w *deputyWorld) end(today, i int) bool {
 		w.list = slices.Delete(w.list, i, i+1)
 	}
 	w.log = append(w.log, fmt.Sprintf("day %d: %s %s ends", today, d.UserID, d.period()))
-	return w.check(today, nil)
+	return w.check(today, false)
 }
 
-func (w *deputyWorld) check(today int, said *stint) bool {
-	if bad := w.step(today, said); bad != "" {
+func (w *deputyWorld) check(today int, unread bool, said ...stint) bool {
+	if bad := w.step(today, unread, said...); bad != "" {
 		w.log = append(w.log, "  WRONG: "+bad)
 	}
 	return true
@@ -192,6 +249,28 @@ func (w *deputyWorld) check(today int, said *stint) bool {
 
 func (w *deputyWorld) wrong() bool {
 	return len(w.log) > 0 && strings.HasPrefix(w.log[len(w.log)-1], "  WRONG")
+}
+
+// follow does what tellNewCoachDeputies does after a change of the plan: with the coach before (comes false) or the new one.
+func (w *deputyWorld) follow(today int, plan string, comes, unread bool) {
+	w.plan = plan
+	w.log = append(w.log, fmt.Sprintf("day %d: the coaches are %s, seen from %s, read %t", today, plan, w.letter, !unread))
+	var said []stint
+	if comes {
+		for _, d := range w.list {
+			if d.tell && d.covers && !d.Last.Before(worldDay(today)) {
+				said = append(said, d.stint)
+			}
+		}
+	} else if !unread {
+		w.known = w.days().all(w.known)
+		for d := 1; d <= worldDays; d++ {
+			if !w.hers(d) {
+				w.reads[d] = ""
+			}
+		}
+	}
+	w.check(today, !comes && unread, said...)
 }
 
 func someone(who string, first, last int, tell, covers bool) worldDeputy {
@@ -270,6 +349,46 @@ func TestFamilyNews_neverContradictsWhoStandsIn(t *testing.T) {
 		}
 		if w.wrong() {
 			report(w)
+		}
+	}
+	// A child that changes the coach, joins or leaves with the next school year, or has a gap in the holidays, seen from both coaches.
+	for range 60000 {
+		plan := []string{"LLLLLLL", "LLgLLLL", "MMgLLLL", "LLgMMMM", ".ggLLLL", "..LLLLL", "LLLLg..", "LLL....", "LLggMMM", "MMMLLLL", "LLLMMMM", "LLMgLLL"}[dice.IntN(12)]
+		both := [2]deputyWorld{{plan: plan, letter: "L"}, {plan: plan, letter: "M"}}
+		for today := 1; today <= worldDays && !both[0].wrong() && !both[1].wrong(); today += dice.IntN(3) {
+			w := &both[dice.IntN(2)]
+			switch n := dice.IntN(6); {
+			case n == 0: // the coach of an enrolment that has not ended changes; only that of today is read
+				d := today + dice.IntN(worldDays-today+1)
+				was := plan[d-1 : d]
+				if was != "L" && was != "M" {
+					continue
+				}
+				first, last := d, d
+				for first > 1 && plan[first-2:first-1] == was {
+					first--
+				}
+				for last < worldDays && plan[last:last+1] == was {
+					last++
+				}
+				from, to := 0, 1
+				if was == "M" {
+					from, to = 1, 0
+				}
+				plan = plan[:first-1] + strings.Repeat(both[to].letter, last-first+1) + plan[last:]
+				both[from].follow(today, plan, false, first > today)
+				both[to].follow(today, plan, true, first > today)
+			case n == 1 && len(w.list) > 0:
+				w.end(today, dice.IntN(len(w.list)))
+			default:
+				w.set(today, dice.IntN(len(w.list)+1)-1, all[dice.IntN(len(all))])
+			}
+			tried++
+		}
+		for _, w := range both {
+			if w.wrong() {
+				report(w)
+			}
 		}
 	}
 	if tried < 50000 {

@@ -48,8 +48,9 @@ type Deputy struct {
 	Students []string
 	// Tell: the families of these coachees are told and see who stands in (issue #519).
 	Tell bool
-	// Told are the coachees whose families know that somebody stands in on one of these days: they hear when nobody does any more, or not as long.
-	Told []string
+	// Told are the coachees whose families know that somebody stands in on one of these days: they hear when nobody does any more, or not as long. Only
+	// ReadDeputies fills it, by the rule of deputyNews.
+	Told []string `db:"-"`
 }
 
 // covers reports whether the appointment holds for a coachee.
@@ -76,17 +77,11 @@ type DeputyChange struct {
 	Users  []string
 }
 
-// toldSQL are the coachees of this coach whose families know of a deputy on one of the days of the appointment d, by whichever appointment they were told.
-const toldSQL = `FROM coach_deputy_told t JOIN coach_deputies o ON o.deputy_id = t.deputy_id WHERE o.coach_user_id = d.coach_user_id AND daterange(t.first_day, t.last_day, '[]') && d.period
-		             AND EXISTS (SELECT 1 FROM student_enrollments e JOIN classes c USING (class_id) WHERE e.student_id = t.student_id AND e.active_period && d.period
-		                         AND coalesce(e.coach_user_id, c.class_teacher_user_id) = d.coach_user_id) ORDER BY 1`
-
 // deputySQL reads the columns of Deputy; a condition follows.
 const deputySQL = `
 		SELECT d.deputy_id::text, d.coach_user_id::text, d.deputy_user_id::text, u.first_name || ' ' || u.last_name,
 		       lower(d.period), upper(d.period) - 1, d.selected,
-		       ARRAY(SELECT s.student_id::text FROM coach_deputy_students s WHERE s.deputy_id = d.deputy_id ORDER BY s.student_id), d.tell_families,
-		       ARRAY(SELECT DISTINCT t.student_id::text ` + toldSQL + `)
+		       ARRAY(SELECT s.student_id::text FROM coach_deputy_students s WHERE s.deputy_id = d.deputy_id ORDER BY s.student_id), d.tell_families
 		FROM coach_deputies d JOIN users u ON u.user_id = d.deputy_user_id`
 
 // ReadDeputies lists the deputies whose period has not ended on today, by coach and first day.
@@ -100,6 +95,21 @@ func ReadDeputies(ctx context.Context, db Querier, today time.Time) ([]Deputy, e
 	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Deputy])
 	if err != nil {
 		return nil, fmt.Errorf("people: listing the deputies: %w", err)
+	}
+	told := map[string]map[string][]stint{}
+	for i := range out {
+		d := &out[i]
+		if _, ok := told[d.CoachUserID]; !ok {
+			if told[d.CoachUserID], err = believed(ctx, db, today, d.CoachUserID); err != nil {
+				return nil, err
+			}
+		}
+		for id, known := range told[d.CoachUserID] {
+			if slices.ContainsFunc(known, d.stint().meets) {
+				d.Told = append(d.Told, id)
+			}
+		}
+		slices.Sort(d.Told)
 	}
 	return out, nil
 }
@@ -132,6 +142,10 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	}
 	// The two accounts before the period: neither of them loses the role or leaves while she is appointed.
 	if err := holdAccounts(ctx, db, in.CoachUserID, in.DeputyUserID); err != nil {
+		return DeputyChange{}, err
+	}
+	// One change per coach at a time, before anything is read: the overlap is found here and named, and no family misses a change of the coach.
+	if err := holdDeputies(ctx, db, []string{in.CoachUserID}); err != nil {
 		return DeputyChange{}, err
 	}
 	var old *Deputy
@@ -177,10 +191,6 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	// The same deputy on a period that has started keeps its first day: a later one would take the days that have passed away.
 	if old != nil && old.First.Before(today) && old.UserID == in.DeputyUserID && !in.First.Equal(old.First) {
 		return DeputyChange{}, invalid("period")
-	}
-	// One change per coach at a time, so the overlap is found here and named.
-	if _, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('coach_deputy:' || $1))`, in.CoachUserID); err != nil {
-		return DeputyChange{}, err
 	}
 	// Another person on a period that has started takes over on the first day entered, at the earliest today: the days
 	// before stay the old deputy's.
@@ -303,7 +313,7 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	}
 	news := deputyNews{coach: d.CoachUserID, coachName: coachName, known: known}
 	if d.Tell {
-		news.said = &d
+		news.said = []Deputy{d}
 	}
 	if err := news.tell(ctx, db, today, batch); err != nil {
 		return DeputyChange{}, err
@@ -338,6 +348,9 @@ func removeDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	if err := holdAccounts(ctx, db, coach, deputy); err != nil {
 		return DeputyChange{}, err
 	}
+	if err := holdDeputies(ctx, db, []string{coach}); err != nil {
+		return DeputyChange{}, err
+	}
 	d, err := lockDeputy(ctx, db, today, id)
 	if err != nil {
 		return DeputyChange{}, err
@@ -345,10 +358,6 @@ func removeDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	var coachName string
 	if err := db.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, d.CoachUserID).Scan(&coachName); err != nil {
 		return DeputyChange{}, fmt.Errorf("people: reading the coach: %w", err)
-	}
-	// One change per coach at a time, as in SetCoachDeputy.
-	if _, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('coach_deputy:' || $1))`, d.CoachUserID); err != nil {
-		return DeputyChange{}, err
 	}
 	known, err := knownOf(ctx, db, today, d.CoachUserID)
 	if err != nil {
@@ -393,6 +402,13 @@ func endDeputies(ctx context.Context, db TxDB, now, today time.Time, actor Actor
 	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		return nil, fmt.Errorf("people: reading the deputies: %w", err)
+	}
+	coaches, err := deputyCoaches(ctx, db, userID, today)
+	if err != nil {
+		return nil, err
+	}
+	if err := holdDeputies(ctx, db, coaches); err != nil {
+		return nil, err
 	}
 	var users []string
 	batch := notify.NewBatch(actor.UserID, now)
@@ -447,7 +463,35 @@ func StandsInFor(ctx context.Context, db Querier, day time.Time, userID string) 
 	return out, nil
 }
 
-// lockDeputy reads and locks a deputy whose period has not ended.
+// holdDeputies lets one transaction at a time change the deputies of these coaches or what the families know of them, or give one of their coachees another
+// coach, until its end; students are children whose open change (coach_moves) names one more coach. Who takes the locks of several coaches takes them here at
+// once, in one order. They come after the rows of the students, the enrolments and the accounts, and before the rows of the deputies.
+func holdDeputies(ctx context.Context, db Querier, coaches []string, students ...string) error {
+	coaches = slices.DeleteFunc(slices.Clone(coaches), func(id string) bool { return !isUUID(id) })
+	if err := lockRows(ctx, db, `
+		SELECT pg_advisory_xact_lock(key) FROM (SELECT DISTINCT hashtext('coach_deputy:' || c) AS key FROM (
+			SELECT unnest($1::uuid[])::text AS c UNION ALL SELECT before_id::text FROM coach_moves WHERE student_id = ANY($2::uuid[]) AND before_id IS NOT NULL) x
+			ORDER BY key) y`, coaches, append([]string{}, students...)); err != nil {
+		return fmt.Errorf("people: holding the deputies: %w", err)
+	}
+	return nil
+}
+
+// deputyCoaches are the coaches of every period that has not ended on the day and in which somebody is the coach or the deputy.
+func deputyCoaches(ctx context.Context, db Querier, userID string, day time.Time) ([]string, error) {
+	rows, err := db.Query(ctx, `SELECT DISTINCT coach_user_id::text FROM coach_deputies WHERE $1::uuid IN (coach_user_id, deputy_user_id) AND upper(period) > $2::date`,
+		userID, day.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the deputies: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the deputies: %w", err)
+	}
+	return ids, nil
+}
+
+// lockDeputy reads and locks a deputy whose period has not ended. The caller holds the deputies of the coach (holdDeputies).
 func lockDeputy(ctx context.Context, db TxDB, today time.Time, id string) (Deputy, error) {
 	rows, err := db.Query(ctx, deputySQL+` WHERE d.deputy_id = $1::uuid AND upper(d.period) > $2::date FOR UPDATE OF d`, id, today.Format(time.DateOnly))
 	if err != nil {

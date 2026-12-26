@@ -448,6 +448,14 @@ func tellClassTeacher(ctx context.Context, db TxDB, batch *notify.Batch, class, 
 func tellCoachChange(ctx context.Context, db TxDB, now, today time.Time, actor Actor, batch *notify.Batch, students []coachee,
 	before, after coachRef, out *ClassSaved) error {
 	out.Left = map[string][]string{}
+	ids := make([]string, len(students))
+	for i, s := range students {
+		ids[i] = s.id
+	}
+	// The deputies of every coach concerned at once, before anything of them is read.
+	if err := holdDeputies(ctx, db, []string{before.id, after.id}, ids...); err != nil {
+		return err
+	}
 	for _, s := range students {
 		if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.CoachChanged,
 			SubjectKind: audit.KindStudent, SubjectID: s.id, Field: "coach", Before: before.name, After: after.name}); err != nil {

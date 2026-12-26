@@ -279,6 +279,14 @@ func moveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	if len(found) != len(ids) {
 		return Move{}, ErrNotFound
 	}
+	// The deputies of every coach concerned at once, before anything of them is read.
+	coaches := []string{target}
+	for _, m := range found {
+		coaches = append(coaches, m.coachID)
+	}
+	if err := holdDeputies(ctx, db, coaches, ids...); err != nil {
+		return Move{}, err
+	}
 	out := Move{From: map[string]string{}, To: map[string]string{}}
 	for _, m := range found {
 		if m.coachID == target {

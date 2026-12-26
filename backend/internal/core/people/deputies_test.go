@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // A coach's deputy (slice 2D.19; REQ-CUST-GOV-030; UJ-17.S81, E59, E60, E61). The core alone: the feature epochs is off
@@ -1015,4 +1016,200 @@ func TestCoachDeputy_theCoachChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	want("the end of the deputy of the former coach", "", "Petra Lang ends")
+}
+
+// nextYear enters the school year 2027/28 with a class of each coach and the children of each; it begins on 16 August 2027. It returns the last day of this one.
+func (s *site) nextYear(classes map[string][]string) time.Time {
+	s.t.Helper()
+	end, err := time.Parse(time.DateOnly, s.id(`SELECT max(upper(active_period) - 1)::text FROM student_enrollments`))
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
+	for coach, children := range classes {
+		class := s.id(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, 'Neu ' || $1, $1::uuid FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`, coach)
+		s.exec(`INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT unnest($1::uuid[]), $2::uuid, 5, '[2027-08-16,2028-07-08)'`, children, class)
+	}
+	return end
+}
+
+// lastTold is the period in the newest notice about a deputy of a child, "" for none.
+func (s *site) lastTold(child string) string {
+	s.t.Helper()
+	for _, x := range s.ids(`SELECT encode(payload, 'hex') FROM notifications WHERE kind = $1 AND subject_id = $2::uuid ORDER BY created_at DESC, notification_id DESC LIMIT 1`, notify.KindCoachDeputyFamily, child) {
+		b, _ := hex.DecodeString(x)
+		p, err := notify.ParseParams(b)
+		if err != nil {
+			s.t.Fatal(err)
+		}
+		return p.After
+	}
+	return ""
+}
+
+// Who the coach of a child is depends on the day. Leo stays with Lukas in the next school year, Lara comes to him, Mael goes to Miriam: each family reads of his
+// deputy on the days on which the child is with him, and of every change of what it was told, in June, in the holidays and after a move of this year.
+func TestCoachDeputy_acrossTheSchoolYears(t *testing.T) {
+	type step struct {
+		on, first, last   time.Time // no first day: the appointment ends
+		leo, lara, mael   string
+		toLeo, toLara, to string // the days in the newest notice of Leo, Lara and Mael, "" for not asked
+	}
+	d := func(m time.Month, day int) time.Time { return time.Date(2027, m, day, 0, 0, 0, 0, time.UTC) }
+	const from, off, ends = "Petra Lang from", "Petra Lang does not come", "Petra Lang ends"
+	for name, steps := range map[string][]step{
+		"for the first weeks, then removed": {{on: d(6, 14), first: d(8, 20), last: d(8, 31), leo: from, lara: from}, {on: d(6, 21), leo: off, lara: off}},
+		"for the first weeks, then shorter": {{on: d(6, 14), first: d(8, 20), last: d(8, 31), leo: from, lara: from},
+			{on: d(6, 21), first: d(8, 20), last: d(8, 25), leo: "Petra Lang until 2027-08-25", lara: "Petra Lang until 2027-08-25"}},
+		"removed in the holidays": {{on: d(6, 14), first: d(8, 20), last: d(8, 31), leo: from, lara: from}, {on: d(8, 2), leo: off, lara: off}},
+		"over the holidays, then ended in them": {
+			{on: d(6, 14), first: d(6, 21), last: d(8, 31), leo: from, lara: from, mael: from, toLeo: "2027-06-21|2027-08-31", toLara: "2027-08-16|2027-08-31", to: "2027-06-21|2027-08-15"},
+			{on: d(8, 2), leo: ends, lara: off, mael: ends}},
+	} {
+		s := newSite(t)
+		lukas, petra, miriam := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Miriam", "Hofer")
+		leo, mael, lara := s.student("Leo", "Keller"), s.student("Mael", "Wyss"), s.student("Lara", "Wenger")
+		s.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, lara, miriam)
+		s.nextYear(map[string][]string{lukas: {leo, lara}, miriam: {mael}})
+		heard, id := s.familyReads(), ""
+		for i, x := range steps {
+			s.clock.Set(time.Date(2027, x.on.Month(), x.on.Day(), 9, 0, 0, 0, clock.Zurich))
+			if x.first.IsZero() {
+				if _, err := s.svc.RemoveCoachDeputy(s.asTeacher(lukas), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(i + 1), DeputyId: id}); err != nil {
+					t.Fatalf("%s: %v", name, err)
+				}
+			} else {
+				out, err := s.svc.SetCoachDeputy(s.asTeacher(lukas), &corev1.SetCoachDeputyRequest{IdempotencyKey: key(i + 1), DeputyId: id, CoachUserId: lukas, DeputyUserId: petra,
+					FirstDay: day(2027, int(x.first.Month()), x.first.Day()), LastDay: day(2027, int(x.last.Month()), x.last.Day()), TellFamilies: true})
+				if err != nil {
+					t.Fatalf("%s: %v", name, err)
+				}
+				id = out.Deputy.Id
+				// The form of the next change names the families the server compares.
+				own, err := s.svc.GetOwnDeputies(s.asTeacher(lukas), &corev1.GetOwnDeputiesRequest{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				for child, told := range map[string]bool{leo: x.leo != "", lara: x.lara != "", mael: x.mael != ""} {
+					if slices.Contains(own.Deputies[0].ToldStudentIds, child) != told {
+						t.Errorf("%s, step %d: the form says %v, and a family told is %t", name, i, own.Deputies[0].ToldStudentIds, told)
+					}
+				}
+			}
+			if a, b, c := heard(leo), heard(lara), heard(mael); a != x.leo || b != x.lara || c != x.mael {
+				t.Errorf("%s, step %d: Leo %q, Lara %q, Mael %q; want %q, %q, %q", name, i, a, b, c, x.leo, x.lara, x.mael)
+			}
+			for child, want := range map[string]string{leo: x.toLeo, lara: x.toLara, mael: x.to} {
+				if got := s.lastTold(child); want != "" && got != want {
+					t.Errorf("%s, step %d: the days %q, want %q", name, i, got, want)
+				}
+			}
+		}
+	}
+}
+
+// Leo moves to Miriam for the rest of this school year; in the next one Lukas is his coach again. Nobody tells his family of Miriam's deputy of August, and what
+// it knows of the one of Lukas stays and is corrected.
+func TestCoachDeputy_aMoveOfThisYearAlone(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2027, 6, 14, 9, 0, 0, 0, clock.Zurich))
+	lukas, petra, miriam, simon, leo := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Miriam", "Hofer"), s.user("Simon", "Hunziker"), s.student("Leo", "Keller")
+	s.nextYear(map[string][]string{lukas: {leo}})
+	set := func(n int, coach, deputy string) string {
+		t.Helper()
+		out, err := s.setDeputy(s.as("UP-12"), n, &corev1.SetCoachDeputyRequest{CoachUserId: coach, DeputyUserId: deputy, FirstDay: day(2027, 8, 20), LastDay: day(2027, 8, 31)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.Deputy.Id
+	}
+	heard := s.familyReads()
+	his := set(1, lukas, petra)
+	set(2, miriam, simon)
+	if got := heard(leo); got != "Petra Lang from" {
+		t.Fatalf("before the move the family reads %q", got)
+	}
+	if _, err := s.svc.MoveCoachees(s.as("UP-12"), &corev1.MoveCoacheesRequest{IdempotencyKey: key(3), StudentIds: []string{leo}, CoachUserId: miriam}); err != nil {
+		t.Fatal(err)
+	}
+	if got := heard(leo); got != "" {
+		t.Errorf("with the move the family reads %q", got)
+	}
+	if _, err := s.svc.RemoveCoachDeputy(s.as("UP-12"), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(4), DeputyId: his}); err != nil {
+		t.Fatal(err)
+	}
+	if got := heard(leo); got != "Petra Lang does not come" {
+		t.Errorf("after the end of the one it knew of the family reads %q", got)
+	}
+}
+
+// A change of the coach and one of her deputy at the same moment, in both orders: the later one waits and knows of the first, so the family reads of the deputy
+// it has, with the last day that holds.
+func TestCoachDeputy_whileTheCoachChanges(t *testing.T) {
+	bg := context.Background()
+	for _, moveFirst := range []bool{true, false} {
+		s := newSite(t)
+		now := time.Date(2026, 11, 3, 9, 0, 0, 0, clock.Zurich)
+		s.clock.Set(now)
+		today := time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
+		miriam, simon, leo := s.user("Miriam", "Hofer"), s.user("Simon", "Hunziker"), s.student("Leo", "Keller")
+		karin := s.user("Karin", "Tobler")
+		actor := people.Actor{UserID: karin, Roles: authz.RoleSchoolAdmin}
+		in := people.DeputyInput{CoachUserID: miriam, DeputyUserID: simon, First: today, Last: today.AddDate(0, 0, 17), Tell: true}
+		move := func(tx pgx.Tx) error {
+			batch := notify.NewBatch(karin, now)
+			if _, err := people.MoveCoachees(bg, tx, now, today, actor, []string{leo}, miriam, "", batch); err != nil {
+				return err
+			}
+			return batch.Close(bg, tx)
+		}
+		set := func(tx pgx.Tx) error {
+			batch := notify.NewBatch(karin, now)
+			if _, err := people.SetCoachDeputy(bg, tx, now, today, actor, in, batch); err != nil {
+				return err
+			}
+			return batch.Close(bg, tx)
+		}
+		first, second, want := move, set, "2026-11-03|2026-11-20"
+		if !moveFirst {
+			// She has the deputy already; he stays for a shorter time.
+			var c people.DeputyChange
+			if err := pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) (err error) {
+				batch := notify.NewBatch(karin, now)
+				if c, err = people.SetCoachDeputy(bg, tx, now, today, actor, in, batch); err != nil {
+					return err
+				}
+				return batch.Close(bg, tx)
+			}); err != nil {
+				t.Fatal(err)
+			}
+			in.ID, in.Last = c.Deputy.ID, today.AddDate(0, 0, 7)
+			first, second, want = set, move, "2026-11-03|2026-11-10"
+		}
+		tx, err := s.pool.Begin(bg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback(bg) }()
+		if err := first(tx); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- pgx.BeginFunc(bg, s.pool, second) }()
+		testfx.Eventually(t, "the second change waits or is done", func() bool {
+			return len(done) == 1 || s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 1
+		})
+		if err := tx.Commit(bg); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		if got := s.lastTold(leo); got != want {
+			t.Errorf("the move first %t: the family reads of the days %q, want %q", moveFirst, got, want)
+		}
+		if n := s.count(`SELECT count(DISTINCT payload) FROM notifications WHERE kind = $1 AND subject_id = $2::uuid`, notify.KindCoachDeputyFamily, leo); n != 1 {
+			t.Errorf("the move first %t: %d different notices", moveFirst, n)
+		}
+	}
 }

@@ -43,6 +43,9 @@ func tellCoach(ctx context.Context, db TxDB, today time.Time, batch *notify.Batc
 	if before.id == after.id {
 		return nil
 	}
+	if err := holdDeputies(ctx, db, []string{before.id, after.id}); err != nil {
+		return err
+	}
 	family, _, err := familyOf(ctx, db, today, studentID)
 	if err != nil {
 		return err
@@ -56,7 +59,7 @@ func tellCoach(ctx context.Context, db TxDB, today time.Time, batch *notify.Batc
 	if err != nil {
 		return err
 	}
-	return tellNewCoachDeputies(ctx, db, today, batch, studentID, before.id, after, skip...)
+	return tellNewCoachDeputies(ctx, db, today, batch, studentID, before, after, false, skip...)
 }
 
 // openMove is a change that can still be undone.
