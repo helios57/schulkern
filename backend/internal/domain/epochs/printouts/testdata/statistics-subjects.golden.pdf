@@ -16,7 +16,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
 endobj
 6 0 obj
-<< /Length 2650 >>
+<< /Length 2653 >>
 stream
 0.13 0.4 0.64 rg 40 771.89 30 30 re f 1 g
 BT /F2 12 Tf 47 782.89 Td (SS) Tj ET
@@ -72,7 +72,7 @@ BT /F1 9 Tf 369.27 610.89 Td (3) Tj ET
 BT /F1 9 Tf 462.96 610.89 Td (0) Tj ET
 BT /F1 9 Tf 539.77 610.89 Td (4,5) Tj ET
 0.25 w 40 608.39 m 555.28 608.39 l S
-BT /F1 9 Tf 40 593.39 Td (Ohne Schnuppern, Lernzeit und Module, die nicht zählen. Als abgeschlossen zählen auch «mit Upgrade» und «besucht».) Tj ET
+BT /F1 9 Tf 40 593.39 Td (Ohne Schnuppern, «Blockzeit» und Module, die nicht zählen. Als abgeschlossen zählen auch «mit Upgrade» und «besucht».) Tj ET
 0.4 g
 BT /F1 8 Tf 40 24 Td (Gedruckt am 26.10.2026 um 08:00) Tj ET
 BT /F1 8 Tf 508.58 24 Td (Seite 1 von 1) Tj ET
@@ -91,5 +91,5 @@ xref
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-3163
+3166
 %%EOF

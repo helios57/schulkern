@@ -52,7 +52,7 @@ interface FormErrors {
 
 /**
  * A module in one short form (board ModuleEdit; slice 2A.2, UJ-14.S1, E1, E6, E21): title, subject,
- * *Modulform*, weekly hours (none for *Lernzeit* and *Angebot*) and description, all required; the code is generated when
+ * *Modulform*, weekly hours (none for *Blockzeit* and *Angebot*) and description, all required; the code is generated when
  * it is first saved and shown read-only under *Weitere Angaben*. The route /modules/new creates, the
  * route /modules/:id edits. *Mehr zum Modul* (slice 2A.6, UJ-14.E10): completion criteria, at most 15
  * learning goals of at most 200 characters and additional information, all optional. Rules (slice

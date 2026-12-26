@@ -26,7 +26,7 @@
   "rights.gone": "No longer possible",
   "rights.gone.text": "Your rights changed while you were filling in the form. Nothing was saved.",
   "rights.gone.home": "To the overview",
-  "askSchool": "The school tells you by phone when and where {child} is: timetable, bus, after-school care and pickup.",
+  "askSchool": "The school tells you by phone when and where {child} is: booked half-days, bus, after-school care and pickup.",
   "collect": "You may collect {child}",
   "collect.only": "You see times, dates and announcements. Learning reports, invoices and health data are not part of it.",
   "day.today": "Today",

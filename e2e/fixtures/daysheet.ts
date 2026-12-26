@@ -10,7 +10,7 @@ import { epochOf, moduleId, offer } from './warnings';
 import { enrolFor, studentIds } from './week';
 
 /**
- * The preconditions of the day sheet *Blockzeiten* (slice 2E.6; UJ-17.S64, S65, E32, E33, E34) as a test writes them through the
+ * The preconditions of the day sheet *Tagblatt* (slice 2E.6; UJ-17.S64, S65, E32, E33, E34) as a test writes them through the
  * domain services: the planner's world of Epoch 2 (UJ-15: Werken orange, Mathematik blue, the Monday offerings), *Holzwerkstatt I*
  * on Monday W1 for Lara Wenger and Nora Keller, Noah Stucki in *Mathematik: Prozentrechnen* (Mon W4), and the clock on Monday
  * 2026-11-02.

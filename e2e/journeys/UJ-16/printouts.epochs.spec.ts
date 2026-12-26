@@ -147,7 +147,7 @@ test.describe('UJ-16 printouts', () => {
 
     // Then one page per coachee with the week plan; Nora's holds her modules, the pending one, the self module and her total.
     for (const [i, name] of coachees.entries()) {
-      expect(pages[i + 1], name).toContain(`Wochenplan ${name}`);
+      expect(pages[i + 1], name).toContain(`Epochenplan ${name}`);
       expect(pages[i + 1], name).toContain(`Seite ${i + 2} von 11`);
     }
     const nora = pages[coachees.indexOf(NORA.name) + 1]!;

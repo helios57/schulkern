@@ -53,7 +53,7 @@ a{color:inherit}
           <span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span>
         </div>
       </div>
-      <a href="WeekPlanPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Wochenplan als PDF</a>
+      <a href="WeekPlanPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Epochenplan als PDF</a>
     </header>
 
     <nav class="sk-seg" aria-label="Start" style="align-self: flex-start">
@@ -66,7 +66,7 @@ a{color:inherit}
       <section class="sk-card" aria-labelledby="mw-t-kid" style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 20px">
         <div style="flex: 1 1 260px; min-width: 0"><h2 class="sk-h3" id="mw-t-kid">Nora Keller, OS 8</h2>
           <dl class="sk-kv"><dt>Klassenlehrperson</dt><dd>Petra Lang</dd><dt>Coach</dt><dd>{{kidCoach}} <sc-if value="{{coachNew}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Neu seit 01.08.2027</span></sc-if></dd></dl></div>
-        <sc-if value="{{areas}}" hint-placeholder-val="{{ false }}"><ul class="sk-list" style="flex: 1 1 260px"><a href="Schedule.dc.html"><span class="sk-list-main"><span class="sk-list-title">Stundenplan</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="HealthProfile.dc.html"><span class="sk-list-main"><span class="sk-list-title">Gesundheit und Notfall</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="Documents.dc.html"><span class="sk-list-main"><span class="sk-list-title">Dokumente</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a></ul></sc-if>
+        <sc-if value="{{areas}}" hint-placeholder-val="{{ false }}"><ul class="sk-list" style="flex: 1 1 260px"><a href="Schedule.dc.html"><span class="sk-list-main"><span class="sk-list-title">Belegung</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="HealthProfile.dc.html"><span class="sk-list-main"><span class="sk-list-title">Gesundheit und Notfall</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="Documents.dc.html"><span class="sk-list-main"><span class="sk-list-title">Dokumente</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a></ul></sc-if>
       </section>
     </sc-if>
 
@@ -209,7 +209,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"viewer":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil"],"section":"Board state"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Offene Einschreibungen"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Module","options":["Nur Module","Mit Stundenplan, Gesundheit, Dokumenten","Neuer Coach"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1580}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"viewer":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil"],"section":"Board state"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Offene Einschreibungen"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Module","options":["Nur Module","Mit Belegung, Gesundheit, Dokumenten","Neuer Coach"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1580}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -335,7 +335,7 @@ class Component extends DCLogic {
     const CLOCK = 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 2', OK = 'M5 12l5 5 9-10';
     const token = kid.feed[st.token % kid.feed.length];
     return {
-      kidCard: (this.props.bereiche ?? 'Nur Module') !== 'Nur Module', areas: this.props.bereiche === 'Mit Stundenplan, Gesundheit, Dokumenten', coachNew: this.props.bereiche === 'Neuer Coach', kidCoach: this.props.bereiche === 'Neuer Coach' ? 'Sarah Kunz' : 'Lukas Meier',
+      kidCard: (this.props.bereiche ?? 'Nur Module') !== 'Nur Module', areas: this.props.bereiche === 'Mit Belegung, Gesundheit, Dokumenten', coachNew: this.props.bereiche === 'Neuer Coach', kidCoach: this.props.bereiche === 'Neuer Coach' ? 'Sarah Kunz' : 'Lukas Meier',
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',

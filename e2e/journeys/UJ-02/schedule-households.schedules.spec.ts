@@ -46,9 +46,7 @@ test.describe('UJ-02 two households', () => {
     await expect(page.getByTestId('shell.child.name')).toHaveText('Mael Wyss');
     await expect(page.getByTestId('shell.child.halfDays')).toHaveCount(0);
     await page.goto('/half-days');
-    await expect(page.getByTestId('schedule.noChild')).toHaveText(
-      'Du siehst im Moment von keinem Kind den Stundenplan.',
-    );
+    await expect(page.getByTestId('schedule.noChild')).toHaveText('Du siehst im Moment von keinem Kind die Belegung.');
     await expect(page.getByTestId('schedule.failed')).toHaveCount(0);
     await shot('UJ-02.S13', 'Schedule');
     await setRights(karin, server.url, { custody: true, academicView: true, billing: true });

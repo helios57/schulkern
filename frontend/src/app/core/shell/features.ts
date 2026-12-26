@@ -43,7 +43,7 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     feature: 'epochs',
     loadChildren: () => import('../../features/epochs/coach/coach.routes').then((m) => m.coachRoutes),
   },
-  // The half-days of the feature schedules (milestone 5B): a guardian's *Stundenplan* and the school admin's requests.
+  // The half-days of the feature schedules (milestone 5B): a guardian's *Belegung* and the school admin's requests.
   'half-days': {
     feature: 'schedules',
     loadChildren: () => import('../../features/schedules/schedules.routes').then((m) => m.schedulesRoutes),

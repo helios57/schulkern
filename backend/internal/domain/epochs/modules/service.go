@@ -65,7 +65,7 @@ var Kinds = map[epochsv1.ModuleKind]string{
 	epochsv1.ModuleKind_MODULE_KIND_OFFER:        "OFFER",
 }
 
-// NoHours tells whether a kind counts no weekly hours: *Lernzeit* and the *Modulform Angebot*.
+// NoHours tells whether a kind counts no weekly hours: *Blockzeit* and the *Modulform Angebot*.
 func NoHours(k epochsv1.ModuleKind) bool {
 	return k == epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME || k == epochsv1.ModuleKind_MODULE_KIND_OFFER
 }

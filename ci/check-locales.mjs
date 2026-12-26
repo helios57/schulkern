@@ -1,5 +1,6 @@
 // Locale gate (ADR-15): every dictionary exists in all four locales with the same keys, no empty
-// text, no key twice, the same placeholders, and de-CH without the sharp s.
+// text, no key twice, the same placeholders, and de-CH without the sharp s. No text of a dictionary or a
+// Go catalog holds a word the school replaced (docs/GLOSSARY.md, issue #517).
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,6 +67,41 @@ for (const feature of [...features].sort()) {
     problems.push(
       `de-CH/${feature}: not listed in frontend/src/app/core/i18n/keys.ts (import type and a Dictionaries entry)`,
     );
+}
+
+// One word for one thing: what a German text may not say any more, and what it says instead (docs/GLOSSARY.md). ALLOWED names the texts in which
+// the word is right, as "<dictionary>" or "<dictionary>:<key>", each with its reason.
+const RETIRED = [
+  [/Wochenpl[aä]n/, 'Epochenplan (Wochenplan means only the personal tasks of a week)'],
+  [/Stundenpl[aä]n/, 'Belegung, Epochenplan or Angebote nach Zeitfenstern'],
+  [/Lernzeit/, 'Blockzeit'],
+  [/Blockzeiten|Tagesblatt/, 'Tagblatt'],
+];
+const ALLOWED = {
+  weekplans: 'the feature Wochenplan itself',
+  'shell:nav.weekTasks': 'the menu entry of the feature Wochenplan',
+  'people:audit.weekPlan': 'the audit trail of the feature Wochenplan',
+};
+const retired = (where, text) => {
+  for (const [word, instead] of RETIRED)
+    if (word.test(text)) problems.push(`${where} says "${word.exec(text)[0]}"; the word is ${instead}`);
+};
+for (const feature of [...features].sort()) {
+  const name = feature.replace(/[.]json$/, '');
+  const path = join(base, 'de-CH', feature);
+  if (ALLOWED[name] || !existsSync(path)) continue;
+  for (const [key, text] of Object.entries(JSON.parse(readFileSync(path, 'utf8'))))
+    if (!ALLOWED[`${name}:${key}`]) retired(`de-CH/${feature}: "${key}"`, String(text));
+}
+const catalogs = join(root, 'backend', 'internal', 'i18n');
+for (const name of existsSync(catalogs) ? readdirSync(catalogs).sort() : []) {
+  if (!/^catalog.*[.]go$/.test(name) || name.endsWith('_test.go') || name === 'catalog_weekplans.go') continue;
+  readFileSync(join(catalogs, name), 'utf8')
+    .split('\n')
+    .forEach((line, i) => {
+      for (const [, text] of line.replace(/^\s*[/][/].*/, '').matchAll(/"((?:[^"\\]|\\.)*)"/g))
+        retired(`${name}:${i + 1}`, text);
+    });
 }
 
 if (features.size === 0) {

@@ -120,7 +120,7 @@ interface Card {
  * exactly one action: *Einschreiben* or *Platz anfragen* (the choice of its window is replaced), or the
  * state with *Entfernen*. The text and the filters live in the address, so a reload and the way back
  * from the planner (which keeps them in PlanApi) show the same list. The list loads again with every
- * live change of the offerings. *Stundenplan* (?view=timetable; wish 356, UJ-15.S58) shows every offering of a time grid the
+ * live change of the offerings. *Nach Zeitfenstern* (?view=timetable; wish 356, UJ-15.S58) shows every offering of a time grid the
  * student sees by weekday and window, without participants, while the school shows it to families (UJ-17.S98).
  */
 @Component({
@@ -500,7 +500,7 @@ export class BrowsePage {
     this.show({ q: value });
   }
 
-  /** *Liste* or *Stundenplan*; the address keeps it. */
+  /** *Liste* or *Nach Zeitfenstern*; the address keeps it. */
   protected async view(timetable: boolean): Promise<void> {
     await this.router.navigate([], {
       queryParams: { view: timetable ? 'timetable' : null },

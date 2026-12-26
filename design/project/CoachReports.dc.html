@@ -651,8 +651,8 @@ class Component extends DCLogic {
       schoolTitle: (by === 'person' ? 'Pro Person' : 'Pro Fach') + ' · ' + period,
       schoolCount: shown.length + (shown.length === 1 ? ' Schülerin oder Schüler' : ' Schülerinnen und Schüler') + (pickedAll ? '' : ' · ' + st.grades.join(', ')) + (fbPeople.length ? ' · dazu ' + fbPeople.length + ' mit Rückmeldung' : ''),
       showPersonTable: by === 'person' && shown.length > 0, showSubjectTable: by === 'subject' && shown.length > 0, schoolEmpty: !shown.length,
-      schoolNote: by === 'person' ? 'Name antippen öffnet die Auswertung. Module, die nicht zählen, Lernzeit und Schnuppern sind in keiner Summe. «–» bei den WS: Diese Module zählen keine Wochenstunden.'
-        : 'Einschreibungen ohne Schnuppern, Lernzeit und Module, die nicht zählen. «–» bei den WS: Diese Module zählen keine Wochenstunden. Als abgeschlossen zählen auch «mit Upgrade» und «besucht».',
+      schoolNote: by === 'person' ? 'Name antippen öffnet die Auswertung. Module, die nicht zählen, «Blockzeit» und Schnuppern sind in keiner Summe. «–» bei den WS: Diese Module zählen keine Wochenstunden.'
+        : 'Einschreibungen ohne Schnuppern, «Blockzeit» und Module, die nicht zählen. «–» bei den WS: Diese Module zählen keine Wochenstunden. Als abgeschlossen zählen auch «mit Upgrade» und «besucht».',
       exportSchool: () => this.setState({ exported: 'school' }),
       schoolRows: isSchool ? views.map((v) => ({
         name: v.p.name, openLabel: 'Auswertung von ' + v.p.name + ' öffnen', cls: v.p.cls, coach: v.p.coach, band: bandLabel(v.p.band), enr: v.enr, done: v.doneText, doneSub: v.doneSub, notText: v.notText,

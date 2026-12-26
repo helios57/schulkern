@@ -17,12 +17,12 @@ export const protobufPackage = "schulkern.epochs.v1";
 export const protobufFileName = "schulkern/epochs/v1/daysheet.proto";
 
 /**
- * The messages of DaySheetService (PROTO-CONTRACTS §3, epochs.v1): the day sheet *Blockzeiten* of an epoch's weekday as an A4 PDF
+ * The messages of DaySheetService (PROTO-CONTRACTS §3, epochs.v1): the day sheet *Tagblatt* of an epoch's weekday as an A4 PDF
  * and the marks *nicht da* per student, day and time window (slice 2E.6; REQ-CUST-ACAD-034, REQ-CUST-ACAD-035,
  * REQ-CUST-ACAD-036; UJ-17.S64, S65, E32, E33, E34; boards DaySheet and DaySheetPdf).
  */
 
-/** Asks for the screen *Blockzeiten*. */
+/** Asks for the screen *Tagblatt*. */
 export interface GetDaySheetRequest {
   /** The epoch; empty for the one that holds today, else the one being planned. */
   epochId: string;
@@ -80,7 +80,7 @@ export interface DaySheetStudent {
   cells: DaySheetCell[];
 }
 
-/** The screen *Blockzeiten*. */
+/** The screen *Tagblatt*. */
 export interface GetDaySheetResponse {
   /** The epochs of the school year the epoch belongs to. */
   epochs: Epoch[];
@@ -2116,7 +2116,7 @@ export const NotThereChanged: MessageFns<NotThereChanged> = {
 };
 
 /**
- * The day sheet and the marks *nicht da*. Authorization rows (PROFILES §3): "Day sheet *Blockzeiten* (PDF)" R every teacher, ✓
+ * The day sheet and the marks *nicht da*. Authorization rows (PROFILES §3): "Day sheet *Tagblatt* (PDF)" R every teacher, ✓
  * secretary and school admin (ADR-27); "Marking *nicht da*" ✓ secretary and school admin for every student, ◐ a teacher for the
  * participants of her own offerings and her own coachees. Students, guardians and the rest are PERMISSION_DENIED. A mark is live
  * only: it tells nobody, writes no audit row and no history, and students and guardians never see it.
@@ -2127,7 +2127,7 @@ export const DaySheetServiceDefinition = {
   fullName: "schulkern.epochs.v1.DaySheetService",
   methods: {
     /**
-     * The screen *Blockzeiten*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one
+     * The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one
      * being planned), the time grids when the school has more than one, the MODULE windows and fixed blocks of the weekday in the
      * grid chosen and one row per active student of that grid, ordered by class and name, with her offering in each window
      * (`CONFIRMED` enrolments only) and whether the caller may mark her. With a date the weekday follows from it. Office and

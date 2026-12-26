@@ -8,7 +8,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
-// The day sheet *Blockzeiten* (slice 2E.6; REQ-CUST-ACAD-034; UJ-17.S65, E34): one row per person, one column per time
+// The day sheet *Tagblatt* (slice 2E.6; REQ-CUST-ACAD-034; UJ-17.S65, E34): one row per person, one column per time
 // window of a weekday and the empty column *Notizen*, on A4 portrait pages with the head of the table on every page and no row
 // split. The package only draws what it is given; the service decides who is on the sheet and what each cell holds.
 

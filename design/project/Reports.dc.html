@@ -634,7 +634,7 @@ class Component extends DCLogic {
       subjectHint = 'Abgeschlossen von eingeschrieben, ' + span + '.';
       footnote = (s.byModule
         ? 'Als abgeschlossen zählen die Module in den Spalten «abgeschlossen», «mit Upgrade» und «besucht». Abgebrochene Module und Schnuppern zählen nicht.'
-        : 'Als abgeschlossen zählen die Wochenstunden (WS) in den Spalten «abgeschlossen», «mit Upgrade» und «besucht». «Im Ziel» heisst: genug WS abgeschlossen. Lernzeit, abgebrochene Module und Schnuppern zählen nicht.') + pdfNote;
+        : 'Als abgeschlossen zählen die Wochenstunden (WS) in den Spalten «abgeschlossen», «mit Upgrade» und «besucht». «Im Ziel» heisst: genug WS abgeschlossen. «Blockzeit», abgebrochene Module und Schnuppern zählen nicht.') + pdfNote;
     }
 
     const yearAll = sum(started.reduce((a, e) => a.concat(e.rows), []));
@@ -658,7 +658,7 @@ class Component extends DCLogic {
     const DASH = 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 12h8';
     const uncountedOf = (n) => (kidId !== 'nora' || n > started.length ? [] : (rat === 'zählt nicht, auf der Auswertung gezeigt' ? [
       { title: 'Klassenrat', state: 'Zählt nicht', short: 'zählt nicht, abgeschlossen', icon: DASH, hasStatus: true, statusText: 'Abgeschlossen', chipCls: 'sk-chip sk-chip--ok', chipIcon: OK, text: 'Lukas Meier · ohne Wochenstunden, in keiner Summe.' }] : []).concat(
-      [{ title: 'Lernzeit', state: 'Ohne WS', short: 'ohne WS', icon: CLOCK, text: 'Betreute Lernzeit, ohne Abschlussblatt.' }],
+      [{ title: 'Lernzeit', state: 'Ohne WS', short: 'ohne WS', icon: CLOCK, text: 'Betreute Arbeitszeit, ohne Abschlussblatt.' }],
       n === 2 ? [
         { title: 'Schulband', state: 'Abgebrochen · 1 WS', short: 'abgebrochen, 1 WS', icon: CROSS, text: 'Am 10.11.2026 abgemeldet, angenommen von Lukas Meier. Ohne Abschlussblatt.' },
         { title: 'Handarbeit', state: 'Schnuppern', short: 'Schnuppern', icon: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', text: 'Ohne Wochenstunden und ohne Abschluss.' }] : []));

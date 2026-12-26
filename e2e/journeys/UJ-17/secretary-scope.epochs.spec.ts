@@ -47,14 +47,14 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
       school.close();
     }
 
-    // Her menu: Übersicht, Personen, Module, Exporte and Blockzeiten; no teacher, planner or settings entry.
+    // Her menu: Übersicht, Personen, Module, Exporte and Tagblatt; no teacher, planner or settings entry.
     await andrea.goto('/');
     const menu = andrea.locator('nav.sk-menu');
     await expect(menu.getByTestId('shell.nav.overview')).toHaveText('Übersicht');
     await expect(menu.getByTestId('shell.nav.people')).toHaveText('Personen');
     await expect(menu.getByTestId('shell.nav.modules')).toHaveText('Module');
     await expect(menu.getByTestId('shell.nav.exports')).toHaveText('Exporte');
-    await expect(menu.getByTestId('shell.nav.daysheet')).toContainText('Blockzeiten');
+    await expect(menu.getByTestId('shell.nav.daysheet')).toContainText('Tagblatt');
     for (const id of ['start', 'coachees', 'enrolments', 'plan', 'settings', 'audit'])
       await expect(andrea.getByTestId(`shell.nav.${id}`), id).toHaveCount(0);
 

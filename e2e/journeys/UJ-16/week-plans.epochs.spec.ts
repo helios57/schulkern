@@ -176,12 +176,12 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     };
     const audit = await newestAudit(w.office);
 
-    // Holzwerkstatt II → Teilnehmende → Wochenplan in Sofia's row.
+    // Holzwerkstatt II → Teilnehmende → Epochenplan in Sofia's row.
     await w.lukas.goto(`/modules/offering/${w.world.offerings['holz']}`);
     const participant = w.lukas
       .getByTestId('tm.participant')
       .filter({ has: w.lukas.getByTestId('tm.participant.name').getByText(SOFIA.name, { exact: true }) });
-    await expect(participant.getByTestId('tm.participant.weekplan')).toHaveText('Wochenplan');
+    await expect(participant.getByTestId('tm.participant.weekplan')).toHaveText('Epochenplan');
     const box = await participant.getByTestId('tm.participant.weekplan').boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
     await shot('UJ-16.S31', 'TeacherModule', w.lukas);
@@ -222,7 +222,7 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     const sofiaAfterConfirm = await noticeCount(w.sofia, server);
     expect(sofiaAfterConfirm).toBeGreaterThan(notices.sofia);
 
-    // Start → Wochenplan ansehen → «Ben»: name and class only; his confirmed plan.
+    // Start → Epochenplan ansehen → «Ben»: name and class only; his confirmed plan.
     await w.lukas.goto('/');
     await w.lukas.getByTestId('week.find.input').fill('Ben');
     const hit = w.lukas.getByTestId('week.find.hit').filter({ hasText: BEN_NAME });
@@ -271,7 +271,7 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
       );
     const before = await counts();
 
-    // Wochenplan ansehen → Yara → Epoche 1: read-only.
+    // Epochenplan ansehen → Yara → Epoche 1: read-only.
     await w.petra.goto('/');
     await w.petra.getByTestId('week.find.input').fill('Yara');
     await w.petra.getByTestId('week.find.hit').filter({ hasText: YARA.name }).click();

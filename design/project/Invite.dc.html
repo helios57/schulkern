@@ -120,9 +120,9 @@ class Component extends DCLogic {
     const less = this.props.angebot === 'Ohne Italiano und Google';
     const guardian = st.who === 'guardian';
     const P = guardian
-      ? { welcome: 'Willkommen, Mirjam', lead: 'Die Spiel-Schule lädt dich zu ihrem Schulportal ein. Hier siehst du die Module und den Wochenplan deiner Kinder.',
+      ? { welcome: 'Willkommen, Mirjam', lead: 'Die Spiel-Schule lädt dich zu ihrem Schulportal ein. Hier siehst du die Module und den Epochenplan deiner Kinder.',
           role: 'Elternteil', linkLabel: 'Deine Kinder', linkValue: 'Leo Keller (3. Klasse) · Nora Keller (OS 8)', email: 'mirjam@example.ch' }
-      : { welcome: 'Willkommen, Nora', lead: 'Die Spiel-Schule lädt dich zu ihrem Schulportal ein. Hier wählst du deine Module und siehst deinen Wochenplan.',
+      : { welcome: 'Willkommen, Nora', lead: 'Die Spiel-Schule lädt dich zu ihrem Schulportal ein. Hier wählst du deine Module und siehst deinen Epochenplan.',
           role: 'Schülerin', linkLabel: 'Klasse und Coach', linkValue: 'OS 8 · Coach Lukas Meier', email: 'nora.keller@example.ch' };
     const langNames = { de: 'Deutsch', fr: 'Französisch', it: 'Italienisch', en: 'Englisch' };
     const lang = (key, name, label) => ({ name: name, label: label, locale: key, on: st.lang === key, pick: () => this.setState({ lang: key }) });

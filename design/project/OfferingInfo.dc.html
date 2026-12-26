@@ -199,7 +199,7 @@ a{color:inherit}
               <button type="button" class="sk-btn" onClick="{{askTrial}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</button>
             </sc-if>
             <sc-if value="{{trialAsked}}" hint-placeholder-val="{{ false }}">
-              <div class="sk-sm" role="status">Schnuppern angefragt. Dein Coach oder die Lehrperson entscheidet; bis dahin steht das Modul markiert in deinem Wochenplan.</div>
+              <div class="sk-sm" role="status">Schnuppern angefragt. Dein Coach oder die Lehrperson entscheidet; bis dahin steht das Modul markiert in deinem Epochenplan.</div>
               <button type="button" class="sk-btn" onClick="{{dropTrial}}">Anfrage zurückziehen</button>
             </sc-if>
           </section>
@@ -207,7 +207,7 @@ a{color:inherit}
         <sc-if value="{{isTrial}}" hint-placeholder-val="{{ false }}">
           <section class="sk-card" aria-label="Schnuppern" style="display: flex; flex-direction: column; gap: 6px">
             <div><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></div>
-            <p class="sk-sm" style="margin: 0">Du schnupperst in diesem Modul, angenommen von Lukas Meier. Es steht in deinem Wochenplan, zählt keine Wochenstunden und belegt keinen Platz.</p>
+            <p class="sk-sm" style="margin: 0">Du schnupperst in diesem Modul, angenommen von Lukas Meier. Es steht in deinem Epochenplan, zählt keine Wochenstunden und belegt keinen Platz.</p>
             <p class="sk-xs sk-muted" style="margin: 0">Gefällt es dir? Mit «Definitiv einschreiben» gelten die normalen Regeln für Plätze und Wochenstunden.</p>
           </section>
         </sc-if>
@@ -248,7 +248,7 @@ a{color:inherit}
         </sc-if>
         <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
           <div class="sk-actions">
-            <a href="Planner.dc.html" class="sk-btn sk-btn--primary">Zum Wochenplan</a>
+            <a href="Planner.dc.html" class="sk-btn sk-btn--primary">Zum Epochenplan</a>
             <button type="button" class="sk-btn" onClick="{{undo}}">{{undoLabel}}</button>
           </div>
         </sc-if>
@@ -379,8 +379,8 @@ class Component extends DCLogic {
 
     let status = '';
     if (isReq) status = 'Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist' + (st.alt !== 'none' ? '; dein Ersatz ist ' + altLabels[st.alt].split(' · ')[0] + '.' : '.');
-    if (isIn) status = 'Eingeschrieben. ' + o.title + ' steht in deinem Wochenplan.';
-    if (isWait) status = 'Eingeschrieben, wartet auf Entscheid. ' + o.title + ' steht markiert in deinem Wochenplan, bis dein Coach oder die Lehrperson entschieden hat.';
+    if (isIn) status = 'Eingeschrieben. ' + o.title + ' steht in deinem Epochenplan.';
+    if (isWait) status = 'Eingeschrieben, wartet auf Entscheid. ' + o.title + ' steht markiert in deinem Epochenplan, bis dein Coach oder die Lehrperson entschieden hat.';
 
     return {
       hue: this.props.hue ?? 220,

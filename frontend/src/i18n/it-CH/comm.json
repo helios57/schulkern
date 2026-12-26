@@ -639,7 +639,7 @@
   "cal.error": "Impossibile caricare il calendario.",
   "cal.day": "{day}, {n} voci",
   "cal.day.one": "{day}, 1 voce",
-  "cal.kind.lesson": "Orario",
+  "cal.kind.lesson": "Moduli",
   "cal.kind.module": "Modulo",
   "cal.kind.meal": "Mensa di mezzogiorno",
   "cal.kind.event": "Evento",

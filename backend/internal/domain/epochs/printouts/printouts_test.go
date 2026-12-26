@@ -340,7 +340,7 @@ func TestWeekPlan(t *testing.T) {
 	if pageCount(got) != 1 {
 		t.Fatalf("%d pages", pageCount(got))
 	}
-	has(t, all, "Wochenplan Nora Keller", "Schüler/in", "Nora Keller", "OS 8", "Lukas Meier", "Epoche 2 (26.10.2026 – 18.12.2026)",
+	has(t, all, "Epochenplan Nora Keller", "Schüler/in", "Nora Keller", "OS 8", "Lukas Meier", "Epoche 2 (26.10.2026 – 18.12.2026)",
 		// 11 modules (the server counts them, ModuleCount): the proposed self module is none of them
 		"11 Module · 20,5 WS · Ziel 22–24",
 		"Mo", "Di", "Mi", "Do", "Fr", "W1", "W5", "08:15–09:45", "11:00–11:45", "Coaching", "Holzwerkstatt II", "Treffpunkt · 2 WS", "Werkraum · Lukas Meier",
@@ -460,7 +460,7 @@ func TestWeekOverview(t *testing.T) {
 		"Eingereicht · 20,5 WS · Ziel 22–24 · 1 offen", "Bestätigt · 23 WS · Ziel 22–24", "Entwurf · 14,5 WS · Ziel 16–18", "Kein Plan · 0 WS · Ziel 22–24",
 		"Seite 1 von 11", "Seite 11 von 11")
 	for _, c := range coachees {
-		if n := count(all, "Wochenplan "+c.Name); n != 1 {
+		if n := count(all, "Epochenplan "+c.Name); n != 1 {
 			t.Errorf("the plan of %s is on %d pages", c.Name, n)
 		}
 	}

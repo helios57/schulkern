@@ -220,7 +220,7 @@ describe('the timetable of a child', () => {
   it('asks for no timetable the guardian may not read', async () => {
     const page = await render(LEO, false);
     expect(page.asked).toEqual([]);
-    expect(page.at('schedule.noChild')?.textContent).toBe('Du siehst im Moment von keinem Kind den Stundenplan.');
+    expect(page.at('schedule.noChild')?.textContent).toBe('Du siehst im Moment von keinem Kind die Belegung.');
     TestBed.resetTestingModule();
     // An old link names the child: only one message, not also that something failed.
     const linked = await render(LEO, false, { student: 'leo' });

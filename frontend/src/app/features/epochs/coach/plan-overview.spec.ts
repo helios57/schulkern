@@ -264,19 +264,19 @@ describe('the overview of the week plans', () => {
 
   it('prints the children who are ticked', async () => {
     const p = await render();
-    expect(p.text('overview.pdf')).toEqual(['Alle Wochenpläne als PDF']);
+    expect(p.text('overview.pdf')).toEqual(['Alle Epochenpläne als PDF']);
     await p.act(p.all('overview.child.tick')[1]!);
-    expect(p.text('overview.pdf')).toEqual(['Wochenpläne als PDF (1 von 2)']);
+    expect(p.text('overview.pdf')).toEqual(['Epochenpläne als PDF (1 von 2)']);
     await p.act(p.all('overview.pdf')[0]!);
     expect(p.calls.pdfs).toEqual([['e2', ['nora']]]);
     expect(p.all('overview.pdf.failed')).toHaveLength(1);
     await p.act(p.all('overview.toggleAll')[0]!);
     expect(p.all('overview.pdf')).toHaveLength(0);
     await p.act(p.all('overview.toggleAll')[0]!);
-    expect(p.text('overview.pdf')).toEqual(['Alle Wochenpläne als PDF']);
+    expect(p.text('overview.pdf')).toEqual(['Alle Epochenpläne als PDF']);
     await p.act(p.all('overview.child.tick')[0]!);
     await p.act(p.all('overview.child.tick')[0]!);
-    expect(p.text('overview.pdf')).toEqual(['Alle Wochenpläne als PDF']);
+    expect(p.text('overview.pdf')).toEqual(['Alle Epochenpläne als PDF']);
   });
 
   it('ticks and unticks only whom the search shows', async () => {
@@ -292,7 +292,7 @@ describe('the overview of the week plans', () => {
     await p.act(p.all('overview.toggleAll')[0]!);
     await p.act(p.all('overview.toggleAll')[0]!);
     await search('');
-    expect(p.text('overview.pdf')).toEqual(['Wochenpläne als PDF (1 von 2)']);
+    expect(p.text('overview.pdf')).toEqual(['Epochenpläne als PDF (1 von 2)']);
   });
 
   it('has the planner behind a child for the secretary, and says so when there is nobody', async () => {

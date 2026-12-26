@@ -3,7 +3,7 @@ import { DaySheetStudent, DaySheetWindow } from '../../../../gen/schulkern/epoch
 
 import type { I18nKey } from '../../../core/i18n/i18n';
 
-/** The pure parts of *Blockzeiten* (slice 2E.6; REQ-CUST-ACAD-034, -035; UJ-17.S64, S65, E33). */
+/** The pure parts of *Tagblatt* (slice 2E.6; REQ-CUST-ACAD-034, -035; UJ-17.S64, S65, E33). */
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

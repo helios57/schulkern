@@ -1431,7 +1431,7 @@ type Plan struct {
 	// The weekly hours of the trial enrolments in tenths of a WS: shown next to the total, never part of it
 	// (slice 2F.8; REQ-CUST-ACAD-021).
 	TrialTenths int32 `protobuf:"varint,19,opt,name=trial_tenths,json=trialTenths,proto3" json:"trial_tenths,omitempty"`
-	// The modules of the plan that count (REQ-CUST-ACAD-021): an enrolment that is no trial and no *Lernzeit*, and
+	// The modules of the plan that count (REQ-CUST-ACAD-021): an enrolment that is no trial and no *Blockzeit*, and
 	// every approved self module. The planner and the search list show this number.
 	ModuleCount int32 `protobuf:"varint,20,opt,name=module_count,json=moduleCount,proto3" json:"module_count,omitempty"`
 	// The half-days in which something of the plan lies although the student does not attend them (milestone 5B; REQ-CUST-ACAD-008):

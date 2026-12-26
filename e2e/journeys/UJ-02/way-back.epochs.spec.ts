@@ -84,7 +84,7 @@ test.describe('UJ-02 the arrow back', () => {
     await page.goto('/modules/catalog?view=timetable');
     await page.getByTestId('timetable.slot').first().click();
     await page.getByTestId('timetable.detail.open').click();
-    await expect(back).toHaveText('Stundenplan');
+    await expect(back).toHaveText('Nach Zeitfenstern');
     const offering = page.url();
     await back.click();
     await expect(page).toHaveURL(/\/modules\/catalog\?view=timetable/);

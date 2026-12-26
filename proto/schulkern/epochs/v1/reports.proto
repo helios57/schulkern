@@ -232,7 +232,7 @@ message ReportModule {
 enum UncountedReason {
   // Never sent.
   UNCOUNTED_REASON_UNSPECIFIED = 0;
-  // Study time (*Lernzeit*): no weekly hours and no completion sheet.
+  // Study time (*Blockzeit*): no weekly hours and no completion sheet.
   UNCOUNTED_REASON_STUDY_TIME = 1;
   // Withdrawn after the epoch started (*Abgebrochen*).
   UNCOUNTED_REASON_WITHDRAWN = 2;

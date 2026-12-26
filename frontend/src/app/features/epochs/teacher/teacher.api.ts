@@ -56,7 +56,7 @@ export class TeacherApi {
     );
   }
 
-  /** *Wochenplan ansehen*: the students enrolled today whose name holds the text (name and class, slice 2D.9). */
+  /** *Epochenplan ansehen*: the students enrolled today whose name holds the text (name and class, slice 2D.9). */
   async findStudents(query: string): Promise<StudentOption[]> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.findStudents, { query }),

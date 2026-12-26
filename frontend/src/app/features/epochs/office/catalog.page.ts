@@ -56,7 +56,7 @@ import { STATE_LOOK, rangeText } from './epochs';
  * enrolments, state and hints. *Suchen* (module, topic, teacher) and the filters (weekday or *Ohne feste
  * Zeit*, subject, *Modulform*) set the count; every offering the person may change has *Bearbeiten*, which opens
  * its form (wish 354, UJ-14.S35); *Weitere … laden* pages the list. The school admin creates offerings for teachers and manages
- * the epochs; the secretary only reads. *Stundenplan* (?view=timetable; wish 356, UJ-16.S67) is the second view: the released
+ * the epochs; the secretary only reads. *Nach Zeitfenstern* (?view=timetable; wish 356, UJ-16.S67) is the second view: the released
  * offerings of the epoch on one time grid by weekday and window; the search, the filters and *Stufe und Standort* belong to the list. An epoch without offerings offers the copy and the form.
  */
 @Component({
@@ -114,7 +114,7 @@ export class CatalogPage {
 
   /** The timetable while it is on the screen: its PDF button stands in the head of the page. */
   protected readonly table = viewChild(TimetableView);
-  /** *Stundenplan* instead of the list. */
+  /** *Nach Zeitfenstern* instead of the list. */
   protected readonly timetable = signal(this.route.snapshot.queryParamMap.get('view') === 'timetable');
   /** Moves with every live change of an offering or a plan. */
   protected readonly live = this.modules.changes;
@@ -224,7 +224,7 @@ export class CatalogPage {
     await this.load(e.id);
   }
 
-  /** *Liste* or *Stundenplan*; the address keeps it, so the way back from an offering leads to it. */
+  /** *Liste* or *Nach Zeitfenstern*; the address keeps it, so the way back from an offering leads to it. */
   protected async show(timetable: boolean): Promise<void> {
     this.timetable.set(timetable);
     await this.router.navigate([], {

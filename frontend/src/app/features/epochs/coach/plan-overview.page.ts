@@ -46,7 +46,7 @@ const SELF_STATES: Partial<Record<SelfModuleState, I18nKey>> = {
 };
 
 /**
- * *Wochenpläne* (issue 457; REQ-CUST-ACAD-091; board PlanOverview; UJ-16.S81 to S84, E81): a block for each child, a line for each day and a
+ * *Epochenpläne* (issue 457; REQ-CUST-ACAD-091; board PlanOverview; UJ-16.S81 to S84, E81): a block for each child, a line for each day and a
  * column for each window of her own time grid. The server places everything; the page only draws. It opens with what was chosen last, and always
  * with the current epoch.
  */

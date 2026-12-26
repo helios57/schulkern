@@ -24,7 +24,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - **Halbtage:** Eltern sehen, welche Halbtage ihr Kind besucht, und fragen mit einer Vorschau eine Änderung an; die Schulleitung nimmt an oder lehnt mit Begründung ab, und beide Haushalte sehen es sofort. Die Schule legt die Regeln fest (Minimum pro Woche, Pflichthalbtage pro Stufe, Frist, Beginn mit einer Epoche); sie warnen und sperren nie.
 - **Telefonliste und Klassenliste:** Lehrpersonen und das Büro finden unter *Personen* die Kontaktpersonen jedes Kindes mit Rolle und Nummer, auch über die Nummer, die gerade anruft. Die Klassenliste zeigt die Kinder nach Stufe und Klasse mit ihrem Coach, auch für ein anderes Schuljahr. Beide lassen sich nach Standort und Stufe filtern und als PDF drucken. Die Rollen (zum Beispiel Mutter oder Grossvater) legt die Schule selbst fest.
 - **Mein Coach ist:** Unter *Personen* › *Coaches* stehen die Kinder unter ihrem Coach, auch für die Betreuung und als PDF zum Aufhängen. Das Büro wechselt den Coach direkt in der Zeile; eine Minute lang lässt sich das rückgängig machen, erst danach werden alle informiert. Die Schule stellt ein, ob jede Lehrperson Coach sein kann oder nur Personen mit der Rolle *Coach*.
-- **Wochenpläne aller Coachees:** Unter *Coachees* › *Übersicht* stehen die Wochenpläne untereinander, pro Kind eine kleine Tabelle mit einer Zeile pro Tag. Leere Blockzeiten fallen als «frei» auf. *Alle Wochenpläne als PDF* druckt alle auf einmal, einzelne Kinder lassen sich abwählen. Filtern kann man nach Standort, Stufe, Coach, Klasse und Epoche. Coaches sehen die Kinder der Stufen und Standorte, an denen sie Coachees haben; Schulleitung und Sekretariat finden alle unter *Wochenpläne* im Menü. Für welche Stufen es die Übersicht gibt, stellt die Schulleitung unter *Epochen* ein.
+- **Epochenpläne aller Coachees:** Unter *Coachees* › *Übersicht* stehen die Epochenpläne untereinander, pro Kind eine kleine Tabelle mit einer Zeile pro Tag. Leere Zeitfenster fallen als «frei» auf. *Alle Epochenpläne als PDF* druckt alle auf einmal, einzelne Kinder lassen sich abwählen. Filtern kann man nach Standort, Stufe, Coach, Klasse und Epoche. Coaches sehen die Kinder der Stufen und Standorte, an denen sie Coachees haben; Schulleitung und Sekretariat finden alle unter *Epochenpläne* im Menü. Für welche Stufen es die Übersicht gibt, stellt die Schulleitung unter *Epochen* ein.
 - **Telefonnummern zum Abmachen:** Eltern geben unter *Post* Nummern mit einer Bezeichnung frei, höchstens drei pro Kind, und ziehen sie jederzeit zurück. Die Eltern der gleichen Stufe am gleichen Standort und das Team sehen sie. Das Büro kann Nummern für Eltern eintragen, die zugestimmt haben; die Eltern erfahren es. Ob eine Liste für eine Stufe oder eine Klasse gilt und wie viele Nummern möglich sind, stellt die Schule ein. Freigaben für die frühere Klassenliste gelten nicht weiter.
 - **Absenzen:** Eltern melden ihr Kind unter *Alltag* mit einem Formular ab, für einen halben Tag, einen Tag oder mehrere, mit Grund und einer Notiz für die Lehrpersonen. Das Mittagessen wird automatisch abgemeldet. Der andere Elternteil erfährt die Tage, nie den Grund. Für vergangene Tage entscheidet das Sekretariat. Alle Lehrpersonen und das Büro sehen, wer heute fehlt und warum.
 - **Wer ist da:** Lehrpersonen, Betreuung und Büro sehen auf einen Blick, wer jetzt an ihrem Standort ist: Kinder und Erwachsene nach Stufe, mit Zahlen, und wer gerade unterwegs ist. Andere Standorte, Tage und Tageszeiten lassen sich wählen. Für die Notfallmappe gibt es die Woche als PDF.
@@ -53,21 +53,21 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Die Schulleitung sagt ein Angebot auch mit Eingeschriebenen ab oder teilt einzelne Schüler:innen in ein anderes Angebot um; alle Betroffenen werden informiert, ein bestätigter Plan bleibt bestätigt.
 - Wird die Platzzahl erhöht, rücken Wartende automatisch nach.
 - Die Modulform lässt sich beim Angebot für diese eine Epoche ändern, auch mit Eingeschriebenen; das Modul ist die Vorlage.
-- **Frei:** Der Stundenplan aller Angebote zeigt Lehrpersonen und Büro in jedem Zeitfenster, wie viele Kinder dann nichts haben, mit Namen, Klasse und Coach, auf Wunsch nur für einen Coach.
+- **Frei:** Die Seite *Angebote nach Zeitfenstern* zeigt Lehrpersonen und Büro in jedem Zeitfenster, wie viele Kinder dann nichts haben, mit Namen, Klasse und Coach, auf Wunsch nur für einen Coach.
 - **Vortritt:** Bei beschränkten Plätzen bekommen gewählte Klassenstufen zuerst einen Platz, dann entscheidet das Los. Das gilt als Vorgabe für die ganze Schule oder nur für ein Angebot und steht dort für alle.
 - Die Schulleitung sieht den ganzen Katalog und kann Ausnahmen begründet freigeben.
 
 ### Epochen: Plan zusammenstellen (Schüler:innen, Eltern)
 
-- Wochenplaner und Suchliste, gut auch auf dem Handy.
+- Epochenplan und Suchliste, gut auch auf dem Handy.
 - Einschreiben, Schnuppern, Wunsch mit Alternative bei begrenzten Plätzen.
-- Auslosung nach Anmeldeschluss, nachvollziehbar und fair; wer nachrückt, wird informiert.
-- Entfernen innerhalb des Anmeldefensters, mit *Rückgängig*.
+- Auslosung nach dem Ende der Einschreibung, nachvollziehbar und fair; wer nachrückt, wird informiert.
+- Entfernen solange die Einschreibung offen ist, mit *Rückgängig*.
 - Eigene Module vorschlagen.
 - Eltern sehen *Meine Woche* ihres Kindes.
 - **Wer einschreibt**, stellt die Schule pro Stufe ein: das Kind, auch seine Eltern oder nur der Coach. Schreibt nur der Coach ein, bekommt die Familie eine Mitteilung, wenn der Plan bestätigt ist.
-- **Eigener Text in der Lernzeit:** Die Schüler:in schreibt für die Epoche oder für eine Woche, woran sie arbeitet; der Text steht im Wochenplan und auf dem Ausdruck.
-- Der Stundenplan aller Angebote zeigt, wo die Schüler:in eingeschrieben ist.
+- **Eigener Text in der Blockzeit:** Die Schüler:in schreibt für die Epoche oder für eine Woche, woran sie arbeitet; der Text steht im Epochenplan und auf dem Ausdruck.
+- Die Seite *Angebote nach Zeitfenstern* zeigt, wo die Schüler:in eingeschrieben ist.
 
 ### Epochen: Coaching
 
@@ -75,8 +75,8 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Sie entscheiden über Vorschläge für eigene Module.
 - Sie schicken einen Plan mit Notiz zurück oder bestätigen ihn.
 - **Ein bestätigter Plan ist verbindlich:** Die Schüler:in kann ihn nicht mehr selbst ändern. Wer etwas ändern möchte, spricht mit dem Coach. Der Coach kann den Plan zurückschicken oder für die Schüler:in ändern.
-- Nach Anmeldeschluss wird das Entfernen eines Moduls zur Anfrage an den Coach, solange der Plan nicht bestätigt ist. Sagt eine Lehrperson ein Angebot mit Eingeschriebenen ab, entscheidet die Schulleitung unter *Anfragen*.
-- **Coaching-Termine:** Coaches tragen sie für ein Kind oder für mehrere ein. Die Schulleitung legt pro Zeitraster fest, in welchen Zeitfenstern sie liegen dürfen, auch mit eigenen Fenstern über Mittag, und wählt eine Farbe für den Wochenplan. Eine *Ausnahme* steht nur bei dem Kind, das sie betrifft, mit dem Grund.
+- Nach dem Ende der Einschreibung wird das Entfernen eines Moduls zur Anfrage an den Coach, solange der Plan nicht bestätigt ist. Sagt eine Lehrperson ein Angebot mit Eingeschriebenen ab, entscheidet die Schulleitung unter *Anfragen*.
+- **Coaching-Termine:** Coaches tragen sie für ein Kind oder für mehrere ein. Die Schulleitung legt pro Zeitraster fest, in welchen Zeitfenstern sie liegen dürfen, auch mit eigenen Fenstern über Mittag, und wählt eine Farbe für den Epochenplan. Eine *Ausnahme* steht nur bei dem Kind, das sie betrifft, mit dem Grund.
 - **Ziel in Wochenstunden:** Es gilt ab der gewählten Epoche für den Rest des Schuljahres. Hatte ein Kind im letzten Schuljahr eine eigene Vorgabe, erinnert Schulkern den Coach daran.
 
 ### Epochen: Abschlüsse, Rückmeldungen und Reflexion
@@ -102,19 +102,19 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 ### Epochen: Listen, Kalender und Ausdrucke
 
 - Teilnehmerlisten, Einschreibungen und Pläne als Datei (CSV) herunterladen; die Teilnehmerliste auch als PDF.
-- Als PDF drucken: Kontrollblatt eines Angebots, Wochenplan einer Schüler:in, Wochenübersicht des Coachs und Modulkatalog einer Epoche, jeweils A4 hochkant mit dem Zeichen der Schule.
-- *Blockzeiten*: das Tagesblatt zeigt pro Zeitfenster, wer wo ist, mit dem Schalter *nicht da* für das Sekretariat und für Lehrpersonen (für ihre Teilnehmenden und Coachees); auch als PDF zum Drucken.
+- Als PDF drucken: Kontrollblatt eines Angebots, Epochenplan einer Schüler:in, Wochenübersicht des Coachs und Modulkatalog einer Epoche, jeweils A4 hochkant mit dem Zeichen der Schule.
+- *Tagblatt*: Es zeigt pro Zeitfenster, wer wo ist, mit dem Schalter *nicht da* für das Sekretariat und für Lehrpersonen (für ihre Teilnehmenden und Coachees); auch als PDF zum Drucken.
 - Der Kalender einer Schüler:in oder Familie lässt sich als Datei laden oder auf dem Handy abonnieren.
 - Jede Person wählt, ob sie Benachrichtigungen einzeln oder als tägliche Zusammenfassung bekommt.
 - Der Modulkatalog lässt sich aus einer Datei einlesen.
 - Module und Angebote lassen sich auf eine Stufe an einem Standort eingrenzen; vorgewählt ist die Stufe der eigenen Klasse.
 - Die Schulleitung gibt für jedes Paar von Standorten die Reisezeit in Minuten an. Ist die Pause zwischen zwei Angeboten an verschiedenen Standorten kürzer, gibt es eine Warnung, nie eine Sperre.
 - Die Schulleitung legt in den Einstellungen die Stufen der Schule selbst fest (zum Beispiel Unterstufe, Mittelstufe, Oberstufe mit ihren Klassenstufen, bei Bedarf mit eigenen Bezeichnungen, auf Wunsch mit einem Klick *1H* bis *11H*) und erstellt, benennt und archiviert Klassen selbst, auch ohne Import; eine umbenannte Klasse behält ihren Namen nach dem nächsten Import.
-- Eigene Zeitraster pro Standort und Stufe: Jede Schüler:in sieht im Wochenplaner das Raster ihres Standorts und ihrer Stufe und nur dessen Angebote. Pro Raster gibt es eigene Arten von Angeboten mit selbst gewählten Namen und Farben. Eine Schule ohne Standorte und Stufen merkt davon nichts.
+- Eigene Zeitraster pro Standort und Stufe: Jede Schüler:in sieht im Epochenplan das Raster ihres Standorts und ihrer Stufe und nur dessen Angebote. Pro Raster gibt es eigene Arten von Angeboten mit selbst gewählten Namen und Farben. Eine Schule ohne Standorte und Stufen merkt davon nichts.
 - Coach und Schulleitung ändern die Stufe eines Kindes für das laufende Schuljahr von Hand; Coach, Büro und Schulleitung schalten für einzelne Kinder die Angebote einer anderen Stufe am selben Standort bis Ende Schuljahr frei.
 - Mehrere Schüler:innen oder eine ganze Klasse lassen sich auf einmal einschreiben.
 - Jede Lehrperson liest die Pläne aller Schüler:innen, die Teilnehmerlisten (CSV und PDF) und die Einschreibungsübersicht, aber nur lesend: Ändern und einschreiben kann sie nur bei ihren Coachees, in ihren eigenen Angeboten und als Klassenlehrperson für ihre Klasse; ein anderes Kind in ein fremdes Angebot einschreiben kann sie nicht. Das Sekretariat liest nur den Katalog und die Einschreibungsübersicht; Verschieben, Absagen, Anlegen und Erinnerungen sind ihm verwehrt. Die Teilnehmerlisten und das Einschreiben im Namen eines Kindes bleiben ihm.
-- Coaches sehen die Wochenpläne ihrer Coachees in allen Epochen aller Schuljahre; die Pläne früherer Schuljahre nur zum Ansehen. Alle Lehrpersonen sehen die schulischen Angaben aller Kinder, weil alle für alle Kinder verantwortlich sind; Gesundheitsangaben, Lohn, Rechnungen und Sorgerecht bleiben geschützt.
+- Coaches sehen die Epochenpläne ihrer Coachees in allen Epochen aller Schuljahre; die Pläne früherer Schuljahre nur zum Ansehen. Alle Lehrpersonen sehen die schulischen Angaben aller Kinder, weil alle für alle Kinder verantwortlich sind; Gesundheitsangaben, Lohn, Rechnungen und Sorgerecht bleiben geschützt.
 
 ### Mittagstisch (grösster Teil)
 

@@ -24,7 +24,7 @@ const KIND: Record<string, string> = {
   MODULE_KIND_GUIDED_TASKS: 'Treffpunkt mit Aufträgen',
   MODULE_KIND_TASKS: 'Selbstauftrag',
   MODULE_KIND_SELF: 'Selbstmodul',
-  MODULE_KIND_STUDY_TIME: 'Lernzeit/Blockzeit',
+  MODULE_KIND_STUDY_TIME: 'Blockzeit',
 };
 
 const byTitle = (a: { title: string }, b: { title: string }) =>
@@ -211,7 +211,7 @@ test.describe('UJ-14 modules of the catalog', () => {
     await openModules(page);
     await openNew(page);
     await expect(page.getByTestId('moduleEdit.ws')).toBeVisible();
-    await page.getByTestId('moduleEdit.kind').selectOption({ label: 'Lernzeit/Blockzeit' });
+    await page.getByTestId('moduleEdit.kind').selectOption({ label: 'Blockzeit' });
     await expect(page.getByTestId('moduleEdit.ws')).toHaveCount(0);
     await expect(page.getByTestId('moduleEdit.noWs')).toHaveText('Diese Modulform zählt keine Wochenstunden.');
     await shot('UJ-14.E6', 'ModuleEdit');
@@ -226,7 +226,7 @@ test.describe('UJ-14 modules of the catalog', () => {
     // Its card names no weekly hours.
     await page.getByTestId('moduleEdit.back').click();
     const card = page.getByTestId('modules.card').filter({ hasText: 'Lernzeit Mathematik' });
-    await expect(card.getByTestId('modules.card.meta')).toHaveText('Mathematik · Lernzeit/Blockzeit');
+    await expect(card.getByTestId('modules.card.meta')).toHaveText('Mathematik · Blockzeit');
   });
 
   test('a module without a subject gets MOD-001 and is listed under ohne Fach @UJ-14.E21', async ({ page, shot }) => {
@@ -234,7 +234,7 @@ test.describe('UJ-14 modules of the catalog', () => {
     await openNew(page);
     await page.getByTestId('moduleEdit.title').fill('Lernatelier');
     await page.getByTestId('moduleEdit.subject').selectOption({ label: 'ohne Fach' });
-    await page.getByTestId('moduleEdit.kind').selectOption({ label: 'Lernzeit/Blockzeit' });
+    await page.getByTestId('moduleEdit.kind').selectOption({ label: 'Blockzeit' });
     await page.getByTestId('moduleEdit.description').fill('Ruhig an den eigenen Aufträgen arbeiten.');
     await page.getByTestId('moduleEdit.save').click();
     await expect(page.getByTestId('moduleEdit.status')).toHaveText('Gespeichert.');
@@ -243,7 +243,7 @@ test.describe('UJ-14 modules of the catalog', () => {
 
     await page.getByTestId('moduleEdit.back').click();
     const card = page.getByTestId('modules.card').filter({ hasText: 'Lernatelier' });
-    await expect(card.getByTestId('modules.card.meta')).toHaveText('ohne Fach · Lernzeit/Blockzeit');
+    await expect(card.getByTestId('modules.card.meta')).toHaveText('ohne Fach · Blockzeit');
     await shot('UJ-14.E21', 'Modules');
   });
   test('at most 15 learning goals of at most 200 characters; a raw call with 16 is refused @UJ-14.E10', async ({

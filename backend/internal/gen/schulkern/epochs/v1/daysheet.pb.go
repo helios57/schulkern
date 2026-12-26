@@ -1,4 +1,4 @@
-// The messages of DaySheetService (PROTO-CONTRACTS §3, epochs.v1): the day sheet *Blockzeiten* of an epoch's weekday as an A4 PDF
+// The messages of DaySheetService (PROTO-CONTRACTS §3, epochs.v1): the day sheet *Tagblatt* of an epoch's weekday as an A4 PDF
 // and the marks *nicht da* per student, day and time window (slice 2E.6; REQ-CUST-ACAD-034, REQ-CUST-ACAD-035,
 // REQ-CUST-ACAD-036; UJ-17.S64, S65, E32, E33, E34; boards DaySheet and DaySheetPdf).
 
@@ -27,7 +27,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Asks for the screen *Blockzeiten*.
+// Asks for the screen *Tagblatt*.
 type GetDaySheetRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The epoch; empty for the one that holds today, else the one being planned.
@@ -355,7 +355,7 @@ func (x *DaySheetStudent) GetCells() []*DaySheetCell {
 	return nil
 }
 
-// The screen *Blockzeiten*.
+// The screen *Tagblatt*.
 type GetDaySheetResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The epochs of the school year the epoch belongs to.

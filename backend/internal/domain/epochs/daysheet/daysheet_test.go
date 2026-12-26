@@ -524,17 +524,17 @@ func TestGetDaySheetPdf(t *testing.T) {
 	}
 	doc, f := pdf(andrea, &epochsv1.GetDaySheetPdfRequest{Date: date(2026, 11, 2)})
 	lines := text(doc)
-	for _, want := range []string{"Blockzeiten · Montag 02.11.2026 · Epoche 2", "W1", "08:30–09:30", "W5", "14:45–15:45", "Notizen", "Lara Wenger", "nicht da", "Prozentrechnen", "Lehrperson", "Lukas Meier"} {
+	for _, want := range []string{"Tagblatt · Montag 02.11.2026 · Epoche 2", "W1", "08:30–09:30", "W5", "14:45–15:45", "Notizen", "Lara Wenger", "nicht da", "Prozentrechnen", "Lehrperson", "Lukas Meier"} {
 		if !has(lines, want) {
 			t.Errorf("the sheet lacks %q", want)
 		}
 	}
-	if f.FileName != "blockzeiten-epoche-2-mo-2026-11-02.pdf" || f.ContentType != "application/pdf" || f.Rows != 56 || !bytes.Contains(doc, []byte("/MediaBox [0 0 595.28 841.89]")) {
+	if f.FileName != "tagblatt-epoche-2-mo-2026-11-02.pdf" || f.ContentType != "application/pdf" || f.Rows != 56 || !bytes.Contains(doc, []byte("/MediaBox [0 0 595.28 841.89]")) {
 		t.Errorf("the file: %v", f)
 	}
 	// Without a date there is no mark.
 	doc, f = pdf(andrea, &epochsv1.GetDaySheetPdfRequest{Weekday: 1, EpochId: f.GetFileName()[:0]})
-	if lines := text(doc); has(lines, "nicht da") || !has(lines, "Blockzeiten · Montag · Epoche 2") || f.FileName != "blockzeiten-epoche-2-mo.pdf" {
+	if lines := text(doc); has(lines, "nicht da") || !has(lines, "Tagblatt · Montag · Epoche 2") || f.FileName != "tagblatt-epoche-2-mo.pdf" {
 		t.Errorf("a sheet without a date: %v", f.FileName)
 	}
 	// Thursday: the offering with an own time, Lara's trial.
@@ -546,7 +546,7 @@ func TestGetDaySheetPdf(t *testing.T) {
 	// A language of the reader.
 	s.exec(`UPDATE users SET preferred_locale = 'en' WHERE roles & $1 <> 0`, int32(authz.RoleSecretary))
 	doc, _ = pdf(andrea, &epochsv1.GetDaySheetPdfRequest{Date: date(2026, 11, 2)})
-	if lines := text(doc); !has(lines, "Block times · Monday 02.11.2026 · Epoch 2") || !has(lines, "not there") {
+	if lines := text(doc); !has(lines, "Day sheet · Monday 02.11.2026 · Epoch 2") || !has(lines, "not there") {
 		t.Errorf("English: %v", lines[:6])
 	}
 

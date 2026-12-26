@@ -45,7 +45,7 @@ test.describe('UJ-15 where a click leads', () => {
     expect(Math.min(...ends)).toBeLessThanOrEqual(1);
     await shot('UJ-15.S70', 'Browse');
     const file = await bytesOf(await downloadOf(page, () => table.click()));
-    expect(pdfLines(file)).toContain('Stundenplan aller Angebote');
+    expect(pdfLines(file)).toContain('Angebote nach Zeitfenstern');
 
     await office.goto('/modules/catalog?view=timetable');
     await expect(office.locator('header.sk-pagehead').getByTestId('timetable.pdf')).toBeVisible();

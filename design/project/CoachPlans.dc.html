@@ -142,7 +142,7 @@ a{color:inherit}
           <button type="button" class="sk-btn sk-btn--ghost" onClick="{{back}}" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Coachees</button>
         </div>
         <section class="sk-sheet" aria-label="{{dLabel}}" style="display: flex; flex-direction: column; gap: 16px; padding: clamp(12px, 4cqw, 20px)">
-          <div class="sk-actions"><a href="WeekPlanPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Wochenplan als PDF</a><sc-if value="{{hasCoaching}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" style="min-height: 44px">Coaching eintragen</button></sc-if></div>
+          <div class="sk-actions"><a href="WeekPlanPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Epochenplan als PDF</a><sc-if value="{{hasCoaching}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" style="min-height: 44px">Coaching eintragen</button></sc-if></div>
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
             <span class="sk-avatar" aria-hidden="true">{{dIni}}</span>
             <div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
@@ -429,7 +429,7 @@ a{color:inherit}
                     <thead><tr><th scope="col">Modul</th><th scope="col">Zufriedenheit</th><th scope="col">WS</th><th scope="col">abgebrochen</th></tr></thead>
                     <tbody><tr><td>Holzwerkstatt II<span class="sk-xs sk-muted rw-sub">Werken</span></td><td class="rw-l" data-label="Zufriedenheit">sehr zufrieden</td><td class="sk-num" data-label="WS">2</td><td data-label="abgebrochen">–</td></tr><tr><td>Deutsch: Rechtschreibung<span class="sk-xs sk-muted rw-sub">Deutsch</span></td><td class="rw-l" data-label="Zufriedenheit">wenig zufrieden</td><td class="sk-num" data-label="WS">1,5</td><td data-label="abgebrochen">–</td></tr><tr><td>Schulband<span class="sk-xs sk-muted rw-sub">Musik</span></td><td class="rw-l" data-label="Zufriedenheit">Keine Antwort.</td><td class="sk-num" data-label="WS">1</td><td data-label="abgebrochen">Ja</td></tr></tbody>
                   </table>
-                  <p class="sk-sm sk-strong" style="margin: 0">Module belegt für total 20,5 Wochenstunden</p>
+                  <p class="sk-sm sk-strong" style="margin: 0">Module gewählt für total 20,5 Wochenstunden</p>
                   <div class="sk-strong">Selbsteinschätzung zum Lernen</div>
                   <div class="sk-sm">1. Ich weiss, welche Module ich wann habe.<div class="sk-strong">Immer</div></div>
                   <div class="sk-sm">9. Ich arbeite konzentriert.<div class="sk-strong">Meistens</div></div>
@@ -691,8 +691,8 @@ class Component extends DCLogic {
       hintTitle = fmt(v.ws) + ' Wochenstunden, ' + fmt(minimum - v.ws) + ' unter dem Minimum der Schule (' + minimum + ' WS).';
       hintText = freeText;
     }
-    // Tweak «ansicht»: *Nur lesen* is the plan of a student the teacher does not coach (*Wochenplan ansehen*,
-    // *Wochenplan* of a participant) or of an earlier school year: the same view without any action (slice 2D.9).
+    // Tweak «ansicht»: *Nur lesen* is the plan of a student the teacher does not coach (*Epochenplan ansehen*,
+    // *Epochenplan* of a participant) or of an earlier school year: the same view without any action (slice 2D.9).
     const ro = this.props.ansicht === 'Nur lesen';
     const canAct = v.state === 'sub' && !ro;
     const low = v.level === 'low';

@@ -15,7 +15,7 @@ export const KINDS: readonly { kind: ModuleKind; name: I18nKey; help: I18nKey }[
   { kind: ModuleKind.MODULE_KIND_OFFER, name: 'modules.kind.offer', help: 'modules.kind.offer.help' },
 ];
 
-/** The kinds without weekly hours: *Lernzeit* and the *Modulform Angebot*. */
+/** The kinds without weekly hours: *Blockzeit* and the *Modulform Angebot*. */
 export function noHours(kind: ModuleKind | undefined): boolean {
   return kind === ModuleKind.MODULE_KIND_STUDY_TIME || kind === ModuleKind.MODULE_KIND_OFFER;
 }
@@ -40,7 +40,7 @@ export function subjectName(i18n: I18n, m: Module): string {
   return m.subjectName || i18n.t('modules.noSubject');
 }
 
-/** "Technik · Treffpunkt · 1 WS"; *Lernzeit* and *Angebot* without weekly hours. */
+/** "Technik · Treffpunkt · 1 WS"; *Blockzeit* and *Angebot* without weekly hours. */
 export function meta(i18n: I18n, m: Module): string {
   const parts = [subjectName(i18n, m), kindName(i18n, m.kind)];
   if (!noHours(m.kind)) parts.push(i18n.t('modules.ws', { n: hours(i18n, m.workloadTenths) }));

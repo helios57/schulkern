@@ -4,7 +4,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { TimetableApi } from './timetable.api';
 
 /**
- * *Stundenplan aller Angebote für Kinder und Eltern* (wish 356; REQ-CUST-GOV-024; UJ-17.S98; board Epochs): the school admin
+ * *Angebote nach Zeitfenstern für Kinder und Eltern* (wish 356; REQ-CUST-GOV-024; UJ-17.S98; board Epochs): the school admin
  * decides whether students and guardians see the timetable under *Module suchen*. It saves as it is switched.
  */
 @Component({

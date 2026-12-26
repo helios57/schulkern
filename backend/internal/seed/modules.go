@@ -38,7 +38,7 @@ var Modules = []Module{
 	{"WER-001", "Holzwerkstatt I", "Werken", guided, 20, "Meier", "Wir lernen die Werkzeuge kennen und bauen eine kleine Kiste aus Fichtenholz."},
 	{"WER-002", "Holzwerkstatt II", "Werken", guided, 20, "Meier", "Wir bauen ein eigenes Möbelstück aus Massivholz: planen, zuschneiden, verbinden, ölen."},
 	{"WER-003", "Holzwerkstatt III", "Werken", guided, 20, "Meier", "Ein freies Werkstück mit Holzverbindungen, von der Skizze bis zur Oberfläche."},
-	{"MAT-001", "Mathematik: Prozentrechnen", "Mathematik", guidedTasks, 15, "Meier", "Prozente, Rabatte und Zinsen im Alltag rechnen, mit Aufträgen für die Lernzeit."},
+	{"MAT-001", "Mathematik: Prozentrechnen", "Mathematik", guidedTasks, 15, "Meier", "Prozente, Rabatte und Zinsen im Alltag rechnen, mit Aufträgen für die Blockzeit."},
 	{"MAT-002", "Geometrie: Dreiecke", "Mathematik", guided, 10, "Meier", "Dreiecke konstruieren, Winkel messen und Flächen berechnen."},
 	{"GES-001", "Geschichte: Entdeckungen", "Geschichte", guidedTasks, 15, "Lang", "Die grossen Entdeckungsreisen und was sie für die Welt bedeuteten."},
 	{"ENG-001", "Englisch A2", "Englisch", guidedTasks, 15, "Ryser", "Sprechen, lesen und schreiben auf Niveau A2."},

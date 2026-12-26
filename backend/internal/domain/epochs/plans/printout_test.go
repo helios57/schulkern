@@ -173,14 +173,14 @@ func TestWeekPlanPdf(t *testing.T) {
 	ask := func(ctx context.Context, student string) []byte {
 		t.Helper()
 		got, err := s.svc.GetWeekPlanPdf(ctx, &epochsv1.GetWeekPlanPdfRequest{StudentId: student})
-		if err != nil || got.File.ContentType != "application/pdf" || got.File.FileName != "wochenplan-epoche-2.pdf" {
+		if err != nil || got.File.ContentType != "application/pdf" || got.File.FileName != "epochenplan-epoche-2.pdf" {
 			t.Fatalf("week plan: %v %v", got, err)
 		}
 		return got.File.Data
 	}
 	name := s.id(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, nora)
 	doc := ask(s.as(noraUser), "")
-	wants(t, doc, "Wochenplan "+name, "Mathematik: Prozentrechnen", "Zeichnen", "wartet auf Entscheid", "Geschichte: Entdeckungen", "Ohne feste Zeit",
+	wants(t, doc, "Epochenplan "+name, "Mathematik: Prozentrechnen", "Zeichnen", "wartet auf Entscheid", "Geschichte: Entdeckungen", "Ohne feste Zeit",
 		"3 Module · 3 WS · Ziel 16–18", "Mo", "Fr")
 	lacks(t, doc, "Mein Ziel")
 	// UJ-15.S31: from the closing week each confirmed module shows its completion; before, none does.
@@ -219,11 +219,11 @@ func TestWeekPlanPdf(t *testing.T) {
 		"admin":     s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))),
 		"secretary": s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary))),
 	} {
-		wants(t, ask(ctx, nora), "Wochenplan "+name, "wartet auf Entscheid")
+		wants(t, ask(ctx, nora), "Epochenplan "+name, "wartet auf Entscheid")
 		_ = who
 	}
 	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
-	wants(t, ask(s.as(s.user("mirjam@example.ch")), leo), "Wochenplan Leo Keller", "0 Module")
+	wants(t, ask(s.as(s.user("mirjam@example.ch")), leo), "Epochenplan Leo Keller", "0 Module")
 	// Refused: another student, a guardian of another child, a bad ID, an unknown epoch, a student who is not there.
 	for who, c := range map[string]struct {
 		ctx context.Context

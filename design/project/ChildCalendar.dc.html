@@ -150,7 +150,7 @@ class Component extends DCLogic {
     const isWeek = on('week', 'none', 'info');
     const span = isMonth ? 'Oktober 2026' : isAgenda ? 'ab 05.10.2026' : view === 'none' ? '12.–16.10.2026' : '05.–09.10.2026';
     const KIND = {
-      half: ['Stundenplan', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2'], mod: ['Modul', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+      half: ['Module', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2'], mod: ['Modul', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
       meal: ['Mittagstisch', 'M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z'], bus: ['Bus', 'M5 5h14v12H5zM5 12h14M8 20v-3M16 20v-3'],
       care: ['Hort', 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'], gone: ['Absenz', 'M6 12h12'], event: ['Anlass', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
       talk: ['Elterngespräch', 'M4 5h16v11H10l-5 4v-4H4z'], free: ['Ferien', 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z']

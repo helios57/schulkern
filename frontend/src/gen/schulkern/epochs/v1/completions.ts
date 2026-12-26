@@ -532,7 +532,7 @@ export interface MyCompletion {
   title: string;
   /** The teachers, joined; for a self module the coach who approved it. */
   teachers: string;
-  /** The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*, *Modulform Angebot*). */
+  /** The weekly hours in tenths of a WS; 0 for a module without WS (*Blockzeit*, *Modulform Angebot*). */
   workloadTenths: number;
   /** The status of the sheet; UNSPECIFIED while nothing is recorded and for *Bitte abmelden* (*offen*; the family does not see it). */
   status: CompletionStatus;
@@ -569,7 +569,7 @@ export interface MyCompletion {
   upgrades: Upgrade[];
   /** The kind of the module (SELF for a self module): STUDY_TIME counts as no module, OFFER counts as one without WS. */
   moduleKind: ModuleKind;
-  /** True for study time (*Lernzeit*), which has no completion sheet and is never open (slice 2F.10). */
+  /** True for study time (*Blockzeit*), which has no completion sheet and is never open (slice 2F.10). */
   noSheet: boolean;
   /** The module does not count in the evaluation: the totals leave it out. */
   excluded: boolean;
@@ -823,7 +823,7 @@ export interface PlanReflections {
    * withdrew from, in the order of the week, then her approved self modules.
    */
   modules: ReflectionModule[];
-  /** The weekly hours of her plan in tenths (*Module belegt für total n Wochenstunden*; REQ-CUST-ACAD-009). */
+  /** The weekly hours of her plan in tenths (*Module gewählt für total n Wochenstunden*; REQ-CUST-ACAD-009). */
   totalTenths: number;
   /** The version of the questions the epoch reflection shows, one of `catalogs`. */
   epochCatalogId: string;
@@ -9238,7 +9238,7 @@ export const CompletionServiceDefinition = {
      * UJ-15.S20, UJ-02.S7): the student herself and a guardian with custody or academic view who is not information only read it
      * (student_id empty: the caller's own record). Per epoch that has started: every confirmed, non-trial enrolment and every
      * approved self module with teacher, WS, the completion (or *offen*), the percents, the comment and, for the read-only sheet *Ansehen* (slice 2F.7), the assessment date, the required percent, the second attempt, the learning goals with both ratings and who recorded it; the tiles count WS enrolled
-     * and WS completed, modules and modules completed (a module without WS, *Lernzeit*, is listed and not counted); the year tile
+     * and WS completed, modules and modules completed (a module without WS, *Blockzeit*, is listed and not counted); the year tile
      * is the sum of the epochs. A *Nicht abgeschlossen* completion counts as enrolled, not as completed. Errors: INVALID_ARGUMENT
      * "student_id" for a malformed ID; PERMISSION_DENIED "student" for anyone else, also an information-only guardian, another
      * student and a teacher (they read the sheet of an offering instead).

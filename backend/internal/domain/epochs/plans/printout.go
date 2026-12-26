@@ -87,7 +87,7 @@ func (s *Service) GetWeekPlanPdf(ctx context.Context, req *epochsv1.GetWeekPlanP
 	if err != nil {
 		return nil, s.done("writing the PDF", err)
 	}
-	f, err := file("wochenplan-epoche-"+strconv.Itoa(e.Number)+".pdf", data, 1)
+	f, err := file("epochenplan-epoche-"+strconv.Itoa(e.Number)+".pdf", data, 1)
 	if err != nil {
 		return nil, err
 	}

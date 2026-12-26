@@ -85,7 +85,7 @@ a{color:inherit}
         <section style="flex: 999 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px" aria-labelledby="gu-see">
           <h2 class="sk-h3" id="gu-see">Das siehst du</h2>
           <sc-if value="{{r3}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><span style="flex: 1; min-width: 0">Wann und wo Mael ist, sagt dir die Schule am Telefon: Stundenplan, Bus, Hort und Abholung.</span></div>
+            <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><span style="flex: 1; min-width: 0">Wann und wo Mael ist, sagt dir die Schule am Telefon: Belegung, Bus, Hort und Abholung.</span></div>
           </sc-if>
           <ul class="sk-list">
             <sc-for list="{{see}}" as="x" hint-placeholder-count="4"><a href="{{x.h}}"><span class="sk-list-main"><span class="sk-list-title">{{x.t}}</span><span class="sk-list-meta sk-num">{{x.s}}</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></sc-for>
@@ -170,7 +170,7 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
       see: [
-        {"t": "Stundenplan", "s": "Unterricht bis 15:45 heute", "h": "MyWeek.dc.html"},
+        {"t": "Belegung", "s": "Unterricht bis 15:45 heute", "h": "MyWeek.dc.html"},
         {"t": "Lernberichte", "s": "Epoche 2, 18.12.2026", "h": "Reports.dc.html"},
         {"t": "Kalender", "s": "Sportferien 22.02.–26.02.2027", "h": "MyWeek.dc.html"},
         {"t": "Ankündigungen", "s": "Waldmorgen der 3./4. Klasse, 20.01.2027", "h": "Notifications.dc.html"}

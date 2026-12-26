@@ -174,7 +174,7 @@ test.describe('UJ-16 the coach deputy', () => {
     await expect(w.petra.getByTestId('coach.row').first()).toBeVisible();
     await expect(w.petra.getByTestId('coach.deputy')).toHaveCount(0);
 
-    // Wochenplan ansehen: Nora's plan, read-only as every teacher reads it, with the entry by Petra Lang.
+    // Epochenplan ansehen: Nora's plan, read-only as every teacher reads it, with the entry by Petra Lang.
     await w.petra.goto('/');
     await w.petra.getByTestId('week.find.input').fill(NORA.lastName);
     await w.petra.getByTestId('week.find.hit').filter({ hasText: NORA.name }).click();

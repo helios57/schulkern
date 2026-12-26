@@ -142,19 +142,19 @@ test.describe('UJ-16 the overview of the week plans', () => {
     await overviewWorld(server, mail, newPage);
     await useSession(page, 'lukas');
     await page.goto('/coachees/overview');
-    await expect(page.getByTestId('overview.pdf')).toHaveText('Alle Wochenpläne als PDF');
+    await expect(page.getByTestId('overview.pdf')).toHaveText('Alle Epochenpläne als PDF');
     await block(page, 'Mael W.').getByTestId('overview.child.tick').uncheck();
-    await expect(page.getByTestId('overview.pdf')).toHaveText('Wochenpläne als PDF (9 von 10)');
+    await expect(page.getByTestId('overview.pdf')).toHaveText('Epochenpläne als PDF (9 von 10)');
     await shot('UJ-16.S83', 'PlanOverview', page);
     const download = await downloadOf(page, () => page.getByTestId('overview.pdf').click());
-    expect(download.suggestedFilename()).toBe('wochenplaene-epoche-3.pdf');
+    expect(download.suggestedFilename()).toBe('epochenplaene-epoche-3.pdf');
     const pages = pdfPageLines(await bytesOf(download));
     expect(pages).toHaveLength(9);
     // Each is the week plan of a child as she has it alone, the Oberstufe without an overview too.
-    const titles = pages.map((lines) => lines.find((l) => l.startsWith('Wochenplan ')));
-    expect(titles).toContain('Wochenplan Norah Keller');
-    expect(titles).not.toContain('Wochenplan Mael Wyss');
-    const leo = pages[titles.indexOf(`Wochenplan ${LEO.name}`)]!;
+    const titles = pages.map((lines) => lines.find((l) => l.startsWith('Epochenplan ')));
+    expect(titles).toContain('Epochenplan Norah Keller');
+    expect(titles).not.toContain('Epochenplan Mael Wyss');
+    const leo = pages[titles.indexOf(`Epochenplan ${LEO.name}`)]!;
     for (const line of ['Werken', 'Kochen', '12:00–13:15', 'Oberstufe Spielhausen', 'Seite 1 von 1'])
       expect(leo, line).toContain(line);
     expect(leo.join('\n')).toContain('Fotografie');
@@ -188,7 +188,7 @@ test.describe('UJ-16 the overview of the week plans', () => {
 
     await w.office.goto('/audit');
     await expect(w.office.getByTestId('audit.row').first()).toContainText(
-      'Übersicht der Wochenpläne für die Stufe Mittelstufe ausgeschaltet',
+      'Übersicht der Epochenpläne für die Stufe Mittelstufe ausgeschaltet',
     );
   });
 

@@ -100,7 +100,7 @@ export class WayBack {
     });
   }
 
-  /** Names the view the page shows when it is another than its heading, e.g. *Stundenplan*; empty for the heading. Called while it is built. */
+  /** Names the view the page shows when it is another than its heading, e.g. *Nach Zeitfenstern*; empty for the heading. Called while it is built. */
   call(name: () => string): void {
     this.named = name;
     inject(DestroyRef).onDestroy(() => {

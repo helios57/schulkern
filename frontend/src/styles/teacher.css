@@ -62,13 +62,13 @@
   grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
 }
 
-/* *Wochenplan* of a participant (slice 2D.9): the last column, a 44 px target. */
+/* *Epochenplan* of a participant (slice 2D.9): the last column, a 44 px target. */
 .sk-tk-weekplan {
   grid-column: -2;
   justify-self: end;
 }
 
-/* *Wochenplan ansehen* on Start (slice 2D.9): the hits as full-width cards. */
+/* *Epochenplan ansehen* on Start (slice 2D.9): the hits as full-width cards. */
 .sk-tk-hits {
   list-style: none;
   margin: 0;

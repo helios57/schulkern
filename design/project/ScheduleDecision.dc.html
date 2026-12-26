@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Stundenplan-Gesuche</title>
+<title>Gesuche zur Belegung</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="./sk.css">
 </head>
@@ -34,14 +34,14 @@ a{color:inherit}
     <header class="sk-pagehead">
       <div>
         <a href="Dashboard.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Übersicht</a>
-        <h1 class="sk-h1">Stundenplan-Gesuche</h1>
+        <h1 class="sk-h1">Gesuche zur Belegung</h1>
         <p class="sk-sm sk-muted" style="margin: 0">Änderungen der Halbtage, die Eltern beantragen. <span style="white-space: nowrap"><span class="sk-live" aria-hidden="true"></span> Live</span></p>
       </div>
       <nav class="sk-seg" aria-label="Anfragen"><a href="Requests.dc.html">Anfragen</a><a href="#gesuche" aria-current="page">Halbtage</a></nav>
     </header>
 
-    <sc-if value="{{okMsg}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Bewilligt. Der neue Stundenplan von Leo gilt ab 19.10.2026, der bisherige endet am 18.10.2026. Informiert: Mirjam Keller, Lukas Meier.</span></div></sc-if>
-    <sc-if value="{{noMsg}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Abgelehnt. Der Stundenplan von Leo bleibt. Informiert: Mirjam Keller, Lukas Meier.</span></div></sc-if>
+    <sc-if value="{{okMsg}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Bewilligt. Die neue Belegung von Leo gilt ab 19.10.2026, die bisherige endet am 18.10.2026. Informiert: Mirjam Keller, Lukas Meier.</span></div></sc-if>
+    <sc-if value="{{noMsg}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Abgelehnt. Die Belegung von Leo bleibt. Informiert: Mirjam Keller, Lukas Meier.</span></div></sc-if>
 
     <sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><div class="sk-card sk-empty"><span>Keine offenen Gesuche.</span></div></sc-if>
 

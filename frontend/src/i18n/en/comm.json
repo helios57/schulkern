@@ -639,7 +639,7 @@
   "cal.error": "The calendar could not be loaded.",
   "cal.day": "{day}, {n} entries",
   "cal.day.one": "{day}, 1 entry",
-  "cal.kind.lesson": "Timetable",
+  "cal.kind.lesson": "Modules",
   "cal.kind.module": "Module",
   "cal.kind.meal": "Lunch at school",
   "cal.kind.event": "Event",

@@ -140,7 +140,7 @@ a{color:inherit}
 <p class="sk-sm" style="margin: 0; padding: 8px 10px; background: var(--sk-sunken); border-radius: var(--sk-r)">{{f.lead}}</p>
 </sc-if>
  <sc-if value="{{f.hasNew}}" hint-placeholder-val="{{ true }}">
-<div class="sk-row sk-row--info" style="align-items: flex-start; flex-wrap: wrap; padding: 10px 12px"><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">Neuer Vorschlag aus den Belegungen</span>{{f.fresh}}</span><button type="button" class="sk-btn">Übernehmen</button></div>
+<div class="sk-row sk-row--info" style="align-items: flex-start; flex-wrap: wrap; padding: 10px 12px"><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">Neuer Vorschlag aus den Einschreibungen</span>{{f.fresh}}</span><button type="button" class="sk-btn">Übernehmen</button></div>
 </sc-if>
  <sc-if value="{{f.hasText}}" hint-placeholder-val="{{ true }}">
 <p style="margin: 0; overflow-wrap: anywhere"><sc-for list="{{f.parts}}" as="p" hint-placeholder-count="3"><sc-if value="{{p.fill}}" hint-placeholder-val="{{ true }}"><span style="background: var(--sk-primary-soft); border-radius: 4px; padding: 0 2px">{{p.t}}</span></sc-if><sc-if value="{{p.plain}}" hint-placeholder-val="{{ true }}"><span>{{p.t}}</span></sc-if></sc-for></p>

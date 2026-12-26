@@ -70,7 +70,7 @@ test.describe('UJ-15 the weekly reflection', () => {
     await expect(moduleRow(week, nora, 'Klassenrat').getByTestId('rw.module.subject')).toHaveText('ohne Fach');
     await expect(moduleRow(week, nora, 'Lernzeit').getByTestId('rw.module.ws')).toHaveText('–');
     await expect(nora.getByTestId('rw.module.withdrawn')).toHaveText(Array(NORA_PICKS.length + 1).fill('–'));
-    await expect(nora.getByTestId('rw.total')).toHaveText('Module belegt für total 19 Wochenstunden');
+    await expect(nora.getByTestId('rw.total')).toHaveText('Module gewählt für total 19 Wochenstunden');
 
     // Part 2: the 16 statements of the school, each with its four answers.
     await expect(nora.getByTestId('rw.part2')).toContainText('Selbsteinschätzung zum Lernen');

@@ -4,14 +4,14 @@ import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { PrintButton } from './print-button';
 
 const FILE = ExportFile.fromPartial({
-  fileName: 'wochenplan-epoche-2.pdf',
+  fileName: 'epochenplan-epoche-2.pdf',
   contentType: 'application/pdf',
   data: new Uint8Array([1]),
 });
 
 @Component({
   imports: [PrintButton],
-  template: `<sk-print-button label="Wochenplan als PDF" failure="Es ging nicht." e2e="week.pdf" [make]="make()" />`,
+  template: `<sk-print-button label="Epochenplan als PDF" failure="Es ging nicht." e2e="week.pdf" [make]="make()" />`,
 })
 class Host {
   readonly make = signal<() => Promise<ExportFile>>(() => Promise.resolve(FILE));
@@ -32,10 +32,10 @@ describe('PrintButton (slice 2E.5)', () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-e2e="week.pdf"]')!;
-    expect(button.textContent).toContain('Wochenplan als PDF');
+    expect(button.textContent).toContain('Epochenplan als PDF');
     button.click();
     await fixture.whenStable();
-    expect(saved).toEqual(['wochenplan-epoche-2.pdf']);
+    expect(saved).toEqual(['epochenplan-epoche-2.pdf']);
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).toBeNull();
   });
 

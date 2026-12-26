@@ -51,7 +51,7 @@ describe('ChildStanding', () => {
   it('sends her to the telephone without saying why, and never says that she may collect the child', async () => {
     const { all, text } = await render({ rights: { custody: true, pickup: true }, askSchool: true });
     expect(all('family.askSchool')).toEqual([
-      'Wann und wo Lina ist, sagt dir die Schule am Telefon: Stundenplan, Bus, Hort und Abholung.',
+      'Wann und wo Lina ist, sagt dir die Schule am Telefon: Belegung, Bus, Hort und Abholung.',
     ]);
     expect(all('family.collect')).toEqual([]);
     expect(text()).not.toMatch(/Abholverbot|KESB|Entscheid/);

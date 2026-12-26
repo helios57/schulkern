@@ -283,14 +283,14 @@ func TestRenderers(t *testing.T) {
 		text   string
 		link   string
 	}{
-		{schedules.KindRequested, i18n.DeCH, &leo, authz.RoleSchoolAdmin, plus, "Stundenplan-Gesuch", "Neu: Leo Keller, 6 → 7 Halbtage ab 19.10.2026", "/half-days/requests"},
-		{schedules.KindApproved, i18n.DeCH, &family, authz.RoleGuardian, plus, "Stundenplan", "Leo, ab 19.10.2026: 6 → 7 Halbtage, dazu Fr Vormittag. Gesuch bewilligt", own},
-		{schedules.KindApproved, i18n.DeCH, &leo, authz.RoleTeacher, plus, "Stundenplan", "Leo Keller, ab 19.10.2026: 6 → 7 Halbtage, dazu Fr Vormittag. Gesuch bewilligt", "/student/" + leo.ID},
-		{schedules.KindRejected, i18n.DeCH, &family, authz.RoleGuardian, both, "Stundenplan", "Leo, ab 19.10.2026: Gesuch abgelehnt (weg Do Nachmittag; dazu Mi Nachmittag). Der Stundenplan bleibt", own},
-		{schedules.KindApproved, i18n.FrCH, &family, authz.RoleGuardian, plus, "Horaire", "Leo, dès le 19.10.2026 : 6 → 7 demi-journées, en plus Ve matin. Demande acceptée", own},
-		{schedules.KindApproved, i18n.ItCH, &family, authz.RoleGuardian, plus, "Orario", "Leo, dal 19.10.2026: 6 → 7 mezze giornate, in più Ve mattina. Richiesta approvata", own},
-		{schedules.KindApproved, i18n.En, &family, authz.RoleGuardian, plus, "Timetable", "Leo, from 19.10.2026: 6 → 7 half-days, added Fri morning. Request approved", own},
-		{schedules.KindApproved, i18n.DeCH, nil, authz.RoleGuardian, plus, "Stundenplan", "", "/"},
+		{schedules.KindRequested, i18n.DeCH, &leo, authz.RoleSchoolAdmin, plus, "Gesuch zur Belegung", "Neu: Leo Keller, 6 → 7 Halbtage ab 19.10.2026", "/half-days/requests"},
+		{schedules.KindApproved, i18n.DeCH, &family, authz.RoleGuardian, plus, "Belegung", "Leo, ab 19.10.2026: 6 → 7 Halbtage, dazu Fr Vormittag. Gesuch bewilligt", own},
+		{schedules.KindApproved, i18n.DeCH, &leo, authz.RoleTeacher, plus, "Belegung", "Leo Keller, ab 19.10.2026: 6 → 7 Halbtage, dazu Fr Vormittag. Gesuch bewilligt", "/student/" + leo.ID},
+		{schedules.KindRejected, i18n.DeCH, &family, authz.RoleGuardian, both, "Belegung", "Leo, ab 19.10.2026: Gesuch abgelehnt (weg Do Nachmittag; dazu Mi Nachmittag). Die Belegung bleibt", own},
+		{schedules.KindApproved, i18n.FrCH, &family, authz.RoleGuardian, plus, "Demi-journées réservées", "Leo, dès le 19.10.2026 : 6 → 7 demi-journées, en plus Ve matin. Demande acceptée", own},
+		{schedules.KindApproved, i18n.ItCH, &family, authz.RoleGuardian, plus, "Mezze giornate prenotate", "Leo, dal 19.10.2026: 6 → 7 mezze giornate, in più Ve mattina. Richiesta approvata", own},
+		{schedules.KindApproved, i18n.En, &family, authz.RoleGuardian, plus, "Booked half-days", "Leo, from 19.10.2026: 6 → 7 half-days, added Fri morning. Request approved", own},
+		{schedules.KindApproved, i18n.DeCH, nil, authz.RoleGuardian, plus, "Belegung", "", "/"},
 	} {
 		got := schedules.Renderers()[c.kind].Render(c.l, notify.View{Params: c.params, Student: c.s, Reader: authz.Subject{UserID: "x", Roles: c.role}})
 		if got.Topic != c.topic || got.What != c.text || got.Link != c.link {

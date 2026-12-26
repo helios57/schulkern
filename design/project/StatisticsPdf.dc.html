@@ -136,8 +136,8 @@ class Component extends DCLogic {
       ],
       cols: cols.map((c) => ({ t: c[0], w: c[1], a: c[2] })),
       rows: subject ? subjects.map((s) => cells([s[0], s[1], s[2], s[2] - s[3], s[3], s[4]])) : list.map((p) => cells(group ? [p[0], p[1], p[3], p[4], p[5], p[6], p[8]] : p, p[8] === U)),
-      note: subject ? 'Ohne Schnuppern, Lernzeit und Module, die nicht zählen. Als abgeschlossen zählen auch «mit Upgrade» und «besucht».'
-        : 'Ziel: die Vorgabe des Coachs, im Ziel ab der unteren Grenze. Lernzeit, Schnuppern und Module, die nicht zählen, sind in keiner Summe.',
+      note: subject ? 'Ohne Schnuppern, «Blockzeit» und Module, die nicht zählen. Als abgeschlossen zählen auch «mit Upgrade» und «besucht».'
+        : 'Ziel: die Vorgabe des Coachs, im Ziel ab der unteren Grenze. «Blockzeit», Schnuppern und Module, die nicht zählen, sind in keiner Summe.',
       hasFeedback: fb && group,
       feedback: [{ name: 'Leo Keller', cls: '3. Klasse', coach: LM, n: 4, w: 3 }, { name: 'Mael Wyss', cls: '4. Klasse', coach: LM, n: 5, w: 5 }]
     };

@@ -353,7 +353,7 @@ func whenLines(when string, width float64) []planLine {
 	return []planLine{{false, start + "–", size}, {false, end, size}}
 }
 
-// WeekPlan is the week plan (*Wochenplan*) of one student for an epoch: the week grid by time window with every active enrolment,
+// WeekPlan is the week plan (*Epochenplan*) of one student for an epoch: the week grid by time window with every active enrolment,
 // the fixed blocks, the modules without a fixed time and the WS total against the target.
 func WeekPlan(c Context, e catalog.Epoch, v *epochsv1.GetCoacheePlanResponse) ([]byte, error) {
 	pages, lh := c.drawWeekPlan(e, v)

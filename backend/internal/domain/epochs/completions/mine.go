@@ -19,7 +19,7 @@ import (
 // The completions of a student per epoch and school year (slice 2F.3; REQ-CUST-ACAD-018; UJ-15.S20, UJ-02.S7; board Completions): what
 // the student and her guardians see in *Meine Abschlüsse*. WS enrolled are the weekly hours of the confirmed enrolments and the
 // approved self modules; WS completed those of the modules recorded as *Abgeschlossen*, *Abgeschlossen mit Upgrade* or *Besucht*, so a module
-// that is *Nicht abgeschlossen*, *LK oder Produkt fehlt* or open (also after *Bitte abmelden*, which the family does not see) counts as enrolled only. *Lernzeit* is listed and counted in neither sum; a module of the
+// that is *Nicht abgeschlossen*, *LK oder Produkt fehlt* or open (also after *Bitte abmelden*, which the family does not see) counts as enrolled only. *Blockzeit* is listed and counted in neither sum; a module of the
 // *Modulform Angebot* counts as a module and adds no WS.
 
 // count adds a row to a tile.

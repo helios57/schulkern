@@ -154,7 +154,7 @@ service PlanService {
   // student's personal one), "epoch" when its epoch is not in the school year that holds today.
   // INVALID_ARGUMENT "offering_id" or "student_id" (not a UUID); PERMISSION_DENIED "student" as for GetPlan.
   rpc GetOfferingInfo(GetOfferingInfoRequest) returns (GetOfferingInfoResponse);
-  // The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
+  // The week plan (*Epochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
   // REQ-CUST-ACAD-023; UJ-16.E13): the week grid by time window with every active enrolment (a pending one marked, a waiting one too),
   // the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows
   // what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians
@@ -545,7 +545,7 @@ message Plan {
   // The weekly hours of the trial enrolments in tenths of a WS: shown next to the total, never part of it
   // (slice 2F.8; REQ-CUST-ACAD-021).
   int32 trial_tenths = 19;
-  // The modules of the plan that count (REQ-CUST-ACAD-021): an enrolment that is no trial and no *Lernzeit*, and
+  // The modules of the plan that count (REQ-CUST-ACAD-021): an enrolment that is no trial and no *Blockzeit*, and
   // every approved self module. The planner and the search list show this number.
   int32 module_count = 20;
   // The half-days in which something of the plan lies although the student does not attend them (milestone 5B; REQ-CUST-ACAD-008):

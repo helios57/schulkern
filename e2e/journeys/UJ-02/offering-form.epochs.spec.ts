@@ -124,7 +124,7 @@ test.describe('UJ-02 the Modulform of an offering', () => {
     await form(page).selectOption({ label: 'Selbstauftrag' });
     await expect(page.getByTestId('offeringEdit.effect')).toContainText('informiert');
     await expect(page.getByTestId('offeringEdit.hours')).toHaveCount(0);
-    await form(page).selectOption({ label: 'Lernzeit/Blockzeit' });
+    await form(page).selectOption({ label: 'Blockzeit' });
     await expect(page.getByTestId('offeringEdit.hours')).toHaveText(
       'Die Wochenstunden ändern sich von 2 auf 0: 2 Kinder sind betroffen.',
     );
@@ -136,11 +136,11 @@ test.describe('UJ-02 the Modulform of an offering', () => {
     await page.getByTestId('offeringEdit.capacity.reason').fill('Werkraum nur als Lernzeit offen');
     await page.getByTestId('offeringEdit.saveChange').click();
     await expect(page.getByTestId('offeringEdit.status')).toHaveText('Gespeichert.');
-    await expect(form(page).locator('option:checked')).toHaveText('Lernzeit/Blockzeit');
+    await expect(form(page).locator('option:checked')).toHaveText('Blockzeit');
     await server.quiesce();
     const notices = await noticeList(mirjam);
     expect(notices).toHaveLength(before + 1);
-    expect(notices[0]).toContain('Modulform «Treffpunkt» → «Lernzeit/Blockzeit»');
+    expect(notices[0]).toContain('Modulform «Treffpunkt» → «Blockzeit»');
     expect(notices[0]).toContain('Wochenstunden 2 → 0');
   });
 
@@ -166,7 +166,7 @@ test.describe('UJ-02 the Modulform of an offering', () => {
     await server.clock.set('2027-01-11T08:00:00+01:00');
     await server.quiesce();
     await page.goto(`/modules/${module}`);
-    await page.getByTestId('moduleEdit.kind').selectOption({ label: 'Lernzeit/Blockzeit' });
+    await page.getByTestId('moduleEdit.kind').selectOption({ label: 'Blockzeit' });
     await page.getByTestId('moduleEdit.save').click();
     await expect(page.getByTestId('moduleEdit.status')).toHaveText('Gespeichert.');
     await page.goto(`/modules/${module}/offer?offering=${offering}`);

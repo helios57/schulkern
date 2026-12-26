@@ -404,7 +404,7 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	return out, nil
 }
 
-// findStudentsLimit is the most students *Wochenplan ansehen* lists.
+// findStudentsLimit is the most students *Epochenplan ansehen* lists.
 const findStudentsLimit = 20
 
 // FindStudents lists the students enrolled today whose name holds the text: name and class only (slice 2D.9).

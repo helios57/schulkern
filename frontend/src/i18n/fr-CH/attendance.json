@@ -63,7 +63,7 @@
   "note.missed.1": "absence annoncée le matin",
   "note.missed.2": "absence annoncée à midi",
   "print.title": "Pour le classeur d'urgence",
-  "print.text": "Sans courant ni réseau, il ne reste que le papier. L'aperçu de la semaine montre par jour et par moment qui est là selon l'horaire et le plan de présence, sans les absences.",
+  "print.text": "Sans courant ni réseau, il ne reste que le papier. L'aperçu de la semaine montre par jour et par moment qui est là selon les demi-journées réservées et le plan de présence, sans les absences.",
   "print": "Aperçu de la semaine en PDF",
   "print.site": "Aperçu de la semaine {site} en PDF",
   "print.failed": "Le PDF n'a pas pu être créé. Essaie encore une fois.",

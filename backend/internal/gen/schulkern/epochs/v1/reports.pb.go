@@ -154,7 +154,7 @@ type UncountedReason int32
 const (
 	// Never sent.
 	UncountedReason_UNCOUNTED_REASON_UNSPECIFIED UncountedReason = 0
-	// Study time (*Lernzeit*): no weekly hours and no completion sheet.
+	// Study time (*Blockzeit*): no weekly hours and no completion sheet.
 	UncountedReason_UNCOUNTED_REASON_STUDY_TIME UncountedReason = 1
 	// Withdrawn after the epoch started (*Abgebrochen*).
 	UncountedReason_UNCOUNTED_REASON_WITHDRAWN UncountedReason = 2

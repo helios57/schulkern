@@ -221,7 +221,7 @@ describe('the decision page with two school admins', () => {
     page.lists.decided = [by(leo, State.SCHEDULE_REQUEST_STATE_APPROVED, 'Karin Tobler')];
     answer();
     await page.settle();
-    expect(page.text('decide.done')).toContain('Bewilligt. Der neue Stundenplan von Leo');
+    expect(page.text('decide.done')).toContain('Bewilligt. Die neue Belegung von Leo');
     expect(page.text('decide.name')).toBe('Mael Keller');
     expect(page.disabled('decide.row')).toBe(false);
   });
@@ -287,6 +287,6 @@ describe('the decision page with two school admins', () => {
     const page = await render([later]);
     expect(page.text('decide.change')).toBe('6 → 7 Halbtage · dazu: Fr Vormittag, erst ab 02.11.2026');
     await page.click('decide.approve');
-    expect(page.text('decide.done')).toContain('gilt ab 02.11.2026, der bisherige endet am 01.11.2026');
+    expect(page.text('decide.done')).toContain('gilt ab 02.11.2026, die bisherige endet am 01.11.2026');
   });
 });

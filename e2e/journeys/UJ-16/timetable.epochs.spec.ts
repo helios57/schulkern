@@ -94,10 +94,10 @@ test('Lukas reads every offering per window, opens an offering with its number a
 
   // The PDF holds the offerings and no participant.
   const file = await downloadOf(page, () => page.getByTestId('timetable.pdf').click());
-  expect(file.suggestedFilename()).toBe('stundenplan-epoche-2.pdf');
+  expect(file.suggestedFilename()).toBe('angebote-nach-zeitfenstern-epoche-2.pdf');
   const lines = pdfLines(await bytesOf(file));
   for (const text of [
-    'Stundenplan aller Angebote',
+    'Angebote nach Zeitfenstern',
     'Epoche 2 · 26.10.–18.12.2026',
     seed.grids.defaultName,
     'Handarbeit',

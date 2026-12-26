@@ -30,8 +30,8 @@ import { DaySheetPage } from './day-sheet.page';
 const student = (id: string, name: string, className: string, canMark: boolean, cells: DaySheetCell[] = []) =>
   DaySheetStudent.fromPartial({ studentId: id, name, className, canMark, cells });
 
-// UJ-17.S64: the pure parts of Blockzeiten.
-describe('Blockzeiten (slice 2E.6)', () => {
+// UJ-17.S64: the pure parts of Tagblatt.
+describe('Tagblatt (slice 2E.6)', () => {
   it('writes and reads a day as 2026-11-02', () => {
     expect(isoOf({ year: 2026, month: 11, day: 2 })).toBe('2026-11-02');
     expect(isoOf(undefined)).toBe('');
@@ -71,7 +71,7 @@ describe('Blockzeiten (slice 2E.6)', () => {
   });
 });
 
-describe('the Blockzeiten page', () => {
+describe('the Tagblatt page', () => {
   const windows = [
     DaySheetWindow.fromPartial({ id: 'w1', position: 1, startsAt: '08:30', endsAt: '09:30' }),
     DaySheetWindow.fromPartial({

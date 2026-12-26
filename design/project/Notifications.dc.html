@@ -76,7 +76,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Stundenplan, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)","Elternteil (Post)","Lehrperson (Post)","Elternteil (Austritt und Datenschutz)","Elternteil (Wiedereinschreibung)","Elternteil (Schuljahr freigegeben)","Coach (Schuljahr freigegeben)","Elternteil (Änderung nach der Freigabe)","Schulleitung (Schuljahr nicht freigegeben)","Elternteil (Rechte geändert)","Coach (Familienänderungen)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"zeit":{"editor":"enum","default":"Laufende Epoche","options":["Laufende Epoche","Nach Epoche 2"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Belegung, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)","Elternteil (Post)","Lehrperson (Post)","Elternteil (Austritt und Datenschutz)","Elternteil (Wiedereinschreibung)","Elternteil (Schuljahr freigegeben)","Coach (Schuljahr freigegeben)","Elternteil (Änderung nach der Freigabe)","Schulleitung (Schuljahr nicht freigegeben)","Elternteil (Rechte geändert)","Coach (Familienänderungen)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"zeit":{"editor":"enum","default":"Laufende Epoche","options":["Laufende Epoche","Nach Epoche 2"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -98,9 +98,9 @@ class Component extends DCLogic {
     // one entry: id, new?, when, topic, what changed (before → after), who, message, link label, link target
     const roles = {
       'Schülerin': { who: 'Nora Keller', ini: 'NK', menu: family, items: [
-        ['n1', 1, 'Heute, 14:02', 'Holzwerkstatt II', 'Zeit: Di 13:30–15:45 → Do 13:30–15:45', 'Lukas Meier (Lehrperson)', 'Der Werkraum ist am Dienstag besetzt.', 'Zum Wochenplan', 'Planner.dc.html'],
+        ['n1', 1, 'Heute, 14:02', 'Holzwerkstatt II', 'Zeit: Di 13:30–15:45 → Do 13:30–15:45', 'Lukas Meier (Lehrperson)', 'Der Werkraum ist am Dienstag besetzt.', 'Zum Epochenplan', 'Planner.dc.html'],
         ['n2', 1, 'Gestern, 16:10', 'Schnuppern in Handarbeit', 'Wartet auf Entscheid → angenommen', 'Lukas Meier (Coach)', 'Zwei Wochen sind in Ordnung.', 'Zum Modul', 'OfferingInfo.dc.html'],
-        ['n3', 1, '28.10.2026, 07:50', 'Geografie: Alpen · G1', 'Raum: Zimmer 5 → Zimmer 7', 'Petra Lang (Lehrperson)', '', 'Zum Wochenplan', 'Planner.dc.html'],
+        ['n3', 1, '28.10.2026, 07:50', 'Geografie: Alpen · G1', 'Raum: Zimmer 5 → Zimmer 7', 'Petra Lang (Lehrperson)', '', 'Zum Epochenplan', 'Planner.dc.html'],
         ['n4', 0, '07.10.2026, 09:15', 'Dein Plan für Epoche 2', 'Eingereicht → bestätigt', 'Lukas Meier (Coach)', '', 'Zu meiner Woche', 'MyWeek.dc.html'],
         ['n5', 0, '06.10.2026, 11:30', 'Selbstmodul «Solar-Wetterstation»', 'Vorgeschlagen → angenommen', 'Lukas Meier (Coach)', 'Guter Plan. Denk an die Messreihe über zwei Wochen.', 'Zum Selbstmodul', 'SelfModule.dc.html']
       ] },
@@ -115,12 +115,12 @@ class Component extends DCLogic {
         ['n2', 1, 'Heute, 09:05', 'Anmeldung mit Google', 'Ist ausgeschaltet. Melde dich mit dem Anmeldelink per E-Mail an.', 'Karin Tobler (Schulleitung)', '', 'Zum Konto', 'Account.dc.html'],
         ['n3', 0, 'Gestern, 16:20', 'Leo · Kalender-Link', 'Wurde erneuert. Der alte Link funktioniert nicht mehr.', 'Karin Tobler (Schulleitung)', '', 'Zum Konto', 'Account.dc.html']
       ] },
-      'Elternteil (Stundenplan, Gesundheit, Berichte)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
+      'Elternteil (Belegung, Gesundheit, Berichte)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
         ['n1', 1, 'Heute, 16:10', 'Leo · Dokumente', 'Neuer Lernbericht', 'Lukas Meier (Klassenlehrperson)', '', 'Zu Leos Dokumenten', 'Documents.dc.html'],
         ['n2', 1, 'Heute, 14:06', 'Leo · Förderung', 'Förderplan geändert', 'Lukas Meier (Klassenlehrperson)', '', 'Zum Förderplan', 'SupportPlan.dc.html'],
         ['n3', 1, 'Gestern, 10:15', 'Leo · Gesundheit und Notfall', 'Aufgabe mit der Schulleitung erledigt', 'Karin Tobler (Schulleitung)', '', 'Zu Gesundheit und Notfall', 'HealthProfile.dc.html'],
-        ['n4', 0, '06.10.2026, 14:05', 'Leo · Stundenplan', 'Ab 19.10.2026: 6 → 7 Halbtage, dazu Fr Vormittag. Gesuch bewilligt', 'Karin Tobler (Schulleitung)', '', 'Zum Stundenplan', 'Schedule.dc.html'],
-        ['n5', 0, '15.09.2026, 09:20', 'Leo · Stundenplan', 'Gesuch abgelehnt: weg Do Nachmittag', 'Karin Tobler (Schulleitung)', 'Pflicht-Halbtag für die 3. Klasse', 'Zum Stundenplan', 'Schedule.dc.html']
+        ['n4', 0, '06.10.2026, 14:05', 'Leo · Belegung', 'Ab 19.10.2026: 6 → 7 Halbtage, dazu Fr Vormittag. Gesuch bewilligt', 'Karin Tobler (Schulleitung)', '', 'Zum Belegung', 'Schedule.dc.html'],
+        ['n5', 0, '15.09.2026, 09:20', 'Leo · Belegung', 'Gesuch abgelehnt: weg Do Nachmittag', 'Karin Tobler (Schulleitung)', 'Pflicht-Halbtag für die 3. Klasse', 'Zum Belegung', 'Schedule.dc.html']
       ] },
       'Elternteil (Austritt der Lehrperson)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
         ['n1', 1, 'Heute, 00:00', 'Nora · Coach', 'Coach: Lukas Meier → Sarah Kunz', 'Karin Tobler (Schulleitung)', 'Lukas Meier verlässt die Schule. Sarah Kunz übernimmt.', 'Zu Noras Woche', 'MyWeek.dc.html'],
@@ -137,7 +137,7 @@ class Component extends DCLogic {
       'Schulleitung (Gesuche und Aufgaben)': { who: 'Karin Tobler', ini: 'KT', menu: [m('Dashboard.dc.html', 'home', 'Übersicht'), m('People.dc.html', 'people', 'Personen'), m('Catalog.dc.html', 'grid', 'Module'), m('Exports.dc.html', 'down', 'Exporte'), m('SettingsSchool.dc.html', 'sliders', 'Einstellungen', 'Schule')], items: [
         ['n1', 1, 'Heute, 12:01', 'Aufgabe mit Eltern', 'Bitte mit den Eltern von Leo Keller sprechen', 'Mirjam Keller (Mutter)', '', 'Zur Aufgabe', 'EmergencyCard.dc.html'],
         ['n2', 1, 'Heute, 08:50', 'Wiederherstellung', 'Für Lukas Meier eröffnet, wartet auf deine Bewilligung', 'Andrea Brunner (Sekretariat)', '', 'Zur Person', 'PersonDetail.dc.html'],
-        ['n3', 1, '05.10.2026, 19:40', 'Stundenplan-Gesuch', 'Neu: Leo Keller, 6 → 7 Halbtage ab 19.10.2026', 'Mirjam Keller (Mutter)', '', 'Zum Gesuch', 'ScheduleDecision.dc.html']
+        ['n3', 1, '05.10.2026, 19:40', 'Gesuch zur Belegung', 'Neu: Leo Keller, 6 → 7 Halbtage ab 19.10.2026', 'Mirjam Keller (Mutter)', '', 'Zum Gesuch', 'ScheduleDecision.dc.html']
       ] },
       'Elternteil (Austritt und Datenschutz)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
         ['n1', 1, 'Heute, 08:20', 'Nora · Austritt', 'Beantragt → bestätigt: letzter Schultag 12.02.2027, Vertragsende 30.04.2027', 'Karin Tobler (Schulleitung)', 'Alles Gute für den Umzug.', 'Zum Austritt', 'Withdrawal.dc.html'],

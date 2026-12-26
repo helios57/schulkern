@@ -28,7 +28,7 @@ const (
 )
 
 // The kind of a module, *Modulform* on every screen (GLOSSARY): *Treffpunkt*, *Treffpunkt mit
-// Aufträgen*, *Selbstauftrag*, *Selbstmodul*, *Lernzeit*, *Angebot*. Not to be confused with the *Arten*
+// Aufträgen*, *Selbstauftrag*, *Selbstmodul*, *Blockzeit*, *Angebot*. Not to be confused with the *Arten*
 // of a time grid (OfferingType), the school's own labels for one kind.
 type ModuleKind int32
 

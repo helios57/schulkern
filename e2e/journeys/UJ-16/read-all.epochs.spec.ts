@@ -70,7 +70,7 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
     );
     await shot('UJ-16.S32', 'Enrolments', petra);
 
-    // Holzwerkstatt II: the participants as Lukas sees them, with Wochenplan per row and no action.
+    // Holzwerkstatt II: the participants as Lukas sees them, with Epochenplan per row and no action.
     await limited.getByTestId('enrolments.offering.title').click();
     await expect(petra.getByTestId('tm.title')).toHaveText('Holzwerkstatt II');
     await expect(petra.getByTestId('tm.readonly')).toBeVisible();
@@ -102,7 +102,7 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
     ).toBeVisible();
     await shot('UJ-16.S32', 'TeacherModule', petra);
 
-    // Wochenplan opens Sofia's plan read-only.
+    // Epochenplan opens Sofia's plan read-only.
     await petra
       .getByTestId('tm.participant')
       .filter({ has: petra.getByTestId('tm.participant.name').getByText(SOFIA.name, { exact: true }) })

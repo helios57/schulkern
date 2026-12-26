@@ -179,7 +179,7 @@ a{color:inherit}
         <h2 class="sk-h2" id="tm-list">Teilnehmende</h2>
         <table class="sk-table sk-table--cards">
           <thead>
-            <tr><th scope="col">Name</th><th scope="col">Klasse</th><th scope="col">Coach</th><th scope="col">Platz</th><th scope="col"><span class="sk-vh">Wochenplan</span></th></tr>
+            <tr><th scope="col">Name</th><th scope="col">Klasse</th><th scope="col">Coach</th><th scope="col">Platz</th><th scope="col"><span class="sk-vh">Epochenplan</span></th></tr>
           </thead>
           <tbody>
             <sc-for list="{{rows}}" as="s" hint-placeholder-count="11">
@@ -188,7 +188,7 @@ a{color:inherit}
                 <td data-label="Klasse">{{s.cls}}</td>
                 <td data-label="Coach">{{s.coach}}</td>
                 <td data-label="Platz"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span> <sc-if value="{{s.exc}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ausnahme</span></sc-if> <span class="sk-xs sk-muted">{{s.by}}</span></td>
-                <td data-label="Wochenplan"><a href="CoachPlans.dc.html" class="sk-btn sk-btn--ghost" aria-label="Wochenplan von {{s.name}}">Wochenplan</a></td>
+                <td data-label="Epochenplan"><a href="CoachPlans.dc.html" class="sk-btn sk-btn--ghost" aria-label="Epochenplan von {{s.name}}">Epochenplan</a></td>
               </tr>
             </sc-for>
             <sc-for list="{{trials}}" as="t" hint-placeholder-count="1">
@@ -197,7 +197,7 @@ a{color:inherit}
                 <td data-label="Klasse">{{t.cls}}</td>
                 <td data-label="Coach">{{t.coach}}</td>
                 <td data-label="Platz"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></td>
-                <td data-label="Wochenplan"><a href="CoachPlans.dc.html" class="sk-btn sk-btn--ghost" aria-label="Wochenplan von {{t.name}}">Wochenplan</a></td>
+                <td data-label="Epochenplan"><a href="CoachPlans.dc.html" class="sk-btn sk-btn--ghost" aria-label="Epochenplan von {{t.name}}">Epochenplan</a></td>
               </tr>
             </sc-for>
           </tbody>

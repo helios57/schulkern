@@ -11,7 +11,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/timetable';
 import { EventStream, HALF_DAYS_EVENT } from '../../../core/rpc/events';
 
-/** The live event of the setting *Stundenplan aller Angebote für Kinder und Eltern*. */
+/** The live event of the setting *Angebote nach Zeitfenstern für Kinder und Eltern*. */
 const SETTINGS_EVENT = 'schulkern.epochs.v1.TimetableSettingsChanged';
 /** The live events of the coaching appointments, which make somebody free or not (scopes: the office and every teacher among others). */
 const COACHING_EVENTS = [

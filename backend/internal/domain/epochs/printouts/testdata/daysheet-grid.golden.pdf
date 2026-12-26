@@ -16,12 +16,12 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
 endobj
 6 0 obj
-<< /Length 2804 >>
+<< /Length 2801 >>
 stream
 0.13 0.4 0.64 rg 40 771.89 30 30 re f 1 g
 BT /F2 12 Tf 47 782.89 Td (SS) Tj ET
 0 g
-BT /F2 14 Tf 78 787.89 Td (Blockzeiten · Montag 02.11.2026 · Epoche 2) Tj ET
+BT /F2 14 Tf 78 787.89 Td (Tagblatt · Montag 02.11.2026 · Epoche 2) Tj ET
 BT /F2 9 Tf 40 756.89 Td (Zeitraster) Tj ET
 BT /F1 9 Tf 110 756.89 Td (Orientierungsstufe) Tj ET
 0.900 0.900 0.900 rg 40 722.89 515.28 24 re f 0 g
@@ -101,5 +101,5 @@ xref
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-3317
+3314
 %%EOF

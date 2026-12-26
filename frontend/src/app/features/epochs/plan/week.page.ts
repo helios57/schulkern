@@ -87,7 +87,7 @@ export class MyWeekPage {
   }
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(PlanApi);
-  /** *Wochenplan als PDF* of the epoch on the screen (slice 2E.5; UJ-15.S31). */
+  /** *Epochenplan als PDF* of the epoch on the screen (slice 2E.5; UJ-15.S31). */
   protected readonly makeWeekPlan = () => this.api.weekPlanPdf(this.epoch()?.id ?? '', this.texts.weekDate());
   /** What the student wrote into her plan, of the week that is shown (issue 426). */
   private readonly texts = inject(PlanTexts);

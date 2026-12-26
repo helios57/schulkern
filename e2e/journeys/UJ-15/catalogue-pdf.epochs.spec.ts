@@ -114,7 +114,7 @@ test.describe('UJ-15 catalogue as PDF', () => {
     await expect(page.getByTestId('week.grid')).toBeVisible();
     await shot('UJ-15.S34', 'MyWeek', page);
     const week = pdfLines(await bytesOf(await downloadOf(page, () => page.getByTestId('week.pdf').click())));
-    expect(week).toContain('Wochenplan Norah Keller');
+    expect(week).toContain('Epochenplan Norah Keller');
 
     // Mirjam looks at Leo: the same catalogue without Nora's personal offering.
     const mirjam = await newPage();

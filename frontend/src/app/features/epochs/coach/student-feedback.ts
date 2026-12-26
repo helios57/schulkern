@@ -24,7 +24,7 @@ import { Typing } from '../teacher/typing';
 
 /**
  * *Rückmeldungen* of the offerings a student on a feedback level attends in an epoch, read-only (board CoachPlans, slice 2F.12;
- * REQ-CUST-ACAD-051; UJ-16.S53): in the coach's plan of a coachee and in *Wochenplan ansehen* of every teacher. The student and her
+ * REQ-CUST-ACAD-051; UJ-16.S53): in the coach's plan of a coachee and in *Epochenplan ansehen* of every teacher. The student and her
  * guardians never read them. Below them the *Jahreszusammenfassungen* of the school year (slice 2F.13; REQ-CUST-ACAD-052; UJ-16.S54),
  * which the coach changes with *Bearbeiten*. Live.
  */

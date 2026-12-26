@@ -169,7 +169,7 @@ func TestPrintouts_rights(t *testing.T) {
 		t.Fatalf("control sheet: %v", err)
 	}
 	week, err := s.plans.GetWeekPlanPdf(petra, &epochsv1.GetWeekPlanPdfRequest{StudentId: nora, EpochId: epoch})
-	if err != nil || !bytes.HasPrefix(week.File.Data, []byte("%PDF-1.4")) || !strings.Contains(text(week.File.Data), "Wochenplan "+s.id(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, nora)+"\n") {
+	if err != nil || !bytes.HasPrefix(week.File.Data, []byte("%PDF-1.4")) || !strings.Contains(text(week.File.Data), "Epochenplan "+s.id(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, nora)+"\n") {
 		t.Fatalf("week plan: %v", err)
 	}
 	over, err := coach.GetWeekOverviewPdf(petra, &epochsv1.GetWeekOverviewPdfRequest{CoachUserId: lukasID, EpochId: epoch})

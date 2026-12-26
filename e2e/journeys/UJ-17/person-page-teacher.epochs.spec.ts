@@ -122,7 +122,7 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
     });
     const notices = await counts();
 
-    // Wochenplan ansehen → Nora → Personenseite next to her name.
+    // Epochenplan ansehen → Nora → Personenseite next to her name.
     await w.simon.goto('/');
     await w.simon.getByTestId('week.find.input').fill('Nora');
     await w.simon.getByTestId('week.find.hit').filter({ hasText: NORA.name }).click();

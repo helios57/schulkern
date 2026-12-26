@@ -57,7 +57,7 @@ type TeacherServiceClient interface {
 	// (nothing pending, can_enrol false), for the completions and the feedback entered in the summer.
 	GetTeacherOffering(ctx context.Context, in *GetTeacherOfferingRequest, opts ...grpc.CallOption) (*GetTeacherOfferingResponse, error)
 	// A name search over the students enrolled today: name and class only, at most 20 hits, by last and first
-	// name (*Wochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a
+	// name (*Epochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a
 	// blank query returns an empty list.
 	FindStudents(ctx context.Context, in *FindStudentsRequest, opts ...grpc.CallOption) (*FindStudentsResponse, error)
 	// The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned),
@@ -142,7 +142,7 @@ type TeacherServiceServer interface {
 	// (nothing pending, can_enrol false), for the completions and the feedback entered in the summer.
 	GetTeacherOffering(context.Context, *GetTeacherOfferingRequest) (*GetTeacherOfferingResponse, error)
 	// A name search over the students enrolled today: name and class only, at most 20 hits, by last and first
-	// name (*Wochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a
+	// name (*Epochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a
 	// blank query returns an empty list.
 	FindStudents(context.Context, *FindStudentsRequest) (*FindStudentsResponse, error)
 	// The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned),

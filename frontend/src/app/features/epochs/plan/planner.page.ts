@@ -66,7 +66,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
 interface Option {
   offering: Offering;
   title: string;
-  /** The way to the offering page (not for *Lernzeit*). */
+  /** The way to the offering page (not for *Blockzeit*). */
   info: boolean;
   /** The weekday and the real time: "Mi 08:15–09:45". */
   when: string;

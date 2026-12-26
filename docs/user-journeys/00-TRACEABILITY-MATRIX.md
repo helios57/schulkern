@@ -66,7 +66,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-032` | MUST | Offering survey (*Befragung Angebote*), anonymous | `UP-09`, `UP-03`, `UP-04`, `UP-02` | `UJ-19.S14`, `UJ-19.S15`, `UJ-19.S16`, `UJ-19.S41`, `UJ-19.E13`, `UJ-19.E14`, `UJ-19.E15`, `UJ-19.E17`, `UJ-19.E31`, `UJ-19.E41`, `UJ-19.E42` |
 | `REQ-CUST-ACAD-033` | MUST | Coach survey (*Umfrage pro Coach*), anonymous | `UP-09`, `UP-03`, `UP-04` | `UJ-19.S17`, `UJ-19.S18`, `UJ-19.E17`, `UJ-19.E18`, `UJ-19.E35`, `UJ-19.E43` |
 | `REQ-CUST-ACAD-068` | MUST | The surveys as settings of the school | `UP-09`, `UP-03` | `UJ-19.S40`, `UJ-19.E40`, `UJ-19.E18` |
-| `REQ-CUST-ACAD-034` | MUST | Day sheet *Blockzeiten* (PDF) | `UP-12`, `UP-09` | `UJ-17.S65`, `UJ-17.E32`, `UJ-17.E34` |
+| `REQ-CUST-ACAD-034` | MUST | Day sheet *Tagblatt* (PDF) | `UP-12`, `UP-09` | `UJ-17.S65`, `UJ-17.E32`, `UJ-17.E34` |
 | `REQ-CUST-ACAD-035` | MUST | Marking *nicht da* per child, day and window | `UP-12`, `UP-09`, `UP-04` | `UJ-17.S64`, `UJ-17.E32`, `UJ-17.E33`, `UJ-17.E35`, `UJ-17.S65` |
 | `REQ-CUST-ACAD-036` | MUST | Subject colours | `UP-09`, `UP-03` | `UJ-17.S63`, `UJ-17.E31`, `UJ-15.S5`, `UJ-15.S16`, `UJ-15.S31`, `UJ-15.E14`, `UJ-17.S65` |
 | `REQ-CUST-ACAD-037` | MUST | My goal (*Mein Ziel*) in the week plan | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S35`, `UJ-15.E19`, `UJ-15.E21` |

@@ -35,7 +35,7 @@ import { cellsOf, firstDay, Mark, marksOf, unplacedOf } from './timetable';
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
 
 /**
- * *Stundenplan*, the second view of *Angebote der Epoche* and of *Module suchen* (wish 356; REQ-CUST-ACAD-059; UJ-16.S67,
+ * *Nach Zeitfenstern*, the second view of *Angebote der Epoche* and of *Module suchen* (wish 356; REQ-CUST-ACAD-059; UJ-16.S67,
  * UJ-15.S58; boards Catalog and Browse): every released offering of an epoch on one time grid by weekday and window, in the
  * colour of its *Art*. A click opens an offering in place: its teachers, room and, for staff, the number of participants and
  * with another click their names. For staff each window of the grid also says who is free then (*Frei: 3*, wish 440; REQ-CUST-ACAD-089;

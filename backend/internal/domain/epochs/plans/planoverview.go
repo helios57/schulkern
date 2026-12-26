@@ -515,7 +515,7 @@ func (o *PlanOverviewService) weekPlans(ctx context.Context, p session.Principal
 	if pc.Texts, pc.Week, err = s.printedTexts(ctx, p, now, e, nil, printed...); err != nil {
 		return "", nil, 0, err
 	}
-	return "wochenplaene-epoche-" + strconv.Itoa(e.Number) + ".pdf", printouts.WeekPlans(pc, e, views), len(list), nil
+	return "epochenplaene-epoche-" + strconv.Itoa(e.Number) + ".pdf", printouts.WeekPlans(pc, e, views), len(list), nil
 }
 
 // SavePlanOverviewChoice keeps the caller's choice. See the contract in plan_overview.proto.

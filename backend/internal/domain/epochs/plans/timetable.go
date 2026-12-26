@@ -267,7 +267,7 @@ func (t *TimetableService) GetTimetablePdf(ctx context.Context, req *epochsv1.Ge
 			return nil, t.s.done("reading the student", err)
 		}
 	}
-	f, err := file("stundenplan-epoche-"+strconv.Itoa(e.Number)+".pdf", printouts.Timetable(pc, e, view), len(view.Offerings))
+	f, err := file("angebote-nach-zeitfenstern-epoche-"+strconv.Itoa(e.Number)+".pdf", printouts.Timetable(pc, e, view), len(view.Offerings))
 	if err != nil {
 		return nil, err
 	}

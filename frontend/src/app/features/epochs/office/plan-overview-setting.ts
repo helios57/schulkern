@@ -11,7 +11,7 @@ import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 const EVENTS = ['schulkern.epochs.v1.PlanOverviewLevelsChanged', SETTINGS_CHANGED];
 
 /**
- * *Übersicht der Wochenpläne* (issue 457; REQ-CUST-ACAD-091; UJ-16.S84; board Epochs): the school admin says for each level whether coaches have the
+ * *Übersicht der Epochenpläne* (issue 457; REQ-CUST-ACAD-091; UJ-16.S84; board Epochs): the school admin says for each level whether coaches have the
  * overview there. Each change is saved at once.
  */
 @Component({

@@ -149,7 +149,7 @@ func TestExtraWindows_anotherGrid(t *testing.T) {
 	for _, o := range week.Offerings {
 		other("the grid", o)
 	}
-	// UJ-02.S100: her own Stundenplan holds it too, marked, in the extra window; the one of the other grid only its own offering.
+	// UJ-02.S100: her own *Angebote nach Zeitfenstern* hold it too, marked, in the extra window; the one of the other grid only its own offering.
 	table, err := plans.NewTimetableService(c.site.svc).GetTimetable(c.noraCtx, &epochsv1.GetTimetableRequest{})
 	if err != nil || len(table.Offerings) != 2 || slotTitles(table, 2, 0) != "Zeichnen" || len(table.UnplacedOfferingIds) != 1 {
 		t.Fatalf("her timetable: %d offerings, %q, %v", len(table.GetOfferings()), slotTitles(table, 2, 0), err)

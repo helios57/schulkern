@@ -388,6 +388,12 @@ restore frontend/src/i18n/de-CH/shell.json frontend/src/i18n/fr-CH/shell.json fr
 for locale in de-CH fr-CH it-CH en; do echo '{ "title": "Extra" }' > "$T/frontend/src/i18n/$locale/extra.json"; done
 must_fail "a dictionary the typed keys do not know" 'de-CH/extra\.json: not listed in .*keys\.ts' node "$T/ci/check-locales.mjs"
 restore frontend/src/i18n/de-CH/extra.json frontend/src/i18n/fr-CH/extra.json frontend/src/i18n/it-CH/extra.json frontend/src/i18n/en/extra.json
+sed 's/"start.lead": ".*"/"start.lead": "Dein Stundenplan"/' "$ORIG/frontend/src/i18n/de-CH/shell.json" > "$T/frontend/src/i18n/de-CH/shell.json"
+must_fail "a word the school replaced in a dictionary" 'de-CH/shell\.json: "start[.]lead" says "Stundenplan"' node "$T/ci/check-locales.mjs"
+restore frontend/src/i18n/de-CH/shell.json
+sed 's/PrintKindStudy: "Blockzeit"/PrintKindStudy: "Lernzeit"/' "$ORIG/backend/internal/i18n/catalog_printouts.go" > "$T/backend/internal/i18n/catalog_printouts.go"
+must_fail "a word the school replaced in a Go catalog" 'catalog_printouts\.go:[0-9]+ says "Lernzeit"' node "$T/ci/check-locales.mjs"
+restore backend/internal/i18n/catalog_printouts.go
 
 # --- hard-coded text in templates (ci/check-template-text.mjs) -------------------------------------
 must_pass "template-text" node "$T/ci/check-template-text.mjs"

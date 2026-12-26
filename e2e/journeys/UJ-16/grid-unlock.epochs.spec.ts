@@ -197,7 +197,7 @@ test.describe('UJ-16 the coach unlocks another level for one student', () => {
     const noticesBefore = [await noticeTexts(mirjam), await noticeList(lukas)];
     const auditBefore = await unlockAudit(page, server, 'STUDENT_GRID_UNLOCKED');
 
-    // Petra Lang: Wochenplan ansehen → Leo: the line, read only, without Andere Stufe freischalten and Aufheben.
+    // Petra Lang: Epochenplan ansehen → Leo: the line, read only, without Andere Stufe freischalten and Aufheben.
     await petraPage.goto('/');
     await petraPage.getByTestId('week.find.input').fill('Leo');
     await petraPage.getByTestId('week.find.hit').filter({ hasText: 'Leo Keller' }).click();

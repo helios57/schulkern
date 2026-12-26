@@ -1,5 +1,5 @@
 // Package daysheet serves schulkern.epochs.v1.DaySheetService (slice 2E.6; REQ-CUST-ACAD-034, REQ-CUST-ACAD-035,
-// REQ-CUST-ACAD-036; UJ-17.S64, S65, E32, E33, E34): the day sheet *Blockzeiten* of an epoch's weekday as an A4 PDF and the
+// REQ-CUST-ACAD-036; UJ-17.S64, S65, E32, E33, E34): the day sheet *Tagblatt* of an epoch's weekday as an A4 PDF and the
 // marks *nicht da* per student, day and time window. The sheet is computed on request and nothing of it is stored; a mark is
 // live only: it tells nobody, writes no audit row and is deleted without a trace.
 package daysheet

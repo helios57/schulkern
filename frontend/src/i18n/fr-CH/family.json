@@ -26,7 +26,7 @@
   "rights.gone": "Plus possible",
   "rights.gone.text": "Tes droits ont changé pendant que tu remplissais le formulaire. Rien n'a été enregistré.",
   "rights.gone.home": "Vers l'aperçu",
-  "askSchool": "Quand et où se trouve {child}, l'école te le dit au téléphone : horaire, bus, accueil et prise en charge.",
+  "askSchool": "Quand et où se trouve {child}, l'école te le dit au téléphone : demi-journées réservées, bus, accueil et prise en charge.",
   "collect": "Tu peux venir chercher {child}",
   "collect.only": "Tu vois les heures, les dates et les annonces. Les bulletins, les factures et les données de santé n'en font pas partie.",
   "day.today": "Aujourd'hui",

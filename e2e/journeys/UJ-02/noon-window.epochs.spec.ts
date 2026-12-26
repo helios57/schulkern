@@ -23,7 +23,7 @@ const MIDDLE = seed.grids.demoGrids.find(
 test.describe('UJ-02 a module over noon', () => {
   test.use({ demo: true });
 
-  test('Kochen of the unlocked grid, over noon and by arrangement, stands in Nora’s week plan, Stundenplan, Meine Woche and the PDF @UJ-02.S100 @phone', async ({
+  test('Kochen of the unlocked grid, over noon and by arrangement, stands in Nora’s epoch plan, Angebote nach Zeitfenstern, Meine Woche and the PDF @UJ-02.S100 @phone', async ({
     page,
     server,
     newPage,
@@ -69,7 +69,7 @@ test.describe('UJ-02 a module over noon', () => {
     await framed(long, true);
     await shot('UJ-02.S100', 'Planner');
 
-    // The Stundenplan beside the list holds them too, on her own grid.
+    // Nach Zeitfenstern beside the list holds them too, on her own grid.
     await page.getByTestId('plan.nav.search').click();
     await page.getByTestId('browse.view.timetable').click();
     await clickIfNarrow(page.getByTestId('timetable.day').nth(1));

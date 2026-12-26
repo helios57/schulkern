@@ -62,7 +62,7 @@ test.describe('UJ-02 the decision on a request', () => {
     await shot('UJ-02.S4', 'ScheduleDecision', karin);
     await karin.getByTestId('decide.reject.send').click();
     await expect(karin.getByTestId('decide.done')).toHaveText(
-      'Abgelehnt. Der Stundenplan von Leo bleibt. Informiert: Mirjam Keller, Lukas Meier.',
+      'Abgelehnt. Die Belegung von Leo bleibt. Informiert: Mirjam Keller, Lukas Meier.',
     );
     const row = karin.getByTestId('decide.decided.row');
     await expect(row.getByTestId('decide.decided.state')).toHaveText('Abgelehnt');
@@ -71,13 +71,13 @@ test.describe('UJ-02 the decision on a request', () => {
     await expect(page.getByTestId('schedule.request.state')).toHaveText('Abgelehnt');
     await expect(page.getByTestId('schedule.request.rejected')).toContainText(`«${reason}»`);
     await expect(page.getByTestId('schedule.request.rejected')).toContainText('Karin Tobler');
-    await expect(page.getByTestId('schedule.request.stays')).toHaveText('Der Stundenplan bleibt, wie er ist.');
+    await expect(page.getByTestId('schedule.request.stays')).toHaveText('Die Belegung bleibt, wie sie ist.');
     expect(await shownWeek(page, 'schedule.current')).toBe(weekOf('Leo Keller'));
     await shot('UJ-02.S4', 'Schedule');
     await page.goto('/notifications');
     const entry = page.getByTestId('notifications.entry').first();
     await expect(entry).toContainText(
-      'Leo, ab 19.10.2026: Gesuch abgelehnt (weg Do Mittag, Do Nachmittag). Der Stundenplan bleibt',
+      'Leo, ab 19.10.2026: Gesuch abgelehnt (weg Do Mittag, Do Nachmittag). Die Belegung bleibt',
     );
     await expect(entry).toContainText(reason);
     await shot('UJ-02.S4', 'Notifications');
@@ -149,7 +149,7 @@ test.describe('UJ-02 the decision on a request', () => {
     await expect(page.getByTestId('schedule.request.state')).toHaveText('Bewilligt');
     await expect(page.getByTestId('schedule.withdraw')).toHaveCount(0);
     await expect(page.getByTestId('schedule.ask')).toHaveText('Neues Gesuch stellen');
-    await expect(page.getByTestId('schedule.since')).toContainText('danach der bewilligte Stundenplan');
+    await expect(page.getByTestId('schedule.since')).toContainText('danach die bewilligte Belegung');
     await shot('UJ-02.E14', 'Schedule');
   });
 
@@ -225,7 +225,7 @@ test.describe('UJ-02 the decision on a request', () => {
     } finally {
       admin.close();
     }
-    await expect(reto.getByTestId('schedule.since')).toContainText('danach der bewilligte Stundenplan');
+    await expect(reto.getByTestId('schedule.since')).toContainText('danach die bewilligte Belegung');
   });
 
   test('two school admins: the request Petra rejects stays on Karin’s page without its form, and what she typed is not sent for Mael @UJ-02.E38', async ({

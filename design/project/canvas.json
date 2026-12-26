@@ -1186,7 +1186,7 @@
       "y": 44666,
       "w": 1280,
       "h": 1520,
-      "title": "Day sheet (Blockzeiten)",
+      "title": "Day sheet (Tagblatt)",
       "expand": "fill",
       "is_interactive": true
     },
@@ -1195,7 +1195,7 @@
       "y": 44666,
       "w": 390,
       "h": 844,
-      "title": "Day sheet (Blockzeiten) (phone)",
+      "title": "Day sheet (Tagblatt) (phone)",
       "is_interactive": true
     },
     "DaySheetPdf.dc.html": {

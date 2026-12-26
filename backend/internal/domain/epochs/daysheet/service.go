@@ -64,7 +64,7 @@ func facts(ctx context.Context, db catalog.DB, epochID string, day time.Time, us
 	return teaches, coaches, r.err
 }
 
-// GetDaySheet reads the screen *Blockzeiten*. See the contract in daysheet.proto.
+// GetDaySheet reads the screen *Tagblatt*. See the contract in daysheet.proto.
 func (s *Service) GetDaySheet(ctx context.Context, req *epochsv1.GetDaySheetRequest) (*epochsv1.GetDaySheetResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -186,7 +186,7 @@ func (s *Service) GetDaySheetPdf(ctx context.Context, req *epochsv1.GetDaySheetP
 	if len(data) > maxFile {
 		return nil, status.Error(codes.FailedPrecondition, "too_large")
 	}
-	name := "blockzeiten-epoche-" + strconv.Itoa(v.epoch.Number) + "-" + []string{"", "mo", "di", "mi", "do", "fr"}[v.weekday]
+	name := "tagblatt-epoche-" + strconv.Itoa(v.epoch.Number) + "-" + []string{"", "mo", "di", "mi", "do", "fr"}[v.weekday]
 	if !v.date.IsZero() {
 		name += "-" + dateText(v.date)
 	}

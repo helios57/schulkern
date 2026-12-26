@@ -47,7 +47,7 @@ const officeToCatalog: CanActivateFn = (route) =>
  * /modules/catalog (board Catalog), one offering at /modules/offerings/:id (board OfferingDetail) and
  * the school admin's offering for a teacher at /modules/offer (board OfferingEdit, office state), and
  * the enrolments of an epoch at /modules/enrolments (board Enrolments; slice 2B.6), and the school admin's one-time
- * import of modules and offerings at /modules/import (board ModuleImport; slice 2E.4), and *Blockzeiten* of the office and the teachers at
+ * import of modules and offerings at /modules/import (board ModuleImport; slice 2E.4), and *Tagblatt* of the office and the teachers at
  * /modules/daysheet (board DaySheet; slice 2E.6), and the students of a teacher in the school year at /modules/students (board Modules; slice
  * 2G.6).
  */

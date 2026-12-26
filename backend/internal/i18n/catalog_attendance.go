@@ -51,7 +51,7 @@ var attendanceCatalogs = map[Locale]map[Key]string{
 	FrCH: {
 		AttendanceWeekTitle:      "Qui est là",
 		AttendanceWeekFile:       "qui-est-la",
-		AttendanceWeekOf:         "Semaine du {date}, selon l'horaire et le plan de présence, sans les absences",
+		AttendanceWeekOf:         "Semaine du {date}, selon les demi-journées réservées et le plan de présence, sans les absences",
 		AttendanceWeekNumbers:    "Pompiers 118 · Ambulance 144 · Police 117",
 		AttendanceWeekLegend:     "Plein : présent · case vide : présent une partie du temps ; qui est alors sur deux sites compte là où il reste le plus longtemps · Ma matin, Mi midi, Ap après-midi",
 		AttendanceWeekFoot:       "Confidentiel. À mettre dans le classeur d'urgence, détruire l'ancienne page.",
@@ -69,7 +69,7 @@ var attendanceCatalogs = map[Locale]map[Key]string{
 	ItCH: {
 		AttendanceWeekTitle:      "Chi c'è",
 		AttendanceWeekFile:       "chi-c-e",
-		AttendanceWeekOf:         "Settimana dal {date}, secondo l'orario e il piano di presenza, senza assenze",
+		AttendanceWeekOf:         "Settimana dal {date}, secondo le mezze giornate prenotate e il piano di presenza, senza assenze",
 		AttendanceWeekNumbers:    "Pompieri 118 · Ambulanza 144 · Polizia 117",
 		AttendanceWeekLegend:     "Pieno: presente · casella vuota: presente solo in parte; chi è allora in due sedi conta dove resta più a lungo · Ma mattina, Me mezzogiorno, Po pomeriggio",
 		AttendanceWeekFoot:       "Confidenziale. Nel raccoglitore di emergenza, distruggere la pagina vecchia.",
@@ -87,7 +87,7 @@ var attendanceCatalogs = map[Locale]map[Key]string{
 	En: {
 		AttendanceWeekTitle:      "Who is here",
 		AttendanceWeekFile:       "who-is-here",
-		AttendanceWeekOf:         "Week of {date}, by the timetable and the staff plan, without absences",
+		AttendanceWeekOf:         "Week of {date}, by the booked half-days and the staff plan, without absences",
 		AttendanceWeekNumbers:    "Fire brigade 118 · Ambulance 144 · Police 117",
 		AttendanceWeekLegend:     "Filled: here · empty box: here only part of the time; whoever is at two sites then counts where she is longer · M morning, D midday, A afternoon",
 		AttendanceWeekFoot:       "Confidential. For the emergency folder, destroy the old page.",

@@ -27219,7 +27219,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CompletionService/GetMyCompletions",
    "feature": "epochs",
    "summary": "The completions of one student per epoch of the school year with the tiles of WS and modules (board Completions): the student herself and a guardian with custody or academic view who is not information only read it (student_id empty: the caller's own record).",
-   "description": "The completions of one student per epoch of the school year with the tiles of WS and modules (board Completions): the student herself and a guardian with custody or academic view who is not information only read it (student_id empty: the caller's own record). Per epoch that has started: every confirmed, non-trial enrolment and every approved self module with teacher, WS, the completion (or *offen*), the percents, the comment and, for the read-only sheet *Ansehen*, the assessment date, the required percent, the second attempt, the learning goals with both ratings and who recorded it; the tiles count WS enrolled and WS completed, modules and modules completed (a module without WS, *Lernzeit*, is listed and not counted); the year tile is the sum of the epochs. A *Nicht abgeschlossen* completion counts as enrolled, not as completed. Errors: INVALID_ARGUMENT \"student_id\" for a malformed ID; PERMISSION_DENIED \"student\" for anyone else, also an information-only guardian, another student and a teacher (they read the sheet of an offering instead).",
+   "description": "The completions of one student per epoch of the school year with the tiles of WS and modules (board Completions): the student herself and a guardian with custody or academic view who is not information only read it (student_id empty: the caller's own record). Per epoch that has started: every confirmed, non-trial enrolment and every approved self module with teacher, WS, the completion (or *offen*), the percents, the comment and, for the read-only sheet *Ansehen*, the assessment date, the required percent, the second attempt, the learning goals with both ratings and who recorded it; the tiles count WS enrolled and WS completed, modules and modules completed (a module without WS, *Blockzeit*, is listed and not counted); the year tile is the sum of the epochs. A *Nicht abgeschlossen* completion counts as enrolled, not as completed. Errors: INVALID_ARGUMENT \"student_id\" for a malformed ID; PERMISSION_DENIED \"student\" for anyone else, also an information-only guardian, another student and a teacher (they read the sheet of an offering instead).",
    "command": false,
    "template": false,
    "notes": [],
@@ -28730,8 +28730,8 @@
    "name": "GetDaySheet",
    "path": "/api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet",
    "feature": "epochs",
-   "summary": "The screen *Blockzeiten*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed blocks of the weekday in the grid chosen and one row per active student of that grid, ordered by class and name, with her offering in each window (`CONFIRMED` enrolments only) and whether the caller may mark her.",
-   "description": "The screen *Blockzeiten*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed blocks of the weekday in the grid chosen and one row per active student of that grid, ordered by class and name, with her offering in each window (`CONFIRMED` enrolments only) and whether the caller may mark her. With a date the weekday follows from it. Office and teachers; others get PERMISSION_DENIED \"daysheet\". INVALID_ARGUMENT \"epoch_id\", \"grid_id\" or \"weekday\" for a value that does not fit; NOT_FOUND \"epoch\" or \"grid\" for an unknown ID; FAILED_PRECONDITION \"outside_epoch\" for a date that lies in no epoch, \"other_epoch\" for a date that lies in another epoch than the one asked for and \"weekend\" for a Saturday or Sunday.",
+   "summary": "The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed blocks of the weekday in the grid chosen and one row per active student of that grid, ordered by class and name, with her offering in each window (`CONFIRMED` enrolments only) and whether the caller may mark her.",
+   "description": "The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed blocks of the weekday in the grid chosen and one row per active student of that grid, ordered by class and name, with her offering in each window (`CONFIRMED` enrolments only) and whether the caller may mark her. With a date the weekday follows from it. Office and teachers; others get PERMISSION_DENIED \"daysheet\". INVALID_ARGUMENT \"epoch_id\", \"grid_id\" or \"weekday\" for a value that does not fit; NOT_FOUND \"epoch\" or \"grid\" for an unknown ID; FAILED_PRECONDITION \"outside_epoch\" for a date that lies in no epoch, \"other_epoch\" for a date that lies in another epoch than the one asked for and \"weekend\" for a Saturday or Sunday.",
    "command": false,
    "template": false,
    "notes": [],
@@ -28739,7 +28739,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.daysheet.read",
-    "row": "Day sheet Blockzeiten (PDF)",
+    "row": "Day sheet Tagblatt (PDF)",
     "roles": [
      "TEACHER",
      "SECRETARY",
@@ -28770,7 +28770,7 @@
    "request": {
     "name": "GetDaySheetRequest",
     "fullName": "schulkern.epochs.v1.GetDaySheetRequest",
-    "description": "Asks for the screen *Blockzeiten*.",
+    "description": "Asks for the screen *Tagblatt*.",
     "fields": [
      {
       "name": "epoch_id",
@@ -28801,7 +28801,7 @@
    "response": {
     "name": "GetDaySheetResponse",
     "fullName": "schulkern.epochs.v1.GetDaySheetResponse",
-    "description": "The screen *Blockzeiten*.",
+    "description": "The screen *Tagblatt*.",
     "fields": [
      {
       "name": "epochs",
@@ -28886,7 +28886,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.daysheet.read",
-    "row": "Day sheet Blockzeiten (PDF)",
+    "row": "Day sheet Tagblatt (PDF)",
     "roles": [
      "TEACHER",
      "SECRETARY",
@@ -28987,7 +28987,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.daysheet.read",
-    "row": "Day sheet Blockzeiten (PDF)",
+    "row": "Day sheet Tagblatt (PDF)",
     "roles": [
      "TEACHER",
      "SECRETARY",
@@ -33613,8 +33613,8 @@
    "name": "GetWeekPlanPdf",
    "path": "/api/v1/schulkern.epochs.v1.PlanService/GetWeekPlanPdf",
    "feature": "epochs",
-   "summary": "The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language: the week grid by time window with every active enrolment (a pending one marked, a waiting one too), the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target.",
-   "description": "The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language: the week grid by time window with every active enrolment (a pending one marked, a waiting one too), the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians (also information only), her coach, the secretary, the school admin and every teacher for a student enrolled today; any other student, guardian or staff member gets PERMISSION_DENIED \"student\". INVALID_ARGUMENT \"student_id\" or \"epoch_id\" (no UUID); NOT_FOUND \"epoch\" as for GetWeekGrid; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.",
+   "summary": "The week plan (*Epochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language: the week grid by time window with every active enrolment (a pending one marked, a waiting one too), the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target.",
+   "description": "The week plan (*Epochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language: the week grid by time window with every active enrolment (a pending one marked, a waiting one too), the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians (also information only), her coach, the secretary, the school admin and every teacher for a student enrolled today; any other student, guardian or staff member gets PERMISSION_DENIED \"student\". INVALID_ARGUMENT \"student_id\" or \"epoch_id\" (no UUID); NOT_FOUND \"epoch\" as for GetWeekGrid; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.",
    "command": false,
    "template": false,
    "notes": [],
@@ -38423,8 +38423,8 @@
    "name": "FindStudents",
    "path": "/api/v1/schulkern.epochs.v1.TeacherService/FindStudents",
    "feature": "epochs",
-   "summary": "A name search over the students enrolled today: name and class only, at most 20 hits, by last and first name (*Wochenplan ansehen*).",
-   "description": "A name search over the students enrolled today: name and class only, at most 20 hits, by last and first name (*Wochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a blank query returns an empty list.",
+   "summary": "A name search over the students enrolled today: name and class only, at most 20 hits, by last and first name (*Epochenplan ansehen*).",
+   "description": "A name search over the students enrolled today: name and class only, at most 20 hits, by last and first name (*Epochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a blank query returns an empty list.",
    "command": false,
    "template": false,
    "notes": [],
@@ -39066,8 +39066,8 @@
    "name": "GetTimetableSettings",
    "path": "/api/v1/schulkern.epochs.v1.TimetableService/GetTimetableSettings",
    "feature": "epochs",
-   "summary": "Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*).",
-   "description": "Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*). Open to everyone who reads offerings; PERMISSION_DENIED for a person without such a role.",
+   "summary": "Whether students and guardians see the timetable (*Angebote nach Zeitfenstern für Kinder und Eltern*).",
+   "description": "Whether students and guardians see the timetable (*Angebote nach Zeitfenstern für Kinder und Eltern*). Open to everyone who reads offerings; PERMISSION_DENIED for a person without such a role.",
    "command": false,
    "template": false,
    "notes": [],

@@ -33,7 +33,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
 /**
  * The teacher's start page (board TeacherWeek, slice 2C.2; UJ-16.S1, S8): her offerings and coachees of
  * the epoch, what waits for her (plans to confirm, enrolments to decide, with the decision cards), the
- * timetable by time window and the list of her offerings. Live. *Wochenplan ansehen* finds any student by name and
+ * timetable by time window and the list of her offerings. Live. *Epochenplan ansehen* finds any student by name and
  * opens her week plan read-only (slice 2D.9; UJ-16.S31).
  */
 @Component({
@@ -71,7 +71,7 @@ export class TeacherWeekPage {
   protected readonly week = signal<GetTeacherWeekResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   protected readonly decisions = new DecisionList();
-  /** *Wochenplan ansehen*: the text typed and the students it finds. */
+  /** *Epochenplan ansehen*: the text typed and the students it finds. */
   protected readonly query = signal('');
   protected readonly hits = signal<StudentOption[]>([]);
   /** The search did not answer; shown instead of «nobody found». */

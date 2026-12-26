@@ -280,7 +280,7 @@ export class PlanModel {
     return `${cells.filter((c) => c.chosen).length}/${cells.length}`;
   }
 
-  /** The modules of the plan that count, as the server counts them (not a trial, not *Lernzeit*; an approved self module is one). */
+  /** The modules of the plan that count, as the server counts them (not a trial, not *Blockzeit*; an approved self module is one). */
   get modules(): number {
     return this.plan.moduleCount;
   }

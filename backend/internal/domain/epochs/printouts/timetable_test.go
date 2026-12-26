@@ -36,7 +36,7 @@ func TestTimetable(t *testing.T) {
 	golden(t, "timetable", got)
 	all := lines(got)
 	noCut(t, all)
-	has(t, all, "Stundenplan aller Angebote", "Epoche 2 · 26.10.–18.12.2026", "Zeitraster", "Oberstufe", "Mo", "Fr", "W1", "W2", "13:30–14:30",
+	has(t, all, "Angebote nach Zeitfenstern", "Epoche 2 · 26.10.–18.12.2026", "Zeitraster", "Oberstufe", "Mo", "Fr", "W1", "W2", "13:30–14:30",
 		"Töpfern", "Atelier", "Ruth Ammann", "2 WS · Treffpunkt", "14:00–15:00", "draussen", "Coaching", "Ohne Zeitfenster",
 		"18:00–19:00", "Theater", "Mittelstufe", "• Lesenacht · 2 WS · Treffpunkt")
 	if pageCount(got) != 1 {
@@ -71,7 +71,7 @@ func TestTimetable(t *testing.T) {
 	for i := range 60 {
 		has(t, text, "Kurs "+strconv.Itoa(i+1))
 	}
-	has(t, text, "Timetable of all offerings")
+	has(t, text, "Offerings by time window")
 	// An epoch without offerings has the header and the weekdays only.
 	if doc := printouts.Timetable(newContext(i18n.FrCH), e, &epochsv1.GetTimetableResponse{}); pageCount(doc) != 1 {
 		t.Errorf("empty: %d pages", pageCount(doc))

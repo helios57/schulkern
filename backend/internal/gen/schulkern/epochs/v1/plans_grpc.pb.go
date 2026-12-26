@@ -185,7 +185,7 @@ type PlanServiceClient interface {
 	// student's personal one), "epoch" when its epoch is not in the school year that holds today.
 	// INVALID_ARGUMENT "offering_id" or "student_id" (not a UUID); PERMISSION_DENIED "student" as for GetPlan.
 	GetOfferingInfo(ctx context.Context, in *GetOfferingInfoRequest, opts ...grpc.CallOption) (*GetOfferingInfoResponse, error)
-	// The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
+	// The week plan (*Epochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
 	// REQ-CUST-ACAD-023; UJ-16.E13): the week grid by time window with every active enrolment (a pending one marked, a waiting one too),
 	// the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows
 	// what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians
@@ -602,7 +602,7 @@ type PlanServiceServer interface {
 	// student's personal one), "epoch" when its epoch is not in the school year that holds today.
 	// INVALID_ARGUMENT "offering_id" or "student_id" (not a UUID); PERMISSION_DENIED "student" as for GetPlan.
 	GetOfferingInfo(context.Context, *GetOfferingInfoRequest) (*GetOfferingInfoResponse, error)
-	// The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
+	// The week plan (*Epochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
 	// REQ-CUST-ACAD-023; UJ-16.E13): the week grid by time window with every active enrolment (a pending one marked, a waiting one too),
 	// the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows
 	// what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians

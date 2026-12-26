@@ -71,7 +71,7 @@ test.describe('UJ-15 the timetable of all offerings', () => {
     await shot('UJ-15.S58', 'Browse');
 
     const lines = pdfLines(await bytesOf(await downloadOf(page, () => page.getByTestId('timetable.pdf').click())));
-    expect(lines).toContain('Stundenplan aller Angebote');
+    expect(lines).toContain('Angebote nach Zeitfenstern');
     expect(lines).toContain('Handarbeit');
     expect(lines.join('\n')).not.toContain('Lara Wenger');
 

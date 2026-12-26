@@ -63,7 +63,7 @@
   "note.missed.1": "assenza segnalata al mattino",
   "note.missed.2": "assenza segnalata a mezzogiorno",
   "print.title": "Per il raccoglitore di emergenza",
-  "print.text": "Se mancano corrente o rete, resta solo la carta. La panoramica settimanale mostra per giorno e momento chi c'è secondo l'orario e il piano di presenza, senza assenze.",
+  "print.text": "Se mancano corrente o rete, resta solo la carta. La panoramica settimanale mostra per giorno e momento chi c'è secondo le mezze giornate prenotate e il piano di presenza, senza assenze.",
   "print": "Panoramica settimanale in PDF",
   "print.site": "Panoramica settimanale {site} in PDF",
   "print.failed": "Il PDF non è stato creato. Riprova.",

@@ -48,11 +48,11 @@ export async function shownMiddays(page: Page, part: string): Promise<string> {
   return states.map((s) => (s === 'on' || s === 'new' ? '1' : '0')).join('');
 }
 
-/** Opens the *Stundenplan* of a child from her entry on *Start*. */
+/** Opens the *Belegung* of a child from her entry on *Start*. */
 export async function openSchedule(page: Page, firstName: string): Promise<void> {
   await page.goto('/');
   await page.getByTestId('shell.child').filter({ hasText: firstName }).getByTestId('shell.child.halfDays').click();
-  await expect(page.getByTestId('schedule.title')).toHaveText('Stundenplan');
+  await expect(page.getByTestId('schedule.title')).toHaveText('Belegung');
   await expect(page.getByTestId('schedule.meta')).toContainText(firstName);
 }
 

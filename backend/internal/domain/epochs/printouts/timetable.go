@@ -128,7 +128,7 @@ func (c Context) kindLine(o *epochsv1.Offering) string {
 	return c.artOf(o)
 }
 
-// Timetable is the timetable of all offerings of an epoch on one grid (*Stundenplan aller Angebote*): the weekdays side by side,
+// Timetable is the timetable of all offerings of an epoch on one grid (*Angebote nach Zeitfenstern*): the weekdays side by side,
 // one row per window with every offering in it, also the extra windows, on as many A4 pages as it needs, and below it the offerings
 // without a fixed time.
 func Timetable(c Context, e catalog.Epoch, v *epochsv1.GetTimetableResponse) []byte {

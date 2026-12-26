@@ -1985,7 +1985,7 @@ export const TeacherServiceDefinition = {
     },
     /**
      * A name search over the students enrolled today: name and class only, at most 20 hits, by last and first
-     * name (*Wochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a
+     * name (*Epochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a
      * blank query returns an empty list.
      */
     findStudents: {

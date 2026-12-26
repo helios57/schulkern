@@ -34,7 +34,7 @@ const WEEKDAYS: readonly { n: number; key: I18nKey }[] = [
 ];
 
 /**
- * *Blockzeiten* of the office and the teachers (board DaySheet; slice 2E.6, UJ-17.S64, S65, E32, E33): the epoch and the day,
+ * *Tagblatt* of the office and the teachers (board DaySheet; slice 2E.6, UJ-17.S64, S65, E32, E33): the epoch and the day,
  * per time window the students with the switch *nicht da*, the marks of the day with who set them and when, and the day sheet as an
  * A4 PDF. A teacher reads everything and marks only the participants of her offerings and her coachees; a mark tells nobody.
  */

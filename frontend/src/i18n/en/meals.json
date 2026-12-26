@@ -458,7 +458,7 @@
   "lunch.hints": "Allergy hints are only shown where the parents have agreed.",
   "lunch.none": "Nobody is registered on this day.",
   "lunch.closed": "No lunch",
-  "lunch.noMidday": "Midday not in the weekly plan",
+  "lunch.noMidday": "Midday not booked",
   "lunch.away": "out with the school",
   "lunch.from": "from {from}",
   "lunch.until": "until {until}",

@@ -25,14 +25,7 @@ const lernwil = seed.grids.grids[1]!.name;
 const GUIDED = ModuleKind.MODULE_KIND_GUIDED;
 const TASKS = ModuleKind.MODULE_KIND_GUIDED_TASKS;
 const STUDY = ModuleKind.MODULE_KIND_STUDY_TIME;
-const BUILT_IN = [
-  'Treffpunkt',
-  'Treffpunkt mit Aufträgen',
-  'Selbstauftrag',
-  'Selbstmodul',
-  'Lernzeit/Blockzeit',
-  'Angebot',
-];
+const BUILT_IN = ['Treffpunkt', 'Treffpunkt mit Aufträgen', 'Selbstauftrag', 'Selbstmodul', 'Blockzeit', 'Angebot'];
 
 const row = (page: Page, kind: ModuleKind) => page.locator(`[data-e2e="kinds.row"][data-kind="${kind}"]`);
 const swatch = (page: Page, kind: ModuleKind, n: number) =>
@@ -133,7 +126,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Input mit Auftrag',
       'Selbstauftrag',
       'Selbstmodul',
-      'Lernzeit/Blockzeit',
+      'Blockzeit',
       'Angebot',
     ]);
     await expect(page.getByTestId('kinds.row.kind')).toHaveText([
@@ -142,7 +135,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Treffpunkt mit Aufträgen',
       'Selbstauftrag',
       'Selbstmodul',
-      'Lernzeit/Blockzeit',
+      'Blockzeit',
       'Angebot',
     ]);
     await expect(
@@ -150,14 +143,14 @@ test.describe('UJ-17 kinds of a time grid', () => {
     ).toHaveAttribute('data-n', String(BLUE));
     await shot('UJ-17.S70', 'TimeWindows');
 
-    // Mittelstufe Spielhausen: Lernzeit/Blockzeit becomes Blockzeit (Grün); the other five stay as they are.
+    // Mittelstufe Spielhausen: Blockzeit becomes Lernzeit (Grün); the other five stay as they are.
     await page.getByTestId('tw.grid.select').selectOption({ label: spielhausen });
     await expectLabels(page, BUILT_IN);
-    await row(page, STUDY).getByTestId('kinds.row.label').fill('Blockzeit');
+    await row(page, STUDY).getByTestId('kinds.row.label').fill('Lernzeit');
     await swatch(page, STUDY, GREEN).click();
     await page.getByTestId('kinds.save').click();
     await expect(page.getByTestId('kinds.note')).toHaveText('Gespeichert um 09:00');
-    await expectLabels(page, ['Blockzeit', ...BUILT_IN.slice(0, 4), 'Angebot']);
+    await expectLabels(page, ['Lernzeit', ...BUILT_IN.slice(0, 4), 'Angebot']);
     // Mittelstufe Lernwil is unchanged.
     await page.getByTestId('tw.grid.select').selectOption({ label: lernwil });
     await expectLabels(page, BUILT_IN);
@@ -175,7 +168,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await page.getByTestId('shell.nav.overview').click();
     await expect(page).toHaveURL('/overview');
     await expect(page.getByTestId('people.dashboard.audit.what').filter({ hasText: 'Art «' })).toHaveText([
-      'Art «Blockzeit» hinzugefügt (Grün)',
+      'Art «Lernzeit» hinzugefügt (Grün)',
       'Art «Input mit Auftrag» hinzugefügt (Orange)',
       'Art «Werkstatt» hinzugefügt (Grün)',
       'Art «Input» hinzugefügt (Blau)',
@@ -224,7 +217,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Input mit Auftrag',
       'Selbstauftrag',
       'Selbstmodul',
-      'Lernzeit/Blockzeit',
+      'Blockzeit',
       'Angebot',
     ]);
 
@@ -239,7 +232,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Input mit Auftrag',
       'Selbstauftrag',
       'Selbstmodul',
-      'Lernzeit/Blockzeit',
+      'Blockzeit',
       'Angebot',
     ]);
     await shot('UJ-17.E45', 'TimeWindows');
@@ -261,7 +254,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Input mit Auftrag',
       'Selbstauftrag',
       'Selbstmodul',
-      'Lernzeit/Blockzeit',
+      'Blockzeit',
       'Angebot',
     ]);
 
@@ -324,7 +317,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Treffpunkt mit Aufträgen',
       'Selbstauftrag',
       'Selbstmodul',
-      'Lernzeit/Blockzeit',
+      'Blockzeit',
       'Angebot',
     ]);
     await expect(row(page, TASKS).getByTestId('kinds.row.remove')).toHaveCount(0);
@@ -340,7 +333,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     const left = await withRpc(page, server, (rpc) =>
       firstValueFrom(rpc.transport.request(catalog, catalog.methods.listOfferingTypes, { gridId: '' })),
     );
-    expect(left.types.map((t) => t.label).sort()).toEqual(['Blockzeit', 'Input', 'Werkstatt']);
+    expect(left.types.map((t) => t.label).sort()).toEqual(['Input', 'Lernzeit', 'Werkstatt']);
 
     // An Art added to a kind without a stored Art keeps the built-in label of that kind: Lernwil has none yet.
     await page.goto('/settings/time-windows');

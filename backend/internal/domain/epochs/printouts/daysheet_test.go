@@ -190,7 +190,7 @@ func TestDaySheet_monday(t *testing.T) {
 		for _, it := range p.texts {
 			heads = append(heads, it.text)
 		}
-		has(t, heads, "Blockzeiten · Montag 02.11.2026 · Epoche 2", "Name", "W1", "08:30–09:30", "W5", "14:45–15:45", "Notizen")
+		has(t, heads, "Tagblatt · Montag 02.11.2026 · Epoche 2", "Name", "W1", "08:30–09:30", "W5", "14:45–15:45", "Notizen")
 		if i == 0 && count(heads, "Lukas Meier") != 1 {
 			t.Error("the staff are not on the first page")
 		}
@@ -277,7 +277,7 @@ func TestDaySheet_withoutDate(t *testing.T) {
 	if count(all, "nicht da") != 0 {
 		t.Error("a sheet without a date shows a mark")
 	}
-	has(t, all, "Blockzeiten · Montag · Epoche 2")
+	has(t, all, "Tagblatt · Montag · Epoche 2")
 }
 
 // UJ-17.E34: a fixed block is a shaded, labelled column that holds nothing; an offering with its own time stands in every window it
@@ -334,7 +334,7 @@ func TestDaySheet_gridAndLanguages(t *testing.T) {
 	golden(t, "daysheet-grid", got)
 	has(t, lines(got), "Zeitraster", "Orientierungsstufe")
 	for locale, want := range map[i18n.Locale]string{
-		i18n.FrCH: "Horaires des blocs · lundi 02.11.2026 · Époque 2", i18n.ItCH: "Orari dei blocchi · lunedì 02.11.2026 · Epoca 2", i18n.En: "Block times · Monday 02.11.2026 · Epoch 2"} {
+		i18n.FrCH: "Feuille du jour · lundi 02.11.2026 · Époque 2", i18n.ItCH: "Foglio del giorno · lunedì 02.11.2026 · Epoca 2", i18n.En: "Day sheet · Monday 02.11.2026 · Epoch 2"} {
 		got, err := printouts.DaySheet(newContext(locale), d)
 		if err != nil {
 			t.Fatal(err)

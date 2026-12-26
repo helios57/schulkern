@@ -244,7 +244,7 @@ ohne Zeichnen`
 		ids = append(ids, x.StudentId)
 	}
 	all, err := o.export(o.lukas, o.epoch, ids...)
-	if err != nil || all.FileName != "wochenplaene-epoche-2.pdf" || all.ContentType != "application/pdf" || int(all.Rows) != len(ids) {
+	if err != nil || all.FileName != "epochenplaene-epoche-2.pdf" || all.ContentType != "application/pdf" || int(all.Rows) != len(ids) {
 		t.Fatalf("the file: %v %v", all, err)
 	}
 	single := ""

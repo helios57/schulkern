@@ -137,7 +137,7 @@ export function targetStandingToJSON(object: TargetStanding): string {
 export enum UncountedReason {
   /** UNCOUNTED_REASON_UNSPECIFIED - Never sent. */
   UNCOUNTED_REASON_UNSPECIFIED = 0,
-  /** UNCOUNTED_REASON_STUDY_TIME - Study time (*Lernzeit*): no weekly hours and no completion sheet. */
+  /** UNCOUNTED_REASON_STUDY_TIME - Study time (*Blockzeit*): no weekly hours and no completion sheet. */
   UNCOUNTED_REASON_STUDY_TIME = 1,
   /** UNCOUNTED_REASON_WITHDRAWN - Withdrawn after the epoch started (*Abgebrochen*). */
   UNCOUNTED_REASON_WITHDRAWN = 2,

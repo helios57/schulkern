@@ -106,14 +106,14 @@ test.describe('UJ-15 the epoch reflection', () => {
     const gone = moduleRow(week, nora, 'Schulband');
     await expect(gone.getByTestId('rw.module.ws')).toHaveText('1');
     await expect(gone.getByTestId('rw.module.withdrawn')).toHaveText('–');
-    await expect(nora.getByTestId('rw.total')).toHaveText('Module belegt für total 21,5 Wochenstunden');
+    await expect(nora.getByTestId('rw.total')).toHaveText('Module gewählt für total 21,5 Wochenstunden');
     await band.withdraw();
     await expect(gone.getByTestId('rw.module.withdrawn')).toHaveText('Ja');
     const own = moduleRow(week, nora, 'Solar-Wetterstation');
     await expect(own.getByTestId('rw.module.subject')).toHaveText('Selbstmodul');
     await expect(own.getByTestId('rw.module.ws')).toHaveText('1,5');
     await expect(own.getByTestId('rw.module.withdrawn')).toHaveText('–');
-    await expect(nora.getByTestId('rw.total')).toHaveText('Module belegt für total 20,5 Wochenstunden');
+    await expect(nora.getByTestId('rw.total')).toHaveText('Module gewählt für total 20,5 Wochenstunden');
     await pick(gone, 'gar nicht zufrieden').click();
     await expect(nora.getByTestId('nt.status')).toHaveText('Gespeichert.');
     await shot('UJ-15.E33', 'SelfReflection', nora);

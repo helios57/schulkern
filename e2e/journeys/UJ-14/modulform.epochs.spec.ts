@@ -58,7 +58,7 @@ test.describe('UJ-14 the Modulform Angebot and the Art of a module', () => {
       'Treffpunkt mit Aufträgen',
       'Selbstauftrag',
       'Selbstmodul',
-      'Lernzeit/Blockzeit',
+      'Blockzeit',
       'Angebot',
     ]);
     await expect(

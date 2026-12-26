@@ -50,7 +50,7 @@ const MAX_REASON = 500;
 const EFFECT_ICONS: Readonly<Record<string, IconName>> = { modules: 'overview', meals: 'meal' };
 
 /**
- * *Stundenplan* of a child in half-days (boards Schedule, SchedulePhone; slice 5B.1; UJ-02.S1, S30, S36, S37, E1, E30): the week of
+ * *Belegung* of a child in half-days (boards Schedule, SchedulePhone; slice 5B.1; UJ-02.S1, S30, S36, S37, E1, E30): the week of
  * today, *Halbtage ändern* with the ten switches, the first day and the reason, *Was sich dadurch ändert* before it is sent, the
  * rules of the school as warnings that stop nothing, and the state of the request. Live.
  */

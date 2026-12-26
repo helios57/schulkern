@@ -80,7 +80,7 @@ export function enrolledText(i18n: I18n, o: Offering): string {
   return i18n.t('epochs.catalog.noneYet');
 }
 
-/** *WS*: the weekly hours, "–" for *Lernzeit* and *Angebot*. */
+/** *WS*: the weekly hours, "–" for *Blockzeit* and *Angebot*. */
 export function workloadText(i18n: I18n, o: Offering): string {
   return noHours(o.moduleKind) || o.workloadTenths === 0
     ? i18n.t('epochs.catalog.ws.none')

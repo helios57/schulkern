@@ -53,10 +53,10 @@ test.describe('UJ-17 the timetable of all offerings', () => {
 
     await page.goto('/overview');
     await expect(
-      page.getByTestId('people.dashboard.audit.what').filter({ hasText: 'Stundenplan aller Angebote' }),
+      page.getByTestId('people.dashboard.audit.what').filter({ hasText: 'Angebote nach Zeitfenstern' }),
     ).toHaveText([
-      'Stundenplan aller Angebote: für Kinder und Eltern eingeschaltet',
-      'Stundenplan aller Angebote: für Kinder und Eltern ausgeschaltet',
+      'Angebote nach Zeitfenstern: für Kinder und Eltern eingeschaltet',
+      'Angebote nach Zeitfenstern: für Kinder und Eltern ausgeschaltet',
     ]);
     await server.quiesce();
     expect(await mail.recipients()).toEqual(before);

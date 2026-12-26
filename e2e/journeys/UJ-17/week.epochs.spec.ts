@@ -71,7 +71,7 @@ test.describe('UJ-17 my week follows the office', () => {
     await expect(weekCell(nicole, 3, 2).getByTestId('week.cell.title')).toHaveText('Chor');
     await expect(nicole.getByTestId('week.tabs')).toBeVisible();
     await expect(nicole.getByTestId('week.tab.week')).toHaveText('Woche');
-    await expect(nicole.getByTestId('week.act.plan')).toHaveText('Zum Wochenplaner');
+    await expect(nicole.getByTestId('week.act.plan')).toHaveText('Zum Epochenplan');
     await expect(nicole.getByTestId('week.readonly')).toHaveCount(0);
     await shot('UJ-17.S54', 'MyWeek', nicole);
 

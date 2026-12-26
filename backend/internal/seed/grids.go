@@ -83,7 +83,7 @@ var (
 )
 
 // BlockGrids (in the order of their names, as the settings list them) are the grids of the public demo school for the *Basisstufe* and the *Mittelstufe* at both sites (wish #166), with
-// the *Blockzeiten* of BlockWindows; a level has the same times at one site.
+// the windows of BlockWindows; a level has the same times at one site.
 var BlockGrids = []GridDef{
 	{Name: "Basisstufe Lernwil", Site: "Lernwil", Level: "Basisstufe"},
 	{Name: "Basisstufe Spielhausen", Site: "Spielhausen", Level: "Basisstufe"},

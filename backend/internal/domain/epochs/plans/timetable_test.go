@@ -149,10 +149,10 @@ func TestTimetable(t *testing.T) {
 	// The PDF never holds a participant; the one of a student has her own name, and nobody else's.
 	for name, ctx := range map[string]context.Context{"teacher": teacher, "Nora": s.as(noraUser)} {
 		pdf, err := svc.GetTimetablePdf(ctx, &epochsv1.GetTimetablePdfRequest{})
-		if err != nil || pdf.File.ContentType != "application/pdf" || pdf.File.FileName != "stundenplan-epoche-2.pdf" {
+		if err != nil || pdf.File.ContentType != "application/pdf" || pdf.File.FileName != "angebote-nach-zeitfenstern-epoche-2.pdf" {
 			t.Fatalf("%s: %v", name, err)
 		}
-		wants(t, pdf.File.Data, "Stundenplan aller Angebote", "Töpfern", "Holzwerkstatt III", "Theater")
+		wants(t, pdf.File.Data, "Angebote nach Zeitfenstern", "Töpfern", "Holzwerkstatt III", "Theater")
 		others := []string{list.Participants[0].Name, list.Participants[1].Name}
 		if name == "Nora" {
 			hers := s.id(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, nora)

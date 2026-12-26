@@ -458,7 +458,7 @@
   "lunch.hints": "Le indicazioni sulle allergie ci sono solo se i genitori hanno acconsentito.",
   "lunch.none": "In questo giorno non è iscritto nessuno.",
   "lunch.closed": "Niente pranzo",
-  "lunch.noMidday": "Mezzogiorno non nel piano settimanale",
+  "lunch.noMidday": "Mezzogiorno non prenotato",
   "lunch.away": "in uscita con la scuola",
   "lunch.from": "dalle {from}",
   "lunch.until": "fino alle {until}",

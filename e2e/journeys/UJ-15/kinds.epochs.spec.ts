@@ -142,7 +142,7 @@ test.describe('UJ-15 the Art on the student screens', () => {
       'Input mit Auftrag',
       'Selbstauftrag',
       'Selbstmodul',
-      'Lernzeit/Blockzeit',
+      'Blockzeit',
       'Angebot',
     ]);
     await page.getByTestId('browse.panel.option').filter({ hasText: 'Werkstatt' }).click();

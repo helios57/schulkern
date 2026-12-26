@@ -54,9 +54,7 @@ test.describe('UJ-02 a change of the half-days', () => {
     await expect(lines).toHaveCount(1);
     await expect(lines).toContainText('Halbtage 6 → 7');
     await expect(lines).toContainText('dazu: Fr Vormittag');
-    await expect(page.getByTestId('schedule.form')).toContainText(
-      `Gilt bis zum Ende der Einschreibung am ${LAST_DAY}.`,
-    );
+    await expect(page.getByTestId('schedule.form')).toContainText(`Gilt bis zum letzten Schultag am ${LAST_DAY}.`);
     await expect(page.getByTestId('schedule.form')).toContainText(
       'Die Schulleitung und alle Sorgeberechtigten lesen den Grund. Bitte keine Gesundheitsangaben.',
     );
@@ -82,7 +80,7 @@ test.describe('UJ-02 a change of the half-days', () => {
     await shot('UJ-02.S1', 'ScheduleDecision', karin);
     await karin.getByTestId('decide.approve').click();
     await expect(karin.getByTestId('decide.done')).toHaveText(
-      'Bewilligt. Der neue Stundenplan von Leo gilt ab 19.10.2026, der bisherige endet am 18.10.2026. Informiert: Mirjam Keller, Lukas Meier.',
+      'Bewilligt. Die neue Belegung von Leo gilt ab 19.10.2026, die bisherige endet am 18.10.2026. Informiert: Mirjam Keller, Lukas Meier.',
     );
     await expect(karin.getByTestId('decide.empty')).toBeVisible();
     const row = karin.getByTestId('decide.decided.row');
@@ -93,7 +91,7 @@ test.describe('UJ-02 a change of the half-days', () => {
     // Mirjam sees the approval and the new week live; the old one ends the day before, without a gap.
     await expect(page.getByTestId('schedule.request.state')).toHaveText('Bewilligt');
     await expect(page.getByTestId('schedule.since')).toContainText(
-      'Gilt bis 18.10.2026, danach der bewilligte Stundenplan.',
+      'Gilt bis 18.10.2026, danach die bewilligte Belegung.',
     );
     expect(await shownWeek(page, 'schedule.request')).toBe('1111101010');
     await expect(page.getByTestId('schedule.ask')).toHaveText('Neues Gesuch stellen');
@@ -122,7 +120,7 @@ test.describe('UJ-02 a change of the half-days', () => {
     // The neutral email names neither the child nor a half-day.
     await server.quiesce();
     const [newest] = await notices(mail, seed.people.mirjam.email);
-    expect(newest!.text).toContain('Stundenplan');
+    expect(newest!.text).toContain('Belegung');
     expect(newest!.text).not.toContain('Leo');
     expect(newest!.text).not.toContain('Freitag');
 
@@ -223,9 +221,9 @@ test.describe('UJ-02 a change of the half-days', () => {
     await openSchedule(page, 'Leo');
     await fillChange(page, { flip: [HALF.friMorning], from: '2027-08-16', reason: 'Für das neue Schuljahr.' });
     const form = page.getByTestId('schedule.form');
-    const error = `Die Einschreibung von Leo endet am ${LAST_DAY}. Danach ist kein Stundenplan möglich.`;
+    const error = `Leo ist bis ${LAST_DAY} an der Schule. Danach ist keine Belegung möglich.`;
     await expect(form).toContainText(error);
-    await expect(form).toContainText('verlängert zuerst das Schulbüro die Einschreibung');
+    await expect(form).toContainText('trägt zuerst das Schulbüro das Kind ein');
     await expect(page.getByTestId('schedule.preview')).toHaveCount(0);
     await shot('UJ-02.E30', 'Schedule');
     await page.getByTestId('schedule.form.send').click();
@@ -236,6 +234,6 @@ test.describe('UJ-02 a change of the half-days', () => {
     await page.getByTestId('schedule.ask').click();
     await page.getByTestId('schedule.form.from').fill(seed.calendar.lastDay);
     await expect(page.getByTestId('schedule.preview')).toBeVisible();
-    await expect(form).not.toContainText('Danach ist kein Stundenplan möglich.');
+    await expect(form).not.toContainText('Danach ist keine Belegung möglich.');
   });
 });

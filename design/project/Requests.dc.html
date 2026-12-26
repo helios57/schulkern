@@ -165,7 +165,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"halbtage":{"editor":"enum","default":"aus","options":["aus","Stundenplan an"],"section":"Board state"},"anfragen":{"editor":"enum","default":"Module","options":["Module","Absenz und Bus","Lehrperson: Anmeldung nach der Frist","Schulleitung: Aufnahme und Helfereinsatz","Export mit fehlenden Angaben"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"halbtage":{"editor":"enum","default":"aus","options":["aus","Belegung an"],"section":"Board state"},"anfragen":{"editor":"enum","default":"Module","options":["Module","Absenz und Bus","Lehrperson: Anmeldung nach der Frist","Schulleitung: Aufnahme und Helfereinsatz","Export mit fehlenden Angaben"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -275,7 +275,7 @@ class Component extends DCLogic {
       openLabel: n === 1 ? '1 offene Anfrage' : n + ' offene Anfragen',
       note: st.note, hasNote: !!st.note, same: cur && cur.same ? cur.same : '', hasSame: !!(cur && cur.same),
       listDisp: phone && st.open ? 'none' : 'flex', detailDisp: phone && !st.open ? 'none' : 'flex', showBack: phone, back: () => this.setState({ open: false }),
-      halves: this.props.halbtage === 'Stundenplan an',
+      halves: this.props.halbtage === 'Belegung an',
       hasDone: st.decided.length > 0, hasPending: n > 0, noPending: n === 0,
       pending: st.pending.map((r) => ({
         ini: r.ini, title: r.forWho ? r.who + ' für ' + r.forWho.split(',')[0] : r.who,

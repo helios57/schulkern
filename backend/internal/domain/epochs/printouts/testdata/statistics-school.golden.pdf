@@ -16,7 +16,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
 endobj
 6 0 obj
-<< /Length 4505 >>
+<< /Length 4508 >>
 stream
 0.13 0.4 0.64 rg 40 771.89 30 30 re f 1 g
 BT /F2 12 Tf 47 782.89 Td (SS) Tj ET
@@ -112,8 +112,8 @@ BT /F1 9 Tf 277.03 535.89 Td (Lukas Meier) Tj ET
 BT /F1 9 Tf 454.53 535.89 Td (4) Tj ET
 BT /F1 9 Tf 522.76 535.89 Td (3 von 4) Tj ET
 0.25 w 40 533.39 m 555.28 533.39 l S
-BT /F1 9 Tf 40 518.39 Td (Ziel: die Vorgabe des Coachs, im Ziel ab der unteren Grenze. Lernzeit, Schnuppern und Module, die nicht zählen, sind in keiner) Tj ET
-BT /F1 9 Tf 40 506.89 Td (Summe.) Tj ET
+BT /F1 9 Tf 40 518.39 Td (Ziel: die Vorgabe des Coachs, im Ziel ab der unteren Grenze. «Blockzeit», Schnuppern und Module, die nicht zählen, sind in) Tj ET
+BT /F1 9 Tf 40 506.89 Td (keiner Summe.) Tj ET
 0.4 g
 BT /F1 8 Tf 40 24 Td (Gedruckt am 26.10.2026 um 08:00) Tj ET
 BT /F1 8 Tf 508.58 24 Td (Seite 1 von 1) Tj ET
@@ -132,5 +132,5 @@ xref
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-5018
+5021
 %%EOF

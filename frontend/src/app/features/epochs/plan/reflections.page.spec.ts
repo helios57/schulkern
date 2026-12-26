@@ -176,7 +176,7 @@ describe('the weekly and epoch reflection', () => {
     expect(page.texts('nt.week.state')).toEqual(['leer', 'leer']);
     expect(page.texts('rw.module.subject')).toEqual(['Werken', 'ohne Fach']);
     expect(page.texts('rw.module.ws')).toEqual(['2', '–']);
-    expect(page.texts('rw.total')).toEqual(['Module belegt für total 2 Wochenstunden']);
+    expect(page.texts('rw.total')).toEqual(['Module gewählt für total 2 Wochenstunden']);
     expect(page.texts('rw.statement.text')).toEqual(['1. Ich lerne.', '2. Ich arbeite konzentriert.']);
     expect(page.texts('rw.answer.2')).toEqual(['Fast nie', 'Fast nie']);
 

@@ -531,7 +531,7 @@ export interface Plan {
    */
   trialTenths: number;
   /**
-   * The modules of the plan that count (REQ-CUST-ACAD-021): an enrolment that is no trial and no *Lernzeit*, and
+   * The modules of the plan that count (REQ-CUST-ACAD-021): an enrolment that is no trial and no *Blockzeit*, and
    * every approved self module. The planner and the search list show this number.
    */
   moduleCount: number;
@@ -10158,7 +10158,7 @@ export const PlanServiceDefinition = {
       options: {},
     },
     /**
-     * The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
+     * The week plan (*Epochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
      * REQ-CUST-ACAD-023; UJ-16.E13): the week grid by time window with every active enrolment (a pending one marked, a waiting one too),
      * the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows
      * what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians

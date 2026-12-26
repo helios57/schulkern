@@ -31,7 +31,7 @@ import { enrolFor, studentIds } from '../../fixtures/week';
 import { noticeCount } from '../../fixtures/weekplans';
 import { createModule, moduleId, moveWindow, offer, setRules } from '../../fixtures/warnings';
 
-// UJ-17.S64, S65, E32, E33, E34: *Blockzeiten* of the office and the teachers (slice 2E.6, feature epochs, boards DaySheet and
+// UJ-17.S64, S65, E32, E33, E34: *Tagblatt* of the office and the teachers (slice 2E.6, feature epochs, boards DaySheet and
 // DaySheetPdf): the marks *nicht da* per student, day and time window, and the day sheet as a server PDF, A4 portrait. What the
 // PDF sets is read from its pages column by column, as a reader of the printed sheet would see it.
 
@@ -39,10 +39,10 @@ const service = DaySheetServiceDefinition;
 
 const row = (page: Page, name: string) => page.getByTestId('ds.row').filter({ hasText: name });
 
-/** Opens *Blockzeiten* and chooses the epoch and the date. */
+/** Opens *Tagblatt* and chooses the epoch and the date. */
 async function choose(page: Page, epoch: string, date: string): Promise<void> {
   await page.goto('/modules/daysheet');
-  await expect(page.getByTestId('ds.title')).toHaveText('Blockzeiten');
+  await expect(page.getByTestId('ds.title')).toHaveText('Tagblatt');
   await page.getByTestId('ds.epoch').selectOption({ label: epoch });
   await page.getByTestId('ds.date').fill(date);
 }
@@ -71,7 +71,7 @@ async function refusal(call: Promise<unknown>): Promise<{ code: number; message:
   return { code: 0, message: '' };
 }
 
-test.describe('UJ-17 Blockzeiten', () => {
+test.describe('UJ-17 Tagblatt', () => {
   test('nicht da: the secretary, the school admin and a teacher mark on Mon 02.11.2026; five marks with who and when, "5 nicht da" live on every screen, Elins removed mark is gone, nobody is told @UJ-17.S64 @phone', async ({
     server,
     page,
@@ -87,10 +87,10 @@ test.describe('UJ-17 Blockzeiten', () => {
     const told = [await noticeCount(nora, server), await noticeCount(mirjam, server)];
     const mails = [(await mail.to(seed.people.nora.email)).length, (await mail.to(seed.people.mirjam.email)).length];
 
-    // UP-12 opens Blockzeiten, chooses Epoch 2 and the date: five windows, the 55 students, no mark yet, no field for a reason.
+    // UP-12 opens Tagblatt, chooses Epoch 2 and the date: five windows, the 55 students, no mark yet, no field for a reason.
     await andrea.goto('/');
     await openEntry(andrea, 'daysheet');
-    await expect(andrea.getByTestId('ds.title')).toHaveText('Blockzeiten');
+    await expect(andrea.getByTestId('ds.title')).toHaveText('Tagblatt');
     await andrea.getByTestId('ds.epoch').selectOption({ label: 'Epoche 2' });
     await andrea.getByTestId('ds.date').fill('2026-11-02');
     await expect(andrea.getByTestId('ds.window')).toHaveCount(5);
@@ -160,7 +160,7 @@ test.describe('UJ-17 Blockzeiten', () => {
     );
   });
 
-  test('Blockzeiten als PDF: Mon 02.11.2026 on two pages with the head repeated, the teachers first, the colours and the marks in their columns, no mark without a date @UJ-17.S65', async ({
+  test('Tagblatt als PDF: Mon 02.11.2026 on two pages with the head repeated, the teachers first, the colours and the marks in their columns, no mark without a date @UJ-17.S65', async ({
     server,
     page,
     newPage,
@@ -177,9 +177,9 @@ test.describe('UJ-17 Blockzeiten', () => {
     expect(order).toHaveLength(55);
     await shot('UJ-17.S65', 'DaySheet', andrea);
 
-    // With the date: A4 portrait on two pages, headed Blockzeiten · Montag 02.11.2026 · Epoche 2.
+    // With the date: A4 portrait on two pages, headed Tagblatt · Montag 02.11.2026 · Epoche 2.
     const download = await downloadOf(andrea, () => andrea.getByTestId('ds.pdf').click());
-    expect(download.suggestedFilename()).toBe('blockzeiten-epoche-2-mo-2026-11-02.pdf');
+    expect(download.suggestedFilename()).toBe('tagblatt-epoche-2-mo-2026-11-02.pdf');
     const file = await bytesOf(download);
     expect(file.toString('latin1')).toContain('/MediaBox [0 0 595.28 841.89]');
     const pages = sheetPages(file);
@@ -187,7 +187,7 @@ test.describe('UJ-17 Blockzeiten', () => {
     for (const [i, p] of pages.entries()) {
       const heads = p.texts.map((t) => t.text);
       for (const text of [
-        'Blockzeiten · Montag 02.11.2026 · Epoche 2',
+        'Tagblatt · Montag 02.11.2026 · Epoche 2',
         'Name',
         'W1',
         '08:30–09:30',
@@ -246,11 +246,11 @@ test.describe('UJ-17 Blockzeiten', () => {
     await andrea.getByTestId('ds.printDate.switch').click();
     await expect(andrea.getByTestId('ds.printDate')).not.toBeChecked();
     const plain = await downloadOf(andrea, () => andrea.getByTestId('ds.pdf').click());
-    expect(plain.suggestedFilename()).toBe('blockzeiten-epoche-2-mo.pdf');
+    expect(plain.suggestedFilename()).toBe('tagblatt-epoche-2-mo.pdf');
     const without = sheetPages(await bytesOf(plain));
     expect(without).toHaveLength(2);
     const texts = without.flatMap((p) => p.texts.map((t) => t.text));
-    expect(texts).toContain('Blockzeiten · Montag · Epoche 2');
+    expect(texts).toContain('Tagblatt · Montag · Epoche 2');
     expect(texts).not.toContain('nicht da');
     for (const c of [1, 2, 3, 4, 5])
       expect(without.reduce((n, p) => n + fillsIn(p, 5, c, NOT_THERE_GREY).length, 0)).toBe(0);
@@ -477,7 +477,7 @@ test.describe('UJ-17 Blockzeiten', () => {
     const andrea = await newPage();
     await useSession(andrea, 'andrea');
     await andrea.goto('/modules/daysheet');
-    await expect(andrea.getByTestId('ds.title')).toHaveText('Blockzeiten');
+    await expect(andrea.getByTestId('ds.title')).toHaveText('Tagblatt');
     await andrea.getByTestId('ds.epoch').selectOption({ label: 'Epoche 3' });
 
     const sheet = async (date: string, file: string) => {
@@ -489,7 +489,7 @@ test.describe('UJ-17 Blockzeiten', () => {
     };
 
     // Wednesday: W1 and W2, the shaded Coaching column with its label, Notizen last; the fixed block holds nothing.
-    const wed = await sheet('2027-01-06', 'blockzeiten-epoche-3-mi-2027-01-06.pdf');
+    const wed = await sheet('2027-01-06', 'tagblatt-epoche-3-mi-2027-01-06.pdf');
     await shot('UJ-17.E34', 'DaySheet', andrea);
     // 55 rows do not fit on one page: two pages, the head repeated, every row once.
     expect(wed).toHaveLength(2);
@@ -503,7 +503,7 @@ test.describe('UJ-17 Blockzeiten', () => {
       );
       expect(head.map((t) => t.text)).toEqual(
         expect.arrayContaining([
-          'Blockzeiten · Mittwoch 06.01.2027 · Epoche 3',
+          'Tagblatt · Mittwoch 06.01.2027 · Epoche 3',
           'Name',
           'W1',
           '08:45–09:45',
@@ -528,7 +528,7 @@ test.describe('UJ-17 Blockzeiten', () => {
     expect(wed.some((p) => p.texts.some((t) => t.text.includes('Holzwerkstatt')))).toBe(false);
 
     // Thursday: W1 to W5 and Notizen; the teachers of Thursday offerings first, by last name.
-    const thu = await sheet('2027-01-07', 'blockzeiten-epoche-3-do-2027-01-07.pdf');
+    const thu = await sheet('2027-01-07', 'tagblatt-epoche-3-do-2027-01-07.pdf');
     await shot('UJ-17.E34', 'DaySheet', andrea);
     const shown = thu.flatMap((p) => names(p).map((n) => n.text));
     expect(shown.slice(0, 3)).toEqual(['Ruth Ammann', 'Simon Hunziker', 'Lukas Meier']);

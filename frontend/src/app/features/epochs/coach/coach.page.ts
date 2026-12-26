@@ -104,7 +104,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  *
  * Slice 2D.9 (UJ-16.S30, S31, E21, E22; REQ-CUST-ACAD-040, -041): the epoch choice lists every epoch of every
  * school year; the chosen epoch and student stay in the address. A plan of an earlier school year, and the plan
- * of a student the teacher does not coach (*Wochenplan ansehen*, *Wochenplan*), show read-only: the same view
+ * of a student the teacher does not coach (*Epochenplan ansehen*, *Epochenplan*), show read-only: the same view
  * without actions, one day at a time with the day tabs on a phone.
  */
 @Component({
@@ -152,7 +152,7 @@ export class CoachPage {
   }
   protected readonly i18n = inject(I18n);
   protected readonly value = value;
-  /** *Wochenübersicht als PDF* of the epoch on the screen and *Wochenplan als PDF* of the coachee on the screen (slice 2E.5). */
+  /** *Wochenübersicht als PDF* of the epoch on the screen and *Epochenplan als PDF* of the coachee on the screen (slice 2E.5). */
   protected readonly makeOverview = () =>
     this.api.weekOverviewPdf(
       this.list()?.epoch?.id ?? this.epochId(),
@@ -185,7 +185,7 @@ export class CoachPage {
   private readonly route = inject(ActivatedRoute);
   /** The epoch named in the address (`?epoch=`): the epoch choice writes it, so a reload keeps it. */
   protected readonly epochId = signal(this.route.snapshot.queryParamMap.get('epoch') ?? '');
-  /** A student named in the address (`?student=`, the link of a decision notice, *Wochenplan*) opens her plan at once. */
+  /** A student named in the address (`?student=`, the link of a decision notice, *Epochenplan*) opens her plan at once. */
   private readonly studentParam = this.route.snapshot.queryParamMap.get('student') ?? '';
   /** An appointment named in the address (`?appointment=`, a card *Coaching* of the coach's own week): its form opens (UJ-16.S72). */
   protected readonly appointmentParam = signal(this.route.snapshot.queryParamMap.get('appointment') ?? '');

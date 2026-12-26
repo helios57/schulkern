@@ -461,7 +461,7 @@
 ### DaySheetService
 
 - /api/v1/schulkern.epochs.v1.DaySheetService/ClearNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes a mark: the row is deleted and nothing remains of it.
-- /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The screen *Blockzeiten*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixe...
+- /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed b...
 - /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The day sheet as an A4 portrait PDF in the caller's language: one row per person, first the staff who teach a released offering that weekday (by last name), then every active student by class and name, one column per ...
 - /api/v1/schulkern.epochs.v1.DaySheetService/ListNotThere  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The marks of one date, by window and name, with who set each and when.
 - /api/v1/schulkern.epochs.v1.DaySheetService/SetNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Marks a student *nicht da* on a date in a time window (once per idempotency key; marking again changes nothing).
@@ -534,7 +534,7 @@
 - /api/v1/schulkern.epochs.v1.PlanService/GetPlan  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The student's plan for an epoch with its enrolments, the band and the total in WS; without a saved plan the answer is a draft with the band a new plan would get.
 - /api/v1/schulkern.epochs.v1.PlanService/GetSeriesEnrolments  [roles TEACHER,SCHOOL_ADMIN]: The enrolments a student holds in the whole-year series of an offering and which of them end for a choice of the first epoch (board CoachPlans, the panel of RemoveFromSeries).
 - /api/v1/schulkern.epochs.v1.PlanService/GetWeekGrid  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The windows of the student's time grid and the released offerings of an epoch she may see.
-- /api/v1/schulkern.epochs.v1.PlanService/GetWeekPlanPdf  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language: the week grid by time window with every active enrolment (a pending one marked, a waiting one too), the fixed bloc...
+- /api/v1/schulkern.epochs.v1.PlanService/GetWeekPlanPdf  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The week plan (*Epochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language: the week grid by time window with every active enrolment (a pending one marked, a waiting one too), the fixed blo...
 - /api/v1/schulkern.epochs.v1.PlanService/ListPendingEnrolments  [read only; roles TEACHER,SCHOOL_ADMIN]: The PENDING enrolments the caller may decide: those in offerings she teaches and those of her coachees (the school admin: all), of an epoch (empty: every epoch of the school year that has not ended), optionally of one...
 - /api/v1/schulkern.epochs.v1.PlanService/RemoveEnrolments  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes several enrolments of one plan in one transaction, all or none, each with the rules, the notices and the refusals of Withdraw (REQ-CUST-ACAD-008: *Frei lassen* of a window that holds more than one).
 - /api/v1/schulkern.epochs.v1.PlanService/RemoveFromSeries  [roles TEACHER,SCHOOL_ADMIN]: Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (*Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose epoch number is from_ep...
@@ -598,7 +598,7 @@
 
 ### TeacherService
 
-- /api/v1/schulkern.epochs.v1.TeacherService/FindStudents  [read only; roles TEACHER,SCHOOL_ADMIN]: A name search over the students enrolled today: name and class only, at most 20 hits, by last and first name (*Wochenplan ansehen*).
+- /api/v1/schulkern.epochs.v1.TeacherService/FindStudents  [read only; roles TEACHER,SCHOOL_ADMIN]: A name search over the students enrolled today: name and class only, at most 20 hits, by last and first name (*Epochenplan ansehen*).
 - /api/v1/schulkern.epochs.v1.TeacherService/GetStudentWeekPlan  [read only; roles TEACHER,SCHOOL_ADMIN]: The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned), as her coach sees it, without actions; personal offerings included.
 - /api/v1/schulkern.epochs.v1.TeacherService/GetTeacherOffering  [read only; roles TEACHER,SCHOOL_ADMIN]: One released offering with its participants and its enrolments.
 - /api/v1/schulkern.epochs.v1.TeacherService/GetTeacherWeek  [read only; roles TEACHER,SCHOOL_ADMIN]: The teacher's week for an epoch (empty epoch_id: the first epoch of the school year that has not ended, else the last of the year; an epoch in its closing week yields to the next while the next one's enrolment window ...
@@ -607,7 +607,7 @@
 
 - /api/v1/schulkern.epochs.v1.TimetableService/GetTimetable  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The timetable of one epoch and one grid.
 - /api/v1/schulkern.epochs.v1.TimetableService/GetTimetablePdf  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants, in the view of a student with her name and her own enrolments marked.
-- /api/v1/schulkern.epochs.v1.TimetableService/GetTimetableSettings  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*).
+- /api/v1/schulkern.epochs.v1.TimetableService/GetTimetableSettings  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Whether students and guardians see the timetable (*Angebote nach Zeitfenstern für Kinder und Eltern*).
 - /api/v1/schulkern.epochs.v1.TimetableService/ListFreeStudents  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at t...
 - /api/v1/schulkern.epochs.v1.TimetableService/ListTimetableParticipants  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked for a place, without trials.
 - /api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings  [roles SCHOOL_ADMIN]: Changes that setting (the school admin).

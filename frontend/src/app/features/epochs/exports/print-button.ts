@@ -7,7 +7,7 @@ import { saveFile } from './save-file';
 
 /**
  * A button that has the server write a PDF and hands it to the browser's download (slice 2E.5; REQ-CUST-ACAD-023): *Kontrollblatt
- * als PDF*, *Wochenplan als PDF*, *Wochenübersicht als PDF*, *Katalog als PDF*. Nothing is kept on the screen: the file is saved and the
+ * als PDF*, *Epochenplan als PDF*, *Wochenübersicht als PDF*, *Katalog als PDF*. Nothing is kept on the screen: the file is saved and the
  * button is ready again; a failure is said in words under the button.
  */
 @Component({

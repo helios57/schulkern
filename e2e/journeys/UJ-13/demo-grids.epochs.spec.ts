@@ -3,7 +3,7 @@ import { gradePick } from '../../fixtures/roster';
 import { seed } from '../../fixtures/seed';
 
 // UJ-13.S17: the public demo school has the levels Basisstufe, Mittelstufe and Oberstufe and, at both sites, a time grid of the
-// Basisstufe and of the Mittelstufe with their Blockzeiten (wish #166, boards SettingsSchool and TimeWindows; REQ-CUST-ACAD-038,
+// Basisstufe and of the Mittelstufe with their windows of 45 minutes (wish #166, boards SettingsSchool and TimeWindows; REQ-CUST-ACAD-038,
 // REQ-TECH-QA-012) and, for the OS classes, the grid of the Oberstufe (wish #217). The visitor picks the school admin on the demo start page; nothing is written. The values come from the seed.
 
 const { demoLevels, demoGrids: blockGrids, demoUpper, defaultName, sites } = seed.grids;

@@ -215,11 +215,11 @@ test.describe('UJ-17 the calendars of other people', () => {
     // The 52 of the file (Levin Kaufmann is missing in it too), and Leo, who has a link.
     await expect(page.getByTestId('calendars.count')).toHaveText('6 von 53 angezeigt');
     const left = await rowOf(page, 'leo kel', 'Leo Keller');
-    await expect(left.getByTestId('calendars.meta')).toHaveText('Zurzeit nicht eingeschrieben · Abo-Link aktiv');
+    await expect(left.getByTestId('calendars.meta')).toHaveText('Zurzeit nicht an der Schule · Abo-Link aktiv');
     await left.getByTestId('calendars.feed').click();
     await left.getByTestId('calendars.make').click();
     await expect(left.getByTestId('calendars.left')).toHaveText(
-      'Solange das Kind nicht eingeschrieben ist, zeigt der Link nichts an.',
+      'Solange das Kind nicht an der Schule ist, zeigt der Link nichts an.',
     );
     expect((await fetchFeed((await left.getByTestId('calendars.link').textContent())!.trim())).status).toBe(404);
     await shot('UJ-17.S44', 'Exports');

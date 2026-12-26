@@ -132,7 +132,7 @@ test('UJ-02 a withdrawn module and a trial are in no field, a module without a s
   const fresh = page.locator('[data-e2e="yr.field"][data-name="Naturlehre"]');
   await expect(fresh.getByTestId('yr.field.state')).toHaveText('Offen');
   await expect(fresh.getByTestId('yr.field.by')).toHaveText('Zuständig: Petra Lang');
-  await expect(map.getByTestId('yr.field.noModule')).toHaveText('Kein Modul mehr belegt');
+  await expect(map.getByTestId('yr.field.noModule')).toHaveText('Kein Modul mehr gewählt');
   await expect(map.getByTestId('yr.field.text')).toHaveValue('Nora liest Karten.');
   await expect(page.locator('[data-e2e="yr.field"][data-name="Geografie: Einstiegssatz"]')).toHaveCount(0);
   await shot('UJ-02.E96', 'YearReport');

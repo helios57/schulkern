@@ -459,8 +459,8 @@ const ActionOverrideRequests Action = "override.requests"
 // (teacher or office)"). The service decides whose request, so she reads and decides her own ones only.
 const ActionRuleOwner Action = "override.decide"
 
-// ActionDaySheet is reading the day sheet *Blockzeiten* and the marks *nicht da* (DaySheetService GetDaySheet, ListNotThere and
-// GetDaySheetPdf, slice 2E.6): the PROFILES §3 row "Day sheet *Blockzeiten* (PDF)", R every teacher (ADR-27), ✓ secretary and school
+// ActionDaySheet is reading the day sheet *Tagblatt* and the marks *nicht da* (DaySheetService GetDaySheet, ListNotThere and
+// GetDaySheetPdf, slice 2E.6): the PROFILES §3 row "Day sheet *Tagblatt* (PDF)", R every teacher (ADR-27), ✓ secretary and school
 // admin. Students, guardians and the rest are denied.
 const ActionDaySheet Action = "epochs.daysheet.read"
 

@@ -16,12 +16,12 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
 endobj
 6 0 obj
-<< /Length 13841 >>
+<< /Length 13833 >>
 stream
 0.13 0.4 0.64 rg 40 771.89 30 30 re f 1 g
 BT /F2 12 Tf 47 782.89 Td (SS) Tj ET
 0 g
-BT /F2 14 Tf 78 787.89 Td (Wochenplan Nora Keller) Tj ET
+BT /F2 14 Tf 78 787.89 Td (Epochenplan Nora Keller) Tj ET
 BT /F2 9 Tf 40 756.89 Td (Schüler/in) Tj ET
 BT /F1 9 Tf 110 756.89 Td (Nora Keller) Tj ET
 BT /F2 9 Tf 40 743.89 Td (Klasse) Tj ET
@@ -49,7 +49,7 @@ BT /F1 7 Tf 63 615.69 Td (Zimmer 12 · Lukas Meier) Tj ET
 0.5 w 258.11 537.69 99.06 136.2 re S
 BT /F2 7 Tf 261.11 656.69 Td (Lernzeit) Tj ET
 BT /F1 7 Tf 261.11 648.49 Td (08:15–09:45) Tj ET
-BT /F1 7 Tf 261.11 640.29 Td (Lernzeit/Blockzeit) Tj ET
+BT /F1 7 Tf 261.11 640.29 Td (Blockzeit) Tj ET
 0.5 w 456.22 537.69 24.76 136.2 re S
 BT /F2 7 Tf 459.22 656.69 Td (Ein) Tj ET
 BT /F2 7 Tf 459.22 648.49 Td (sehr) Tj ET
@@ -355,9 +355,9 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
 endobj
 8 0 obj
-<< /Length 7872 >>
+<< /Length 7873 >>
 stream
-BT /F2 11 Tf 40 790.89 Td (Wochenplan Nora Keller) Tj ET
+BT /F2 11 Tf 40 790.89 Td (Epochenplan Nora Keller) Tj ET
 0.900 0.900 0.900 rg 40 765.89 515.28 14 re f 0 g
 BT /F2 8 Tf 103.53 769.89 Td (Mo) Tj ET
 BT /F2 8 Tf 204.51 769.89 Td (Di) Tj ET
@@ -522,10 +522,10 @@ xref
 0000000224 00000 n 
 0000000326 00000 n 
 0000000468 00000 n 
-0000014361 00000 n 
-0000014503 00000 n 
+0000014353 00000 n 
+0000014495 00000 n 
 trailer
 << /Size 9 /Root 1 0 R >>
 startxref
-22426
+22419
 %%EOF

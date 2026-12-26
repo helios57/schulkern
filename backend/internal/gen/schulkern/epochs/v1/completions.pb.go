@@ -1746,7 +1746,7 @@ type MyCompletion struct {
 	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	// The teachers, joined; for a self module the coach who approved it.
 	Teachers string `protobuf:"bytes,4,opt,name=teachers,proto3" json:"teachers,omitempty"`
-	// The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*, *Modulform Angebot*).
+	// The weekly hours in tenths of a WS; 0 for a module without WS (*Blockzeit*, *Modulform Angebot*).
 	WorkloadTenths int32 `protobuf:"varint,5,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// The status of the sheet; UNSPECIFIED while nothing is recorded and for *Bitte abmelden* (*offen*; the family does not see it).
 	Status CompletionStatus `protobuf:"varint,6,opt,name=status,proto3,enum=schulkern.epochs.v1.CompletionStatus" json:"status,omitempty"`
@@ -1771,7 +1771,7 @@ type MyCompletion struct {
 	Upgrades []*Upgrade `protobuf:"bytes,17,rep,name=upgrades,proto3" json:"upgrades,omitempty"`
 	// The kind of the module (SELF for a self module): STUDY_TIME counts as no module, OFFER counts as one without WS.
 	ModuleKind ModuleKind `protobuf:"varint,25,opt,name=module_kind,json=moduleKind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"module_kind,omitempty"`
-	// True for study time (*Lernzeit*), which has no completion sheet and is never open (slice 2F.10).
+	// True for study time (*Blockzeit*), which has no completion sheet and is never open (slice 2F.10).
 	NoSheet bool `protobuf:"varint,18,opt,name=no_sheet,json=noSheet,proto3" json:"no_sheet,omitempty"`
 	// The module does not count in the evaluation: the totals leave it out.
 	Excluded      bool `protobuf:"varint,19,opt,name=excluded,proto3" json:"excluded,omitempty"`
@@ -3071,7 +3071,7 @@ type PlanReflections struct {
 	// The modules she holds in the epoch, for the first part of every week: her confirmed enrolments that are no trial, also the ones she
 	// withdrew from, in the order of the week, then her approved self modules.
 	Modules []*ReflectionModule `protobuf:"bytes,13,rep,name=modules,proto3" json:"modules,omitempty"`
-	// The weekly hours of her plan in tenths (*Module belegt für total n Wochenstunden*; REQ-CUST-ACAD-009).
+	// The weekly hours of her plan in tenths (*Module gewählt für total n Wochenstunden*; REQ-CUST-ACAD-009).
 	TotalTenths int32 `protobuf:"varint,14,opt,name=total_tenths,json=totalTenths,proto3" json:"total_tenths,omitempty"`
 	// The version of the questions the epoch reflection shows, one of `catalogs`.
 	EpochCatalogId string `protobuf:"bytes,15,opt,name=epoch_catalog_id,json=epochCatalogId,proto3" json:"epoch_catalog_id,omitempty"`

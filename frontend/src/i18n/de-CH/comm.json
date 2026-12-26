@@ -639,7 +639,7 @@
   "cal.error": "Der Kalender konnte nicht geladen werden.",
   "cal.day": "{day}, {n} Einträge",
   "cal.day.one": "{day}, 1 Eintrag",
-  "cal.kind.lesson": "Stundenplan",
+  "cal.kind.lesson": "Module",
   "cal.kind.module": "Modul",
   "cal.kind.meal": "Mittagstisch",
   "cal.kind.event": "Anlass",

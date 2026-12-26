@@ -23,7 +23,7 @@ const (
 )
 
 // StudyTimeTitle is the module of the study-time offerings: one per module window of every epoch.
-const StudyTimeTitle = "Lernzeit"
+const StudyTimeTitle = "Blockzeit"
 
 // demoModule is a module of the demo catalog. Grades is a GRADE_RANGE rule (0 0 for none), Requires
 // the title of a module that is a PREREQUISITE, Agreement the AGREEMENT rule; Own offers it at an own

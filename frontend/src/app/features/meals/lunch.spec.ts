@@ -153,7 +153,7 @@ describe('LunchPage', () => {
     expect(people[1]).toContain('nicht da 09:00–10:00');
     expect(people[1]).toContain('Erdnüsse im Menü');
     expect(people[1]).toContain('Lebensbedrohliche Allergie: Eltern fragen');
-    expect(people[1]).toContain('Mittag nicht im Wochenplan');
+    expect(people[1]).toContain('Mittag nicht in der Belegung');
     expect(people[2]).toContain('unterwegs mit der Schule');
     expect(x.all('lunch.own')[0]!.querySelector('h3')!.textContent).toBe('Eigenes Essen (1)');
   });

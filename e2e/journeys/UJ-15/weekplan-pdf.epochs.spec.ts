@@ -12,14 +12,14 @@ import { JOURNEY_DAY, noraWithHerPlan, plannerWorld } from '../../fixtures/plann
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 
-// UJ-15.S31: *Wochenplan als PDF* from *Meine Woche* (slice 2E.5, feature epochs, boards MyWeek and WeekPlanPdf) and, from slice 2F.1,
+// UJ-15.S31: *Epochenplan als PDF* from *Meine Woche* (slice 2E.5, feature epochs, boards MyWeek and WeekPlanPdf) and, from slice 2F.1,
 // the completion status of each module once the closing week has begun: *Abgeschlossen*, *Nicht abgeschlossen* or *Offen*. Every module has
 // the colour the planner shows, also of an *Art* without a label of its own, and its text stands under the time of its window (#353).
 
 const plans = PlanServiceDefinition;
 
 test.describe('UJ-15 week plan as PDF', () => {
-  test('Wochenplan als PDF: the week, the facts and, from the closing week, the completion of each module @UJ-15.S31', async ({
+  test('Epochenplan als PDF: the week, the facts and, from the closing week, the completion of each module @UJ-15.S31', async ({
     server,
     mail,
     page,
@@ -56,7 +56,7 @@ test.describe('UJ-15 week plan as PDF', () => {
     expect(early.toString('latin1')).toContain('/MediaBox [0 0 595.28 841.89]');
     expect(pdfPages(early)).toBe(1);
     const first = pdfLines(early);
-    expect(first).toContain('Wochenplan Norah Keller');
+    expect(first).toContain('Epochenplan Norah Keller');
     expect(first.join(' ')).toContain('Mathematik: Prozentrechnen');
     // The colours: the Art's before the subject's (Mathematik is blue), the subject's without one, else none.
     const places = pdfPlaces(early);
@@ -111,7 +111,7 @@ test.describe('UJ-15 week plan as PDF', () => {
         }),
       );
       const lines = pdfLines(Buffer.from(answer.file!.data));
-      expect(lines).toContain('Wochenplan Norah Keller');
+      expect(lines).toContain('Epochenplan Norah Keller');
       expect(
         lines.filter((l) => l.includes('Abgeschlossen')),
         lines.join('|'),

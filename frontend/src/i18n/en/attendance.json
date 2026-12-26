@@ -63,7 +63,7 @@
   "note.missed.1": "reported absent for the morning",
   "note.missed.2": "reported absent for midday",
   "print.title": "For the emergency folder",
-  "print.text": "When power or network fail, only paper is left. The week overview shows for each day and time who is here by the timetable and the staff plan, without absences.",
+  "print.text": "When power or network fail, only paper is left. The week overview shows for each day and time who is here by the booked half-days and the staff plan, without absences.",
   "print": "Week overview as PDF",
   "print.site": "Week overview {site} as PDF",
   "print.failed": "The PDF could not be made. Please try again.",

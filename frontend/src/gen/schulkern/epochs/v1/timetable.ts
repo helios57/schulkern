@@ -18,7 +18,7 @@ export const protobufFileName = "schulkern/epochs/v1/timetable.proto";
 
 /**
  * TimetableService: every released offering of an epoch on one time grid, by weekday and time window (REQ-CUST-ACAD-059;
- * UJ-16.S67, UJ-15.S58, E57, UJ-17.S98, E96; wish #356): the second view *Stundenplan* of *Angebote der Epoche* and, for
+ * UJ-16.S67, UJ-15.S58, E57, UJ-17.S98, E96; wish #356): the second view *Nach Zeitfenstern* of *Angebote der Epoche* and, for
  * students and guardians, of *Module suchen*, and the same as an A4 PDF to hang up.
  */
 
@@ -2505,7 +2505,7 @@ export const TimetableServiceDefinition = {
       options: {},
     },
     /**
-     * Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*). Open to everyone who
+     * Whether students and guardians see the timetable (*Angebote nach Zeitfenstern für Kinder und Eltern*). Open to everyone who
      * reads offerings; PERMISSION_DENIED for a person without such a role.
      */
     getTimetableSettings: {

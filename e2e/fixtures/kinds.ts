@@ -9,7 +9,7 @@ import { seed } from './seed';
 /**
  * The kinds (*Arten*) of UJ-17.S70, written through the school admin's own raw client as the setup of a step: in the
  * Standardraster *Input* (Treffpunkt, Blau), *Werkstatt* (Treffpunkt, Grün) and *Input mit Auftrag* (Treffpunkt mit
- * Aufträgen, Orange); in *Mittelstufe Spielhausen* *Blockzeit* (Lernzeit/Blockzeit, Grün). The numbers are those of the palette.
+ * Aufträgen, Orange); in *Mittelstufe Spielhausen* *Lernzeit* (Blockzeit, Grün). The numbers are those of the palette.
  */
 const catalog = CatalogServiceDefinition;
 
@@ -21,7 +21,7 @@ export const ARTEN = {
   input: { label: 'Input', kind: ModuleKind.MODULE_KIND_GUIDED, colour: BLUE },
   werkstatt: { label: 'Werkstatt', kind: ModuleKind.MODULE_KIND_GUIDED, colour: GREEN },
   auftrag: { label: 'Input mit Auftrag', kind: ModuleKind.MODULE_KIND_GUIDED_TASKS, colour: ORANGE },
-  blockzeit: { label: 'Blockzeit', kind: ModuleKind.MODULE_KIND_STUDY_TIME, colour: GREEN },
+  lernzeit: { label: 'Lernzeit', kind: ModuleKind.MODULE_KIND_STUDY_TIME, colour: GREEN },
 } as const;
 
 /** The Arten of the Modulform Angebot of UJ-17.S96 on Mittelstufe Spielhausen, in their order. */
@@ -52,7 +52,7 @@ export async function saveArten(
 export async function setUpArten(rpc: RawRpc, grids: Record<string, string>): Promise<Record<string, string>> {
   const def = await gridId(rpc, seed.grids.defaultName);
   const standard = await saveArten(rpc, def, [ARTEN.input, ARTEN.werkstatt, ARTEN.auftrag]);
-  const spielhausen = await saveArten(rpc, grids[seed.grids.grids[0]!.name]!, [ARTEN.blockzeit]);
+  const spielhausen = await saveArten(rpc, grids[seed.grids.grids[0]!.name]!, [ARTEN.lernzeit]);
   return { ...standard, ...spielhausen };
 }
 

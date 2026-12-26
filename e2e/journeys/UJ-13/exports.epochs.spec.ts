@@ -21,14 +21,14 @@ test.describe('UJ-13 enrolments back to the existing system', () => {
     await trialIn(server, student, w.offering);
     await server.quiesce();
 
-    // The office's menu has Exporte, Blockzeiten, Epochenpläne and Termine between Module and Einstellungen.
+    // The office's menu has Exporte, Tagblatt, Epochenpläne and Termine between Module and Einstellungen.
     await expect(page.getByTestId('shell.nav.modules')).toBeVisible();
     await expect(page.locator('nav.sk-menu a')).toHaveText([
       /^\s*Übersicht/,
       /^\s*Personen/,
       /^\s*Module/,
       /^\s*Exporte/,
-      /^\s*Blockzeiten/,
+      /^\s*Tagblatt/,
       /^\s*Epochenpläne/,
       /^\s*Termine/,
       /^\s*Einstellungen/,

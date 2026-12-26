@@ -86,7 +86,7 @@ func (y *year) towns(ctx context.Context) (string, error) {
 }
 
 // blocks writes the demo's levels (DemoLevels), the four grids of the *Basisstufe* and the *Mittelstufe* at both sites with their
-// Blockzeiten (BlockGrids; wish #166) and the grid of the *Oberstufe* at the first site, where the OS classes are (UpperGrid; wish
+// windows of 45 minutes (BlockGrids; wish #166) and the grid of the *Oberstufe* at the first site, where the OS classes are (UpperGrid; wish
 // #217). The grid of the second town without a level stays for the *Oberstufe* there; no class reaches the default grid.
 func (y *year) blocks(ctx context.Context, siteIDs map[string]string) error {
 	have, err := settings.ReadLevels(ctx, y.tx)

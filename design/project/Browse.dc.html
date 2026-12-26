@@ -39,7 +39,7 @@ a{color:inherit}
         <h1 class="sk-h1 sk-vh-phone">Module suchen</h1>
       </div>
       <nav class="sk-seg" aria-label="Ansicht">
-        <a href="Planner.dc.html">Wochenplan</a>
+        <a href="Planner.dc.html">Epochenplan</a>
         <a href="#suche" aria-current="page">Module suchen</a>
       </nav>
       <a href="CataloguePdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Katalog als PDF</a>
@@ -68,15 +68,15 @@ a{color:inherit}
 
     <div class="sk-seg" role="group" aria-label="Ansicht" style="display: flex; max-width: 460px">
       <button type="button" aria-pressed="{{listOn}}" onClick="{{showList}}">Liste</button>
-      <button type="button" aria-pressed="{{planOn}}" onClick="{{showPlan}}">Stundenplan</button>
+      <button type="button" aria-pressed="{{planOn}}" onClick="{{showPlan}}">Nach Zeitfenstern</button>
     </div>
     <sc-if value="{{planOn}}" hint-placeholder-val="{{ false }}">
-      <!-- Stundenplan: alle freigegebenen Angebote eines Zeitrasters; ein Klick öffnet das Angebot an Ort und Stelle.
+      <!-- Nach Zeitfenstern: alle freigegebenen Angebote eines Zeitrasters; ein Klick öffnet das Angebot an Ort und Stelle.
            Kinder und Eltern sehen nie Teilnehmende; die Wahl steht nur, solange die Schule sie zeigt. Telefon: ein Tag auf einmal. -->
-      <section aria-label="Stundenplan aller Angebote" style="display: flex; flex-direction: column; gap: 12px">
+      <section aria-label="Angebote nach Zeitfenstern" style="display: flex; flex-direction: column; gap: 12px">
         <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
           <div class="sk-field" style="flex: 1 1 200px; max-width: 320px"><label class="sk-label" for="tt-grid">Zeitraster</label><select class="sk-input" id="tt-grid"><option>Standard</option><option>Mittelstufe Spielhausen</option></select></div>
-          <a href="TimetablePdf.dc.html" class="sk-btn">Stundenplan als PDF</a>
+          <a href="TimetablePdf.dc.html" class="sk-btn">Angebote nach Zeitfenstern als PDF</a>
         </div>
         <div class="sk-seg sk-only-phone" role="group" aria-label="Wochentag"><button type="button">Mo</button><button type="button" aria-pressed="true">Di</button><button type="button">Mi</button><button type="button">Do</button><button type="button">Fr</button></div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 8px; align-items: start">
