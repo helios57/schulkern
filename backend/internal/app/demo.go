@@ -54,8 +54,8 @@ func gallery(cfg Config, build string) *httpapi.Gallery {
 }
 
 // DemoResetCommand is `schulkern demo-reset` (alias `demo-seed`; REQ-TECH-QA-011, REQ-TECH-QA-012,
-// UJ-13.S6), the nightly CronJob of deploy/k8s/components/demo and the first seeding of a test
-// instance: it applies the migrations, then restores the demo seed in one transaction
+// UJ-13.S6), the nightly CronJob of deploy/k8s/components/demo-reset and, with --if-unseeded, the Job of every rollout, which loads the
+// example data on a new instance and whenever they changed: it applies the migrations, then restores the demo seed in one transaction
 // (internal/seed.Reset), binding SCHULKERN_TESTERS or, on the public demo, giving every address the
 // domain SCHULKERN_DEMO_MAIL_DOMAIN (never both). It needs SCHULKERN_ENV (test or development,
 // never production), SCHULKERN_DB_URL and SCHULKERN_BLOB_DIR (the images of
@@ -119,17 +119,22 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	if _, err := migrate.Apply(ctx, conn, migrations.FS, now); err != nil {
 		return fmt.Errorf("demo-reset: %w", err)
 	}
-	// --if-unseeded (the first seeding of a fresh install, components/demo-reset): a database that
-	// already has the personas is left alone, so a sync never wipes the visitors' data.
+	// --if-unseeded (the Job of components/demo-reset, which runs with every rollout): a database that already has the example data of this
+	// binary is left alone, so a rollout without new ones never wipes the visitors' data; changed ones are loaded at once (owner, 2026-12-26).
 	if ifUnseeded {
-		var n int
-		if err := conn.QueryRow(ctx, `SELECT count(*) FROM demo_personas`).Scan(&n); err != nil {
+		var there bool
+		if err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM demo_personas)
+			AND ($1 = '' OR EXISTS (SELECT 1 FROM demo_seed_stamp WHERE stamp = $1))`, seedStamp).Scan(&there); err != nil {
 			return fmt.Errorf("demo-reset: %w", err)
 		}
-		if n > 0 {
+		if there {
 			_, err := fmt.Fprintln(out, "schulkern demo-reset: the demo seed is already in place; nothing was changed.")
 			return err
 		}
+	}
+	// The stamp goes first and comes back last: a load that broke off is done again.
+	if _, err := conn.Exec(ctx, `DELETE FROM demo_seed_stamp`); err != nil {
+		return fmt.Errorf("demo-reset: %w", err)
 	}
 	if err := seed.Reset(ctx, conn, blobs, now, testers, domain); err != nil {
 		return err
@@ -151,6 +156,12 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	}
 	if err := seed.WriteDemoDaily(ctx, conn, now); err != nil {
 		return fmt.Errorf("demo-reset: the daily life: %w", err)
+	}
+	if seedStamp != "" {
+		if _, err := conn.Exec(ctx, `INSERT INTO demo_seed_stamp (stamp, loaded_at) VALUES ($1, $2)
+			ON CONFLICT (only_row) DO UPDATE SET stamp = excluded.stamp, loaded_at = excluded.loaded_at`, seedStamp, now); err != nil {
+			return fmt.Errorf("demo-reset: %w", err)
+		}
 	}
 	_, err = fmt.Fprintf(out, "schulkern demo-reset: the demo seed is restored (%d personas, %d bound to testers); feedback is kept.\n",
 		len(seed.People()), len(testers))

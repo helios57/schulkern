@@ -25,15 +25,15 @@ import (
 // line and its environment, judged by its exit code and its output.
 
 // build compiles the command as a static binary (no cgo, -trimpath) and returns its path. The image also packs the API documents and
-// leaves gRPC's trace pages out (deploy/Dockerfile), which no operator step meets.
-func build(t *testing.T) string {
+// leaves gRPC's trace pages out (deploy/Dockerfile), which no operator step meets. With a stamp the binary holds these example data.
+func build(t *testing.T, stamp ...string) string {
 	t.Helper()
 	goTool, err := exec.LookPath("go")
 	if err != nil {
 		t.Fatalf("the go command is needed to build the release binary: %v", err)
 	}
 	bin := filepath.Join(t.TempDir(), "schulkern")
-	cmd := exec.Command(goTool, "build", "-trimpath", "-o", bin, ".")
+	cmd := exec.Command(goTool, "build", "-trimpath", "-ldflags=-X github.com/helios57/schulkern/backend/internal/app.seedStamp="+strings.Join(stamp, ""), "-o", bin, ".")
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)

@@ -17,6 +17,9 @@ func Build() string {
 // buildStamp is set by the linker in the image build; empty otherwise.
 var buildStamp string
 
+// seedStamp says which example data the binary holds (internal/seed/stamp.sh), set by the linker in the image build; empty otherwise.
+var seedStamp string
+
 func buildID(info *debug.BuildInfo, ok bool) string {
 	if !ok {
 		return "dev"

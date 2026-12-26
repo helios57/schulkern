@@ -639,6 +639,49 @@ func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
 // without a persona, the 26 OS students but Nora and the 84 guardians but Mirjam.
 const rosterAccounts = 5 + 26 + 84
 
+// The Job of every rollout loads the example data when those of its binary are others than the ones in the database, once, and also after a
+// load that broke off; a rollout with the same data leaves the visitors' changes alone (owner, 2026-12-26).
+func TestDemoReset_ifUnseededLoadsChangedData(t *testing.T) {
+	t.Parallel()
+	pool := testfx.NewEmpty(t)
+	env := resetEnv(dsn(t, pool), "", t.TempDir())
+	older, newer := build(t, "seed-older"), build(t, "seed-newer")
+	run := func(bin, want string) {
+		t.Helper()
+		if r := schulkern(t, bin, env, "demo-reset", "--if-unseeded"); r.code != 0 || !strings.Contains(r.stdout, want) {
+			t.Fatalf("want %q: %d\n%s", want, r.code, r.output())
+		}
+	}
+	change := func() {
+		t.Helper()
+		if _, err := pool.Exec(context.Background(), `UPDATE users SET first_name = 'Geändert' WHERE email = $1`, seed.Lukas.Email); err != nil {
+			t.Fatal(err)
+		}
+	}
+	changed := func(want int) {
+		t.Helper()
+		if n := count(t, pool, `SELECT count(*) FROM users WHERE first_name = 'Geändert'`); n != want {
+			t.Fatalf("%d changes of visitors, want %d", n, want)
+		}
+	}
+	const loaded, kept = "the demo seed is restored", "already in place"
+	run(older, loaded)
+	change()
+	run(older, kept)
+	changed(1)
+	run(newer, loaded)
+	changed(0)
+	change()
+	run(newer, kept)
+	changed(1)
+	// A load that broke off leaves no stamp.
+	if _, err := pool.Exec(context.Background(), `DELETE FROM demo_seed_stamp`); err != nil {
+		t.Fatal(err)
+	}
+	run(newer, loaded)
+	changed(0)
+}
+
 // The first seeding of a fresh install (the Sync hook Job of components/demo-reset) seeds an empty
 // database once and leaves a seeded one, with the visitors' changes, alone.
 func TestDemoReset_ifUnseededSeedsOnlyAnEmptyDatabase(t *testing.T) {

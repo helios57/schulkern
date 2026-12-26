@@ -18,4 +18,5 @@ sh migrations/pack.sh "$out"
 for path in "$(pwd)"/migrations/*.sql; do replace="$replace,\"$path\":\"\""; done
 for name in all.sql.gz list.sql.txt; do replace="$replace,\"$(pwd)/migrations/$name\":\"$out/$name\""; done
 printf '{"Replace":{%s}}\n' "$replace" > "$out/release-overlay.json"
-CGO_ENABLED=0 go build -trimpath -tags grpcnotrace -overlay "$out/release-overlay.json" -ldflags='-s -w' -o "$out/schulkern" ./cmd/schulkern
+stamp=$(sh internal/seed/stamp.sh)
+CGO_ENABLED=0 go build -trimpath -tags grpcnotrace -overlay "$out/release-overlay.json" -ldflags="-s -w -X github.com/helios57/schulkern/backend/internal/app.seedStamp=$stamp" -o "$out/schulkern" ./cmd/schulkern
