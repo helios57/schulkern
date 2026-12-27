@@ -10738,10 +10738,6 @@
             },
             "type": "array"
           },
-          "mails": {
-            "description": "Whether finishing sends an email at once.",
-            "type": "boolean"
-          },
           "name": {
             "description": "Its name; empty for the children without one.",
             "type": "string"
@@ -10783,20 +10779,12 @@
       "schulkern.core.v1.CommuneSending": {
         "description": "What was finished for a commune at once.",
         "properties": {
-          "changedAt": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When its state changed last."
-          },
           "confirmations": {
             "description": "Its confirmations, by name.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.Confirmation"
             },
             "type": "array"
-          },
-          "failure": {
-            "description": "Why it failed: \"rejected\" when the mail server refused it, \"unavailable\" when it did not answer, \"interrupted\" when nobody knows whether it went out, \"mail_off\" when this server does not send emails to communes any more, \"no_email\" when the commune has no address any more, \"unreadable\" when a letter does not open; empty otherwise.",
-            "type": "string"
           },
           "finishedAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
@@ -10808,22 +10796,6 @@
           },
           "id": {
             "description": "Its ID (UUID).",
-            "type": "string"
-          },
-          "mayMail": {
-            "description": "Whether SendConfirmations can send an email now.",
-            "type": "boolean"
-          },
-          "state": {
-            "description": "How far it is.",
-            "enum": [
-              "SENDING_STATE_UNSPECIFIED",
-              "SENDING_STATE_FINISHED",
-              "SENDING_STATE_QUEUED",
-              "SENDING_STATE_SENT",
-              "SENDING_STATE_FAILED",
-              "SENDING_STATE_BY_HAND"
-            ],
             "type": "string"
           }
         },
@@ -11048,6 +11020,14 @@
           "own": {
             "description": "Whether the caller may not work on it, because it is about a child of her own; only read.",
             "type": "boolean"
+          },
+          "sentAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was sent to the commune; absent while it is not. Only read."
+          },
+          "sentBy": {
+            "description": "Who noted that it was sent; empty for somebody who is gone. Only read.",
+            "type": "string"
           },
           "studentId": {
             "description": "The child (UUID).",
@@ -13226,10 +13206,6 @@
       "schulkern.core.v1.FinishConfirmationsResponse": {
         "description": "The confirmations are finished.",
         "properties": {
-          "mails": {
-            "description": "Whether the email is on its way.",
-            "type": "boolean"
-          },
           "sendingId": {
             "description": "The sending (UUID).",
             "type": "string"
@@ -15781,10 +15757,6 @@
             "format": "int32",
             "type": "integer"
           },
-          "mailOn": {
-            "description": "Whether this server sends emails to communes.",
-            "type": "boolean"
-          },
           "rules": {
             "$ref": "#/components/schemas/schulkern.core.v1.CommuneRules",
             "description": "The rules."
@@ -15828,10 +15800,6 @@
               "$ref": "#/components/schemas/schulkern.core.v1.Confirmation"
             },
             "type": "array"
-          },
-          "mailOn": {
-            "description": "Whether this server sends emails to communes.",
-            "type": "boolean"
           },
           "nextDay": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
@@ -16658,6 +16626,29 @@
       },
       "schulkern.core.v1.LockAccountResponse": {
         "description": "Empty answer: the account is locked and its sessions ended.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.MarkConfirmationsSentRequest": {
+        "description": "Notes that something finished is sent.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "item": {
+            "$ref": "#/components/schemas/schulkern.core.v1.Confirmation",
+            "description": "The confirmation of one child in it; student_id, kind, year_id and last_day count. Absent for all that are not sent yet."
+          },
+          "sendingId": {
+            "description": "The sending (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.MarkConfirmationsSentResponse": {
+        "description": "It is noted.",
         "properties": {},
         "type": "object"
       },
@@ -21219,29 +21210,6 @@
             "type": "integer"
           }
         },
-        "type": "object"
-      },
-      "schulkern.core.v1.SendConfirmationsRequest": {
-        "description": "Sends what is finished.",
-        "properties": {
-          "byHand": {
-            "description": "Whether the office sent it itself; otherwise the email goes.",
-            "type": "boolean"
-          },
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
-            "type": "string"
-          },
-          "sendingId": {
-            "description": "The sending (UUID).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.SendConfirmationsResponse": {
-        "description": "It is out, or on its way.",
-        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.SendDocumentLetterRequest": {
@@ -62820,7 +62788,7 @@
     },
     "/api/v1/schulkern.core.v1.CommuneService/FinishConfirmations": {
       "post": {
-        "description": "Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. Where this server sends emails to communes and this one has an address, the email goes out, once. INVALID_ARGUMENT \"items\"; NOT_FOUND \"commune\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when one of them is not due any more or says something else than the caller saw; FAILED_PRECONDITION \"missing\" while the commune or the date of birth is missing, \"signer\" when nobody signs for the site, \"placeholder:\u003cword\u003e\" for a template that says more than a commune gets, \"no_field_keys\", \"unreadable\" when the signature does not open now.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. INVALID_ARGUMENT \"items\"; NOT_FOUND \"commune\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when one of them is not due any more or says something else than the caller saw; FAILED_PRECONDITION \"missing\" while the commune or the date of birth is missing, \"signer\" when nobody signs for the site, \"placeholder:\u003cword\u003e\" for a template that says more than a commune gets, \"no_field_keys\", \"unreadable\" when the signature does not open now.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "CommuneService_FinishConfirmations",
         "parameters": [
           {
@@ -62859,7 +62827,9 @@
                     },
                     "entry": "\u003ctrue or false: ask the person\u003e",
                     "own": "\u003ctrue or false: ask the person\u003e",
-                    "communeName": "\u003ccommune name\u003e"
+                    "communeName": "\u003ccommune name\u003e",
+                    "sentAt": "\u003ctime, RFC 3339\u003e",
+                    "sentBy": "\u003csent by\u003e"
                   }
                 ]
               },
@@ -63126,9 +63096,118 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.CommuneService/MarkConfirmationsSent": {
+      "post": {
+        "description": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the parents get their copies. NOT_FOUND \"sending\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" for a child who is not in it; FAILED_PRECONDITION \"out\" for what is sent already.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "CommuneService_MarkConfirmationsSent",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "sendingId": "\u003cid from a List... answer\u003e",
+                "item": {
+                  "studentId": "\u003cid from a List... answer\u003e",
+                  "kind": "\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e",
+                  "yearId": "\u003cid from a List... answer\u003e",
+                  "lastDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "fingerprint": "\u003cfingerprint\u003e",
+                  "childName": "\u003cchild name\u003e",
+                  "yearName": "\u003cyear name\u003e",
+                  "birthDate": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "entry": "\u003ctrue or false: ask the person\u003e",
+                  "own": "\u003ctrue or false: ask the person\u003e",
+                  "communeName": "\u003ccommune name\u003e",
+                  "sentAt": "\u003ctime, RFC 3339\u003e",
+                  "sentBy": "\u003csent by\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.MarkConfirmationsSentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.MarkConfirmationsSentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune.",
+        "tags": [
+          "CommuneService"
+        ],
+        "x-schulkern-action": "letters.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "sending",
+          "student",
+          "stale",
+          "out"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.CommuneService/RemoveCommune": {
       "post": {
-        "description": "Removes a commune: its children have none then, and their confirmations that are finished but not out wait again. With children it removes nothing and answers with their number until confirmed_children names it. NOT_FOUND \"commune\"; ABORTED \"stale\"; FAILED_PRECONDITION \"sending\" while an email is on its way.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Removes a commune: its children have none then, and their confirmations that are finished but not out wait again. With children it removes nothing and answers with their number until confirmed_children names it. NOT_FOUND \"commune\"; ABORTED \"stale\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "CommuneService_RemoveCommune",
         "parameters": [
           {
@@ -63192,16 +63271,14 @@
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
           "NOT_FOUND",
-          "ABORTED",
-          "FAILED_PRECONDITION"
+          "ABORTED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-profiles-row": "Letters of the school",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "commune",
-          "stale",
-          "sending"
+          "stale"
         ],
         "x-schulkern-roles": [
           "SECRETARY",
@@ -63403,94 +63480,9 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.core.v1.CommuneService/SendConfirmations": {
-      "post": {
-        "description": "Sends what is finished or failed: again by email, or it notes that the office sent it itself. Then the parents get their copies. NOT_FOUND \"sending\"; FAILED_PRECONDITION \"mail_off\" where this server sends no emails to communes, \"no_email\" for a commune without an address, \"out\" for what is out or on its way.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
-        "operationId": "CommuneService_SendConfirmations",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "sendingId": "\u003cid from a List... answer\u003e",
-                "byHand": "\u003ctrue or false: ask the person\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.SendConfirmationsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.SendConfirmationsResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Sends what is finished or failed: again by email, or it notes that the office sent it itself.",
-        "tags": [
-          "CommuneService"
-        ],
-        "x-schulkern-action": "letters.work",
-        "x-schulkern-browser-only": true,
-        "x-schulkern-codes": [
-          "NOT_FOUND",
-          "FAILED_PRECONDITION"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "Letters of the school",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "sending",
-          "mail_off",
-          "no_email",
-          "out"
-        ],
-        "x-schulkern-roles": [
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.core.v1.CommuneService/SetStudentCommune": {
       "post": {
-        "description": "Sets the commune of a child; her confirmations that are finished but not out wait again. NOT_FOUND \"student\", \"commune\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when she has another one than the caller saw; FAILED_PRECONDITION \"sending\" while an email about her is on its way.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Sets the commune of a child; her confirmations that are finished but not out wait again. NOT_FOUND \"student\", \"commune\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when she has another one than the caller saw.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "CommuneService_SetStudentCommune",
         "parameters": [
           {
@@ -63555,8 +63547,7 @@
         "x-schulkern-codes": [
           "NOT_FOUND",
           "PERMISSION_DENIED",
-          "ABORTED",
-          "FAILED_PRECONDITION"
+          "ABORTED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-profiles-row": "Letters of the school",
@@ -63564,8 +63555,7 @@
         "x-schulkern-reasons": [
           "student",
           "commune",
-          "stale",
-          "sending"
+          "stale"
         ],
         "x-schulkern-roles": [
           "SECRETARY",
@@ -63578,7 +63568,7 @@
     },
     "/api/v1/schulkern.core.v1.CommuneService/SettleConfirmation": {
       "post": {
-        "description": "Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED \"student\"; ABORTED \"stale\" when it is not what the caller saw; FAILED_PRECONDITION \"out\" for one that is out or on its way.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED \"student\"; ABORTED \"stale\" when it is not what the caller saw; FAILED_PRECONDITION \"out\" for one that is out.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "CommuneService_SettleConfirmation",
         "parameters": [
           {
@@ -63615,7 +63605,9 @@
                   },
                   "entry": "\u003ctrue or false: ask the person\u003e",
                   "own": "\u003ctrue or false: ask the person\u003e",
-                  "communeName": "\u003ccommune name\u003e"
+                  "communeName": "\u003ccommune name\u003e",
+                  "sentAt": "\u003ctime, RFC 3339\u003e",
+                  "sentBy": "\u003csent by\u003e"
                 },
                 "restore": "\u003ctrue or false: ask the person\u003e"
               },

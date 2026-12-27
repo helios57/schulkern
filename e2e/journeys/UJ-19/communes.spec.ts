@@ -11,7 +11,7 @@ import { seed } from '../../fixtures/seed';
 import { KARIN, enter, onDay } from '../../fixtures/year-report';
 
 // UJ-19.S54 to S57: the communes of the children and the confirmations of school and of leaving for them (slice 9B.50, core; REQ-CUST-COMM-035 to -039; boards Communes,
-// Confirmations, PersonDetail, FamilyForm, Dashboard, LetterList, MyLetters). Who may do what, every way an email can fail, and the end of the last grade: Go tests (UJ-19.E53 to E55).
+// Confirmations, PersonDetail, FamilyForm, Dashboard, LetterList, MyLetters). Who may do what, what the office notes as sent, and the end of the last grade: Go tests (UJ-19.E53 to E55).
 
 const LEO = 'Leo Keller';
 const WITHOUT = 'Ohne Schulgemeinde';
@@ -36,7 +36,7 @@ test('the office keeps the communes, and what a mother names holds once the offi
   await page.goto('/settings');
   await page.getByTestId('settings.communes').click();
   await expect(page.getByTestId('communes.none')).toBeVisible();
-  await expect(page.getByTestId('communes.mail')).toContainText('ist ausgeschaltet');
+  await expect(page.getByTestId('communes.mail')).toContainText('schickt den Gemeinden noch keine E-Mails');
   await page.getByTestId('communes.month').selectOption({ label: 'September' });
   await page.getByTestId('communes.day').selectOption('1');
   await expect(page.getByTestId('communes.template.school')).toContainText('Schulbestätigung');
@@ -132,7 +132,7 @@ test('on the day the school set the confirmations are ready, and the office fini
   await expect(page.getByTestId('people.dashboard.confirmations.due')).toContainText('Schulbestätigungen');
   await shot('UJ-19.S55', 'Dashboard');
   await page.getByTestId('people.dashboard.confirmations.due').click();
-  await expect(page.getByTestId('confirmations.mailOff')).toContainText('ist ausgeschaltet');
+  await expect(page.getByTestId('confirmations.noMail')).toContainText('schickt den Gemeinden noch keine E-Mails');
   await expect(group(page, TALWIL.name).getByTestId('confirmations.child')).toHaveText([/Leo Keller/]);
 
   // Timo has no commune: the office gives him one here, and he stands with it.
@@ -146,20 +146,27 @@ test('on the day the school set the confirmations are ready, and the office fini
   await page.locator('sk-people-search input').fill('');
   const talwil = group(page, TALWIL.name);
   await expect(talwil.getByTestId('confirmations.child')).toHaveText([/Timo Brunner/, /Leo Keller/]);
-  await shot('UJ-19.S55', 'Confirmations');
   await talwil.getByTestId('confirmations.finish').click();
-  await expect(talwil.getByTestId('confirmations.state')).toHaveText('Abgeschlossen, noch nicht verschickt');
+  await expect(talwil.getByTestId('confirmations.state')).toHaveText('Geprüft, noch nicht verschickt');
   await expect(talwil.getByTestId('confirmations.child')).toHaveCount(0);
-  await expect(talwil.getByTestId('confirmations.mail')).toHaveCount(0);
 
   // One file with a letter for each child of this commune, and nobody else in it.
   const file = await downloadOf(page, () => talwil.getByTestId('confirmations.download').click());
   const text = pdfText(await bytesOf(file));
   for (const word of [LEO, TIMO, '9. Mai 2017', '2026/27', TALWIL.name]) expect(text).toContain(word);
   expect(text).not.toContain('Mael');
-  await talwil.getByTestId('confirmations.byHand').click();
-  await expect(talwil.getByTestId('confirmations.state')).toHaveText('Selbst verschickt');
-  await expect(talwil.getByTestId('confirmations.byHand')).toHaveCount(0);
+  // Leo's went out alone, Timo's later with the rest.
+  await talwil.getByTestId('confirmations.children').locator('summary').click();
+  const leo = talwil.getByTestId('confirmations.finished').filter({ hasText: LEO });
+  await leo.getByTestId('confirmations.markSentOne').click();
+  await expect(leo.getByTestId('confirmations.sent')).toHaveText(
+    'Verschickt am 13.01.2027, 09:00, festgehalten von Andrea Brunner',
+  );
+  await expect(talwil.getByTestId('confirmations.state')).toHaveText('1 von 2 verschickt');
+  await shot('UJ-19.S55', 'Confirmations');
+  await talwil.getByTestId('confirmations.markSent').click();
+  await expect(talwil.getByTestId('confirmations.state')).toHaveText('Verschickt');
+  await expect(talwil.getByTestId('confirmations.markSent')).toHaveCount(0);
   await server.quiesce();
   expect(await mail.to(TALWIL.email)).toEqual([]);
   // Another night brings nothing twice.
@@ -232,76 +239,51 @@ test('a child who comes or leaves during the year is asked about, once @UJ-19.S5
   for (const word of [LEO, '2. Juli 2027']) expect(text).toContain(word);
 });
 
-test.describe('where the operator has switched the emails to communes on', () => {
-  test.use({ communeMail: true, refuseMail: [BERGWIL.email] });
+test('the parents get their copy once the office notes that the confirmation is sent @UJ-19.S57 @phone', async ({
+  page,
+  server,
+  mail,
+  newPage,
+  shot,
+}) => {
+  const admin = await newPage();
+  await useSession(admin, 'karin');
+  await enterParents(admin, server);
+  await setUpCommunes(admin, server, PREPARED, { [TALWIL.name]: [LEO], [BERGWIL.name]: [MAEL.name] });
+  const mother = await newPage();
+  await signIn(mother, server, mail, SANDRA_EMAIL);
+  const seen = (await mail.to(SANDRA_EMAIL)).map((m) => m.id);
+  const news = async () => (await mail.to(SANDRA_EMAIL)).filter((m) => !seen.includes(m.id));
+  await server.clock.set(ON_THE_DAY);
+  await server.quiesce();
+  await useSession(page, 'andrea');
+  await page.goto('/letters/confirmations');
+  const bergwil = group(page, BERGWIL.name);
+  await bergwil.getByTestId('confirmations.finish').dblclick();
+  await expect(bergwil.getByTestId('confirmations.sending')).toHaveCount(1);
+  await server.quiesce();
+  expect(await news()).toEqual([]);
+  await shot('UJ-19.S57', 'Confirmations');
+  await bergwil.getByTestId('confirmations.markSent').click();
+  await expect(page.getByTestId('confirmations.done')).toContainText('Die Eltern bekommen jetzt ihre Kopie.');
+  await expect(bergwil.getByTestId('confirmations.state')).toHaveText('Verschickt');
+  await server.quiesce();
 
-  test('each commune gets one email with its own children, a failure is sent again, and the parents get their copy @UJ-19.S57 @phone', async ({
-    page,
-    server,
-    mail,
-    newPage,
-    shot,
-  }) => {
-    const admin = await newPage();
-    await useSession(admin, 'karin');
-    await enterParents(admin, server);
-    await setUpCommunes(admin, server, PREPARED, {
-      [TALWIL.name]: [LEO, 'Anna Nussbaum'],
-      [BERGWIL.name]: [MAEL.name],
-    });
-    const mother = await newPage();
-    await signIn(mother, server, mail, SANDRA_EMAIL);
-    const seen = (await mail.to(SANDRA_EMAIL)).map((m) => m.id);
-    await server.clock.set(ON_THE_DAY);
-    await server.quiesce();
-    await useSession(page, 'andrea');
-    await page.goto('/letters/confirmations');
-    const talwil = group(page, TALWIL.name);
-    await expect(talwil.getByTestId('confirmations.finish')).toContainText('2 Bestätigungen schicken');
-    await talwil.getByTestId('confirmations.finish').dblclick();
-    await expect(talwil.getByTestId('confirmations.sending')).toHaveCount(1);
-    const bergwil = group(page, BERGWIL.name);
-    await expect(bergwil.getByTestId('confirmations.finish')).toBeEnabled();
-    await bergwil.getByTestId('confirmations.finish').click();
-    await expect(bergwil.getByTestId('confirmations.sending')).toHaveCount(1);
-    await server.quiesce();
-    await expect(talwil.getByTestId('confirmations.state')).toHaveText('Per E-Mail geschickt');
-    const [sent, ...more] = await mail.to(TALWIL.email);
-    expect(more).toEqual([]);
-    expect(sent!.files).toHaveLength(2);
-    expect(`${sent!.subject} ${sent!.text}`).not.toMatch(/Leo|Anna|Mael/);
+  // The copy is a letter like every other one: a neutral email, and it opens after the sign-in. The commune gets no email.
+  const [email, ...more] = await news();
+  expect(more).toEqual([]);
+  for (const word of ['Mael', 'Wyss', 'Bergwil', 'bestätig'])
+    expect(`${email!.subject} ${email!.text}`).not.toContain(word);
+  for (const { email: address } of [TALWIL, BERGWIL]) expect(await mail.to(address)).toEqual([]);
+  await mother.goto('/letters/mine');
+  await expect(mother.getByTestId('letters.mine.letter')).toContainText('Schulbestätigung für Mael Wyss');
+  await shot('UJ-19.S57', 'MyLetters', mother);
+  const copy = await downloadOf(mother, () => mother.getByTestId('letters.open').click());
+  expect(pdfText(await bytesOf(copy))).toContain('Mael Wyss');
 
-    // The mail server refuses the other address: it stands at the commune, and nobody has a copy yet.
-    await expect(bergwil.getByTestId('confirmations.state')).toHaveText('Fehlgeschlagen');
-    await expect(bergwil.getByTestId('confirmations.failure')).toContainText('hat die E-Mail abgelehnt');
-    await shot('UJ-19.S57', 'Confirmations');
-    expect((await mail.to(SANDRA_EMAIL)).filter((m) => !seen.includes(m.id))).toEqual([]);
-    await page.getByTestId('confirmations.toCommunes').click();
-    await page.getByRole('button', { name: `Ändern: ${BERGWIL.name}` }).click();
-    await page.getByTestId('communes.email').fill('kanzlei@bergwil.example.ch');
-    await page.getByTestId('communes.save').click();
-    await expect(page.getByTestId('communes.saved')).toContainText('Gespeichert.');
-    await page.goto('/letters/confirmations');
-    await bergwil.getByTestId('confirmations.mail').click();
-    await expect(bergwil.getByTestId('confirmations.state')).not.toHaveText('Fehlgeschlagen');
-    await server.quiesce();
-    await expect(bergwil.getByTestId('confirmations.state')).toHaveText('Per E-Mail geschickt');
-    expect((await mail.to('kanzlei@bergwil.example.ch')).map((m) => m.files.length)).toEqual([1]);
-
-    // The copy is a letter like every other one: a neutral email, and it opens after the sign-in.
-    const [email] = (await mail.to(SANDRA_EMAIL)).filter((m) => !seen.includes(m.id));
-    for (const word of ['Mael', 'Wyss', 'Bergwil', 'bestätig'])
-      expect(`${email!.subject} ${email!.text}`).not.toContain(word);
-    await mother.goto('/letters/mine');
-    await expect(mother.getByTestId('letters.mine.letter')).toContainText('Schulbestätigung für Mael Wyss');
-    await shot('UJ-19.S57', 'MyLetters', mother);
-    const copy = await downloadOf(mother, () => mother.getByTestId('letters.open').click());
-    expect(pdfText(await bytesOf(copy))).toContain('Mael Wyss');
-
-    // Among his letters the office sees both, and deletes neither here.
-    await page.goto(`/letters/of/${await idOf(page, server, MAEL.name)}`);
-    await expect(page.getByTestId('letters.forCommune')).toHaveCount(1);
-    await expect(page.getByTestId('letters.recipient').filter({ hasText: 'Reto Wyss' })).toContainText('Nur per Post');
-    await shot('UJ-19.S57', 'LetterList');
-  });
+  // Among his letters the office sees both, and deletes neither here.
+  await page.goto(`/letters/of/${await idOf(page, server, MAEL.name)}`);
+  await expect(page.getByTestId('letters.forCommune')).toHaveCount(1);
+  await expect(page.getByTestId('letters.recipient').filter({ hasText: 'Reto Wyss' })).toContainText('Nur per Post');
+  await shot('UJ-19.S57', 'LetterList');
 });

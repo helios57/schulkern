@@ -1546,12 +1546,10 @@
   "trail.change.commune": "Schulgemeinde: {before} → {after}",
   "trail.change.commune_day": "Tag und Vorlagen der Bestätigungen geändert",
   "trail.change.confirmations_prepared": "Bestätigungen vorbereitet: {after}",
-  "trail.change.confirmations_sent": "Bestätigungen per E-Mail geschickt: {after}",
-  "trail.change.confirmations_by_hand": "Bestätigungen selbst verschickt: {after}",
-  "trail.change.confirmations_failed": "E-Mail mit Bestätigungen fehlgeschlagen: {after}",
   "trail.change.confirmations_opened": "Bestätigungen heruntergeladen: {after}",
   "trail.change.child_commune": "Schulgemeinde des Kindes: {before} → {after}",
   "trail.change.confirmation_finished": "Bestätigung abgeschlossen: {after}",
+  "trail.change.confirmation_sent": "Bestätigung verschickt: {after}",
   "trail.change.confirmation_opened": "Bestätigung angesehen: {after}",
   "trail.change.confirmation_discarded": "Bestätigung nicht geschickt",
   "trail.change.confirmation_restored": "Bestätigung zurückgenommen"

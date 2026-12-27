@@ -1,7 +1,7 @@
 -- 0641_core_communes: the communes of the children and the confirmations of school and of leaving that they get (package letters; slice 9B.50; REQ-CUST-COMM-035 to -039;
 -- UJ-19.S54 to S57, E53 to E55; DATA-MODEL §4). A confirmation is a letter of 0640 with a commune in the place of a household.
 
--- A commune (Schulgemeinde) as the office keeps it. Its address may be missing; without an email its confirmations go by post.
+-- A commune (Schulgemeinde) as the office keeps it. Its email and its address may be missing.
 CREATE TABLE communes (
     commune_id      uuid   PRIMARY KEY DEFAULT uuidv7(),
     name            text   NOT NULL CHECK (name <> '' AND char_length(name) <= 80),
@@ -48,28 +48,21 @@ CREATE TABLE commune_preparations (
 );
 COMMENT ON TABLE commune_preparations IS 'retention: NONE (no personal data)';
 
--- What goes to a commune at once. FINISHED waits for the office, which sends it itself; QUEUED waits for the job, SENDING is with the mail server, FAILED waits for another
--- try; SENT and BY_HAND are out. letters is how many letters belong to it: whoever does not see all of them gets no file that looks complete.
+-- What was finished for a commune at once and goes to it as one file. letters is how many letters belong to it: whoever does not see all of them gets no file that looks complete.
 CREATE TABLE commune_sendings (
     sending_id   uuid        PRIMARY KEY DEFAULT uuidv7(),
     commune_id   uuid        REFERENCES communes (commune_id) ON DELETE SET NULL,
     commune_name text        NOT NULL,
-    state        text        NOT NULL CHECK (state IN ('FINISHED', 'QUEUED', 'SENDING', 'SENT', 'FAILED', 'BY_HAND')),
-    failure      text        NOT NULL DEFAULT '',
     letters      integer     NOT NULL CHECK (letters > 0),
     finished_at  timestamptz NOT NULL,
-    finished_by  uuid        REFERENCES users (user_id) ON DELETE SET NULL,
-    changed_at   timestamptz NOT NULL,
-    changed_by   uuid        REFERENCES users (user_id) ON DELETE SET NULL,
-    CHECK ((state = 'FAILED') = (failure <> ''))
+    finished_by  uuid        REFERENCES users (user_id) ON DELETE SET NULL
 );
 CREATE INDEX commune_sendings_commune_idx ON commune_sendings (commune_id);
 CREATE INDEX commune_sendings_finished_by_idx ON commune_sendings (finished_by);
-CREATE INDEX commune_sendings_changed_by_idx ON commune_sendings (changed_by);
 COMMENT ON TABLE commune_sendings IS 'retention: OPERATIONAL (two years after it was finished)';
 
 -- What the office decided about a confirmation that was due: it belongs to a sending, or it was discarded. What is due is computed at every read and stands nowhere;
--- a last school day that is corrected makes another one due. A school year with a row here is not removed (schoolyear.Remove).
+-- a last school day that is corrected makes another one due. sent_at and sent_by: when it went to the commune, and who noted it. A school year with a row here is not removed (schoolyear.Remove).
 CREATE TABLE commune_confirmations (
     confirmation_id  uuid        PRIMARY KEY DEFAULT uuidv7(),
     student_id       uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
@@ -79,11 +72,14 @@ CREATE TABLE commune_confirmations (
     sending_id       uuid        REFERENCES commune_sendings (sending_id) ON DELETE CASCADE,
     decided_at       timestamptz NOT NULL,
     decided_by       uuid        REFERENCES users (user_id) ON DELETE SET NULL,
+    sent_at          timestamptz CHECK (sent_at IS NULL OR sending_id IS NOT NULL),
+    sent_by          uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     UNIQUE NULLS NOT DISTINCT (student_id, kind, academic_year_id, last_day)
 );
 CREATE INDEX commune_confirmations_sending_idx ON commune_confirmations (sending_id);
 CREATE INDEX commune_confirmations_year_idx ON commune_confirmations (academic_year_id);
 CREATE INDEX commune_confirmations_decided_by_idx ON commune_confirmations (decided_by);
+CREATE INDEX commune_confirmations_sent_by_idx ON commune_confirmations (sent_by);
 COMMENT ON TABLE commune_confirmations IS 'retention: OPERATIONAL (two years after the decision)';
 
 -- The letters of a confirmation: the one to the commune (for_commune) and the copies for the households of the child.

@@ -234,10 +234,10 @@
 - /api/v1/schulkern.core.v1.CommuneService/GetStudentCommune  [browser only]: Reads the commune of a child.
 - /api/v1/schulkern.core.v1.CommuneService/ListCommunes  [browser only]: Lists the communes with the number of their children, and the rules.
 - /api/v1/schulkern.core.v1.CommuneService/ListConfirmations  [browser only]: Lists what is due, what was finished and what was discarded, by commune.
+- /api/v1/schulkern.core.v1.CommuneService/MarkConfirmationsSent  [browser only]: Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune.
 - /api/v1/schulkern.core.v1.CommuneService/RemoveCommune  [browser only]: Removes a commune: its children have none then, and their confirmations that are finished but not out wait again.
 - /api/v1/schulkern.core.v1.CommuneService/SaveCommune  [browser only]: Adds or changes a commune.
 - /api/v1/schulkern.core.v1.CommuneService/SaveCommuneRules  [browser only]: Saves the day of the yearly preparation and the templates.
-- /api/v1/schulkern.core.v1.CommuneService/SendConfirmations  [browser only]: Sends what is finished or failed: again by email, or it notes that the office sent it itself.
 - /api/v1/schulkern.core.v1.CommuneService/SetStudentCommune  [browser only]: Sets the commune of a child; her confirmations that are finished but not out wait again.
 - /api/v1/schulkern.core.v1.CommuneService/SettleConfirmation  [browser only]: Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out.
 

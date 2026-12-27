@@ -79,71 +79,6 @@ func (ConfirmationKind) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_communes_proto_rawDescGZIP(), []int{0}
 }
 
-// How far a sending is.
-type SendingState int32
-
-const (
-	// Never sent.
-	SendingState_SENDING_STATE_UNSPECIFIED SendingState = 0
-	// Finished; the office sends it itself.
-	SendingState_SENDING_STATE_FINISHED SendingState = 1
-	// An email is on its way.
-	SendingState_SENDING_STATE_QUEUED SendingState = 2
-	// The mail server took the email.
-	SendingState_SENDING_STATE_SENT SendingState = 3
-	// The email did not go out.
-	SendingState_SENDING_STATE_FAILED SendingState = 4
-	// The office sent it itself.
-	SendingState_SENDING_STATE_BY_HAND SendingState = 5
-)
-
-// Enum value maps for SendingState.
-var (
-	SendingState_name = map[int32]string{
-		0: "SENDING_STATE_UNSPECIFIED",
-		1: "SENDING_STATE_FINISHED",
-		2: "SENDING_STATE_QUEUED",
-		3: "SENDING_STATE_SENT",
-		4: "SENDING_STATE_FAILED",
-		5: "SENDING_STATE_BY_HAND",
-	}
-	SendingState_value = map[string]int32{
-		"SENDING_STATE_UNSPECIFIED": 0,
-		"SENDING_STATE_FINISHED":    1,
-		"SENDING_STATE_QUEUED":      2,
-		"SENDING_STATE_SENT":        3,
-		"SENDING_STATE_FAILED":      4,
-		"SENDING_STATE_BY_HAND":     5,
-	}
-)
-
-func (x SendingState) Enum() *SendingState {
-	p := new(SendingState)
-	*p = x
-	return p
-}
-
-func (x SendingState) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (SendingState) Descriptor() protoreflect.EnumDescriptor {
-	return file_schulkern_core_v1_communes_proto_enumTypes[1].Descriptor()
-}
-
-func (SendingState) Type() protoreflect.EnumType {
-	return &file_schulkern_core_v1_communes_proto_enumTypes[1]
-}
-
-func (x SendingState) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use SendingState.Descriptor instead.
-func (SendingState) EnumDescriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_communes_proto_rawDescGZIP(), []int{1}
-}
-
 // A commune.
 type Commune struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -429,10 +364,8 @@ type ListCommunesResponse struct {
 	Version int64 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
 	// The templates of the school.
 	Templates []*CommuneTemplate `protobuf:"bytes,4,rep,name=templates,proto3" json:"templates,omitempty"`
-	// Whether this server sends emails to communes.
-	MailOn bool `protobuf:"varint,5,opt,name=mail_on,json=mailOn,proto3" json:"mail_on,omitempty"`
 	// The last grade of the school (YearSettings): a child who leaves with the end of the school year after it gets no confirmation of leaving.
-	LastGrade     int32 `protobuf:"varint,6,opt,name=last_grade,json=lastGrade,proto3" json:"last_grade,omitempty"`
+	LastGrade     int32 `protobuf:"varint,5,opt,name=last_grade,json=lastGrade,proto3" json:"last_grade,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -493,13 +426,6 @@ func (x *ListCommunesResponse) GetTemplates() []*CommuneTemplate {
 		return x.Templates
 	}
 	return nil
-}
-
-func (x *ListCommunesResponse) GetMailOn() bool {
-	if x != nil {
-		return x.MailOn
-	}
-	return false
 }
 
 func (x *ListCommunesResponse) GetLastGrade() int32 {
@@ -1074,7 +1000,11 @@ type Confirmation struct {
 	// Whether the caller may not work on it, because it is about a child of her own; only read.
 	Own bool `protobuf:"varint,10,opt,name=own,proto3" json:"own,omitempty"`
 	// The name of her commune, empty for none; only read.
-	CommuneName   string `protobuf:"bytes,11,opt,name=commune_name,json=communeName,proto3" json:"commune_name,omitempty"`
+	CommuneName string `protobuf:"bytes,11,opt,name=commune_name,json=communeName,proto3" json:"commune_name,omitempty"`
+	// When it was sent to the commune; absent while it is not. Only read.
+	SentAt *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
+	// Who noted that it was sent; empty for somebody who is gone. Only read.
+	SentBy        string `protobuf:"bytes,13,opt,name=sent_by,json=sentBy,proto3" json:"sent_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1186,26 +1116,31 @@ func (x *Confirmation) GetCommuneName() string {
 	return ""
 }
 
+func (x *Confirmation) GetSentAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SentAt
+	}
+	return nil
+}
+
+func (x *Confirmation) GetSentBy() string {
+	if x != nil {
+		return x.SentBy
+	}
+	return ""
+}
+
 // What was finished for a commune at once.
 type CommuneSending struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Its ID (UUID).
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// How far it is.
-	State SendingState `protobuf:"varint,2,opt,name=state,proto3,enum=schulkern.core.v1.SendingState" json:"state,omitempty"`
-	// Why it failed: "rejected" when the mail server refused it, "unavailable" when it did not answer, "interrupted" when nobody knows whether it went out, "mail_off" when this server does
-	// not send emails to communes any more, "no_email" when the commune has no address any more, "unreadable" when a letter does not open; empty otherwise.
-	Failure string `protobuf:"bytes,3,opt,name=failure,proto3" json:"failure,omitempty"`
 	// Its confirmations, by name.
-	Confirmations []*Confirmation `protobuf:"bytes,4,rep,name=confirmations,proto3" json:"confirmations,omitempty"`
+	Confirmations []*Confirmation `protobuf:"bytes,2,rep,name=confirmations,proto3" json:"confirmations,omitempty"`
 	// When it was finished.
-	FinishedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	FinishedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
 	// Who finished it; empty for somebody who is gone.
-	FinishedBy string `protobuf:"bytes,6,opt,name=finished_by,json=finishedBy,proto3" json:"finished_by,omitempty"`
-	// When its state changed last.
-	ChangedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=changed_at,json=changedAt,proto3" json:"changed_at,omitempty"`
-	// Whether SendConfirmations can send an email now.
-	MayMail       bool `protobuf:"varint,8,opt,name=may_mail,json=mayMail,proto3" json:"may_mail,omitempty"`
+	FinishedBy    string `protobuf:"bytes,4,opt,name=finished_by,json=finishedBy,proto3" json:"finished_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1247,20 +1182,6 @@ func (x *CommuneSending) GetId() string {
 	return ""
 }
 
-func (x *CommuneSending) GetState() SendingState {
-	if x != nil {
-		return x.State
-	}
-	return SendingState_SENDING_STATE_UNSPECIFIED
-}
-
-func (x *CommuneSending) GetFailure() string {
-	if x != nil {
-		return x.Failure
-	}
-	return ""
-}
-
 func (x *CommuneSending) GetConfirmations() []*Confirmation {
 	if x != nil {
 		return x.Confirmations
@@ -1282,20 +1203,6 @@ func (x *CommuneSending) GetFinishedBy() string {
 	return ""
 }
 
-func (x *CommuneSending) GetChangedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.ChangedAt
-	}
-	return nil
-}
-
-func (x *CommuneSending) GetMayMail() bool {
-	if x != nil {
-		return x.MayMail
-	}
-	return false
-}
-
 // A commune with its confirmations.
 type CommuneConfirmations struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1303,12 +1210,10 @@ type CommuneConfirmations struct {
 	CommuneId string `protobuf:"bytes,1,opt,name=commune_id,json=communeId,proto3" json:"commune_id,omitempty"`
 	// Its name; empty for the children without one.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Whether finishing sends an email at once.
-	Mails bool `protobuf:"varint,3,opt,name=mails,proto3" json:"mails,omitempty"`
 	// What is due, by name.
-	Due []*Confirmation `protobuf:"bytes,4,rep,name=due,proto3" json:"due,omitempty"`
+	Due []*Confirmation `protobuf:"bytes,3,rep,name=due,proto3" json:"due,omitempty"`
 	// What was finished, the latest first.
-	Sendings      []*CommuneSending `protobuf:"bytes,5,rep,name=sendings,proto3" json:"sendings,omitempty"`
+	Sendings      []*CommuneSending `protobuf:"bytes,4,rep,name=sendings,proto3" json:"sendings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1355,13 +1260,6 @@ func (x *CommuneConfirmations) GetName() string {
 		return x.Name
 	}
 	return ""
-}
-
-func (x *CommuneConfirmations) GetMails() bool {
-	if x != nil {
-		return x.Mails
-	}
-	return false
 }
 
 func (x *CommuneConfirmations) GetDue() []*Confirmation {
@@ -1425,9 +1323,7 @@ type ListConfirmationsResponse struct {
 	// The communes with something due or finished, by name; the children without a commune first.
 	Communes []*CommuneConfirmations `protobuf:"bytes,3,rep,name=communes,proto3" json:"communes,omitempty"`
 	// What was discarded, by name.
-	Discarded []*Confirmation `protobuf:"bytes,4,rep,name=discarded,proto3" json:"discarded,omitempty"`
-	// Whether this server sends emails to communes.
-	MailOn        bool `protobuf:"varint,5,opt,name=mail_on,json=mailOn,proto3" json:"mail_on,omitempty"`
+	Discarded     []*Confirmation `protobuf:"bytes,4,rep,name=discarded,proto3" json:"discarded,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1488,13 +1384,6 @@ func (x *ListConfirmationsResponse) GetDiscarded() []*Confirmation {
 		return x.Discarded
 	}
 	return nil
-}
-
-func (x *ListConfirmationsResponse) GetMailOn() bool {
-	if x != nil {
-		return x.MailOn
-	}
-	return false
 }
 
 // Finishes confirmations of a commune.
@@ -1565,9 +1454,7 @@ func (x *FinishConfirmationsRequest) GetItems() []*Confirmation {
 type FinishConfirmationsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The sending (UUID).
-	SendingId string `protobuf:"bytes,1,opt,name=sending_id,json=sendingId,proto3" json:"sending_id,omitempty"`
-	// Whether the email is on its way.
-	Mails         bool `protobuf:"varint,2,opt,name=mails,proto3" json:"mails,omitempty"`
+	SendingId     string `protobuf:"bytes,1,opt,name=sending_id,json=sendingId,proto3" json:"sending_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1609,40 +1496,33 @@ func (x *FinishConfirmationsResponse) GetSendingId() string {
 	return ""
 }
 
-func (x *FinishConfirmationsResponse) GetMails() bool {
-	if x != nil {
-		return x.Mails
-	}
-	return false
-}
-
-// Sends what is finished.
-type SendConfirmationsRequest struct {
+// Notes that something finished is sent.
+type MarkConfirmationsSentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The sending (UUID).
 	SendingId string `protobuf:"bytes,2,opt,name=sending_id,json=sendingId,proto3" json:"sending_id,omitempty"`
-	// Whether the office sent it itself; otherwise the email goes.
-	ByHand        bool `protobuf:"varint,3,opt,name=by_hand,json=byHand,proto3" json:"by_hand,omitempty"`
+	// The confirmation of one child in it; student_id, kind, year_id and last_day count. Absent for all that are not sent yet.
+	Item          *Confirmation `protobuf:"bytes,3,opt,name=item,proto3" json:"item,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SendConfirmationsRequest) Reset() {
-	*x = SendConfirmationsRequest{}
+func (x *MarkConfirmationsSentRequest) Reset() {
+	*x = MarkConfirmationsSentRequest{}
 	mi := &file_schulkern_core_v1_communes_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SendConfirmationsRequest) String() string {
+func (x *MarkConfirmationsSentRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SendConfirmationsRequest) ProtoMessage() {}
+func (*MarkConfirmationsSentRequest) ProtoMessage() {}
 
-func (x *SendConfirmationsRequest) ProtoReflect() protoreflect.Message {
+func (x *MarkConfirmationsSentRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_schulkern_core_v1_communes_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1654,53 +1534,53 @@ func (x *SendConfirmationsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SendConfirmationsRequest.ProtoReflect.Descriptor instead.
-func (*SendConfirmationsRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use MarkConfirmationsSentRequest.ProtoReflect.Descriptor instead.
+func (*MarkConfirmationsSentRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_communes_proto_rawDescGZIP(), []int{22}
 }
 
-func (x *SendConfirmationsRequest) GetIdempotencyKey() string {
+func (x *MarkConfirmationsSentRequest) GetIdempotencyKey() string {
 	if x != nil {
 		return x.IdempotencyKey
 	}
 	return ""
 }
 
-func (x *SendConfirmationsRequest) GetSendingId() string {
+func (x *MarkConfirmationsSentRequest) GetSendingId() string {
 	if x != nil {
 		return x.SendingId
 	}
 	return ""
 }
 
-func (x *SendConfirmationsRequest) GetByHand() bool {
+func (x *MarkConfirmationsSentRequest) GetItem() *Confirmation {
 	if x != nil {
-		return x.ByHand
+		return x.Item
 	}
-	return false
+	return nil
 }
 
-// It is out, or on its way.
-type SendConfirmationsResponse struct {
+// It is noted.
+type MarkConfirmationsSentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SendConfirmationsResponse) Reset() {
-	*x = SendConfirmationsResponse{}
+func (x *MarkConfirmationsSentResponse) Reset() {
+	*x = MarkConfirmationsSentResponse{}
 	mi := &file_schulkern_core_v1_communes_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SendConfirmationsResponse) String() string {
+func (x *MarkConfirmationsSentResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SendConfirmationsResponse) ProtoMessage() {}
+func (*MarkConfirmationsSentResponse) ProtoMessage() {}
 
-func (x *SendConfirmationsResponse) ProtoReflect() protoreflect.Message {
+func (x *MarkConfirmationsSentResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_schulkern_core_v1_communes_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1712,8 +1592,8 @@ func (x *SendConfirmationsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SendConfirmationsResponse.ProtoReflect.Descriptor instead.
-func (*SendConfirmationsResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use MarkConfirmationsSentResponse.ProtoReflect.Descriptor instead.
+func (*MarkConfirmationsSentResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_communes_proto_rawDescGZIP(), []int{23}
 }
 
@@ -1974,15 +1854,14 @@ const file_schulkern_core_v1_communes_proto_rawDesc = "" +
 	"\vfits_school\x18\x03 \x01(\bR\n" +
 	"fitsSchool\x12\x1b\n" +
 	"\tfits_exit\x18\x04 \x01(\bR\bfitsExit\"\x15\n" +
-	"\x13ListCommunesRequest\"\x99\x02\n" +
+	"\x13ListCommunesRequest\"\x80\x02\n" +
 	"\x14ListCommunesResponse\x126\n" +
 	"\bcommunes\x18\x01 \x03(\v2\x1a.schulkern.core.v1.CommuneR\bcommunes\x125\n" +
 	"\x05rules\x18\x02 \x01(\v2\x1f.schulkern.core.v1.CommuneRulesR\x05rules\x12\x18\n" +
 	"\aversion\x18\x03 \x01(\x03R\aversion\x12@\n" +
-	"\ttemplates\x18\x04 \x03(\v2\".schulkern.core.v1.CommuneTemplateR\ttemplates\x12\x17\n" +
-	"\amail_on\x18\x05 \x01(\bR\x06mailOn\x12\x1d\n" +
+	"\ttemplates\x18\x04 \x03(\v2\".schulkern.core.v1.CommuneTemplateR\ttemplates\x12\x1d\n" +
 	"\n" +
-	"last_grade\x18\x06 \x01(\x05R\tlastGrade\"s\n" +
+	"last_grade\x18\x05 \x01(\x05R\tlastGrade\"s\n" +
 	"\x12SaveCommuneRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x124\n" +
 	"\acommune\x18\x02 \x01(\v2\x1a.schulkern.core.v1.CommuneR\acommune\"%\n" +
@@ -2015,7 +1894,7 @@ const file_schulkern_core_v1_communes_proto_rawDesc = "" +
 	"\n" +
 	"commune_id\x18\x03 \x01(\tR\tcommuneId\x12&\n" +
 	"\x0fseen_commune_id\x18\x04 \x01(\tR\rseenCommuneId\"\x1b\n" +
-	"\x19SetStudentCommuneResponse\"\xa2\x03\n" +
+	"\x19SetStudentCommuneResponse\"\xf0\x03\n" +
 	"\fConfirmation\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x127\n" +
@@ -2031,48 +1910,42 @@ const file_schulkern_core_v1_communes_proto_rawDesc = "" +
 	"\x05entry\x18\t \x01(\bR\x05entry\x12\x10\n" +
 	"\x03own\x18\n" +
 	" \x01(\bR\x03own\x12!\n" +
-	"\fcommune_name\x18\v \x01(\tR\vcommuneName\"\xec\x02\n" +
+	"\fcommune_name\x18\v \x01(\tR\vcommuneName\x123\n" +
+	"\asent_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\x06sentAt\x12\x17\n" +
+	"\asent_by\x18\r \x01(\tR\x06sentBy\"\xc5\x01\n" +
 	"\x0eCommuneSending\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
-	"\x05state\x18\x02 \x01(\x0e2\x1f.schulkern.core.v1.SendingStateR\x05state\x12\x18\n" +
-	"\afailure\x18\x03 \x01(\tR\afailure\x12E\n" +
-	"\rconfirmations\x18\x04 \x03(\v2\x1f.schulkern.core.v1.ConfirmationR\rconfirmations\x12;\n" +
-	"\vfinished_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12E\n" +
+	"\rconfirmations\x18\x02 \x03(\v2\x1f.schulkern.core.v1.ConfirmationR\rconfirmations\x12;\n" +
+	"\vfinished_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"finishedAt\x12\x1f\n" +
-	"\vfinished_by\x18\x06 \x01(\tR\n" +
-	"finishedBy\x129\n" +
-	"\n" +
-	"changed_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tchangedAt\x12\x19\n" +
-	"\bmay_mail\x18\b \x01(\bR\amayMail\"\xd1\x01\n" +
+	"\vfinished_by\x18\x04 \x01(\tR\n" +
+	"finishedBy\"\xbb\x01\n" +
 	"\x14CommuneConfirmations\x12\x1d\n" +
 	"\n" +
 	"commune_id\x18\x01 \x01(\tR\tcommuneId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
-	"\x05mails\x18\x03 \x01(\bR\x05mails\x121\n" +
-	"\x03due\x18\x04 \x03(\v2\x1f.schulkern.core.v1.ConfirmationR\x03due\x12=\n" +
-	"\bsendings\x18\x05 \x03(\v2!.schulkern.core.v1.CommuneSendingR\bsendings\"\x1a\n" +
-	"\x18ListConfirmationsRequest\"\x83\x02\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
+	"\x03due\x18\x03 \x03(\v2\x1f.schulkern.core.v1.ConfirmationR\x03due\x12=\n" +
+	"\bsendings\x18\x04 \x03(\v2!.schulkern.core.v1.CommuneSendingR\bsendings\"\x1a\n" +
+	"\x18ListConfirmationsRequest\"\xea\x01\n" +
 	"\x19ListConfirmationsResponse\x12\x0e\n" +
 	"\x02on\x18\x01 \x01(\bR\x02on\x129\n" +
 	"\bnext_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\anextDay\x12C\n" +
 	"\bcommunes\x18\x03 \x03(\v2'.schulkern.core.v1.CommuneConfirmationsR\bcommunes\x12=\n" +
-	"\tdiscarded\x18\x04 \x03(\v2\x1f.schulkern.core.v1.ConfirmationR\tdiscarded\x12\x17\n" +
-	"\amail_on\x18\x05 \x01(\bR\x06mailOn\"\x9b\x01\n" +
+	"\tdiscarded\x18\x04 \x03(\v2\x1f.schulkern.core.v1.ConfirmationR\tdiscarded\"\x9b\x01\n" +
 	"\x1aFinishConfirmationsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"commune_id\x18\x02 \x01(\tR\tcommuneId\x125\n" +
-	"\x05items\x18\x03 \x03(\v2\x1f.schulkern.core.v1.ConfirmationR\x05items\"R\n" +
+	"\x05items\x18\x03 \x03(\v2\x1f.schulkern.core.v1.ConfirmationR\x05items\"<\n" +
 	"\x1bFinishConfirmationsResponse\x12\x1d\n" +
 	"\n" +
-	"sending_id\x18\x01 \x01(\tR\tsendingId\x12\x14\n" +
-	"\x05mails\x18\x02 \x01(\bR\x05mails\"{\n" +
-	"\x18SendConfirmationsRequest\x12'\n" +
+	"sending_id\x18\x01 \x01(\tR\tsendingId\"\x9b\x01\n" +
+	"\x1cMarkConfirmationsSentRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
-	"sending_id\x18\x02 \x01(\tR\tsendingId\x12\x17\n" +
-	"\aby_hand\x18\x03 \x01(\bR\x06byHand\"\x1b\n" +
-	"\x19SendConfirmationsResponse\"\x93\x01\n" +
+	"sending_id\x18\x02 \x01(\tR\tsendingId\x123\n" +
+	"\x04item\x18\x03 \x01(\v2\x1f.schulkern.core.v1.ConfirmationR\x04item\"\x1f\n" +
+	"\x1dMarkConfirmationsSentResponse\"\x93\x01\n" +
 	"\x19SettleConfirmationRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x123\n" +
 	"\x04item\x18\x02 \x01(\v2\x1f.schulkern.core.v1.ConfirmationR\x04item\x12\x18\n" +
@@ -2088,14 +1961,7 @@ const file_schulkern_core_v1_communes_proto_rawDesc = "" +
 	"\x10ConfirmationKind\x12!\n" +
 	"\x1dCONFIRMATION_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18CONFIRMATION_KIND_SCHOOL\x10\x01\x12\x1a\n" +
-	"\x16CONFIRMATION_KIND_EXIT\x10\x02*\xb0\x01\n" +
-	"\fSendingState\x12\x1d\n" +
-	"\x19SENDING_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
-	"\x16SENDING_STATE_FINISHED\x10\x01\x12\x18\n" +
-	"\x14SENDING_STATE_QUEUED\x10\x02\x12\x16\n" +
-	"\x12SENDING_STATE_SENT\x10\x03\x12\x18\n" +
-	"\x14SENDING_STATE_FAILED\x10\x04\x12\x19\n" +
-	"\x15SENDING_STATE_BY_HAND\x10\x052\xbb\t\n" +
+	"\x16CONFIRMATION_KIND_EXIT\x10\x022\xc7\t\n" +
 	"\x0eCommuneService\x12_\n" +
 	"\fListCommunes\x12&.schulkern.core.v1.ListCommunesRequest\x1a'.schulkern.core.v1.ListCommunesResponse\x12\\\n" +
 	"\vSaveCommune\x12%.schulkern.core.v1.SaveCommuneRequest\x1a&.schulkern.core.v1.SaveCommuneResponse\x12b\n" +
@@ -2104,8 +1970,8 @@ const file_schulkern_core_v1_communes_proto_rawDesc = "" +
 	"\x11GetStudentCommune\x12+.schulkern.core.v1.GetStudentCommuneRequest\x1a,.schulkern.core.v1.GetStudentCommuneResponse\x12n\n" +
 	"\x11SetStudentCommune\x12+.schulkern.core.v1.SetStudentCommuneRequest\x1a,.schulkern.core.v1.SetStudentCommuneResponse\x12n\n" +
 	"\x11ListConfirmations\x12+.schulkern.core.v1.ListConfirmationsRequest\x1a,.schulkern.core.v1.ListConfirmationsResponse\x12t\n" +
-	"\x13FinishConfirmations\x12-.schulkern.core.v1.FinishConfirmationsRequest\x1a..schulkern.core.v1.FinishConfirmationsResponse\x12n\n" +
-	"\x11SendConfirmations\x12+.schulkern.core.v1.SendConfirmationsRequest\x1a,.schulkern.core.v1.SendConfirmationsResponse\x12q\n" +
+	"\x13FinishConfirmations\x12-.schulkern.core.v1.FinishConfirmationsRequest\x1a..schulkern.core.v1.FinishConfirmationsResponse\x12z\n" +
+	"\x15MarkConfirmationsSent\x12/.schulkern.core.v1.MarkConfirmationsSentRequest\x1a0.schulkern.core.v1.MarkConfirmationsSentResponse\x12q\n" +
 	"\x12SettleConfirmation\x12,.schulkern.core.v1.SettleConfirmationRequest\x1a-.schulkern.core.v1.SettleConfirmationResponse\x12p\n" +
 	"\x11OpenConfirmations\x12+.schulkern.core.v1.OpenConfirmationsRequest\x1a,.schulkern.core.v1.OpenConfirmationsResponse0\x01BMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
 
@@ -2121,90 +1987,89 @@ func file_schulkern_core_v1_communes_proto_rawDescGZIP() []byte {
 	return file_schulkern_core_v1_communes_proto_rawDescData
 }
 
-var file_schulkern_core_v1_communes_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_schulkern_core_v1_communes_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_schulkern_core_v1_communes_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_schulkern_core_v1_communes_proto_goTypes = []any{
-	(ConfirmationKind)(0),               // 0: schulkern.core.v1.ConfirmationKind
-	(SendingState)(0),                   // 1: schulkern.core.v1.SendingState
-	(*Commune)(nil),                     // 2: schulkern.core.v1.Commune
-	(*CommuneRules)(nil),                // 3: schulkern.core.v1.CommuneRules
-	(*CommuneTemplate)(nil),             // 4: schulkern.core.v1.CommuneTemplate
-	(*ListCommunesRequest)(nil),         // 5: schulkern.core.v1.ListCommunesRequest
-	(*ListCommunesResponse)(nil),        // 6: schulkern.core.v1.ListCommunesResponse
-	(*SaveCommuneRequest)(nil),          // 7: schulkern.core.v1.SaveCommuneRequest
-	(*SaveCommuneResponse)(nil),         // 8: schulkern.core.v1.SaveCommuneResponse
-	(*RemoveCommuneRequest)(nil),        // 9: schulkern.core.v1.RemoveCommuneRequest
-	(*RemoveCommuneResponse)(nil),       // 10: schulkern.core.v1.RemoveCommuneResponse
-	(*SaveCommuneRulesRequest)(nil),     // 11: schulkern.core.v1.SaveCommuneRulesRequest
-	(*SaveCommuneRulesResponse)(nil),    // 12: schulkern.core.v1.SaveCommuneRulesResponse
-	(*GetStudentCommuneRequest)(nil),    // 13: schulkern.core.v1.GetStudentCommuneRequest
-	(*GetStudentCommuneResponse)(nil),   // 14: schulkern.core.v1.GetStudentCommuneResponse
-	(*SetStudentCommuneRequest)(nil),    // 15: schulkern.core.v1.SetStudentCommuneRequest
-	(*SetStudentCommuneResponse)(nil),   // 16: schulkern.core.v1.SetStudentCommuneResponse
-	(*Confirmation)(nil),                // 17: schulkern.core.v1.Confirmation
-	(*CommuneSending)(nil),              // 18: schulkern.core.v1.CommuneSending
-	(*CommuneConfirmations)(nil),        // 19: schulkern.core.v1.CommuneConfirmations
-	(*ListConfirmationsRequest)(nil),    // 20: schulkern.core.v1.ListConfirmationsRequest
-	(*ListConfirmationsResponse)(nil),   // 21: schulkern.core.v1.ListConfirmationsResponse
-	(*FinishConfirmationsRequest)(nil),  // 22: schulkern.core.v1.FinishConfirmationsRequest
-	(*FinishConfirmationsResponse)(nil), // 23: schulkern.core.v1.FinishConfirmationsResponse
-	(*SendConfirmationsRequest)(nil),    // 24: schulkern.core.v1.SendConfirmationsRequest
-	(*SendConfirmationsResponse)(nil),   // 25: schulkern.core.v1.SendConfirmationsResponse
-	(*SettleConfirmationRequest)(nil),   // 26: schulkern.core.v1.SettleConfirmationRequest
-	(*SettleConfirmationResponse)(nil),  // 27: schulkern.core.v1.SettleConfirmationResponse
-	(*OpenConfirmationsRequest)(nil),    // 28: schulkern.core.v1.OpenConfirmationsRequest
-	(*OpenConfirmationsResponse)(nil),   // 29: schulkern.core.v1.OpenConfirmationsResponse
-	(*Address)(nil),                     // 30: schulkern.core.v1.Address
-	(*v1.LocalDate)(nil),                // 31: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),       // 32: google.protobuf.Timestamp
-	(*ListFile)(nil),                    // 33: schulkern.core.v1.ListFile
+	(ConfirmationKind)(0),                 // 0: schulkern.core.v1.ConfirmationKind
+	(*Commune)(nil),                       // 1: schulkern.core.v1.Commune
+	(*CommuneRules)(nil),                  // 2: schulkern.core.v1.CommuneRules
+	(*CommuneTemplate)(nil),               // 3: schulkern.core.v1.CommuneTemplate
+	(*ListCommunesRequest)(nil),           // 4: schulkern.core.v1.ListCommunesRequest
+	(*ListCommunesResponse)(nil),          // 5: schulkern.core.v1.ListCommunesResponse
+	(*SaveCommuneRequest)(nil),            // 6: schulkern.core.v1.SaveCommuneRequest
+	(*SaveCommuneResponse)(nil),           // 7: schulkern.core.v1.SaveCommuneResponse
+	(*RemoveCommuneRequest)(nil),          // 8: schulkern.core.v1.RemoveCommuneRequest
+	(*RemoveCommuneResponse)(nil),         // 9: schulkern.core.v1.RemoveCommuneResponse
+	(*SaveCommuneRulesRequest)(nil),       // 10: schulkern.core.v1.SaveCommuneRulesRequest
+	(*SaveCommuneRulesResponse)(nil),      // 11: schulkern.core.v1.SaveCommuneRulesResponse
+	(*GetStudentCommuneRequest)(nil),      // 12: schulkern.core.v1.GetStudentCommuneRequest
+	(*GetStudentCommuneResponse)(nil),     // 13: schulkern.core.v1.GetStudentCommuneResponse
+	(*SetStudentCommuneRequest)(nil),      // 14: schulkern.core.v1.SetStudentCommuneRequest
+	(*SetStudentCommuneResponse)(nil),     // 15: schulkern.core.v1.SetStudentCommuneResponse
+	(*Confirmation)(nil),                  // 16: schulkern.core.v1.Confirmation
+	(*CommuneSending)(nil),                // 17: schulkern.core.v1.CommuneSending
+	(*CommuneConfirmations)(nil),          // 18: schulkern.core.v1.CommuneConfirmations
+	(*ListConfirmationsRequest)(nil),      // 19: schulkern.core.v1.ListConfirmationsRequest
+	(*ListConfirmationsResponse)(nil),     // 20: schulkern.core.v1.ListConfirmationsResponse
+	(*FinishConfirmationsRequest)(nil),    // 21: schulkern.core.v1.FinishConfirmationsRequest
+	(*FinishConfirmationsResponse)(nil),   // 22: schulkern.core.v1.FinishConfirmationsResponse
+	(*MarkConfirmationsSentRequest)(nil),  // 23: schulkern.core.v1.MarkConfirmationsSentRequest
+	(*MarkConfirmationsSentResponse)(nil), // 24: schulkern.core.v1.MarkConfirmationsSentResponse
+	(*SettleConfirmationRequest)(nil),     // 25: schulkern.core.v1.SettleConfirmationRequest
+	(*SettleConfirmationResponse)(nil),    // 26: schulkern.core.v1.SettleConfirmationResponse
+	(*OpenConfirmationsRequest)(nil),      // 27: schulkern.core.v1.OpenConfirmationsRequest
+	(*OpenConfirmationsResponse)(nil),     // 28: schulkern.core.v1.OpenConfirmationsResponse
+	(*Address)(nil),                       // 29: schulkern.core.v1.Address
+	(*v1.LocalDate)(nil),                  // 30: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),         // 31: google.protobuf.Timestamp
+	(*ListFile)(nil),                      // 32: schulkern.core.v1.ListFile
 }
 var file_schulkern_core_v1_communes_proto_depIdxs = []int32{
-	30, // 0: schulkern.core.v1.Commune.address:type_name -> schulkern.core.v1.Address
-	2,  // 1: schulkern.core.v1.ListCommunesResponse.communes:type_name -> schulkern.core.v1.Commune
-	3,  // 2: schulkern.core.v1.ListCommunesResponse.rules:type_name -> schulkern.core.v1.CommuneRules
-	4,  // 3: schulkern.core.v1.ListCommunesResponse.templates:type_name -> schulkern.core.v1.CommuneTemplate
-	2,  // 4: schulkern.core.v1.SaveCommuneRequest.commune:type_name -> schulkern.core.v1.Commune
-	3,  // 5: schulkern.core.v1.SaveCommuneRulesRequest.rules:type_name -> schulkern.core.v1.CommuneRules
-	2,  // 6: schulkern.core.v1.GetStudentCommuneResponse.communes:type_name -> schulkern.core.v1.Commune
+	29, // 0: schulkern.core.v1.Commune.address:type_name -> schulkern.core.v1.Address
+	1,  // 1: schulkern.core.v1.ListCommunesResponse.communes:type_name -> schulkern.core.v1.Commune
+	2,  // 2: schulkern.core.v1.ListCommunesResponse.rules:type_name -> schulkern.core.v1.CommuneRules
+	3,  // 3: schulkern.core.v1.ListCommunesResponse.templates:type_name -> schulkern.core.v1.CommuneTemplate
+	1,  // 4: schulkern.core.v1.SaveCommuneRequest.commune:type_name -> schulkern.core.v1.Commune
+	2,  // 5: schulkern.core.v1.SaveCommuneRulesRequest.rules:type_name -> schulkern.core.v1.CommuneRules
+	1,  // 6: schulkern.core.v1.GetStudentCommuneResponse.communes:type_name -> schulkern.core.v1.Commune
 	0,  // 7: schulkern.core.v1.Confirmation.kind:type_name -> schulkern.core.v1.ConfirmationKind
-	31, // 8: schulkern.core.v1.Confirmation.last_day:type_name -> schulkern.common.v1.LocalDate
-	31, // 9: schulkern.core.v1.Confirmation.birth_date:type_name -> schulkern.common.v1.LocalDate
-	1,  // 10: schulkern.core.v1.CommuneSending.state:type_name -> schulkern.core.v1.SendingState
-	17, // 11: schulkern.core.v1.CommuneSending.confirmations:type_name -> schulkern.core.v1.Confirmation
-	32, // 12: schulkern.core.v1.CommuneSending.finished_at:type_name -> google.protobuf.Timestamp
-	32, // 13: schulkern.core.v1.CommuneSending.changed_at:type_name -> google.protobuf.Timestamp
-	17, // 14: schulkern.core.v1.CommuneConfirmations.due:type_name -> schulkern.core.v1.Confirmation
-	18, // 15: schulkern.core.v1.CommuneConfirmations.sendings:type_name -> schulkern.core.v1.CommuneSending
-	31, // 16: schulkern.core.v1.ListConfirmationsResponse.next_day:type_name -> schulkern.common.v1.LocalDate
-	19, // 17: schulkern.core.v1.ListConfirmationsResponse.communes:type_name -> schulkern.core.v1.CommuneConfirmations
-	17, // 18: schulkern.core.v1.ListConfirmationsResponse.discarded:type_name -> schulkern.core.v1.Confirmation
-	17, // 19: schulkern.core.v1.FinishConfirmationsRequest.items:type_name -> schulkern.core.v1.Confirmation
-	17, // 20: schulkern.core.v1.SettleConfirmationRequest.item:type_name -> schulkern.core.v1.Confirmation
-	17, // 21: schulkern.core.v1.OpenConfirmationsRequest.due:type_name -> schulkern.core.v1.Confirmation
-	33, // 22: schulkern.core.v1.OpenConfirmationsResponse.file:type_name -> schulkern.core.v1.ListFile
-	5,  // 23: schulkern.core.v1.CommuneService.ListCommunes:input_type -> schulkern.core.v1.ListCommunesRequest
-	7,  // 24: schulkern.core.v1.CommuneService.SaveCommune:input_type -> schulkern.core.v1.SaveCommuneRequest
-	9,  // 25: schulkern.core.v1.CommuneService.RemoveCommune:input_type -> schulkern.core.v1.RemoveCommuneRequest
-	11, // 26: schulkern.core.v1.CommuneService.SaveCommuneRules:input_type -> schulkern.core.v1.SaveCommuneRulesRequest
-	13, // 27: schulkern.core.v1.CommuneService.GetStudentCommune:input_type -> schulkern.core.v1.GetStudentCommuneRequest
-	15, // 28: schulkern.core.v1.CommuneService.SetStudentCommune:input_type -> schulkern.core.v1.SetStudentCommuneRequest
-	20, // 29: schulkern.core.v1.CommuneService.ListConfirmations:input_type -> schulkern.core.v1.ListConfirmationsRequest
-	22, // 30: schulkern.core.v1.CommuneService.FinishConfirmations:input_type -> schulkern.core.v1.FinishConfirmationsRequest
-	24, // 31: schulkern.core.v1.CommuneService.SendConfirmations:input_type -> schulkern.core.v1.SendConfirmationsRequest
-	26, // 32: schulkern.core.v1.CommuneService.SettleConfirmation:input_type -> schulkern.core.v1.SettleConfirmationRequest
-	28, // 33: schulkern.core.v1.CommuneService.OpenConfirmations:input_type -> schulkern.core.v1.OpenConfirmationsRequest
-	6,  // 34: schulkern.core.v1.CommuneService.ListCommunes:output_type -> schulkern.core.v1.ListCommunesResponse
-	8,  // 35: schulkern.core.v1.CommuneService.SaveCommune:output_type -> schulkern.core.v1.SaveCommuneResponse
-	10, // 36: schulkern.core.v1.CommuneService.RemoveCommune:output_type -> schulkern.core.v1.RemoveCommuneResponse
-	12, // 37: schulkern.core.v1.CommuneService.SaveCommuneRules:output_type -> schulkern.core.v1.SaveCommuneRulesResponse
-	14, // 38: schulkern.core.v1.CommuneService.GetStudentCommune:output_type -> schulkern.core.v1.GetStudentCommuneResponse
-	16, // 39: schulkern.core.v1.CommuneService.SetStudentCommune:output_type -> schulkern.core.v1.SetStudentCommuneResponse
-	21, // 40: schulkern.core.v1.CommuneService.ListConfirmations:output_type -> schulkern.core.v1.ListConfirmationsResponse
-	23, // 41: schulkern.core.v1.CommuneService.FinishConfirmations:output_type -> schulkern.core.v1.FinishConfirmationsResponse
-	25, // 42: schulkern.core.v1.CommuneService.SendConfirmations:output_type -> schulkern.core.v1.SendConfirmationsResponse
-	27, // 43: schulkern.core.v1.CommuneService.SettleConfirmation:output_type -> schulkern.core.v1.SettleConfirmationResponse
-	29, // 44: schulkern.core.v1.CommuneService.OpenConfirmations:output_type -> schulkern.core.v1.OpenConfirmationsResponse
+	30, // 8: schulkern.core.v1.Confirmation.last_day:type_name -> schulkern.common.v1.LocalDate
+	30, // 9: schulkern.core.v1.Confirmation.birth_date:type_name -> schulkern.common.v1.LocalDate
+	31, // 10: schulkern.core.v1.Confirmation.sent_at:type_name -> google.protobuf.Timestamp
+	16, // 11: schulkern.core.v1.CommuneSending.confirmations:type_name -> schulkern.core.v1.Confirmation
+	31, // 12: schulkern.core.v1.CommuneSending.finished_at:type_name -> google.protobuf.Timestamp
+	16, // 13: schulkern.core.v1.CommuneConfirmations.due:type_name -> schulkern.core.v1.Confirmation
+	17, // 14: schulkern.core.v1.CommuneConfirmations.sendings:type_name -> schulkern.core.v1.CommuneSending
+	30, // 15: schulkern.core.v1.ListConfirmationsResponse.next_day:type_name -> schulkern.common.v1.LocalDate
+	18, // 16: schulkern.core.v1.ListConfirmationsResponse.communes:type_name -> schulkern.core.v1.CommuneConfirmations
+	16, // 17: schulkern.core.v1.ListConfirmationsResponse.discarded:type_name -> schulkern.core.v1.Confirmation
+	16, // 18: schulkern.core.v1.FinishConfirmationsRequest.items:type_name -> schulkern.core.v1.Confirmation
+	16, // 19: schulkern.core.v1.MarkConfirmationsSentRequest.item:type_name -> schulkern.core.v1.Confirmation
+	16, // 20: schulkern.core.v1.SettleConfirmationRequest.item:type_name -> schulkern.core.v1.Confirmation
+	16, // 21: schulkern.core.v1.OpenConfirmationsRequest.due:type_name -> schulkern.core.v1.Confirmation
+	32, // 22: schulkern.core.v1.OpenConfirmationsResponse.file:type_name -> schulkern.core.v1.ListFile
+	4,  // 23: schulkern.core.v1.CommuneService.ListCommunes:input_type -> schulkern.core.v1.ListCommunesRequest
+	6,  // 24: schulkern.core.v1.CommuneService.SaveCommune:input_type -> schulkern.core.v1.SaveCommuneRequest
+	8,  // 25: schulkern.core.v1.CommuneService.RemoveCommune:input_type -> schulkern.core.v1.RemoveCommuneRequest
+	10, // 26: schulkern.core.v1.CommuneService.SaveCommuneRules:input_type -> schulkern.core.v1.SaveCommuneRulesRequest
+	12, // 27: schulkern.core.v1.CommuneService.GetStudentCommune:input_type -> schulkern.core.v1.GetStudentCommuneRequest
+	14, // 28: schulkern.core.v1.CommuneService.SetStudentCommune:input_type -> schulkern.core.v1.SetStudentCommuneRequest
+	19, // 29: schulkern.core.v1.CommuneService.ListConfirmations:input_type -> schulkern.core.v1.ListConfirmationsRequest
+	21, // 30: schulkern.core.v1.CommuneService.FinishConfirmations:input_type -> schulkern.core.v1.FinishConfirmationsRequest
+	23, // 31: schulkern.core.v1.CommuneService.MarkConfirmationsSent:input_type -> schulkern.core.v1.MarkConfirmationsSentRequest
+	25, // 32: schulkern.core.v1.CommuneService.SettleConfirmation:input_type -> schulkern.core.v1.SettleConfirmationRequest
+	27, // 33: schulkern.core.v1.CommuneService.OpenConfirmations:input_type -> schulkern.core.v1.OpenConfirmationsRequest
+	5,  // 34: schulkern.core.v1.CommuneService.ListCommunes:output_type -> schulkern.core.v1.ListCommunesResponse
+	7,  // 35: schulkern.core.v1.CommuneService.SaveCommune:output_type -> schulkern.core.v1.SaveCommuneResponse
+	9,  // 36: schulkern.core.v1.CommuneService.RemoveCommune:output_type -> schulkern.core.v1.RemoveCommuneResponse
+	11, // 37: schulkern.core.v1.CommuneService.SaveCommuneRules:output_type -> schulkern.core.v1.SaveCommuneRulesResponse
+	13, // 38: schulkern.core.v1.CommuneService.GetStudentCommune:output_type -> schulkern.core.v1.GetStudentCommuneResponse
+	15, // 39: schulkern.core.v1.CommuneService.SetStudentCommune:output_type -> schulkern.core.v1.SetStudentCommuneResponse
+	20, // 40: schulkern.core.v1.CommuneService.ListConfirmations:output_type -> schulkern.core.v1.ListConfirmationsResponse
+	22, // 41: schulkern.core.v1.CommuneService.FinishConfirmations:output_type -> schulkern.core.v1.FinishConfirmationsResponse
+	24, // 42: schulkern.core.v1.CommuneService.MarkConfirmationsSent:output_type -> schulkern.core.v1.MarkConfirmationsSentResponse
+	26, // 43: schulkern.core.v1.CommuneService.SettleConfirmation:output_type -> schulkern.core.v1.SettleConfirmationResponse
+	28, // 44: schulkern.core.v1.CommuneService.OpenConfirmations:output_type -> schulkern.core.v1.OpenConfirmationsResponse
 	34, // [34:45] is the sub-list for method output_type
 	23, // [23:34] is the sub-list for method input_type
 	23, // [23:23] is the sub-list for extension type_name
@@ -2228,7 +2093,7 @@ func file_schulkern_core_v1_communes_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_communes_proto_rawDesc), len(file_schulkern_core_v1_communes_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      1,
 			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,

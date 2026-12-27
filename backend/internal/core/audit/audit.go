@@ -178,8 +178,8 @@ const (
 	LetterSettingsChanged Action = "LETTER_SETTINGS_CHANGED"
 	TrialChildChanged     Action = "TRIAL_CHILD_CHANGED"
 	// CommunesChanged: the communes and the confirmations for them (slice 9B.50; REQ-CUST-COMM-035 to -039). Subject the school: field "commune" (before and after its name),
-	// "commune_day" (the rules), "confirmations_prepared" (after the school year), "confirmations_sent", "confirmations_by_hand", "confirmations_failed",
-	// "confirmations_opened" (after the commune). Subject the child: "child_commune" (before and after its name), "confirmation_finished", "confirmation_opened" (after the commune),
+	// "commune_day" (the rules), "confirmations_prepared" (after the school year), "confirmations_opened" (after the
+	// commune). Subject the child: "child_commune" (before and after its name), "confirmation_finished", "confirmation_sent", "confirmation_opened" (after the commune),
 	// "confirmation_discarded", "confirmation_restored". Never what a confirmation says.
 	CommunesChanged Action = "COMMUNES_CHANGED"
 	// DiagnosisSettingsChanged: how many years the diagnoses stay after a child left (subject the school, field "diagnosis_retention_years", 0 for ever).

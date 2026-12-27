@@ -136,7 +136,6 @@ type Mail struct {
 	Subject string
 	Text    string
 	Date    time.Time
-	Files   []string // the names of its attachments
 }
 
 // To returns the mail this test sent to a seed address, newest first. Mailpit
@@ -150,18 +149,14 @@ func (m *Mailbox) To(t testing.TB, seedAddress string) []Mail {
 	var out []Mail
 	for _, summary := range found.Messages {
 		var d struct {
-			From        struct{ Address string }
-			To          []struct{ Address string }
-			Subject     string
-			Text        string
-			Date        time.Time
-			Attachments []struct{ FileName string }
+			From    struct{ Address string }
+			To      []struct{ Address string }
+			Subject string
+			Text    string
+			Date    time.Time
 		}
 		m.get(t, "/api/v1/message/"+summary.ID, &d)
 		mail := Mail{From: d.From.Address, Subject: d.Subject, Text: d.Text, Date: d.Date}
-		for _, f := range d.Attachments {
-			mail.Files = append(mail.Files, f.FileName)
-		}
 		mine := false
 		for _, to := range d.To {
 			mail.To = append(mail.To, to.Address)

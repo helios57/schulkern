@@ -4,9 +4,9 @@ The one document that keeps history besides the commit messages and the making-o
 
 ## 2026-12-27: confirmations for the communes (issue 539)
 
-The office keeps the communes and says to which one each child belongs; families name it in their form. On a day that the school sets once, the confirmations of school of all children are ready, listed by commune, with who still lacks a commune or a date of birth. A click finishes those of a commune. Whoever enters later or leaves during the year brings a hint, but nobody at the regular end after the last grade. The parents get a copy among their letters (migration 0641).
+The office keeps the communes and says to which one each child belongs; families name it in their form. On a day that the school sets once, the confirmations of school of all children are ready, listed by commune, with who still lacks a commune or a date of birth. A click finishes those of a commune. Whoever enters later or leaves during the year brings a hint, but nobody at the regular end after the last grade. The parents get a copy among their letters once it is noted as sent (migration 0641).
 
-The server sends the confirmations by email only when its operator switched that on (`SCHULKERN_COMMUNE_MAIL`), one email for each commune with a PDF for each child. Otherwise the office loads one PDF for each commune and notes that it sent it. The public demo never sends one.
+The office loads one PDF for each commune, sends it itself and notes that, also for a single child. Schulkern sends no email to a commune.
 
 ## 2026-12-27: letters and confirmations (issue 537)
 

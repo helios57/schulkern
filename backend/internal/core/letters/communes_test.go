@@ -20,10 +20,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/letters"
-	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	"github.com/helios57/schulkern/backend/internal/testfx"
 	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
@@ -37,13 +35,12 @@ type office struct {
 	*site
 	jobs            *jobs.Runner
 	com             *letters.Communes
-	box             *testfx.Mailbox
 	talwil, bergwil string
 }
 
-func newOffice(t *testing.T, mailer notify.Mailer) *office {
+func newOffice(t *testing.T) *office {
 	o := &office{site: newSite(t)}
-	o.start(mailer)
+	o.start()
 	o.talwil = o.commune(talwil, "schule@talwil.example.ch")
 	o.bergwil = o.commune(bergwil, "schule@bergwil.example.ch")
 	for child, commune := range map[string]string{o.leo: o.talwil, o.nora: o.talwil, o.mael: o.bergwil} {
@@ -52,13 +49,10 @@ func newOffice(t *testing.T, mailer notify.Mailer) *office {
 	return o
 }
 
-// start is a start of the server: with a mailer its operator switched the emails to the communes on.
-func (o *office) start(mailer notify.Mailer) {
+// start is a start of the server.
+func (o *office) start() {
 	o.t.Helper()
 	o.on(o.keys(o.spec))
-	if mailer != nil {
-		o.svc.WithMail(mailer)
-	}
 	o.com = o.svc.Communes()
 	o.jobs = jobs.NewRunner(o.pool, o.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	o.ok("starting", o.svc.Start(context.Background(), o.jobs))
@@ -150,9 +144,10 @@ func (o *office) finish(commune string, items ...*corev1.Confirmation) (string, 
 	return out.GetSendingId(), err
 }
 
-func (o *office) send(id string, byHand bool) error {
+// sent notes that a sending is with the commune, or one child of it.
+func (o *office) sent(who, id string, item *corev1.Confirmation) error {
 	o.t.Helper()
-	_, err := o.com.SendConfirmations(o.as(andrea), &corev1.SendConfirmationsRequest{IdempotencyKey: key(), SendingId: id, ByHand: byHand})
+	_, err := o.com.MarkConfirmationsSent(o.as(who), &corev1.MarkConfirmationsSentRequest{IdempotencyKey: key(), SendingId: id, Item: item})
 	return err
 }
 
@@ -194,11 +189,11 @@ func (o *office) notices(kind string) string {
 
 // UJ-19.S54: the communes, the commune of a child, and removing one that has children.
 func TestCommunes(t *testing.T) {
-	o := newOffice(t, nil)
+	o := newOffice(t)
 	list := o.communes()
 	s := o.site
 	s.eq("communes", fmt.Sprint(list.Communes[0].Name, list.Communes[0].Children, list.Communes[1].Name, list.Communes[1].Children), bergwil+"1"+talwil+"2")
-	s.eq("nothing is on", fmt.Sprint(list.Rules.Month, list.MailOn, o.list().On, len(o.list().Communes)), "0 false false 0")
+	s.eq("nothing is on", fmt.Sprint(list.Rules.Month, o.list().On, len(o.list().Communes)), "0 false 0")
 	fit := ""
 	for _, x := range list.Templates {
 		fit += fmt.Sprintln(x.Name, x.FitsSchool, x.FitsExit)
@@ -261,7 +256,7 @@ func TestCommunes(t *testing.T) {
 
 // UJ-19.S55: on the day everything of the school year is ready with one notice, however often the job runs; nothing goes out while the mail is off.
 func TestConfirmations_theYear(t *testing.T) {
-	o := newOffice(t, nil)
+	o := newOffice(t)
 	s := o.site
 	o.run()
 	s.eq("without a day there is no job", s.text(`SELECT count(*)::text FROM background_jobs WHERE kind = $1`, letters.JobCommuneDay), 0)
@@ -323,8 +318,7 @@ func TestConfirmations_theYear(t *testing.T) {
 	id, err := o.finish(o.talwil, due...)
 	s.ok("finishing", err)
 	x := o.of(talwil)
-	s.eq("finished", fmt.Sprint(len(x.Due), x.Mails, x.Sendings[0].State, x.Sendings[0].MayMail, names(x.Sendings[0].Confirmations), x.Sendings[0].FinishedBy),
-		"0 false SENDING_STATE_FINISHED falseLeo Keller, Norah Keller"+andrea)
+	s.eq("finished", fmt.Sprint(len(x.Due), names(x.Sendings[0].Confirmations), x.Sendings[0].FinishedBy, x.Sendings[0].Confirmations[0].SentAt == nil), "0Leo Keller, Norah Keller"+andrea+"true")
 	p, err = o.file(karin, sendingFile(id))
 	s.ok("the file", err)
 	s.eq("its name", p.name, "Bestätigungen-Gemeinde-Talwil-2027-02-11.pdf")
@@ -335,25 +329,18 @@ func TestConfirmations_theYear(t *testing.T) {
 	_, err = o.finish(o.talwil, due[0])
 	s.refused("again", err, codes.Aborted, "stale")
 
-	// While the mail is off no call sends one.
-	s.refused("by email", o.send(id, false), codes.FailedPrecondition, "mail_off")
-	o.run()
-	s.eq("no job either", s.text(`SELECT count(*)::text FROM background_jobs WHERE kind = $1`, letters.JobCommuneMail), 0)
 	letter := s.text(`SELECT letter_id::text FROM letters WHERE student_id = $1::uuid AND for_commune`, s.leo)
 	_, err = s.svc.RemoveLetter(s.as(andrea), &corev1.RemoveLetterRequest{IdempotencyKey: key(), Id: letter})
 	s.refused("deleting it as a letter", err, codes.FailedPrecondition, "commune")
 	s.eq("the parents have nothing yet", o.notices(letters.KindSent), 0)
-	s.ok("sent it herself", o.send(id, true))
-	s.refused("twice", o.send(id, true), codes.FailedPrecondition, "out")
-	s.refused("no such sending", o.send(key(), true), codes.NotFound, "sending")
-	s.eq("the state", o.of(talwil).Sendings[0].State, corev1.SendingState_SENDING_STATE_BY_HAND)
+	s.ok("sent it herself", o.sent(andrea, id, nil))
 	s.eq("audit", s.text(`SELECT string_agg(DISTINCT field, ' ' ORDER BY field) FROM admin_audit_log WHERE action = 'COMMUNES_CHANGED' AND (field LIKE 'confirmation%')`),
-		"confirmation_finished confirmation_opened confirmations_by_hand confirmations_opened confirmations_prepared")
+		"confirmation_finished confirmation_opened confirmation_sent confirmations_opened confirmations_prepared")
 }
 
 // UJ-19.S57: the parents get the copy in their household, once the commune has it.
 func TestConfirmations_copies(t *testing.T) {
-	o := newOffice(t, nil)
+	o := newOffice(t)
 	s := o.site
 	s.home(sandra, "Seeweg")
 	s.home(reto, "Bergweg")
@@ -367,7 +354,7 @@ func TestConfirmations_copies(t *testing.T) {
 		return out
 	}
 	s.eq("not before", len(mine(sandra).Letters), 0)
-	s.ok("sent", o.send(id, true))
+	s.ok("sent", o.sent(andrea, id, nil))
 	got := mine(sandra).Letters
 	s.eq("Sandra has hers", len(got), 1)
 	p, err := s.open(sandra, got[0].Id)
@@ -397,7 +384,7 @@ func TestConfirmations_copies(t *testing.T) {
 func TestCommunes_inTheDataOfAChild(t *testing.T) {
 	o := &office{site: newSite(t)}
 	s, ctx := o.site, context.Background()
-	o.start(nil)
+	o.start()
 	field := func() (f childdata.Field, ok bool) {
 		s.ok("the fields", pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 			fields, err := s.dir.Fields(ctx, tx)
@@ -441,7 +428,7 @@ func TestCommunes_inTheDataOfAChild(t *testing.T) {
 
 // REQ-CUST-SAFE-012: a secretary whom a pickup restriction keeps from Leo learns of no number and no file that he is there.
 func TestCommunes_forSomebodyNamed(t *testing.T) {
-	o := newOffice(t, nil)
+	o := newOffice(t)
 	s := o.site
 	o.day(2, 9)
 	id, err := o.finish(o.talwil, o.of(talwil).Due...)
@@ -470,21 +457,11 @@ func TestCommunes_forSomebodyNamed(t *testing.T) {
 	s.refused("a file from which Leo would be missing", err, codes.FailedPrecondition, "incomplete")
 }
 
-type counting struct {
-	notify.Mailer
-	sent []notify.Message
-}
-
-func (c *counting) Send(ctx context.Context, m notify.Message) error {
-	c.sent = append(c.sent, m)
-	return c.Mailer.Send(ctx, m)
-}
-
-// UJ-19.S57: with the mail on one click sends one email per commune; a failure stands at the commune and is sent again alone.
-func TestConfirmations_mail(t *testing.T) {
-	box := testfx.NewMailbox(t, clock.SystemClock{})
-	mails := &counting{Mailer: box}
-	o := newOffice(t, mails)
+// UJ-19.E54: the office notes what it sent, for one child or for all of them, once; what is with the commune is not taken back.
+//
+// @UJ-19.E54
+func TestConfirmations_sent(t *testing.T) {
+	o := newOffice(t)
 	s := o.site
 	o.day(2, 9)
 	req := &corev1.FinishConfirmationsRequest{IdempotencyKey: key(), CommuneId: o.talwil, Items: o.of(talwil).Due}
@@ -492,108 +469,52 @@ func TestConfirmations_mail(t *testing.T) {
 	s.ok("finishing", err)
 	again, err := o.com.FinishConfirmations(o.as(andrea), proto.CloneOf(req))
 	s.ok("the second click", err)
-	s.eq("the same", fmt.Sprint(again.SendingId, again.Mails), first.SendingId+"true")
+	s.eq("the same", again.SendingId, first.SendingId)
 	req.IdempotencyKey = key()
 	_, err = o.com.FinishConfirmations(o.as(andrea), req)
 	s.refused("a click of somebody else", err, codes.Aborted, "stale")
-	s.refused("while it waits", o.send(first.SendingId, false), codes.FailedPrecondition, "out")
-	s.refused("by hand while it waits", o.send(first.SendingId, true), codes.FailedPrecondition, "out")
-	leo := &corev1.Confirmation{StudentId: o.leo, Kind: corev1.ConfirmationKind_CONFIRMATION_KIND_SCHOOL, YearId: req.Items[0].YearId}
-	s.refused("taking it back while it waits", o.settle(leo, true), codes.FailedPrecondition, "out")
-	_, err = o.com.SetStudentCommune(o.as(andrea), &corev1.SetStudentCommuneRequest{IdempotencyKey: key(), StudentId: o.leo, SeenCommuneId: o.talwil})
-	s.refused("moving Leo while it waits", err, codes.FailedPrecondition, "sending")
+	s.eq("one sending", len(o.of(talwil).Sendings), 1)
 
-	// Bergwil's server refuses.
-	box.Refuse("schule@bergwil.example.ch")
+	id := first.SendingId
+	list := func() []*corev1.Confirmation { return o.of(talwil).Sendings[0].Confirmations }
+	leo, nora := list()[0], list()[1]
+	s.refused("no such sending", o.sent(andrea, key(), nil), codes.NotFound, "sending")
+	s.refused("no kind", o.sent(andrea, id, &corev1.Confirmation{StudentId: o.leo, YearId: leo.YearId}), codes.InvalidArgument, "items")
+	s.refused("a child of another commune", o.sent(andrea, id, o.of(bergwil).Due[0]), codes.Aborted, "stale")
+	s.ok("Leo alone", o.sent(andrea, id, leo))
+	s.eq("Leo", fmt.Sprint(list()[0].SentAt.AsTime().Equal(s.clock.Now()), list()[0].SentBy), "true"+andrea)
+	s.eq("not Norah", fmt.Sprint(list()[1].SentAt == nil, list()[1].SentBy), "true")
+	s.refused("Leo again", o.sent(andrea, id, leo), codes.FailedPrecondition, "out")
+	s.refused("taking Leo back", o.settle(leo, true), codes.FailedPrecondition, "out")
+
+	// Leo moves: his confirmation stays where it went. That about Norah, which is not out, is due again under her new commune.
+	o.belongs(o.leo, o.talwil, o.bergwil)
+	o.belongs(o.nora, o.talwil, o.bergwil)
+	s.eq("Talwil keeps Leo", names(list()), "Leo Keller")
+	s.eq("Norah waits under Bergwil", o.due(bergwil), "Norah Keller, Mael Wyss")
+	_, err = o.file(andrea, sendingFile(id))
+	s.ok("the file of the rest is complete", err)
+	s.refused("nothing is left", o.sent(andrea, id, nil), codes.FailedPrecondition, "out")
+	s.refused("Norah is not in it any more", o.sent(andrea, id, nora), codes.Aborted, "stale")
+
+	// All that is not sent yet at once, by somebody else.
 	other, err := o.finish(o.bergwil, o.of(bergwil).Due...)
 	s.ok("Bergwil", err)
-	o.run()
-	o.run()
-	s.eq("mails handed over", len(mails.sent), 2)
-	got := box.To(t, "schule@talwil.example.ch")
-	s.eq("one email for Talwil", len(got), 1)
-	s.eq("with a file for each child", strings.Join(got[0].Files, " "), "Schulbestätigung-Leo-Keller.pdf Schulbestätigung-Norah-Keller.pdf")
-	s.eq("the subject", got[0].Subject, "Bestätigungen der Spiel-Schule")
-	if strings.Contains(got[0].Text, "Keller") {
-		t.Errorf("the text names a child: %q", got[0].Text)
-	}
-	s.eq("Talwil", o.of(talwil).Sendings[0].State, corev1.SendingState_SENDING_STATE_SENT)
-	x := o.of(bergwil).Sendings[0]
-	s.eq("Bergwil", fmt.Sprint(x.State, x.Failure, x.MayMail), "SENDING_STATE_FAILEDrejectedtrue")
-	s.eq("no copy before the commune has it", s.text(`SELECT count(*)::text FROM letter_recipients r JOIN letters l USING (letter_id) WHERE l.student_id = $1::uuid AND r.sent_at IS NOT NULL`, s.mael), 0)
-	box.Refuse("")
-	s.ok("again", o.send(other, false))
-	o.run()
-	s.eq("Bergwil has it", fmt.Sprint(o.of(bergwil).Sendings[0].State, len(box.To(t, "schule@bergwil.example.ch")), len(box.To(t, "schule@talwil.example.ch"))), "SENDING_STATE_SENT 1 1")
-	s.refused("taking back what is out", o.settle(leo, true), codes.FailedPrecondition, "out")
-	s.ok("no second job sends it", pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(context.Background(), `UPDATE background_jobs SET status = 'QUEUED', run_at = $2 WHERE kind = $1`, letters.JobCommuneMail, s.clock.Now())
-		return err
-	}))
-	o.run()
-	s.eq("still", len(mails.sent), 3)
-}
+	s.ok("one of them", o.sent(andrea, other, nora))
+	s.clock.Advance(time.Hour)
+	s.ok("the rest", o.sent(karin, other, nil))
+	x := o.of(bergwil).Sendings[0].Confirmations
+	s.eq("each with who noted it", fmt.Sprint(x[0].SentBy, x[1].SentBy, x[1].SentAt.AsTime().Sub(x[0].SentAt.AsTime())), andrea+karin+"1h0m0s")
+	s.eq("one entry each", s.text(`SELECT count(*)::text FROM admin_audit_log WHERE field = 'confirmation_sent'`), 3)
 
-// UJ-19.E54: what else can stop an email.
-//
-// @UJ-19.E54
-func TestConfirmations_mailFailures(t *testing.T) {
-	box := testfx.NewMailbox(t, clock.SystemClock{})
-	mails := &counting{Mailer: box}
-	o := newOffice(t, mails)
-	s := o.site
-	o.day(2, 9)
-	id, err := o.finish(o.talwil, o.of(talwil).Due...)
-	s.ok("finishing", err)
-	state := func() string {
-		x := o.of(talwil).Sendings[0]
-		return fmt.Sprint(x.State, " ", x.Failure)
-	}
-	email := func(v string) { s.exec(`UPDATE communes SET email = $2 WHERE commune_id = $1::uuid`, o.talwil, v) }
-
-	// The operator switched it off meanwhile.
-	o.start(nil)
-	o.run()
-	s.eq("switched off", state(), "SENDING_STATE_FAILED mail_off")
-	o.start(mails)
-	s.ok("again", o.send(id, false))
-	email("")
-	o.run()
-	s.eq("no address any more", state(), "SENDING_STATE_FAILED no_email")
-	s.refused("without an address", o.send(id, false), codes.FailedPrecondition, "no_email")
-	email("schule@talwil.example.ch")
-	s.ok("again", o.send(id, false))
-	s.exec(`UPDATE commune_sendings SET state = 'SENDING'`)
-	o.run()
-	s.eq("the server stopped in between", state(), "SENDING_STATE_FAILED interrupted")
-	s.ok("again", o.send(id, false))
-	stored := s.text(`SELECT encode(pdf_sealed, 'hex') FROM letters WHERE student_id = $1::uuid AND for_commune`, s.leo)
 	s.exec(`UPDATE letters SET pdf_sealed = '\x01020304050607080910111213141516171819202122232425262728293031323334' WHERE student_id = $1::uuid AND for_commune`, s.leo)
-	o.run()
-	s.eq("a letter does not open", state(), "SENDING_STATE_FAILED unreadable")
 	_, err = o.file(andrea, sendingFile(id))
-	s.refused("nor for the office", err, codes.FailedPrecondition, "unreadable")
-	s.exec(`UPDATE letters SET pdf_sealed = decode($2, 'hex') WHERE student_id = $1::uuid AND for_commune`, s.leo, stored)
-	s.eq("nothing went out", len(mails.sent), 0)
-
-	o.start(&notify.SMTP{Addr: "127.0.0.1:1", From: testfx.Sender, Clock: clock.SystemClock{}, DeliverReserved: true, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
-	s.ok("again", o.send(id, false))
-	o.run()
-	s.eq("no mail server", state(), "SENDING_STATE_FAILED unavailable")
-	s.ok("again", o.send(id, false))
-	s.clock.Advance(4 * time.Hour)
-	s.eq("one that waits too long may be sent again", o.of(talwil).Sendings[0].MayMail, true)
-
-	// The office takes one back, and finishes it anew.
-	o.start(mails)
-	o.run()
-	s.eq("it went out after all", state(), "SENDING_STATE_SENT ")
-	s.eq("once", len(box.To(t, "schule@talwil.example.ch")), 1)
+	s.refused("a letter that does not open", err, codes.FailedPrecondition, "unreadable")
 }
 
 // UJ-19.S56: hints for a child who enters or leaves during the year, and none at the end of the last grade.
 func TestConfirmations_enterAndLeave(t *testing.T) {
-	o := newOffice(t, nil)
+	o := newOffice(t)
 	s := o.site
 	// The day of this year is over when the school sets it: whoever is there already is no concern of it.
 	o.day(9, 1)
@@ -662,7 +583,7 @@ func TestConfirmations_enterAndLeave(t *testing.T) {
 //
 // @UJ-19.E55
 func TestConfirmations_theEndOfTheYear(t *testing.T) {
-	o := newOffice(t, nil)
+	o := newOffice(t)
 	s := o.site
 	s.ok("the rules", o.rules(func(r *corev1.CommuneRules) { r.Month, r.Day = 9, 1 }))
 	s.exec(`UPDATE student_enrollments SET grade = 11 WHERE student_id = $1::uuid`, s.nora)
@@ -680,7 +601,7 @@ func TestConfirmations_theEndOfTheYear(t *testing.T) {
 
 // A template in use, somebody's own child, and what goes after two years.
 func TestConfirmations_limits(t *testing.T) {
-	o := newOffice(t, nil)
+	o := newOffice(t)
 	s := o.site
 	o.day(2, 9)
 	templates, err := s.svc.GetLetterSettings(s.as(karin), &corev1.GetLetterSettingsRequest{})
@@ -726,10 +647,8 @@ func TestConfirmations_limits(t *testing.T) {
 	s.clock.Set(time.Date(2028, 6, 1, 3, 30, 0, 0, clock.Zurich))
 	s.ok("the night", letters.Maintain(context.Background(), s.pool, s.clock.Now()))
 	s.eq("the letter for the commune stays", s.text(`SELECT count(*)::text FROM letters WHERE student_id = $1::uuid AND for_commune`, s.leo), 1)
-	s.ok("sent", func() error {
-		_, err := o.com.SendConfirmations(o.as(karin), &corev1.SendConfirmationsRequest{IdempotencyKey: key(), SendingId: id, ByHand: true})
-		return err
-	}())
+	s.refused("noting that of her own child", o.sent(andrea, id, nil), codes.PermissionDenied, "student")
+	s.ok("sent", o.sent(karin, id, nil))
 	s.ok("the night", letters.Maintain(context.Background(), s.pool, s.clock.Now()))
 	s.eq("then it goes", s.text(`SELECT count(*)::text FROM letters WHERE student_id = $1::uuid AND for_commune`, s.leo), 0)
 	s.clock.Set(time.Date(2029, 3, 1, 3, 30, 0, 0, clock.Zurich))

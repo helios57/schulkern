@@ -131,7 +131,7 @@ var visitorSettings = [][2]string{
 	{"communes", `INSERT INTO communes (name) VALUES ('Gemeinde der Besucher')`},
 	{"student_communes", `INSERT INTO student_communes (student_id, commune_id) SELECT student_id, commune_id FROM students, communes WHERE communes.name = 'Gemeinde der Besucher' LIMIT 1`},
 	{"commune_preparations", `INSERT INTO commune_preparations (academic_year_id, prepared_on) SELECT academic_year_id, '2026-10-05' FROM academic_years LIMIT 1`},
-	{"commune_sendings", `INSERT INTO commune_sendings (commune_name, state, letters, finished_at, changed_at) VALUES ('Gemeinde der Besucher', 'FINISHED', 1, now(), now())`},
+	{"commune_sendings", `INSERT INTO commune_sendings (commune_name, letters, finished_at) VALUES ('Gemeinde der Besucher', 1, now())`},
 	{"commune_confirmations", `INSERT INTO commune_confirmations (student_id, kind, academic_year_id, sending_id, decided_at) SELECT student_id, 'SCHOOL', academic_year_id, sending_id, now()
 		FROM students, academic_years, commune_sendings WHERE commune_name = 'Gemeinde der Besucher' LIMIT 1`},
 	{"trial_children", `INSERT INTO trial_children (first_name, last_name, first_day, last_day, entered_at) VALUES ('Lina', 'Besuch', '2026-12-01', '2026-12-02', now())`},

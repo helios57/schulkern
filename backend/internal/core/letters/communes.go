@@ -29,9 +29,6 @@ type Communes struct {
 	*Service
 }
 
-// errSending: an email about it is on its way, so nothing changes now.
-var errSending = command.Refused("sending")
-
 // commune is a row of communes.
 type commune struct {
 	id, name, email string
@@ -67,7 +64,7 @@ func logConfirmation(ctx context.Context, tx pgx.Tx, now time.Time, p session.Pr
 
 // ListCommunes lists the communes and the rules.
 func (s *Communes) ListCommunes(ctx context.Context, _ *corev1.ListCommunesRequest) (*corev1.ListCommunesResponse, error) {
-	out := &corev1.ListCommunesResponse{MailOn: s.mail != nil}
+	out := &corev1.ListCommunesResponse{}
 	return out, s.run.Read(ctx, "listing the communes", func(tx pgx.Tx, _ time.Time) error {
 		list, err := readCommunes(ctx, tx)
 		if err != nil {
@@ -173,7 +170,7 @@ func (s *Communes) RemoveCommune(ctx context.Context, req *corev1.RemoveCommuneR
 			return command.ErrNothing
 		}
 		out.Children = 0
-		if err := takeBack(ctx, tx, now, `d.commune_id = $1::uuid`, id); err != nil {
+		if err := takeBack(ctx, tx, `d.commune_id = $1::uuid`, id); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM communes WHERE commune_id = $1::uuid`, id); err != nil {
@@ -276,7 +273,7 @@ func setCommune(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princip
 	if err != nil {
 		return err
 	}
-	if err := takeBack(ctx, tx, now, `c.student_id = $1::uuid`, student); err != nil {
+	if err := takeBack(ctx, tx, `c.student_id = $1::uuid`, student); err != nil {
 		return err
 	}
 	if err := logConfirmation(ctx, tx, now, p, student, "child_commune", before, after); err != nil {

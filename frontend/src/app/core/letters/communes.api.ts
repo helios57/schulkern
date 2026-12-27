@@ -67,16 +67,15 @@ export class CommunesApi {
     return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.listConfirmations, {}));
   }
 
-  /** Whether an email is on its way. */
-  async finish(idempotencyKey: string, communeId: string, items: Confirmation[]): Promise<boolean> {
+  async finish(idempotencyKey: string, communeId: string, items: Confirmation[]): Promise<void> {
     const request = { idempotencyKey, communeId, items };
-    return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.finishConfirmations, request)))
-      .mails;
+    await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.finishConfirmations, request));
   }
 
-  async send(idempotencyKey: string, sendingId: string, byHand: boolean): Promise<void> {
-    const request = { idempotencyKey, sendingId, byHand };
-    await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.sendConfirmations, request));
+  /** Notes that the office sent all of a sending that is not sent yet, or the confirmation of one child. */
+  async markSent(idempotencyKey: string, sendingId: string, item?: Confirmation): Promise<void> {
+    const request = { idempotencyKey, sendingId, item };
+    await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.markConfirmationsSent, request));
   }
 
   async settle(idempotencyKey: string, item: Confirmation, restore: boolean): Promise<void> {
@@ -105,12 +104,10 @@ const PROBLEMS: Readonly<Record<string, I18nKey>> = {
   exit_template_id: 'communes.problem.template',
   student: 'communes.problem.own',
   commune: 'communes.problem.gone',
-  sending: 'communes.problem.sending',
+  sending: 'communes.problem.sendingGone',
   missing: 'communes.problem.missing',
   signer: 'communes.problem.signer',
   unreadable: 'communes.problem.unreadable',
-  mail_off: 'communes.problem.mailOff',
-  no_email: 'communes.problem.noEmail',
   out: 'communes.problem.out',
   incomplete: 'communes.problem.incomplete',
 };

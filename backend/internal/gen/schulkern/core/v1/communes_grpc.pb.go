@@ -22,17 +22,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CommuneService_ListCommunes_FullMethodName        = "/schulkern.core.v1.CommuneService/ListCommunes"
-	CommuneService_SaveCommune_FullMethodName         = "/schulkern.core.v1.CommuneService/SaveCommune"
-	CommuneService_RemoveCommune_FullMethodName       = "/schulkern.core.v1.CommuneService/RemoveCommune"
-	CommuneService_SaveCommuneRules_FullMethodName    = "/schulkern.core.v1.CommuneService/SaveCommuneRules"
-	CommuneService_GetStudentCommune_FullMethodName   = "/schulkern.core.v1.CommuneService/GetStudentCommune"
-	CommuneService_SetStudentCommune_FullMethodName   = "/schulkern.core.v1.CommuneService/SetStudentCommune"
-	CommuneService_ListConfirmations_FullMethodName   = "/schulkern.core.v1.CommuneService/ListConfirmations"
-	CommuneService_FinishConfirmations_FullMethodName = "/schulkern.core.v1.CommuneService/FinishConfirmations"
-	CommuneService_SendConfirmations_FullMethodName   = "/schulkern.core.v1.CommuneService/SendConfirmations"
-	CommuneService_SettleConfirmation_FullMethodName  = "/schulkern.core.v1.CommuneService/SettleConfirmation"
-	CommuneService_OpenConfirmations_FullMethodName   = "/schulkern.core.v1.CommuneService/OpenConfirmations"
+	CommuneService_ListCommunes_FullMethodName          = "/schulkern.core.v1.CommuneService/ListCommunes"
+	CommuneService_SaveCommune_FullMethodName           = "/schulkern.core.v1.CommuneService/SaveCommune"
+	CommuneService_RemoveCommune_FullMethodName         = "/schulkern.core.v1.CommuneService/RemoveCommune"
+	CommuneService_SaveCommuneRules_FullMethodName      = "/schulkern.core.v1.CommuneService/SaveCommuneRules"
+	CommuneService_GetStudentCommune_FullMethodName     = "/schulkern.core.v1.CommuneService/GetStudentCommune"
+	CommuneService_SetStudentCommune_FullMethodName     = "/schulkern.core.v1.CommuneService/SetStudentCommune"
+	CommuneService_ListConfirmations_FullMethodName     = "/schulkern.core.v1.CommuneService/ListConfirmations"
+	CommuneService_FinishConfirmations_FullMethodName   = "/schulkern.core.v1.CommuneService/FinishConfirmations"
+	CommuneService_MarkConfirmationsSent_FullMethodName = "/schulkern.core.v1.CommuneService/MarkConfirmationsSent"
+	CommuneService_SettleConfirmation_FullMethodName    = "/schulkern.core.v1.CommuneService/SettleConfirmation"
+	CommuneService_OpenConfirmations_FullMethodName     = "/schulkern.core.v1.CommuneService/OpenConfirmations"
 )
 
 // CommuneServiceClient is the client API for CommuneService service.
@@ -41,8 +41,8 @@ const (
 //
 // Authorization (PROFILES §3, "Letters of the school"): the secretariat and the school leadership, the rules the leadership alone. Nobody works as staff on a child of
 // her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); its copy for the parents is
-// theirs to open there once the commune has it. Whether emails go to communes at all is decided by whoever runs the server, never by a call. Preparing, finishing, discarding, sending and
-// opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
+// theirs to open there once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
+// sent and opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
 // UUID or that another person or another call used.
 type CommuneServiceClient interface {
 	// Lists the communes with the number of their children, and the rules.
@@ -50,7 +50,7 @@ type CommuneServiceClient interface {
 	// Adds or changes a commune. INVALID_ARGUMENT names the field: "name", "email", "address"; ALREADY_EXISTS "name"; NOT_FOUND "commune"; ABORTED "stale".
 	SaveCommune(ctx context.Context, in *SaveCommuneRequest, opts ...grpc.CallOption) (*SaveCommuneResponse, error)
 	// Removes a commune: its children have none then, and their confirmations that are finished but not out wait again. With children it removes nothing and answers with their
-	// number until confirmed_children names it. NOT_FOUND "commune"; ABORTED "stale"; FAILED_PRECONDITION "sending" while an email is on its way.
+	// number until confirmed_children names it. NOT_FOUND "commune"; ABORTED "stale".
 	RemoveCommune(ctx context.Context, in *RemoveCommuneRequest, opts ...grpc.CallOption) (*RemoveCommuneResponse, error)
 	// Saves the day of the yearly preparation and the templates. INVALID_ARGUMENT names the field: "day" for one that no year has, "school_template_id",
 	// "exit_template_id"; FAILED_PRECONDITION "placeholder:<word>" for a template that says more than a commune gets; ABORTED "stale".
@@ -58,20 +58,19 @@ type CommuneServiceClient interface {
 	// Reads the commune of a child. NOT_FOUND "student"; PERMISSION_DENIED "student".
 	GetStudentCommune(ctx context.Context, in *GetStudentCommuneRequest, opts ...grpc.CallOption) (*GetStudentCommuneResponse, error)
 	// Sets the commune of a child; her confirmations that are finished but not out wait again. NOT_FOUND "student", "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when
-	// she has another one than the caller saw; FAILED_PRECONDITION "sending" while an email about her is on its way.
+	// she has another one than the caller saw.
 	SetStudentCommune(ctx context.Context, in *SetStudentCommuneRequest, opts ...grpc.CallOption) (*SetStudentCommuneResponse, error)
 	// Lists what is due, what was finished and what was discarded, by commune. Without a day in the rules nothing is due.
 	ListConfirmations(ctx context.Context, in *ListConfirmationsRequest, opts ...grpc.CallOption) (*ListConfirmationsResponse, error)
-	// Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. Where this server sends emails to
-	// communes and this one has an address, the email goes out, once. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
+	// Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
 	// due any more or says something else than the caller saw; FAILED_PRECONDITION "missing" while the commune or the date of birth is missing, "signer" when nobody signs for the site,
 	// "placeholder:<word>" for a template that says more than a commune gets, "no_field_keys", "unreadable" when the signature does not open now.
 	FinishConfirmations(ctx context.Context, in *FinishConfirmationsRequest, opts ...grpc.CallOption) (*FinishConfirmationsResponse, error)
-	// Sends what is finished or failed: again by email, or it notes that the office sent it itself. Then the parents get their copies. NOT_FOUND "sending"; FAILED_PRECONDITION "mail_off"
-	// where this server sends no emails to communes, "no_email" for a commune without an address, "out" for what is out or on its way.
-	SendConfirmations(ctx context.Context, in *SendConfirmationsRequest, opts ...grpc.CallOption) (*SendConfirmationsResponse, error)
+	// Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the parents get their copies. NOT_FOUND "sending";
+	// PERMISSION_DENIED "student"; ABORTED "stale" for a child who is not in it; FAILED_PRECONDITION "out" for what is sent already.
+	MarkConfirmationsSent(ctx context.Context, in *MarkConfirmationsSentRequest, opts ...grpc.CallOption) (*MarkConfirmationsSentResponse, error)
 	// Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED "student"; ABORTED "stale" when it is not
-	// what the caller saw; FAILED_PRECONDITION "out" for one that is out or on its way.
+	// what the caller saw; FAILED_PRECONDITION "out" for one that is out.
 	SettleConfirmation(ctx context.Context, in *SettleConfirmationRequest, opts ...grpc.CallOption) (*SettleConfirmationResponse, error)
 	// Opens a PDF, in pieces: every letter of a sending in one file, or a confirmation that is due as it would be finished now. NOT_FOUND "sending"; PERMISSION_DENIED "student";
 	// FAILED_PRECONDITION "incomplete" for a sending of which letters are gone or kept from the caller, and "unreadable"; for one that is due the errors of FinishConfirmations.
@@ -166,10 +165,10 @@ func (c *communeServiceClient) FinishConfirmations(ctx context.Context, in *Fini
 	return out, nil
 }
 
-func (c *communeServiceClient) SendConfirmations(ctx context.Context, in *SendConfirmationsRequest, opts ...grpc.CallOption) (*SendConfirmationsResponse, error) {
+func (c *communeServiceClient) MarkConfirmationsSent(ctx context.Context, in *MarkConfirmationsSentRequest, opts ...grpc.CallOption) (*MarkConfirmationsSentResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SendConfirmationsResponse)
-	err := c.cc.Invoke(ctx, CommuneService_SendConfirmations_FullMethodName, in, out, cOpts...)
+	out := new(MarkConfirmationsSentResponse)
+	err := c.cc.Invoke(ctx, CommuneService_MarkConfirmationsSent_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -211,8 +210,8 @@ type CommuneService_OpenConfirmationsClient = grpc.ServerStreamingClient[OpenCon
 //
 // Authorization (PROFILES §3, "Letters of the school"): the secretariat and the school leadership, the rules the leadership alone. Nobody works as staff on a child of
 // her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); its copy for the parents is
-// theirs to open there once the commune has it. Whether emails go to communes at all is decided by whoever runs the server, never by a call. Preparing, finishing, discarding, sending and
-// opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
+// theirs to open there once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
+// sent and opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
 // UUID or that another person or another call used.
 type CommuneServiceServer interface {
 	// Lists the communes with the number of their children, and the rules.
@@ -220,7 +219,7 @@ type CommuneServiceServer interface {
 	// Adds or changes a commune. INVALID_ARGUMENT names the field: "name", "email", "address"; ALREADY_EXISTS "name"; NOT_FOUND "commune"; ABORTED "stale".
 	SaveCommune(context.Context, *SaveCommuneRequest) (*SaveCommuneResponse, error)
 	// Removes a commune: its children have none then, and their confirmations that are finished but not out wait again. With children it removes nothing and answers with their
-	// number until confirmed_children names it. NOT_FOUND "commune"; ABORTED "stale"; FAILED_PRECONDITION "sending" while an email is on its way.
+	// number until confirmed_children names it. NOT_FOUND "commune"; ABORTED "stale".
 	RemoveCommune(context.Context, *RemoveCommuneRequest) (*RemoveCommuneResponse, error)
 	// Saves the day of the yearly preparation and the templates. INVALID_ARGUMENT names the field: "day" for one that no year has, "school_template_id",
 	// "exit_template_id"; FAILED_PRECONDITION "placeholder:<word>" for a template that says more than a commune gets; ABORTED "stale".
@@ -228,20 +227,19 @@ type CommuneServiceServer interface {
 	// Reads the commune of a child. NOT_FOUND "student"; PERMISSION_DENIED "student".
 	GetStudentCommune(context.Context, *GetStudentCommuneRequest) (*GetStudentCommuneResponse, error)
 	// Sets the commune of a child; her confirmations that are finished but not out wait again. NOT_FOUND "student", "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when
-	// she has another one than the caller saw; FAILED_PRECONDITION "sending" while an email about her is on its way.
+	// she has another one than the caller saw.
 	SetStudentCommune(context.Context, *SetStudentCommuneRequest) (*SetStudentCommuneResponse, error)
 	// Lists what is due, what was finished and what was discarded, by commune. Without a day in the rules nothing is due.
 	ListConfirmations(context.Context, *ListConfirmationsRequest) (*ListConfirmationsResponse, error)
-	// Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. Where this server sends emails to
-	// communes and this one has an address, the email goes out, once. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
+	// Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
 	// due any more or says something else than the caller saw; FAILED_PRECONDITION "missing" while the commune or the date of birth is missing, "signer" when nobody signs for the site,
 	// "placeholder:<word>" for a template that says more than a commune gets, "no_field_keys", "unreadable" when the signature does not open now.
 	FinishConfirmations(context.Context, *FinishConfirmationsRequest) (*FinishConfirmationsResponse, error)
-	// Sends what is finished or failed: again by email, or it notes that the office sent it itself. Then the parents get their copies. NOT_FOUND "sending"; FAILED_PRECONDITION "mail_off"
-	// where this server sends no emails to communes, "no_email" for a commune without an address, "out" for what is out or on its way.
-	SendConfirmations(context.Context, *SendConfirmationsRequest) (*SendConfirmationsResponse, error)
+	// Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the parents get their copies. NOT_FOUND "sending";
+	// PERMISSION_DENIED "student"; ABORTED "stale" for a child who is not in it; FAILED_PRECONDITION "out" for what is sent already.
+	MarkConfirmationsSent(context.Context, *MarkConfirmationsSentRequest) (*MarkConfirmationsSentResponse, error)
 	// Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED "student"; ABORTED "stale" when it is not
-	// what the caller saw; FAILED_PRECONDITION "out" for one that is out or on its way.
+	// what the caller saw; FAILED_PRECONDITION "out" for one that is out.
 	SettleConfirmation(context.Context, *SettleConfirmationRequest) (*SettleConfirmationResponse, error)
 	// Opens a PDF, in pieces: every letter of a sending in one file, or a confirmation that is due as it would be finished now. NOT_FOUND "sending"; PERMISSION_DENIED "student";
 	// FAILED_PRECONDITION "incomplete" for a sending of which letters are gone or kept from the caller, and "unreadable"; for one that is due the errors of FinishConfirmations.
@@ -280,8 +278,8 @@ func (UnimplementedCommuneServiceServer) ListConfirmations(context.Context, *Lis
 func (UnimplementedCommuneServiceServer) FinishConfirmations(context.Context, *FinishConfirmationsRequest) (*FinishConfirmationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method FinishConfirmations not implemented")
 }
-func (UnimplementedCommuneServiceServer) SendConfirmations(context.Context, *SendConfirmationsRequest) (*SendConfirmationsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SendConfirmations not implemented")
+func (UnimplementedCommuneServiceServer) MarkConfirmationsSent(context.Context, *MarkConfirmationsSentRequest) (*MarkConfirmationsSentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MarkConfirmationsSent not implemented")
 }
 func (UnimplementedCommuneServiceServer) SettleConfirmation(context.Context, *SettleConfirmationRequest) (*SettleConfirmationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SettleConfirmation not implemented")
@@ -454,20 +452,20 @@ func _CommuneService_FinishConfirmations_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
-func _CommuneService_SendConfirmations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SendConfirmationsRequest)
+func _CommuneService_MarkConfirmationsSent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MarkConfirmationsSentRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(CommuneServiceServer).SendConfirmations(ctx, in)
+		return srv.(CommuneServiceServer).MarkConfirmationsSent(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: CommuneService_SendConfirmations_FullMethodName,
+		FullMethod: CommuneService_MarkConfirmationsSent_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CommuneServiceServer).SendConfirmations(ctx, req.(*SendConfirmationsRequest))
+		return srv.(CommuneServiceServer).MarkConfirmationsSent(ctx, req.(*MarkConfirmationsSentRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -541,8 +539,8 @@ var CommuneService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _CommuneService_FinishConfirmations_Handler,
 		},
 		{
-			MethodName: "SendConfirmations",
-			Handler:    _CommuneService_SendConfirmations_Handler,
+			MethodName: "MarkConfirmationsSent",
+			Handler:    _CommuneService_MarkConfirmationsSent_Handler,
 		},
 		{
 			MethodName: "SettleConfirmation",

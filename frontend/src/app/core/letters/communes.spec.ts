@@ -11,7 +11,6 @@ import {
   GetStudentCommuneResponse,
   ListCommunesResponse,
   ListConfirmationsResponse,
-  SendingState,
 } from '../../../gen/schulkern/core/v1/communes';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../i18n/i18n';
@@ -192,6 +191,7 @@ const exit = {
   lastDay: { year: 2027, month: 7, day: 2 },
   communeName: 'Gemeinde Talwil',
 };
+const SENT = new Date('2027-01-13T08:00:00Z');
 const overview = (more: object = {}) =>
   ListConfirmationsResponse.fromPartial({
     on: true,
@@ -207,14 +207,9 @@ const overview = (more: object = {}) =>
           child('Nils Jost', { ...exit }),
         ],
         sendings: [
-          {
-            id: 's1',
-            state: SendingState.SENDING_STATE_FAILED,
-            failure: 'rejected',
-            mayMail: true,
-            confirmations: [child('Zoe Hug')],
-          },
-          { id: 's2', state: SendingState.SENDING_STATE_SENT, confirmations: [child('Max Lauber')] },
+          { id: 's1', confirmations: [child('Zoe Hug'), child('Mia Roth', { sentAt: SENT, sentBy: 'Karin Tobler' })] },
+          { id: 's2', confirmations: [child('Max Lauber', { sentAt: SENT })] },
+          { id: 's3', confirmations: [child('Lea Pfister', { own: true })] },
         ],
       },
     ],
@@ -230,15 +225,21 @@ describe('Bestätigungen für die Gemeinden', () => {
       communes: () => Promise.resolve(communes()),
       finish: (_: string, id: string, items: Confirmation[]) => (
         did.push([id, items.map((c) => c.studentId)]),
-        Promise.resolve(false)
+        Promise.resolve()
       ),
       set: (_: string, ...rest: unknown[]) => (did.push(rest), Promise.resolve()),
       settle: (_: string, c: Confirmation, restore: boolean) => (did.push([c.studentId, restore]), Promise.resolve()),
-      send: (_: string, id: string, byHand: boolean) => (did.push([id, byHand]), Promise.resolve()),
+      markSent: (_: string, id: string, c?: Confirmation) => (did.push([id, c?.studentId]), Promise.resolve()),
       open: () => refused(GrpcStatus.FAILED_PRECONDITION, 'incomplete'),
     });
     expect(p.text('confirmations.commune.name')).toEqual(['Ohne Schulgemeinde', 'Gemeinde Talwil']);
-    expect(p.text('confirmations.mailOff')[0]).toContain('ist ausgeschaltet');
+    expect(p.text('confirmations.noMail')[0]).toContain('schickt den Gemeinden noch keine E-Mails');
+    expect(p.text('confirmations.state')).toEqual([
+      '1 von 2 verschickt',
+      'Verschickt',
+      'Geprüft, noch nicht verschickt',
+    ]);
+    expect(p.text('confirmations.sent')[0]).toContain('09:00, festgehalten von Karin Tobler');
     expect(p.text('confirmations.finish')).toEqual(['1 Bestätigung abschliessen: Gemeinde Talwil']);
     expect(p.text('confirmations.hint.text')).toEqual([
       'Austrittsbestätigung für Mia Roth: Die Schulgemeinde fehlt.',
@@ -251,8 +252,9 @@ describe('Bestätigungen für die Gemeinden', () => {
     await p.click('confirmations.assign', 1);
     expect(p.text('confirmations.done')[0]).toContain('Timo Brunner gehört jetzt zu: Gemeinde Talwil.');
     await p.click('confirmations.discard');
-    await p.click('confirmations.byHand');
-    await p.click('confirmations.mail');
+    expect(p.all('confirmations.markSent')).toHaveLength(1);
+    await p.click('confirmations.markSent');
+    await p.click('confirmations.markSentOne');
     // What is out cannot be taken back.
     expect(p.all('confirmations.restore')).toHaveLength(2);
     await p.click('confirmations.restore', 1);
@@ -261,11 +263,10 @@ describe('Bestätigungen für die Gemeinden', () => {
       ['c1', ['Nils Jost']],
       ['Timo Brunner', 'c1', ''],
       ['Mia Roth', false],
-      ['s1', true],
-      ['s1', false],
+      ['s1', undefined],
+      ['s1', 'Zoe Hug'],
       ['Ella Mathys', true],
     ]);
-    expect(p.text('confirmations.failure')[0]).toContain('Der Mailserver hat die E-Mail abgelehnt.');
     await p.click('confirmations.download');
     expect(p.text('confirmations.failed')[0]).toContain('Nicht alle Briefe dieser Gemeinde');
     (p.page as unknown as { search: { text: { set(t: string): void } } }).search.text.set('jost');
@@ -281,7 +282,7 @@ describe('Bestätigungen für die Gemeinden', () => {
       communes: () => Promise.resolve(communes()),
     });
     expect(p.text('confirmations.off')[0]).toContain('keine Bestätigungen');
-    expect(p.all('confirmations.mailOff')).toHaveLength(0);
+    expect(p.all('confirmations.noMail')).toHaveLength(0);
     load = () => refused(GrpcStatus.UNAVAILABLE, 'x') as never;
     p.changed.set(1);
     await p.settle();
@@ -310,7 +311,6 @@ describe('Der Hinweis in der Übersicht', () => {
     expect(p.text('people.dashboard.confirmations.due')).toEqual([
       '3 Schulbestätigungen für die Gemeinden sind bereit zum Prüfen',
     ]);
-    expect(p.text('people.dashboard.confirmations.failed')).toEqual(['E-Mail nicht angekommen: Gemeinde Talwil']);
     answer = only([]);
     p.changed.set(2);
     await p.settle();
@@ -363,7 +363,7 @@ describe('CommunesApi', () => {
     ];
     const request = (_: unknown, method: { name: string }, input: object) => {
       asked.push([method.name, input]);
-      return method.name === 'OpenConfirmations' ? of(...pieces) : of({ children: 2, mails: true });
+      return method.name === 'OpenConfirmations' ? of(...pieces) : of({ children: 2 });
     };
     TestBed.configureTestingModule({
       providers: [CommunesApi, { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({ request }) } }],
@@ -371,22 +371,26 @@ describe('CommunesApi', () => {
     const api = TestBed.inject(CommunesApi);
     const item = child('Leo Keller');
     expect(await api.remove('k', talwil, 1)).toBe(2);
-    expect(await api.finish('k', 'c1', [item])).toBe(true);
     await Promise.all([
+      api.finish('k', 'c1', [item]),
       api.communes(),
       api.confirmations(),
       api.of('s'),
       api.save('k', talwil),
       api.settle('k', item, true),
     ]);
-    await Promise.all([api.set('k', 's', 'c1', ''), api.send('k', 's1', true), api.saveRules('k', {} as never, 1n)]);
+    await Promise.all([
+      api.set('k', 's', 'c1', ''),
+      api.markSent('k', 's1', item),
+      api.saveRules('k', {} as never, 1n),
+    ]);
     const file = await api.open({ $case: 'sendingId', sendingId: 's1' });
     expect([file.fileName, [...file.data]]).toEqual(['a.pdf', [1, 2, 3]]);
     expect(asked).toContainEqual([
       'RemoveCommune',
       { idempotencyKey: 'k', id: 'c1', version: 3n, confirmedChildren: 1 },
     ]);
-    expect(asked).toContainEqual(['SendConfirmations', { idempotencyKey: 'k', sendingId: 's1', byHand: true }]);
+    expect(asked).toContainEqual(['MarkConfirmationsSent', { idempotencyKey: 'k', sendingId: 's1', item }]);
     expect(asked).toHaveLength(11);
   });
 
@@ -397,10 +401,10 @@ describe('CommunesApi', () => {
     await i18n.register('people', peopleDictionary);
     const say = (code: GrpcStatus, message: string) => communeProblem(i18n, new GrpcError(code, message));
     expect(say(GrpcStatus.PERMISSION_DENIED, 'student')).toContain('das eigene Kind');
-    expect(say(GrpcStatus.FAILED_PRECONDITION, 'mail_off')).toContain('ausgeschaltet');
+    expect(say(GrpcStatus.FAILED_PRECONDITION, 'out')).toContain('schon verschickt');
     expect(say(GrpcStatus.INTERNAL, 'x')).toContain('nicht geklappt');
     expect(communeProblem(i18n, new Error('offline'))).toContain('nicht geklappt');
-    const entry = { action: 'COMMUNES_CHANGED', field: 'confirmations_sent', before: '', after: 'Gemeinde Talwil' };
-    expect(letterChange(i18n, entry)).toBe('Bestätigungen per E-Mail geschickt: Gemeinde Talwil');
+    const entry = { action: 'COMMUNES_CHANGED', field: 'confirmation_sent', before: '', after: 'Gemeinde Talwil' };
+    expect(letterChange(i18n, entry)).toBe('Bestätigung verschickt: Gemeinde Talwil');
   });
 });

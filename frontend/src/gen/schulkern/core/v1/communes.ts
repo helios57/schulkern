@@ -63,70 +63,6 @@ export function confirmationKindToJSON(object: ConfirmationKind): string {
   }
 }
 
-/** How far a sending is. */
-export enum SendingState {
-  /** SENDING_STATE_UNSPECIFIED - Never sent. */
-  SENDING_STATE_UNSPECIFIED = 0,
-  /** SENDING_STATE_FINISHED - Finished; the office sends it itself. */
-  SENDING_STATE_FINISHED = 1,
-  /** SENDING_STATE_QUEUED - An email is on its way. */
-  SENDING_STATE_QUEUED = 2,
-  /** SENDING_STATE_SENT - The mail server took the email. */
-  SENDING_STATE_SENT = 3,
-  /** SENDING_STATE_FAILED - The email did not go out. */
-  SENDING_STATE_FAILED = 4,
-  /** SENDING_STATE_BY_HAND - The office sent it itself. */
-  SENDING_STATE_BY_HAND = 5,
-  UNRECOGNIZED = -1,
-}
-
-export function sendingStateFromJSON(object: any): SendingState {
-  switch (object) {
-    case 0:
-    case "SENDING_STATE_UNSPECIFIED":
-      return SendingState.SENDING_STATE_UNSPECIFIED;
-    case 1:
-    case "SENDING_STATE_FINISHED":
-      return SendingState.SENDING_STATE_FINISHED;
-    case 2:
-    case "SENDING_STATE_QUEUED":
-      return SendingState.SENDING_STATE_QUEUED;
-    case 3:
-    case "SENDING_STATE_SENT":
-      return SendingState.SENDING_STATE_SENT;
-    case 4:
-    case "SENDING_STATE_FAILED":
-      return SendingState.SENDING_STATE_FAILED;
-    case 5:
-    case "SENDING_STATE_BY_HAND":
-      return SendingState.SENDING_STATE_BY_HAND;
-    case -1:
-    case "UNRECOGNIZED":
-    default:
-      return SendingState.UNRECOGNIZED;
-  }
-}
-
-export function sendingStateToJSON(object: SendingState): string {
-  switch (object) {
-    case SendingState.SENDING_STATE_UNSPECIFIED:
-      return "SENDING_STATE_UNSPECIFIED";
-    case SendingState.SENDING_STATE_FINISHED:
-      return "SENDING_STATE_FINISHED";
-    case SendingState.SENDING_STATE_QUEUED:
-      return "SENDING_STATE_QUEUED";
-    case SendingState.SENDING_STATE_SENT:
-      return "SENDING_STATE_SENT";
-    case SendingState.SENDING_STATE_FAILED:
-      return "SENDING_STATE_FAILED";
-    case SendingState.SENDING_STATE_BY_HAND:
-      return "SENDING_STATE_BY_HAND";
-    case SendingState.UNRECOGNIZED:
-    default:
-      return "UNRECOGNIZED";
-  }
-}
-
 /** A commune. */
 export interface Commune {
   /** Its ID (UUID); empty for one to add. */
@@ -185,8 +121,6 @@ export interface ListCommunesResponse {
   version: bigint;
   /** The templates of the school. */
   templates: CommuneTemplate[];
-  /** Whether this server sends emails to communes. */
-  mailOn: boolean;
   /** The last grade of the school (YearSettings): a child who leaves with the end of the school year after it gets no confirmation of leaving. */
   lastGrade: number;
 }
@@ -299,19 +233,18 @@ export interface Confirmation {
   own: boolean;
   /** The name of her commune, empty for none; only read. */
   communeName: string;
+  /** When it was sent to the commune; absent while it is not. Only read. */
+  sentAt:
+    | Date
+    | undefined;
+  /** Who noted that it was sent; empty for somebody who is gone. Only read. */
+  sentBy: string;
 }
 
 /** What was finished for a commune at once. */
 export interface CommuneSending {
   /** Its ID (UUID). */
   id: string;
-  /** How far it is. */
-  state: SendingState;
-  /**
-   * Why it failed: "rejected" when the mail server refused it, "unavailable" when it did not answer, "interrupted" when nobody knows whether it went out, "mail_off" when this server does
-   * not send emails to communes any more, "no_email" when the commune has no address any more, "unreadable" when a letter does not open; empty otherwise.
-   */
-  failure: string;
   /** Its confirmations, by name. */
   confirmations: Confirmation[];
   /** When it was finished. */
@@ -320,12 +253,6 @@ export interface CommuneSending {
     | undefined;
   /** Who finished it; empty for somebody who is gone. */
   finishedBy: string;
-  /** When its state changed last. */
-  changedAt:
-    | Date
-    | undefined;
-  /** Whether SendConfirmations can send an email now. */
-  mayMail: boolean;
 }
 
 /** A commune with its confirmations. */
@@ -334,8 +261,6 @@ export interface CommuneConfirmations {
   communeId: string;
   /** Its name; empty for the children without one. */
   name: string;
-  /** Whether finishing sends an email at once. */
-  mails: boolean;
   /** What is due, by name. */
   due: Confirmation[];
   /** What was finished, the latest first. */
@@ -358,8 +283,6 @@ export interface ListConfirmationsResponse {
   communes: CommuneConfirmations[];
   /** What was discarded, by name. */
   discarded: Confirmation[];
-  /** Whether this server sends emails to communes. */
-  mailOn: boolean;
 }
 
 /** Finishes confirmations of a commune. */
@@ -376,22 +299,20 @@ export interface FinishConfirmationsRequest {
 export interface FinishConfirmationsResponse {
   /** The sending (UUID). */
   sendingId: string;
-  /** Whether the email is on its way. */
-  mails: boolean;
 }
 
-/** Sends what is finished. */
-export interface SendConfirmationsRequest {
+/** Notes that something finished is sent. */
+export interface MarkConfirmationsSentRequest {
   /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
   /** The sending (UUID). */
   sendingId: string;
-  /** Whether the office sent it itself; otherwise the email goes. */
-  byHand: boolean;
+  /** The confirmation of one child in it; student_id, kind, year_id and last_day count. Absent for all that are not sent yet. */
+  item: Confirmation | undefined;
 }
 
-/** It is out, or on its way. */
-export interface SendConfirmationsResponse {
+/** It is noted. */
+export interface MarkConfirmationsSentResponse {
 }
 
 /** Discards a confirmation or takes a decision back. */
@@ -886,7 +807,7 @@ export const ListCommunesRequest: MessageFns<ListCommunesRequest> = {
 };
 
 function createBaseListCommunesResponse(): ListCommunesResponse {
-  return { communes: [], rules: undefined, version: 0n, templates: [], mailOn: false, lastGrade: 0 };
+  return { communes: [], rules: undefined, version: 0n, templates: [], lastGrade: 0 };
 }
 
 export const ListCommunesResponse: MessageFns<ListCommunesResponse> = {
@@ -906,11 +827,8 @@ export const ListCommunesResponse: MessageFns<ListCommunesResponse> = {
     for (const v of message.templates) {
       CommuneTemplate.encode(v!, writer.uint32(34).fork()).join();
     }
-    if (message.mailOn !== false) {
-      writer.uint32(40).bool(message.mailOn);
-    }
     if (message.lastGrade !== 0) {
-      writer.uint32(48).int32(message.lastGrade);
+      writer.uint32(40).int32(message.lastGrade);
     }
     return writer;
   },
@@ -965,14 +883,6 @@ export const ListCommunesResponse: MessageFns<ListCommunesResponse> = {
               break;
             }
 
-            message.mailOn = reader.bool();
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
             message.lastGrade = reader.int32();
             continue;
           }
@@ -996,11 +906,6 @@ export const ListCommunesResponse: MessageFns<ListCommunesResponse> = {
       templates: globalThis.Array.isArray(object?.templates)
         ? object.templates.map((e: any) => CommuneTemplate.fromJSON(e))
         : [],
-      mailOn: isSet(object.mailOn)
-        ? globalThis.Boolean(object.mailOn)
-        : isSet(object.mail_on)
-        ? globalThis.Boolean(object.mail_on)
-        : false,
       lastGrade: isSet(object.lastGrade)
         ? globalThis.Number(object.lastGrade)
         : isSet(object.last_grade)
@@ -1023,9 +928,6 @@ export const ListCommunesResponse: MessageFns<ListCommunesResponse> = {
     if (message.templates?.length) {
       obj.templates = message.templates.map((e) => CommuneTemplate.toJSON(e));
     }
-    if (message.mailOn !== false) {
-      obj.mailOn = message.mailOn;
-    }
     if (message.lastGrade !== 0) {
       obj.lastGrade = Math.round(message.lastGrade);
     }
@@ -1043,7 +945,6 @@ export const ListCommunesResponse: MessageFns<ListCommunesResponse> = {
       : undefined;
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     message.templates = object.templates?.map((e) => CommuneTemplate.fromPartial(e)) || [];
-    message.mailOn = object.mailOn ?? false;
     message.lastGrade = object.lastGrade ?? 0;
     return message;
   },
@@ -1940,6 +1841,8 @@ function createBaseConfirmation(): Confirmation {
     entry: false,
     own: false,
     communeName: "",
+    sentAt: undefined,
+    sentBy: "",
   };
 }
 
@@ -1977,6 +1880,12 @@ export const Confirmation: MessageFns<Confirmation> = {
     }
     if (message.communeName !== "") {
       writer.uint32(90).string(message.communeName);
+    }
+    if (message.sentAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.sentAt), writer.uint32(98).fork()).join();
+    }
+    if (message.sentBy !== "") {
+      writer.uint32(106).string(message.sentBy);
     }
     return writer;
   },
@@ -2082,6 +1991,22 @@ export const Confirmation: MessageFns<Confirmation> = {
             message.communeName = reader.string();
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.sentAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.sentBy = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2135,6 +2060,16 @@ export const Confirmation: MessageFns<Confirmation> = {
         : isSet(object.commune_name)
         ? globalThis.String(object.commune_name)
         : "",
+      sentAt: isSet(object.sentAt)
+        ? fromJsonTimestamp(object.sentAt)
+        : isSet(object.sent_at)
+        ? fromJsonTimestamp(object.sent_at)
+        : undefined,
+      sentBy: isSet(object.sentBy)
+        ? globalThis.String(object.sentBy)
+        : isSet(object.sent_by)
+        ? globalThis.String(object.sent_by)
+        : "",
     };
   },
 
@@ -2173,6 +2108,12 @@ export const Confirmation: MessageFns<Confirmation> = {
     if (message.communeName !== "") {
       obj.communeName = message.communeName;
     }
+    if (message.sentAt !== undefined) {
+      obj.sentAt = message.sentAt.toISOString();
+    }
+    if (message.sentBy !== "") {
+      obj.sentBy = message.sentBy;
+    }
     return obj;
   },
 
@@ -2196,21 +2137,14 @@ export const Confirmation: MessageFns<Confirmation> = {
     message.entry = object.entry ?? false;
     message.own = object.own ?? false;
     message.communeName = object.communeName ?? "";
+    message.sentAt = object.sentAt ?? undefined;
+    message.sentBy = object.sentBy ?? "";
     return message;
   },
 };
 
 function createBaseCommuneSending(): CommuneSending {
-  return {
-    id: "",
-    state: 0,
-    failure: "",
-    confirmations: [],
-    finishedAt: undefined,
-    finishedBy: "",
-    changedAt: undefined,
-    mayMail: false,
-  };
+  return { id: "", confirmations: [], finishedAt: undefined, finishedBy: "" };
 }
 
 export const CommuneSending: MessageFns<CommuneSending> = {
@@ -2218,26 +2152,14 @@ export const CommuneSending: MessageFns<CommuneSending> = {
     if (message.id !== "") {
       writer.uint32(10).string(message.id);
     }
-    if (message.state !== 0) {
-      writer.uint32(16).int32(message.state);
-    }
-    if (message.failure !== "") {
-      writer.uint32(26).string(message.failure);
-    }
     for (const v of message.confirmations) {
-      Confirmation.encode(v!, writer.uint32(34).fork()).join();
+      Confirmation.encode(v!, writer.uint32(18).fork()).join();
     }
     if (message.finishedAt !== undefined) {
-      Timestamp.encode(toTimestamp(message.finishedAt), writer.uint32(42).fork()).join();
+      Timestamp.encode(toTimestamp(message.finishedAt), writer.uint32(26).fork()).join();
     }
     if (message.finishedBy !== "") {
-      writer.uint32(50).string(message.finishedBy);
-    }
-    if (message.changedAt !== undefined) {
-      Timestamp.encode(toTimestamp(message.changedAt), writer.uint32(58).fork()).join();
-    }
-    if (message.mayMail !== false) {
-      writer.uint32(64).bool(message.mayMail);
+      writer.uint32(34).string(message.finishedBy);
     }
     return writer;
   },
@@ -2264,11 +2186,11 @@ export const CommuneSending: MessageFns<CommuneSending> = {
             continue;
           }
           case 2: {
-            if (tag !== 16) {
+            if (tag !== 18) {
               break;
             }
 
-            message.state = reader.int32() as any;
+            message.confirmations.push(Confirmation.decode(reader, reader.uint32()));
             continue;
           }
           case 3: {
@@ -2276,7 +2198,7 @@ export const CommuneSending: MessageFns<CommuneSending> = {
               break;
             }
 
-            message.failure = reader.string();
+            message.finishedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
           case 4: {
@@ -2284,39 +2206,7 @@ export const CommuneSending: MessageFns<CommuneSending> = {
               break;
             }
 
-            message.confirmations.push(Confirmation.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.finishedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
             message.finishedBy = reader.string();
-            continue;
-          }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.changedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 8: {
-            if (tag !== 64) {
-              break;
-            }
-
-            message.mayMail = reader.bool();
             continue;
           }
         }
@@ -2334,8 +2224,6 @@ export const CommuneSending: MessageFns<CommuneSending> = {
   fromJSON(object: any): CommuneSending {
     return {
       id: isSet(object.id) ? globalThis.String(object.id) : "",
-      state: isSet(object.state) ? sendingStateFromJSON(object.state) : 0,
-      failure: isSet(object.failure) ? globalThis.String(object.failure) : "",
       confirmations: globalThis.Array.isArray(object?.confirmations)
         ? object.confirmations.map((e: any) => Confirmation.fromJSON(e))
         : [],
@@ -2349,16 +2237,6 @@ export const CommuneSending: MessageFns<CommuneSending> = {
         : isSet(object.finished_by)
         ? globalThis.String(object.finished_by)
         : "",
-      changedAt: isSet(object.changedAt)
-        ? fromJsonTimestamp(object.changedAt)
-        : isSet(object.changed_at)
-        ? fromJsonTimestamp(object.changed_at)
-        : undefined,
-      mayMail: isSet(object.mayMail)
-        ? globalThis.Boolean(object.mayMail)
-        : isSet(object.may_mail)
-        ? globalThis.Boolean(object.may_mail)
-        : false,
     };
   },
 
@@ -2366,12 +2244,6 @@ export const CommuneSending: MessageFns<CommuneSending> = {
     const obj: any = {};
     if (message.id !== "") {
       obj.id = message.id;
-    }
-    if (message.state !== 0) {
-      obj.state = sendingStateToJSON(message.state);
-    }
-    if (message.failure !== "") {
-      obj.failure = message.failure;
     }
     if (message.confirmations?.length) {
       obj.confirmations = message.confirmations.map((e) => Confirmation.toJSON(e));
@@ -2382,12 +2254,6 @@ export const CommuneSending: MessageFns<CommuneSending> = {
     if (message.finishedBy !== "") {
       obj.finishedBy = message.finishedBy;
     }
-    if (message.changedAt !== undefined) {
-      obj.changedAt = message.changedAt.toISOString();
-    }
-    if (message.mayMail !== false) {
-      obj.mayMail = message.mayMail;
-    }
     return obj;
   },
 
@@ -2397,19 +2263,15 @@ export const CommuneSending: MessageFns<CommuneSending> = {
   fromPartial(object: DeepPartial<CommuneSending>): CommuneSending {
     const message = createBaseCommuneSending();
     message.id = object.id ?? "";
-    message.state = object.state ?? 0;
-    message.failure = object.failure ?? "";
     message.confirmations = object.confirmations?.map((e) => Confirmation.fromPartial(e)) || [];
     message.finishedAt = object.finishedAt ?? undefined;
     message.finishedBy = object.finishedBy ?? "";
-    message.changedAt = object.changedAt ?? undefined;
-    message.mayMail = object.mayMail ?? false;
     return message;
   },
 };
 
 function createBaseCommuneConfirmations(): CommuneConfirmations {
-  return { communeId: "", name: "", mails: false, due: [], sendings: [] };
+  return { communeId: "", name: "", due: [], sendings: [] };
 }
 
 export const CommuneConfirmations: MessageFns<CommuneConfirmations> = {
@@ -2420,14 +2282,11 @@ export const CommuneConfirmations: MessageFns<CommuneConfirmations> = {
     if (message.name !== "") {
       writer.uint32(18).string(message.name);
     }
-    if (message.mails !== false) {
-      writer.uint32(24).bool(message.mails);
-    }
     for (const v of message.due) {
-      Confirmation.encode(v!, writer.uint32(34).fork()).join();
+      Confirmation.encode(v!, writer.uint32(26).fork()).join();
     }
     for (const v of message.sendings) {
-      CommuneSending.encode(v!, writer.uint32(42).fork()).join();
+      CommuneSending.encode(v!, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -2462,23 +2321,15 @@ export const CommuneConfirmations: MessageFns<CommuneConfirmations> = {
             continue;
           }
           case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.mails = reader.bool();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
+            if (tag !== 26) {
               break;
             }
 
             message.due.push(Confirmation.decode(reader, reader.uint32()));
             continue;
           }
-          case 5: {
-            if (tag !== 42) {
+          case 4: {
+            if (tag !== 34) {
               break;
             }
 
@@ -2505,7 +2356,6 @@ export const CommuneConfirmations: MessageFns<CommuneConfirmations> = {
         ? globalThis.String(object.commune_id)
         : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
-      mails: isSet(object.mails) ? globalThis.Boolean(object.mails) : false,
       due: globalThis.Array.isArray(object?.due) ? object.due.map((e: any) => Confirmation.fromJSON(e)) : [],
       sendings: globalThis.Array.isArray(object?.sendings)
         ? object.sendings.map((e: any) => CommuneSending.fromJSON(e))
@@ -2520,9 +2370,6 @@ export const CommuneConfirmations: MessageFns<CommuneConfirmations> = {
     }
     if (message.name !== "") {
       obj.name = message.name;
-    }
-    if (message.mails !== false) {
-      obj.mails = message.mails;
     }
     if (message.due?.length) {
       obj.due = message.due.map((e) => Confirmation.toJSON(e));
@@ -2540,7 +2387,6 @@ export const CommuneConfirmations: MessageFns<CommuneConfirmations> = {
     const message = createBaseCommuneConfirmations();
     message.communeId = object.communeId ?? "";
     message.name = object.name ?? "";
-    message.mails = object.mails ?? false;
     message.due = object.due?.map((e) => Confirmation.fromPartial(e)) || [];
     message.sendings = object.sendings?.map((e) => CommuneSending.fromPartial(e)) || [];
     return message;
@@ -2600,7 +2446,7 @@ export const ListConfirmationsRequest: MessageFns<ListConfirmationsRequest> = {
 };
 
 function createBaseListConfirmationsResponse(): ListConfirmationsResponse {
-  return { on: false, nextDay: undefined, communes: [], discarded: [], mailOn: false };
+  return { on: false, nextDay: undefined, communes: [], discarded: [] };
 }
 
 export const ListConfirmationsResponse: MessageFns<ListConfirmationsResponse> = {
@@ -2616,9 +2462,6 @@ export const ListConfirmationsResponse: MessageFns<ListConfirmationsResponse> = 
     }
     for (const v of message.discarded) {
       Confirmation.encode(v!, writer.uint32(34).fork()).join();
-    }
-    if (message.mailOn !== false) {
-      writer.uint32(40).bool(message.mailOn);
     }
     return writer;
   },
@@ -2668,14 +2511,6 @@ export const ListConfirmationsResponse: MessageFns<ListConfirmationsResponse> = 
             message.discarded.push(Confirmation.decode(reader, reader.uint32()));
             continue;
           }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.mailOn = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2702,11 +2537,6 @@ export const ListConfirmationsResponse: MessageFns<ListConfirmationsResponse> = 
       discarded: globalThis.Array.isArray(object?.discarded)
         ? object.discarded.map((e: any) => Confirmation.fromJSON(e))
         : [],
-      mailOn: isSet(object.mailOn)
-        ? globalThis.Boolean(object.mailOn)
-        : isSet(object.mail_on)
-        ? globalThis.Boolean(object.mail_on)
-        : false,
     };
   },
 
@@ -2724,9 +2554,6 @@ export const ListConfirmationsResponse: MessageFns<ListConfirmationsResponse> = 
     if (message.discarded?.length) {
       obj.discarded = message.discarded.map((e) => Confirmation.toJSON(e));
     }
-    if (message.mailOn !== false) {
-      obj.mailOn = message.mailOn;
-    }
     return obj;
   },
 
@@ -2741,7 +2568,6 @@ export const ListConfirmationsResponse: MessageFns<ListConfirmationsResponse> = 
       : undefined;
     message.communes = object.communes?.map((e) => CommuneConfirmations.fromPartial(e)) || [];
     message.discarded = object.discarded?.map((e) => Confirmation.fromPartial(e)) || [];
-    message.mailOn = object.mailOn ?? false;
     return message;
   },
 };
@@ -2856,16 +2682,13 @@ export const FinishConfirmationsRequest: MessageFns<FinishConfirmationsRequest> 
 };
 
 function createBaseFinishConfirmationsResponse(): FinishConfirmationsResponse {
-  return { sendingId: "", mails: false };
+  return { sendingId: "" };
 }
 
 export const FinishConfirmationsResponse: MessageFns<FinishConfirmationsResponse> = {
   encode(message: FinishConfirmationsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.sendingId !== "") {
       writer.uint32(10).string(message.sendingId);
-    }
-    if (message.mails !== false) {
-      writer.uint32(16).bool(message.mails);
     }
     return writer;
   },
@@ -2891,14 +2714,6 @@ export const FinishConfirmationsResponse: MessageFns<FinishConfirmationsResponse
             message.sendingId = reader.string();
             continue;
           }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.mails = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2918,7 +2733,6 @@ export const FinishConfirmationsResponse: MessageFns<FinishConfirmationsResponse
         : isSet(object.sending_id)
         ? globalThis.String(object.sending_id)
         : "",
-      mails: isSet(object.mails) ? globalThis.Boolean(object.mails) : false,
     };
   },
 
@@ -2926,9 +2740,6 @@ export const FinishConfirmationsResponse: MessageFns<FinishConfirmationsResponse
     const obj: any = {};
     if (message.sendingId !== "") {
       obj.sendingId = message.sendingId;
-    }
-    if (message.mails !== false) {
-      obj.mails = message.mails;
     }
     return obj;
   },
@@ -2939,30 +2750,29 @@ export const FinishConfirmationsResponse: MessageFns<FinishConfirmationsResponse
   fromPartial(object: DeepPartial<FinishConfirmationsResponse>): FinishConfirmationsResponse {
     const message = createBaseFinishConfirmationsResponse();
     message.sendingId = object.sendingId ?? "";
-    message.mails = object.mails ?? false;
     return message;
   },
 };
 
-function createBaseSendConfirmationsRequest(): SendConfirmationsRequest {
-  return { idempotencyKey: "", sendingId: "", byHand: false };
+function createBaseMarkConfirmationsSentRequest(): MarkConfirmationsSentRequest {
+  return { idempotencyKey: "", sendingId: "", item: undefined };
 }
 
-export const SendConfirmationsRequest: MessageFns<SendConfirmationsRequest> = {
-  encode(message: SendConfirmationsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const MarkConfirmationsSentRequest: MessageFns<MarkConfirmationsSentRequest> = {
+  encode(message: MarkConfirmationsSentRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.idempotencyKey !== "") {
       writer.uint32(10).string(message.idempotencyKey);
     }
     if (message.sendingId !== "") {
       writer.uint32(18).string(message.sendingId);
     }
-    if (message.byHand !== false) {
-      writer.uint32(24).bool(message.byHand);
+    if (message.item !== undefined) {
+      Confirmation.encode(message.item, writer.uint32(26).fork()).join();
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): SendConfirmationsRequest {
+  decode(input: BinaryReader | Uint8Array, length?: number): MarkConfirmationsSentRequest {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -2971,7 +2781,7 @@ export const SendConfirmationsRequest: MessageFns<SendConfirmationsRequest> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSendConfirmationsRequest();
+      const message = createBaseMarkConfirmationsSentRequest();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -2992,11 +2802,11 @@ export const SendConfirmationsRequest: MessageFns<SendConfirmationsRequest> = {
             continue;
           }
           case 3: {
-            if (tag !== 24) {
+            if (tag !== 26) {
               break;
             }
 
-            message.byHand = reader.bool();
+            message.item = Confirmation.decode(reader, reader.uint32());
             continue;
           }
         }
@@ -3011,7 +2821,7 @@ export const SendConfirmationsRequest: MessageFns<SendConfirmationsRequest> = {
     }
   },
 
-  fromJSON(object: any): SendConfirmationsRequest {
+  fromJSON(object: any): MarkConfirmationsSentRequest {
     return {
       idempotencyKey: isSet(object.idempotencyKey)
         ? globalThis.String(object.idempotencyKey)
@@ -3023,15 +2833,11 @@ export const SendConfirmationsRequest: MessageFns<SendConfirmationsRequest> = {
         : isSet(object.sending_id)
         ? globalThis.String(object.sending_id)
         : "",
-      byHand: isSet(object.byHand)
-        ? globalThis.Boolean(object.byHand)
-        : isSet(object.by_hand)
-        ? globalThis.Boolean(object.by_hand)
-        : false,
+      item: isSet(object.item) ? Confirmation.fromJSON(object.item) : undefined,
     };
   },
 
-  toJSON(message: SendConfirmationsRequest): unknown {
+  toJSON(message: MarkConfirmationsSentRequest): unknown {
     const obj: any = {};
     if (message.idempotencyKey !== "") {
       obj.idempotencyKey = message.idempotencyKey;
@@ -3039,34 +2845,36 @@ export const SendConfirmationsRequest: MessageFns<SendConfirmationsRequest> = {
     if (message.sendingId !== "") {
       obj.sendingId = message.sendingId;
     }
-    if (message.byHand !== false) {
-      obj.byHand = message.byHand;
+    if (message.item !== undefined) {
+      obj.item = Confirmation.toJSON(message.item);
     }
     return obj;
   },
 
-  create(base?: DeepPartial<SendConfirmationsRequest>): SendConfirmationsRequest {
-    return SendConfirmationsRequest.fromPartial(base ?? {});
+  create(base?: DeepPartial<MarkConfirmationsSentRequest>): MarkConfirmationsSentRequest {
+    return MarkConfirmationsSentRequest.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<SendConfirmationsRequest>): SendConfirmationsRequest {
-    const message = createBaseSendConfirmationsRequest();
+  fromPartial(object: DeepPartial<MarkConfirmationsSentRequest>): MarkConfirmationsSentRequest {
+    const message = createBaseMarkConfirmationsSentRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.sendingId = object.sendingId ?? "";
-    message.byHand = object.byHand ?? false;
+    message.item = (object.item !== undefined && object.item !== null)
+      ? Confirmation.fromPartial(object.item)
+      : undefined;
     return message;
   },
 };
 
-function createBaseSendConfirmationsResponse(): SendConfirmationsResponse {
+function createBaseMarkConfirmationsSentResponse(): MarkConfirmationsSentResponse {
   return {};
 }
 
-export const SendConfirmationsResponse: MessageFns<SendConfirmationsResponse> = {
-  encode(_: SendConfirmationsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const MarkConfirmationsSentResponse: MessageFns<MarkConfirmationsSentResponse> = {
+  encode(_: MarkConfirmationsSentResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): SendConfirmationsResponse {
+  decode(input: BinaryReader | Uint8Array, length?: number): MarkConfirmationsSentResponse {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -3075,7 +2883,7 @@ export const SendConfirmationsResponse: MessageFns<SendConfirmationsResponse> = 
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSendConfirmationsResponse();
+      const message = createBaseMarkConfirmationsSentResponse();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -3091,20 +2899,20 @@ export const SendConfirmationsResponse: MessageFns<SendConfirmationsResponse> = 
     }
   },
 
-  fromJSON(_: any): SendConfirmationsResponse {
+  fromJSON(_: any): MarkConfirmationsSentResponse {
     return {};
   },
 
-  toJSON(_: SendConfirmationsResponse): unknown {
+  toJSON(_: MarkConfirmationsSentResponse): unknown {
     const obj: any = {};
     return obj;
   },
 
-  create(base?: DeepPartial<SendConfirmationsResponse>): SendConfirmationsResponse {
-    return SendConfirmationsResponse.fromPartial(base ?? {});
+  create(base?: DeepPartial<MarkConfirmationsSentResponse>): MarkConfirmationsSentResponse {
+    return MarkConfirmationsSentResponse.fromPartial(base ?? {});
   },
-  fromPartial(_: DeepPartial<SendConfirmationsResponse>): SendConfirmationsResponse {
-    const message = createBaseSendConfirmationsResponse();
+  fromPartial(_: DeepPartial<MarkConfirmationsSentResponse>): MarkConfirmationsSentResponse {
+    const message = createBaseMarkConfirmationsSentResponse();
     return message;
   },
 };
@@ -3441,8 +3249,8 @@ export const OpenConfirmationsResponse: MessageFns<OpenConfirmationsResponse> = 
 /**
  * Authorization (PROFILES §3, "Letters of the school"): the secretariat and the school leadership, the rules the leadership alone. Nobody works as staff on a child of
  * her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); its copy for the parents is
- * theirs to open there once the commune has it. Whether emails go to communes at all is decided by whoever runs the server, never by a call. Preparing, finishing, discarding, sending and
- * opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
+ * theirs to open there once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
+ * sent and opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
  * UUID or that another person or another call used.
  */
 export type CommuneServiceDefinition = typeof CommuneServiceDefinition;
@@ -3470,7 +3278,7 @@ export const CommuneServiceDefinition = {
     },
     /**
      * Removes a commune: its children have none then, and their confirmations that are finished but not out wait again. With children it removes nothing and answers with their
-     * number until confirmed_children names it. NOT_FOUND "commune"; ABORTED "stale"; FAILED_PRECONDITION "sending" while an email is on its way.
+     * number until confirmed_children names it. NOT_FOUND "commune"; ABORTED "stale".
      */
     removeCommune: {
       name: "RemoveCommune",
@@ -3503,7 +3311,7 @@ export const CommuneServiceDefinition = {
     },
     /**
      * Sets the commune of a child; her confirmations that are finished but not out wait again. NOT_FOUND "student", "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when
-     * she has another one than the caller saw; FAILED_PRECONDITION "sending" while an email about her is on its way.
+     * she has another one than the caller saw.
      */
     setStudentCommune: {
       name: "SetStudentCommune",
@@ -3523,8 +3331,7 @@ export const CommuneServiceDefinition = {
       options: {},
     },
     /**
-     * Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. Where this server sends emails to
-     * communes and this one has an address, the email goes out, once. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
+     * Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
      * due any more or says something else than the caller saw; FAILED_PRECONDITION "missing" while the commune or the date of birth is missing, "signer" when nobody signs for the site,
      * "placeholder:<word>" for a template that says more than a commune gets, "no_field_keys", "unreadable" when the signature does not open now.
      */
@@ -3537,20 +3344,20 @@ export const CommuneServiceDefinition = {
       options: {},
     },
     /**
-     * Sends what is finished or failed: again by email, or it notes that the office sent it itself. Then the parents get their copies. NOT_FOUND "sending"; FAILED_PRECONDITION "mail_off"
-     * where this server sends no emails to communes, "no_email" for a commune without an address, "out" for what is out or on its way.
+     * Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the parents get their copies. NOT_FOUND "sending";
+     * PERMISSION_DENIED "student"; ABORTED "stale" for a child who is not in it; FAILED_PRECONDITION "out" for what is sent already.
      */
-    sendConfirmations: {
-      name: "SendConfirmations",
-      requestType: SendConfirmationsRequest as typeof SendConfirmationsRequest,
+    markConfirmationsSent: {
+      name: "MarkConfirmationsSent",
+      requestType: MarkConfirmationsSentRequest as typeof MarkConfirmationsSentRequest,
       requestStream: false,
-      responseType: SendConfirmationsResponse as typeof SendConfirmationsResponse,
+      responseType: MarkConfirmationsSentResponse as typeof MarkConfirmationsSentResponse,
       responseStream: false,
       options: {},
     },
     /**
      * Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED "student"; ABORTED "stale" when it is not
-     * what the caller saw; FAILED_PRECONDITION "out" for one that is out or on its way.
+     * what the caller saw; FAILED_PRECONDITION "out" for one that is out.
      */
     settleConfirmation: {
       name: "SettleConfirmation",

@@ -33,22 +33,15 @@ const KindSent = papers.Category + ".school_letter"
 // KindPrepared tells the office that the confirmations for the communes wait to be checked; it belongs to the same topic and names nobody.
 const KindPrepared = papers.Category + ".confirmations_ready"
 
-// The jobs of the confirmations: the look of each morning at the day of the preparation (only while the school has set one), and the email of a sending.
+// JobCommuneDay is the look of each morning at the day of the preparation, only while the school has set one.
 const (
-	JobCommuneDay  = "letters.commune_day"
-	JobCommuneMail = "letters.commune_mail"
-	morning        = 6
+	JobCommuneDay = "letters.commune_day"
+	morning       = 6
 )
 
 // NewService returns the service; data is the directory of what the school keeps about a child, wake starts the job runner after a commit.
 func NewService(pool command.DB, c clock.Clock, log *slog.Logger, keys *crypto.Keys, data *childdata.Directory, wake func()) *Service {
 	return &Service{clock: c, keys: keys, data: data, run: command.Runner{Feature: "letters", Pool: pool, Clock: c, Log: log, Wake: wake}}
-}
-
-// WithMail lets the emails to the communes go out through the mailer. Without it, which is what an installation starts with, no call and no job sends one (REQ-CUST-COMM-037).
-func (s *Service) WithMail(m notify.Mailer) *Service {
-	s.mail = m
-	return s
 }
 
 // Communes returns the service of the communes, and puts the commune of a child into the directory of her data.
@@ -57,9 +50,8 @@ func (s *Service) Communes() *Communes {
 	return &Communes{Service: s}
 }
 
-// Start registers the jobs and plans the next morning.
+// Start registers the job and plans the next morning.
 func (s *Service) Start(ctx context.Context, r *jobs.Runner) error {
-	r.Register(JobCommuneMail, s.mailJob)
 	r.Register(JobCommuneDay, func(ctx context.Context, _ jobs.Job) error {
 		return jobs.Classify("database", pgx.BeginFunc(ctx, s.run.Pool, func(tx pgx.Tx) error {
 			now := s.clock.Now()
@@ -136,7 +128,7 @@ func over(ctx context.Context, tx pgx.Tx, years int, day time.Time) (letters, ch
 		SELECT l.letter_id::text FROM unnest($1::uuid[], $2::date[]) g (student_id, since) JOIN letters l USING (student_id)
 		CROSS JOIN LATERAL (SELECT (l.written_at AT TIME ZONE 'Europe/Zurich')::date AS written, (max(r.sent_at) AT TIME ZONE 'Europe/Zurich')::date AS sent
 		                    FROM letter_recipients r WHERE r.letter_id = l.letter_id) d
-		WHERE NOT EXISTS (SELECT 1 FROM commune_confirmations c JOIN commune_sendings s USING (sending_id) WHERE c.confirmation_id = l.confirmation_id AND s.state NOT IN ('SENT', 'BY_HAND'))
+		WHERE NOT EXISTS (SELECT 1 FROM commune_confirmations c WHERE c.confirmation_id = l.confirmation_id AND c.sent_at IS NULL)
 		  AND greatest((greatest(g.since, d.written) + make_interval(years => $3))::date, d.written + 30, d.sent + 30) <= $4::date`, ids, since, years, command.ISO(day))
 	if err != nil {
 		return nil, nil, err
@@ -152,7 +144,7 @@ func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		today := command.Today(now)
 		// What the office decided about the confirmations goes after two years: none of them can be due again by then (dueNow).
-		for _, sql := range []string{`DELETE FROM commune_sendings WHERE finished_at < $1 AND state NOT IN ('QUEUED', 'SENDING')`,
+		for _, sql := range []string{`DELETE FROM commune_sendings WHERE finished_at < $1`,
 			`DELETE FROM commune_confirmations WHERE sending_id IS NULL AND decided_at < $1`} {
 			if _, err := tx.Exec(ctx, sql, now.AddDate(-2, 0, 0)); err != nil {
 				return err

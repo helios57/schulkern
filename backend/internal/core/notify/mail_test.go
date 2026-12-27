@@ -2,7 +2,6 @@ package notify_test
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -12,14 +11,10 @@ import (
 	"crypto/x509/pkix"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"math/big"
-	"mime"
-	"mime/multipart"
 	"net"
-	"net/mail"
 	"strings"
 	"sync"
 	"testing"
@@ -65,49 +60,6 @@ func TestSMTP_deliversToMailpit(t *testing.T) {
 		}
 		if !m.Date.Equal(instant) {
 			t.Errorf("Date %s, want the clock's instant %s", m.Date, instant)
-		}
-	}
-}
-
-// A message with files, also one with the look of the school: the text stays what it is, and each file arrives with its name and its bytes.
-func TestSMTP_filesArrive(t *testing.T) {
-	box := testfx.NewMailbox(t, clocktest.NewFakeClock(instant))
-	const nora = "nora.keller@example.ch"
-	data := bytes.Repeat([]byte{0, 1, 2, 250, '\n', '.', '\r'}, 100)
-	for i, brand := range []*notify.Brand{nil, {Colour: "#336699"}} {
-		msg := notify.Message{To: []string{nora}, Subject: fmt.Sprint("Dateien ", i), Text: "Im Anhang.\n", Brand: brand,
-			Attachments: []notify.Attachment{{Name: "Bestätigung-Žofia.pdf", Type: "application/pdf", Data: data}, {Name: "b.pdf", Type: "application/pdf"}}}
-		if err := box.Send(context.Background(), msg); err != nil {
-			t.Fatal(err)
-		}
-		mails := box.To(t, nora)
-		if len(mails) != i+1 || strings.Join(mails[0].Files, "|") != "Bestätigung-Žofia.pdf|b.pdf" || !strings.Contains(mails[0].Text, "Im Anhang.") {
-			t.Fatalf("message %d: %+v", i, mails)
-		}
-		msg.From = "schule@example.ch"
-		raw, err := notify.Build(msg, instant)
-		if err != nil {
-			t.Fatal(err)
-		}
-		m, err := mail.ReadMessage(bytes.NewReader(raw))
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, params, err := mime.ParseMediaType(m.Header.Get("Content-Type"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		parts := multipart.NewReader(m.Body, params["boundary"])
-		if _, err := parts.NextPart(); err != nil {
-			t.Fatal(err)
-		}
-		file, err := parts.NextPart()
-		if err != nil {
-			t.Fatal(err)
-		}
-		got, err := io.ReadAll(base64.NewDecoder(base64.StdEncoding, file))
-		if err != nil || !bytes.Equal(got, data) {
-			t.Errorf("the file has %d bytes, %v", len(got), err)
 		}
 	}
 }

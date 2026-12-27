@@ -706,7 +706,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.CommuneService/SetStudentCommune":      ActionLettersWork,
 	"/schulkern.core.v1.CommuneService/ListConfirmations":      ActionLettersWork,
 	"/schulkern.core.v1.CommuneService/FinishConfirmations":    ActionLettersWork,
-	"/schulkern.core.v1.CommuneService/SendConfirmations":      ActionLettersWork,
+	"/schulkern.core.v1.CommuneService/MarkConfirmationsSent":  ActionLettersWork,
 	"/schulkern.core.v1.CommuneService/SettleConfirmation":     ActionLettersWork,
 	"/schulkern.core.v1.CommuneService/OpenConfirmations":      ActionLettersWork,
 	"/schulkern.core.v1.DocumentService/GetDocumentSettings":   ActionSettings,

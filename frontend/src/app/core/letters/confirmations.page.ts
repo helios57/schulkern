@@ -15,13 +15,12 @@ import {
   CommuneSending,
   Confirmation,
   ListConfirmationsResponse,
-  SendingState,
 } from '../../../gen/schulkern/core/v1/communes';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { BackLink } from '../back-link';
-import { I18n, I18nKey } from '../i18n/i18n';
+import { I18n } from '../i18n/i18n';
 import { PeopleSearch } from '../lists/people-search';
 import { ListSearch } from '../lists/search';
 import { numericDate, value, zurichDateTime } from '../people/labels';
@@ -29,23 +28,6 @@ import { saveFile } from '../save-file';
 import { SaveNote } from '../settings/save-note';
 import { CommunesApi, communeProblem } from './communes.api';
 import { hintText, isExit, isHint } from './confirmation-text';
-
-const STATES: Readonly<Record<number, I18nKey>> = {
-  [SendingState.SENDING_STATE_FINISHED]: 'communes.state.finished',
-  [SendingState.SENDING_STATE_QUEUED]: 'communes.state.queued',
-  [SendingState.SENDING_STATE_SENT]: 'communes.state.sent',
-  [SendingState.SENDING_STATE_FAILED]: 'communes.state.failed',
-  [SendingState.SENDING_STATE_BY_HAND]: 'communes.state.byHand',
-};
-
-const FAILURES: Readonly<Record<string, I18nKey>> = {
-  rejected: 'communes.failure.rejected',
-  unavailable: 'communes.failure.unavailable',
-  interrupted: 'communes.failure.interrupted',
-  mail_off: 'communes.failure.mailOff',
-  no_email: 'communes.failure.noEmail',
-  unreadable: 'communes.failure.unreadable',
-};
 
 /** The most confirmations one click finishes (FinishConfirmations). */
 const AT_ONCE = 500;
@@ -68,7 +50,6 @@ export class ConfirmationsPage {
   protected readonly value = value;
   protected readonly numericDate = numericDate;
   protected readonly zurichDateTime = zurichDateTime;
-  protected readonly State = SendingState;
 
   protected readonly data = signal<ListConfirmationsResponse | undefined>(undefined);
   protected readonly communes = signal<readonly Commune[]>([]);
@@ -137,19 +118,23 @@ export class ConfirmationsPage {
     return this.i18n.t('communes.kind.school', { year: c.yearName });
   }
 
+  /** Its confirmations that are not with the commune yet. */
+  protected open(s: CommuneSending): Confirmation[] {
+    return s.confirmations.filter((c) => !c.sentAt);
+  }
+
+  /** All of it can be noted at once: a child of the reader's own is for somebody else of the office. */
+  protected mayMarkAll(s: CommuneSending): boolean {
+    const open = this.open(s);
+    return open.length > 0 && !open.some((c) => c.own);
+  }
+
   protected stateOf(s: CommuneSending): string {
-    const key = STATES[s.state];
-    return key ? this.i18n.t(key) : '';
-  }
-
-  protected failureOf(s: CommuneSending): string {
-    const key = FAILURES[s.failure];
-    return this.i18n.t(key ?? 'communes.failure.unavailable');
-  }
-
-  /** It is finished but not out, so it can still be taken back. */
-  protected waits(s: CommuneSending): boolean {
-    return s.state === SendingState.SENDING_STATE_FINISHED || s.state === SendingState.SENDING_STATE_FAILED;
+    const [open, of] = [this.open(s).length, s.confirmations.length];
+    if (open === 0) return this.i18n.t('communes.state.sent');
+    return open === of
+      ? this.i18n.t('communes.state.checked')
+      : this.i18n.t('communes.state.some', { n: of - open, of });
   }
 
   protected pick(c: Confirmation, communeId: string): void {
@@ -186,15 +171,15 @@ export class ConfirmationsPage {
 
   protected finish(communeId: string, items: readonly Confirmation[]): Promise<void> {
     return this.run(async () => {
-      const mails = await this.api.finish(crypto.randomUUID(), communeId, [...items]);
-      return this.i18n.t(mails ? 'communes.done.mails' : 'communes.done.finished');
+      await this.api.finish(crypto.randomUUID(), communeId, [...items]);
+      return this.i18n.t('communes.done.finished');
     });
   }
 
-  protected send(s: CommuneSending, byHand: boolean): Promise<void> {
+  protected markSent(s: CommuneSending, item?: Confirmation): Promise<void> {
     return this.run(async () => {
-      await this.api.send(crypto.randomUUID(), s.id, byHand);
-      return this.i18n.t(byHand ? 'communes.done.byHand' : 'communes.done.mails');
+      await this.api.markSent(crypto.randomUUID(), s.id, item);
+      return this.i18n.t('communes.done.sent');
     });
   }
 

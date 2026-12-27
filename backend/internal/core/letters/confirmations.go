@@ -26,17 +26,10 @@ import (
 	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
-// The kinds of a confirmation and the states of a sending as they are stored.
+// The kinds of a confirmation as they are stored.
 const (
 	kindSchool = "SCHOOL"
 	kindExit   = "EXIT"
-
-	stateFinished = "FINISHED"
-	stateQueued   = "QUEUED"
-	stateSending  = "SENDING"
-	stateSent     = "SENT"
-	stateFailed   = "FAILED"
-	stateByHand   = "BY_HAND"
 )
 
 // maxItems is the most confirmations that are finished at once.
@@ -44,12 +37,15 @@ const maxItems = 500
 
 // confirmation is one that is due, or that was decided.
 type confirmation struct {
+	id                   string // of one that was decided
 	student, first, last string
 	kind                 string
 	year                 schoolyear.Year
 	lastDay, birth       time.Time // zero without one
 	commune, communeName string
 	entry, own           bool
+	sent                 *time.Time // when it went to the commune; nil: not yet
+	sentBy               string
 }
 
 // name tells a confirmation from the others.
@@ -73,8 +69,12 @@ func (c *confirmation) fingerprint() string {
 var kindProtos = map[string]corev1.ConfirmationKind{kindSchool: corev1.ConfirmationKind_CONFIRMATION_KIND_SCHOOL, kindExit: corev1.ConfirmationKind_CONFIRMATION_KIND_EXIT}
 
 func (c *confirmation) proto() *corev1.Confirmation {
-	return &corev1.Confirmation{StudentId: c.student, Kind: kindProtos[c.kind], YearId: c.year.ID, LastDay: command.WireDay(c.lastDay), Fingerprint: c.fingerprint(), ChildName: c.first + " " + c.last,
-		YearName: c.year.Name, BirthDate: command.WireDay(c.birth), Entry: c.entry, Own: c.own, CommuneName: c.communeName}
+	x := &corev1.Confirmation{StudentId: c.student, Kind: kindProtos[c.kind], YearId: c.year.ID, LastDay: command.WireDay(c.lastDay), Fingerprint: c.fingerprint(), ChildName: c.first + " " + c.last,
+		YearName: c.year.Name, BirthDate: command.WireDay(c.birth), Entry: c.entry, Own: c.own, CommuneName: c.communeName, SentBy: c.sentBy}
+	if c.sent != nil {
+		x.SentAt = timestamppb.New(*c.sent)
+	}
+	return x
 }
 
 // asked reads which confirmation a request names; INVALID_ARGUMENT "items".
@@ -267,9 +267,10 @@ func exitDue(ctx context.Context, tx pgx.Tx, today time.Time, r rules) ([]*confi
 // decided reads the confirmations that were finished or discarded, by sending ("" for the discarded ones), each by the names of the children.
 func decided(ctx context.Context, tx pgx.Tx) (map[string][]*confirmation, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT coalesce(x.sending_id::text, ''), x.kind, x.last_day, s.student_id::text, s.first_name, s.last_name, s.birth_date, a.academic_year_id::text, a.name, coalesce(m.name, '')
+		SELECT x.confirmation_id::text, coalesce(x.sending_id::text, ''), x.kind, x.last_day, s.student_id::text, s.first_name, s.last_name, s.birth_date, a.academic_year_id::text, a.name, coalesce(m.name, ''),
+		       x.sent_at, coalesce(u.first_name || ' ' || u.last_name, '')
 		FROM commune_confirmations x JOIN students s USING (student_id) JOIN academic_years a USING (academic_year_id)
-		LEFT JOIN student_communes k ON k.student_id = s.student_id LEFT JOIN communes m ON m.commune_id = k.commune_id
+		LEFT JOIN student_communes k ON k.student_id = s.student_id LEFT JOIN communes m ON m.commune_id = k.commune_id LEFT JOIN users u ON u.user_id = x.sent_by
 		ORDER BY s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", x.confirmation_id`)
 	if err != nil {
 		return nil, err
@@ -278,7 +279,7 @@ func decided(ctx context.Context, tx pgx.Tx) (map[string][]*confirmation, error)
 	var sending string
 	var last, birth *time.Time
 	var c confirmation
-	_, err = pgx.ForEachRow(rows, []any{&sending, &c.kind, &last, &c.student, &c.first, &c.last, &birth, &c.year.ID, &c.year.Name, &c.communeName}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&c.id, &sending, &c.kind, &last, &c.student, &c.first, &c.last, &birth, &c.year.ID, &c.year.Name, &c.communeName, &c.sent, &c.sentBy}, func() error {
 		x := c
 		if last != nil {
 			x.lastDay = *last
@@ -309,25 +310,13 @@ func markOwn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal,
 	return err
 }
 
-var stateProtos = map[string]corev1.SendingState{stateFinished: corev1.SendingState_SENDING_STATE_FINISHED, stateQueued: corev1.SendingState_SENDING_STATE_QUEUED,
-	stateSending: corev1.SendingState_SENDING_STATE_QUEUED, stateSent: corev1.SendingState_SENDING_STATE_SENT, stateFailed: corev1.SendingState_SENDING_STATE_FAILED,
-	stateByHand: corev1.SendingState_SENDING_STATE_BY_HAND}
-
-// stuckAfter is how long an email may wait before the office may start it again: the job has given up by then, and one that did not run sends nothing twice.
-const stuckAfter = 3 * time.Hour
-
-// mayMail reports whether an email can go out now.
-func (s *Communes) mayMail(state, email string, since, now time.Time) bool {
-	return s.mail != nil && email != "" && (state == stateFinished || state == stateFailed || state == stateQueued && now.Sub(since) > stuckAfter)
-}
-
 // ListConfirmations lists what is due, finished and discarded.
 func (s *Communes) ListConfirmations(ctx context.Context, _ *corev1.ListConfirmationsRequest) (*corev1.ListConfirmationsResponse, error) {
 	p, err := command.Principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := &corev1.ListConfirmationsResponse{MailOn: s.mail != nil}
+	out := &corev1.ListConfirmationsResponse{}
 	return out, s.run.Read(ctx, "listing the confirmations", func(tx pgx.Tx, now time.Time) error {
 		r, err := readRules(ctx, tx, false)
 		if err != nil {
@@ -378,24 +367,24 @@ func (s *Communes) ListConfirmations(ctx context.Context, _ *corev1.ListConfirma
 		}
 		group("", "")
 		for _, c := range communes {
-			group(c.id, c.name).Mails = s.mail != nil && c.email != ""
+			group(c.id, c.name)
 		}
 		for _, c := range due {
 			g := group(c.commune, c.communeName)
 			g.Due = append(g.Due, c.proto())
 		}
-		rows, err := tx.Query(ctx, `SELECT d.sending_id::text, coalesce(c.commune_id::text, ''), coalesce(c.name, d.commune_name), coalesce(c.email, ''), d.state, d.failure, d.finished_at, d.changed_at,
+		rows, err := tx.Query(ctx, `SELECT d.sending_id::text, coalesce(c.commune_id::text, ''), coalesce(c.name, d.commune_name), d.finished_at,
 			coalesce(u.first_name || ' ' || u.last_name, '') FROM commune_sendings d LEFT JOIN communes c USING (commune_id) LEFT JOIN users u ON u.user_id = d.finished_by ORDER BY d.finished_at DESC, d.sending_id DESC`)
 		if err != nil {
 			return err
 		}
-		var id, commune, name, email, state, failure, by string
-		var finished, moved time.Time
-		if _, err := pgx.ForEachRow(rows, []any{&id, &commune, &name, &email, &state, &failure, &finished, &moved, &by}, func() error {
+		var id, commune, name, by string
+		var finished time.Time
+		if _, err := pgx.ForEachRow(rows, []any{&id, &commune, &name, &finished, &by}, func() error {
 			if len(done[id]) == 0 { // every child of it is kept from the reader
 				return nil
 			}
-			x := &corev1.CommuneSending{Id: id, State: stateProtos[state], Failure: failure, FinishedAt: timestamppb.New(finished), FinishedBy: by, ChangedAt: timestamppb.New(moved), MayMail: s.mayMail(state, email, moved, now)}
+			x := &corev1.CommuneSending{Id: id, FinishedAt: timestamppb.New(finished), FinishedBy: by}
 			for _, c := range done[id] {
 				x.Confirmations = append(x.Confirmations, c.proto())
 			}
@@ -474,13 +463,8 @@ func (s *Communes) FinishConfirmations(ctx context.Context, req *corev1.FinishCo
 		if err != nil {
 			return err
 		}
-		out.Mails = s.mail != nil && to.email != ""
-		state := stateFinished
-		if out.Mails {
-			state = stateQueued
-		}
-		if err := tx.QueryRow(ctx, `INSERT INTO commune_sendings (commune_id, commune_name, state, letters, finished_at, finished_by, changed_at, changed_by)
-			VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $5, $6::uuid) RETURNING sending_id::text`, to.id, to.name, state, len(list), now, p.UserID).Scan(&out.SendingId); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO commune_sendings (commune_id, commune_name, letters, finished_at, finished_by)
+			VALUES ($1::uuid, $2, $3, $4, $5::uuid) RETURNING sending_id::text`, to.id, to.name, len(list), now, p.UserID).Scan(&out.SendingId); err != nil {
 			return err
 		}
 		for _, c := range list {
@@ -516,55 +500,108 @@ func (s *Communes) FinishConfirmations(ctx context.Context, req *corev1.FinishCo
 				return err
 			}
 		}
-		if out.Mails {
-			if err := enqueueMail(ctx, tx, now, out.SendingId); err != nil {
-				return err
-			}
-		}
 		return changed(ctx, tx, now)
 	})
 }
 
-// takeBack makes the confirmations of a condition on c (commune_confirmations) and d (commune_sendings) due again as long as they are not out, with their letters but for a copy that somebody
-// has already; FAILED_PRECONDITION "sending" while an email is on its way. The caller holds the rules.
-func takeBack(ctx context.Context, tx pgx.Tx, now time.Time, where string, args ...any) error {
-	rows, err := tx.Query(ctx, `SELECT c.confirmation_id::text, d.sending_id::text, d.state FROM commune_confirmations c JOIN commune_sendings d USING (sending_id)
-		WHERE d.state NOT IN ('SENT', 'BY_HAND') AND `+where, args...)
+// takeBack makes the confirmations of a condition on c (commune_confirmations) and d (commune_sendings) due again as long as they are not sent, with their letters but for a copy that
+// somebody has already. The caller holds the rules, under which something is noted as sent too.
+func takeBack(ctx context.Context, tx pgx.Tx, where string, args ...any) error {
+	rows, err := tx.Query(ctx, `SELECT c.confirmation_id::text, d.sending_id::text FROM commune_confirmations c JOIN commune_sendings d USING (sending_id) WHERE c.sent_at IS NULL AND `+where, args...)
 	if err != nil {
 		return err
 	}
-	var id, sending, state string
+	var id, sending string
 	var ids, sendings []string
-	busy := false
-	if _, err := pgx.ForEachRow(rows, []any{&id, &sending, &state}, func() error {
-		ids, sendings, busy = append(ids, id), append(sendings, sending), busy || state == stateQueued || state == stateSending
+	if _, err := pgx.ForEachRow(rows, []any{&id, &sending}, func() error {
+		ids, sendings = append(ids, id), append(sendings, sending)
 		return nil
 	}); err != nil || len(ids) == 0 {
 		return err
 	}
-	// The job takes the row of its sending first, so whatever it began since is seen here.
-	if !busy {
-		if err := tx.QueryRow(ctx, `SELECT count(*) > 0 FROM (SELECT state FROM commune_sendings WHERE sending_id = ANY($1::uuid[]) FOR UPDATE) x WHERE state NOT IN ('FINISHED', 'FAILED')`, sendings).Scan(&busy); err != nil {
-			return err
-		}
-	}
-	if busy {
-		return errSending
-	}
 	for _, x := range []struct {
 		sql  string
-		args []any
+		args []string
 	}{
-		{`DELETE FROM letters l WHERE l.confirmation_id = ANY($1::uuid[]) AND NOT EXISTS (SELECT 1 FROM letter_recipients r WHERE r.letter_id = l.letter_id AND r.sent_at IS NOT NULL)`, []any{ids}},
-		{`DELETE FROM commune_confirmations WHERE confirmation_id = ANY($1::uuid[])`, []any{ids}},
-		{`DELETE FROM commune_sendings d WHERE d.sending_id = ANY($1::uuid[]) AND NOT EXISTS (SELECT 1 FROM commune_confirmations c WHERE c.sending_id = d.sending_id)`, []any{sendings}},
-		{`UPDATE commune_sendings d SET changed_at = $2, letters = (SELECT count(*) FROM commune_confirmations c WHERE c.sending_id = d.sending_id) WHERE d.sending_id = ANY($1::uuid[])`, []any{sendings, now}},
+		{`DELETE FROM letters l WHERE l.confirmation_id = ANY($1::uuid[]) AND NOT EXISTS (SELECT 1 FROM letter_recipients r WHERE r.letter_id = l.letter_id AND r.sent_at IS NOT NULL)`, ids},
+		{`DELETE FROM commune_confirmations WHERE confirmation_id = ANY($1::uuid[])`, ids},
+		{`DELETE FROM commune_sendings d WHERE d.sending_id = ANY($1::uuid[]) AND NOT EXISTS (SELECT 1 FROM commune_confirmations c WHERE c.sending_id = d.sending_id)`, sendings},
+		{`UPDATE commune_sendings d SET letters = (SELECT count(*) FROM commune_confirmations c WHERE c.sending_id = d.sending_id) WHERE d.sending_id = ANY($1::uuid[])`, sendings},
 	} {
-		if _, err := tx.Exec(ctx, x.sql, x.args...); err != nil {
+		if _, err := tx.Exec(ctx, x.sql, x.args); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// MarkConfirmationsSent notes that the office sent a sending, or the confirmation of one child in it, and gives the parents their copies. Nothing goes to the commune from here.
+func (s *Communes) MarkConfirmationsSent(ctx context.Context, req *corev1.MarkConfirmationsSentRequest) (*corev1.MarkConfirmationsSentResponse, error) {
+	var only *confirmation
+	if req.Item != nil {
+		var err error
+		if only, err = asked(req.Item); err != nil {
+			return nil, err
+		}
+	}
+	out := &corev1.MarkConfirmationsSentResponse{}
+	return out, s.change(ctx, req.GetIdempotencyKey(), "MarkConfirmationsSent", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
+		if _, err := readRules(ctx, tx, true); err != nil {
+			return err
+		}
+		id := command.Canonical(req.GetSendingId())
+		var commune string
+		if err := tx.QueryRow(ctx, `SELECT commune_name FROM commune_sendings WHERE sending_id = nullif($1, '')::uuid`, id).Scan(&commune); errors.Is(err, pgx.ErrNoRows) {
+			return command.Missing("sending")
+		} else if err != nil {
+			return err
+		}
+		all, err := decided(ctx, tx)
+		if err != nil {
+			return err
+		}
+		list := all[id]
+		if only != nil {
+			if list = slices.DeleteFunc(list, func(c *confirmation) bool { return c.name() != only.name() }); len(list) == 0 {
+				return command.Stale()
+			}
+		}
+		if list = slices.DeleteFunc(list, func(c *confirmation) bool { return c.sent != nil }); len(list) == 0 {
+			return command.Refused("out")
+		}
+		if err := markOwn(ctx, tx, now, p, list); err != nil {
+			return err
+		}
+		if slices.ContainsFunc(list, func(c *confirmation) bool { return c.own }) {
+			return errDenied
+		}
+		return s.sent(ctx, tx, now, p, commune, list)
+	})
+}
+
+// sent notes that confirmations of a sending are with the commune, by whom and when, and gives the parents their copies.
+func (s *Service) sent(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, commune string, list []*confirmation) error {
+	var ids, students []string
+	for _, c := range list {
+		ids, students = append(ids, c.id), append(students, c.student)
+		if err := logConfirmation(ctx, tx, now, p, c.student, "confirmation_sent", "", commune); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE commune_confirmations SET sent_at = $2, sent_by = nullif($3, '')::uuid WHERE confirmation_id = ANY($1::uuid[])`, ids, now, p.UserID); err != nil {
+		return err
+	}
+	copies, err := read(ctx, tx, `NOT l.for_commune AND l.confirmation_id = ANY($1::uuid[])`, ids)
+	if err != nil {
+		return err
+	}
+	slices.Sort(students)
+	may, err := readers(ctx, tx, now, slices.Compact(students)...)
+	if err != nil {
+		return err
+	}
+	_, err = deliver(ctx, tx, now, p, may, copies...)
+	return err
 }
 
 // SettleConfirmation discards a confirmation that is due, or makes one due again.
@@ -585,9 +622,10 @@ func (s *Communes) SettleConfirmation(ctx context.Context, req *corev1.SettleCon
 		field, values := "confirmation_discarded", []any{want.student, want.kind, want.year.ID, dateText(want.lastDay)}
 		if req.GetRestore() {
 			field = "confirmation_restored"
-			var id, sending, state string
-			err := tx.QueryRow(ctx, `SELECT x.confirmation_id::text, coalesce(d.sending_id::text, ''), coalesce(d.state, '') FROM commune_confirmations x LEFT JOIN commune_sendings d USING (sending_id)
-				WHERE x.student_id = $1::uuid AND x.kind = $2 AND x.academic_year_id = $3::uuid AND x.last_day IS NOT DISTINCT FROM nullif($4, '')::date`, values...).Scan(&id, &sending, &state)
+			var id, sending string
+			var sent bool
+			err := tx.QueryRow(ctx, `SELECT x.confirmation_id::text, coalesce(x.sending_id::text, ''), x.sent_at IS NOT NULL FROM commune_confirmations x
+				WHERE x.student_id = $1::uuid AND x.kind = $2 AND x.academic_year_id = $3::uuid AND x.last_day IS NOT DISTINCT FROM nullif($4, '')::date`, values...).Scan(&id, &sending, &sent)
 			switch {
 			case errors.Is(err, pgx.ErrNoRows):
 				return command.Stale()
@@ -595,12 +633,10 @@ func (s *Communes) SettleConfirmation(ctx context.Context, req *corev1.SettleCon
 				return err
 			case sending == "":
 				_, err = tx.Exec(ctx, `DELETE FROM commune_confirmations WHERE confirmation_id = $1::uuid`, id)
-			case state == stateSent || state == stateByHand:
+			case sent:
 				return command.Refused("out")
 			default:
-				if err = takeBack(ctx, tx, now, `c.confirmation_id = $1::uuid`, id); errors.Is(err, errSending) {
-					return command.Refused("out")
-				}
+				err = takeBack(ctx, tx, `c.confirmation_id = $1::uuid`, id)
 			}
 			if err != nil {
 				return err

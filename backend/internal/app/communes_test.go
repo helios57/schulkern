@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,8 +16,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// The confirmations for the communes through the whole wiring (issue #539): the office alone works with them, the rules are the school leadership's, a personal key reaches none of it, and a server whose
-// operator did not switch the emails on refuses to send one.
+// The confirmations for the communes through the whole wiring (issue #539): the office alone works with them, the rules are the school leadership's, a personal key reaches none of it, and no email
+// goes to a commune.
 //
 // @UJ-19.E53
 func TestCommunes_whoDoesWhat(t *testing.T) {
@@ -43,13 +44,31 @@ func TestCommunes_whoDoesWhat(t *testing.T) {
 	must(andrea, "SetStudentCommune", &corev1.SetStudentCommuneRequest{IdempotencyKey: newKey(), StudentId: leo, CommuneId: talwil.Id}, &corev1.SetStudentCommuneResponse{})
 	var list corev1.ListCommunesResponse
 	must(karin, "ListCommunes", &corev1.ListCommunesRequest{}, &list)
-	if list.MailOn || len(list.Communes) != 1 {
+	if len(list.Communes) != 1 {
 		t.Errorf("the communes: %v", &list)
 	}
 	list.Rules.Month, list.Rules.Day = 9, 1
 	must(karin, "SaveCommuneRules", &corev1.SaveCommuneRulesRequest{IdempotencyKey: newKey(), Rules: list.Rules, Version: list.Version}, &corev1.SaveCommuneRulesResponse{})
-	if code, msg := andrea.Unary(rpc+"SendConfirmations", &corev1.SendConfirmationsRequest{IdempotencyKey: newKey(), SendingId: newKey()}, &corev1.SendConfirmationsResponse{}); code != int(codes.NotFound) {
-		t.Errorf("sending nothing: %d %s", code, msg)
+
+	// The confirmation about Leo goes from being ready to being sent, and the program writes to his parents, never to the commune.
+	if _, err := pool.Exec(ctx, `WITH p AS (INSERT INTO commune_preparations (academic_year_id, prepared_on) SELECT academic_year_id, '2026-09-01' FROM released_years WHERE period @> '2027-01-11'::date)
+		INSERT INTO letter_signers (user_id) SELECT user_id FROM users WHERE email = $1`, seed.Karin.Email); err != nil {
+		t.Fatal(err)
+	}
+	var all corev1.ListConfirmationsResponse
+	must(andrea, "ListConfirmations", &corev1.ListConfirmationsRequest{}, &all)
+	at := slices.IndexFunc(all.Communes, func(g *corev1.CommuneConfirmations) bool { return g.CommuneId == talwil.Id })
+	if at < 0 || len(all.Communes[at].Due) != 1 {
+		t.Fatalf("what is due for the commune: %v", all.Communes)
+	}
+	var finished corev1.FinishConfirmationsResponse
+	must(andrea, "FinishConfirmations", &corev1.FinishConfirmationsRequest{IdempotencyKey: newKey(), CommuneId: talwil.Id, Items: all.Communes[at].Due}, &finished)
+	must(andrea, "MarkConfirmationsSent", &corev1.MarkConfirmationsSentRequest{IdempotencyKey: newKey(), SendingId: finished.SendingId}, &corev1.MarkConfirmationsSentResponse{})
+	if err := in.app.Quiesce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if toMother, toCommune := len(in.box.To(t, seed.Mirjam.Email)), len(in.box.To(t, "schule@talwil.example.ch")); toMother == 0 || toCommune != 0 {
+		t.Errorf("emails: %d to the mother, %d to the commune", toMother, toCommune)
 	}
 
 	rules := &corev1.SaveCommuneRulesRequest{IdempotencyKey: newKey(), Rules: &corev1.CommuneRules{}, Version: 2}
@@ -58,7 +77,7 @@ func TestCommunes_whoDoesWhat(t *testing.T) {
 	}
 	calls := map[string]proto.Message{"ListCommunes": &corev1.ListCommunesRequest{}, "SaveCommune": &corev1.SaveCommuneRequest{}, "RemoveCommune": &corev1.RemoveCommuneRequest{Id: talwil.Id}, "SaveCommuneRules": rules,
 		"GetStudentCommune": &corev1.GetStudentCommuneRequest{StudentId: leo}, "SetStudentCommune": &corev1.SetStudentCommuneRequest{StudentId: leo}, "ListConfirmations": &corev1.ListConfirmationsRequest{},
-		"FinishConfirmations": &corev1.FinishConfirmationsRequest{CommuneId: talwil.Id}, "SendConfirmations": &corev1.SendConfirmationsRequest{ByHand: true}, "SettleConfirmation": &corev1.SettleConfirmationRequest{}}
+		"FinishConfirmations": &corev1.FinishConfirmationsRequest{CommuneId: talwil.Id}, "MarkConfirmationsSent": &corev1.MarkConfirmationsSentRequest{}, "SettleConfirmation": &corev1.SettleConfirmationRequest{}}
 	for name, who := range map[string]*testfx.RPC{"her mother": in.socketOf(seed.Mirjam, false), "her teacher": in.staffSocket(seed.Lukas), "a student": in.socketOf(seed.Nora, false)} {
 		for method, req := range calls {
 			if code, _ := who.Unary(rpc+method, req, &corev1.SaveCommuneResponse{}); code != int(codes.PermissionDenied) {

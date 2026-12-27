@@ -50,7 +50,6 @@ type Service struct {
 	clock clock.Clock
 	keys  *crypto.Keys
 	data  *childdata.Directory
-	mail  notify.Mailer // to the communes; nil while this server sends them nothing
 }
 
 var (

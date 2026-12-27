@@ -275,7 +275,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.CommuneService/SetStudentCommune":       office,
 	"/schulkern.core.v1.CommuneService/ListConfirmations":       office,
 	"/schulkern.core.v1.CommuneService/FinishConfirmations":     office,
-	"/schulkern.core.v1.CommuneService/SendConfirmations":       office,
+	"/schulkern.core.v1.CommuneService/MarkConfirmationsSent":   office,
 	"/schulkern.core.v1.CommuneService/SettleConfirmation":      office,
 	"/schulkern.core.v1.CommuneService/OpenConfirmations":       office,
 	"/schulkern.core.v1.DocumentService/GetDocumentSettings":    schoolAdmin,

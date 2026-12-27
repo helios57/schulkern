@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ListConfirmationsResponse, SendingState } from '../../../gen/schulkern/core/v1/communes';
+import { ListConfirmationsResponse } from '../../../gen/schulkern/core/v1/communes';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
 import { cardTexts } from '../lazy-card';
@@ -18,8 +18,8 @@ import { CommunesApi } from './communes.api';
 import { communesDictionary } from './communes.i18n';
 import { hintText, isHint } from './confirmation-text';
 
-/** The confirmations for the communes under *Braucht Aufmerksamkeit* (board Dashboard; slice 9B.50; UJ-19.S55 to S57): the children who came or leave, those of the school year, and what did
- * not go out. Nothing while nothing waits. */
+/** The confirmations for the communes under *Braucht Aufmerksamkeit* (board Dashboard; slice 9B.50; UJ-19.S55 to S57): the children who came or leave, and those of the
+ * school year. Nothing while nothing waits. */
 @Component({
   selector: 'sk-confirmations-row',
   imports: [Icon, RouterLink],
@@ -28,7 +28,7 @@ import { hintText, isHint } from './confirmation-text';
     @if (ready()) {
       @for (row of rows(); track row.id) {
         <a class="sk-row sk-db-row" routerLink="/letters/confirmations" [attr.data-e2e]="row.id">
-          <sk-icon [name]="row.failed ? 'alert' : 'mail'" [class.sk-db-warn]="row.failed" />
+          <sk-icon name="mail" />
           <span class="sk-grow sk-min0 sk-strong sk-wrap-anywhere">{{ row.text }}</span>
           <span class="sk-live" role="img" [attr.aria-label]="i18n.t('people.live')"></span>
           <sk-icon name="chevron" />
@@ -50,12 +50,7 @@ export class ConfirmationsRow {
     const due = groups.flatMap((g) => g.due).filter((c) => !c.own);
     const hints = due.filter(isHint);
     const yearly = due.length - hints.length;
-    const failed = groups.filter((g) => g.sendings.some((s) => s.state === SendingState.SENDING_STATE_FAILED));
-    const rows: { id: string; text: string; failed?: boolean }[] = failed.map((g) => ({
-      id: 'people.dashboard.confirmations.failed',
-      text: this.i18n.t('communes.todo.failed', { commune: g.name }),
-      failed: true,
-    }));
+    const rows: { id: string; text: string }[] = [];
     if (hints.length > 0)
       rows.push({
         id: 'people.dashboard.confirmations.hint',

@@ -15,11 +15,9 @@ const (
 	LetterDayOne    Key = "letters.days.one"
 	LetterPlaceDate Key = "letters.place"
 	LetterDateAlone Key = "letters.date"
-	// The confirmations for the communes (REQ-CUST-COMM-035 to -039): the notice to the office, the title and the name of the file with {commune}, and the email with {school}.
+	// The confirmations for the communes (REQ-CUST-COMM-035 to -039): the notice to the office, the title and the name of the file with {commune}.
 	NoticeConfirmations Key = "notice.letters.confirmations"
 	CommuneFile         Key = "communes.file"
-	CommuneMailSubject  Key = "communes.mail.subject"
-	CommuneMailText     Key = "communes.mail.text"
 )
 
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
@@ -40,8 +38,6 @@ func letterCatalogs() map[Locale]map[Key]string {
 			LetterDateAlone:     "{date}",
 			NoticeConfirmations: "Die Bestätigungen für die Schulgemeinden sind bereit zum Prüfen.",
 			CommuneFile:         "Bestätigungen {commune}",
-			CommuneMailSubject:  "Bestätigungen der {school}",
-			CommuneMailText:     "Guten Tag\n\nIm Anhang finden Sie Bestätigungen der {school}, eine Datei pro Kind.\n\nFreundliche Grüsse\n{school}\n",
 		},
 		FrCH: {
 			NoticeLetter:        "L'école t'a envoyé une lettre.",
@@ -58,8 +54,6 @@ func letterCatalogs() map[Locale]map[Key]string {
 			LetterDateAlone:     "le {date}",
 			NoticeConfirmations: "Les attestations pour les communes scolaires sont prêtes à être contrôlées.",
 			CommuneFile:         "Attestations {commune}",
-			CommuneMailSubject:  "Attestations de {school}",
-			CommuneMailText:     "Bonjour\n\nVous trouverez en annexe des attestations de {school}, un fichier par enfant.\n\nMeilleures salutations\n{school}\n",
 		},
 		ItCH: {
 			NoticeLetter:        "La scuola ti ha inviato una lettera.",
@@ -76,8 +70,6 @@ func letterCatalogs() map[Locale]map[Key]string {
 			LetterDateAlone:     "{date}",
 			NoticeConfirmations: "Le attestazioni per i comuni scolastici sono pronte per il controllo.",
 			CommuneFile:         "Attestazioni {commune}",
-			CommuneMailSubject:  "Attestazioni di {school}",
-			CommuneMailText:     "Buongiorno\n\nIn allegato trova le attestazioni di {school}, un file per bambino.\n\nCordiali saluti\n{school}\n",
 		},
 		En: {
 			NoticeLetter:        "The school has sent you a letter.",
@@ -94,8 +86,6 @@ func letterCatalogs() map[Locale]map[Key]string {
 			LetterDateAlone:     "{date}",
 			NoticeConfirmations: "The confirmations for the communes are ready to be checked.",
 			CommuneFile:         "Confirmations {commune}",
-			CommuneMailSubject:  "Confirmations from {school}",
-			CommuneMailText:     "Hello\n\nPlease find attached confirmations from {school}, one file per child.\n\nKind regards\n{school}\n",
 		},
 	}
 }

@@ -367,8 +367,8 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	communeService + "FinishConfirmations": func(w *walkWorld, who *testfx.RPC) []proto.Message {
 		return []proto.Message{confirmationOf(w, who, w.neutral["student_id"], w.neutral["commune_id"])}
 	},
-	communeService + "SendConfirmations": func(w *walkWorld, who *testfx.RPC) []proto.Message {
-		return []proto.Message{&corev1.SendConfirmationsRequest{IdempotencyKey: uuid.New().String(), ByHand: true, SendingId: finishConfirmation(w, who, w.neutral["student_id"], w.neutral["commune_id"])}}
+	communeService + "MarkConfirmationsSent": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.MarkConfirmationsSentRequest{IdempotencyKey: uuid.New().String(), SendingId: finishConfirmation(w, who, w.neutral["student_id"], w.neutral["commune_id"])}}
 	},
 	// A letter about somebody else's child, with everything typed that the school does not know.
 	letterService + "WriteLetter": func(w *walkWorld, who *testfx.RPC) []proto.Message {
