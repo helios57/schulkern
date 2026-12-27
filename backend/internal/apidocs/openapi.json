@@ -13835,7 +13835,7 @@
             "type": "array"
           },
           "letterYears": {
-            "description": "How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent.",
+            "description": "How many years a letter is kept after the child has left the school or, when it is written later, after the day it was written, 0 to 50; at least 30 days after it was written or sent.",
             "format": "int32",
             "type": "integer"
           },
@@ -19221,7 +19221,7 @@
             "type": "string"
           },
           "letterYears": {
-            "description": "How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent.",
+            "description": "How many years a letter is kept after the child has left the school or, when it is written later, after the day it was written, 0 to 50; at least 30 days after it was written or sent.",
             "format": "int32",
             "type": "integer"
           },

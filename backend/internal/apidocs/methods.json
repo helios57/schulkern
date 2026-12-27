@@ -17234,7 +17234,7 @@
       "name": "letter_years",
       "json": "letterYears",
       "type": "int32",
-      "description": "How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent."
+      "description": "How many years a letter is kept after the child has left the school or, when it is written later, after the day it was written, 0 to 50; at least 30 days after it was written or sent."
      },
      {
       "name": "window_left",
@@ -17766,7 +17766,7 @@
       "name": "letter_years",
       "json": "letterYears",
       "type": "int32",
-      "description": "How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent."
+      "description": "How many years a letter is kept after the child has left the school or, when it is written later, after the day it was written, 0 to 50; at least 30 days after it was written or sent."
      },
      {
       "name": "window_left",

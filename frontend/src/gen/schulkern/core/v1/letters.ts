@@ -92,7 +92,7 @@ export interface GetLetterSettingsResponse {
   trialMonths: number;
   /** The version for SaveLetterRules. */
   version: bigint;
-  /** How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent. */
+  /** How many years a letter is kept after the child has left the school or, when it is written later, after the day it was written, 0 to 50; at least 30 days after it was written or sent. */
   letterYears: number;
   /** Whether the window of the envelopes is on the left; otherwise it is on the right. */
   windowLeft: boolean;
@@ -138,7 +138,7 @@ export interface SaveLetterRulesRequest {
   version: bigint;
   /** The number of trial children the caller agreed to delete. */
   confirmedDeletions: number;
-  /** How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent. */
+  /** How many years a letter is kept after the child has left the school or, when it is written later, after the day it was written, 0 to 50; at least 30 days after it was written or sent. */
   letterYears: number;
   /** Whether the window of the envelopes is on the left. */
   windowLeft: boolean;

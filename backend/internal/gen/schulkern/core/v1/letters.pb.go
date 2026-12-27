@@ -428,7 +428,7 @@ type GetLetterSettingsResponse struct {
 	TrialMonths int32 `protobuf:"varint,6,opt,name=trial_months,json=trialMonths,proto3" json:"trial_months,omitempty"`
 	// The version for SaveLetterRules.
 	Version int64 `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
-	// How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent.
+	// How many years a letter is kept after the child has left the school or, when it is written later, after the day it was written, 0 to 50; at least 30 days after it was written or sent.
 	LetterYears int32 `protobuf:"varint,8,opt,name=letter_years,json=letterYears,proto3" json:"letter_years,omitempty"`
 	// Whether the window of the envelopes is on the left; otherwise it is on the right.
 	WindowLeft    bool `protobuf:"varint,9,opt,name=window_left,json=windowLeft,proto3" json:"window_left,omitempty"`
@@ -744,7 +744,7 @@ type SaveLetterRulesRequest struct {
 	Version int64 `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
 	// The number of trial children the caller agreed to delete.
 	ConfirmedDeletions int32 `protobuf:"varint,5,opt,name=confirmed_deletions,json=confirmedDeletions,proto3" json:"confirmed_deletions,omitempty"`
-	// How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent.
+	// How many years a letter is kept after the child has left the school or, when it is written later, after the day it was written, 0 to 50; at least 30 days after it was written or sent.
 	LetterYears int32 `protobuf:"varint,6,opt,name=letter_years,json=letterYears,proto3" json:"letter_years,omitempty"`
 	// Whether the window of the envelopes is on the left.
 	WindowLeft bool `protobuf:"varint,7,opt,name=window_left,json=windowLeft,proto3" json:"window_left,omitempty"`

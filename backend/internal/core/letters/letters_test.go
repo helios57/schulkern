@@ -818,6 +818,31 @@ func TestLetter_longAfterSheLeft(t *testing.T) {
 	}
 }
 
+// A letter that somebody sends while the night deletes the old ones stays its 30 days.
+func TestMaintain_whileALetterIsSent(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	s.exec(`UPDATE letter_settings SET letter_years = 0`)
+	id := s.write(andrea, &corev1.GetLetterDraftRequest{StudentId: s.leo, Text: &corev1.LetterText{Title: "x", Body: "y"}, Address: new("Familie Keller")})
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-02-10') WHERE student_id = $1::uuid`, s.leo)
+	s.clock.Set(time.Date(2027, 5, 1, 3, 30, 0, 0, clock.Zurich))
+	tx, err := s.pool.Begin(ctx)
+	s.ok("a transaction", err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	_, err = tx.Exec(ctx, `SELECT 1 FROM letters WHERE letter_id = $1::uuid FOR UPDATE`, id)
+	s.ok("holding the letter", err)
+	night := make(chan error, 1)
+	go func() { night <- letters.Maintain(ctx, s.pool, s.clock.Now()) }()
+	testfx.Eventually(t, "the night waits for the letter", func() bool {
+		return s.text(`SELECT count(*)::text FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == "1"
+	})
+	_, err = tx.Exec(ctx, `UPDATE letter_recipients SET sent_at = $2 WHERE letter_id = $1::uuid`, id, s.clock.Now())
+	s.ok("sending", err)
+	s.ok("sent", tx.Commit(ctx))
+	s.ok("the night", <-night)
+	s.eq("the letter is still there", s.text(`SELECT count(*)::text FROM letters`), 1)
+}
+
 func TestTrialChildren_changes(t *testing.T) {
 	s := newSite(t)
 	save := func(more func(*corev1.TrialChild)) error {

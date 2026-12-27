@@ -84,7 +84,12 @@ func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `WITH gone AS (DELETE FROM letters WHERE letter_id = ANY($1::uuid[]) RETURNING student_id) SELECT DISTINCT student_id::text FROM gone`, old)
+		// A letter that is being sent at this moment holds its row: the next statement waits for it, and the one that deletes then sees that it was sent.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM letters WHERE letter_id = ANY($1::uuid[]) ORDER BY letter_id FOR UPDATE`, old); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `WITH gone AS (DELETE FROM letters l WHERE l.letter_id = ANY($1::uuid[]) AND NOT EXISTS (SELECT 1 FROM letter_recipients r
+			WHERE r.letter_id = l.letter_id AND (r.sent_at AT TIME ZONE 'Europe/Zurich')::date + 30 > $2::date) RETURNING l.student_id) SELECT DISTINCT student_id::text FROM gone`, old, command.ISO(today))
 		if err != nil {
 			return err
 		}
