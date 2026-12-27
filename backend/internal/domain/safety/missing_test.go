@@ -147,6 +147,7 @@ func (s *lost) must(err error) {
 // admins alone are told; two school admins who tell the parents at once give one alert (UJ-09.E86).
 // @UJ-09.E86
 func TestMissing_whoIsTold(t *testing.T) {
+	t.Parallel()
 	s := newLost(t)
 	for _, c := range []struct {
 		name                string
@@ -221,6 +222,7 @@ func TestMissing_whoIsTold(t *testing.T) {
 // The parents wait for a school admin (UJ-09.S89): she is asked again and again, whoever cannot decide gets the numbers after the first take-over time, the
 // police waits for nobody, and the answers of the parents.
 func TestMissing(t *testing.T) {
+	t.Parallel()
 	s := newLost(t)
 	s.rules(false, true, true)
 	c := s.ends()
@@ -321,6 +323,7 @@ func TestMissing(t *testing.T) {
 // Found before anybody told the parents: they get no alert, the closing says so, and they find the case nowhere (UJ-09.S89). A tick that arrives after the end
 // stands on the case and goes to everybody who knows of it, the parents only when they were told (UJ-09.S91).
 func TestMissing_seenLate(t *testing.T) {
+	t.Parallel()
 	s := newLost(t)
 	s.rules(false, true, true)
 	c := s.ends()
@@ -367,6 +370,7 @@ func TestMissing_seenLate(t *testing.T) {
 // Between two school years, before the new classes are entered, a child is still at the school (attending.At): she can be named at the assembly point, and her
 // case goes to her coach.
 func TestMissing_betweenTwoSchoolYears(t *testing.T) {
+	t.Parallel()
 	s := newLost(t)
 	s.rules(false, true, true)
 	s.clock.Set(time.Date(2027, 8, 17, 10, 0, 0, 0, clock.Zurich))
@@ -380,6 +384,7 @@ func TestMissing_betweenTwoSchoolYears(t *testing.T) {
 
 // The coach is the child's father too: as long as nobody told the parents he reads the case as the coach, then as the father who is asked, whatever view he is in.
 func TestMissing_theCoachIsHerFather(t *testing.T) {
+	t.Parallel()
 	s := newLost(t)
 	s.exec(`UPDATE users SET roles = roles | $1 WHERE email = $2`, int32(authz.RoleGuardian), daniel)
 	s.exec(`UPDATE guardians SET user_id = (SELECT user_id FROM users WHERE email = $1) WHERE user_id = (SELECT user_id FROM users WHERE email = $2)`, daniel, urs)
@@ -402,6 +407,7 @@ func TestMissing_theCoachIsHerFather(t *testing.T) {
 // What the late ticks say together is announced, once, whatever comes in one call; a sighting that is taken back is taken back for everybody; and a tick of
 // the drill before the emergency is no sighting (UJ-09.S91).
 func TestMissing_seenLateAndTakenBack(t *testing.T) {
+	t.Parallel()
 	s := newLost(t)
 	s.rules(false, true, true)
 	c := s.ends()
@@ -456,6 +462,7 @@ func TestMissing_seenLateAndTakenBack(t *testing.T) {
 // Nobody of the parents could be reached: the case says so and gives the numbers to everybody who reads it, the reminders go on, and nothing claims that the
 // parents know. One of two reached: the other one is named. Whom a restriction names is not among them.
 func TestMissing_nobodyReached(t *testing.T) {
+	t.Parallel()
 	s := newLost(t)
 	s.exec(`UPDATE users SET status = 'NOT_INVITED' WHERE email = $1`, katrin)
 	s.exec(`UPDATE users SET status = 'INVITED' WHERE email = $1`, urs)
@@ -500,6 +507,7 @@ func TestMissing_nobodyReached(t *testing.T) {
 
 // On a list that nobody ended the school admin opens the case of a child, never of an adult (UJ-09.E87).
 func TestMissing_fromAListNobodyEnded(t *testing.T) {
+	t.Parallel()
 	s := newLost(t)
 	s.alarm = s.starts(petra, s.svc, aDrill).EvacuationId
 	s.all(petra, s.svc, s.alarm, "Julia Widmer", "Claudia Schmid")
@@ -524,6 +532,7 @@ func TestMissing_fromAListNobodyEnded(t *testing.T) {
 }
 
 func TestSafetySettings(t *testing.T) {
+	t.Parallel()
 	s := newLost(t)
 	admin := s.as(karin)
 	got, err := s.missing.GetSafetySettings(admin, &safetyv1.GetSafetySettingsRequest{})
@@ -554,6 +563,7 @@ func TestSafetySettings(t *testing.T) {
 }
 
 func TestMissing_aLostDatabase(t *testing.T) {
+	t.Parallel()
 	s := newLost(t)
 	s.rules(false, true, true)
 	c := s.ends()

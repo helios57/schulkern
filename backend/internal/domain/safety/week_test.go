@@ -12,6 +12,7 @@ import (
 
 // A child with a module at the other site has a mark on both papers, and counts on one of them, as on the lists (REQ-CUST-SAFE-014).
 func TestSheet_countsNobodyTwice(t *testing.T) {
+	t.Parallel()
 	here := func(site, from, until string) onsite.Stay {
 		return onsite.Stay{From: from, Until: until, State: onsite.Here, SiteID: site}
 	}

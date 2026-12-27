@@ -46,6 +46,7 @@ func (s *checkIn) column(sql string, args ...any) (out []string) {
 // after the change of the clocks it is 08:30 in Zurich too (E7). No guardian hears of it.
 // @UJ-09.E7
 func TestRollCall_deadline(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, true)
 	s.exec(`INSERT INTO roll_call_rules (site_id, level_id, ticking, morning_due, afternoon_due) SELECT $1::uuid, level_id, true, '', '' FROM school_levels WHERE level_id::text <> $2`, s.lernwil, s.level)
 	s.exec(`INSERT INTO roll_call_rules (site_id, level_id, ticking, morning_due, afternoon_due) SELECT $1::uuid, level_id, true, '', '' FROM school_levels`, s.spielhausen)
@@ -136,6 +137,7 @@ func TestRollCall_deadline(t *testing.T) {
 
 // The settings (UJ-09.S31): what is wrong is refused, a rule of a level holds before the one of the school, and the deadlines of today follow.
 func TestRollCall_settings(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	get := func() *safetyv1.RollCallSettings {
 		t.Helper()
@@ -193,6 +195,7 @@ func TestRollCall_settings(t *testing.T) {
 
 // Whatever a request says wrong is refused by its field.
 func TestRollCall_requests(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, true)
 	for _, c := range []struct {
 		field string
@@ -247,6 +250,7 @@ func TestRollCall_requests(t *testing.T) {
 // The window on a name (UJ-09.S99): the numbers and who may fetch her for the team and the teachers; the important information only for the coach and the office,
 // after the second factor, with an entry in the access log.
 func TestRollCall_child(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, true)
 	s.grandmother()
 	tx, err := s.pool.Begin(context.Background())
@@ -298,6 +302,7 @@ func TestRollCall_child(t *testing.T) {
 
 // How often somebody was away or late (UJ-09.S10): for the coach her coachees, for the office everybody, without a reason; the file names nobody.
 func TestRollCall_overview(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, true)
 	s.exec(`INSERT INTO roll_call_results (student_id, day, half, result) SELECT $1::uuid, d, 1, 'LATE' FROM unnest('{2027-01-04,2027-01-05,2027-01-06,2027-01-07,2027-01-08,2027-01-11,2026-09-01}'::date[]) d`, s.julia)
 	s.exec(`INSERT INTO roll_call_results (student_id, day, half, result) VALUES ($1::uuid, '2027-01-04', 3, 'REPORTED'), ($1::uuid, '2027-01-05', 3, 'UNREPORTED'), ($1::uuid, '2026-06-01', 3, 'UNREPORTED')`, s.julia)
@@ -337,6 +342,7 @@ func TestRollCall_overview(t *testing.T) {
 }
 
 func TestRollCall_aLostDatabase(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	s.exec(`UPDATE roll_call_settings SET tells_info_only = true`)
 	pool, cut := testfx.Faulty(t, s.pool)

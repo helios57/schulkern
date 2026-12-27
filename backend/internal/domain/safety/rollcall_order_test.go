@@ -48,6 +48,7 @@ func (s *checkIn) reminders(until string) (out []string) {
 
 // Everybody is there by default, or is ticked, and nobody opens the list or finishes it: the reminder goes on until the end of the half-day, and Fertig ends it (R8).
 func TestRollCall_nobodyFinishes(t *testing.T) {
+	t.Parallel()
 	const team, all = "[Andrea Claudia Daniel Petra]", "[Andrea Claudia Daniel Karin Petra]"
 	for _, ticking := range []bool{false, true} {
 		s := newCheckIn(t, ticking, false)
@@ -107,6 +108,7 @@ func (s *checkIn) atOnce(a, b func() error) (error, error) {
 
 // The morning and the afternoon of a child are one day (R1): what two people do at the same time on both lists is one after the other.
 func TestRollCall_bothListsAtOnce(t *testing.T) {
+	t.Parallel()
 	both := func(s *checkIn, turned bool, a, b func() error) (error, error) {
 		if turned {
 			y, x := s.atOnce(b, a)
@@ -160,6 +162,7 @@ func TestRollCall_bothListsAtOnce(t *testing.T) {
 // What comes late about the morning, when the afternoon is checked in: the team of the list on which she is open now is reminded, also at a level without a deadline,
 // and the result of the afternoon follows.
 func TestRollCall_lateAboutTheMorning(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	s.exec(`UPDATE roll_call_rules SET morning_due = '', afternoon_due = ''`)
 	s.at(12, "14:00")
@@ -187,6 +190,7 @@ func TestRollCall_lateAboutTheMorning(t *testing.T) {
 
 // Two contradicted each other in the morning, and the afternoon has settled it: nobody is asked any more on the list of the morning.
 func TestRollCall_settledInTheAfternoon(t *testing.T) {
+	t.Parallel()
 	for _, how := range []*safetyv1.RollCallMark{said("", isHere, 0), decide("", isHere), decide("", isMissing)} {
 		s := newCheckIn(t, true, false)
 		s.everybody(daniel, s.julia)
@@ -209,6 +213,7 @@ func TestRollCall_settledInTheAfternoon(t *testing.T) {
 
 // A child is missing at the check-in, and then in an alarm: she has two cases, and whatever finds her ends both.
 func TestRollCall_twoCases(t *testing.T) {
+	t.Parallel()
 	start := func() (s *checkIn, roll, alarm string) {
 		s = newCheckIn(t, false, false)
 		roll = s.lostAt(12, "08:10").Id
@@ -272,6 +277,7 @@ func (s *checkIn) texts(who string) (out []string) {
 
 // Somebody saw her before the alarm since which she is missing: the older case ends, the alarm goes on, and nobody reads that she is found (R4).
 func TestRollCall_seenBeforeTheAlarm(t *testing.T) {
+	t.Parallel()
 	drill := func(s *checkIn, starts, ends string) {
 		s.at(12, starts)
 		s.alarm = s.starts(petra, s.svc, aDrill).EvacuationId
@@ -328,6 +334,7 @@ func TestRollCall_seenBeforeTheAlarm(t *testing.T) {
 
 // The police looked for her since the alarm of yesterday, and her mother had her: when it is called off today, the case of this morning stays.
 func TestRollCall_missingAgainTheNextDay(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	s.alarm = s.starts(petra, s.svc, aDrill).EvacuationId
 	s.all(petra, s.svc, s.alarm, "Julia Widmer")
@@ -353,6 +360,7 @@ func TestRollCall_missingAgainTheNextDay(t *testing.T) {
 
 // The sighting that closed the case of an alarm is taken back: she is gone since the alarm, on one case, and a later report does not find her.
 func TestRollCall_alarmOnceMore(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	s.alarm = s.starts(petra, s.svc, aDrill).EvacuationId
 	s.all(petra, s.svc, s.alarm, "Julia Widmer")
@@ -378,6 +386,7 @@ func TestRollCall_alarmOnceMore(t *testing.T) {
 
 // The look because of a marked child and the deadline fall on the same minute, whichever job runs first: everybody gets one notice, and it names the child.
 func TestRollCall_oneNotice(t *testing.T) {
+	t.Parallel()
 	for _, turned := range []bool{false, true} {
 		s := newCheckIn(t, false, false)
 		s.alone()
@@ -406,6 +415,7 @@ func TestRollCall_oneNotice(t *testing.T) {
 
 // A case of the morning that turns out to be one of the afternoon says so.
 func TestRollCall_theOtherHalfDay(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	s.everybody(daniel, s.julia)
 	s.must(s.finish(daniel, s.julia))
@@ -424,6 +434,7 @@ func TestRollCall_theOtherHalfDay(t *testing.T) {
 // Whoever finishes waits for a tick that somebody makes in the same second, a moment later than her own: it stands on the list that she finishes, so the child is
 // not late.
 func TestRollCall_tickedWhileItEnds(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	s.everybody(daniel, s.julia)
 	s.at(12, "08:11")
@@ -440,6 +451,7 @@ func TestRollCall_tickedWhileItEnds(t *testing.T) {
 
 // Whatever writes a statement, a case or a look waits until whoever writes one just now is ready.
 func TestRollCall_oneByOne(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	ctx := context.Background()
 	c := s.lostAt(12, "08:10").Id

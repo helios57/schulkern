@@ -45,6 +45,7 @@ type school struct {
 	clock                *clocktest.FakeClock
 	absent               *spans
 	lernwil, spielhausen string
+	known                map[string]context.Context // who has called; nil where a test changes what somebody is
 }
 
 type spans struct{ list []presence.Span }
@@ -139,6 +140,7 @@ func (s *school) paper(ctx context.Context, svc *safety.Attendance, site string)
 }
 
 func TestAttendance(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	svc := s.service(s.pool)
 	a := s.is(testfx.As(t, s.pool, claudia), svc, &safetyv1.GetAttendanceRequest{})
@@ -214,6 +216,7 @@ func TestAttendance(t *testing.T) {
 
 // The week for the emergency folder (REQ-CUST-SAFE-014, UJ-09.S83): by the weeks alone, with the numbers per part, and one audit row.
 func TestAttendanceWeek(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	svc, admin := s.service(s.pool), testfx.As(t, s.pool, karin)
 	s.absent.list = []presence.Span{{StudentID: s.text(`SELECT student_id::text FROM students WHERE last_name = 'Vogel'`), Day: time.Date(2027, 1, 12, 0, 0, 0, 0, time.UTC), Halves: presence.Whole, Why: presence.Absent}}
@@ -257,6 +260,7 @@ func TestAttendanceWeek(t *testing.T) {
 // number (REQ-CUST-SAFE-012).
 // @UJ-09.E81
 func TestAttendance_restricted(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	emma := s.text(`SELECT student_id::text FROM students WHERE first_name = 'Emma' AND last_name = 'Vogel'`)
 	ctx := testfx.As(t, s.pool, claudia)

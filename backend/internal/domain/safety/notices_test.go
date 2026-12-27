@@ -11,6 +11,7 @@ import (
 
 // The texts of the notices, with the way to the page: whoever does not read the lists stays on hers, and a reader without numbers reads none.
 func TestRenderAlarm(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		params notify.Params
 		roles  authz.Role
@@ -35,6 +36,7 @@ func TestRenderAlarm(t *testing.T) {
 }
 
 func TestRenderMissing(t *testing.T) {
+	t.Parallel()
 	julia := &notify.Student{FirstName: "Julia", LastName: "Widmer"}
 	for _, c := range []struct {
 		params notify.Params

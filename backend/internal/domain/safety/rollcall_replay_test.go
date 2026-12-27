@@ -1,12 +1,12 @@
 package safety_test
 
 import (
+	"cmp"
 	"fmt"
 	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -181,8 +181,9 @@ type oracle struct {
 
 func newOracle(k safety.Known, list []safety.Word) oracle {
 	list = slices.Clone(list)
+	place := func(what byte) int { return strings.IndexByte("PMOE  DC", what) / 3 } // at the same time
 	slices.SortStableFunc(list, func(a, b safety.Word) int {
-		return strings.Compare(fmt.Sprint(a.Half, a.At, strings.IndexByte("EPMODC", a.What)/4*4+strings.IndexByte("E", a.What)), fmt.Sprint(b.Half, b.At, strings.IndexByte("EPMODC", b.What)/4*4+strings.IndexByte("E", b.What)))
+		return cmp.Or(cmp.Compare(a.Half, b.Half), strings.Compare(a.At, b.At), cmp.Compare(place(a.What), place(b.What)))
 	})
 	return oracle{k, list}
 }
@@ -197,12 +198,12 @@ func (o oracle) find(from, to int, ok func(i int, w safety.Word) bool) int {
 }
 
 func (o oracle) soon(i, j int) bool {
-	return clockTime(o.list[j].At).Sub(clockTime(o.list[i].At)) <= 15*time.Minute
+	return minuteOf(o.list[j].At)-minuteOf(o.list[i].At) <= 15
 }
 
-func clockTime(at string) time.Time {
-	t, _ := time.Parse("15:04", at)
-	return t
+// minuteOf is the minute of the day of an "HH:MM".
+func minuteOf(at string) int {
+	return (int(at[0]-'0')*10+int(at[1]-'0'))*60 + int(at[3]-'0')*10 + int(at[4]-'0')
 }
 
 // against is the report of somebody else that contradicts the sighting i; -1 for none.
@@ -429,8 +430,20 @@ func (o oracle) judge(half settings.Part) (out safety.Verdict) {
 // since when, and so who is alarmed how often. Only the last follows from the order of arrival (R7): the parents hear of a case that opens when the news arrives,
 // the office at once of one who is gone, each once per case. No day is left out.
 func TestVerdict_everyOrder(t *testing.T) {
+	// The days are not split over goroutines: they would count the coverage of the same few lines, and under the race detector the counters then wait for each
+	// other, so that on four of them it takes longer than on one.
+	t.Parallel()
 	r := rand.New(rand.NewPCG(1, 2)) // the same walk on every run
-	at := func(minute int) string { return fmt.Sprintf("%02d:%02d", minute/60, minute%60) }
+	at := func(minute int) string {
+		return string([]byte{'0' + byte(minute/600), '0' + byte(minute/60%10), ':', '0' + byte(minute%60/10), '0' + byte(minute%10)})
+	}
+	written := func(list []safety.Word) string { // only a failure prints it
+		var text []string
+		for _, w := range list {
+			text = append(text, fmt.Sprintf("%s %c %s half %d comes %s decides %t %s%s", w.At, w.What, w.Who, w.Half, w.Comes, w.Decides, w.Held, w.Outcome))
+		}
+		return strings.Join(text, "\n")
+	}
 	steps, reopened, differed, late, silent := 0, 0, 0, 0, 0
 	for range 30000 {
 		k := safety.Known{Ticking: r.IntN(2) == 0, Noon: r.IntN(2) == 0, Doubt: r.IntN(8) == 0}
@@ -439,7 +452,8 @@ func TestVerdict_everyOrder(t *testing.T) {
 			k.Rest = ""
 		}
 		var all []safety.Word
-		for half, begins := range map[settings.Part]int{settings.Morning: 8 * 60, settings.Afternoon: 13*60 + 30} {
+		for _, half := range []settings.Part{settings.Morning, settings.Afternoon} {
+			begins := map[settings.Part]int{settings.Morning: 8 * 60, settings.Afternoon: 13*60 + 30}[half]
 			minutes := r.Perm(60)[:r.IntN(6)+3]
 			used := 0
 			next := func() string { used++; return at(begins + minutes[used-1]) }
@@ -471,7 +485,7 @@ func TestVerdict_everyOrder(t *testing.T) {
 			if w.What == 'C' && *open == "" {
 				return known, judge(known) // nobody can close what is not open
 			}
-			if known = append(slices.Clone(known), w); w.What == 'C' {
+			if known = append(known, w); w.What == 'C' {
 				*open = ""
 			}
 			v := judge(known)
@@ -486,20 +500,21 @@ func TestVerdict_everyOrder(t *testing.T) {
 		}
 		var gotTold, wantTold, gotOpen, wantOpen string
 		var known, other []safety.Word
-		var text []string
 		var cases []safety.Case // that are open: at most one of the check-in, and one of every alarm
-		for _, w := range all {
-			text = append(text, fmt.Sprintf("%s %c %s half %d comes %s decides %t %s%s", w.At, w.What, w.Who, w.Half, w.Comes, w.Decides, w.Held, w.Outcome))
+		for i, w := range all {
 			var got, want safety.Verdict
-			known, got = play(func(l []safety.Word) safety.Verdict { return safety.Judge(k, l, settings.Afternoon) }, &gotTold, &gotOpen, known, w)
-			other, want = play(func(l []safety.Word) safety.Verdict { return newOracle(k, l).judge(settings.Afternoon) }, &wantTold, &wantOpen, other, w)
+			var day safety.Heard
+			var o oracle
+			known, got = play(func(l []safety.Word) safety.Verdict { day = safety.Hear(k, l); return day.Judge(settings.Afternoon) }, &gotTold, &gotOpen, known, w)
+			other, want = play(func(l []safety.Word) safety.Verdict { o = newOracle(k, l); return o.judge(settings.Afternoon) }, &wantTold, &wantOpen, other, w)
 			steps++
-			am, wantAM := safety.Judge(k, known, settings.Morning), newOracle(k, known).judge(settings.Morning)
+			// Both have heard the same: they agreed after the statement before, so also on whether there was a case to close.
+			am, wantAM := day.Judge(settings.Morning), o.judge(settings.Morning)
 			if am.State != wantAM.State || am.Result != wantAM.Result || am.Had != wantAM.Had || am.Lacks != wantAM.Lacks || got.Had != want.Had || got.Lacks != want.Lacks {
-				t.Fatalf("%+v\n%s\nmorning   %+v\nthe oracle %+v\nafternoon %+v\nthe oracle %+v", k, strings.Join(text, "\n"), am, wantAM, got, want)
+				t.Fatalf("%+v\n%s\nmorning   %+v\nthe oracle %+v\nafternoon %+v\nthe oracle %+v", k, written(all[:i+1]), am, wantAM, got, want)
 			}
 			if got.State != want.State || got.Result != want.Result || got.Open != want.Open || got.Source != want.Source || got.Since != want.Since || gotTold != wantTold {
-				t.Fatalf("%+v\n%s\n%+v, told%s\nthe oracle: %+v, told%s", k, strings.Join(text, "\n"), got, gotTold, want, wantTold)
+				t.Fatalf("%+v\n%s\n%+v, told%s\nthe oracle: %+v, told%s", k, written(all[:i+1]), got, gotTold, want, wantTold)
 			}
 			switch {
 			case w.What == 'E':
@@ -509,19 +524,18 @@ func TestVerdict_everyOrder(t *testing.T) {
 					cases = nil
 				}
 			default:
-				left, ended, stays := safety.Over(k, known, cases)
-				o := newOracle(k, known)
+				left, ended, stays := day.Over(cases)
 				for _, c := range ended {
 					// An alarm ends only by a sighting after it.
 					if i := o.find(0, len(o.list), func(_ int, x safety.Word) bool { return x.What == 'E' && x.At == c.Since }); c.Alarm && !o.settled(i, len(o.list)) {
-						t.Fatalf("%s\nthe alarm of %s ends, and nobody has seen her since", strings.Join(text, "\n"), c.Since)
+						t.Fatalf("%s\nthe alarm of %s ends, and nobody has seen her since", written(all[:i+1]), c.Since)
 					}
 				}
 				switch {
 				case len(ended) > 0 && !stays && want.Open:
-					t.Fatalf("%s\nshe is missing, and everybody reads that she is found", strings.Join(text, "\n"))
+					t.Fatalf("%s\nshe is missing, and everybody reads that she is found", written(all[:i+1]))
 				case !want.Open && want.Found != "" && len(left) > 0:
-					t.Fatalf("%s\nshe is there, and %v stay open", strings.Join(text, "\n"), left)
+					t.Fatalf("%s\nshe is there, and %v stay open", written(all[:i+1]), left)
 				case len(ended) > 0 && stays:
 					silent++
 				}
@@ -534,7 +548,7 @@ func TestVerdict_everyOrder(t *testing.T) {
 				// Whoever is excused, or away for an hour, when the list ends is made missing by no mark from before it (R2).
 				awaited := !slices.ContainsFunc(known, func(w safety.Word) bool { return w.What == 'D' && (w.Held == "EXCUSED" || w.Held == "BEEN") })
 				if awaited && got.State != isMissing {
-					t.Fatalf("%s\ntwo contradict each other, and she is not missing: %+v", strings.Join(text, "\n"), got)
+					t.Fatalf("%s\ntwo contradict each other, and she is not missing: %+v", written(all[:i+1]), got)
 				}
 			}
 			if got.Result == "LATE" && got.Open {

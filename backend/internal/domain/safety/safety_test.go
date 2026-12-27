@@ -46,6 +46,7 @@ func storm() *safetyv1.BroadcastTemplate {
 
 // UJ-09.S70, E70: a new school has one template; the school admin writes her own, changes and removes them.
 func TestTemplates(t *testing.T) {
+	t.Parallel()
 	pool := testfx.NewPool(t)
 	s, admin := service(pool), testfx.As(t, pool, karin)
 	list, err := s.ListBroadcastTemplates(admin, nil)
@@ -106,6 +107,7 @@ func TestTemplates(t *testing.T) {
 }
 
 func TestEveryFailedStatementStopsTheCall(t *testing.T) {
+	t.Parallel()
 	pool := testfx.NewPool(t)
 	broken, cut := testfx.Faulty(t, pool)
 	s, admin := service(broken), testfx.As(t, pool, karin)
@@ -133,6 +135,7 @@ type registrar map[string]any
 func (r registrar) RegisterService(sd *grpc.ServiceDesc, impl any) { r[sd.ServiceName] = impl }
 
 func TestFeature_enabledAndDisabled(t *testing.T) {
+	t.Parallel()
 	name := safetyv1.BroadcastTemplateService_ServiceDesc.ServiceName
 	for _, enabled := range [][]string{{safety.Name}, nil} {
 		reg, err := feature.New([]feature.Feature{safety.Feature()}, enabled)

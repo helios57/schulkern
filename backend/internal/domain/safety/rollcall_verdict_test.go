@@ -20,6 +20,7 @@ import (
 // Two people differ before the end of the list: both words stand beside the child, the list is not finished before somebody says which holds, and when it comes to
 // light only after the end she stays missing and the team is reminded at once (R3), in whatever order the ticks arrive. The last word of one person counts alone.
 func TestRollCall_twoDiffer(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	emma := s.id("Emma Vogel")
 	s.must(s.mark(daniel, said(s.julia, isHere, 7*time.Minute), said(emma, isHere, 7*time.Minute)))
@@ -101,6 +102,7 @@ func decide(student string, state safetyv1.RollCallState) *safetyv1.RollCallMark
 
 // A decision on the page of the case names what it answers, so it is later also when both are of the same instant.
 func TestRollCall_decidedAtTheSameInstant(t *testing.T) {
+	t.Parallel()
 	for range 8 { // the IDs are random
 		s := newCheckIn(t, true, false)
 		s.everybody(daniel)
@@ -126,6 +128,7 @@ func TestRollCall_decidedAtTheSameInstant(t *testing.T) {
 
 // A tick that names itself, one that nobody knows or one that comes later in the call is refused, and the list still opens (blocker 2 of the review).
 func TestRollCall_replacesOnlyWhatIsKnown(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	own, a, b := said(s.julia, isHere, 0), said(s.julia, isHere, 0), said(s.julia, isMissing, 0)
 	own.Replaces, a.Replaces, b.Replaces = []string{own.Id}, []string{b.Id}, []string{a.Id}
@@ -147,6 +150,7 @@ func TestRollCall_replacesOnlyWhatIsKnown(t *testing.T) {
 
 // Late, and then gone (blocker 1 of the review): the office hears it at once, and the list keeps that she came late.
 func TestRollCall_lateThenGone(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	s.everybody(daniel, s.julia)
 	s.must(s.finish(daniel, s.julia))
@@ -164,6 +168,7 @@ func TestRollCall_lateThenGone(t *testing.T) {
 
 // Somebody ticks or finishes while the reminder waits for its turn (blocker 4 of the review): it says what holds then, and plans the next look from that.
 func TestRollCall_remindedOfWhatHolds(t *testing.T) {
+	t.Parallel()
 	during := func(s *checkIn, what func() error) {
 		t.Helper()
 		ctx := t.Context()
@@ -232,6 +237,7 @@ func TestRollCall_remindedOfWhatHolds(t *testing.T) {
 
 // Who was there in the morning and is not there after noon (R6): gone when she stays at the school over noon, else she did not arrive and her parents have their time.
 func TestRollCall_afterNoon(t *testing.T) {
+	t.Parallel()
 	for _, stays := range []bool{false, true} {
 		s := newCheckIn(t, true, false)
 		s.everybody(daniel)
@@ -257,6 +263,7 @@ func TestRollCall_afterNoon(t *testing.T) {
 
 // Nobody has ticked her in the morning, the level has no deadline: the team is reminded in the afternoon, once for the list, until it is finished (R8).
 func TestRollCall_doubtOfTheMorning(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	s.exec(`UPDATE roll_call_rules SET morning_due = '', afternoon_due = ''`)
 	s.exec(`DELETE FROM background_jobs`)
@@ -288,6 +295,7 @@ func (s *checkIn) on(at string) time.Time {
 
 // Who was seen by nobody in the morning is not there in the afternoon by default: she stayed open, or was marked missing on a list that nobody finished (review C3).
 func TestRollCall_nobodySawHerInTheMorning(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	emma := s.id("Emma Vogel")
 	s.absent.list = []presence.Span{{StudentID: emma, Day: tuesday, From: "07:30", Until: "10:00", Why: presence.Absent}}
@@ -305,6 +313,7 @@ func TestRollCall_nobodySawHerInTheMorning(t *testing.T) {
 // A report after the end always opens a case, also about a child whom nobody expects at the moment: then the team decides whether the parents are alarmed. A mark
 // from before the end about a child who comes later alarms nobody (review C2).
 func TestRollCall_reportedWhileExcused(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	emma, marco := s.id("Emma Vogel"), s.id("Marco Bieri")
 	s.absent.list = []presence.Span{{StudentID: s.julia, Day: tuesday, From: "10:00", Until: "10:30", Why: presence.Absent}, {StudentID: emma, Day: tuesday, From: "11:00", Until: "12:00", Why: presence.Absent},
@@ -335,6 +344,7 @@ func TestRollCall_reportedWhileExcused(t *testing.T) {
 // The case is closed because her absence was reported, and then the absence is taken back: somebody is reminded (review C2). One that was closed with where she is
 // reminds nobody, and stands beside her name in the afternoon (review C7).
 func TestRollCall_closedCases(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	s.lostAt(12, "08:10")
 	s.absent.list = []presence.Span{{StudentID: s.julia, Day: tuesday, Halves: presence.Whole, Why: presence.Absent}}
@@ -386,6 +396,7 @@ func TestRollCall_closedCases(t *testing.T) {
 // A phone without a network has "missing since" and "is here again" and sends them later (review of round 3): together they alarm nobody, one after the other the
 // second ends the case and whoever was alarmed hears it. What a second person missed before the case was closed opens no other and stands on it.
 func TestRollCall_outOfADeadSpot(t *testing.T) {
+	t.Parallel()
 	for _, source := range []string{"GONE", "ROLL_CALL"} {
 		start := func() *checkIn {
 			s := newCheckIn(t, true, false)
@@ -473,6 +484,7 @@ func TestRollCall_outOfADeadSpot(t *testing.T) {
 
 // While the police looks for a child a sighting only stands on her case, and a later report takes it off: calling the police off does not close the case then.
 func TestRollCall_seenAndGoneAgain(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	c := s.lostAt(12, "08:10")
 	s.must(s.police(karin, c.Id, true))
@@ -505,6 +517,7 @@ func TestRollCall_seenAndGoneAgain(t *testing.T) {
 // Marked missing, and nobody finishes the list (review K2): the team hears it after the take-over time, then the school admins too, also where the level has no
 // deadline, until the list is finished or the mark is taken back. An excuse for the last hour answers nothing about the hours before it (K1).
 func TestRollCall_markedOnAnOpenList(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	s.exec(`UPDATE roll_call_rules SET morning_due = ''`)
 	s.exec(`DELETE FROM background_jobs`)
@@ -551,6 +564,7 @@ func TestRollCall_markedOnAnOpenList(t *testing.T) {
 // Everything ends (review C5, C6): an absence for its day closes a case of yesterday, leaving the school every one; the parents have no card of an old case while
 // the child is excused or there is no school; and nobody is called at night.
 func TestRollCall_everythingEnds(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, true)
 	ctx := context.Background()
 	c := s.lostAt(12, "08:10")
@@ -665,6 +679,7 @@ func (s *checkIn) lostAt(day int, at string) *safetyv1.MissingCase {
 
 // A case that nobody closed yesterday swallows no alarm: it ends as replaced, and her parents are asked again (review B1). By default she is not there either.
 func TestRollCall_aCaseOfYesterday(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	old := s.lostAt(12, "08:10")
 	s.must(s.police(karin, old.Id, true))
@@ -686,6 +701,7 @@ func TestRollCall_aCaseOfYesterday(t *testing.T) {
 // Only somebody who has seen her since closes the case: neither a tick from before, whichever arrives first, nor one on the list of the morning about the
 // afternoon (review B2).
 func TestRollCall_oldTicks(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	emma := s.id("Emma Vogel")
 	s.everybody(daniel)
@@ -727,6 +743,7 @@ func TestRollCall_oldTicks(t *testing.T) {
 // Once somebody has decided that the parents are told, they have their time, and then the office is called, again and again until somebody takes the case
 // (review B3). About a child who is gone nobody waits.
 func TestRollCall_toldAndSilent(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, true)
 	s.everybody(petra, s.julia)
 	s.must(s.finish(petra, s.julia))
@@ -766,6 +783,7 @@ func TestRollCall_toldAndSilent(t *testing.T) {
 // A child who is missing since the morning is missing on the list of the afternoon until somebody ticks her, which closes the case at once; and where somebody said
 // on the phone that she is at home, nothing but a tick says that she has come (review B4).
 func TestRollCall_theAfternoon(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	c := s.lostAt(12, "08:10")
 	s.at(12, "13:20")
@@ -791,6 +809,7 @@ func TestRollCall_theAfternoon(t *testing.T) {
 // Whoever is expected again after the end of the list, or has only just been enrolled, is not forgotten: the team is reminded at once, and after the take-over time
 // the school admins too, until somebody says something (review B5, M4).
 func TestRollCall_expectedAgain(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	s.absent.list = []presence.Span{{StudentID: s.julia, Day: tuesday, Halves: presence.Whole, Why: presence.Absent}}
 	s.everybody(daniel)
@@ -838,6 +857,7 @@ func TestRollCall_expectedAgain(t *testing.T) {
 
 // Nobody is alarmed about a child who is excused for the time (review B6); whoever comes then is not late (M3).
 func TestRollCall_excusedForATime(t *testing.T) {
+	t.Parallel()
 	span := func(id, from, until string) presence.Span {
 		return presence.Span{StudentID: id, Day: tuesday, From: from, Until: until, Why: presence.Absent}
 	}
@@ -892,6 +912,7 @@ func TestRollCall_excusedForATime(t *testing.T) {
 
 // The alarm about a missing child reaches the phone of a parent as a push too (review B7).
 func TestRollCall_push(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	s.exec(`WITH a AS (INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation, method, created_at, last_seen_at)
 			SELECT user_id, sha256('a'), $2::timestamptz + interval '15 minutes', sha256('b'), $2::timestamptz + interval '7 days', 1, 'MAGIC_LINK', $2, $2 FROM users WHERE email = $1 RETURNING session_id)
@@ -905,6 +926,7 @@ func TestRollCall_push(t *testing.T) {
 
 // One tick that is not taken takes no other with it (review M2).
 func TestRollCall_oneOfSeveral(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	nobody, leo := key(), s.id("Leo Keller")
 	out, err := s.rolls.MarkRollCall(s.as(daniel), &safetyv1.MarkRollCallRequest{Day: on(1, 12), Part: morning, Marks: []*safetyv1.RollCallMark{said(s.julia, isHere, 0), said(nobody, isHere, 0), said(leo, isHere, 0)}})
@@ -923,6 +945,7 @@ func TestRollCall_oneOfSeveral(t *testing.T) {
 
 // The alarm for guardians who may only know goes to them, not to everybody without custody (review M5).
 func TestRollCall_infoOnly(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	s.exec(`UPDATE roll_call_settings SET tells_info_only = true`)
 	s.exec(`UPDATE student_guardians SET custody = false WHERE student_id = $1::uuid AND guardian_id = (SELECT guardian_id FROM guardians JOIN users USING (user_id) WHERE email = $2)`, s.julia, urs)
@@ -932,6 +955,7 @@ func TestRollCall_infoOnly(t *testing.T) {
 
 // Only the father who is linked for information got the alarm: whoever reads the end reads that the parents had none (REQ-CUST-SAFE-002).
 func TestRollCall_onlyInfoOnlyHeard(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	s.exec(`UPDATE roll_call_settings SET tells_info_only = true`)
 	s.exec(`UPDATE student_guardians SET custody = false, info_only = true, academic_view = false, pickup = false, consent_authority = false, billing = false
@@ -948,6 +972,7 @@ func TestRollCall_onlyInfoOnlyHeard(t *testing.T) {
 // One sighting holds, the latest that nobody has overtaken with *fehlt*, by when it was seen and not when it arrives, whether it was ticked at the assembly point or
 // at the check-in (REQ-CUST-SAFE-002).
 func TestRollCall_oneSighting(t *testing.T) {
+	t.Parallel()
 	setup := func(t *testing.T) (*checkIn, *safetyv1.MissingCase, func(who string, state safetyv1.EvacuationState, at string, replaces ...string) string) {
 		s := newCheckIn(t, false, false)
 		s.rules(true, true, false)
@@ -1024,6 +1049,7 @@ func TestRollCall_oneSighting(t *testing.T) {
 // What a case that is closed says of the child counts for no case that began after it, and whoever has read the end hears when she is missing again
 // (REQ-CUST-SAFE-002).
 func TestRollCall_missingAgainAfterTheEnd(t *testing.T) {
+	t.Parallel()
 	again := func(t *testing.T) (*checkIn, *safetyv1.MissingCase) {
 		s := newCheckIn(t, false, false)
 		c := s.lostAt(12, "08:10")
@@ -1110,6 +1136,7 @@ func TestRollCall_missingAgainAfterTheEnd(t *testing.T) {
 
 // When the plan puts nobody of the team there today, whoever is called next is called at the deadline (review M6).
 func TestRollCall_nobodyPlanned(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, false)
 	s.exec(`UPDATE staff_plan_parts SET weekday = 3`)
 	s.at(12, "00:05")

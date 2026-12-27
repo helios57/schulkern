@@ -75,6 +75,8 @@ type Day struct {
 	Levels map[string]map[string]bool
 	// Planned are the sites at which the staff plan holds somebody on the day or a later one.
 	Planned map[string]bool
+	// enrolled are all children of the school by the site of their class and their level, whether they are there on the day or not.
+	enrolled map[[2]string][]string
 }
 
 // Elsewhere is a time at which a child is at another site than the one of her class.
@@ -113,7 +115,7 @@ func (h *Hooks) Usual(ctx context.Context, db Querier, day time.Time) (Day, erro
 }
 
 func (h *Hooks) read(ctx context.Context, db Querier, day time.Time, usual bool) (Day, error) {
-	out := Day{Date: day, School: usual, Planned: map[string]bool{}, Levels: map[string]map[string]bool{}}
+	out := Day{Date: day, School: usual, Planned: map[string]bool{}, Levels: map[string]map[string]bool{}, enrolled: map[[2]string][]string{}}
 	var err error
 	if out.Times, err = settings.ReadDay(ctx, db); err != nil {
 		return out, err
@@ -143,6 +145,8 @@ func (h *Hooks) read(ctx context.Context, db Querier, day time.Time, usual bool)
 			out.Levels[s.SiteID] = map[string]bool{}
 		}
 		out.Levels[s.SiteID][s.LevelID] = true
+		at := [2]string{s.SiteID, s.LevelID}
+		out.enrolled[at] = append(out.enrolled[at], s.ID)
 	}
 	if out.School && len(enrolled) > 0 {
 		children, err := h.children(ctx, db, day, out.Times, enrolled, usual)
@@ -162,8 +166,12 @@ func (h *Hooks) read(ctx context.Context, db Querier, day time.Time, usual bool)
 	if err := each(rows, []any{&site}, func() { out.Planned[site] = true }); err != nil {
 		return out, fmt.Errorf("onsite: reading the sites with a staff plan: %w", err)
 	}
+	name := make(map[string]string, len(out.People))
+	for _, s := range out.People {
+		name[s.ID] = people.Sorted(s.First + " " + s.Last)
+	}
 	slices.SortStableFunc(out.People, func(a, b Somebody) int {
-		return cmp.Or(cmp.Compare(a.Kind, b.Kind), strings.Compare(people.Sorted(a.First+" "+a.Last), people.Sorted(b.First+" "+b.Last)), strings.Compare(a.ID, b.ID))
+		return cmp.Or(cmp.Compare(a.Kind, b.Kind), strings.Compare(name[a.ID], name[b.ID]), strings.Compare(a.ID, b.ID))
 	})
 	return out, nil
 }

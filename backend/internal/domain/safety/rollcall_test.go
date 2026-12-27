@@ -100,8 +100,14 @@ func (s *checkIn) mark(who string, marks ...*safetyv1.RollCallMark) error {
 // everybody ticks every child of the level who is open but those named.
 func (s *checkIn) everybody(who string, but ...string) {
 	s.t.Helper()
+	s.ticksOpen(who, s.mine(who), but...)
+}
+
+// ticksOpen ticks every child who is open on a list that was just read but those named.
+func (s *checkIn) ticksOpen(who string, l *safetyv1.RollCallList, but ...string) {
+	s.t.Helper()
 	var marks []*safetyv1.RollCallMark
-	for _, e := range s.mine(who).Entries {
+	for _, e := range l.Entries {
 		if e.State == isOpen && !slices.Contains(but, e.StudentId) {
 			marks = append(marks, said(e.StudentId, isHere, 0))
 		}
@@ -130,6 +136,7 @@ func (s *checkIn) grandmother() {
 // The level ticks (UJ-09.S98): everybody is open until somebody of the team ticks her, everybody sees who did; the end makes the others missing, tells the team and
 // the school admins, and one of them decides about the parents. It is red and is asked again until then.
 func TestRollCall_ticking(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, true)
 	emma := s.id("Emma Vogel")
 	s.absent.list = []presence.Span{{StudentID: emma, Day: tuesday, Halves: presence.Whole, Why: presence.Absent}}
@@ -206,6 +213,7 @@ func TestRollCall_ticking(t *testing.T) {
 // By default everybody is there, and the parents of whoever is marked missing are told at once (UJ-09.S1, E30, E3); when they do not answer in time the office is
 // called, somebody takes the case, every call is stored, and it ends as excused.
 func TestRollCall_atOnce(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	s.grandmother()
 	if s.row(daniel, s.julia).State != isHere {
@@ -287,6 +295,7 @@ func TestRollCall_atOnce(t *testing.T) {
 // A child who comes late closes her case (UJ-09.S11); one who was there and is gone opens one, with where she was seen last (S50); ticks of a device without a
 // network count from when they were tapped (E5).
 func TestRollCall_lateAndGone(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, false, false)
 	emma := s.id("Emma Vogel")
 	s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
@@ -373,6 +382,7 @@ func TestRollCall_lateAndGone(t *testing.T) {
 // The alert to guardians who are linked for information only is on: the answer of one is a hint, and the case stays open (UJ-09.E42). An absence that is
 // reported meanwhile closes the case.
 func TestRollCall_hintAndReport(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, true)
 	s.exec(`UPDATE roll_call_settings SET tells_info_only = true`)
 	s.exec(`UPDATE student_guardians SET custody = false, info_only = true, academic_view = false, pickup = false, consent_authority = false, billing = false
@@ -411,6 +421,7 @@ func TestRollCall_hintAndReport(t *testing.T) {
 
 // Claudia Schmid may not know of Emma: Emma is not on her list, she ticks whom she sees and does not finish it (REQ-CUST-SAFE-012).
 func TestRollCall_restricted(t *testing.T) {
+	t.Parallel()
 	s := newCheckIn(t, true, true)
 	emma, ctx := s.id("Emma Vogel"), s.as(claudia)
 	pool, guard := namedfx.Named(t, ctx, s.pool, s.clock, emma)

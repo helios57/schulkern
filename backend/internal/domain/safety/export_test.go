@@ -77,29 +77,51 @@ type Verdict struct {
 	Answered, Found string
 }
 
+var (
+	wordKinds  = map[byte]wordKind{'E': wordAlarm, 'P': wordTick, 'M': wordTick, 'O': wordTick, 'D': wordDone, 'C': wordClosed}
+	wordStates = map[byte]state{'P': statePresent, 'M': stateMissing, 'O': stateOpen}
+)
+
 func wordsFrom(list []Word) (out []word) {
-	kinds := map[byte]wordKind{'E': wordAlarm, 'P': wordTick, 'M': wordTick, 'O': wordTick, 'D': wordDone, 'C': wordClosed}
-	states := map[byte]state{'P': statePresent, 'M': stateMissing, 'O': stateOpen}
+	out = make([]word, 0, len(list))
 	for i, x := range list {
-		out = append(out, word{kind: kinds[x.What], half: x.Half, arrived: x.Arrived, decides: x.Decides, held: x.Held, outcome: x.Outcome,
-			tick: tick{id: string(rune('a' + i)), state: states[x.What], by: x.Who, userID: x.Who, tapped: clockOn(x.At)}})
+		out = append(out, word{kind: wordKinds[x.What], half: x.Half, arrived: x.Arrived, decides: x.Decides, held: x.Held, outcome: x.Outcome,
+			tick: tick{id: string(rune('a' + i)), state: wordStates[x.What], by: x.Who, userID: x.Who, tapped: clockOn(x.At)}})
 	}
 	return out
 }
 
 func clockOn(hhmm string) time.Time {
-	t, err := time.ParseInLocation("2006-01-02 15:04", "2027-01-12 "+hhmm, clock.Zurich)
+	at, err := time.Parse("15:04", hhmm)
 	if err != nil {
 		panic(err)
 	}
-	return t
+	return midnight.Add(at.Sub(at.Truncate(24 * time.Hour)))
 }
 
+var midnight = time.Date(2027, 1, 12, 0, 0, 0, 0, clock.Zurich)
+
 // Judge asks the one place that decides who is missing.
-func Judge(k Known, list []Word, half settings.Part) (out Verdict) {
+func Judge(k Known, list []Word, half settings.Part) Verdict { return Hear(k, list).Judge(half) }
+
+// Heard is a day of a child with what was said of her.
+type Heard struct {
+	k   Known
+	f   facts
+	day moment // now
+}
+
+// Hear takes everything that was said of a child on a day.
+func Hear(k Known, list []Word) Heard {
 	f := facts{words: wordsFrom(list), doubt: k.Doubt, noon: k.Noon, rest: k.Rest}
-	_, pm := replay(f)
-	m := onList(f, half)
+	_, day := replay(f)
+	return Heard{k, f, day}
+}
+
+// Judge is what the list of a half-day says.
+func (h Heard) Judge(half settings.Part) (out Verdict) {
+	k, pm := h.k, h.day
+	m := onList(h.f, half)
 	v := view{done: m.done != nil, ticking: k.Ticking, excused: k.Excused, trip: k.Trip, await: k.Await, been: k.Been, back: k.Back}
 	out.State, out.Lacking, out.Doubt = m.state(v), m.lacking(v), m.doubt
 	if m.done != nil {
@@ -127,8 +149,8 @@ type Case struct {
 }
 
 // Over says which of the open cases of a child end by what was said of her, and whether another one stays.
-func Over(k Known, list []Word, open []Case) (left []Case, ended []Case, stays bool) {
-	_, day := replay(facts{words: wordsFrom(list), doubt: k.Doubt, noon: k.Noon, rest: k.Rest})
+func (h Heard) Over(open []Case) (left []Case, ended []Case, stays bool) {
+	day := h.day
 	if day.found == nil {
 		return open, nil, true
 	}

@@ -28,6 +28,7 @@ var standCases = []struct {
 }
 
 func TestStand(t *testing.T) {
+	t.Parallel()
 	for _, c := range standCases {
 		for i := range c.ticks {
 			c.ticks[i].tapped = time.Unix(int64(i), 0)
@@ -45,6 +46,7 @@ func TestStand(t *testing.T) {
 
 // The same ticks give the same answer in every order (UJ-09.E84).
 func TestStand_everyOrder(t *testing.T) {
+	t.Parallel()
 	r := rand.New(rand.NewPCG(7, 9))
 	for range 300 {
 		var ticks []tick

@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -80,6 +81,8 @@ type walker struct {
 	ticked  []string
 	taken   []string
 	knows   map[string][]string
+	// entered is what the list says of her after the step, for everything that holds asks.
+	entered *safetyv1.RollCallEntry
 }
 
 func (w *walker) fails(format string, args ...any) {
@@ -90,11 +93,12 @@ func (w *walker) fails(format string, args ...any) {
 	}
 }
 
-// clean takes away what the walk before has left.
+// clean takes away what the walk before has left, in one round trip. It deletes the few rows: a TRUNCATE costs more than they do, and every connection
+// plans its statements anew after it.
 func (w *walker) clean() {
-	w.exec(`TRUNCATE missing_child_cases, missing_child_words, roll_calls, roll_call_marks, roll_call_results, evacuation_events, notifications, background_jobs, domain_events CASCADE`)
-	w.exec(`UPDATE roll_call_rules SET ticking = $1, parents_wait = $2`, w.ticking, w.wait)
-	w.exec(`UPDATE safety_settings SET evacuation_parents_wait = $1`, w.wait)
+	w.exec(fmt.Sprintf(`DELETE FROM missing_child_cases; DELETE FROM missing_child_words; DELETE FROM roll_call_marks; DELETE FROM roll_call_results; DELETE FROM roll_calls;
+		DELETE FROM evacuation_events; DELETE FROM notifications; DELETE FROM background_jobs; DELETE FROM domain_events;
+		UPDATE roll_call_rules SET ticking = %t, parents_wait = %t; UPDATE safety_settings SET evacuation_parents_wait = %[2]t`, w.ticking, w.wait), pgx.QueryExecModeSimpleProtocol)
 	w.half = morning
 	w.at(12, "08:10")
 }
@@ -129,14 +133,16 @@ func (w *walker) says(what rune, at time.Time, id string) {
 }
 
 // finishes ends a list; whoever shows as open is named, which says that she is missing, and one who shows as missing already is only confirmed.
-func (w *walker) finishes() {
+func (w *walker) finishes(l *safetyv1.RollCallList) {
+	e := w.entry(l)
 	if w.ticking {
-		w.everybody(daniel, w.julia)
+		w.ticksOpen(daniel, l, w.julia)
 	} else if !slices.ContainsFunc(w.facts, w.today) { // by default she would be there
 		w.must(w.mark(daniel, said(w.julia, isMissing, 0)))
 		w.says(misses, w.clock.Now(), "")
+		e = w.row(karin, w.julia)
 	}
-	e, had := w.row(karin, w.julia), w.open(``) != ""
+	had := w.open(``) != ""
 	if e.SeenBy != "" && e.MissedBy != "" {
 		w.must(w.mark(karin, decide(w.julia, isMissing)))
 		w.says(misses, w.clock.Now(), "")
@@ -166,10 +172,11 @@ func (w *walker) does(what rune) bool {
 	now := w.clock.Now()
 	switch what {
 	case fertig:
-		if w.mine(karin).Done != "" {
+		l := w.mine(karin)
+		if l.Done != "" {
 			return false
 		}
-		w.finishes()
+		w.finishes(l)
 	case sees, sawLate:
 		ago := time.Duration(0)
 		if what == sawLate {
@@ -277,6 +284,8 @@ func (w *walker) parents() map[string]string { return map[string]string{"Katrin"
 // holds asks what has to hold after every step.
 func (w *walker) holds(what rune) {
 	w.t.Helper()
+	l := w.mine(karin) // read once: nothing below changes it
+	w.entered = w.entry(l)
 	// a. One case of the check-in and one of each alarm, beside those that the police holds.
 	if n := w.text(`SELECT count(*)::text FROM missing_child_cases WHERE closed_at IS NULL AND source <> 'EVACUATION' AND NOT coalesce(` + wanted + `, false)`); n != "0" && n != "1" {
 		w.fails("%s cases of the check-in are open", n)
@@ -323,7 +332,7 @@ func (w *walker) holds(what rune) {
 	}
 
 	// d. Whoever is missing on a finished list has an open case, and whoever has one that nobody but the school looks for is missing.
-	l, e := w.mine(karin), w.entry()
+	e := w.entered
 	if e == nil {
 		return
 	}
@@ -340,9 +349,9 @@ func (w *walker) holds(what rune) {
 	}
 }
 
-// entry is what the list of the half-day says of her; nil when she is not at the school in it.
-func (w *walker) entry() *safetyv1.RollCallEntry {
-	for _, e := range w.mine(karin).Entries {
+// entry is what a list says of her; nil when she is not on it.
+func (w *walker) entry(l *safetyv1.RollCallList) *safetyv1.RollCallEntry {
+	for _, e := range l.Entries {
 		if e.StudentId == w.julia {
 			return e
 		}
@@ -369,10 +378,14 @@ func (w *walker) hears(what rune) {
 		w.t.Fatal(err)
 	}
 	alarmed := w.news["Katrin"] || w.news["Urs"]
+	opened := map[[2]string]bool{}
 	for _, n := range list {
 		name, id := n.Name, n.Case
-		if _, err := w.read(n.Email, id); err != nil {
-			w.fails("%s cannot open what she reads: %v", name, err)
+		if x := [2]string{n.Email, id}; !opened[x] {
+			opened[x] = true
+			if _, err := w.read(n.Email, id); err != nil {
+				w.fails("%s cannot open what she reads: %v", name, err)
+			}
 		}
 		p, err := notify.ParseParams(n.Payload)
 		if err != nil {
@@ -420,7 +433,7 @@ func (w *walker) hears(what rune) {
 		}
 	}
 	// When two people contradict each other, the team is on the case, and its reminder, which goes out by itself, says that she is missing.
-	if e := w.entry(); slices.Contains([]rune{misses, sawLate, fertig}, what) && w.open(``) != "" && w.truth() == misses && e != nil && e.State == isMissing && e.SeenBy != "" && e.MissedBy != "" {
+	if e := w.entered; slices.Contains([]rune{misses, sawLate, fertig}, what) && w.open(``) != "" && w.truth() == misses && e != nil && e.State == isMissing && e.SeenBy != "" && e.MissedBy != "" {
 		for _, name := range []string{"Petra", "Claudia"} {
 			w.news[name] = true
 			w.knows[name] = append(w.knows[name], strings.Fields(w.text(`SELECT string_agg(case_id::text, ' ') FROM missing_child_cases WHERE closed_at IS NULL`))...)
@@ -605,6 +618,7 @@ type sequence struct {
 // Whatever is said of a child in whatever order (REQ-CUST-SAFE-001, -002): the courses that reviews have found, every order of two steps after Fertig, and a sample
 // of longer ones, which is the same on every run. Each ends with the end of the morning and that of the afternoon.
 func TestRollCall_everyWalk(t *testing.T) {
+	t.Parallel()
 	var list []sequence
 	both := func(path string) {
 		for i := range 4 {
@@ -636,15 +650,26 @@ func TestRollCall_everyWalk(t *testing.T) {
 		}
 		list = append(list, sequence{path: string(p), ticking: i%2 == 0, any: true, wait: i%4 > 1})
 	}
-	const lanes = 6
-	for lane := range lanes {
+	// Every sequence begins on a clean school and has a seed of its own, so it is the same in whichever lane it runs: a lane takes the next one when it is ready.
+	var next atomic.Int64
+	for lane := range 8 {
 		t.Run(fmt.Sprint(lane), func(t *testing.T) {
 			t.Parallel()
-			s := newCheckIn(t, false, false)
-			for i := lane; i < len(list); i += lanes {
+			var s *checkIn
+			for i := int(next.Add(1)) - 1; i < len(list); i = int(next.Add(1)) - 1 {
+				if s == nil { // the last lanes may find nothing left
+					s = newCheckIn(t, false, false)
+					s.exec(`TRUNCATE domain_events, background_jobs`) // what the seed left, which clean would pass over every time
+					s.known = map[string]context.Context{}
+				}
 				s.walk(list[i], rand.New(rand.NewPCG(5, uint64(i))))
 			}
 		})
 	}
+	t.Cleanup(func() {
+		if n := int(next.Load()); n < len(list) {
+			t.Errorf("%d of %d sequences", n, len(list))
+		}
+	})
 	t.Logf("%d sequences", len(list))
 }

@@ -47,7 +47,15 @@ func (s *school) at(day int, at string) {
 	s.clock.Set(time.Date(2027, 1, day, x.Hour(), x.Minute(), 0, 0, clock.Zurich))
 }
 
-func (s *school) as(who string) context.Context { return testfx.As(s.t, s.pool, who) }
+func (s *school) as(who string) context.Context {
+	ctx, ok := s.known[who]
+	if !ok {
+		if ctx = testfx.As(s.t, s.pool, who); s.known != nil {
+			s.known[who] = ctx
+		}
+	}
+	return ctx
+}
 
 func (s *school) id(name string) string {
 	s.t.Helper()
@@ -166,6 +174,7 @@ func told(list []string, what string) (who []string) {
 
 // An alarm from the start to the log: who is on it, who hears of it, the numbers, and what the log keeps (UJ-09.S84, S86).
 func TestEvacuation(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	svc := s.service(s.pool)
 	s.exec(`INSERT INTO visits (day, site_id, parts, first_name, last_name, eats, updated_at) VALUES ('2027-01-12', $1::uuid, B'011', 'Sara', 'Wenger', false, '2027-01-11')`, s.lernwil)
@@ -309,6 +318,7 @@ func TestEvacuation(t *testing.T) {
 // Two people start at the same moment, one a drill and one an emergency: one alarm, an emergency, both starts in the log; a drill at the other site goes
 // on by itself, and one that is asked for while the emergency runs starts nothing (UJ-09.E82).
 func TestEvacuation_startedTwice(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	svc := s.service(s.pool)
 	other, err := start(s.as(karin), svc, aDrill, s.spielhausen, 0)
@@ -345,6 +355,12 @@ func TestEvacuation_startedTwice(t *testing.T) {
 			t.Fatalf("the alarm: %v", l.Evacuation)
 		}
 	}
+	// Whoever was first above is chance: here the drill was, and the emergency of the same moment turns it.
+	s.exec(`DELETE FROM evacuation_events WHERE event_id <> $1::uuid`, other.EvacuationId)
+	first, turned := s.starts(lukas, svc, aDrill), s.starts(petra, svc, anAlarm)
+	if l := s.list(lukas, svc, first.EvacuationId); first.Joined || !turned.Joined || turned.EvacuationId != first.EvacuationId || l.Evacuation.Kind != anAlarm {
+		t.Fatalf("a drill, and an emergency at the same moment: %v, %v, %v", first, turned, l.Evacuation)
+	}
 	runs, err := svc.ListRunningEvacuations(s.as(lukas), &safetyv1.ListRunningEvacuationsRequest{})
 	if err != nil || len(runs.Running) != 2 || len(runs.Open) != 0 || !slices.ContainsFunc(runs.Running, func(e *safetyv1.Evacuation) bool { return e.Site.Name == "Spielhausen" && e.Kind == aDrill }) {
 		t.Errorf("what runs: %v, %v", runs, err)
@@ -365,6 +381,7 @@ func TestEvacuation_startedTwice(t *testing.T) {
 // restriction names reads a running alarm the same with the child on it and without (UJ-09.E92).
 // @UJ-09.E92
 func TestEvacuation_emergencyAfterADrill(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	svc := s.service(s.pool)
 	id := s.starts(lukas, svc, aDrill).EvacuationId
@@ -553,6 +570,7 @@ func (s *school) restricted(open *safety.Attendance) {
 // other staff do nothing here (UJ-09.E84).
 // @UJ-09.E84
 func TestEvacuation_everyOrder(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	svc := s.service(s.pool)
 	who := []string{s.id("Emma Vogel"), s.id("Mia Roth"), s.id("Kevin Imhof")}
@@ -670,6 +688,7 @@ func TestEvacuation_everyOrder(t *testing.T) {
 // Around noon a start joins the count that runs; after it a new list has whoever has just left and who comes soon in groups of their own, who are asked about at
 // the end, and whoever was reported absent for the morning has that beside her name (UJ-09.S92, E88).
 func TestEvacuation_aroundNoon(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	svc := s.service(s.pool)
 	laura, dario := s.id("Laura Dubach"), s.id("Dario Zaugg")
@@ -739,6 +758,7 @@ func TestEvacuation_aroundNoon(t *testing.T) {
 // Nobody ends a drill: every half hour whoever started it and the school admins hear so, it takes no tick any more, and the next start closes it; the
 // school admin says what was with each who is open. A start that was tapped in its time belongs to it, and alarms nobody (UJ-09.E87).
 func TestEvacuation_nobodyEnds(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	svc := s.service(s.pool)
 	id := s.starts(claudia, svc, aDrill).EvacuationId
@@ -829,6 +849,7 @@ func TestEvacuation_nobodyEnds(t *testing.T) {
 
 // A device without a network starts first and arrives second: one alarm, from the earlier start on, with the ticks of both (UJ-09.E83).
 func TestEvacuation_startedWithoutANetwork(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	svc := s.service(s.pool)
 	s.at(12, "14:05")
@@ -879,6 +900,7 @@ func TestEvacuation_startedWithoutANetwork(t *testing.T) {
 
 // A school without sites has one assembly point.
 func TestEvacuation_withoutSites(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	s.exec(`DELETE FROM staff_members`)
 	s.exec(`UPDATE classes SET site_id = NULL`)
@@ -897,6 +919,7 @@ func TestEvacuation_withoutSites(t *testing.T) {
 }
 
 func TestEvacuation_aLostDatabase(t *testing.T) {
+	t.Parallel()
 	s := newSchool(t)
 	svc := s.service(s.pool)
 	id := s.starts(petra, svc, anAlarm).EvacuationId

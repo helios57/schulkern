@@ -175,17 +175,16 @@ func HomeLevels(ctx context.Context, db Querier, d Day, siteID, userID string) (
 
 // TeamAt are the active accounts that belong to a level of a site on the day (REQ-CUST-SAFE-001): teachers and care staff whom the day puts there with the level
 // or for the whole site, the class teachers of its classes with a child of the level, and the coaches of its children. It is the one answer to who ticks, who
-// finishes and who hears of it.
+// finishes and who hears of it. Which children have the level the day has read already: working it out costs a query for each of them.
 func TeamAt(ctx context.Context, db Querier, now time.Time, d Day, siteID, levelID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
-		WITH first AS (SELECT site_id FROM sites ORDER BY site_id LIMIT 1), team AS (
+		WITH team AS (
 		    SELECT unnest($1::uuid[]) AS user_id
 		    UNION SELECT unnest(ARRAY[c.class_teacher_user_id, e.coach_user_id]) FROM student_enrollments e JOIN classes c USING (class_id)
-		    WHERE e.active_period @> $2::date AND coalesce(coalesce(c.site_id, (SELECT site_id FROM first))::text, '') = $3
-		      AND coalesce(student_level_id(e.student_id, $2::date, $2::date)::text, '') = $4)
+		    WHERE e.active_period @> $2::date AND e.student_id = ANY($3::uuid[]))
 		SELECT u.user_id::text FROM users u JOIN (SELECT DISTINCT user_id FROM team) t USING (user_id)
-		WHERE u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $5) & $6 <> 0 ORDER BY 1`,
-		d.there(siteID, levelID), d.Date, siteID, levelID, now, int32(authz.RoleTeacher|authz.RoleCareStaff))
+		WHERE u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $4) & $5 <> 0 ORDER BY 1`,
+		d.there(siteID, levelID), d.Date, d.enrolled[[2]string{siteID, levelID}], now, int32(authz.RoleTeacher|authz.RoleCareStaff))
 	if err != nil {
 		return nil, fmt.Errorf("onsite: reading the team of a level: %w", err)
 	}
