@@ -298,6 +298,9 @@ func (l *leakTest) all(people map[string]reader) map[string]string {
 	out := map[string]string{}
 	var mu sync.Mutex
 	var asking sync.WaitGroup
+	for _, m := range authz.RPCs() {
+		methodDesc(l.t, m) // an unknown RPC ends the test here: in the goroutines below it could not
+	}
 	for name, person := range people {
 		rpc := person()
 		asking.Go(func() {

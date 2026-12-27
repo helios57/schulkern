@@ -198,8 +198,8 @@ func (x *Keeper) names(ctx context.Context, db Querier, k keptOut, ids []string,
 	return named, err
 }
 
-// question is the query of names: $1 are the IDs of the request, the others those of idParams. It is the same for everybody, so it is written once and the
-// database plans it once for a connection: it runs before every call of somebody named, and names every table.
+// question is the query of names: $1 are the IDs of the request, the others those of idParams. It is the same for everybody, so it is
+// written once for a schema and not anew for every person: it names every table, and it runs before every call of somebody named.
 func (s *schema) question(more map[string]Hidden, command bool) string {
 	var parts []string
 	for _, t := range s.names {
