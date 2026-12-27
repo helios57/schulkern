@@ -1,4 +1,5 @@
 import { expect, test } from '../../fixtures';
+import { openNotices } from '../../fixtures/decide';
 import { CERTIFICATE, fileIt, kindOf, openOwn } from '../../fixtures/documents';
 import { PETRA, planExit } from '../../fixtures/exit';
 import { pdfText } from '../../fixtures/exports';
@@ -37,7 +38,7 @@ test('Lukas sends his diploma, and the leadership alone checks it @UJ-17.S204 @p
   for (const word of ['Lukas', 'Meier', 'Hilfe']) expect(email!.text).not.toContain(word);
   const admin = await newPage();
   await useSession(admin, 'karin');
-  await admin.goto('/notifications');
+  await openNotices(admin);
   await expect(admin.getByRole('main')).not.toContainText('Hilfe');
   await admin.getByTestId('notifications.entry.open').first().click();
   await admin.getByTestId('notice.go').click();

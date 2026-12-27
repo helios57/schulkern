@@ -6,7 +6,7 @@ import { YearPartAudience } from '../../../frontend/src/gen/schulkern/core/v1/ye
 import { expect, test } from '../../fixtures';
 import { createLink, fetchFeed } from '../../fixtures/calendar';
 import { dateCard, dates, eventsDuring, listDates, openDates, titles } from '../../fixtures/dates';
-import { notices, noticeTexts } from '../../fixtures/decide';
+import { notices, noticeTexts, openNotices } from '../../fixtures/decide';
 import { DATES, asStaff, draftHoliday, openNext, parts, prepareDates, releaseDates } from '../../fixtures/early-dates';
 import { codeOf, withRpc } from '../../fixtures/health';
 import { PETRA } from '../../fixtures/lists';
@@ -83,8 +83,7 @@ test.describe('UJ-07 the dates of the next school year, early for the team', () 
     // The mother: no live update, no notice, no email, no calendar entry, and her calls know no such year.
     expect(heard).toEqual({ types: [], text: '' });
     expect(await mail.to(mirjam.email)).toHaveLength(mails);
-    await mother.goto('/notifications');
-    await expect(mother.getByRole('heading', { level: 1 })).toBeVisible();
+    await openNotices(mother);
     await expect(
       mother.getByTestId('notifications.entry.what').filter({ hasText: /2027\/28|Theater|Skiferien/ }),
     ).toHaveCount(0);

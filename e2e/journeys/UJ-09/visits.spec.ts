@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
+import { openNotices } from '../../fixtures/decide';
 import { signIn, storedFactor, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 import { planned, twoSites } from '../../fixtures/staff-plan';
@@ -69,7 +70,7 @@ test.describe('UJ-09 the announced visits', () => {
     ] as const) {
       storedFactor(server, who, person.email);
       await signIn(on, server, mail, person.email);
-      await on.goto('/notifications');
+      await openNotices(on);
       const entry = on.getByTestId('notifications.entry').filter({ hasText: 'Morgen Besuch' });
       if (who === 'andrea') await expect(entry).toHaveCount(0);
       else await expect(entry).toContainText(REMINDER);

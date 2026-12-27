@@ -1,4 +1,5 @@
 import { expect, test } from '../../fixtures';
+import { openNotices } from '../../fixtures/decide';
 import { CERTIFICATE, childOf, fileIt, kindOf, openPapers } from '../../fixtures/documents';
 import { pdfText } from '../../fixtures/exports';
 import { idOf } from '../../fixtures/family-form';
@@ -43,7 +44,7 @@ test('Mirjam sends the certificate, the office gives it back once and then check
   for (const word of ['Leo', 'Zahn']) expect(email!.text).not.toContain(word);
   const office = await newPage();
   await useSession(office, 'andrea');
-  await office.goto('/notifications');
+  await openNotices(office);
   await expect(office.getByRole('main')).not.toContainText('Zahn');
   await office.getByTestId('notifications.entry.open').first().click();
   await office.getByTestId('notice.go').click();

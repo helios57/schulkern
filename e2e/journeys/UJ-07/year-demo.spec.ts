@@ -2,6 +2,7 @@ import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom, toArray } from 'rxjs';
 import { ContactListServiceDefinition as lists } from '../../../frontend/src/gen/schulkern/core/v1/lists';
 import { expect, test } from '../../fixtures';
+import { openNotices } from '../../fixtures/decide';
 import { become } from '../../fixtures/demo';
 import { codeOf, withRpc } from '../../fixtures/health';
 import { listStudents } from '../../fixtures/next-year';
@@ -48,8 +49,7 @@ test.describe('UJ-07 the demo prepares a school year', () => {
     const mother = await newPage();
     await mother.goto('/demo');
     await become(mother, seed.people.mirjam.persona);
-    await mother.goto('/notifications');
-    await expect(mother.getByRole('heading', { level: 1 })).toBeVisible();
+    await openNotices(mother);
     await expect(mother.getByText('2027/28')).toHaveCount(0);
     const list = await withRpc(mother, server, (rpc) =>
       codeOf(firstValueFrom(rpc.transport.request(lists, lists.methods.getClassList, { yearId }).pipe(toArray()))),

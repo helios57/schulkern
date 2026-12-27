@@ -2,6 +2,7 @@ import { firstValueFrom } from 'rxjs';
 import { DayPart } from '../../../frontend/src/gen/schulkern/core/v1/staff_plan';
 import { Visit, VisitServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/visits';
 import { expect, test } from '../../fixtures';
+import { openNotices } from '../../fixtures/decide';
 import { withRpc } from '../../fixtures/catalog';
 import { signIn, storedFactor, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
@@ -75,7 +76,7 @@ test.describe('UJ-09 the day of the visit', () => {
     await karin.getByTestId('attendance.part').selectOption('Mittag');
     await expect(visits).toContainText('Sara W.');
     await shot('UJ-09.S88', 'AttendanceList', karin);
-    await karin.goto('/notifications');
+    await openNotices(karin);
     await expect(karin.getByTestId('shell.main')).not.toContainText('Gfeller');
 
     // On Friday no page knows either of them.

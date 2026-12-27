@@ -1,5 +1,5 @@
 // Package childdata is the directory of the data of a child (REQ-CUST-GOV-074; ADR-24): for each field its name, what it holds, how it is protected, who
-// reads it, how it is read, and how a change is taken over. Nothing is stored here. Core registers its own fields (core.go), an enabled feature those it
+// reads it, how it is read, and how a change is taken over. Nothing is stored here. Core registers its own fields (assembly.go), an enabled feature those it
 // keeps; the fields of a feature that is off are missing. The form of the families reads and writes through it (package familyform), and whatever lists the
 // children by their data takes its columns from it.
 package childdata
