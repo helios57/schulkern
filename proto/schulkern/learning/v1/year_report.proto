@@ -67,6 +67,10 @@ service YearReportService {
   // *Gegengelesen*: the reader is done, and the coach is told with the number of notes. Only the reader, while the report is with her;
   // PERMISSION_DENIED "year_report" for everyone else.
   rpc CloseYearReportReading(CloseYearReportReadingRequest) returns (CloseYearReportReadingResponse);
+  // *Weiter gegenlesen*: the reader takes a report up again that she had closed, and the coach is told. Only the reader (PERMISSION_DENIED
+  // "year_report" for everyone else), and only while the coach has neither changed nor finished the report since: FAILED_PRECONDITION
+  // "changed_since" or "finished". Then the coach can hand it on again.
+  rpc ReopenYearReportReading(ReopenYearReportReadingRequest) returns (ReopenYearReportReadingResponse);
   // Writes a note at a section, changes one of her own, or takes it out with an empty text. Only the reader, while the report is with her.
   // INVALID_ARGUMENT "section_id" or "text"; NOT_FOUND "note".
   rpc SaveYearReportNote(SaveYearReportNoteRequest) returns (SaveYearReportNoteResponse);
@@ -348,8 +352,25 @@ message YearReport {
   repeated YearReportOutsideText outside = 29;
   // The stage it is in; only with `whole` and while it is not finished.
   YearReportTimelineStage stage = 30;
-  // The second reading; only with `whole`, and absent on a template without one and while a version stands.
+  // The second reading; only with `whole` or for the reader who closed it, and absent on a template without one. While a version stands it is
+  // its notes alone, for the child's coach (and deputy) and the school admin.
   YearReportReading reading = 31;
+  // With `text`: how it ends; absent when nobody signs.
+  YearReportEnd end = 32;
+}
+
+// How a finished report ends.
+message YearReportEnd {
+  // The place and the date, "Spielhausen, Juli 2027"; one of them when the other is missing.
+  string date_line = 1;
+  // The line of the school; empty for none.
+  string line = 2;
+  // Who signs; empty when it was finished without anybody.
+  string name = 3;
+  // The picture of her signature as a JPEG; empty without one.
+  bytes signature = 4;
+  // There is a picture, and it does not open now.
+  bool unreadable = 5;
 }
 
 // A module in the enclosed table.
@@ -726,6 +747,19 @@ message CloseYearReportReadingRequest {
 // Empty answer: the coach was told.
 message CloseYearReportReadingResponse {}
 
+// Takes a report up again that the caller had read.
+message ReopenYearReportReadingRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+}
+
+// Empty answer: the report is with her again, and the coach was told.
+message ReopenYearReportReadingResponse {}
+
 // Saves a note.
 message SaveYearReportNoteRequest {
   // UUID chosen by the client; a repeated request gets the first answer.
@@ -779,6 +813,8 @@ message YearReportNote {
   bool done = 5;
   // The caller wrote it and the report is with her: she may change it or take it out.
   bool mine = 6;
+  // The title of its section; empty for one without a title, or that is gone.
+  string section_title = 7;
 }
 
 // The second reading of a report.
@@ -795,6 +831,12 @@ message YearReportReading {
   repeated YearReportNote notes = 5;
   // The day it is due; absent while the school set none.
   schulkern.common.v1.LocalDate due = 6;
+  // The caller read it and is done.
+  bool read_by_me = 7;
+  // With `read_by_me`: she may take it up again, because the coach has not changed it since.
+  bool can_reopen = 8;
+  // With `mine` and `read_by_me`: who is told when she closes it or takes it up again, by first and last name.
+  repeated string tells = 9;
 }
 
 // Reminds the people of a field.
@@ -854,9 +896,21 @@ message YearReportOutsideText {
   string text = 2;
 }
 
+// Something that is missing at the end of a report.
+enum YearReportEndGap {
+  // Nothing: the gap is a field.
+  YEAR_REPORT_END_GAP_UNSPECIFIED = 0;
+  // The template has no date yet.
+  YEAR_REPORT_END_GAP_DATE = 1;
+  // Nobody of the school leadership is named for the site of the child's class.
+  YEAR_REPORT_END_GAP_LEADERSHIP = 2;
+  // The child has no coach.
+  YEAR_REPORT_END_GAP_COACH = 3;
+}
+
 // Something that is still empty in a report.
 message YearReportGap {
-  // The name of the field.
+  // The name of the field; empty with `end`.
   string name = 1;
   // Who has to write it.
   repeated string responsible = 2;
@@ -864,6 +918,8 @@ message YearReportGap {
   bool draft = 3;
   // The feedback of an offering that the coach neither put into her text nor set aside.
   bool feedback = 4;
+  // It is missing at the end of the report.
+  YearReportEndGap end = 5;
 }
 
 // What finishing a report would make of it.
@@ -880,6 +936,8 @@ message PreviewYearReportResponse {
   schulkern.common.v1.LocalDate visible_from = 5;
   // Nobody read it as the second, although the school works with it.
   bool not_read = 6;
+  // Who signs has stored no picture: there is room for a signature by hand. No reason is asked for it.
+  bool no_signature = 7;
 }
 
 // Finishes a report.
@@ -1011,6 +1069,8 @@ message GetFinishedYearReportResponse {
   string year_line = 8;
   // The enclosed table; absent for none.
   YearReportOverview overview = 9;
+  // How it ends; absent when nobody signs.
+  YearReportEnd end = 10;
 }
 
 // The state of a print.
@@ -1123,6 +1183,20 @@ message StoredYearReportSection {
   repeated StoredYearReportField fields = 3;
 }
 
+// How a finished report ends. Stored, never sent.
+message StoredYearReportEnd {
+  // The place and the date as they are printed.
+  string date_line = 1;
+  // The line of the school.
+  string line = 2;
+  // Who signs.
+  string name = 3;
+  // The SHA-256 of the picture of the signature, which lies sealed beside the content; empty for none.
+  string signature_sha256 = 4;
+  // The date line holds a date, not the place alone.
+  bool dated = 5;
+}
+
 // Everything a finished report says, with every name as it was. Stored in year_report_versions, never sent.
 message StoredYearReport {
   // "Jahresbericht Julia Widmer".
@@ -1149,6 +1223,8 @@ message StoredYearReport {
   repeated StoredYearReportSection sections = 11;
   // The enclosed table; absent for none.
   YearReportOverview overview = 12;
+  // How it ends; absent when nobody signs.
+  StoredYearReportEnd end = 13;
 }
 
 // Asks for the caller's fields.

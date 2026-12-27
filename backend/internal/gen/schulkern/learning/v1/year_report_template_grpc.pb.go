@@ -68,8 +68,8 @@ type YearReportTemplateServiceClient interface {
 	// Makes a template from a starting template in the language chosen. INVALID_ARGUMENT "level_id", "site_id", "language" (one the school
 	// does not offer) or "start"; ALREADY_EXISTS "template" when the school year has one for this level and site.
 	CreateYearReportTemplate(ctx context.Context, in *CreateYearReportTemplateRequest, opts ...grpc.CallOption) (*CreateYearReportTemplateResponse, error)
-	// Saves the title, the guide or whether the overview of the modules is enclosed; what is absent stays. INVALID_ARGUMENT "title" (1 to 60
-	// characters) or "guide" (at most 4000).
+	// Saves the title, the guide, whether the overview of the modules is enclosed, or who signs; what is absent stays. INVALID_ARGUMENT "title"
+	// (1 to 60 characters), "guide" (at most 4000), "signer" or "sign_line" (one line, at most 120).
 	SaveYearReportTemplate(ctx context.Context, in *SaveYearReportTemplateRequest, opts ...grpc.CallOption) (*SaveYearReportTemplateResponse, error)
 	// Adds a section at the end or renames one. INVALID_ARGUMENT "title" (at most 120 characters).
 	SaveYearReportSection(ctx context.Context, in *SaveYearReportSectionRequest, opts ...grpc.CallOption) (*SaveYearReportSectionResponse, error)
@@ -106,7 +106,7 @@ type YearReportTemplateServiceClient interface {
 	// reports that are being read move to her. INVALID_ARGUMENT "coach_user_id" or "reader_user_id" (no active teacher, or the coach herself);
 	// ABORTED "stale" when the choice was another one meanwhile.
 	SaveYearReportReader(ctx context.Context, in *SaveYearReportReaderRequest, opts ...grpc.CallOption) (*SaveYearReportReaderResponse, error)
-	// Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
+	// Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "dated", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
 	// n ends before stage m, which comes before it, or "order:<n>:0" before the reports open (n and m are the numbers of the stages); ABORTED
 	// "stale".
 	SaveYearReportTimeline(ctx context.Context, in *SaveYearReportTimelineRequest, opts ...grpc.CallOption) (*SaveYearReportTimelineResponse, error)
@@ -326,8 +326,8 @@ type YearReportTemplateServiceServer interface {
 	// Makes a template from a starting template in the language chosen. INVALID_ARGUMENT "level_id", "site_id", "language" (one the school
 	// does not offer) or "start"; ALREADY_EXISTS "template" when the school year has one for this level and site.
 	CreateYearReportTemplate(context.Context, *CreateYearReportTemplateRequest) (*CreateYearReportTemplateResponse, error)
-	// Saves the title, the guide or whether the overview of the modules is enclosed; what is absent stays. INVALID_ARGUMENT "title" (1 to 60
-	// characters) or "guide" (at most 4000).
+	// Saves the title, the guide, whether the overview of the modules is enclosed, or who signs; what is absent stays. INVALID_ARGUMENT "title"
+	// (1 to 60 characters), "guide" (at most 4000), "signer" or "sign_line" (one line, at most 120).
 	SaveYearReportTemplate(context.Context, *SaveYearReportTemplateRequest) (*SaveYearReportTemplateResponse, error)
 	// Adds a section at the end or renames one. INVALID_ARGUMENT "title" (at most 120 characters).
 	SaveYearReportSection(context.Context, *SaveYearReportSectionRequest) (*SaveYearReportSectionResponse, error)
@@ -364,7 +364,7 @@ type YearReportTemplateServiceServer interface {
 	// reports that are being read move to her. INVALID_ARGUMENT "coach_user_id" or "reader_user_id" (no active teacher, or the coach herself);
 	// ABORTED "stale" when the choice was another one meanwhile.
 	SaveYearReportReader(context.Context, *SaveYearReportReaderRequest) (*SaveYearReportReaderResponse, error)
-	// Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
+	// Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "dated", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
 	// n ends before stage m, which comes before it, or "order:<n>:0" before the reports open (n and m are the numbers of the stages); ABORTED
 	// "stale".
 	SaveYearReportTimeline(context.Context, *SaveYearReportTimelineRequest) (*SaveYearReportTimelineResponse, error)

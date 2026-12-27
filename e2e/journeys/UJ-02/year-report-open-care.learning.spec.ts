@@ -45,7 +45,7 @@ test('UJ-02 care staff write what they observed, and whole reports once they are
   await shot('UJ-02.S88', 'Home');
   await openEntry(page, 'reports');
   await page.getByTestId('yr.tab.open').click();
-  await expect(page.getByTestId('yo.sub')).toContainText('Deine Felder bis 31.05.2027');
+  await expect(page.getByTestId('yo.due')).toHaveText('Deine Felder bis 31.05.2027');
   await expect(page.getByTestId('yo.group.title')).toHaveText(OBSERVED);
   const child = page.locator('[data-e2e="yo.child"][data-name="Julia Widmer"]');
   await expect(child).toContainText('5./6. Klasse');

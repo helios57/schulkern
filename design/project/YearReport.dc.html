@@ -188,6 +188,9 @@ a{color:inherit}
 <div style="padding: 4px 0 10px; border-top: 1px solid var(--sk-border)"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goFeldHinzufugen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Feld hinzufügen</button></div>
 </sc-if></details>
 </sc-for>
+ <sc-if value="{{onEnd}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" aria-label="Schluss des Berichts" style="line-height: 1.6"><p style="margin: 0 0 8px">Lernwil, Juli 2027</p><p style="margin: 0 0 8px">für das Team der Spiel-Schule</p><svg viewBox="0 0 200 40" role="img" aria-label="Unterschrift von Karin Tobler" style="display: block; width: 200px; height: 40px"><path d="M5 34C60 -6 110 60 192 5" fill="none" stroke="#000" stroke-width="2.500"/></svg><p style="margin: 8px 0 0">Karin Tobler</p></section>
+</sc-if>
  <sc-if value="{{onAndereStufe}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card sk-vstack" aria-labelledby="yr-t-not"><h2 class="sk-h3" id="yr-t-not">Nicht im Bericht</h2><p class="sk-sm" style="margin: 0">Texte, für die eine andere Vorlage kein Feld hat, stehen nach dem Wechsel hier. Sie gehen nicht verloren.</p></section>
 </sc-if>
@@ -219,7 +222,7 @@ a{color:inherit}
 <section class="sk-card sk-vstack" aria-labelledby="yr-t-feed"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-feed" style="flex: 1 1 180px">Rückmeldungen</h2></div><p class="sk-sm" style="margin: 0" role="status">{{count}}</p><ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{feed}}" as="f" hint-placeholder-count="2">
 <li style="padding: 10px 0; border-top: 1px solid var(--sk-border)"><div style="display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center"><span class="sk-sm sk-strong" style="flex: 1 1 130px">{{f.t}}</span><span class="sk-xs sk-muted">{{f.by}}</span></div><p class="sk-sm" style="margin: 4px 0">{{f.x}}</p><sc-if value="{{f.changed}}" hint-placeholder-val="{{ true }}">
 <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Seither geändert</span>
-</sc-if><div style="display: flex; flex-wrap: wrap; gap: 0 16px"><label class="sk-check"><input type="checkbox" checked="{{f.in}}" onChange="{{f.flip}}"><span>Eingebaut<span class="sk-vh">: {{f.t}}</span></span></label><label class="sk-check"><input type="checkbox" checked="{{f.no}}" onChange="{{f.skip}}"><span>Nicht verwendet<span class="sk-vh">: {{f.t}}</span></span></label></div></li>
+</sc-if><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{f.put}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Einfügen<span class="sk-vh">: {{f.t}}</span></button></div><div style="display: flex; flex-wrap: wrap; gap: 0 16px"><label class="sk-check"><input type="checkbox" checked="{{f.in}}" onChange="{{f.flip}}"><span>Eingebaut<span class="sk-vh">: {{f.t}}</span></span></label><label class="sk-check"><input type="checkbox" checked="{{f.no}}" onChange="{{f.skip}}"><span>Nicht verwendet<span class="sk-vh">: {{f.t}}</span></span></label></div></li>
 </sc-for></ul></section>
 </sc-if>
  <sc-if value="{{onFeldHinzufugen}}" hint-placeholder-val="{{ true }}">
@@ -235,7 +238,16 @@ a{color:inherit}
 <section class="sk-card sk-vstack" aria-labelledby="yr-t-wait"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-wait" style="flex: 1 1 180px">Gegenlesen</h2></div><p class="sk-sm" style="margin: 0">Seit 14.06.2027 bei Petra Lang, bis 21.06. Schreiben geht weiter.</p></section>
 </sc-if>
  <sc-if value="{{onGegenlesen}}" hint-placeholder-val="{{ true }}">
-<section class="sk-card sk-vstack" aria-labelledby="yr-t-you"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-you" style="flex: 1 1 180px">Du liest gegen</h2></div><p class="sk-sm" style="margin: 0">Kleine Fehler korrigierst du direkt im Text. Für grössere Punkte schreibst du eine Bemerkung; Daniel Ryser entscheidet, was er übernimmt.</p><div class="sk-field"><label class="sk-label" for="yr-note">Bemerkung zu «Entwicklung im Schulalltag»</label><textarea class="sk-input" id="yr-note" style="min-height: 64px">Hier fehlt mir ein Beispiel.</textarea></div><div><button type="button" class="sk-btn">Bemerkung speichern</button></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Daniel Ryser wird informiert: 1 Bemerkung.</span></div><button type="button" class="sk-btn sk-btn--primary">Gegengelesen</button></section>
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-you"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-you" style="flex: 1 1 180px">Du liest gegen</h2></div><p class="sk-sm" style="margin: 0">Kleine Fehler korrigierst du direkt im Text. Für grössere Punkte schreibst du eine Bemerkung; Daniel Ryser entscheidet, was er übernimmt.</p><div class="sk-field"><label class="sk-label" for="yr-note">Bemerkung zu «Entwicklung im Schulalltag»</label><textarea class="sk-input" id="yr-note" style="min-height: 64px">Hier fehlt mir ein Beispiel.</textarea></div><div><button type="button" class="sk-btn sk-btn--primary">Bemerkung speichern</button></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Daniel Ryser wird informiert.</span></div><button type="button" class="sk-btn" onClick="{{goAbschliessen}}">Gegengelesen</button></section>
+</sc-if>
+ <sc-if value="{{onAbschliessen}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" role="dialog" aria-labelledby="yr-t-close" style="gap: 14px; border-color: var(--sk-primary)"><h2 class="sk-h2" id="yr-t-close">Gegenlesen abschliessen?</h2><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Daniel Ryser wird informiert.</span></div><p class="sk-sm" style="margin: 0">Deine angefangene Bemerkung ist nicht gespeichert und geht verloren.</p><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goGegenlesen}}">Weiterlesen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goGegengelesen}}">Abschliessen</button></div></section>
+</sc-if>
+ <sc-if value="{{onGegengelesen}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-read"><h2 class="sk-h3" id="yr-t-read">Gegenlesen</h2><p class="sk-sm" style="margin: 0">Du hast am 14.06.2027 gegengelesen. 1 Bemerkung.</p><div><button type="button" class="sk-btn" onClick="{{goGegenlesen}}">Weiter gegenlesen</button></div><p class="sk-help" style="margin: 0">Das geht, bis der Coach am Bericht weiterschreibt.</p></section>
+</sc-if>
+ <sc-if value="{{onWeitergearbeitet}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-over"><h2 class="sk-h3" id="yr-t-over">Gegenlesen</h2><p class="sk-sm" style="margin: 0">Du hast am 14.06.2027 gegengelesen. 1 Bemerkung.</p><p class="sk-sm" style="margin: 0">Am Bericht wurde seither weitergearbeitet. Der Coach kann ihn dir nochmals zum Gegenlesen geben.</p></section>
 </sc-if>
  <sc-if value="{{canFinish}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card sk-vstack" aria-labelledby="yr-t-done"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-done" style="flex: 1 1 180px">Fertigstellen</h2></div><p class="sk-sm" style="margin: 0">Lies zuerst die Vorschau. Danach ändert sich der Bericht nicht mehr, nur als neue Version.</p><div class="sk-actions"><a class="sk-btn" href="YearReportPdf.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>Vorschau</a><button type="button" class="sk-btn sk-btn--primary" onClick="{{goFertigstellen}}">Fertigstellen</button></div></section>
@@ -252,12 +264,15 @@ a{color:inherit}
  <sc-if value="{{onDoc}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card sk-vstack" aria-labelledby="yr-t-doc"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-doc" style="flex: 1 1 180px">Dokument</h2></div><dl class="sk-kv"><dt>Version</dt><dd class="sk-num">1</dd><dt>Für die Familie</dt><dd class="sk-num">ab 30.06.2027</dd><dt>Prüfsumme (SHA-256)</dt><dd class="sk-num" style="overflow-wrap: anywhere">3b70 c1ee … 5d92 0f4a</dd></dl><sc-if value="{{onFertig}}" hint-placeholder-val="{{ true }}"><div class="sk-actions"><a class="sk-btn sk-btn--primary" href="YearReportPdf.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/></svg>PDF drucken</a><button type="button" class="sk-btn" onClick="{{goKorrektur}}">Korrektur als neue Version</button></div></sc-if></section>
 </sc-if>
+ <sc-if value="{{onNotes}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-notes"><h2 class="sk-h3" id="yr-t-notes">Bemerkungen vom Gegenlesen</h2><p class="sk-help" style="margin: 0">Nur der Coach und die Schulleitung lesen sie.</p><div class="sk-row" style="align-items: flex-start; padding: 10px 12px; background: var(--sk-sunken)"><span style="flex: 1; min-width: 0"><span class="sk-xs sk-strong" style="display: block">Bemerkung von Petra Lang · Entwicklung im Schulalltag</span>Hier fehlt mir ein Beispiel.</span></div></section>
+</sc-if>
  </aside></div>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Schreiben","options":["Schreiben","Nicht gespeichert verlassen","Satz wählen","Vorschlag","Zu lang","Gleichzeitig","Wegleitung","Andere Stufe","Name geändert","Bemerkung erhalten","Fertigstellen","Mit Begründung","Inzwischen geändert","Korrektur","Ohne Module","Auf Französisch","Neuer Vorschlag","Eintritt prüfen","Entwurf zu lang","Nach Fächern","Feld hinzufügen","Geburtsdatum fehlt","Fliesstext","Fliesstext: Rückmeldung geändert","Fliesstext: Vorschläge","Fliesstext: Rückmeldungen","Zum Gegenlesen gegeben","Gegenlesen","Fertig","Wird berichtigt","Schulleitung liest"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":3800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Schreiben","options":["Schreiben","Nicht gespeichert verlassen","Satz wählen","Vorschlag","Zu lang","Gleichzeitig","Wegleitung","Andere Stufe","Name geändert","Bemerkung erhalten","Fertigstellen","Mit Begründung","Inzwischen geändert","Korrektur","Ohne Module","Auf Französisch","Neuer Vorschlag","Eintritt prüfen","Entwurf zu lang","Nach Fächern","Feld hinzufügen","Geburtsdatum fehlt","Fliesstext","Fliesstext: Rückmeldung geändert","Fliesstext: Vorschläge","Fliesstext: Rückmeldungen","Zum Gegenlesen gegeben","Gegenlesen","Gegenlesen abschliessen","Gegengelesen","Seither weitergearbeitet","Fertig","Wird berichtigt","Schulleitung liest"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":3800}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -269,7 +284,7 @@ class Component extends DCLogic {
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Schreiben":"ryser","Nicht gespeichert verlassen":"ryser","Satz wählen":"ryser","Vorschlag":"ryser","Zu lang":"ryser","Gleichzeitig":"ryser","Wegleitung":"ryser","Andere Stufe":"ryser","Name geändert":"ryser","Bemerkung erhalten":"ryser","Fertigstellen":"ryser","Mit Begründung":"ryser","Inzwischen geändert":"ryser","Korrektur":"ryser","Ohne Module":"ryser","Auf Französisch":"lukas","Neuer Vorschlag":"ryser","Eintritt prüfen":"ryser","Entwurf zu lang":"ryser","Nach Fächern":"lukas","Feld hinzufügen":"lukas","Geburtsdatum fehlt":"lukas","Fliesstext":"miriam","Fliesstext: Rückmeldung geändert":"miriam","Fliesstext: Vorschläge":"miriam","Fliesstext: Rückmeldungen":"miriam","Zum Gegenlesen gegeben":"ryser","Gegenlesen":"lang","Fertig":"ryser","Wird berichtigt":"lang","Schulleitung liest":"admin"})[V];
+    const role = ({"Schreiben":"ryser","Nicht gespeichert verlassen":"ryser","Satz wählen":"ryser","Vorschlag":"ryser","Zu lang":"ryser","Gleichzeitig":"ryser","Wegleitung":"ryser","Andere Stufe":"ryser","Name geändert":"ryser","Bemerkung erhalten":"ryser","Fertigstellen":"ryser","Mit Begründung":"ryser","Inzwischen geändert":"ryser","Korrektur":"ryser","Ohne Module":"ryser","Auf Französisch":"lukas","Neuer Vorschlag":"ryser","Eintritt prüfen":"ryser","Entwurf zu lang":"ryser","Nach Fächern":"lukas","Feld hinzufügen":"lukas","Geburtsdatum fehlt":"lukas","Fliesstext":"miriam","Fliesstext: Rückmeldung geändert":"miriam","Fliesstext: Vorschläge":"miriam","Fliesstext: Rückmeldungen":"miriam","Zum Gegenlesen gegeben":"ryser","Gegenlesen":"lang","Gegenlesen abschliessen":"lang","Gegengelesen":"lang","Seither weitergearbeitet":"lang","Fertig":"ryser","Wird berichtigt":"lang","Schulleitung liest":"admin"})[V];
     const ph = (s) => s.split(/(\[[^\]]*\])/).filter((x) => x).map((x) => ({ t: x.replace(/^\[|\]$/g, ''), fill: x[0] === '[', plain: x[0] !== '[' }));
     let id = 0;
     const F = (t, o) => { o = o || {}; const k = id++, v = o.v || ''; const f = Object.assign({ t: t, id: 'yr-f' + k, fid: 'yr-i' + k, hid: 'yr-h' + k, open: false, draft: false, adapted: false, auto: false, out: false, sug: false, choose: false, opts: [], edit: false, v: v, n: v.length + ' von ' + (o.max || 1500) + ' Zeichen', bad: 'false', isBad: false, stale: false, hasNote: false, by: '', hasNew: false, fresh: '', fact: false, entry: false, long: false, sugSelf: false, acts: [] }, o);
@@ -279,7 +294,7 @@ class Component extends DCLogic {
     const A = (l) => (ro ? [] : l);
     const edit = ['Bearbeiten'], out = ['Weglassen'], back = ['Zurück zum Standardtext'], other = ['Anderer Satz', 'Satz wählen'];
     const fr = V === 'Auf Französisch', os = is('Nach Fächern', 'Feld hinzufügen', 'Geburtsdatum fehlt'), finn = V === 'Geburtsdatum fehlt', ben = V.indexOf('Fliesstext') === 0, bare = V === 'Ohne Module', kor = V === 'Korrektur', ein = V === 'Eintritt prüfen', name = V === 'Name geändert' || ein, lang = V === 'Entwurf zu lang';
-    const doneAll = ro || is('Fertigstellen', 'Bemerkung erhalten', 'Gegenlesen', 'Zum Gegenlesen gegeben', 'Inzwischen geändert') || kor;
+    const doneAll = ro || is('Fertigstellen', 'Bemerkung erhalten', 'Gegenlesen', 'Gegenlesen abschliessen', 'Gegengelesen', 'Seither weitergearbeitet', 'Zum Gegenlesen gegeben', 'Inzwischen geändert') || kor;
     const long = 'Wir wünschen Julia alles Gute und freuen uns auf das nächste Jahr. '.repeat(24).slice(0, 1501);
     const GO = ['war an fast allen Themen sehr interessiert und arbeitete aus eigenem Antrieb.', 'war an vielen Themen interessiert und arbeitete gerne mit.', 'war an einzelnen Themen interessiert und arbeitete mit, wenn wir sie dazu ermunterten.'];
     const first = name ? 'Levin' : 'Julia';
@@ -325,7 +340,7 @@ class Component extends DCLogic {
     const focus = { 'Vorschlag': 1, 'Satz wählen': 1, 'Zu lang': 6, 'Gleichzeitig': 6, 'Neuer Vorschlag': 2, 'Bemerkung erhalten': 5, 'Gegenlesen': 5, 'Name geändert': 1, 'Entwurf zu lang': 2, 'Eintritt prüfen': 0 }[V];
     secs.forEach((s, i) => { s.canAdd = !!s.add; const n = s.fields.filter((f) => f.open || f.draft).length; s.open = n + ' offen'; s.hasOpen = n > 0; s.isOpen = phone ? (focus === undefined ? i < 2 : i === focus) : true; });
     const all = secs.reduce((a, s) => a.concat(s.fields), []), left = all.filter((f) => f.open || f.draft).length;
-    const stage = is('Zum Gegenlesen gegeben', 'Gegenlesen') ? 2 : doneAll ? 1 : fr || ben || bare ? 1 : 0;
+    const stage = is('Zum Gegenlesen gegeben', 'Gegenlesen', 'Gegenlesen abschliessen') ? 2 : doneAll ? 1 : fr || ben || bare ? 1 : 0;
     const feedSt = st.feed || { a: true, b: false, c: false };
     return {
       hue: this.props.hue ?? 220,
@@ -350,6 +365,14 @@ class Component extends DCLogic {
       onBemerkungErhalten: is("Bemerkung erhalten"),
       onZumGegenlesenGegeben: is("Zum Gegenlesen gegeben"),
       onGegenlesen: is("Gegenlesen"),
+      goGegenlesen: go("Gegenlesen"),
+      goAbschliessen: go("Gegenlesen abschliessen"),
+      goGegengelesen: go("Gegengelesen"),
+      onAbschliessen: is("Gegenlesen abschliessen"),
+      onGegengelesen: is("Gegengelesen"),
+      onWeitergearbeitet: is("Seither weitergearbeitet"),
+      onEnd: ro,
+      onNotes: is("Fertig", "Schulleitung liest"),
       goFertigstellen: go("Fertigstellen"),
       goFertig: go("Fertig"),
       onFertigstellen: is("Fertigstellen"),
@@ -365,10 +388,10 @@ class Component extends DCLogic {
       noteName: V === 'Name geändert', factsCard: role === 'ryser' && !ro, nameOn: V === 'Name geändert', kidFirst: name ? 'Levin' : 'Julia', sideTips: ben && (!phone || V === 'Fliesstext: Vorschläge'), sideFeed: ben && (!phone || V === 'Fliesstext: Rückmeldungen'),
       run: ['Ben probierte dieses Jahr gerne aus und fragte viel. Im Wald baute er mit zwei anderen eine Brücke über den Bach und erzählte am Mittag davon.', '', 'Im Juni verbrachte Ben eine Woche am und im Wasser. Er baute ein Floss, das wirklich schwamm.'].join(String.fromCharCode(10)), runN: '246 von 6000 Zeichen',
       tips: [['Unser Garten', 'Im Garten pflanzte Ben Kräuter und goss sie jeden Tag.'], ['Projektwoche Wasser', 'Im Juni verbrachte Ben eine Woche am und im Wasser.']].map((x) => ({ t: x[0], x: x[1], l: x[0] + ' einfügen', put: () => this.setState({ view: 'Fliesstext' }) })),
-      feed: [{ t: 'Waldmorgen', by: 'Ruth Ammann', x: V === 'Fliesstext: Rückmeldung geändert' ? 'Wir waren jede Woche im Wald. Ben baute mit anderen eine Brücke und dachte sich dazu Geschichten aus.' : 'Wir waren jede Woche im Wald. Ben baute mit anderen eine Brücke.', changed: V === 'Fliesstext: Rückmeldung geändert', in: feedSt.a, no: false, flip: () => this.setState({ feed: Object.assign({}, feedSt, { a: !feedSt.a }) }), skip: () => this.setState({}) }, { t: 'Singkreis', by: 'Miriam Hofer', x: 'Wir sangen Lieder in vier Sprachen. Ben kannte bald alle Strophen.', changed: false, in: feedSt.b, no: feedSt.c, flip: () => this.setState({ feed: Object.assign({}, feedSt, { b: !feedSt.b, c: false }) }), skip: () => this.setState({ feed: Object.assign({}, feedSt, { c: !feedSt.c, b: false }) }) }], count: ((feedSt.a ? 1 : 0) + (feedSt.b ? 1 : 0)) + ' von 2 eingebaut' + (feedSt.c ? ', 1 nicht verwendet' : ''),
+      feed: [{ t: 'Waldmorgen', by: 'Ruth Ammann', x: V === 'Fliesstext: Rückmeldung geändert' ? 'Wir waren jede Woche im Wald. Ben baute mit anderen eine Brücke und dachte sich dazu Geschichten aus.' : 'Wir waren jede Woche im Wald. Ben baute mit anderen eine Brücke.', changed: V === 'Fliesstext: Rückmeldung geändert', in: feedSt.a, no: false, put: () => this.setState({ view: 'Fliesstext', feed: Object.assign({}, feedSt, { a: true }) }), flip: () => this.setState({ feed: Object.assign({}, feedSt, { a: !feedSt.a }) }), skip: () => this.setState({}) }, { t: 'Singkreis', by: 'Miriam Hofer', x: 'Wir sangen Lieder in vier Sprachen. Ben kannte bald alle Strophen.', changed: false, in: feedSt.b, no: feedSt.c, put: () => this.setState({ view: 'Fliesstext', feed: Object.assign({}, feedSt, { b: true, c: false }) }), flip: () => this.setState({ feed: Object.assign({}, feedSt, { b: !feedSt.b, c: false }) }), skip: () => this.setState({ feed: Object.assign({}, feedSt, { c: !feedSt.c, b: false }) }) }], count: ((feedSt.a ? 1 : 0) + (feedSt.b ? 1 : 0)) + ' von 2 eingebaut' + (feedSt.c ? ', 1 nicht verwendet' : ''),
       meta: fr ? '3. Klasse · Coach Lukas Meier' : os ? 'OS 8 · Coach Lukas Meier' : ben ? 'Kindergarten · Coach Miriam Hofer' : name ? '5. Klasse · Coach Daniel Ryser' : '6. Klasse · Coach Daniel Ryser',
       secs: secs, done: ben ? ((feedSt.a ? 1 : 0) + (feedSt.b ? 1 : 0)) + ' von 2 eingebaut' : (all.length - left) + ' von ' + all.length + ' geschrieben', stage: ['Rückmeldungen', 'Verfassen', 'Gegenlesen', 'Fertig'][stage],
-      drafting: !ro, done1: ro, reading: is('Zum Gegenlesen gegeben', 'Gegenlesen'), writes: role === 'ryser',
+      drafting: !ro, done1: ro, reading: is('Zum Gegenlesen gegeben', 'Gegenlesen', 'Gegenlesen abschliessen'), writes: role === 'ryser',
       stageN: stage + 1,
       due: [name || os ? 'Rückmeldungen bis 31.05.2027.' : 'Rückmeldungen bis 31.05.2027. Es fehlen:', 'Verfassen bis 14.06.2027.', 'Gegenlesen bis 21.06.2027.'][stage], missing: stage === 0 && !name && !os,
       canHand: is('Schreiben', 'Satz wählen', 'Vorschlag', 'Name geändert', 'Neuer Vorschlag', 'Ohne Module'), canFinish: is('Schreiben', 'Bemerkung erhalten', 'Korrektur', 'Nach Fächern', 'Fliesstext', 'Ohne Module', 'Auf Französisch')

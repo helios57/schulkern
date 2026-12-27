@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { GetOwnSignatureResponse } from '../../../gen/schulkern/core/v1/letters';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
@@ -10,28 +19,32 @@ import { SaveNote } from '../settings/save-note';
 import { LettersApi } from './letters.api';
 import { shown, signatureFromFile } from './signature-file';
 
-/** *Meine Unterschrift* (board LetterSettings; slice 9B.49; REQ-CUST-COMM-031; UJ-19.S50): the picture and the function that stand below the letters she signs. Only she sees and changes them. */
+/** *Meine Unterschrift* (board LetterSettings; slice 9B.49; REQ-CUST-COMM-031; UJ-19.S50, UJ-11.S71): the picture that stands below the letters and the year reports she signs, and for the school leadership the function below her name in a letter. Only she sees and changes them. */
 @Component({
   selector: 'sk-signature-card',
   imports: [Button, Field, Icon, Input, SaveNote],
   template: `
-    <h2 class="sk-h2 sk-m0">{{ i18n.t('letters.signature') }}</h2>
-    <p class="sk-m0">{{ i18n.t('letters.signature.lead') }}</p>
+    @if (there()) {
+      <h2 [class]="heading() + ' sk-m0'">{{ i18n.t('letters.signature') }}</h2>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('letters.signature.lead') }}</p>
+    }
     @if (failed()) {
       <p class="sk-error sk-m0" role="alert">{{ i18n.t('letters.unloaded') }}</p>
       <button skButton class="sk-self-start" (click)="load()">{{ i18n.t('letters.retry') }}</button>
     }
-    @if (now(); as s) {
-      <sk-field [label]="i18n.t('letters.function')" [help]="i18n.t('letters.function.help')">
-        <input
-          skInput
-          maxlength="80"
-          autocomplete="off"
-          [value]="typed() ?? s.function"
-          (input)="type(value($event))"
-          data-e2e="letters.function"
-        />
-      </sk-field>
+    @if (there(); as s) {
+      @if (s.leads) {
+        <sk-field [label]="i18n.t('letters.function')" [help]="i18n.t('letters.function.help')">
+          <input
+            skInput
+            maxlength="80"
+            autocomplete="off"
+            [value]="typed() ?? s.function"
+            (input)="type(value($event))"
+            data-e2e="letters.function"
+          />
+        </sk-field>
+      }
       @if (picture(); as src) {
         <!-- eslint-disable-next-line @angular-eslint/template/prefer-ngsrc -- one small picture; the directive takes no data: address -->
         <img class="sk-lt-signature" [src]="src" [alt]="i18n.t('letters.signature')" data-e2e="letters.signature" />
@@ -77,15 +90,19 @@ import { shown, signatureFromFile } from './signature-file';
       </button>
     }
   `,
-  host: { class: 'sk-card sk-vstack' },
+  host: { '[class]': "there() || failed() ? 'sk-card sk-vstack' : ''" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SignatureCard {
+  /** The size of its heading, as the cards beside it have it. */
+  readonly heading = input('sk-h2');
   protected readonly i18n = inject(I18n);
   private readonly api = inject(LettersApi);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
   protected readonly now = signal<GetOwnSignatureResponse | undefined>(undefined);
+  /** What she signs with, for whoever signs papers of the school. */
+  protected readonly there = computed(() => (this.now()?.signs ? this.now() : undefined));
   protected readonly typed = signal<string | undefined>(undefined);
   private readonly chosen = signal<Uint8Array | undefined>(undefined);
   protected readonly remove = signal(false);
@@ -165,7 +182,7 @@ export class SignatureCard {
     try {
       await this.api.saveSignature({
         idempotencyKey: this.key,
-        function: this.typed() ?? was.function,
+        function: was.leads ? (this.typed() ?? was.function) : '',
         picture: this.chosen() ?? new Uint8Array(),
         removePicture: this.remove(),
       });

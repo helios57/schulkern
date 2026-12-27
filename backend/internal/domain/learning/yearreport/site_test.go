@@ -18,8 +18,11 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/childdata"
+	"github.com/helios57/schulkern/backend/internal/core/letters"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/learning/yearreport"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -36,6 +39,9 @@ type site struct {
 	templates *yearreport.Templates
 	reports   *yearreport.Reports
 	blobs     *blob.Store
+	letters   *letters.Service
+	keys      *crypto.Keys
+	spec      string
 
 	level, lernwil, spielhausen string
 	julia, levin, emma, leo     string
@@ -56,7 +62,13 @@ func newSite(t *testing.T) *site {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.blobs.Close() })
-	d := yearreport.Deps{Pool: pool, Clock: clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), People: s.hooks, Blobs: s.blobs,
+	s.spec = crypto.NewKeySpec()
+	if s.keys, err = crypto.ParseKeys(s.spec); err != nil {
+		t.Fatal(err)
+	}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	s.letters = letters.NewService(pool, clk, log, s.keys, &childdata.Directory{}, func() {})
+	d := yearreport.Deps{Pool: pool, Clock: clk, Log: log, People: s.hooks, Blobs: s.blobs, Signers: s.letters, Keys: s.keys,
 		Exported: func(ctx context.Context, tx pgx.Tx, now time.Time, yearID, label string, reports int, by string) error {
 			return adapters.RecordExport(ctx, tx, now, adapters.ExportRun{Kind: adapters.ExportYearReportsPDF, Subject: yearID, Label: label, Rows: reports, By: by})
 		}}

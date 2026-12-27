@@ -213,6 +213,12 @@ describe('the timeline of a template', () => {
     // The name in the reader's language is none of the school's own.
     await page.type(page.all<HTMLInputElement>('yr.timeline.name')[0]!, 'Rückmeldungen');
     expect(page.sent.at(-1)!.stages.map((s) => s.name)).toEqual(['', 'Texte schreiben', 'Zweitlesen', '']);
+    // The date of the reports is a day or a month (slice 9B.51).
+    const dated = page.at('yr.timeline.dated') as HTMLInputElement;
+    await page.type(dated, 'im Sommer');
+    expect(page.at('yr.timeline.dated.error')).toBeDefined();
+    await page.type(dated, '7.2027');
+    expect(page.sent.at(-1)!.dated).toEqual({ day: { year: 2027, month: 7, day: 1 }, monthOnly: true });
     page.all<HTMLInputElement>('yr.timeline.used')[1]!.click();
     await page.settle();
     expect(page.sent.at(-1)!.stages[2]!.used).toBe(true);
@@ -229,14 +235,14 @@ describe('the timeline of a template', () => {
 });
 
 describe('the second reading of a report', () => {
-  async function report(reading: Partial<YearReportReading>, canFinish: boolean, fails = false) {
+  async function report(reading: Partial<YearReportReading>, canFinish: boolean, fails: boolean | Error = false) {
     const sent: unknown[][] = [];
     const api = Object.fromEntries(
-      ['handOn', 'closeReading', 'saveNote', 'tickNote'].map((name) => [
+      ['handOn', 'closeReading', 'reopenReading', 'saveNote', 'tickNote'].map((name) => [
         name,
         (...args: unknown[]) => {
           sent.push([name, ...args]);
-          return fails ? Promise.reject(new Error('no connection')) : Promise.resolve();
+          return fails ? Promise.reject(fails === true ? new Error('no connection') : fails) : Promise.resolve();
         },
       ]),
     );
@@ -256,8 +262,24 @@ describe('the second reading of a report', () => {
     return { ...(await render(api, { report: held })), sent };
   }
   const notes = [
-    { noteId: 'n1', sectionId: 's1', text: 'Ein Beispiel?', byName: 'Petra Lang', done: false, mine: true },
-    { noteId: 'n2', sectionId: 'gone', text: 'Kürzer.', byName: 'Petra Lang', done: true, mine: false },
+    {
+      noteId: 'n1',
+      sectionId: 's1',
+      text: 'Ein Beispiel?',
+      byName: 'Petra Lang',
+      done: false,
+      mine: true,
+      sectionTitle: 'Lernen',
+    },
+    {
+      noteId: 'n2',
+      sectionId: 'gone',
+      text: 'Kürzer.',
+      byName: 'Petra Lang',
+      done: true,
+      mine: false,
+      sectionTitle: 'Schluss',
+    },
   ];
 
   it('is handed on by the coach, who ticks the notes afterwards, also one whose section is gone', async () => {
@@ -299,7 +321,57 @@ describe('the second reading of a report', () => {
     page.at('yr.note.remove')!.click();
     page.at('yr.reading.done')!.click();
     await page.settle();
+    page.at('yr.reading.ask.go')!.click();
+    await page.settle();
     expect(page.sent.slice(1).map((s) => s[0])).toEqual(['saveNote', 'closeReading']);
+    expect(text.value).toBe('Mehr dazu.');
+  });
+
+  it('asks before the reading ends: who is told, and that a note is not saved', async () => {
+    const page = await report({ mine: true, withReader: true, tells: ['Daniel Ryser'] }, false);
+    const primary = (id: string) => page.at(id)!.classList.contains('sk-btn--primary');
+    expect([primary('yr.note.save'), primary('yr.reading.done')]).toEqual([false, true]);
+    page.at('yr.reading.done')!.click();
+    await page.settle();
+    expect(page.sent).toEqual([]);
+    expect(page.at('yr.reading.ask')!.textContent).toContain('Daniel Ryser wird informiert.');
+    expect(page.at('yr.reading.ask.unsaved')).toBeUndefined();
+    page.at('yr.reading.ask.cancel')!.click();
+    await page.settle();
+    const text = page.at('yr.note.text') as HTMLTextAreaElement;
+    text.value = 'Halb';
+    text.dispatchEvent(new Event('input'));
+    await page.settle();
+    expect([primary('yr.note.save'), primary('yr.reading.done')]).toEqual([true, false]);
+    page.at('yr.reading.done')!.click();
+    await page.settle();
+    expect(page.at('yr.reading.ask.unsaved')).toBeDefined();
+    page.at('yr.reading.ask.go')!.click();
+    await page.settle();
+    expect(page.sent).toEqual([['closeReading', 'julia', 'y1']]);
+  });
+
+  it('is taken up again while the coach did nothing, else it says what is possible', async () => {
+    const done = { readByMe: true, readOn: { year: 2027, month: 6, day: 15 }, tells: ['Daniel Ryser', 'Ruth Ammann'] };
+    const page = await report({ ...done, canReopen: true }, false);
+    expect(page.at('yr.reading.byMe')!.textContent).toContain('Du hast am 15.06.2027 gegengelesen.');
+    expect(page.at('yr.reading')!.textContent).toContain('Daniel Ryser und Ruth Ammann werden informiert.');
+    page.at('yr.reading.reopen')!.click();
+    await page.settle();
+    expect(page.sent).toEqual([['reopenReading', 'julia', 'y1']]);
+    TestBed.resetTestingModule();
+    const over = await report(done, false);
+    expect(over.at('yr.reading.reopen')).toBeUndefined();
+    expect(over.at('yr.reading.over')!.textContent).toContain('Der Coach kann ihn dir nochmals zum Gegenlesen geben.');
+    TestBed.resetTestingModule();
+    const late = await report(
+      { ...done, canReopen: true },
+      false,
+      new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'changed_since'),
+    );
+    late.at('yr.reading.reopen')!.click();
+    await late.settle();
+    expect(late.at('yr.reading.error')!.textContent).toContain('Am Bericht wurde seither weitergearbeitet.');
   });
 
   it('says to everyone else with whom it is, and that nobody reads', async () => {

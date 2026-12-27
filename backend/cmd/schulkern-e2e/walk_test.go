@@ -204,6 +204,7 @@ var noChild = map[string]string{
 	"learning.year_report_handed_on":   "how many reports wait, without a name",
 	"learning.year_report_opens":       "how many reports wait, without a name",
 	"learning.year_report_read":        "how many reports wait, without a name",
+	"learning.year_report_reopened":    "a report that is read, without a name",
 	"learning.year_report_reminded":    "how many reports wait, without a name",
 }
 

@@ -29,7 +29,7 @@ import { TextDraft } from './text-draft';
 
 /**
  * *Noch offen* (board YearReportTodo; slices 6B.4, 6B.7; REQ-CUST-ACAD-072, -073; UJ-02.S84, S85, S87-S89, E92): the children of one of her offerings,
- * of the modules of a subject or of a field that names her, each with the field in place, and below what is missing in the reports she answers for; the description of an offering is written once above them. The offering stands in the
+ * of the modules of a subject or of a field that names her, each with the field in place, and above them what is missing in the reports she answers for; the description of an offering is written once above them. The offering stands in the
  * address, the texts save as they are typed, and the page follows live like a report.
  */
 @Component({

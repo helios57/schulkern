@@ -10,6 +10,8 @@ import {
   GetFinishedYearReportResponse,
   PreviewYearReportResponse,
   YearReport,
+  YearReportEndGap,
+  YearReportGap,
   YearReportPrint,
   YearReportPrintState,
   YearReportRow,
@@ -237,7 +239,13 @@ describe('finishing a report', () => {
       void this.held.reload();
     }
   }
-  let server: { report: YearReport; sum: string; gaps: { name: string; responsible: string[] }[]; readers: string[] };
+  let server: {
+    report: YearReport;
+    sum: string;
+    gaps: Partial<YearReportGap>[];
+    readers: string[];
+    noSignature?: boolean;
+  };
   let finished: { contentSha256: string; overrideReason: string }[];
   let refuse: Error | undefined;
 
@@ -253,11 +261,35 @@ describe('finishing a report', () => {
             contentSha256: server.sum,
             gaps: server.gaps,
             readers: server.readers,
+            noSignature: server.noSignature,
             visibleFrom: day(2027, 6, 30),
           }),
         ),
       finish: (r: (typeof finished)[number]) => (refuse ? Promise.reject(refuse) : Promise.resolve(finished.push(r))),
     };
+  });
+
+  it('names what is missing at the end, and that somebody signs by hand', async () => {
+    server.gaps = [
+      { end: YearReportEndGap.YEAR_REPORT_END_GAP_DATE },
+      { end: YearReportEndGap.YEAR_REPORT_END_GAP_LEADERSHIP },
+      { name: 'Ziele', responsible: ['Daniel Ryser'] },
+    ];
+    server.noSignature = true;
+    refuse = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'unreadable');
+    const page = await render(Host);
+    await page.click('yr.finish.open');
+    expect(page.text('yr.finish.gaps')).toEqual([
+      'Datum am Schluss: Es fehlt im Fahrplan der Vorlage.' +
+        'Unterschrift: Für diesen Standort ist niemand der Schulleitung bestimmt (Einstellungen der Briefe).' +
+        'Leer: Ziele (Daniel Ryser)',
+    ]);
+    expect(page.text('yr.finish.noSignature')[0]).toContain('bleibt Platz für die Unterschrift von Hand');
+    const reason = page.all('yr.finish.reason')[0] as HTMLTextAreaElement;
+    reason.value = 'Eilt.';
+    reason.dispatchEvent(new Event('input'));
+    await page.click('yr.finish.go');
+    expect(page.text('yr.finish.error')[0]).toContain('Das Bild der Unterschrift lässt sich nicht öffnen.');
   });
 
   it('says who changed what since the preview, and asks for it again', async () => {
@@ -355,6 +387,36 @@ describe('a finished report for the staff', () => {
     const page = await render(Host);
     expect(page.text('yr.finished.family')).toEqual([text]);
     expect(page.all('yr.finished.pdf')).toEqual([]);
+    expect(page.all('yr.end')).toEqual([]);
+    expect(page.all('yr.finished.notes')).toEqual([]);
+  });
+
+  it('ends with the date, the line, the picture or room for it, and the name, and shows the notes of the reading', async () => {
+    const end = { dateLine: 'Spielhausen, Juli 2027', line: 'für das Team', name: 'Karin Tobler' };
+    let report = YearReport.fromPartial({
+      studentId: 'julia',
+      version: version({}),
+      end: { ...end, signature: new Uint8Array([255, 216]) },
+      reading: { notes: [{ noteId: 'n', byName: 'Lukas Meier', sectionTitle: 'Lernen', text: 'Schön.', done: true }] },
+    });
+    @Component({
+      imports: [FinishedReport],
+      template: `<sk-yr-finished [held]="held" [report]="report" [onCorrected]="nothing" />`,
+    })
+    class Host {
+      readonly held = new Held<YearReport>(() => Promise.resolve(report));
+      readonly report = report;
+      readonly nothing = () => undefined;
+    }
+    const page = await render(Host);
+    expect(page.text('yr.end')).toEqual(['Spielhausen, Juli 2027für das TeamKarin Tobler']);
+    expect(page.all('yr.end.signature')[0]!.getAttribute('alt')).toBe('Unterschrift von Karin Tobler');
+    expect(page.text('yr.finished.note')).toEqual(['Bemerkung von Lukas Meier · Lernen Schön. Erledigt']);
+    TestBed.resetTestingModule();
+    report = YearReport.fromPartial({ studentId: 'julia', version: version({}), end: { ...end, unreadable: true } });
+    const without = await render(Host);
+    expect([without.all('yr.end.signature').length, without.all('yr.end.room').length]).toEqual([0, 1]);
+    expect(without.text('yr.end')[0]).toContain('lässt sich gerade nicht öffnen');
   });
 });
 

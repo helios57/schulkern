@@ -245,6 +245,10 @@
     </div>
   </section>
 
+  @if (signature(); as card) {
+    <ng-container [ngComponentOutlet]="card" />
+  }
+
   @if (commPanel(); as panel) {
     <ng-container [ngComponentOutlet]="panel" />
   }

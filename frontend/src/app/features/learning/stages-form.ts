@@ -11,6 +11,7 @@ import { Icon } from '../../ui/icon';
 import type { Held } from './held';
 import { stageName, untick } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
+import { datedText, parseDated } from './reports-date';
 
 /**
  * The stages of a template (board YearReportTemplate, *Fahrplan*; slice 6B.7; REQ-CUST-ACAD-073; UJ-02.S90): from when the reports are open, the four
@@ -93,6 +94,28 @@ import { LearningApi, refusalOf } from './learning.api';
       </fieldset>
     }
     <div class="sk-field">
+      <label class="sk-label" for="yt-dated">{{ i18n.t('learning.dated') }}</label>
+      <input
+        class="sk-input sk-yr-dated"
+        id="yt-dated"
+        type="text"
+        autocomplete="off"
+        [value]="typed()['dated'] ?? dated(t)"
+        [attr.aria-invalid]="problem('dated') ? 'true' : null"
+        aria-describedby="yt-dated-h"
+        (input)="type('dated', value($event))"
+        (change)="save('dated')"
+        data-e2e="yr.timeline.dated"
+      />
+      <span id="yt-dated-h">
+        @if (problem('dated'); as e) {
+          <span class="sk-error" role="alert" data-e2e="yr.timeline.dated.error"><sk-icon name="alert" />{{ e }}</span>
+        } @else {
+          <span class="sk-help">{{ i18n.t('learning.dated.help') }}</span>
+        }
+      </span>
+    </div>
+    <div class="sk-field">
       <label class="sk-label" for="yt-rem">{{ i18n.t('learning.remindDays') }}</label>
       <input
         class="sk-input sk-num sk-yr-number"
@@ -133,7 +156,7 @@ export class StagesForm {
   readonly held = input.required<Held<YearReportTemplate>>();
   readonly template = input.required<YearReportTemplate>();
 
-  /** What is typed and not saved, by field: open, name<n>, due<n>, days. */
+  /** What is typed and not saved, by field: open, name<n>, due<n>, dated, days. */
   protected readonly typed = signal<Readonly<Record<string, string>>>({});
   private readonly problems = signal<Readonly<Record<string, string>>>({});
   protected readonly saved = signal(false);
@@ -141,6 +164,10 @@ export class StagesForm {
 
   protected nameOf(s: YearReportTimelineStage): string {
     return stageName(this.i18n, s.stage, s.name);
+  }
+
+  protected dated(t: YearReportTemplate): string {
+    return datedText(this.i18n.locale(), t.dated);
   }
 
   protected problem(field: string): string {
@@ -163,6 +190,10 @@ export class StagesForm {
     if (field === 'days') {
       if (!/^\d{1,2}$/.test(text) || Number(text) > 30) return this.i18n.t('learning.remindDays.bad');
       return { ...next, remindDays: Number(text) };
+    }
+    if (field === 'dated') {
+      const dated = parseDated(this.i18n.locale(), text);
+      return text && !dated ? this.i18n.t('learning.dated.bad') : { ...next, dated };
     }
     if (field.startsWith('name')) {
       const s = next.stages.find((x) => `name${x.stage}` === field)!;
@@ -209,13 +240,14 @@ export class StagesForm {
     this.fail(field, '');
     try {
       await this.held().act((t) => {
-        const { opensOn, stages, remindDays } = change(t);
+        const { opensOn, stages, remindDays, dated } = change(t);
         return this.api.saveTimeline({
           templateId: t.templateId,
           rowVersion: t.rowVersion,
           opensOn,
           stages,
           remindDays,
+          dated,
         });
       });
       this.saved.set(true);

@@ -66,7 +66,7 @@ func stagesProto(t *template) []*learningv1.YearReportTimelineStage {
 }
 
 // timelineWords is a timeline as the audit trail shows it.
-func timelineWords(opens time.Time, remind int, stages [4]stage) string {
+func timelineWords(opens time.Time, remind int, stages [4]stage, dated *time.Time, month bool) string {
 	parts := []string{iso(opens)}
 	for i, x := range stages {
 		w := stageNames[i]
@@ -80,7 +80,34 @@ func timelineWords(opens time.Time, remind int, stages [4]stage) string {
 		}
 		parts = append(parts, w)
 	}
-	return strings.Join(append(parts, strconv.Itoa(remind)), " · ")
+	parts = append(parts, strconv.Itoa(remind))
+	switch {
+	case dated != nil && month:
+		parts = append(parts, "DATED "+dated.Format("2006-01"))
+	case dated != nil:
+		parts = append(parts, "DATED "+iso(*dated))
+	}
+	return strings.Join(parts, " · ")
+}
+
+// datedFrom reads the date of the reports; one with only a month stands on its first day.
+func datedFrom(d *learningv1.YearReportDate) (*time.Time, bool, error) {
+	day, ok := dayFrom(d.GetDay())
+	if !ok || d != nil && day == nil {
+		return nil, false, bad("dated")
+	}
+	if day != nil && d.GetMonthOnly() {
+		first := time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, time.UTC)
+		return &first, true, nil
+	}
+	return day, false, nil
+}
+
+func (t *template) datedProto() *learningv1.YearReportDate {
+	if t.dated == nil {
+		return nil
+	}
+	return &learningv1.YearReportDate{Day: dateProto(*t.dated), MonthOnly: t.datedMonth}
 }
 
 // timelineFrom reads and checks the timeline of a request.
@@ -137,6 +164,10 @@ func (s *Templates) SaveYearReportTimeline(ctx context.Context, req *learningv1.
 	if err != nil {
 		return nil, err
 	}
+	dated, month, err := datedFrom(req.GetDated())
+	if err != nil {
+		return nil, err
+	}
 	out := &learningv1.SaveYearReportTimelineResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveYearReportTimeline", out, func(tx pgx.Tx, now time.Time) error {
 		t, err := s.edit(ctx, tx, now, byTemplate, req.GetTemplateId(), "template")
@@ -147,15 +178,15 @@ func (s *Templates) SaveYearReportTimeline(ctx context.Context, req *learningv1.
 			return errStale
 		}
 		remind := int(req.GetRemindDays())
-		was, is := timelineWords(t.opensOn, t.remindDays, t.stages), timelineWords(opens, remind, stages)
+		was, is := timelineWords(t.opensOn, t.remindDays, t.stages, t.dated, t.datedMonth), timelineWords(opens, remind, stages, dated, month)
 		if out.RowVersion, out.SavedAt = t.version, stamp(now); was == is {
 			return nil
 		}
 		out.RowVersion++
 		// With a day ahead the reports are closed until then, also when they were open before: on that day everybody hears of it.
-		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET opens_on = $2::date, remind_days = $3, updated_by = $4::uuid, updated_at = $5, row_version = row_version + 1,
+		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET opens_on = $2::date, remind_days = $3, dated_on = $7::date, dated_month = $8, updated_by = $4::uuid, updated_at = $5, row_version = row_version + 1,
 			opened_told_at = CASE WHEN $2::date <= $6::date THEN opened_told_at END WHERE template_id = $1::uuid`,
-			t.id, iso(opens), remind, p.UserID, now, iso(dayOf(now))); err != nil {
+			t.id, iso(opens), remind, p.UserID, now, iso(dayOf(now)), dateOrNil(dated), month); err != nil {
 			return err
 		}
 		for i, x := range stages {

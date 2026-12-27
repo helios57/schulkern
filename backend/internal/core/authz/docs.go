@@ -145,6 +145,7 @@ var actionRows = map[Action]string{
 	ActionFamilyFormDecide:      "Form of the families",
 	ActionChildData:             "Data of a child from the form",
 	ActionLetterSettings:        "Letters of the school",
+	ActionOwnSignature:          "Own signature",
 	ActionLettersWork:           "Letters of the school",
 	ActionLetterOpen:            "Letters of the school",
 	ActionOwnLetters:            "Letters of the school",

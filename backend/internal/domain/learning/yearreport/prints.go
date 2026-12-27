@@ -175,7 +175,7 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 	if len(ids) == 0 {
 		return errors.New("no finished report is left to print")
 	}
-	logos, language := map[string]image.Image{}, ""
+	logos, signatures, language := map[string]image.Image{}, map[string]*pdf.Picture{}, ""
 	var pages []*pdf.Page
 	for _, report := range ids {
 		// One report at a time: only its pages stay in memory.
@@ -189,11 +189,17 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
+		sign := v.content.GetEnd().GetSignatureSha256()
+		if signatures[sign] == nil {
+			if signatures[sign], err = s.signature(ctx, s.Pool, report, v); err != nil {
+				return err
+			}
+		}
 		language = v.content.GetLanguage()
 		if len(pages)%2 == 1 {
 			pages = append(pages, pdf.NewPage())
 		}
-		pages = append(pages, drawPages(v.content, logo, false, footer(v.content, v, all))...)
+		pages = append(pages, drawPages(v.content, logo, signatures[sign], false, footer(v.content, v, all))...)
 	}
 	file := pdf.ComposeAbout(pages, pdf.About{Title: label, Language: language})
 	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {

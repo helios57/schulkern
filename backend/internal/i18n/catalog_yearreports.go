@@ -28,6 +28,8 @@ const (
 	NoticeYearReportReadNone      Key = "notice.year_report.read_none"
 	NoticeYearReportReadOne       Key = "notice.year_report.read_one"
 	NoticeYearReportRead          Key = "notice.year_report.read"
+	// NoticeYearReportReopened takes {name}, the reader who goes on.
+	NoticeYearReportReopened Key = "notice.year_report.reopened"
 )
 
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
@@ -51,6 +53,7 @@ func yearReportCatalogs() map[Locale]map[Key]string {
 			NoticeYearReportReadNone:      "{name} hat einen Jahresbericht gegengelesen, ohne Bemerkung.",
 			NoticeYearReportReadOne:       "{name} hat einen Jahresbericht gegengelesen: 1 Bemerkung.",
 			NoticeYearReportRead:          "{name} hat einen Jahresbericht gegengelesen: {n} Bemerkungen.",
+			NoticeYearReportReopened:      "{name} liest einen Jahresbericht weiter gegen.",
 		},
 		FrCH: {
 			NoticeCategoryReports: "Rapports", NoticeTopicYearReport: "Rapport annuel",
@@ -70,6 +73,7 @@ func yearReportCatalogs() map[Locale]map[Key]string {
 			NoticeYearReportReadNone:      "{name} a relu un rapport annuel, sans remarque.",
 			NoticeYearReportReadOne:       "{name} a relu un rapport annuel : 1 remarque.",
 			NoticeYearReportRead:          "{name} a relu un rapport annuel : {n} remarques.",
+			NoticeYearReportReopened:      "{name} reprend la relecture d'un rapport annuel.",
 		},
 		ItCH: {
 			NoticeCategoryReports: "Rapporti", NoticeTopicYearReport: "Rapporto annuale",
@@ -89,6 +93,7 @@ func yearReportCatalogs() map[Locale]map[Key]string {
 			NoticeYearReportReadNone:      "{name} ha riletto un rapporto annuale, senza osservazioni.",
 			NoticeYearReportReadOne:       "{name} ha riletto un rapporto annuale: 1 osservazione.",
 			NoticeYearReportRead:          "{name} ha riletto un rapporto annuale: {n} osservazioni.",
+			NoticeYearReportReopened:      "{name} riprende la rilettura di un rapporto annuale.",
 		},
 		En: {
 			NoticeCategoryReports: "Reports", NoticeTopicYearReport: "Year report",
@@ -108,6 +113,7 @@ func yearReportCatalogs() map[Locale]map[Key]string {
 			NoticeYearReportReadNone:      "{name} has read a year report as the second, without a note.",
 			NoticeYearReportReadOne:       "{name} has read a year report as the second: 1 note.",
 			NoticeYearReportRead:          "{name} has read a year report as the second: {n} notes.",
+			NoticeYearReportReopened:      "{name} goes on reading a year report as the second.",
 		},
 	}
 }

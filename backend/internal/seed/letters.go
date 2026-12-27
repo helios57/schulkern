@@ -92,8 +92,17 @@ func WriteDemoLetters(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys, no
 		if keys == nil || keys.Version() == 0 {
 			return nil
 		}
-		if _, err := svc.SaveOwnSignature(karin, &corev1.SaveOwnSignatureRequest{IdempotencyKey: key(), Function: "Schulleiterin", Picture: demoSignature()}); err != nil {
+		if _, err := svc.SaveOwnSignature(karin, &corev1.SaveOwnSignatureRequest{IdempotencyKey: key(), Function: "Schulleiterin", Picture: demoSignature(31)}); err != nil {
 			return fmt.Errorf("the signature: %w", err)
+		}
+		// The coach of the example reports signs them (slice 9B.51); his picture is another line.
+		var lukas string
+		if err := tx.QueryRow(ctx, `SELECT user_id::text FROM demo_personas WHERE persona = $1`, Lukas.Persona).Scan(&lukas); err != nil {
+			return err
+		}
+		if _, err := svc.SaveOwnSignature(session.WithPrincipal(ctx, session.Principal{UserID: lukas, SessionID: "demo-seed", Roles: Lukas.Roles}),
+			&corev1.SaveOwnSignatureRequest{IdempotencyKey: key(), Picture: demoSignature(23)}); err != nil {
+			return fmt.Errorf("the signature of the coach: %w", err)
 		}
 		var sent string
 		for _, x := range []*corev1.GetLetterDraftRequest{{TrialChildId: lina.Id, TemplateId: trial}, {StudentId: leo, TemplateId: school}} {
@@ -155,14 +164,14 @@ func demoCommunes(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	return nil
 }
 
-// demoSignature draws a line that looks written and is nobody's signature.
-func demoSignature() []byte {
+// demoSignature draws a line that looks written and is nobody's signature; another swing makes another one.
+func demoSignature(swing float64) []byte {
 	img := image.NewGray(image.Rect(0, 0, 480, 140))
 	for i := range img.Pix {
 		img.Pix[i] = 0xFF
 	}
 	for t := 0.0; t < 1; t += 0.0004 {
-		x, y := 30+400*t+18*math.Sin(38*t), 75-10*t+(42-26*t)*math.Sin(31*t)*math.Cos(7*t)
+		x, y := 30+400*t+18*math.Sin(38*t), 75-10*t+(42-26*t)*math.Sin(swing*t)*math.Cos(7*t)
 		for dx := range 4 {
 			for dy := range 3 {
 				img.SetGray(int(x)+dx, int(y)+dy, color.Gray{Y: 0x20})

@@ -24,9 +24,10 @@ func Feature() feature.Feature {
 	return feature.Feature{
 		Name:       Name,
 		Services:   []*grpc.ServiceDesc{&learningv1.YearReportTemplateService_ServiceDesc, &learningv1.YearReportService_ServiceDesc},
+		Sealed:     yearreport.Sealed,
 		SchoolYear: feature.SchoolYear{Nothing: "a report belongs to its school year, and the school admin copies a template when she wants it"},
 		Register: func(r *feature.Registrar) error {
-			d := yearreport.Deps{Pool: r.Pool, Clock: r.Clock, Log: r.Log, Terms: r.HalfDays, People: r.People, Blobs: r.Blobs,
+			d := yearreport.Deps{Pool: r.Pool, Clock: r.Clock, Log: r.Log, Terms: r.HalfDays, People: r.People, Blobs: r.Blobs, Signers: r.Letters, Keys: r.FieldKeys,
 				Exported: func(ctx context.Context, tx pgx.Tx, now time.Time, yearID, label string, reports int, by string) error {
 					return adapters.RecordExport(ctx, tx, now, adapters.ExportRun{Kind: adapters.ExportYearReportsPDF, Subject: yearID, Label: label, Rows: reports, By: by})
 				}}

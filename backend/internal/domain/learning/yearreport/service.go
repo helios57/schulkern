@@ -26,6 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 )
@@ -49,6 +50,9 @@ type Deps struct {
 	Blobs *blob.Store
 	// Exported writes a print into the history of the exports (adapters.RecordExport): how many reports of which filter, by whom.
 	Exported func(ctx context.Context, tx pgx.Tx, now time.Time, yearID, label string, reports int, by string) error
+	// Signers says who signs a report, Keys seal the copy of the signature that a finished version keeps.
+	Signers Signers
+	Keys    *crypto.Keys
 	// People tells the followers when the tick of a child changes; nil tells nobody.
 	People *people.Hooks
 }

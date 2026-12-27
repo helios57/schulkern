@@ -47,8 +47,9 @@ type language struct {
 	firstDay string
 	// dot is what follows the day: "15." in German.
 	dot string
-	// three is the example of a word with three forms.
+	// three is the example of a word with three forms, ready are those a text needs most.
 	three string
+	ready []string
 	// schoolYear begins the line of the school year at the head of a report.
 	schoolYear string
 }
@@ -56,22 +57,26 @@ type language struct {
 var languages = map[i18n.Locale]language{
 	i18n.DeCH: {
 		names:     [slots]string{"Vorname", "Name", "sie/er", "Eintrittsdatum", "Schule", "Schuljahr", "Anrede", "Geburtsdatum", "Eintritt Monat Jahr", "Module", "Dauer"},
-		firstWord: "Vorname", she: "sie", he: "er", ms: "Frau", mr: "Herr", dot: ".", firstDay: "1.", three: "{ihre/seine/die}", schoolYear: "Schuljahr",
+		firstWord: "Vorname", she: "sie", he: "er", ms: "Frau", mr: "Herr", dot: ".", firstDay: "1.", three: "{ihre/seine/die}",
+		ready: []string{"{ihr/ihm/Vorname}", "{sie/ihn/Vorname}", "{ihr/sein/das}", "{ihre/seine/die}", "{Schülerin/Schüler/Schüler:in}"}, schoolYear: "Schuljahr",
 		months: [12]string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
 	},
 	i18n.FrCH: {
 		names:     [slots]string{"Prénom", "Nom", "elle/il", "Date d'entrée", "École", "Année scolaire", "Civilité", "Date de naissance", "Mois d'entrée", "Modules", "Durée"},
-		firstWord: "Prénom", she: "elle", he: "il", ms: "Madame", mr: "Monsieur", firstDay: "1er", three: "{encouragée/encouragé/encouragé·e}", schoolYear: "Année scolaire",
+		firstWord: "Prénom", she: "elle", he: "il", ms: "Madame", mr: "Monsieur", firstDay: "1er", three: "{encouragée/encouragé/encouragé·e}",
+		ready: []string{"{elle/lui/Prénom}", "{une/un/un·e}", "{attentive/attentif/attentif·ve}", "{encouragée/encouragé/encouragé·e}", "{écolière/écolier/élève}"}, schoolYear: "Année scolaire",
 		months: [12]string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 	},
 	i18n.ItCH: {
 		names:     [slots]string{"Nome", "Cognome", "lei/lui", "Data d'entrata", "Scuola", "Anno scolastico", "Titolo", "Data di nascita", "Mese d'entrata", "Moduli", "Durata"},
-		firstWord: "Nome", she: "lei", he: "lui", ms: "Signora", mr: "Signor", firstDay: "1°", three: "{nata/nato/nato·a}", schoolYear: "Anno scolastico",
+		firstWord: "Nome", she: "lei", he: "lui", ms: "Signora", mr: "Signor", firstDay: "1°", three: "{nata/nato/nato·a}",
+		ready: []string{"{lei/lui/Nome}", "{una/un/un·a}", "{attenta/attento/attento·a}", "{incoraggiata/incoraggiato/incoraggiato·a}", "{allieva/allievo/allievo·a}"}, schoolYear: "Anno scolastico",
 		months: [12]string{"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"},
 	},
 	i18n.En: {
 		names:     [slots]string{"First name", "Last name", "she/he", "Start date", "School", "School year", "Title", "Date of birth", "Start month", "Modules", "Duration"},
-		firstWord: "First name", she: "she", he: "he", ms: "Ms", mr: "Mr", firstDay: "1", three: "{her/his/their}", schoolYear: "School year",
+		firstWord: "First name", she: "she", he: "he", ms: "Ms", mr: "Mr", firstDay: "1", three: "{her/his/their}",
+		ready: []string{"{her/him/First name}", "{her/his/their}", "{herself/himself/themselves}", "{girl/boy/child}"}, schoolYear: "School year",
 		months: [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 	},
 }

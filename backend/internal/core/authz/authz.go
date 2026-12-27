@@ -805,11 +805,12 @@ const (
 	ActionDocumentsCorrect Action = "documents.correct"
 )
 
-// The letters of the school (LetterService, slice 9B.49; REQ-CUST-COMM-031 to -034), the row "Letters of the school": ActionLetterSettings is the templates, who signs, how long a
-// trial child is kept and the own signature, the school admin alone; ActionLettersWork is writing, sending and deleting letters and the trial children, ✓ the office;
+// The letters of the school (LetterService, slice 9B.49; REQ-CUST-COMM-031 to -034), the row "Letters of the school": ActionLetterSettings is the templates, who signs and how long a
+// trial child is kept, the school admin alone; ActionOwnSignature is what somebody signs with, ✓ the school admin, ◐ a teacher who coaches a child, each her own; ActionLettersWork is writing, sending and deleting letters and the trial children, ✓ the office;
 // ActionLetterOpen is the PDF, ✓ the office, ◐ a guardian to whom it was sent; ActionOwnLetters is her page. The service decides about which child.
 const (
 	ActionLetterSettings Action = "letters.settings"
+	ActionOwnSignature   Action = "letters.signature"
 	ActionLettersWork    Action = "letters.work"
 	ActionLetterOpen     Action = "letters.open"
 	ActionOwnLetters     Action = "letters.own"
@@ -1072,6 +1073,8 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|Office) != 0
 	case ActionOwnLetters:
 		return s.Roles.Has(RoleGuardian)
+	case ActionOwnSignature:
+		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionDocumentsWork, ActionLettersWork:
 		return s.Roles&Office != 0
 	case ActionDocumentsCorrect, ActionLetterSettings:

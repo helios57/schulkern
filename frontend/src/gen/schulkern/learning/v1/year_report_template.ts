@@ -78,6 +78,56 @@ export function yearReportStageToJSON(object: YearReportStage): string {
   }
 }
 
+/** Who signs the reports of a template. */
+export enum YearReportSigner {
+  /** YEAR_REPORT_SIGNER_UNSPECIFIED - Not valid on input. */
+  YEAR_REPORT_SIGNER_UNSPECIFIED = 0,
+  /** YEAR_REPORT_SIGNER_NOBODY - Nobody: the reports end with their last text. */
+  YEAR_REPORT_SIGNER_NOBODY = 1,
+  /** YEAR_REPORT_SIGNER_LEADERSHIP - Whoever of the school leadership signs for the site of the child's class, as the letters say it. */
+  YEAR_REPORT_SIGNER_LEADERSHIP = 2,
+  /** YEAR_REPORT_SIGNER_COACH - The child's coach. */
+  YEAR_REPORT_SIGNER_COACH = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function yearReportSignerFromJSON(object: any): YearReportSigner {
+  switch (object) {
+    case 0:
+    case "YEAR_REPORT_SIGNER_UNSPECIFIED":
+      return YearReportSigner.YEAR_REPORT_SIGNER_UNSPECIFIED;
+    case 1:
+    case "YEAR_REPORT_SIGNER_NOBODY":
+      return YearReportSigner.YEAR_REPORT_SIGNER_NOBODY;
+    case 2:
+    case "YEAR_REPORT_SIGNER_LEADERSHIP":
+      return YearReportSigner.YEAR_REPORT_SIGNER_LEADERSHIP;
+    case 3:
+    case "YEAR_REPORT_SIGNER_COACH":
+      return YearReportSigner.YEAR_REPORT_SIGNER_COACH;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return YearReportSigner.UNRECOGNIZED;
+  }
+}
+
+export function yearReportSignerToJSON(object: YearReportSigner): string {
+  switch (object) {
+    case YearReportSigner.YEAR_REPORT_SIGNER_UNSPECIFIED:
+      return "YEAR_REPORT_SIGNER_UNSPECIFIED";
+    case YearReportSigner.YEAR_REPORT_SIGNER_NOBODY:
+      return "YEAR_REPORT_SIGNER_NOBODY";
+    case YearReportSigner.YEAR_REPORT_SIGNER_LEADERSHIP:
+      return "YEAR_REPORT_SIGNER_LEADERSHIP";
+    case YearReportSigner.YEAR_REPORT_SIGNER_COACH:
+      return "YEAR_REPORT_SIGNER_COACH";
+    case YearReportSigner.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** The kind of a block. */
 export enum YearReportBlockKind {
   /** YEAR_REPORT_BLOCK_KIND_UNSPECIFIED - Never sent. */
@@ -420,6 +470,16 @@ export function yearReportPartToJSON(object: YearReportPart): string {
   }
 }
 
+/** The date the reports of a template carry. */
+export interface YearReportDate {
+  /** The day; with `month_only` the first of the month. */
+  day:
+    | LocalDate
+    | undefined;
+  /** Only its month and year are written: "Juli 2027". */
+  monthOnly: boolean;
+}
+
 /** A stage in the timeline of a template. */
 export interface YearReportTimelineStage {
   /** Which stage. */
@@ -456,6 +516,8 @@ export interface YearReportPerson {
   care: boolean;
   /** She has an active account with one of the two roles; without one she writes nothing. */
   active: boolean;
+  /** She coaches a child of this template now. */
+  coach: boolean;
 }
 
 /** A choice of a list: a level, a site or a class. */
@@ -696,6 +758,19 @@ export interface YearReportTemplate {
   pairs: YearReportPair[];
   /** The school year of the template it was copied from; empty for a new one, and once that template is deleted. */
   copiedFromYear: string;
+  /** Who signs its reports. */
+  signer: YearReportSigner;
+  /** The school's own line above the signature; empty for none. */
+  signLine: string;
+  /** The date of its reports; absent while the school set none. */
+  dated:
+    | YearReportDate
+    | undefined;
+  /**
+   * The words with a form for her, for him and for a child with the first name instead of the pronoun, ready to put into a text of its
+   * language: "{ihr/sein/das}".
+   */
+  readyForms: string[];
 }
 
 /** Asks for one template. */
@@ -723,8 +798,8 @@ export interface CreateYearReportTemplateRequest {
   /** The language of its texts and reports; a copy keeps the one it has. */
   language: string;
   /**
-   * Instead of `start`: UUID of a template of this or an earlier school year. Everything but its days is copied; its standard texts stay out of
-   * the reports until they are confirmed, and its text suggestions are drafts.
+   * Instead of `start`: UUID of a template of this or an earlier school year. Everything is copied, its days moved to the same weekday of the current
+   * school year; its standard texts stay out of the reports until they are confirmed, and its text suggestions are drafts.
    */
   copyFrom: string;
 }
@@ -764,6 +839,12 @@ export interface SaveYearReportTemplateRequest {
    * none, answers FAILED_PRECONDITION "tells:<reports>:<families>" while such reports wait, and nothing is saved.
    */
   tellFamilies: boolean;
+  /** Who signs. */
+  signer?:
+    | YearReportSigner
+    | undefined;
+  /** The line above the signature. */
+  signLine?: string | undefined;
 }
 
 /** A day of the timeline of a template that may be empty. */
@@ -1098,6 +1179,8 @@ export interface SaveYearReportTimelineRequest {
   stages: YearReportTimelineStage[];
   /** How many days before the end of a stage its people are reminded (0 to 30; 0 for never). */
   remindDays: number;
+  /** The date of the reports; absent: none. */
+  dated: YearReportDate | undefined;
 }
 
 /** The timeline was saved. */
@@ -1139,6 +1222,95 @@ export interface SaveYearReportReaderRequest {
 /** Empty answer: the pair is saved. */
 export interface SaveYearReportReaderResponse {
 }
+
+function createBaseYearReportDate(): YearReportDate {
+  return { day: undefined, monthOnly: false };
+}
+
+export const YearReportDate: MessageFns<YearReportDate> = {
+  encode(message: YearReportDate, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(10).fork()).join();
+    }
+    if (message.monthOnly !== false) {
+      writer.uint32(16).bool(message.monthOnly);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportDate {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportDate();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.monthOnly = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportDate {
+    return {
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      monthOnly: isSet(object.monthOnly)
+        ? globalThis.Boolean(object.monthOnly)
+        : isSet(object.month_only)
+        ? globalThis.Boolean(object.month_only)
+        : false,
+    };
+  },
+
+  toJSON(message: YearReportDate): unknown {
+    const obj: any = {};
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.monthOnly !== false) {
+      obj.monthOnly = message.monthOnly;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportDate>): YearReportDate {
+    return YearReportDate.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportDate>): YearReportDate {
+    const message = createBaseYearReportDate();
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.monthOnly = object.monthOnly ?? false;
+    return message;
+  },
+};
 
 function createBaseYearReportTimelineStage(): YearReportTimelineStage {
   return { stage: 0, name: "", used: false, dueOn: undefined };
@@ -1393,7 +1565,7 @@ export const YearReportModuleSettings: MessageFns<YearReportModuleSettings> = {
 };
 
 function createBaseYearReportPerson(): YearReportPerson {
-  return { userId: "", name: "", teacher: false, care: false, active: false };
+  return { userId: "", name: "", teacher: false, care: false, active: false, coach: false };
 }
 
 export const YearReportPerson: MessageFns<YearReportPerson> = {
@@ -1412,6 +1584,9 @@ export const YearReportPerson: MessageFns<YearReportPerson> = {
     }
     if (message.active !== false) {
       writer.uint32(40).bool(message.active);
+    }
+    if (message.coach !== false) {
+      writer.uint32(48).bool(message.coach);
     }
     return writer;
   },
@@ -1469,6 +1644,14 @@ export const YearReportPerson: MessageFns<YearReportPerson> = {
             message.active = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.coach = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1492,6 +1675,7 @@ export const YearReportPerson: MessageFns<YearReportPerson> = {
       teacher: isSet(object.teacher) ? globalThis.Boolean(object.teacher) : false,
       care: isSet(object.care) ? globalThis.Boolean(object.care) : false,
       active: isSet(object.active) ? globalThis.Boolean(object.active) : false,
+      coach: isSet(object.coach) ? globalThis.Boolean(object.coach) : false,
     };
   },
 
@@ -1512,6 +1696,9 @@ export const YearReportPerson: MessageFns<YearReportPerson> = {
     if (message.active !== false) {
       obj.active = message.active;
     }
+    if (message.coach !== false) {
+      obj.coach = message.coach;
+    }
     return obj;
   },
 
@@ -1525,6 +1712,7 @@ export const YearReportPerson: MessageFns<YearReportPerson> = {
     message.teacher = object.teacher ?? false;
     message.care = object.care ?? false;
     message.active = object.active ?? false;
+    message.coach = object.coach ?? false;
     return message;
   },
 };
@@ -3279,6 +3467,10 @@ function createBaseYearReportTemplate(): YearReportTemplate {
     remindDays: 0,
     pairs: [],
     copiedFromYear: "",
+    signer: 0,
+    signLine: "",
+    dated: undefined,
+    readyForms: [],
   };
 }
 
@@ -3388,6 +3580,18 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     }
     if (message.copiedFromYear !== "") {
       writer.uint32(266).string(message.copiedFromYear);
+    }
+    if (message.signer !== 0) {
+      writer.uint32(272).int32(message.signer);
+    }
+    if (message.signLine !== "") {
+      writer.uint32(282).string(message.signLine);
+    }
+    if (message.dated !== undefined) {
+      YearReportDate.encode(message.dated, writer.uint32(290).fork()).join();
+    }
+    for (const v of message.readyForms) {
+      writer.uint32(298).string(v!);
     }
     return writer;
   },
@@ -3669,6 +3873,38 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
             message.copiedFromYear = reader.string();
             continue;
           }
+          case 34: {
+            if (tag !== 272) {
+              break;
+            }
+
+            message.signer = reader.int32() as any;
+            continue;
+          }
+          case 35: {
+            if (tag !== 282) {
+              break;
+            }
+
+            message.signLine = reader.string();
+            continue;
+          }
+          case 36: {
+            if (tag !== 290) {
+              break;
+            }
+
+            message.dated = YearReportDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 37: {
+            if (tag !== 298) {
+              break;
+            }
+
+            message.readyForms.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3812,6 +4048,18 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
         : isSet(object.copied_from_year)
         ? globalThis.String(object.copied_from_year)
         : "",
+      signer: isSet(object.signer) ? yearReportSignerFromJSON(object.signer) : 0,
+      signLine: isSet(object.signLine)
+        ? globalThis.String(object.signLine)
+        : isSet(object.sign_line)
+        ? globalThis.String(object.sign_line)
+        : "",
+      dated: isSet(object.dated) ? YearReportDate.fromJSON(object.dated) : undefined,
+      readyForms: globalThis.Array.isArray(object?.readyForms)
+        ? object.readyForms.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.ready_forms)
+        ? object.ready_forms.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -3916,6 +4164,18 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     if (message.copiedFromYear !== "") {
       obj.copiedFromYear = message.copiedFromYear;
     }
+    if (message.signer !== 0) {
+      obj.signer = yearReportSignerToJSON(message.signer);
+    }
+    if (message.signLine !== "") {
+      obj.signLine = message.signLine;
+    }
+    if (message.dated !== undefined) {
+      obj.dated = YearReportDate.toJSON(message.dated);
+    }
+    if (message.readyForms?.length) {
+      obj.readyForms = message.readyForms;
+    }
     return obj;
   },
 
@@ -3965,6 +4225,12 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     message.remindDays = object.remindDays ?? 0;
     message.pairs = object.pairs?.map((e) => YearReportPair.fromPartial(e)) || [];
     message.copiedFromYear = object.copiedFromYear ?? "";
+    message.signer = object.signer ?? 0;
+    message.signLine = object.signLine ?? "";
+    message.dated = (object.dated !== undefined && object.dated !== null)
+      ? YearReportDate.fromPartial(object.dated)
+      : undefined;
+    message.readyForms = object.readyForms?.map((e) => e) || [];
     return message;
   },
 };
@@ -4359,6 +4625,8 @@ function createBaseSaveYearReportTemplateRequest(): SaveYearReportTemplateReques
     enclosesOverview: undefined,
     visibleFrom: undefined,
     tellFamilies: false,
+    signer: undefined,
+    signLine: undefined,
   };
 }
 
@@ -4390,6 +4658,12 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
     }
     if (message.tellFamilies !== false) {
       writer.uint32(64).bool(message.tellFamilies);
+    }
+    if (message.signer !== undefined) {
+      writer.uint32(72).int32(message.signer);
+    }
+    if (message.signLine !== undefined) {
+      writer.uint32(82).string(message.signLine);
     }
     return writer;
   },
@@ -4471,6 +4745,22 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
             message.tellFamilies = reader.bool();
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.signer = reader.int32() as any;
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.signLine = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4517,6 +4807,12 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
         : isSet(object.tell_families)
         ? globalThis.Boolean(object.tell_families)
         : false,
+      signer: isSet(object.signer) ? yearReportSignerFromJSON(object.signer) : undefined,
+      signLine: isSet(object.signLine)
+        ? globalThis.String(object.signLine)
+        : isSet(object.sign_line)
+        ? globalThis.String(object.sign_line)
+        : undefined,
     };
   },
 
@@ -4546,6 +4842,12 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
     if (message.tellFamilies !== false) {
       obj.tellFamilies = message.tellFamilies;
     }
+    if (message.signer !== undefined) {
+      obj.signer = yearReportSignerToJSON(message.signer);
+    }
+    if (message.signLine !== undefined) {
+      obj.signLine = message.signLine;
+    }
     return obj;
   },
 
@@ -4566,6 +4868,8 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
       ? YearReportDay.fromPartial(object.visibleFrom)
       : undefined;
     message.tellFamilies = object.tellFamilies ?? false;
+    message.signer = object.signer ?? undefined;
+    message.signLine = object.signLine ?? undefined;
     return message;
   },
 };
@@ -7879,7 +8183,15 @@ export const DeleteYearReportTemplateResponse: MessageFns<DeleteYearReportTempla
 };
 
 function createBaseSaveYearReportTimelineRequest(): SaveYearReportTimelineRequest {
-  return { idempotencyKey: "", templateId: "", rowVersion: 0n, opensOn: undefined, stages: [], remindDays: 0 };
+  return {
+    idempotencyKey: "",
+    templateId: "",
+    rowVersion: 0n,
+    opensOn: undefined,
+    stages: [],
+    remindDays: 0,
+    dated: undefined,
+  };
 }
 
 export const SaveYearReportTimelineRequest: MessageFns<SaveYearReportTimelineRequest> = {
@@ -7904,6 +8216,9 @@ export const SaveYearReportTimelineRequest: MessageFns<SaveYearReportTimelineReq
     }
     if (message.remindDays !== 0) {
       writer.uint32(48).int32(message.remindDays);
+    }
+    if (message.dated !== undefined) {
+      YearReportDate.encode(message.dated, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -7969,6 +8284,14 @@ export const SaveYearReportTimelineRequest: MessageFns<SaveYearReportTimelineReq
             message.remindDays = reader.int32();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.dated = YearReportDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8011,6 +8334,7 @@ export const SaveYearReportTimelineRequest: MessageFns<SaveYearReportTimelineReq
         : isSet(object.remind_days)
         ? globalThis.Number(object.remind_days)
         : 0,
+      dated: isSet(object.dated) ? YearReportDate.fromJSON(object.dated) : undefined,
     };
   },
 
@@ -8034,6 +8358,9 @@ export const SaveYearReportTimelineRequest: MessageFns<SaveYearReportTimelineReq
     if (message.remindDays !== 0) {
       obj.remindDays = Math.round(message.remindDays);
     }
+    if (message.dated !== undefined) {
+      obj.dated = YearReportDate.toJSON(message.dated);
+    }
     return obj;
   },
 
@@ -8052,6 +8379,9 @@ export const SaveYearReportTimelineRequest: MessageFns<SaveYearReportTimelineReq
       : undefined;
     message.stages = object.stages?.map((e) => YearReportTimelineStage.fromPartial(e)) || [];
     message.remindDays = object.remindDays ?? 0;
+    message.dated = (object.dated !== undefined && object.dated !== null)
+      ? YearReportDate.fromPartial(object.dated)
+      : undefined;
     return message;
   },
 };
@@ -8561,8 +8891,8 @@ export const YearReportTemplateServiceDefinition = {
       options: {},
     },
     /**
-     * Saves the title, the guide or whether the overview of the modules is enclosed; what is absent stays. INVALID_ARGUMENT "title" (1 to 60
-     * characters) or "guide" (at most 4000).
+     * Saves the title, the guide, whether the overview of the modules is enclosed, or who signs; what is absent stays. INVALID_ARGUMENT "title"
+     * (1 to 60 characters), "guide" (at most 4000), "signer" or "sign_line" (one line, at most 120).
      */
     saveYearReportTemplate: {
       name: "SaveYearReportTemplate",
@@ -8708,7 +9038,7 @@ export const YearReportTemplateServiceDefinition = {
       options: {},
     },
     /**
-     * Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
+     * Saves the timeline as a whole. INVALID_ARGUMENT "opens_on", "dated", "due_on:<n>", "name:<n>", "used:<n>", "remind_days", and "order:<n>:<m>" when stage
      * n ends before stage m, which comes before it, or "order:<n>:0" before the reports open (n and m are the numbers of the stages); ABORTED
      * "stale".
      */

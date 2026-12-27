@@ -197,7 +197,7 @@ func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 			}
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM letter_signatures g USING users u WHERE u.user_id = g.user_id AND (roles_at(u.user_id, u.roles, $1) & $2 = 0 OR u.status = 'LOCKED')`,
-			now, int32(authz.RoleSchoolAdmin)); err != nil {
+			now, int32(authz.RoleSchoolAdmin|authz.RoleTeacher)); err != nil {
 			return err
 		}
 		for _, id := range left {

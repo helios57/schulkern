@@ -239,6 +239,56 @@ export function yearReportFactToJSON(object: YearReportFact): string {
   }
 }
 
+/** Something that is missing at the end of a report. */
+export enum YearReportEndGap {
+  /** YEAR_REPORT_END_GAP_UNSPECIFIED - Nothing: the gap is a field. */
+  YEAR_REPORT_END_GAP_UNSPECIFIED = 0,
+  /** YEAR_REPORT_END_GAP_DATE - The template has no date yet. */
+  YEAR_REPORT_END_GAP_DATE = 1,
+  /** YEAR_REPORT_END_GAP_LEADERSHIP - Nobody of the school leadership is named for the site of the child's class. */
+  YEAR_REPORT_END_GAP_LEADERSHIP = 2,
+  /** YEAR_REPORT_END_GAP_COACH - The child has no coach. */
+  YEAR_REPORT_END_GAP_COACH = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function yearReportEndGapFromJSON(object: any): YearReportEndGap {
+  switch (object) {
+    case 0:
+    case "YEAR_REPORT_END_GAP_UNSPECIFIED":
+      return YearReportEndGap.YEAR_REPORT_END_GAP_UNSPECIFIED;
+    case 1:
+    case "YEAR_REPORT_END_GAP_DATE":
+      return YearReportEndGap.YEAR_REPORT_END_GAP_DATE;
+    case 2:
+    case "YEAR_REPORT_END_GAP_LEADERSHIP":
+      return YearReportEndGap.YEAR_REPORT_END_GAP_LEADERSHIP;
+    case 3:
+    case "YEAR_REPORT_END_GAP_COACH":
+      return YearReportEndGap.YEAR_REPORT_END_GAP_COACH;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return YearReportEndGap.UNRECOGNIZED;
+  }
+}
+
+export function yearReportEndGapToJSON(object: YearReportEndGap): string {
+  switch (object) {
+    case YearReportEndGap.YEAR_REPORT_END_GAP_UNSPECIFIED:
+      return "YEAR_REPORT_END_GAP_UNSPECIFIED";
+    case YearReportEndGap.YEAR_REPORT_END_GAP_DATE:
+      return "YEAR_REPORT_END_GAP_DATE";
+    case YearReportEndGap.YEAR_REPORT_END_GAP_LEADERSHIP:
+      return "YEAR_REPORT_END_GAP_LEADERSHIP";
+    case YearReportEndGap.YEAR_REPORT_END_GAP_COACH:
+      return "YEAR_REPORT_END_GAP_COACH";
+    case YearReportEndGap.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** The state of a print. */
 export enum YearReportPrintState {
   /** YEAR_REPORT_PRINT_STATE_UNSPECIFIED - Never sent. */
@@ -507,8 +557,29 @@ export interface YearReport {
   stage:
     | YearReportTimelineStage
     | undefined;
-  /** The second reading; only with `whole`, and absent on a template without one and while a version stands. */
-  reading: YearReportReading | undefined;
+  /**
+   * The second reading; only with `whole` or for the reader who closed it, and absent on a template without one. While a version stands it is
+   * its notes alone, for the child's coach (and deputy) and the school admin.
+   */
+  reading:
+    | YearReportReading
+    | undefined;
+  /** With `text`: how it ends; absent when nobody signs. */
+  end: YearReportEnd | undefined;
+}
+
+/** How a finished report ends. */
+export interface YearReportEnd {
+  /** The place and the date, "Spielhausen, Juli 2027"; one of them when the other is missing. */
+  dateLine: string;
+  /** The line of the school; empty for none. */
+  line: string;
+  /** Who signs; empty when it was finished without anybody. */
+  name: string;
+  /** The picture of her signature as a JPEG; empty without one. */
+  signature: Uint8Array;
+  /** There is a picture, and it does not open now. */
+  unreadable: boolean;
 }
 
 /** A module in the enclosed table. */
@@ -911,6 +982,20 @@ export interface CloseYearReportReadingRequest {
 export interface CloseYearReportReadingResponse {
 }
 
+/** Takes a report up again that the caller had read. */
+export interface ReopenYearReportReadingRequest {
+  /** UUID chosen by the client; a repeated request gets the first answer. */
+  idempotencyKey: string;
+  /** UUID of the child. */
+  studentId: string;
+  /** The school year of the report. */
+  academicYearId: string;
+}
+
+/** Empty answer: the report is with her again, and the coach was told. */
+export interface ReopenYearReportReadingResponse {
+}
+
 /** Saves a note. */
 export interface SaveYearReportNoteRequest {
   /** UUID chosen by the client; a repeated request gets the first answer. */
@@ -965,6 +1050,8 @@ export interface YearReportNote {
   done: boolean;
   /** The caller wrote it and the report is with her: she may change it or take it out. */
   mine: boolean;
+  /** The title of its section; empty for one without a title, or that is gone. */
+  sectionTitle: string;
 }
 
 /** The second reading of a report. */
@@ -982,7 +1069,15 @@ export interface YearReportReading {
   /** The notes, in the order they were written. */
   notes: YearReportNote[];
   /** The day it is due; absent while the school set none. */
-  due: LocalDate | undefined;
+  due:
+    | LocalDate
+    | undefined;
+  /** The caller read it and is done. */
+  readByMe: boolean;
+  /** With `read_by_me`: she may take it up again, because the coach has not changed it since. */
+  canReopen: boolean;
+  /** With `mine` and `read_by_me`: who is told when she closes it or takes it up again, by first and last name. */
+  tells: string[];
 }
 
 /** Reminds the people of a field. */
@@ -1045,7 +1140,7 @@ export interface YearReportOutsideText {
 
 /** Something that is still empty in a report. */
 export interface YearReportGap {
-  /** The name of the field. */
+  /** The name of the field; empty with `end`. */
   name: string;
   /** Who has to write it. */
   responsible: string[];
@@ -1053,6 +1148,8 @@ export interface YearReportGap {
   draft: boolean;
   /** The feedback of an offering that the coach neither put into her text nor set aside. */
   feedback: boolean;
+  /** It is missing at the end of the report. */
+  end: YearReportEndGap;
 }
 
 /** What finishing a report would make of it. */
@@ -1071,6 +1168,8 @@ export interface PreviewYearReportResponse {
     | undefined;
   /** Nobody read it as the second, although the school works with it. */
   notRead: boolean;
+  /** Who signs has stored no picture: there is room for a signature by hand. No reason is asked for it. */
+  noSignature: boolean;
 }
 
 /** Finishes a report. */
@@ -1209,7 +1308,11 @@ export interface GetFinishedYearReportResponse {
   /** "Schuljahr 2026/27" in the language of the report. */
   yearLine: string;
   /** The enclosed table; absent for none. */
-  overview: YearReportOverview | undefined;
+  overview:
+    | YearReportOverview
+    | undefined;
+  /** How it ends; absent when nobody signs. */
+  end: YearReportEnd | undefined;
 }
 
 /** A print of finished reports. */
@@ -1310,6 +1413,20 @@ export interface StoredYearReportSection {
   fields: StoredYearReportField[];
 }
 
+/** How a finished report ends. Stored, never sent. */
+export interface StoredYearReportEnd {
+  /** The place and the date as they are printed. */
+  dateLine: string;
+  /** The line of the school. */
+  line: string;
+  /** Who signs. */
+  name: string;
+  /** The SHA-256 of the picture of the signature, which lies sealed beside the content; empty for none. */
+  signatureSha256: string;
+  /** The date line holds a date, not the place alone. */
+  dated: boolean;
+}
+
 /** Everything a finished report says, with every name as it was. Stored in year_report_versions, never sent. */
 export interface StoredYearReport {
   /** "Jahresbericht Julia Widmer". */
@@ -1335,7 +1452,11 @@ export interface StoredYearReport {
   /** The sections. */
   sections: StoredYearReportSection[];
   /** The enclosed table; absent for none. */
-  overview: YearReportOverview | undefined;
+  overview:
+    | YearReportOverview
+    | undefined;
+  /** How it ends; absent when nobody signs. */
+  end: StoredYearReportEnd | undefined;
 }
 
 /** Asks for the caller's fields. */
@@ -2951,6 +3072,7 @@ function createBaseYearReport(): YearReport {
     outside: [],
     stage: undefined,
     reading: undefined,
+    end: undefined,
   };
 }
 
@@ -3048,6 +3170,9 @@ export const YearReport: MessageFns<YearReport> = {
     }
     if (message.reading !== undefined) {
       YearReportReading.encode(message.reading, writer.uint32(250).fork()).join();
+    }
+    if (message.end !== undefined) {
+      YearReportEnd.encode(message.end, writer.uint32(258).fork()).join();
     }
     return writer;
   },
@@ -3313,6 +3438,14 @@ export const YearReport: MessageFns<YearReport> = {
             message.reading = YearReportReading.decode(reader, reader.uint32());
             continue;
           }
+          case 32: {
+            if (tag !== 258) {
+              break;
+            }
+
+            message.end = YearReportEnd.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3422,6 +3555,7 @@ export const YearReport: MessageFns<YearReport> = {
         : [],
       stage: isSet(object.stage) ? YearReportTimelineStage.fromJSON(object.stage) : undefined,
       reading: isSet(object.reading) ? YearReportReading.fromJSON(object.reading) : undefined,
+      end: isSet(object.end) ? YearReportEnd.fromJSON(object.end) : undefined,
     };
   },
 
@@ -3520,6 +3654,9 @@ export const YearReport: MessageFns<YearReport> = {
     if (message.reading !== undefined) {
       obj.reading = YearReportReading.toJSON(message.reading);
     }
+    if (message.end !== undefined) {
+      obj.end = YearReportEnd.toJSON(message.end);
+    }
     return obj;
   },
 
@@ -3571,6 +3708,144 @@ export const YearReport: MessageFns<YearReport> = {
     message.reading = (object.reading !== undefined && object.reading !== null)
       ? YearReportReading.fromPartial(object.reading)
       : undefined;
+    message.end = (object.end !== undefined && object.end !== null) ? YearReportEnd.fromPartial(object.end) : undefined;
+    return message;
+  },
+};
+
+function createBaseYearReportEnd(): YearReportEnd {
+  return { dateLine: "", line: "", name: "", signature: new Uint8Array(0), unreadable: false };
+}
+
+export const YearReportEnd: MessageFns<YearReportEnd> = {
+  encode(message: YearReportEnd, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.dateLine !== "") {
+      writer.uint32(10).string(message.dateLine);
+    }
+    if (message.line !== "") {
+      writer.uint32(18).string(message.line);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.signature.length !== 0) {
+      writer.uint32(34).bytes(message.signature);
+    }
+    if (message.unreadable !== false) {
+      writer.uint32(40).bool(message.unreadable);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportEnd {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportEnd();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.dateLine = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.line = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.signature = reader.bytes();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.unreadable = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportEnd {
+    return {
+      dateLine: isSet(object.dateLine)
+        ? globalThis.String(object.dateLine)
+        : isSet(object.date_line)
+        ? globalThis.String(object.date_line)
+        : "",
+      line: isSet(object.line) ? globalThis.String(object.line) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      signature: isSet(object.signature) ? bytesFromBase64(object.signature) : new Uint8Array(0),
+      unreadable: isSet(object.unreadable) ? globalThis.Boolean(object.unreadable) : false,
+    };
+  },
+
+  toJSON(message: YearReportEnd): unknown {
+    const obj: any = {};
+    if (message.dateLine !== "") {
+      obj.dateLine = message.dateLine;
+    }
+    if (message.line !== "") {
+      obj.line = message.line;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.signature.length !== 0) {
+      obj.signature = base64FromBytes(message.signature);
+    }
+    if (message.unreadable !== false) {
+      obj.unreadable = message.unreadable;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportEnd>): YearReportEnd {
+    return YearReportEnd.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportEnd>): YearReportEnd {
+    const message = createBaseYearReportEnd();
+    message.dateLine = object.dateLine ?? "";
+    message.line = object.line ?? "";
+    message.name = object.name ?? "";
+    message.signature = object.signature ?? new Uint8Array(0);
+    message.unreadable = object.unreadable ?? false;
     return message;
   },
 };
@@ -7698,6 +7973,171 @@ export const CloseYearReportReadingResponse: MessageFns<CloseYearReportReadingRe
   },
 };
 
+function createBaseReopenYearReportReadingRequest(): ReopenYearReportReadingRequest {
+  return { idempotencyKey: "", studentId: "", academicYearId: "" };
+}
+
+export const ReopenYearReportReadingRequest: MessageFns<ReopenYearReportReadingRequest> = {
+  encode(message: ReopenYearReportReadingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.academicYearId !== "") {
+      writer.uint32(26).string(message.academicYearId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReopenYearReportReadingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReopenYearReportReadingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.academicYearId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReopenYearReportReadingRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      academicYearId: isSet(object.academicYearId)
+        ? globalThis.String(object.academicYearId)
+        : isSet(object.academic_year_id)
+        ? globalThis.String(object.academic_year_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ReopenYearReportReadingRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.academicYearId !== "") {
+      obj.academicYearId = message.academicYearId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReopenYearReportReadingRequest>): ReopenYearReportReadingRequest {
+    return ReopenYearReportReadingRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ReopenYearReportReadingRequest>): ReopenYearReportReadingRequest {
+    const message = createBaseReopenYearReportReadingRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.academicYearId = object.academicYearId ?? "";
+    return message;
+  },
+};
+
+function createBaseReopenYearReportReadingResponse(): ReopenYearReportReadingResponse {
+  return {};
+}
+
+export const ReopenYearReportReadingResponse: MessageFns<ReopenYearReportReadingResponse> = {
+  encode(_: ReopenYearReportReadingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReopenYearReportReadingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReopenYearReportReadingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ReopenYearReportReadingResponse {
+    return {};
+  },
+
+  toJSON(_: ReopenYearReportReadingResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReopenYearReportReadingResponse>): ReopenYearReportReadingResponse {
+    return ReopenYearReportReadingResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<ReopenYearReportReadingResponse>): ReopenYearReportReadingResponse {
+    const message = createBaseReopenYearReportReadingResponse();
+    return message;
+  },
+};
+
 function createBaseSaveYearReportNoteRequest(): SaveYearReportNoteRequest {
   return { idempotencyKey: "", studentId: "", academicYearId: "", noteId: "", sectionId: "", text: "" };
 }
@@ -8142,7 +8582,7 @@ export const TickYearReportNoteResponse: MessageFns<TickYearReportNoteResponse> 
 };
 
 function createBaseYearReportNote(): YearReportNote {
-  return { noteId: "", sectionId: "", text: "", byName: "", done: false, mine: false };
+  return { noteId: "", sectionId: "", text: "", byName: "", done: false, mine: false, sectionTitle: "" };
 }
 
 export const YearReportNote: MessageFns<YearReportNote> = {
@@ -8164,6 +8604,9 @@ export const YearReportNote: MessageFns<YearReportNote> = {
     }
     if (message.mine !== false) {
       writer.uint32(48).bool(message.mine);
+    }
+    if (message.sectionTitle !== "") {
+      writer.uint32(58).string(message.sectionTitle);
     }
     return writer;
   },
@@ -8229,6 +8672,14 @@ export const YearReportNote: MessageFns<YearReportNote> = {
             message.mine = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.sectionTitle = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8261,6 +8712,11 @@ export const YearReportNote: MessageFns<YearReportNote> = {
         : "",
       done: isSet(object.done) ? globalThis.Boolean(object.done) : false,
       mine: isSet(object.mine) ? globalThis.Boolean(object.mine) : false,
+      sectionTitle: isSet(object.sectionTitle)
+        ? globalThis.String(object.sectionTitle)
+        : isSet(object.section_title)
+        ? globalThis.String(object.section_title)
+        : "",
     };
   },
 
@@ -8284,6 +8740,9 @@ export const YearReportNote: MessageFns<YearReportNote> = {
     if (message.mine !== false) {
       obj.mine = message.mine;
     }
+    if (message.sectionTitle !== "") {
+      obj.sectionTitle = message.sectionTitle;
+    }
     return obj;
   },
 
@@ -8298,12 +8757,23 @@ export const YearReportNote: MessageFns<YearReportNote> = {
     message.byName = object.byName ?? "";
     message.done = object.done ?? false;
     message.mine = object.mine ?? false;
+    message.sectionTitle = object.sectionTitle ?? "";
     return message;
   },
 };
 
 function createBaseYearReportReading(): YearReportReading {
-  return { readerName: "", withReader: false, readOn: undefined, mine: false, notes: [], due: undefined };
+  return {
+    readerName: "",
+    withReader: false,
+    readOn: undefined,
+    mine: false,
+    notes: [],
+    due: undefined,
+    readByMe: false,
+    canReopen: false,
+    tells: [],
+  };
 }
 
 export const YearReportReading: MessageFns<YearReportReading> = {
@@ -8325,6 +8795,15 @@ export const YearReportReading: MessageFns<YearReportReading> = {
     }
     if (message.due !== undefined) {
       LocalDate.encode(message.due, writer.uint32(50).fork()).join();
+    }
+    if (message.readByMe !== false) {
+      writer.uint32(56).bool(message.readByMe);
+    }
+    if (message.canReopen !== false) {
+      writer.uint32(64).bool(message.canReopen);
+    }
+    for (const v of message.tells) {
+      writer.uint32(74).string(v!);
     }
     return writer;
   },
@@ -8390,6 +8869,30 @@ export const YearReportReading: MessageFns<YearReportReading> = {
             message.due = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.readByMe = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.canReopen = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.tells.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8422,6 +8925,19 @@ export const YearReportReading: MessageFns<YearReportReading> = {
       mine: isSet(object.mine) ? globalThis.Boolean(object.mine) : false,
       notes: globalThis.Array.isArray(object?.notes) ? object.notes.map((e: any) => YearReportNote.fromJSON(e)) : [],
       due: isSet(object.due) ? LocalDate.fromJSON(object.due) : undefined,
+      readByMe: isSet(object.readByMe)
+        ? globalThis.Boolean(object.readByMe)
+        : isSet(object.read_by_me)
+        ? globalThis.Boolean(object.read_by_me)
+        : false,
+      canReopen: isSet(object.canReopen)
+        ? globalThis.Boolean(object.canReopen)
+        : isSet(object.can_reopen)
+        ? globalThis.Boolean(object.can_reopen)
+        : false,
+      tells: globalThis.Array.isArray(object?.tells)
+        ? object.tells.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -8445,6 +8961,15 @@ export const YearReportReading: MessageFns<YearReportReading> = {
     if (message.due !== undefined) {
       obj.due = LocalDate.toJSON(message.due);
     }
+    if (message.readByMe !== false) {
+      obj.readByMe = message.readByMe;
+    }
+    if (message.canReopen !== false) {
+      obj.canReopen = message.canReopen;
+    }
+    if (message.tells?.length) {
+      obj.tells = message.tells;
+    }
     return obj;
   },
 
@@ -8461,6 +8986,9 @@ export const YearReportReading: MessageFns<YearReportReading> = {
     message.mine = object.mine ?? false;
     message.notes = object.notes?.map((e) => YearReportNote.fromPartial(e)) || [];
     message.due = (object.due !== undefined && object.due !== null) ? LocalDate.fromPartial(object.due) : undefined;
+    message.readByMe = object.readByMe ?? false;
+    message.canReopen = object.canReopen ?? false;
+    message.tells = object.tells?.map((e) => e) || [];
     return message;
   },
 };
@@ -9101,7 +9629,7 @@ export const YearReportOutsideText: MessageFns<YearReportOutsideText> = {
 };
 
 function createBaseYearReportGap(): YearReportGap {
-  return { name: "", responsible: [], draft: false, feedback: false };
+  return { name: "", responsible: [], draft: false, feedback: false, end: 0 };
 }
 
 export const YearReportGap: MessageFns<YearReportGap> = {
@@ -9117,6 +9645,9 @@ export const YearReportGap: MessageFns<YearReportGap> = {
     }
     if (message.feedback !== false) {
       writer.uint32(32).bool(message.feedback);
+    }
+    if (message.end !== 0) {
+      writer.uint32(40).int32(message.end);
     }
     return writer;
   },
@@ -9166,6 +9697,14 @@ export const YearReportGap: MessageFns<YearReportGap> = {
             message.feedback = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.end = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -9186,6 +9725,7 @@ export const YearReportGap: MessageFns<YearReportGap> = {
         : [],
       draft: isSet(object.draft) ? globalThis.Boolean(object.draft) : false,
       feedback: isSet(object.feedback) ? globalThis.Boolean(object.feedback) : false,
+      end: isSet(object.end) ? yearReportEndGapFromJSON(object.end) : 0,
     };
   },
 
@@ -9203,6 +9743,9 @@ export const YearReportGap: MessageFns<YearReportGap> = {
     if (message.feedback !== false) {
       obj.feedback = message.feedback;
     }
+    if (message.end !== 0) {
+      obj.end = yearReportEndGapToJSON(message.end);
+    }
     return obj;
   },
 
@@ -9215,12 +9758,21 @@ export const YearReportGap: MessageFns<YearReportGap> = {
     message.responsible = object.responsible?.map((e) => e) || [];
     message.draft = object.draft ?? false;
     message.feedback = object.feedback ?? false;
+    message.end = object.end ?? 0;
     return message;
   },
 };
 
 function createBasePreviewYearReportResponse(): PreviewYearReportResponse {
-  return { pdf: new Uint8Array(0), contentSha256: "", gaps: [], readers: [], visibleFrom: undefined, notRead: false };
+  return {
+    pdf: new Uint8Array(0),
+    contentSha256: "",
+    gaps: [],
+    readers: [],
+    visibleFrom: undefined,
+    notRead: false,
+    noSignature: false,
+  };
 }
 
 export const PreviewYearReportResponse: MessageFns<PreviewYearReportResponse> = {
@@ -9242,6 +9794,9 @@ export const PreviewYearReportResponse: MessageFns<PreviewYearReportResponse> = 
     }
     if (message.notRead !== false) {
       writer.uint32(48).bool(message.notRead);
+    }
+    if (message.noSignature !== false) {
+      writer.uint32(56).bool(message.noSignature);
     }
     return writer;
   },
@@ -9307,6 +9862,14 @@ export const PreviewYearReportResponse: MessageFns<PreviewYearReportResponse> = 
             message.notRead = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.noSignature = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -9339,6 +9902,11 @@ export const PreviewYearReportResponse: MessageFns<PreviewYearReportResponse> = 
         : isSet(object.not_read)
         ? globalThis.Boolean(object.not_read)
         : false,
+      noSignature: isSet(object.noSignature)
+        ? globalThis.Boolean(object.noSignature)
+        : isSet(object.no_signature)
+        ? globalThis.Boolean(object.no_signature)
+        : false,
     };
   },
 
@@ -9362,6 +9930,9 @@ export const PreviewYearReportResponse: MessageFns<PreviewYearReportResponse> = 
     if (message.notRead !== false) {
       obj.notRead = message.notRead;
     }
+    if (message.noSignature !== false) {
+      obj.noSignature = message.noSignature;
+    }
     return obj;
   },
 
@@ -9378,6 +9949,7 @@ export const PreviewYearReportResponse: MessageFns<PreviewYearReportResponse> = 
       ? LocalDate.fromPartial(object.visibleFrom)
       : undefined;
     message.notRead = object.notRead ?? false;
+    message.noSignature = object.noSignature ?? false;
     return message;
   },
 };
@@ -10599,6 +11171,7 @@ function createBaseGetFinishedYearReportResponse(): GetFinishedYearReportRespons
     others: [],
     yearLine: "",
     overview: undefined,
+    end: undefined,
   };
 }
 
@@ -10630,6 +11203,9 @@ export const GetFinishedYearReportResponse: MessageFns<GetFinishedYearReportResp
     }
     if (message.overview !== undefined) {
       YearReportOverview.encode(message.overview, writer.uint32(74).fork()).join();
+    }
+    if (message.end !== undefined) {
+      YearReportEnd.encode(message.end, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -10719,6 +11295,14 @@ export const GetFinishedYearReportResponse: MessageFns<GetFinishedYearReportResp
             message.overview = YearReportOverview.decode(reader, reader.uint32());
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.end = YearReportEnd.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -10758,6 +11342,7 @@ export const GetFinishedYearReportResponse: MessageFns<GetFinishedYearReportResp
         ? globalThis.String(object.year_line)
         : "",
       overview: isSet(object.overview) ? YearReportOverview.fromJSON(object.overview) : undefined,
+      end: isSet(object.end) ? YearReportEnd.fromJSON(object.end) : undefined,
     };
   },
 
@@ -10790,6 +11375,9 @@ export const GetFinishedYearReportResponse: MessageFns<GetFinishedYearReportResp
     if (message.overview !== undefined) {
       obj.overview = YearReportOverview.toJSON(message.overview);
     }
+    if (message.end !== undefined) {
+      obj.end = YearReportEnd.toJSON(message.end);
+    }
     return obj;
   },
 
@@ -10811,6 +11399,7 @@ export const GetFinishedYearReportResponse: MessageFns<GetFinishedYearReportResp
     message.overview = (object.overview !== undefined && object.overview !== null)
       ? YearReportOverview.fromPartial(object.overview)
       : undefined;
+    message.end = (object.end !== undefined && object.end !== null) ? YearReportEnd.fromPartial(object.end) : undefined;
     return message;
   },
 };
@@ -11851,6 +12440,147 @@ export const StoredYearReportSection: MessageFns<StoredYearReportSection> = {
   },
 };
 
+function createBaseStoredYearReportEnd(): StoredYearReportEnd {
+  return { dateLine: "", line: "", name: "", signatureSha256: "", dated: false };
+}
+
+export const StoredYearReportEnd: MessageFns<StoredYearReportEnd> = {
+  encode(message: StoredYearReportEnd, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.dateLine !== "") {
+      writer.uint32(10).string(message.dateLine);
+    }
+    if (message.line !== "") {
+      writer.uint32(18).string(message.line);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.signatureSha256 !== "") {
+      writer.uint32(34).string(message.signatureSha256);
+    }
+    if (message.dated !== false) {
+      writer.uint32(40).bool(message.dated);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StoredYearReportEnd {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStoredYearReportEnd();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.dateLine = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.line = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.signatureSha256 = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.dated = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StoredYearReportEnd {
+    return {
+      dateLine: isSet(object.dateLine)
+        ? globalThis.String(object.dateLine)
+        : isSet(object.date_line)
+        ? globalThis.String(object.date_line)
+        : "",
+      line: isSet(object.line) ? globalThis.String(object.line) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      signatureSha256: isSet(object.signatureSha256)
+        ? globalThis.String(object.signatureSha256)
+        : isSet(object.signature_sha256)
+        ? globalThis.String(object.signature_sha256)
+        : "",
+      dated: isSet(object.dated) ? globalThis.Boolean(object.dated) : false,
+    };
+  },
+
+  toJSON(message: StoredYearReportEnd): unknown {
+    const obj: any = {};
+    if (message.dateLine !== "") {
+      obj.dateLine = message.dateLine;
+    }
+    if (message.line !== "") {
+      obj.line = message.line;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.signatureSha256 !== "") {
+      obj.signatureSha256 = message.signatureSha256;
+    }
+    if (message.dated !== false) {
+      obj.dated = message.dated;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StoredYearReportEnd>): StoredYearReportEnd {
+    return StoredYearReportEnd.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StoredYearReportEnd>): StoredYearReportEnd {
+    const message = createBaseStoredYearReportEnd();
+    message.dateLine = object.dateLine ?? "";
+    message.line = object.line ?? "";
+    message.name = object.name ?? "";
+    message.signatureSha256 = object.signatureSha256 ?? "";
+    message.dated = object.dated ?? false;
+    return message;
+  },
+};
+
 function createBaseStoredYearReport(): StoredYearReport {
   return {
     title: "",
@@ -11865,6 +12595,7 @@ function createBaseStoredYearReport(): StoredYearReport {
     logoSha256: "",
     sections: [],
     overview: undefined,
+    end: undefined,
   };
 }
 
@@ -11905,6 +12636,9 @@ export const StoredYearReport: MessageFns<StoredYearReport> = {
     }
     if (message.overview !== undefined) {
       YearReportOverview.encode(message.overview, writer.uint32(98).fork()).join();
+    }
+    if (message.end !== undefined) {
+      StoredYearReportEnd.encode(message.end, writer.uint32(106).fork()).join();
     }
     return writer;
   },
@@ -12018,6 +12752,14 @@ export const StoredYearReport: MessageFns<StoredYearReport> = {
             message.overview = YearReportOverview.decode(reader, reader.uint32());
             continue;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.end = StoredYearReportEnd.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -12070,6 +12812,7 @@ export const StoredYearReport: MessageFns<StoredYearReport> = {
         ? object.sections.map((e: any) => StoredYearReportSection.fromJSON(e))
         : [],
       overview: isSet(object.overview) ? YearReportOverview.fromJSON(object.overview) : undefined,
+      end: isSet(object.end) ? StoredYearReportEnd.fromJSON(object.end) : undefined,
     };
   },
 
@@ -12111,6 +12854,9 @@ export const StoredYearReport: MessageFns<StoredYearReport> = {
     if (message.overview !== undefined) {
       obj.overview = YearReportOverview.toJSON(message.overview);
     }
+    if (message.end !== undefined) {
+      obj.end = StoredYearReportEnd.toJSON(message.end);
+    }
     return obj;
   },
 
@@ -12132,6 +12878,9 @@ export const StoredYearReport: MessageFns<StoredYearReport> = {
     message.sections = object.sections?.map((e) => StoredYearReportSection.fromPartial(e)) || [];
     message.overview = (object.overview !== undefined && object.overview !== null)
       ? YearReportOverview.fromPartial(object.overview)
+      : undefined;
+    message.end = (object.end !== undefined && object.end !== null)
+      ? StoredYearReportEnd.fromPartial(object.end)
       : undefined;
     return message;
   },
@@ -13783,6 +14532,19 @@ export const YearReportServiceDefinition = {
       requestType: CloseYearReportReadingRequest as typeof CloseYearReportReadingRequest,
       requestStream: false,
       responseType: CloseYearReportReadingResponse as typeof CloseYearReportReadingResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Weiter gegenlesen*: the reader takes a report up again that she had closed, and the coach is told. Only the reader (PERMISSION_DENIED
+     * "year_report" for everyone else), and only while the coach has neither changed nor finished the report since: FAILED_PRECONDITION
+     * "changed_since" or "finished". Then the coach can hand it on again.
+     */
+    reopenYearReportReading: {
+      name: "ReopenYearReportReading",
+      requestType: ReopenYearReportReadingRequest as typeof ReopenYearReportReadingRequest,
+      requestStream: false,
+      responseType: ReopenYearReportReadingResponse as typeof ReopenYearReportReadingResponse,
       responseStream: false,
       options: {},
     },

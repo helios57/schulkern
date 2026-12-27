@@ -20,6 +20,7 @@ import { Icon } from '../../ui/icon';
 import { YearReportArticle } from './article';
 import type { Held } from './held';
 import { LearningApi } from './learning.api';
+import { ReadingNotes } from './reading-notes';
 
 const FAILED = {
   save: 'learning.failed.save',
@@ -34,7 +35,7 @@ const FAILED = {
  */
 @Component({
   selector: 'sk-yr-finished',
-  imports: [Button, Chip, Icon, YearReportArticle],
+  imports: [Button, Chip, Icon, ReadingNotes, YearReportArticle],
   template: `
     @let v = report().version!;
     <div class="sk-cluster">
@@ -65,6 +66,7 @@ const FAILED = {
         [language]="report().language"
         [sections]="report().text"
         [overview]="report().overview"
+        [end]="report().end"
       />
       <aside class="sk-vstack sk-yr-side" [attr.aria-label]="i18n.t('learning.document')">
         <section class="sk-card sk-vstack" aria-labelledby="yr-t-doc">
@@ -96,6 +98,9 @@ const FAILED = {
             }
           </div>
         </section>
+        @if (report().reading?.notes?.length) {
+          <sk-yr-reading-notes [notes]="report().reading!.notes" data-e2e="yr.finished.notes" />
+        }
       </aside>
     </div>
   `,

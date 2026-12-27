@@ -166,6 +166,10 @@ export interface GetOwnSignatureResponse {
   picture: Uint8Array;
   /** Whether there is a picture that does not open now. */
   unreadable: boolean;
+  /** She signs something: she belongs to the school leadership or coaches a child. */
+  signs: boolean;
+  /** She belongs to the school leadership: her function stands under her name in the letters. */
+  leads: boolean;
 }
 
 /** Saves the caller's own function and signature. */
@@ -2027,7 +2031,7 @@ export const GetOwnSignatureRequest: MessageFns<GetOwnSignatureRequest> = {
 };
 
 function createBaseGetOwnSignatureResponse(): GetOwnSignatureResponse {
-  return { function: "", picture: new Uint8Array(0), unreadable: false };
+  return { function: "", picture: new Uint8Array(0), unreadable: false, signs: false, leads: false };
 }
 
 export const GetOwnSignatureResponse: MessageFns<GetOwnSignatureResponse> = {
@@ -2040,6 +2044,12 @@ export const GetOwnSignatureResponse: MessageFns<GetOwnSignatureResponse> = {
     }
     if (message.unreadable !== false) {
       writer.uint32(24).bool(message.unreadable);
+    }
+    if (message.signs !== false) {
+      writer.uint32(32).bool(message.signs);
+    }
+    if (message.leads !== false) {
+      writer.uint32(40).bool(message.leads);
     }
     return writer;
   },
@@ -2081,6 +2091,22 @@ export const GetOwnSignatureResponse: MessageFns<GetOwnSignatureResponse> = {
             message.unreadable = reader.bool();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.signs = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.leads = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2098,6 +2124,8 @@ export const GetOwnSignatureResponse: MessageFns<GetOwnSignatureResponse> = {
       function: isSet(object.function) ? globalThis.String(object.function) : "",
       picture: isSet(object.picture) ? bytesFromBase64(object.picture) : new Uint8Array(0),
       unreadable: isSet(object.unreadable) ? globalThis.Boolean(object.unreadable) : false,
+      signs: isSet(object.signs) ? globalThis.Boolean(object.signs) : false,
+      leads: isSet(object.leads) ? globalThis.Boolean(object.leads) : false,
     };
   },
 
@@ -2112,6 +2140,12 @@ export const GetOwnSignatureResponse: MessageFns<GetOwnSignatureResponse> = {
     if (message.unreadable !== false) {
       obj.unreadable = message.unreadable;
     }
+    if (message.signs !== false) {
+      obj.signs = message.signs;
+    }
+    if (message.leads !== false) {
+      obj.leads = message.leads;
+    }
     return obj;
   },
 
@@ -2123,6 +2157,8 @@ export const GetOwnSignatureResponse: MessageFns<GetOwnSignatureResponse> = {
     message.function = object.function ?? "";
     message.picture = object.picture ?? new Uint8Array(0);
     message.unreadable = object.unreadable ?? false;
+    message.signs = object.signs ?? false;
+    message.leads = object.leads ?? false;
     return message;
   },
 };
@@ -5487,7 +5523,10 @@ export const LetterServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Reads the caller's own function and signature: nobody reads that of somebody else. */
+    /**
+     * Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else.
+     * A teacher who coaches nobody gets signs = false.
+     */
     getOwnSignature: {
       name: "GetOwnSignature",
       requestType: GetOwnSignatureRequest as typeof GetOwnSignatureRequest,
@@ -5497,7 +5536,8 @@ export const LetterServiceDefinition = {
       options: {},
     },
     /**
-     * Saves the caller's own function and signature. INVALID_ARGUMENT "function", "picture" for a file that is no picture; FAILED_PRECONDITION "no_field_keys" on an
+     * Saves the caller's own signature, and the function of whoever belongs to the school leadership. PERMISSION_DENIED "own_signature" for a
+     * teacher who coaches nobody; INVALID_ARGUMENT "function" (also one of somebody else than the leadership), "picture" for a file that is no picture; FAILED_PRECONDITION "no_field_keys" on an
      * installation without keys.
      */
     saveOwnSignature: {

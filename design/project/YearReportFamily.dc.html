@@ -77,6 +77,7 @@ a{color:inherit}
 </sc-if><p style="margin: 0 0 8px">{{p.t}}</p>
 </sc-for>
 </sc-for>
+ <div style="margin-top: 26px"><p style="margin: 0 0 8px">{{end.day}}</p><p style="margin: 0 0 8px">für das Team der Spiel-Schule</p><svg viewBox="0 0 200 40" role="img" aria-label="Unterschrift von {{end.name}}" style="display: block; width: 200px; height: 40px"><path d="M5 34C60 -6 110 60 192 5" fill="none" stroke="#000" stroke-width="2.500"/></svg><p style="margin: 8px 0 0">{{end.name}}</p></div>
  <sc-if value="{{onMitModulubersicht}}" hint-placeholder-val="{{ true }}">
 <h2 class="sk-h3" style="margin: 26px 0 6px">Modulübersicht 2026/27</h2><sc-for list="{{eps}}" as="e" hint-placeholder-count="3">
 <section style="margin-top: 14px"><div style="display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline"><h3 class="sk-sm sk-strong" style="margin: 0; flex: 1 1 100px">{{e.t}}</h3><span class="sk-sm sk-num">{{e.p}} der WS abgeschlossen</span></div><table class="sk-table sk-table--cards" style="table-layout: fixed"><thead><tr><th scope="col" style="width: 40%">Modul</th><th scope="col">Abge-<br>schlossen</th><th scope="col">Mit Upgrade</th><th scope="col">Besucht</th><th scope="col">Nicht abge-<br>schlossen</th></tr></thead><tbody><sc-for list="{{e.rows}}" as="m" hint-placeholder-count="3">
@@ -115,6 +116,7 @@ class Component extends DCLogic {
     const g = V === 'Nur Information', early = V === 'Früherer Bericht', os = V === 'Mit Modulübersicht';
     const S = (t, ps) => ({ t: t, has: !!t, ps: ps.map((p) => (typeof p === 'string' ? { sub: false, h: '', t: p } : { sub: true, h: p[0], t: p[1] })) });
     return {
+      end: { day: 'Lernwil, Juli 2027', name: 'Karin Tobler' },
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',

@@ -213,7 +213,7 @@
               }
             </section>
           }
-          @if (r.reading) {
+          @if (r.reading && !r.version) {
             <sk-yr-reading [held]="held" [report]="r" />
           }
           @if (r.canFinish) {

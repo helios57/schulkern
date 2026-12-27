@@ -154,6 +154,9 @@ a{color:inherit}
     </section>
     </sc-if>
 
+    <sc-if value="{{isTeacher}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" aria-labelledby="ac-sign" style="display: flex; flex-direction: column; gap: 12px"><h2 class="sk-h3" id="ac-sign">Meine Unterschrift</h2><p class="sk-sm sk-muted" style="margin: 0">Nur du siehst und änderst sie hier. Sie steht auf den Briefen und Jahresberichten, die du unterschreibst.</p><svg viewBox="0 0 200 40" role="img" aria-label="Unterschrift von Lukas Meier" style="display: block; width: 200px; height: 40px"><path d="M5 34C60 -6 110 60 192 5" fill="none" stroke="#000" stroke-width="2.500"/></svg><div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg>Bild wählen</button><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Bild entfernen</button></div><button type="button" class="sk-btn sk-btn--primary" style="align-self: flex-start">Speichern</button></section>
+</sc-if>
     <section class="sk-card" aria-labelledby="ac-devices" style="display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; flex-direction: column; gap: 4px">
         <h2 class="sk-h3" id="ac-devices">Geräte und Sitzungen</h2>

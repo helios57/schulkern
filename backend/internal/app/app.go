@@ -553,7 +553,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	who.SetAttends(presence.ByWeek(halfDays))
 	who.SetMiddays(presence.MiddaysByWeek(halfDays))
 	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Onsite: there, Billing: invoices,
-		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake, ChildData: childData, ChildLists: childLists}, rpc, a.jobs); err != nil {
+		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake, ChildData: childData, Letters: letterService, ChildLists: childLists}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	allRoutes := func(mux httpapi.Routes) {

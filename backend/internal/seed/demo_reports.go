@@ -172,29 +172,17 @@ const (
 
 // secondReading sets the days of the stages and the readers, gives one report to its reader and has another one read. Nobody is told by the seed.
 func (y *year) secondReading(templates *yearreport.Templates, svc *yearreport.Reports, students map[string]string) error {
-	admin, today := y.as(y.admin), catalog.Day(y.now)
+	admin := y.as(y.admin)
 	list, err := templates.ListYearReportTemplates(admin, &learningv1.ListYearReportTemplatesRequest{})
 	if err != nil {
 		return err
-	}
-	on := func(days int) *commonv1.LocalDate {
-		d := today.AddDate(0, 0, days)
-		return &commonv1.LocalDate{Year: int32(d.Year()), Month: int32(d.Month()), Day: int32(d.Day())}
 	}
 	for _, row := range list.GetTemplates() {
 		got, err := templates.GetYearReportTemplate(admin, &learningv1.GetYearReportTemplateRequest{TemplateId: row.GetTemplateId()})
 		if err != nil {
 			return err
 		}
-		t := got.GetTemplate()
-		req := &learningv1.SaveYearReportTimelineRequest{IdempotencyKey: y.key(), TemplateId: t.GetTemplateId(), RowVersion: t.GetRowVersion(), OpensOn: t.GetOpensOn(), RemindDays: t.GetRemindDays()}
-		for i, s := range t.GetStages() {
-			// The running text goes without a second reading: the stages are the school's choice.
-			s.Used = s.GetUsed() && (row.GetLevelName() != RunningLevel || s.GetStage() != learningv1.YearReportStage_YEAR_REPORT_STAGE_READING)
-			s.DueOn = on(demoStages[i])
-			req.Stages = append(req.Stages, s)
-		}
-		if _, err := templates.SaveYearReportTimeline(admin, req); err != nil {
+		if err := y.timeline(templates, got.GetTemplate()); err != nil {
 			return err
 		}
 		if row.GetLevelName() != ReportLevel {
@@ -233,6 +221,39 @@ func (y *year) secondReading(templates *yearreport.Templates, svc *yearreport.Re
 	return err
 }
 
+// timeline sets the days of the stages of a template, the month of its reports and who signs them: of the Mittelstufe the coach, of the Oberstufe the school leadership.
+func (y *year) timeline(templates *yearreport.Templates, t *learningv1.YearReportTemplate) error {
+	on := func(days int) *commonv1.LocalDate {
+		d := catalog.Day(y.now).AddDate(0, 0, days)
+		return &commonv1.LocalDate{Year: int32(d.Year()), Month: int32(d.Month()), Day: int32(d.Day())}
+	}
+	req := &learningv1.SaveYearReportTimelineRequest{IdempotencyKey: y.key(), TemplateId: t.GetTemplateId(), RowVersion: t.GetRowVersion(), OpensOn: t.GetOpensOn(), RemindDays: t.GetRemindDays(),
+		Dated: &learningv1.YearReportDate{Day: on(demoStages[3]), MonthOnly: true}}
+	for i, s := range t.GetStages() {
+		// The running text goes without a second reading: the stages are the school's choice.
+		s.Used = s.GetUsed() && (t.GetLevelName() != RunningLevel || s.GetStage() != learningv1.YearReportStage_YEAR_REPORT_STAGE_READING)
+		s.DueOn = on(demoStages[i])
+		req.Stages = append(req.Stages, s)
+	}
+	saved, err := templates.SaveYearReportTimeline(y.as(y.admin), req)
+	if err != nil {
+		return err
+	}
+	signer, line := learningv1.YearReportSigner_YEAR_REPORT_SIGNER_NOBODY, ""
+	switch t.GetLevelName() {
+	case ReportLevel:
+		signer = learningv1.YearReportSigner_YEAR_REPORT_SIGNER_COACH
+	case SubjectsLevel:
+		signer, line = learningv1.YearReportSigner_YEAR_REPORT_SIGNER_LEADERSHIP, demoSignLine
+	}
+	_, err = templates.SaveYearReportTemplate(y.as(y.admin), &learningv1.SaveYearReportTemplateRequest{IdempotencyKey: y.key(), TemplateId: t.GetTemplateId(), RowVersion: saved.GetRowVersion(),
+		Signer: &signer, SignLine: &line})
+	return err
+}
+
+// demoSignLine is the line of the school above the signature of the leadership.
+const demoSignLine = "für das Team der Spiel-Schule"
+
 // lastYearsTemplate makes the school year before, with its classes and its template: what a school admin takes over for the next one.
 func (y *year) lastYearsTemplate(deps yearreport.Deps) error {
 	var first time.Time
@@ -246,8 +267,28 @@ func (y *year) lastYearsTemplate(deps yearreport.Deps) error {
 	if err := y.lastYearsClasses(); err != nil {
 		return err
 	}
-	deps.Clock = y.at(first.AddDate(0, -3, 0))
-	return y.reportTemplate(yearreport.NewTemplates(deps))
+	// Its days are those of this year's template a year before, so a copy brings them back to where they stand now.
+	now := y.now
+	defer func() { y.now = now }()
+	if y.now = now.AddDate(0, 0, -7*52); !y.now.Before(first) {
+		y.now = first.AddDate(0, 0, -1)
+	}
+	deps.Clock = y.at(y.now)
+	templates := yearreport.NewTemplates(deps)
+	if err := y.reportTemplate(templates); err != nil {
+		return err
+	}
+	admin := y.as(y.admin)
+	list, err := templates.ListYearReportTemplates(admin, &learningv1.ListYearReportTemplatesRequest{})
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(list.GetTemplates(), func(t *learningv1.YearReportTemplateRow) bool { return t.GetYearName() == list.GetYearName() })
+	got, err := templates.GetYearReportTemplate(admin, &learningv1.GetYearReportTemplateRequest{TemplateId: list.GetTemplates()[i].GetTemplateId()})
+	if err != nil {
+		return err
+	}
+	return y.timeline(templates, got.GetTemplate())
 }
 
 // reportFacts enters the sex and the first day of DemoReportChildren and returns every student by name.

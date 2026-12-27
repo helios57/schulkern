@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import type { LocalDate } from '../../frontend/src/gen/schulkern/common/v1/types';
 import { MasterDataServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/people';
 import {
+  YearReportDate,
+  YearReportSigner,
   YearReportStart,
   YearReportTemplate,
   YearReportTemplateServiceDefinition,
@@ -250,6 +252,27 @@ export async function setVisible(rpc: RawRpc, templateId: string, day: LocalDate
       guide: undefined,
       enclosesOverview: undefined,
       visibleFrom: { day },
+      signer: undefined,
+      signLine: undefined,
+      tellFamilies: false,
+    }),
+  );
+}
+
+/** Says who signs the reports of a template, with the line of the school above. */
+export async function setSigner(rpc: RawRpc, templateId: string, signer: YearReportSigner, line = ''): Promise<void> {
+  const { rowVersion } = await getTemplate(rpc, templateId);
+  await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.saveYearReportTemplate, {
+      idempotencyKey: key(),
+      templateId,
+      rowVersion,
+      title: undefined,
+      guide: undefined,
+      enclosesOverview: undefined,
+      visibleFrom: undefined,
+      signer,
+      signLine: line,
       tellFamilies: false,
     }),
   );
@@ -345,7 +368,7 @@ const mayJune = (month: number, day: number): LocalDate => ({ year: 2027, month,
 export async function setTimeline(
   rpc: RawRpc,
   templateId: string,
-  change: { opensOn?: LocalDate; due?: (LocalDate | undefined)[]; remindDays?: number } = {},
+  change: { opensOn?: LocalDate; due?: (LocalDate | undefined)[]; remindDays?: number; dated?: YearReportDate } = {},
 ): Promise<void> {
   const due = change.due ?? [mayJune(5, 31), mayJune(6, 14), mayJune(6, 21), mayJune(6, 28)];
   await firstValueFrom(
@@ -356,6 +379,7 @@ export async function setTimeline(
       opensOn: change.opensOn ?? mayJune(5, 3),
       stages: due.map((dueOn, i) => ({ stage: i + 1, name: '', used: true, dueOn })),
       remindDays: change.remindDays ?? 7,
+      dated: change.dated,
     }),
   );
 }
@@ -406,6 +430,28 @@ export async function handOn(rpc: RawRpc, studentId: string): Promise<void> {
       academicYearId: (await getReport(rpc, studentId)).academicYearId,
     }),
   );
+}
+
+/** Writes a note at a section by its title, as the reader of the client. */
+export async function noteOn(rpc: RawRpc, studentId: string, section: string, text: string): Promise<void> {
+  const r = await getReport(rpc, studentId);
+  await firstValueFrom(
+    rpc.transport.request(reports, reports.methods.saveYearReportNote, {
+      idempotencyKey: key(),
+      studentId,
+      academicYearId: r.academicYearId,
+      noteId: '',
+      sectionId: r.sections.find((s) => s.title === section)!.sectionId,
+      text,
+    }),
+  );
+}
+
+/** Ends the second reading, as the reader of the client. */
+export async function closeReading(rpc: RawRpc, studentId: string): Promise<void> {
+  const { academicYearId } = await getReport(rpc, studentId);
+  const method = reports.methods.closeYearReportReading;
+  await firstValueFrom(rpc.transport.request(reports, method, { idempotencyKey: key(), studentId, academicYearId }));
 }
 
 /** The texts of the notices of the person on her page, the newest first. */

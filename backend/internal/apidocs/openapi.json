@@ -14201,10 +14201,18 @@
             "description": "Her function in her own words, empty for the usual one.",
             "type": "string"
           },
+          "leads": {
+            "description": "She belongs to the school leadership: her function stands under her name in the letters.",
+            "type": "boolean"
+          },
           "picture": {
             "contentEncoding": "base64",
             "description": "The picture as a JPEG, empty for none.",
             "type": "string"
+          },
+          "signs": {
+            "description": "She signs something: she belongs to the school leadership or coaches a child.",
+            "type": "boolean"
           },
           "unreadable": {
             "description": "Whether there is a picture that does not open now.",
@@ -39562,7 +39570,7 @@
         "description": "Makes a template of the current school year.",
         "properties": {
           "copyFrom": {
-            "description": "Instead of `start`: UUID of a template of this or an earlier school year. Everything but its days is copied; its standard texts stay out of the reports until they are confirmed, and its text suggestions are drafts.",
+            "description": "Instead of `start`: UUID of a template of this or an earlier school year. Everything is copied, its days moved to the same weekday of the current school year; its standard texts stay out of the reports until they are confirmed, and its text suggestions are drafts.",
             "type": "string"
           },
           "idempotencyKey": {
@@ -39728,6 +39736,10 @@
       "schulkern.learning.v1.GetFinishedYearReportResponse": {
         "description": "A finished report as the family reads it.",
         "properties": {
+          "end": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportEnd",
+            "description": "How it ends; absent when nobody signs."
+          },
           "language": {
             "description": "The language of the texts.",
             "type": "string"
@@ -40312,6 +40324,10 @@
             },
             "type": "array"
           },
+          "noSignature": {
+            "description": "Who signs has stored no picture: there is room for a signature by hand. No reason is asked for it.",
+            "type": "boolean"
+          },
           "notRead": {
             "description": "Nobody read it as the second, although the school works with it.",
             "type": "boolean"
@@ -40396,6 +40412,29 @@
       },
       "schulkern.learning.v1.RemoveYearReportExtraFieldResponse": {
         "description": "Empty answer: the field is gone.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.learning.v1.ReopenYearReportReadingRequest": {
+        "description": "Takes a report up again that the caller had read.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.ReopenYearReportReadingResponse": {
+        "description": "Empty answer: the report is with her again, and the coach was told.",
         "properties": {},
         "type": "object"
       },
@@ -40999,6 +41038,20 @@
               "integer"
             ]
           },
+          "signLine": {
+            "description": "The line above the signature.",
+            "type": "string"
+          },
+          "signer": {
+            "description": "Who signs.",
+            "enum": [
+              "YEAR_REPORT_SIGNER_UNSPECIFIED",
+              "YEAR_REPORT_SIGNER_NOBODY",
+              "YEAR_REPORT_SIGNER_LEADERSHIP",
+              "YEAR_REPORT_SIGNER_COACH"
+            ],
+            "type": "string"
+          },
           "tellFamilies": {
             "description": "With visible_from: the caller was asked and wants the families of the finished reports told at once. Without it a day that has come, or none, answers FAILED_PRECONDITION \"tells:\u003creports\u003e:\u003cfamilies\u003e\" while such reports wait, and nothing is saved.",
             "type": "boolean"
@@ -41099,6 +41152,10 @@
       "schulkern.learning.v1.SaveYearReportTimelineRequest": {
         "description": "Saves the timeline of a template.",
         "properties": {
+          "dated": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportDate",
+            "description": "The date of the reports; absent: none."
+          },
           "idempotencyKey": {
             "description": "UUID chosen by the client; a repeated request gets the first answer.",
             "type": "string"
@@ -41306,6 +41363,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "end": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportEnd",
+            "description": "With `text`: how it ends; absent when nobody signs."
+          },
           "familyReads": {
             "description": "The version the family reads today, as it counts them; 0 while it can read none.",
             "format": "int32",
@@ -41357,7 +41418,7 @@
           },
           "reading": {
             "$ref": "#/components/schemas/schulkern.learning.v1.YearReportReading",
-            "description": "The second reading; only with `whole`, and absent on a template without one and while a version stands."
+            "description": "The second reading; only with `whole` or for the reader who closed it, and absent on a template without one. While a version stands it is its notes alone, for the child's coach (and deputy) and the school admin."
           },
           "sections": {
             "description": "The sections with the fields the caller may read.",
@@ -41638,12 +41699,53 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.YearReportDate": {
+        "description": "The date the reports of a template carry.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day; with `month_only` the first of the month."
+          },
+          "monthOnly": {
+            "description": "Only its month and year are written: \"Juli 2027\".",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.YearReportDay": {
         "description": "A day of the timeline of a template that may be empty.",
         "properties": {
           "day": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "Absent: none."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportEnd": {
+        "description": "How a finished report ends.",
+        "properties": {
+          "dateLine": {
+            "description": "The place and the date, \"Spielhausen, Juli 2027\"; one of them when the other is missing.",
+            "type": "string"
+          },
+          "line": {
+            "description": "The line of the school; empty for none.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Who signs; empty when it was finished without anybody.",
+            "type": "string"
+          },
+          "signature": {
+            "contentEncoding": "base64",
+            "description": "The picture of her signature as a JPEG; empty without one.",
+            "type": "string"
+          },
+          "unreadable": {
+            "description": "There is a picture, and it does not open now.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -41985,12 +42087,22 @@
             "description": "There is a draft, which is printed as it stands, but nobody confirmed it.",
             "type": "boolean"
           },
+          "end": {
+            "description": "It is missing at the end of the report.",
+            "enum": [
+              "YEAR_REPORT_END_GAP_UNSPECIFIED",
+              "YEAR_REPORT_END_GAP_DATE",
+              "YEAR_REPORT_END_GAP_LEADERSHIP",
+              "YEAR_REPORT_END_GAP_COACH"
+            ],
+            "type": "string"
+          },
           "feedback": {
             "description": "The feedback of an offering that the coach neither put into her text nor set aside.",
             "type": "boolean"
           },
           "name": {
-            "description": "The name of the field.",
+            "description": "The name of the field; empty with `end`.",
             "type": "string"
           },
           "responsible": {
@@ -42174,6 +42286,10 @@
           },
           "sectionId": {
             "description": "UUID of the section.",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "description": "The title of its section; empty for one without a title, or that is gone.",
             "type": "string"
           },
           "text": {
@@ -42404,6 +42520,10 @@
             "description": "She is care staff.",
             "type": "boolean"
           },
+          "coach": {
+            "description": "She coaches a child of this template now.",
+            "type": "boolean"
+          },
           "name": {
             "description": "First and last name.",
             "type": "string"
@@ -42463,6 +42583,10 @@
       "schulkern.learning.v1.YearReportReading": {
         "description": "The second reading of a report.",
         "properties": {
+          "canReopen": {
+            "description": "With `read_by_me`: she may take it up again, because the coach has not changed it since.",
+            "type": "boolean"
+          },
           "due": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day it is due; absent while the school set none."
@@ -42478,6 +42602,10 @@
             },
             "type": "array"
           },
+          "readByMe": {
+            "description": "The caller read it and is done.",
+            "type": "boolean"
+          },
           "readOn": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day she was done; absent before."
@@ -42485,6 +42613,13 @@
           "readerName": {
             "description": "Who reads the reports of this coach, or has this one; empty for nobody.",
             "type": "string"
+          },
+          "tells": {
+            "description": "With `mine` and `read_by_me`: who is told when she closes it or takes it up again, by first and last name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "withReader": {
             "description": "The report is with her.",
@@ -42759,6 +42894,10 @@
             "description": "The school year of the template it was copied from; empty for a new one, and once that template is deleted.",
             "type": "string"
           },
+          "dated": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportDate",
+            "description": "The date of its reports; absent while the school set none."
+          },
           "enclosesOverview": {
             "description": "The overview of the modules is enclosed.",
             "type": "boolean"
@@ -42820,6 +42959,13 @@
             },
             "type": "array"
           },
+          "readyForms": {
+            "description": "The words with a form for her, for him and for a child with the first name instead of the pronoun, ready to put into a text of its language: \"{ihr/sein/das}\".",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "remindDays": {
             "description": "How many days before the end of a stage its people are reminded; 0 for never.",
             "format": "int32",
@@ -42844,6 +42990,20 @@
               "$ref": "#/components/schemas/schulkern.learning.v1.YearReportSection"
             },
             "type": "array"
+          },
+          "signLine": {
+            "description": "The school's own line above the signature; empty for none.",
+            "type": "string"
+          },
+          "signer": {
+            "description": "Who signs its reports.",
+            "enum": [
+              "YEAR_REPORT_SIGNER_UNSPECIFIED",
+              "YEAR_REPORT_SIGNER_NOBODY",
+              "YEAR_REPORT_SIGNER_LEADERSHIP",
+              "YEAR_REPORT_SIGNER_COACH"
+            ],
+            "type": "string"
           },
           "siteName": {
             "description": "The name of its site; empty for all sites.",
@@ -67808,7 +67968,7 @@
     },
     "/api/v1/schulkern.core.v1.LetterService/GetOwnSignature": {
       "post": {
-        "description": "Reads the caller's own function and signature: nobody reads that of somebody else.\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else. A teacher who coaches nobody gets signs = false.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Own signature\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "LetterService_GetOwnSignature",
         "requestBody": {
           "content": {
@@ -67848,18 +68008,19 @@
             "bearerKey": []
           }
         ],
-        "summary": "Reads the caller's own function and signature: nobody reads that of somebody else.",
+        "summary": "Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else.",
         "tags": [
           "LetterService"
         ],
-        "x-schulkern-action": "letters.settings",
+        "x-schulkern-action": "letters.signature",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [],
         "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-profiles-row": "Own signature",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
+          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -68511,7 +68672,7 @@
     },
     "/api/v1/schulkern.core.v1.LetterService/SaveOwnSignature": {
       "post": {
-        "description": "Saves the caller's own function and signature. INVALID_ARGUMENT \"function\", \"picture\" for a file that is no picture; FAILED_PRECONDITION \"no_field_keys\" on an installation without keys.\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Saves the caller's own signature, and the function of whoever belongs to the school leadership. PERMISSION_DENIED \"own_signature\" for a teacher who coaches nobody; INVALID_ARGUMENT \"function\" (also one of somebody else than the leadership), \"picture\" for a file that is no picture; FAILED_PRECONDITION \"no_field_keys\" on an installation without keys.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Own signature\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "LetterService_SaveOwnSignature",
         "parameters": [
           {
@@ -68567,25 +68728,28 @@
             "bearerKey": []
           }
         ],
-        "summary": "Saves the caller's own function and signature.",
+        "summary": "Saves the caller's own signature, and the function of whoever belongs to the school leadership.",
         "tags": [
           "LetterService"
         ],
-        "x-schulkern-action": "letters.settings",
+        "x-schulkern-action": "letters.signature",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
+          "PERMISSION_DENIED",
           "INVALID_ARGUMENT",
           "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-profiles-row": "Own signature",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
+          "own_signature",
           "function",
           "picture",
           "no_field_keys"
         ],
         "x-schulkern-roles": [
+          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -97194,6 +97358,91 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.learning.v1.YearReportService/ReopenYearReportReading": {
+      "post": {
+        "description": "*Weiter gegenlesen*: the reader takes a report up again that she had closed, and the coach is told. Only the reader (PERMISSION_DENIED \"year_report\" for everyone else), and only while the coach has neither changed nor finished the report since: FAILED_PRECONDITION \"changed_since\" or \"finished\". Then the coach can hand it on again.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_ReopenYearReportReading",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.ReopenYearReportReadingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.ReopenYearReportReadingResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Weiter gegenlesen*: the reader takes a report up again that she had closed, and the coach is told.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.finish",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "year_report",
+          "changed_since",
+          "finished"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.learning.v1.YearReportService/RequestYearReportPrint": {
       "post": {
         "description": "Asks for all finished reports of a site, class or template in one PDF, which a job makes. The office. While such a print of the caller is being made it is answered again. FAILED_PRECONDITION \"none_finished\" when there is none.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Year report, finished\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
@@ -99207,7 +99456,7 @@
     },
     "/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate": {
       "post": {
-        "description": "Saves the title, the guide or whether the overview of the modules is enclosed; what is absent stays. INVALID_ARGUMENT \"title\" (1 to 60 characters) or \"guide\" (at most 4000).\n\nRights: roles SCHOOL_ADMIN (row \"Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves the title, the guide, whether the overview of the modules is enclosed, or who signs; what is absent stays. INVALID_ARGUMENT \"title\" (1 to 60 characters), \"guide\" (at most 4000), \"signer\" or \"sign_line\" (one line, at most 120).\n\nRights: roles SCHOOL_ADMIN (row \"Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
         "operationId": "YearReportTemplateService_SaveYearReportTemplate",
         "parameters": [
           {
@@ -99237,7 +99486,9 @@
                     "day": "\u003cnumber\u003e"
                   }
                 },
-                "tellFamilies": "\u003ctrue or false: ask the person\u003e"
+                "tellFamilies": "\u003ctrue or false: ask the person\u003e",
+                "signer": "\u003cone of: YEAR_REPORT_SIGNER_NOBODY, YEAR_REPORT_SIGNER_LEADERSHIP, YEAR_REPORT_SIGNER_COACH\u003e",
+                "signLine": "\u003csign line\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportTemplateRequest"
@@ -99273,7 +99524,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Saves the title, the guide or whether the overview of the modules is enclosed; what is absent stays.",
+        "summary": "Saves the title, the guide, whether the overview of the modules is enclosed, or who signs; what is absent stays.",
         "tags": [
           "YearReportTemplateService"
         ],
@@ -99288,7 +99539,9 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "title",
-          "guide"
+          "guide",
+          "signer",
+          "sign_line"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -99389,7 +99642,7 @@
     },
     "/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTimeline": {
       "post": {
-        "description": "Saves the timeline as a whole. INVALID_ARGUMENT \"opens_on\", \"due_on:\u003cn\u003e\", \"name:\u003cn\u003e\", \"used:\u003cn\u003e\", \"remind_days\", and \"order:\u003cn\u003e:\u003cm\u003e\" when stage n ends before stage m, which comes before it, or \"order:\u003cn\u003e:0\" before the reports open (n and m are the numbers of the stages); ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves the timeline as a whole. INVALID_ARGUMENT \"opens_on\", \"dated\", \"due_on:\u003cn\u003e\", \"name:\u003cn\u003e\", \"used:\u003cn\u003e\", \"remind_days\", and \"order:\u003cn\u003e:\u003cm\u003e\" when stage n ends before stage m, which comes before it, or \"order:\u003cn\u003e:0\" before the reports open (n and m are the numbers of the stages); ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
         "operationId": "YearReportTemplateService_SaveYearReportTimeline",
         "parameters": [
           {
@@ -99426,7 +99679,15 @@
                     }
                   }
                 ],
-                "remindDays": "\u003cnumber\u003e"
+                "remindDays": "\u003cnumber\u003e",
+                "dated": {
+                  "day": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "monthOnly": "\u003ctrue or false: ask the person\u003e"
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportTimelineRequest"
@@ -99478,6 +99739,7 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "opens_on",
+          "dated",
           "due_on:\u003cn\u003e",
           "name:\u003cn\u003e",
           "used:\u003cn\u003e",

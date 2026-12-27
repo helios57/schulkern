@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-18.E1`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**360 requirements (325 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1473 steps · 15 personas**
+**361 requirements (326 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1486 steps · 15 personas**
 
 ## Journeys
 
@@ -102,14 +102,14 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-OPS-010` | MUST | Care booking | `UP-01`, `UP-07` | `UJ-03.S8`, `UJ-03.E9`, `UJ-03.E30`, `UJ-03.S32`, `UJ-03.S72`, `UJ-03.E72` |
 | `REQ-CUST-OPS-011` | MUST | Pickup verification | `UP-07`, `UP-09` | `UJ-03.S4`, `UJ-03.E3`, `UJ-03.S30`, `UJ-09.E9`, `UJ-03.E38`, `UJ-03.E39`, `UJ-03.E46`, `UJ-03.S47`, `UJ-03.S48`, `UJ-09.E47`, `UJ-09.S46`, `UJ-09.S55`, `UJ-09.E56` |
 | `REQ-CUST-ACAD-065` | MUST | Offerings of another time grid are marked | `UP-01`, `UP-04`, `UP-09` | `UJ-15.S62`, `UJ-15.E62`, `UJ-16.S71` |
-| `REQ-CUST-ACAD-069` | MUST | Template of the year report | `UP-09` | `UJ-02.S80`, `UJ-02.S90`, `UJ-02.E16`, `UJ-02.E17`, `UJ-02.E89`, `UJ-02.E90`, `UJ-02.E93`, `UJ-02.S88` |
+| `REQ-CUST-ACAD-069` | MUST | Template of the year report | `UP-09` | `UJ-02.S80`, `UJ-02.S90`, `UJ-02.E16`, `UJ-02.E17`, `UJ-02.E89`, `UJ-02.E90`, `UJ-02.E93`, `UJ-02.S88`, `UJ-02.S124`, `UJ-02.S126` |
 | `REQ-CUST-ACAD-070` | MUST | Sentence lists and placeholders | `UP-09`, `UP-04` | `UJ-02.S81`, `UJ-02.S83`, `UJ-02.S86`, `UJ-02.E93`, `UJ-02.E95` |
 | `REQ-CUST-ACAD-071` | MUST | Writing one child's report together | `UP-04`, `UP-09` | `UJ-02.S82`, `UJ-02.E18`, `UJ-02.E80`, `UJ-02.E83`, `UJ-02.E91`, `UJ-02.E17` |
 | `REQ-CUST-ACAD-072` | MUST | Feedback of modules and offerings in the year report | `UP-04` | `UJ-02.S84`, `UJ-02.S85`, `UJ-02.S86`, `UJ-02.E16`, `UJ-02.E81`, `UJ-02.E18` |
-| `REQ-CUST-ACAD-073` | MUST | What is still open, the timeline and the overview | `UP-04`, `UP-07`, `UP-09` | `UJ-02.S87`, `UJ-02.S88`, `UJ-02.S89`, `UJ-02.S90`, `UJ-02.S92`, `UJ-02.E82`, `UJ-02.E84`, `UJ-02.E91`, `UJ-02.E92` |
-| `REQ-CUST-ACAD-074` | MUST | Second reading (*Gegenlesen*) | `UP-04`, `UP-09` | `UJ-02.S90`, `UJ-02.S91`, `UJ-02.E85` |
+| `REQ-CUST-ACAD-073` | MUST | What is still open, the timeline and the overview | `UP-04`, `UP-07`, `UP-09` | `UJ-02.S87`, `UJ-02.S88`, `UJ-02.S89`, `UJ-02.S90`, `UJ-02.S92`, `UJ-02.E82`, `UJ-02.E84`, `UJ-02.E91`, `UJ-02.E92`, `UJ-02.S124` |
+| `REQ-CUST-ACAD-074` | MUST | Second reading (*Gegenlesen*) | `UP-04`, `UP-09` | `UJ-02.S90`, `UJ-02.S91`, `UJ-02.E85`, `UJ-02.S122`, `UJ-02.S123`, `UJ-02.E111`, `UJ-02.E112` |
 | `REQ-CUST-ACAD-075` | MUST | Finished report: frozen, for the family, on paper | `UP-04`, `UP-01`, `UP-09`, `UP-12`, `UP-14` | `UJ-02.S93`, `UJ-02.S94`, `UJ-02.S95`, `UJ-02.E82`, `UJ-02.E86`, `UJ-02.E87`, `UJ-02.E88`, `UJ-02.E92`, `UJ-02.E97` |
-| `REQ-CUST-ACAD-076` | MUST | Year report as one running text | `UP-04`, `UP-09` | `UJ-02.S18`, `UJ-02.S96`, `UJ-02.E94` |
+| `REQ-CUST-ACAD-076` | MUST | Year report as one running text | `UP-04`, `UP-09` | `UJ-02.S18`, `UJ-02.S96`, `UJ-02.E94`, `UJ-02.S125` |
 | `REQ-CUST-ACAD-077` | MUST | Fields by subject, self modules and extra fields | `UP-04` | `UJ-02.S17`, `UJ-02.S97`, `UJ-02.E96` |
 | `REQ-CUST-ACAD-078` | MUST | Module overview enclosed with the year report | `UP-04`, `UP-01` | `UJ-02.S98` |
 | `REQ-CUST-ACAD-080` | MUST | The next school year in preparation | `UP-09`, `UP-12` | `UJ-07.S3`, `UJ-07.S6`, `UJ-07.S20`, `UJ-07.S22`, `UJ-07.S28`, `UJ-07.S33`, `UJ-07.E22`, `UJ-07.E27`, `UJ-07.E29` |
@@ -130,6 +130,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-098` | MUST | Who reads the week plans; the overview of the team with what is missing | `UP-04`, `UP-07`, `UP-01`, `UP-09`, `UP-12` | `UJ-16.S101`, `UJ-16.E100` |
 | `REQ-CUST-ACAD-099` | MUST | Week plans on paper, large, compact and empty, and all plans of a child as one file | `UP-04`, `UP-01`, `UP-03`, `UP-09` | `UJ-16.S107`, `UJ-16.S109`, `UJ-16.E104` |
 | `REQ-CUST-ACAD-100` | MUST | How long week plans stay after a child has left | `UP-09`, `UP-01` | `UJ-16.S109`, `UJ-16.E105` |
+| `REQ-CUST-ACAD-101` | MUST | End of the year report: place, date, line and signature | `UP-09`, `UP-04`, `UP-01` | `UJ-02.S120`, `UJ-02.S121`, `UJ-02.S126`, `UJ-02.E109`, `UJ-02.E110` |
 | `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04`, `UP-11` | `UJ-07.S2`, `UJ-07.E2`, `UJ-07.E4` |
 | `REQ-CUST-OPS-013` | SHOULD | Menu & allergens | `UP-05`, `UP-01` | `UJ-03.S5` |
 | `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08`, `UP-12` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20`, `UJ-03.E11`, `UJ-03.E17`, `UJ-05.S41`, `UJ-03.S40`, `UJ-03.E40`, `UJ-03.S90`, `UJ-03.E87`, `UJ-03.E88` |
@@ -170,7 +171,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-028` | MUST | Notes of a conference, internal and for the parents | `UP-04`, `UP-09`, `UP-01`, `UP-02`, `UP-12`, `UP-07` | `UJ-04.S95`, `UJ-04.S96`, `UJ-04.E94`, `UJ-04.E95`, `UJ-04.E96`, `UJ-04.E97` |
 | `REQ-CUST-COMM-029` | MUST | Short talks, also right after a call | `UP-04`, `UP-02` | `UJ-04.S97`, `UJ-04.E95`, `UJ-04.E96`, `UJ-04.E97` |
 | `REQ-CUST-COMM-030` | MUST | Who of the team is there on a date | `UP-12`, `UP-09`, `UP-04`, `UP-01` | `UJ-17.S183`, `UJ-17.S184`, `UJ-17.E165`, `UJ-17.E166` |
-| `REQ-CUST-COMM-031` | MUST | Templates of letters, and who signs | `UP-09` | `UJ-19.S50`, `UJ-19.E50`, `UJ-19.E52` |
+| `REQ-CUST-COMM-031` | MUST | Templates of letters, and who signs | `UP-09`, `UP-04` | `UJ-19.S50`, `UJ-19.E50`, `UJ-19.E52`, `UJ-11.S71`, `UJ-11.E66` |
 | `REQ-CUST-COMM-032` | MUST | A letter about a child | `UP-12`, `UP-09` | `UJ-19.S51`, `UJ-19.E50`, `UJ-19.E51` |
 | `REQ-CUST-COMM-033` | MUST | A child who comes for a trial | `UP-12`, `UP-09` | `UJ-19.S52`, `UJ-19.E52` |
 | `REQ-CUST-COMM-034` | MUST | Letters for the parents | `UP-01`, `UP-02`, `UP-12` | `UJ-19.S53`, `UJ-19.E50` |

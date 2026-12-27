@@ -17,7 +17,7 @@ import {
 } from '../../fixtures/year-report';
 
 // UJ-02.E89 (slice 6B.9, feature learning, boards YearReportTemplate and PersonDetail; REQ-CUST-ACAD-069, -075): in the next school year the template comes along
-// with everything but its days, its texts wait for a look, and the finished report of last year is read from the child's page.
+// with everything (its days: S126), its texts wait for a look, and the finished report of last year is read from the child's page.
 
 test('UJ-02 the template of last year is taken over, its texts are checked, and last year’s report stays readable @UJ-02.E89', async ({
   page,
@@ -48,7 +48,7 @@ test('UJ-02 the template of last year is taken over, its texts are checked, and 
   await shot('UJ-02.E89', 'YearReportTemplate');
   await page.getByTestId('yr.new.create').click();
   await expect(page.getByTestId('yr.template.title')).toHaveText('Mittelstufe · Lernwil');
-  await expect(page.getByTestId('yr.template.copied')).toContainText('Übernommen aus 2026/27, ohne die Fristen.');
+  await expect(page.getByTestId('yr.template.copied')).toContainText('Übernommen aus 2026/27.');
   await expect(page.getByTestId('yr.template.copied')).toContainText('Standardtexte stehen erst in Berichten');
   const waiting = page.getByTestId('yr.block.check');
   const before = await waiting.count();

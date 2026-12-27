@@ -6,6 +6,7 @@ import { idOf } from '../../fixtures/family-form';
 import { MAEL, SANDRA_EMAIL, enterParents, setUpPlaces } from '../../fixtures/lists';
 import { signIn, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
+import { drawnLine } from '../../fixtures/signature';
 
 // UJ-19.S50 to S53: the letters and confirmations of the school (slice 9B.49, core; REQ-CUST-COMM-031 to -034; boards LetterSettings, TrialChildren, LetterWrite,
 // LetterPdf, LetterList, MyLetters). Who may do what, that a finished letter never changes, the takeover and the deletion of a trial child: Go tests (UJ-19.E50 to E52).
@@ -18,21 +19,6 @@ const RETO_EMAIL = seed.roster.guardians.find((g) => g.name === 'Reto Wyss')!.em
 async function letterText(page: Page, i = 0): Promise<string> {
   const file = await downloadOf(page, () => page.getByTestId('letters.open').nth(i).click());
   return pdfText(await bytesOf(file));
-}
-
-/** A drawn line as the picture of a signature: nobody's real one. */
-async function drawnLine(page: Page): Promise<Buffer> {
-  const url = await page.evaluate(() => {
-    const canvas = document.createElement('canvas');
-    [canvas.width, canvas.height] = [400, 120];
-    const pen = canvas.getContext('2d')!;
-    pen.lineWidth = 5;
-    pen.moveTo(10, 90);
-    pen.bezierCurveTo(120, 0, 220, 160, 390, 30);
-    pen.stroke();
-    return canvas.toDataURL('image/png');
-  });
-  return Buffer.from(url.split(',')[1]!, 'base64');
 }
 
 test('the leadership writes the templates and stores her own signature @UJ-19.S50 @phone', async ({

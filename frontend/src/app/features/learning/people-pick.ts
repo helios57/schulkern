@@ -93,7 +93,8 @@ export class PeoplePick {
 
   protected role(p: YearReportPerson): string {
     if (!p.active) return this.i18n.t('learning.people.gone');
-    return this.i18n.t(p.teacher ? 'learning.people.teacher' : 'learning.people.care');
+    const role = this.i18n.t(p.teacher ? 'learning.people.teacher' : 'learning.people.care');
+    return p.coach ? `${role} · ${this.i18n.t('learning.people.coach')}` : role;
   }
 
   protected add(event: Event): void {

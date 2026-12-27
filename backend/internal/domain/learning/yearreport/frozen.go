@@ -176,7 +176,7 @@ func (v *view) freeze(s school) *learningv1.StoredYearReport {
 		out.TemplateTitle, out.Language = last.content.GetTemplateTitle(), last.content.GetLanguage()
 		out.Title = out.TemplateTitle + " " + c.name()
 	}
-	if out.Overview = v.overview; c.report.correcting() {
+	if out.Overview, out.End = v.overview, v.end.stored; c.report.correcting() {
 		last, _ := c.report.last()
 		out.Overview = last.content.GetOverview()
 	}

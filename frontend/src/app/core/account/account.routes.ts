@@ -6,6 +6,7 @@ import calendarsCss from '../../../styles/calendars-and-colours.css' with { load
 import { authDictionary } from '../auth/auth.i18n';
 import { I18n } from '../i18n/i18n';
 import { loadStyles } from '../styles';
+import { Unsaved } from '../unsaved';
 import { accountDictionary } from './account.i18n';
 
 const texts = {
@@ -23,6 +24,8 @@ export const accountRoutes: Routes = [
     path: '',
     pathMatch: 'full',
     resolve: texts,
+    // A picture of her signature that is chosen and not saved.
+    canDeactivate: [() => inject(Unsaved).mayLeave()],
     loadComponent: () => import('./account.page').then((m) => m.AccountPage),
   },
   {

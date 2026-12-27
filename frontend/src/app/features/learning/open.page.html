@@ -4,9 +4,6 @@
     @if (data(); as d) {
       <p class="sk-sm sk-muted sk-m0" data-e2e="yo.sub">
         {{ i18n.t('learning.year', { year: d.yearName }) }}
-        @if (shown()?.due) {
-          · {{ i18n.t('learning.open.due', { date: dateOf(shown()!.due) }) }}
-        }
       </p>
     }
   </div>
@@ -38,6 +35,11 @@
 }
 
 @if (data(); as d) {
+  @if (shown()?.due; as due) {
+    <p class="sk-row sk-row--info sk-yr-wider sk-m0" data-e2e="yo.due">
+      <sk-icon name="clock" /><span class="sk-strong">{{ i18n.t('learning.open.due', { date: dateOf(due) }) }}</span>
+    </p>
+  }
   @if (of() > 0) {
     <sk-people-search [search]="search" [shown]="size()" [of]="of()" />
   }
@@ -55,6 +57,14 @@
         {{ i18n.t('learning.open.thanks.more') }}</span
       >
     </div>
+  }
+  @if (found().coachees.length > 0) {
+    <section class="sk-card sk-vstack sk-yr-wider" aria-labelledby="yo-t-mine" data-e2e="yo.coachees">
+      <h2 class="sk-h3 sk-m0" id="yo-t-mine">
+        {{ i18n.t(admin() ? 'learning.mine.title.admin' : 'learning.mine.title') }}
+      </h2>
+      <sk-yr-coachees [coachees]="found().coachees" (reminded)="load()" />
+    </section>
   }
   @if (shown(); as g) {
     @if (d.groups.length > 1) {
@@ -115,7 +125,9 @@
             >
               <h3 class="sk-sm sk-strong sk-m0">
                 <span data-e2e="yo.child.name">{{ c.name }}</span>
-                <span class="sk-xs sk-muted">{{ c.className }}</span>
+                @if (c.className) {
+                  <span class="sk-xs sk-muted" data-e2e="yo.child.class">&ngsp;· {{ c.className }}</span>
+                }
               </h3>
               @if (c.lead) {
                 <p class="sk-yr-example sk-m0" [attr.lang]="one.language" data-e2e="yo.child.lead">{{ c.lead }}</p>
@@ -142,13 +154,5 @@
         <span>{{ i18n.t('learning.open.none.more') }}</span>
       }
     </div>
-  }
-  @if (found().coachees.length > 0) {
-    <section class="sk-card sk-vstack sk-yr-wider" aria-labelledby="yo-t-mine" data-e2e="yo.coachees">
-      <h2 class="sk-h3 sk-m0" id="yo-t-mine">
-        {{ i18n.t(admin() ? 'learning.mine.title.admin' : 'learning.mine.title') }}
-      </h2>
-      <sk-yr-coachees [coachees]="found().coachees" (reminded)="load()" />
-    </section>
   }
 }

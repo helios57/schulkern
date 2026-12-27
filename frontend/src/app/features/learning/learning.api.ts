@@ -245,16 +245,26 @@ export class LearningApi {
     return answer.templateId;
   }
 
+  /** Saves what `change` names of a template; the rest stays. */
   saveTemplate(
-    change: Omit<Unkeyed<SaveYearReportTemplateRequest>, 'tellFamilies'> & { tellFamilies?: boolean },
+    change: Partial<SaveYearReportTemplateRequest> & { templateId: string; rowVersion: bigint },
     stop?: AbortSignal,
   ): Promise<Saved> {
     const method = this.templatesOf.methods.saveYearReportTemplate;
-    const request = { tellFamilies: false, ...change };
+    const request = {
+      title: undefined,
+      guide: undefined,
+      enclosesOverview: undefined,
+      visibleFrom: undefined,
+      signer: undefined,
+      signLine: undefined,
+      tellFamilies: false,
+      ...change,
+    };
     return this.once(
       'template',
       request,
-      (idempotencyKey) => this.transport.request(this.templatesOf, method, { idempotencyKey, ...request }),
+      (idempotencyKey) => this.transport.request(this.templatesOf, method, { ...request, idempotencyKey }),
       stop,
     ).then(savedOf);
   }
@@ -501,6 +511,18 @@ export class LearningApi {
       (idempotencyKey) => this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
       undefined,
       'done',
+    );
+  }
+  /** Takes a report up again that she had read. */
+  async reopenReading(studentId: string, academicYearId: string): Promise<void> {
+    const method = this.reportsOf.methods.reopenYearReportReading;
+    const request = { studentId, academicYearId };
+    await this.once(
+      `reading ${studentId}`,
+      request,
+      (idempotencyKey) => this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+      undefined,
+      'again',
     );
   }
   /** Writes a note, or takes one out with an empty text. */

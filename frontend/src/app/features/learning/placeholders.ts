@@ -5,7 +5,7 @@ import { Button } from '../../ui/button';
 
 let nextId = 0;
 
-/** *Platzhalter einsetzen* (board YearReportTemplate; UJ-02.S81): the placeholders of the template's language, each put in at the cursor. */
+/** *Platzhalter einsetzen* (board YearReportTemplate; UJ-02.S81): the placeholders of the template's language, each put in at the cursor, and ready words with a form for her, for him and for the first name (UJ-02.S124). */
 @Component({
   selector: 'sk-yr-placeholders',
   imports: [Button],
@@ -15,6 +15,14 @@ let nextId = 0;
       <div role="group" class="sk-yr-chips" [attr.aria-labelledby]="id">
         @for (p of opening() ? template().openingPlaceholders : template().placeholders; track p) {
           <button skButton type="button" (click)="put.emit(p)" data-e2e="yr.placeholder">{{ p }}</button>
+        }
+      </div>
+      <span class="sk-label" [id]="id + '-r'">{{ i18n.t('learning.placeholders.ready') }}</span>
+      <div role="group" class="sk-yr-chips" [attr.aria-labelledby]="id + '-r'">
+        @for (p of template().readyForms; track p) {
+          <button skButton type="button" (click)="put.emit(p)" data-e2e="yr.placeholder.ready">
+            {{ p.slice(1, -1) }}
+          </button>
         }
       </div>
       <span class="sk-help">{{ i18n.t('learning.placeholders.help', { example: template().threeForms }) }}</span>

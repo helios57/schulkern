@@ -18,6 +18,7 @@ import {
   YearReportBlockKind,
   YearReportPart,
   YearReportSection,
+  YearReportSigner,
   YearReportTemplate,
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { focusAfterRender } from '../../core/focus';
@@ -28,8 +29,9 @@ import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
-import { ArticleSection, YearReportArticle } from './article';
+import { ArticleEnd, ArticleSection, YearReportArticle } from './article';
 import { BlockPanel } from './block-panel';
+import { EndingCard } from './ending-card';
 import { Held } from './held';
 import {
   KIND_KEYS,
@@ -46,6 +48,7 @@ import { LearningApi, Saved, refusalOf } from './learning.api';
 import { LeaveAsk, Leaving } from './leave';
 import { queryParam, routeParam } from './params';
 import { PeoplePanel } from './people-panel';
+import { datedText } from './reports-date';
 import { TemplateRead } from './template-read';
 import { TextDraft } from './text-draft';
 import { TimelinePanel } from './timeline-panel';
@@ -71,6 +74,7 @@ const FORMS: readonly I18nKey[] = ['learning.form.she', 'learning.form.he', 'lea
     BlockPanel,
     Button,
     Chip,
+    EndingCard,
     Icon,
     LeaveAsk,
     PeoplePanel,
@@ -257,43 +261,36 @@ export class YearReportTemplatePage {
     }));
   });
 
+  /** How it ends: the place and the person follow from the child. */
+  protected readonly end = computed<ArticleEnd | undefined>(() => {
+    const t = this.template();
+    if (!t || t.signer === YearReportSigner.YEAR_REPORT_SIGNER_NOBODY) return undefined;
+    const coach = t.signer === YearReportSigner.YEAR_REPORT_SIGNER_COACH;
+    const place = `[${this.i18n.t('learning.ending.place')}]`;
+    return {
+      dateLine: [place, datedText(t.language, t.dated)].filter((x) => x !== '').join(', '),
+      line: t.signLine,
+      name: `[${this.i18n.t(coach ? 'learning.ending.coach' : 'learning.ending.leadership')}]`,
+    };
+  });
+
   // The texts of the whole report.
   protected readonly saveTitle = (title: string, rowVersion: bigint, stop: AbortSignal): Promise<Saved> =>
-    this.saveWhole({ title, guide: undefined }, rowVersion, stop);
+    this.saveWhole({ title }, rowVersion, stop);
   protected readonly latestTitle = async (): Promise<SavedText> => this.titleOf(await this.held.reload());
   protected readonly saveGuide = (guide: string, rowVersion: bigint, stop: AbortSignal): Promise<Saved> =>
-    this.saveWhole({ title: undefined, guide }, rowVersion, stop);
+    this.saveWhole({ guide }, rowVersion, stop);
   protected readonly latestGuide = async (): Promise<SavedText> => this.guideOf(await this.held.reload());
 
-  private saveWhole(
-    change: { title: string | undefined; guide: string | undefined },
-    rowVersion: bigint,
-    stop: AbortSignal,
-  ) {
+  private saveWhole(change: { title: string } | { guide: string }, rowVersion: bigint, stop: AbortSignal) {
     const templateId = this.templateId();
-    return this.held.save(
-      () =>
-        this.api.saveTemplate(
-          { templateId, rowVersion, ...change, enclosesOverview: undefined, visibleFrom: undefined },
-          stop,
-        ),
-      stop,
-    );
+    return this.held.save(() => this.api.saveTemplate({ templateId, rowVersion, ...change }, stop), stop);
   }
 
   protected async setEnclosure(event: Event): Promise<void> {
     const enclosesOverview = checked(event);
     const saved = await this.act((t) =>
-      this.api
-        .saveTemplate({
-          templateId: t.templateId,
-          rowVersion: t.rowVersion,
-          title: undefined,
-          guide: undefined,
-          enclosesOverview,
-          visibleFrom: undefined,
-        })
-        .then(() => true),
+      this.api.saveTemplate({ templateId: t.templateId, rowVersion: t.rowVersion, enclosesOverview }).then(() => true),
     );
     if (!saved) untick(event, this.template()?.enclosesOverview === true);
   }

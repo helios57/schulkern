@@ -5,13 +5,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   YearReportBlockKind,
   YearReportResponsible,
+  YearReportSigner,
   YearReportTemplate,
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { I18n } from '../../core/i18n/i18n';
+import { EndingCard } from './ending-card';
 import { Held } from './held';
 import { LearningApi } from './learning.api';
 import { learningDictionary } from './learning.i18n';
+import { Leaving } from './leave';
 import { PeoplePanel } from './people-panel';
+import { datedText, parseDated } from './reports-date';
 import { TemplateRead } from './template-read';
 
 // The people of a template and a template to read (slice 6B.2; REQ-CUST-ACAD-069; UJ-02.S80): a refused tick goes back, two quick choices are
@@ -81,7 +85,10 @@ function server() {
 
 async function render<T>(component: new () => T, s: ReturnType<typeof server>, held?: Held<YearReportTemplate>) {
   TestBed.configureTestingModule({
-    providers: [{ provide: LearningApi, useValue: { ...s, connects: signal(0), connected: signal(true) } }],
+    providers: [
+      { provide: LearningApi, useValue: { ...s, connects: signal(0), connected: signal(true) } },
+      { provide: Leaving, useValue: { add: () => ({ gone: () => undefined, done: () => undefined }) } },
+    ],
   });
   const i18n = TestBed.inject(I18n);
   await i18n.use('de-CH');
@@ -135,6 +142,63 @@ describe('the team of a template', () => {
     await page.settle();
     expect(s.team).toEqual(['u0', 'u1', 'u2']);
     expect(page.el.querySelector('[data-e2e="yr.team.error"]')).toBeNull();
+  });
+});
+
+describe('the end of the reports', () => {
+  it('saves who signs, shows the line and the date only then, and puts a refused choice back', async () => {
+    const sent: object[] = [];
+    let refuse = false;
+    let now = YearReportTemplate.fromPartial({
+      templateId: 't1',
+      rowVersion: 3n,
+      signer: YearReportSigner.YEAR_REPORT_SIGNER_NOBODY,
+      dated: { day: { year: 2027, month: 7, day: 1 }, monthOnly: true },
+    });
+    const s = {
+      ...server(),
+      template: () => now,
+      saveTemplate: (r: { signer?: YearReportSigner }) => {
+        sent.push(r);
+        if (refuse) return Promise.reject(new Error('no connection'));
+        now = { ...now, signer: r.signer ?? now.signer };
+        return Promise.resolve({ version: 4n, at: undefined });
+      },
+    };
+    const held = new Held<YearReportTemplate>(() => Promise.resolve(now));
+    await held.reload();
+    const page = await render(EndingCard, s, held);
+    expect(page.at('yr.ending.line')).toBeNull();
+    const choice = page.at<HTMLSelectElement>('yr.ending.signer');
+    const choose = async (signer: YearReportSigner) => {
+      choice.value = String(signer);
+      choice.dispatchEvent(new Event('change'));
+      await page.settle();
+    };
+    await choose(YearReportSigner.YEAR_REPORT_SIGNER_LEADERSHIP);
+    expect(sent).toEqual([{ templateId: 't1', rowVersion: 3n, signer: 2 }]);
+    expect(page.at('yr.ending.line')).not.toBeNull();
+    expect(page.at('yr.ending.date').textContent).toContain('Datum: Juli 2027.');
+    refuse = true;
+    await choose(YearReportSigner.YEAR_REPORT_SIGNER_COACH);
+    expect(page.at('yr.ending.error')).not.toBeNull();
+    expect(choice.value).toBe('2');
+  });
+
+  it('reads a day, a month in numbers and a month by its name', () => {
+    const month = { day: { year: 2027, month: 7, day: 1 }, monthOnly: true };
+    expect(parseDated('de-CH', '9.7.2027')).toEqual({ day: { year: 2027, month: 7, day: 9 }, monthOnly: false });
+    for (const [locale, text] of [
+      ['de-CH', '07.2027'],
+      ['de-CH', ' juli  2027 '],
+      ['fr-CH', 'juillet 2027'],
+      ['it-CH', 'luglio 2027'],
+      ['en', 'July 2027'],
+    ] as const)
+      expect(parseDated(locale, text)).toEqual(month);
+    for (const text of ['', '13.2027', '31.02.2027', 'Juli', 'Juli 27', '7.27'])
+      expect(parseDated('de-CH', text)).toBeUndefined();
+    expect([datedText('de-CH', month), datedText('en', undefined)]).toEqual(['Juli 2027', '']);
   });
 });
 

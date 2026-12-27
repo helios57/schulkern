@@ -135,7 +135,7 @@ func (s *Templates) ListYearReportTemplates(ctx context.Context, _ *learningv1.L
 }
 
 func personProto(p person) *learningv1.YearReportPerson {
-	return &learningv1.YearReportPerson{UserId: p.id, Name: p.name, Teacher: p.teacher, Care: p.care, Active: p.active}
+	return &learningv1.YearReportPerson{UserId: p.id, Name: p.name, Teacher: p.teacher, Care: p.care, Active: p.active, Coach: p.coach}
 }
 
 var (
@@ -163,6 +163,11 @@ var (
 		ofSubject:    learningv1.YearReportModules_YEAR_REPORT_MODULES_SUBJECT,
 		ofOtherLevel: learningv1.YearReportModules_YEAR_REPORT_MODULES_OTHER_LEVEL,
 		ofEvery:      learningv1.YearReportModules_YEAR_REPORT_MODULES_EVERY_SUBJECT,
+	}
+	signerProto = map[string]learningv1.YearReportSigner{
+		signsNobody:     learningv1.YearReportSigner_YEAR_REPORT_SIGNER_NOBODY,
+		signsLeadership: learningv1.YearReportSigner_YEAR_REPORT_SIGNER_LEADERSHIP,
+		signsCoach:      learningv1.YearReportSigner_YEAR_REPORT_SIGNER_COACH,
 	}
 )
 
@@ -203,7 +208,8 @@ func templateProto(t *template, school string, past bool, used map[string]int32,
 	out := &learningv1.YearReportTemplate{TemplateId: t.id, AcademicYearId: t.year, YearName: t.yearName, LevelName: t.level, SiteName: t.site, Title: t.title,
 		Language: string(t.language), Guide: t.guide, EnclosesOverview: t.encloses, OpensOn: dateProto(t.opensOn), TeamTeachers: t.teamTeachers, TeamCare: t.teamCare,
 		VisibleFrom: dateProtoOrNil(t.visibleFrom), Past: past, Reports: begun, ThreeForms: l.three, RowVersion: t.version, OrderVersion: t.order, UpdatedByName: t.by,
-		Stages: stagesProto(t), RemindDays: int32(t.remindDays), CopiedFromYear: t.copiedFrom, YearLine: l.schoolYear + " " + t.yearName, ExampleTitle: t.title + " " + mia.first + " " + mia.last}
+		Stages: stagesProto(t), RemindDays: int32(t.remindDays), CopiedFromYear: t.copiedFrom, YearLine: l.schoolYear + " " + t.yearName, ExampleTitle: t.title + " " + mia.first + " " + mia.last,
+		Signer: signerProto[t.signer], SignLine: t.signLine, Dated: t.datedProto(), ReadyForms: l.ready}
 	for s, n := range l.names {
 		if out.OpeningPlaceholders = append(out.OpeningPlaceholders, "{"+n+"}"); slot(s) < slotModules {
 			out.Placeholders = append(out.Placeholders, "{"+n+"}")
@@ -281,11 +287,15 @@ func (s *Templates) GetYearReportTemplate(ctx context.Context, req *learningv1.G
 		if err := tx.QueryRow(ctx, `SELECT (`+reportsOf+`) FROM year_report_templates t WHERE t.template_id = $1::uuid`, t.id).Scan(&begun); err != nil {
 			return err
 		}
-		out.Template = templateProto(t, school.Name, past, used, begun)
 		children, err := loadChildren(ctx, tx, dayOf(now), t.yearOfIt(), nil)
 		if err != nil {
 			return err
 		}
+		coaches := t.coaches(children)
+		for i := range t.team {
+			t.team[i].coach = coaches[t.team[i].id]
+		}
+		out.Template = templateProto(t, school.Name, past, used, begun)
 		out.Template.Pairs = t.pairs(children)
 		out.Template.ModulesOn = s.People.OfferingTexts() != nil
 		out.Template.Subjects, err = options(tx.Query(ctx, `SELECT subject_id::text, name FROM subjects ORDER BY name COLLATE "und-x-icu"`))
@@ -299,6 +309,17 @@ func (s *Templates) GetYearReportTemplate(ctx context.Context, req *learningv1.G
 		return nil, s.done("reading a template", err)
 	}
 	return out, nil
+}
+
+// coaches are the accounts that coach a child of the template now.
+func (t *template) coaches(children []*child) map[string]bool {
+	out := map[string]bool{}
+	for _, c := range children {
+		if c.templateID == t.id && c.leftOn == nil && c.coach.id != "" {
+			out[c.coach.id] = true
+		}
+	}
+	return out
 }
 
 // isPast reports whether the school year of a template is over: a later one has begun.
@@ -374,8 +395,12 @@ func (s *Templates) CreateYearReportTemplate(ctx context.Context, req *learningv
 			return err
 		}
 		var id, title string
+		remind, stages := 0, newStages()
 		if req.GetCopyFrom() != "" {
-			id, title, err = s.copyOf(ctx, tx, now, p, y, req.GetLevelId(), req.GetSiteId(), opens, req.GetCopyFrom())
+			var t *template
+			if id, t, err = s.copyOf(ctx, tx, now, p, y, req.GetLevelId(), req.GetSiteId(), req.GetCopyFrom()); err == nil {
+				title, opens, remind, stages = t.title, t.opensOn, t.remindDays, t.stages
+			}
 		} else {
 			id, err = s.insert(ctx, tx, now, p, y, req.GetLevelId(), req.GetSiteId(), lang, opens, st)
 			title = st.title.in(lang)
@@ -388,7 +413,7 @@ func (s *Templates) CreateYearReportTemplate(ctx context.Context, req *learningv
 		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET opened_told_at = CASE WHEN opens_on < $2::date THEN $3::timestamptz END WHERE template_id = $1::uuid`, id, iso(dayOf(now)), now); err != nil {
 			return err
 		}
-		if err := queueTimeline(ctx, tx, now, id, opens, 0, newStages()); err != nil {
+		if err := queueTimeline(ctx, tx, now, id, opens, remind, stages); err != nil {
 			return err
 		}
 		return s.changed(ctx, tx, now, p, id, "created", "", title)
@@ -566,18 +591,23 @@ func clip(s string) string {
 	return s
 }
 
-// SaveYearReportTemplate saves the title, the guide or the enclosure.
+// SaveYearReportTemplate saves the title, the guide, the enclosure, who signs or from when families read.
 func (s *Templates) SaveYearReportTemplate(ctx context.Context, req *learningv1.SaveYearReportTemplateRequest) (*learningv1.SaveYearReportTemplateResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	title, guide := strings.TrimSpace(req.GetTitle()), strings.TrimSpace(req.GetGuide())
+	title, guide, line := strings.TrimSpace(req.GetTitle()), strings.TrimSpace(req.GetGuide()), strings.TrimSpace(req.GetSignLine())
+	signer := stored(signerProto, req.GetSigner())
 	switch {
 	case req.Title != nil && (title == "" || tooLong(title, maxTitle)):
 		return nil, bad("title")
 	case req.Guide != nil && tooLong(guide, maxGuide):
 		return nil, bad("guide")
+	case req.Signer != nil && signer == "":
+		return nil, bad("signer")
+	case req.SignLine != nil && (tooLong(line, maxSignLine) || strings.ContainsAny(line, "\r\n")):
+		return nil, bad("sign_line")
 	}
 	out := &learningv1.SaveYearReportTemplateResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveYearReportTemplate", out, func(tx pgx.Tx, now time.Time) error {
@@ -599,6 +629,12 @@ func (s *Templates) SaveYearReportTemplate(ctx context.Context, req *learningv1.
 		}
 		if req.EnclosesOverview != nil && req.GetEnclosesOverview() != t.encloses {
 			changes, t.encloses = append(changes, change{"enclosure", strconv.FormatBool(t.encloses), strconv.FormatBool(!t.encloses)}), !t.encloses
+		}
+		if req.Signer != nil && signer != t.signer {
+			changes, t.signer = append(changes, change{"signer", t.signer, signer}), signer
+		}
+		if req.SignLine != nil && line != t.signLine {
+			changes, t.signLine = append(changes, change{"sign_line", t.signLine, line}), line
 		}
 		if d := req.GetVisibleFrom(); d != nil {
 			day, ok := dayFrom(d.GetDay())
@@ -625,8 +661,8 @@ func (s *Templates) SaveYearReportTemplate(ctx context.Context, req *learningv1.
 			}
 		}
 		out.RowVersion++
-		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET title = $2, guide = $3, encloses_overview = $4, visible_from = $7::date, updated_by = $5::uuid, updated_at = $6, row_version = row_version + 1
-			WHERE template_id = $1::uuid`, t.id, t.title, t.guide, t.encloses, p.UserID, now, dateOrNil(t.visibleFrom)); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET title = $2, guide = $3, encloses_overview = $4, visible_from = $7::date, signed_by = $8, sign_line = $9, updated_by = $5::uuid, updated_at = $6, row_version = row_version + 1
+			WHERE template_id = $1::uuid`, t.id, t.title, t.guide, t.encloses, p.UserID, now, dateOrNil(t.visibleFrom), t.signer, t.signLine); err != nil {
 			return err
 		}
 		if moved {
@@ -1084,7 +1120,7 @@ func (s *Templates) GetYearReportPeople(ctx context.Context, req *learningv1.Get
 		if err != nil {
 			return err
 		}
-		proposed := map[string]bool{}
+		proposed, coaches := map[string]bool{}, t.coaches(children)
 		for _, c := range children {
 			if c.templateID != t.id || c.leftOn != nil {
 				continue
@@ -1094,6 +1130,7 @@ func (s *Templates) GetYearReportPeople(ctx context.Context, req *learningv1.Get
 			}
 		}
 		for _, x := range out.People {
+			x.Coach = coaches[x.UserId]
 			if proposed[x.UserId] {
 				out.ProposedUserIds = append(out.ProposedUserIds, x.UserId)
 			}

@@ -54,11 +54,12 @@ const (
 
 // sheet lays the lines of a report on pages.
 type sheet struct {
-	content *learningv1.StoredYearReport
-	logo    image.Image
-	draft   bool
-	pages   []*pdf.Page
-	y       float64
+	content   *learningv1.StoredYearReport
+	logo      image.Image
+	signature *pdf.Picture
+	draft     bool
+	pages     []*pdf.Page
+	y         float64
 }
 
 func (s *sheet) page() *pdf.Page { return s.pages[len(s.pages)-1] }
@@ -145,6 +146,7 @@ func (s *sheet) write() {
 			s.y -= 6
 		}
 	}
+	s.end(s.content.GetEnd(), s.signature)
 	s.overview(s.content.GetOverview())
 }
 
@@ -159,8 +161,8 @@ func yearLine(c *learningv1.StoredYearReport) string {
 }
 
 // drawPages draws a report with its footer; draft puts *Entwurf* across every page.
-func drawPages(c *learningv1.StoredYearReport, logo image.Image, draft bool, foot string) []*pdf.Page {
-	s := &sheet{content: c, logo: logo, draft: draft}
+func drawPages(c *learningv1.StoredYearReport, logo image.Image, signature *pdf.Picture, draft bool, foot string) []*pdf.Page {
+	s := &sheet{content: c, logo: logo, signature: signature, draft: draft}
 	s.write()
 	for i, p := range s.pages {
 		p.Line(pdf.Margin, 36, pdf.PageWidth-pdf.Margin, 36, 0.5)

@@ -87,7 +87,8 @@ test('UJ-02 a second person reads the report: corrected in the text, a note besi
   await expect(await noteAt(petra)).toContainText('Hier fehlt mir ein Beispiel.');
   await shot('UJ-02.S91', 'YearReport', petra);
   await petra.getByTestId('yr.reading.done').click();
-  await expect(petra.getByTestId('yr.reading.read')).toContainText('Petra Lang hat am 14.06.2027 gegengelesen.');
+  await petra.getByTestId('yr.reading.ask.go').click();
+  await expect(petra.getByTestId('yr.reading.byMe')).toContainText('Du hast am 14.06.2027 gegengelesen.');
 
   await expect(page.getByTestId('yr.reading.read')).toContainText('1 Bemerkung');
   await expect(await fieldOf(page, 'Persönlicher Schlusssatz')).toContainText('zuletzt von Petra Lang');

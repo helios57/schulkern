@@ -42,6 +42,10 @@ type view struct {
 	admins []person
 	// overview is the enclosure as it stands, once somebody asked for it (enclose).
 	overview *learningv1.YearReportOverview
+	// end is how the report ends, for whoever finishes it (ends).
+	end ending
+	// caller is the account that asks.
+	caller string
 }
 
 // open loads the report of a child for a caller and decides what she may see of it. A child without a template, or one that is unknown,
@@ -68,7 +72,7 @@ func (s *Reports) open(ctx context.Context, db pgx.Tx, p session.Principal, now 
 	if len(children) == 0 || children[0].templateID == "" {
 		return nil, errDenied
 	}
-	v := &view{year: y, child: children[0]}
+	v := &view{year: y, child: children[0], caller: p.UserID}
 	if v.template, err = loadTemplate(ctx, db, now, v.child.templateID); err != nil {
 		return nil, err
 	}
@@ -252,7 +256,7 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 		if err != nil {
 			return err
 		}
-		if v.rights.none() && !v.final && !v.readsFinished {
+		if v.rights.none() && !v.rights.reader && !v.final && !v.readsFinished {
 			return errDenied
 		}
 		school, err := settings.ReadSchool(ctx, tx)
@@ -284,9 +288,9 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 		if v.rights.whole && len(v.child.report.versionsOf()) == 0 {
 			i, due := t.stageOf(c, t.parts(c, v.chapters, v.admins))
 			r.Stage = &learningv1.YearReportTimelineStage{Stage: stageProto(i), Name: t.stages[i].name, Used: true, DueOn: dateProtoOrNil(due)}
-			if r.Reading, err = v.readingProto(ctx, tx, p.UserID); err != nil {
-				return err
-			}
+		}
+		if r.Reading, err = v.readingProto(ctx, tx); err != nil {
+			return err
 		}
 		if v.rights.coach && len(v.child.report.versionsOf()) == 0 {
 			if r.OtherTemplate, err = otherTemplate(ctx, tx, v); err != nil {
@@ -314,6 +318,9 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 			if v.final || v.rights.none() {
 				r.Text, r.Guide = readText(last.content), ""
 				r.TextTitle, r.YearLine = last.content.GetTitle(), yearLine(last.content)
+				if r.End, err = s.endProto(ctx, tx, c.report.id, last); err != nil {
+					return err
+				}
 			}
 		}
 		r.CanFinish = v.rights.coach
@@ -551,10 +558,13 @@ func (s *Reports) SaveYearReportField(ctx context.Context, req *learningv1.SaveY
 }
 
 // touched counts the change of a report and tells the open pages.
+// What the coach, or whoever acts for her, does after the second reading closes it for good (changed_since_read); it is decided in the statement that counts the
+// change, on the state the report has then.
 func (s *Reports) touched(ctx context.Context, tx pgx.Tx, now time.Time, reportID string, v *view) error {
 	var version int64
-	if err := tx.QueryRow(ctx, `UPDATE year_reports SET content_version = content_version + 1, row_version = row_version + 1 WHERE report_id = $1::uuid RETURNING row_version`,
-		reportID).Scan(&version); err != nil {
+	if err := tx.QueryRow(ctx, `UPDATE year_reports SET content_version = content_version + 1, row_version = row_version + 1,
+		changed_since_read = changed_since_read OR (state = 'READ' AND $2 AND reader_user_id IS DISTINCT FROM $3::uuid) WHERE report_id = $1::uuid RETURNING row_version`,
+		reportID, v.rights.coach, v.caller).Scan(&version); err != nil {
 		return err
 	}
 	return reportChanged(ctx, tx, now, v.template.id, v.child.id, v.year.id, version)
@@ -792,6 +802,10 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 			}
 			if c.leftOn != nil {
 				row.LeftOn = dateProto(*c.leftOn)
+			}
+			if r.reader && !r.whole {
+				// She is done: the row brings her back to it, without what is missing where.
+				row.CoachName, row.ReaderName, row.Stage = c.coach.name, c.report.reader.name, stageProto(stageWriting)
 			}
 			if c.leftOn == nil && (who.office || r.whole || c.report.finished()) {
 				who.stageOn(row, t, c, chapters, admins)

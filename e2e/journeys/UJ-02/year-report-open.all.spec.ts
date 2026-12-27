@@ -47,7 +47,7 @@ test('UJ-02 a teacher writes her fields of the year reports in one place, and th
   await shot('UJ-02.S87', 'TeacherWeek');
   await page.getByTestId('yr.start.open').click();
 
-  await expect(page.getByTestId('yo.sub')).toContainText('Deine Felder bis 31.05.2027');
+  await expect(page.getByTestId('yo.due')).toHaveText('Deine Felder bis 31.05.2027');
   await expect(page.getByTestId('yo.group')).toHaveText([/Kochen · 3 offen/, /Theater Mittelstufe · 3 offen/]);
   const second = await newTab();
   await second.goto('/year-reports/open');

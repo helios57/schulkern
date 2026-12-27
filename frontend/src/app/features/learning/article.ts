@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { YearReportOverview } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
 import { School } from '../../core/school';
+import { shown } from '../../core/letters/signature-file';
 import type { Paragraph } from './labels';
 import { OverviewTable } from './overview-table';
 
@@ -9,6 +10,15 @@ import { OverviewTable } from './overview-table';
 export interface ArticleSection {
   readonly title: string;
   readonly paragraphs: readonly Paragraph[];
+}
+
+/** How a report ends; without a signature there is room to sign by hand. */
+export interface ArticleEnd {
+  readonly dateLine: string;
+  readonly line: string;
+  readonly name: string;
+  readonly signature?: Uint8Array;
+  readonly unreadable?: boolean;
 }
 
 /**
@@ -38,6 +48,26 @@ export interface ArticleSection {
           }
         }
       }
+      @if (end(); as e) {
+        <footer class="sk-yr-end" data-e2e="yr.end">
+          @if (e.dateLine) {
+            <p data-e2e="yr.end.date">{{ e.dateLine }}</p>
+          }
+          @if (e.line) {
+            <p data-e2e="yr.end.line">{{ e.line }}</p>
+          }
+          @if (picture(); as src) {
+            <!-- eslint-disable-next-line @angular-eslint/template/prefer-ngsrc -- one small picture; the directive takes no data: address -->
+            <img [src]="src" [alt]="i18n.t('learning.end.signature', { name: e.name })" data-e2e="yr.end.signature" />
+          } @else {
+            <div class="sk-yr-endroom" data-e2e="yr.end.room"></div>
+          }
+          @if (e.unreadable) {
+            <p class="sk-sm sk-muted" [attr.lang]="i18n.locale()">{{ i18n.t('learning.end.unreadable') }}</p>
+          }
+          <p data-e2e="yr.end.name">{{ e.name }}</p>
+        </footer>
+      }
       @if (overview(); as o) {
         <h3 class="sk-h3" data-e2e="yr.article.overview">{{ o.title }}</h3>
         <sk-yr-overview [overview]="o" [language]="language()" />
@@ -59,4 +89,10 @@ export class YearReportArticle {
   readonly sections = input.required<readonly ArticleSection[]>();
   /** The enclosed table of the year's modules. */
   readonly overview = input<YearReportOverview>();
+  /** Who signs, below the last text; without one it ends with that text. */
+  readonly end = input<ArticleEnd>();
+  protected readonly picture = computed(() => {
+    const bytes = this.end()?.signature;
+    return bytes?.length ? shown(bytes) : '';
+  });
 }

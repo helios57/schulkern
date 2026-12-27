@@ -14,7 +14,7 @@ import (
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 )
 
-// The next school year (slice 6B.9; UJ-02.E89, E91, E92): a template that comes along with everything but its days, a child who left, and the reports that
+// The next school year (slice 6B.9; UJ-02.E89, E91, E92): a template that comes along, its days on the same weekday (slice 9B.51), a child who left, and the reports that
 // wait over the summer.
 
 // nextYear makes the school year 2027/28 with a class for a child and its coach, and goes to the day.
@@ -37,7 +37,12 @@ func TestCopy(t *testing.T) {
 	l, id := s.withModules()
 	l.of[s.julia] = []people.AttendedModule{s.lesson(maths, "Algebra", []int{1}, inSubject(s.subject(), ""))}
 	s.nameClaudia(id)
-	want(t, s.timeline(id, func(r *learningv1.SaveYearReportTimelineRequest) { r.Stages[1].Name, r.RemindDays = "Schreiben", 5 }), codes.OK, "")
+	want(t, s.timeline(id, func(r *learningv1.SaveYearReportTimelineRequest) {
+		r.Stages[1].Name, r.RemindDays = "Schreiben", 5
+		r.Dated = &learningv1.YearReportDate{Day: on(at(2027, time.July, 9)), MonthOnly: true}
+	}), codes.OK, "")
+	want(t, s.signs(id, signsLeadership, "für das Team"), codes.OK, "")
+	s.exec(`UPDATE year_report_templates SET visible_from = '2027-07-05' WHERE template_id = $1::uuid`, id)
 	want(t, s.pair(id, coach, petra, ""), codes.OK, "")
 	must(s.suggest(id, &learningv1.SaveYearReportTextSuggestionRequest{Title: "Garten", Text: "Im Garten pflanzte {Vorname}."}))(t)
 	gone := s.block(id, "Üben")
@@ -57,13 +62,20 @@ func TestCopy(t *testing.T) {
 
 	was, is := s.get(id), s.get(next)
 	if is.YearName != "2027/28" || is.CopiedFromYear != "2026/27" || is.Title != was.Title || is.Guide != was.Guide || is.RemindDays != 5 || is.Stages[1].Name != "Schreiben" || !is.TeamTeachers ||
-		len(is.Team) != len(was.Team) || is.VisibleFrom != nil || is.Past || !was.Past {
+		len(is.Team) != len(was.Team) || iso(is.VisibleFrom) != "2028-07-03" || iso(is.OpensOn) != "2028-05-01" || is.Signer != signsLeadership || is.SignLine != "für das Team" || is.Past || !was.Past {
 		t.Errorf("the copy: %v", is)
 	}
-	for _, x := range is.Stages {
-		if x.DueOn != nil {
-			t.Errorf("a day came along: %v", x)
+	// 52 weeks on, as the dates of the school year move; a month stays that month.
+	for i, day := range []string{"2028-05-29", "2028-06-12", "2028-06-19", "2028-06-26"} {
+		if got := iso(is.Stages[i].DueOn); got != day {
+			t.Errorf("stage %d is due on %s, not %s", i+1, got, day)
 		}
+	}
+	if iso(is.Dated.GetDay()) != "2028-07-01" || !is.Dated.GetMonthOnly() {
+		t.Errorf("the date of the reports: %v", is.Dated)
+	}
+	if n := s.number(`SELECT count(*) FROM background_jobs WHERE kind = 'learning.year_report_reminder' AND convert_from(payload, 'UTF8') LIKE $1 || ':%'`, next); n != 4 {
+		t.Errorf("%d reminders of the copy are planned", n)
 	}
 	names := func(tpl *learningv1.YearReportTemplate) (out []string) {
 		for _, sec := range tpl.Sections {
@@ -188,6 +200,9 @@ func TestReading_allOrNothing(t *testing.T) {
 	want(t, s.handOn(coach, s.levin), codes.OK, "")
 	section := s.mustReport(coach, s.levin).Sections[1].SectionId
 	n := must(s.note(petra, s.levin, "", section, "Kürzer."))(t)
+	want(t, s.pair(id, petra, "Simon Hunziker", coach), codes.OK, "")
+	want(t, s.handOn(petra, s.emma), codes.OK, "")
+	want(t, s.closeReading("Simon Hunziker", s.emma), codes.OK, "")
 	k := missingPart(t, coacheeOf(t, s.open(coach), "Julia Widmer"), "Beobachtungen aus dem Schulalltag").Key
 	const done, trail, live, told, queue = "processed_commands", "admin_audit_log", "domain_events", "notifications", "background_jobs"
 	commands := map[string]struct {
@@ -203,6 +218,7 @@ func TestReading_allOrNothing(t *testing.T) {
 		"nobody":         {[]string{done, trail, live, "year_report_readers"}, func() error { return s.pair(id, coach, "", petra) }},
 		"hand on":        {[]string{done, live, told, "year_reports"}, func() error { return s.handOn(coach, s.julia) }},
 		"done reading":   {[]string{done, live, told, "year_reports"}, func() error { return s.closeReading(petra, s.levin) }},
+		"read on":        {[]string{done, live, told, "year_reports"}, func() error { return s.reopen("Simon Hunziker", s.emma) }},
 		"note":           {[]string{done, live, "year_report_notes"}, func() error { return second(s.note(petra, s.levin, "", section, "Mehr.")) }},
 		"change a note":  {[]string{done, live, "year_report_notes"}, func() error { return second(s.note(petra, s.levin, n, "", "Weniger.")) }},
 		"tick":           {[]string{done, live, "year_report_notes"}, func() error { return s.tickNote(coach, s.levin, n, true) }},
@@ -235,7 +251,7 @@ func TestReading_allOrNothing(t *testing.T) {
 	// Nobody without a session, and no ID that is none.
 	for name, err := range map[string]error{
 		"remind": second(s.reports.RemindYearReportField(bg, nil)), "switch": second(s.reports.SwitchYearReportTemplate(bg, nil)), "hand on": second(s.reports.HandOnYearReport(bg, nil)),
-		"close": second(s.reports.CloseYearReportReading(bg, nil)), "note": second(s.reports.SaveYearReportNote(bg, nil)), "tick": second(s.reports.TickYearReportNote(bg, nil)),
+		"close": second(s.reports.CloseYearReportReading(bg, nil)), "reopen": second(s.reports.ReopenYearReportReading(bg, nil)), "note": second(s.reports.SaveYearReportNote(bg, nil)), "tick": second(s.reports.TickYearReportNote(bg, nil)),
 		"reader": second(s.templates.SaveYearReportReader(bg, nil)), "timeline": second(s.templates.SaveYearReportTimeline(bg, nil)), "list": second(s.reports.ListStudentYearReports(bg, nil)),
 	} {
 		if status.Code(err) != codes.Unauthenticated {

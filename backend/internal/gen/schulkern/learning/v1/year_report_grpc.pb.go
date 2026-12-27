@@ -40,6 +40,7 @@ const (
 	YearReportService_ListStudentYearReports_FullMethodName     = "/schulkern.learning.v1.YearReportService/ListStudentYearReports"
 	YearReportService_HandOnYearReport_FullMethodName           = "/schulkern.learning.v1.YearReportService/HandOnYearReport"
 	YearReportService_CloseYearReportReading_FullMethodName     = "/schulkern.learning.v1.YearReportService/CloseYearReportReading"
+	YearReportService_ReopenYearReportReading_FullMethodName    = "/schulkern.learning.v1.YearReportService/ReopenYearReportReading"
 	YearReportService_SaveYearReportNote_FullMethodName         = "/schulkern.learning.v1.YearReportService/SaveYearReportNote"
 	YearReportService_TickYearReportNote_FullMethodName         = "/schulkern.learning.v1.YearReportService/TickYearReportNote"
 	YearReportService_SaveGeneralDescription_FullMethodName     = "/schulkern.learning.v1.YearReportService/SaveGeneralDescription"
@@ -109,6 +110,10 @@ type YearReportServiceClient interface {
 	// *Gegengelesen*: the reader is done, and the coach is told with the number of notes. Only the reader, while the report is with her;
 	// PERMISSION_DENIED "year_report" for everyone else.
 	CloseYearReportReading(ctx context.Context, in *CloseYearReportReadingRequest, opts ...grpc.CallOption) (*CloseYearReportReadingResponse, error)
+	// *Weiter gegenlesen*: the reader takes a report up again that she had closed, and the coach is told. Only the reader (PERMISSION_DENIED
+	// "year_report" for everyone else), and only while the coach has neither changed nor finished the report since: FAILED_PRECONDITION
+	// "changed_since" or "finished". Then the coach can hand it on again.
+	ReopenYearReportReading(ctx context.Context, in *ReopenYearReportReadingRequest, opts ...grpc.CallOption) (*ReopenYearReportReadingResponse, error)
 	// Writes a note at a section, changes one of her own, or takes it out with an empty text. Only the reader, while the report is with her.
 	// INVALID_ARGUMENT "section_id" or "text"; NOT_FOUND "note".
 	SaveYearReportNote(ctx context.Context, in *SaveYearReportNoteRequest, opts ...grpc.CallOption) (*SaveYearReportNoteResponse, error)
@@ -308,6 +313,16 @@ func (c *yearReportServiceClient) CloseYearReportReading(ctx context.Context, in
 	return out, nil
 }
 
+func (c *yearReportServiceClient) ReopenYearReportReading(ctx context.Context, in *ReopenYearReportReadingRequest, opts ...grpc.CallOption) (*ReopenYearReportReadingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReopenYearReportReadingResponse)
+	err := c.cc.Invoke(ctx, YearReportService_ReopenYearReportReading_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *yearReportServiceClient) SaveYearReportNote(ctx context.Context, in *SaveYearReportNoteRequest, opts ...grpc.CallOption) (*SaveYearReportNoteResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveYearReportNoteResponse)
@@ -456,6 +471,10 @@ type YearReportServiceServer interface {
 	// *Gegengelesen*: the reader is done, and the coach is told with the number of notes. Only the reader, while the report is with her;
 	// PERMISSION_DENIED "year_report" for everyone else.
 	CloseYearReportReading(context.Context, *CloseYearReportReadingRequest) (*CloseYearReportReadingResponse, error)
+	// *Weiter gegenlesen*: the reader takes a report up again that she had closed, and the coach is told. Only the reader (PERMISSION_DENIED
+	// "year_report" for everyone else), and only while the coach has neither changed nor finished the report since: FAILED_PRECONDITION
+	// "changed_since" or "finished". Then the coach can hand it on again.
+	ReopenYearReportReading(context.Context, *ReopenYearReportReadingRequest) (*ReopenYearReportReadingResponse, error)
 	// Writes a note at a section, changes one of her own, or takes it out with an empty text. Only the reader, while the report is with her.
 	// INVALID_ARGUMENT "section_id" or "text"; NOT_FOUND "note".
 	SaveYearReportNote(context.Context, *SaveYearReportNoteRequest) (*SaveYearReportNoteResponse, error)
@@ -542,6 +561,9 @@ func (UnimplementedYearReportServiceServer) HandOnYearReport(context.Context, *H
 }
 func (UnimplementedYearReportServiceServer) CloseYearReportReading(context.Context, *CloseYearReportReadingRequest) (*CloseYearReportReadingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CloseYearReportReading not implemented")
+}
+func (UnimplementedYearReportServiceServer) ReopenYearReportReading(context.Context, *ReopenYearReportReadingRequest) (*ReopenYearReportReadingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReopenYearReportReading not implemented")
 }
 func (UnimplementedYearReportServiceServer) SaveYearReportNote(context.Context, *SaveYearReportNoteRequest) (*SaveYearReportNoteResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveYearReportNote not implemented")
@@ -879,6 +901,24 @@ func _YearReportService_CloseYearReportReading_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _YearReportService_ReopenYearReportReading_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReopenYearReportReadingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).ReopenYearReportReading(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_ReopenYearReportReading_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).ReopenYearReportReading(ctx, req.(*ReopenYearReportReadingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _YearReportService_SaveYearReportNote_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SaveYearReportNoteRequest)
 	if err := dec(in); err != nil {
@@ -1111,6 +1151,10 @@ var YearReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CloseYearReportReading",
 			Handler:    _YearReportService_CloseYearReportReading_Handler,
+		},
+		{
+			MethodName: "ReopenYearReportReading",
+			Handler:    _YearReportService_ReopenYearReportReading_Handler,
 		},
 		{
 			MethodName: "SaveYearReportNote",

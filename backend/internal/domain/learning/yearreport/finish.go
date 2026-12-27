@@ -29,6 +29,7 @@ type gap struct {
 	responsible []string
 	// draft: there is a text, but nobody confirmed it; feedback: one of an offering that is neither in the running text nor set aside.
 	draft, feedback bool
+	end             learningv1.YearReportEndGap
 }
 
 func (v *view) gaps() []gap {
@@ -44,6 +45,9 @@ func (v *view) gaps() []gap {
 			}
 			out = append(out, g)
 		}
+	}
+	for _, x := range v.end.missing {
+		out = append(out, gap{end: x})
 	}
 	return out
 }
@@ -66,6 +70,9 @@ func (s *Reports) finishing(ctx context.Context, db pgx.Tx, p session.Principal,
 		return nil, errDenied
 	case v.final:
 		return nil, errFinished
+	}
+	if err := s.ends(ctx, db, now, v); err != nil {
+		return nil, err
 	}
 	return v, s.enclose(ctx, db, now, v)
 }
@@ -90,11 +97,11 @@ func (s *Reports) PreviewYearReport(ctx context.Context, req *learningv1.Preview
 		if _, out.ContentSha256, err = checksum(content); err != nil {
 			return err
 		}
-		out.Pdf = pdf.ComposeAbout(drawPages(content, sc.logo, true, put(wordDraftOf.in(localeOf(content)), "{date}", day(now))), about(content))
+		out.Pdf = pdf.ComposeAbout(drawPages(content, sc.logo, v.end.picture, true, put(wordDraftOf.in(localeOf(content)), "{date}", day(now))), about(content))
 		for _, g := range v.gaps() {
-			out.Gaps = append(out.Gaps, &learningv1.YearReportGap{Name: g.name, Responsible: g.responsible, Draft: g.draft, Feedback: g.feedback})
+			out.Gaps = append(out.Gaps, &learningv1.YearReportGap{Name: g.name, Responsible: g.responsible, Draft: g.draft, Feedback: g.feedback, End: g.end})
 		}
-		out.NotRead = v.notRead()
+		out.NotRead, out.NoSignature = v.notRead(), v.end.stored.GetName() != "" && v.end.picture == nil
 		today := dayOf(now)
 		families, err := familiesOf(ctx, db, today, v.child.id)
 		if err != nil {
@@ -166,7 +173,7 @@ func (s *Reports) FinishYearReport(ctx context.Context, req *learningv1.FinishYe
 		}
 		before := v.child.report.versions
 		next := version{number: len(before) + 1, finished: now}
-		file := pdf.ComposeAbout(drawPages(content, sc.logo, false, footer(content, next, before)), about(content))
+		file := pdf.ComposeAbout(drawPages(content, sc.logo, v.end.picture, false, footer(content, next, before)), about(content))
 		if err := blob.LockWrite(ctx, db); err != nil {
 			return err
 		}
@@ -179,16 +186,17 @@ func (s *Reports) FinishYearReport(ctx context.Context, req *learningv1.FinishYe
 		if err != nil {
 			return err
 		}
+		signature, err := s.seal(v.end, reportID, next.number)
+		if err != nil {
+			return err
+		}
 		if _, err := db.Exec(ctx, `
-			INSERT INTO year_report_versions (report_id, version, content, content_checksum, pdf_sha256, logo_sha256, finished_by, finished_at, override_reason, visible_from)
-			VALUES ($1::uuid, $2, $3, $4, $5, NULLIF($10, ''), $6::uuid, $7, NULLIF($8, ''), $9::date)`,
-			reportID, next.number, raw, sum, pdfSHA, p.UserID, now, reason, iso(visible), content.GetLogoSha256()); err != nil {
+			INSERT INTO year_report_versions (report_id, version, content, content_checksum, pdf_sha256, logo_sha256, finished_by, finished_at, override_reason, visible_from, signature_sealed)
+			VALUES ($1::uuid, $2, $3, $4, $5, NULLIF($10, ''), $6::uuid, $7, NULLIF($8, ''), $9::date, $11)`,
+			reportID, next.number, raw, sum, pdfSHA, p.UserID, now, reason, iso(visible), content.GetLogoSha256(), signature); err != nil {
 			return err
 		}
 		if _, err := db.Exec(ctx, `UPDATE year_reports SET state = 'FINISHED', reader_user_id = NULL WHERE report_id = $1::uuid`, reportID); err != nil {
-			return err
-		}
-		if _, err := db.Exec(ctx, `DELETE FROM year_report_notes WHERE report_id = $1::uuid`, reportID); err != nil {
 			return err
 		}
 		if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.YearReportFinished, SubjectKind: audit.KindStudent,

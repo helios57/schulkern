@@ -38,7 +38,7 @@ func TestWriteDemoLetters(t *testing.T) {
 		|| (SELECT count(*) FROM commune_preparations) || ' ' || (SELECT prepare_month FROM commune_settings)`, townsDay); got != "2 1 1 9" {
 		t.Errorf("the communes, the children without one, the prepared years and the month: %s", got)
 	}
-	if got := one[int](t, pool, `SELECT count(*) FROM letter_signatures WHERE signature_sealed IS NOT NULL`); got != 1 {
+	if got := one[int](t, pool, `SELECT count(*) FROM letter_signatures WHERE signature_sealed IS NOT NULL`); got != 2 {
 		t.Errorf("%d signatures", got)
 	}
 	if got := one[string](t, pool, `SELECT (SELECT count(*) FROM notifications WHERE kind = 'documents.school_letter') || ' ' || (SELECT count(*) FROM background_jobs WHERE strpos(encode(payload, 'escape'), 'documents.school_letter') > 0)`); got != "1 0" {

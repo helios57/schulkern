@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import commCss from '../../../styles/comm.css' with { loader: 'file' };
+import lettersCss from '../../../styles/letters.css' with { loader: 'file' };
 import {
   AccountServiceDefinition,
   AccountSession,
@@ -170,6 +171,12 @@ export class AccountPage {
     async () => (await import('../../features/comm/teacher-cards')).TeacherCards,
   );
   protected readonly commPanel = computed(() => this.guardianCard() ?? this.teacherCards());
+
+  /** Whoever signs papers of the school keeps the picture of her signature here (slice 9B.51); the card knows who does. */
+  protected readonly signature = lazyCard(
+    async () => (await Promise.all([import('../letters/own-signature'), loadStyles(lettersCss)]))[0].OwnSignature,
+    () => [Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN].includes(this.session.view()),
+  );
 
   private cardOf(view: Role, load: () => Promise<Type<unknown>>): Signal<Type<unknown> | null> {
     return lazyCard(

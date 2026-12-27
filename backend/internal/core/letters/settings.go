@@ -373,9 +373,13 @@ func (s *Service) GetOwnSignature(ctx context.Context, _ *corev1.GetOwnSignature
 		return nil, err
 	}
 	out := &corev1.GetOwnSignatureResponse{}
-	return out, s.run.Read(ctx, "reading the own signature", func(tx pgx.Tx, _ time.Time) error {
+	return out, s.run.Read(ctx, "reading the own signature", func(tx pgx.Tx, now time.Time) error {
+		var err error
+		if out.Signs, out.Leads, err = ownSignature(ctx, tx, now, p); err != nil || !out.Signs {
+			return err
+		}
 		var stored []byte
-		err := tx.QueryRow(ctx, `SELECT function, signature_sealed FROM letter_signatures WHERE user_id = $1::uuid`, p.UserID).Scan(&out.Function, &stored)
+		err = tx.QueryRow(ctx, `SELECT function, signature_sealed FROM letter_signatures WHERE user_id = $1::uuid`, p.UserID).Scan(&out.Function, &stored)
 		if errors.Is(err, pgx.ErrNoRows) || err == nil && stored == nil {
 			return nil
 		}
@@ -389,7 +393,7 @@ func (s *Service) GetOwnSignature(ctx context.Context, _ *corev1.GetOwnSignature
 	})
 }
 
-// SaveOwnSignature saves what the caller signs with; nobody does it for somebody else.
+// SaveOwnSignature saves what the caller signs with; nobody does it for somebody else. The function is a matter of the school leadership.
 func (s *Service) SaveOwnSignature(ctx context.Context, req *corev1.SaveOwnSignatureRequest) (*corev1.SaveOwnSignatureResponse, error) {
 	function, err := command.Text("function", req.GetFunction(), 80)
 	if err != nil || strings.ContainsAny(function, "\r\n") {
@@ -417,6 +421,15 @@ func (s *Service) SaveOwnSignature(ctx context.Context, req *corev1.SaveOwnSigna
 	}
 	out := &corev1.SaveOwnSignatureResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "SaveOwnSignature", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
+		signs, leads, err := ownSignature(ctx, tx, now, p)
+		switch {
+		case err != nil:
+			return err
+		case !signs:
+			return status.Error(codes.PermissionDenied, "own_signature")
+		case !leads && function != "":
+			return command.Invalid("function")
+		}
 		var has bool
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO letter_signatures AS g (user_id, function, signature_sealed, set_at) VALUES ($1::uuid, $2, $3, $5)

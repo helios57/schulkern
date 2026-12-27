@@ -119,6 +119,23 @@
   gap: 12px;
 }
 
+.sk-own-signature {
+  display: contents;
+}
+
+.sk-own-signature > .sk-card {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.sk-own-leave {
+  flex: 1 1 100%;
+}
+
+.sk-own-leave:empty {
+  display: none;
+}
+
 /* Board Account (slice 1C.3): facts, sign-in methods, devices and sessions. */
 .sk-ac-facts {
   display: flex;

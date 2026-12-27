@@ -67,6 +67,7 @@
         [yearLine]="t.yearLine"
         [language]="t.language"
         [sections]="article()"
+        [end]="end()"
         data-e2e="yr.template.article"
       />
     } @else if (t.past) {
@@ -298,6 +299,7 @@
                 <button skButton class="sk-self-start" (click)="addSection()" data-e2e="yr.section.add">
                   <sk-icon name="plus" />{{ i18n.t('learning.section.add') }}
                 </button>
+                <sk-yr-ending [held]="held" [template]="t" data-e2e="yr.ending" />
                 @for (s of archivedSections(); track s.sectionId) {
                   <div
                     class="sk-row sk-row--info sk-yr-gone"

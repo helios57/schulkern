@@ -495,3 +495,29 @@
 sk-yr-notes:empty {
   display: none;
 }
+
+/* The end of a report, the date of the reports, and what ends the second reading apart from the notes (slice 9B.51). */
+.sk-yr-end {
+  margin-top: 22px;
+}
+
+.sk-yr-end img,
+.sk-yr-endroom {
+  display: block;
+  width: min(100%, 200px);
+  height: 76px;
+}
+
+.sk-yr-end img {
+  object-fit: contain;
+  object-position: left;
+}
+
+.sk-yr-dated {
+  max-width: 220px;
+}
+
+.sk-yr-apart {
+  padding-top: 14px;
+  border-top: 1px solid var(--sk-border);
+}

@@ -18,6 +18,7 @@ import { listsDictionary } from '../lists/lists.i18n';
 import { letterChange } from '../people/letter-audit';
 import { peopleDictionary } from '../people/people.i18n';
 import { EventStream } from '../rpc/events';
+import { Leave } from '../leave';
 import { SessionStore } from '../rpc/session.store';
 import { settingsDictionary } from '../settings/settings.i18n';
 import { ChildLettersPage } from './child-letters.page';
@@ -26,6 +27,7 @@ import { LettersCard } from './letters-card';
 import { lettersDictionary } from './letters.i18n';
 import { MyLettersPage } from './my-letters.page';
 import { LetterSettingsPage } from './settings.page';
+import { SignatureCard } from './signature-card';
 import { shown } from './signature-file';
 import { addressLine, injectTrial } from './trial-prefill';
 import { TrialChildrenPage } from './trial-children.page';
@@ -46,6 +48,7 @@ async function render<T>(component: Type<T>, api: Record<string, unknown>, trial
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      Leave,
       { provide: LettersApi, useValue },
       { provide: ActivatedRoute, useValue: { snapshot: route, paramMap: of(route.paramMap) } },
       { provide: SessionStore, useValue: { view: () => role, me: () => null, features: () => [] } },
@@ -405,7 +408,8 @@ const settings = GetLetterSettingsResponse.fromPartial({
 });
 
 describe('Einstellungen der Briefe', () => {
-  const signature = () => Promise.resolve(GetOwnSignatureResponse.fromPartial({ function: 'Schulleitung' }));
+  const signature = () =>
+    Promise.resolve(GetOwnSignatureResponse.fromPartial({ function: 'Schulleitung', signs: true, leads: true }));
 
   it('changes a template in another language and lists the placeholders for an unknown one', async () => {
     const saved: unknown[] = [];
@@ -478,7 +482,10 @@ describe('Einstellungen der Briefe', () => {
     const saves: unknown[] = [];
     const p = await render(LetterSettingsPage, {
       settings: () => Promise.resolve(settings),
-      signature: () => Promise.resolve(GetOwnSignatureResponse.fromPartial({ unreadable: saves.length === 0 })),
+      signature: () =>
+        Promise.resolve(
+          GetOwnSignatureResponse.fromPartial({ unreadable: saves.length === 0, signs: true, leads: true }),
+        ),
       saveSignature: (r: unknown) => (saves.push(r), Promise.resolve()),
     });
     expect(p.all('letters.signature.unreadable')).toHaveLength(1);
@@ -488,6 +495,24 @@ describe('Einstellungen der Briefe', () => {
     expect(saves[0]).toMatchObject({ function: 'Schulleiterin', removePicture: true });
     expect(p.all('letters.signature.none')).toHaveLength(1);
     expect(shown(new Uint8Array([255, 216]))).toBe('data:image/jpeg;base64,/9g=');
+  });
+
+  it('has no function for a coach, and nothing for whoever signs nothing', async () => {
+    const saves: unknown[] = [];
+    const mine = { signs: true, function: 'Schulleitung', picture: new Uint8Array([255, 216]) };
+    const p = await render(SignatureCard, {
+      signature: () => Promise.resolve(GetOwnSignatureResponse.fromPartial(mine)),
+      saveSignature: (r: unknown) => (saves.push(r), Promise.resolve()),
+    });
+    expect([p.all('letters.function').length, p.all('letters.signature').length]).toEqual([0, 1]);
+    await p.click('letters.signature.save');
+    // She led the school before: her function goes with the next save, as the server wants it.
+    expect(saves[0]).toMatchObject({ function: '', removePicture: false });
+    TestBed.resetTestingModule();
+    const nobody = await render(SignatureCard, {
+      signature: () => Promise.resolve(GetOwnSignatureResponse.fromPartial({})),
+    });
+    expect(nobody.all('letters.signature.save')).toHaveLength(0);
   });
 });
 

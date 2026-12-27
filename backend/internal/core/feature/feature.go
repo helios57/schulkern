@@ -33,6 +33,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/letters"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/override"
@@ -144,6 +145,8 @@ type Deps struct {
 	// ChildData is the directory of the data of a child (slice 9B.18; REQ-CUST-GOV-074): a feature that keeps some of it adds its fields; nil where nothing
 	// asks.
 	ChildData *childdata.Directory
+	// Letters says who signs a paper of the school about a child, and with which picture (slice 9B.51; REQ-CUST-COMM-031); nil where nothing asks.
+	Letters *letters.Service
 	// ChildLists are the lists the team puts together (slice 9B.22): the feature that asks the parents to fill in the own fields of one registers itself (SetAsking);
 	// nil where nothing asks.
 	ChildLists *childlists.Service

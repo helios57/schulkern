@@ -112,6 +112,7 @@ const NONE = YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED;
           </button>
         </div>
         <p class="sk-sm sk-m0" role="status" data-e2e="yr.feedback.count">{{ count() }}</p>
+        <p class="sk-help sk-m0">{{ i18n.t('learning.beside.insert.help') }}</p>
         @if (failed()) {
           <p class="sk-error sk-m0" role="alert"><sk-icon name="alert" />{{ i18n.t('learning.failed.save') }}</p>
         }
@@ -133,6 +134,19 @@ const NONE = YearReportFeedbackMark.YEAR_REPORT_FEEDBACK_MARK_UNSPECIFIED;
               }
             </div>
             <div class="sk-actions">
+              @if (words(x)) {
+                <button
+                  skButton
+                  [disabled]="busy()"
+                  [attr.aria-label]="
+                    i18n.t('learning.act.of', { act: i18n.t('learning.beside.insert'), name: x.title })
+                  "
+                  (click)="workIn(x)"
+                  data-e2e="yr.feedback.insert"
+                >
+                  <sk-icon name="plus" />{{ i18n.t('learning.beside.insert') }}
+                </button>
+              }
               @for (m of marks; track m.mark) {
                 <button
                   skButton
@@ -206,10 +220,19 @@ export class BesidePanel {
   }
 
   /** A second click on the same tick takes it back; one at a feedback that changed since says that she has read it again. */
-  protected async tick(x: YearReportFeedback, mark: YearReportFeedbackMark): Promise<void> {
+  protected tick(x: YearReportFeedback, mark: YearReportFeedbackMark): Promise<void> {
+    return this.mark(x, x.mark === mark && !x.changed ? NONE : mark);
+  }
+
+  /** Puts the feedback in at the cursor and marks it *Eingebaut*, in one action (UJ-02.S125). It stays beside the text, so taking the words back there loses nothing. */
+  protected async workIn(x: YearReportFeedback): Promise<void> {
+    this.insert(this.words(x));
+    if (x.mark !== WORKED_IN || x.changed) await this.mark(x, WORKED_IN);
+  }
+
+  private async mark(x: YearReportFeedback, next: YearReportFeedbackMark): Promise<void> {
     this.busy.set(true);
     this.failed.set(false);
-    const next = x.mark === mark && !x.changed ? NONE : mark;
     try {
       await this.held().act((r) => this.api.markFeedback(r.studentId, r.academicYearId, x.moduleId, next));
     } catch (error) {

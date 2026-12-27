@@ -325,6 +325,49 @@ describe('a running text', () => {
     expect(none).toBe(0);
   });
 
+  it('puts a feedback in at the cursor and marks it, and leaves the mark of one that is worked in already', async () => {
+    const field = {
+      key: { blockId: 'b1' },
+      kind: YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT,
+      name: 'Fliesstext',
+      maxLength: 6000,
+      spans: [{ text: 'Ben wuchs.' }],
+      feedback: [
+        { moduleId: 'm1', title: 'Waldmorgen', general: 'Im Wald.', personal: 'Er kletterte.' },
+        { moduleId: 'm2', title: 'Singkreis', personal: 'Er sang.', mark: workedIn },
+        { moduleId: 'm3', title: 'Werken' },
+      ],
+    };
+    const report = YearReport.fromPartial({
+      studentId: 'ben',
+      academicYearId: 'y1',
+      sections: [{ fields: [field] }],
+    });
+    const held = new Held<YearReport>(() => Promise.resolve(report));
+    await held.reload();
+    const marks: unknown[] = [];
+    const api = {
+      markFeedback: (...x: unknown[]) => Promise.resolve(void marks.push(x)),
+      saveField: () => Promise.resolve({ version: 1n, at: undefined }),
+    };
+    const page = await render(ReportField, api, () => ({
+      held,
+      report: held.value(),
+      field: held.value()!.sections[0]!.fields[0]!,
+      personLink: '',
+    }));
+    const box = page.at<HTMLTextAreaElement>('yr.field.text')!;
+    box.setSelectionRange(10, 10);
+    expect(page.all('yr.feedback.insert')).toHaveLength(2);
+    page.all('yr.feedback.insert')[0]!.click();
+    await page.settle();
+    expect(box.value).toBe('Ben wuchs. Im Wald.\nEr kletterte.');
+    page.all('yr.feedback.insert')[1]!.click();
+    await page.settle();
+    expect(box.value).toContain('Er sang.');
+    expect(marks).toEqual([['ben', 'y1', 'm1', workedIn]]);
+  });
+
   it('keeps what was typed into a suggestion when somebody else was faster, and says what is wrong with a text', async () => {
     const template = YearReportTemplate.fromPartial({
       templateId: 't1',

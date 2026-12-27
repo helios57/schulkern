@@ -197,11 +197,11 @@ func (r reader) children() []string {
 
 // finishedOf is a finished version the family may read, with its report.
 type finishedOf struct {
-	student, first, year, yearName string
-	yearFirst                      time.Time
-	all                            []version
-	version                        version
-	earlier                        bool
+	report, student, first, year, yearName string
+	yearFirst                              time.Time
+	all                                    []version
+	version                                version
+	earlier                                bool
 }
 
 // loadFinished reads what the family of these children may read on a day: per report its versions whose day has come, the last one first,
@@ -241,7 +241,7 @@ func loadFinished(ctx context.Context, db Querier, today time.Time, students []s
 			if !v.readable(today) {
 				continue
 			}
-			out = append(out, finishedOf{student: r.Student, first: r.First, year: r.Year, yearName: r.YearName, yearFirst: r.YearFirst, all: versions[r.Report], version: v, earlier: earlier})
+			out = append(out, finishedOf{report: r.Report, student: r.Student, first: r.First, year: r.Year, yearName: r.YearName, yearFirst: r.YearFirst, all: versions[r.Report], version: v, earlier: earlier})
 			earlier = true
 		}
 	}
@@ -320,6 +320,9 @@ func (s *Reports) GetFinishedYearReport(ctx context.Context, req *learningv1.Get
 		c := f.version.content
 		out.Title, out.YearName, out.SchoolName, out.Language, out.Sections = c.GetTitle(), c.GetYearName(), c.GetSchoolName(), c.GetLanguage(), readText(c)
 		out.YearLine, out.Overview = yearLine(c), c.GetOverview()
+		if out.End, err = s.endProto(ctx, tx, f.report, f.version); err != nil {
+			return err
+		}
 		out.Report = f.proto(r, today)
 		for _, o := range all {
 			if o.year != f.year || o.version.number != f.version.number {

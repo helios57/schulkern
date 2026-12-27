@@ -18098,17 +18098,18 @@
    "package": "schulkern.core.v1",
    "name": "GetOwnSignature",
    "path": "/api/v1/schulkern.core.v1.LetterService/GetOwnSignature",
-   "summary": "Reads the caller's own function and signature: nobody reads that of somebody else.",
-   "description": "Reads the caller's own function and signature: nobody reads that of somebody else.",
+   "summary": "Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else.",
+   "description": "Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else. A teacher who coaches nobody gets signs = false.",
    "command": false,
    "template": true,
    "notes": [],
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "letters.settings",
-    "row": "Letters of the school",
+    "action": "letters.signature",
+    "row": "Own signature",
     "roles": [
+     "TEACHER",
      "SCHOOL_ADMIN"
     ],
     "readOnly": false,
@@ -18146,6 +18147,18 @@
       "json": "unreadable",
       "type": "bool",
       "description": "Whether there is a picture that does not open now."
+     },
+     {
+      "name": "signs",
+      "json": "signs",
+      "type": "bool",
+      "description": "She signs something: she belongs to the school leadership or coaches a child."
+     },
+     {
+      "name": "leads",
+      "json": "leads",
+      "type": "bool",
+      "description": "She belongs to the school leadership: her function stands under her name in the letters."
      }
     ]
    },
@@ -18761,17 +18774,18 @@
    "package": "schulkern.core.v1",
    "name": "SaveOwnSignature",
    "path": "/api/v1/schulkern.core.v1.LetterService/SaveOwnSignature",
-   "summary": "Saves the caller's own function and signature.",
-   "description": "Saves the caller's own function and signature. INVALID_ARGUMENT \"function\", \"picture\" for a file that is no picture; FAILED_PRECONDITION \"no_field_keys\" on an installation without keys.",
+   "summary": "Saves the caller's own signature, and the function of whoever belongs to the school leadership.",
+   "description": "Saves the caller's own signature, and the function of whoever belongs to the school leadership. PERMISSION_DENIED \"own_signature\" for a teacher who coaches nobody; INVALID_ARGUMENT \"function\" (also one of somebody else than the leadership), \"picture\" for a file that is no picture; FAILED_PRECONDITION \"no_field_keys\" on an installation without keys.",
    "command": true,
    "template": true,
    "notes": [],
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "letters.settings",
-    "row": "Letters of the school",
+    "action": "letters.signature",
+    "row": "Own signature",
     "roles": [
+     "TEACHER",
      "SCHOOL_ADMIN"
     ],
     "readOnly": false,
@@ -18779,10 +18793,12 @@
     "stepUp": false
    },
    "codes": [
+    "PERMISSION_DENIED",
     "INVALID_ARGUMENT",
     "FAILED_PRECONDITION"
    ],
    "reasons": [
+    "own_signature",
     "function",
     "picture",
     "no_field_keys"
@@ -49929,6 +49945,12 @@
       "json": "overview",
       "type": "YearReportOverview",
       "description": "The enclosed table; absent for none."
+     },
+     {
+      "name": "end",
+      "json": "end",
+      "type": "YearReportEnd",
+      "description": "How it ends; absent when nobody signs."
      }
     ]
    },
@@ -50801,6 +50823,12 @@
       "json": "notRead",
       "type": "bool",
       "description": "Nobody read it as the second, although the school works with it."
+     },
+     {
+      "name": "no_signature",
+      "json": "noSignature",
+      "type": "bool",
+      "description": "Who signs has stored no picture: there is room for a signature by hand. No reason is asked for it."
      }
     ]
    },
@@ -50984,6 +51012,78 @@
     "withText": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"extraId\":\"\u003cid from a List... answer\u003e\",\"withText\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
+   "name": "ReopenYearReportReading",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/ReopenYearReportReading",
+   "feature": "learning",
+   "summary": "*Weiter gegenlesen*: the reader takes a report up again that she had closed, and the coach is told.",
+   "description": "*Weiter gegenlesen*: the reader takes a report up again that she had closed, and the coach is told. Only the reader (PERMISSION_DENIED \"year_report\" for everyone else), and only while the coach has neither changed nor finished the report since: FAILED_PRECONDITION \"changed_since\" or \"finished\". Then the coach can hand it on again.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.finish",
+    "row": "Year report: hand on for reading, finish, correct as a new version",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "year_report",
+    "changed_since",
+    "finished"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ReopenYearReportReadingRequest",
+    "fullName": "schulkern.learning.v1.ReopenYearReportReadingRequest",
+    "description": "Takes a report up again that the caller had read.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year of the report."
+     }
+    ]
+   },
+   "response": {
+    "name": "ReopenYearReportReadingResponse",
+    "fullName": "schulkern.learning.v1.ReopenYearReportReadingResponse",
+    "description": "Empty answer: the report is with her again, and the coach was told.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "academicYearId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/ReopenYearReportReading"
   },
   {
    "service": "YearReportService",
@@ -52142,7 +52242,7 @@
       "name": "copy_from",
       "json": "copyFrom",
       "type": "string",
-      "description": "Instead of `start`: UUID of a template of this or an earlier school year. Everything but its days is copied; its standard texts stay out of the reports until they are confirmed, and its text suggestions are drafts."
+      "description": "Instead of `start`: UUID of a template of this or an earlier school year. Everything is copied, its days moved to the same weekday of the current school year; its standard texts stay out of the reports until they are confirmed, and its text suggestions are drafts."
      }
     ]
    },
@@ -53241,8 +53341,8 @@
    "name": "SaveYearReportTemplate",
    "path": "/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate",
    "feature": "learning",
-   "summary": "Saves the title, the guide or whether the overview of the modules is enclosed; what is absent stays.",
-   "description": "Saves the title, the guide or whether the overview of the modules is enclosed; what is absent stays. INVALID_ARGUMENT \"title\" (1 to 60 characters) or \"guide\" (at most 4000).",
+   "summary": "Saves the title, the guide, whether the overview of the modules is enclosed, or who signs; what is absent stays.",
+   "description": "Saves the title, the guide, whether the overview of the modules is enclosed, or who signs; what is absent stays. INVALID_ARGUMENT \"title\" (1 to 60 characters), \"guide\" (at most 4000), \"signer\" or \"sign_line\" (one line, at most 120).",
    "command": true,
    "template": true,
    "notes": [],
@@ -53263,7 +53363,9 @@
    ],
    "reasons": [
     "title",
-    "guide"
+    "guide",
+    "signer",
+    "sign_line"
    ],
    "warningCodes": [],
    "request": {
@@ -53318,6 +53420,24 @@
       "json": "tellFamilies",
       "type": "bool",
       "description": "With visible_from: the caller was asked and wants the families of the finished reports told at once. Without it a day that has come, or none, answers FAILED_PRECONDITION \"tells:\u003creports\u003e:\u003cfamilies\u003e\" while such reports wait, and nothing is saved."
+     },
+     {
+      "name": "signer",
+      "json": "signer",
+      "type": "YearReportSigner",
+      "description": "Who signs.",
+      "values": [
+       "YEAR_REPORT_SIGNER_UNSPECIFIED",
+       "YEAR_REPORT_SIGNER_NOBODY",
+       "YEAR_REPORT_SIGNER_LEADERSHIP",
+       "YEAR_REPORT_SIGNER_COACH"
+      ]
+     },
+     {
+      "name": "sign_line",
+      "json": "signLine",
+      "type": "string",
+      "description": "The line above the signature."
      }
     ]
    },
@@ -53354,9 +53474,11 @@
       "day": "\u003cnumber\u003e"
      }
     },
-    "tellFamilies": "\u003ctrue or false: ask the person\u003e"
+    "tellFamilies": "\u003ctrue or false: ask the person\u003e",
+    "signer": "\u003cone of: YEAR_REPORT_SIGNER_NOBODY, YEAR_REPORT_SIGNER_LEADERSHIP, YEAR_REPORT_SIGNER_COACH\u003e",
+    "signLine": "\u003csign line\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"templateId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"title\":\"\u003ctitle\u003e\",\"guide\":\"\u003cguide\u003e\",\"enclosesOverview\":\"\u003ctrue or false: ask the person\u003e\",\"visibleFrom\":{\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}},\"tellFamilies\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"templateId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"title\":\"\u003ctitle\u003e\",\"guide\":\"\u003cguide\u003e\",\"enclosesOverview\":\"\u003ctrue or false: ask the person\u003e\",\"visibleFrom\":{\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}},\"tellFamilies\":\"\u003ctrue or false: ask the person\u003e\",\"signer\":\"\u003cone of: YEAR_REPORT_SIGNER_NOBODY, YEAR_REPORT_SIGNER_LEADERSHIP, YEAR_REPORT_SIGNER_COACH\u003e\",\"signLine\":\"\u003csign line\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate"
   },
   {
    "service": "YearReportTemplateService",
@@ -53484,7 +53606,7 @@
    "path": "/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTimeline",
    "feature": "learning",
    "summary": "Saves the timeline as a whole.",
-   "description": "Saves the timeline as a whole. INVALID_ARGUMENT \"opens_on\", \"due_on:\u003cn\u003e\", \"name:\u003cn\u003e\", \"used:\u003cn\u003e\", \"remind_days\", and \"order:\u003cn\u003e:\u003cm\u003e\" when stage n ends before stage m, which comes before it, or \"order:\u003cn\u003e:0\" before the reports open (n and m are the numbers of the stages); ABORTED \"stale\".",
+   "description": "Saves the timeline as a whole. INVALID_ARGUMENT \"opens_on\", \"dated\", \"due_on:\u003cn\u003e\", \"name:\u003cn\u003e\", \"used:\u003cn\u003e\", \"remind_days\", and \"order:\u003cn\u003e:\u003cm\u003e\" when stage n ends before stage m, which comes before it, or \"order:\u003cn\u003e:0\" before the reports open (n and m are the numbers of the stages); ABORTED \"stale\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -53506,6 +53628,7 @@
    ],
    "reasons": [
     "opens_on",
+    "dated",
     "due_on:\u003cn\u003e",
     "name:\u003cn\u003e",
     "used:\u003cn\u003e",
@@ -53555,6 +53678,12 @@
       "json": "remindDays",
       "type": "int32",
       "description": "How many days before the end of a stage its people are reminded (0 to 30; 0 for never)."
+     },
+     {
+      "name": "dated",
+      "json": "dated",
+      "type": "YearReportDate",
+      "description": "The date of the reports; absent: none."
      }
     ]
    },
@@ -53598,9 +53727,17 @@
       }
      }
     ],
-    "remindDays": "\u003cnumber\u003e"
+    "remindDays": "\u003cnumber\u003e",
+    "dated": {
+     "day": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "monthOnly": "\u003ctrue or false: ask the person\u003e"
+    }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"templateId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"opensOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"stages\":[{\"stage\":\"\u003cone of: YEAR_REPORT_STAGE_FEEDBACK, YEAR_REPORT_STAGE_WRITING, YEAR_REPORT_STAGE_READING, YEAR_REPORT_STAGE_FINISHED\u003e\",\"name\":\"\u003cname\u003e\",\"used\":\"\u003ctrue or false: ask the person\u003e\",\"dueOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}],\"remindDays\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTimeline"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"templateId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"opensOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"stages\":[{\"stage\":\"\u003cone of: YEAR_REPORT_STAGE_FEEDBACK, YEAR_REPORT_STAGE_WRITING, YEAR_REPORT_STAGE_READING, YEAR_REPORT_STAGE_FINISHED\u003e\",\"name\":\"\u003cname\u003e\",\"used\":\"\u003ctrue or false: ask the person\u003e\",\"dueOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}],\"remindDays\":\"\u003cnumber\u003e\",\"dated\":{\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"monthOnly\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTimeline"
   },
   {
    "service": "LoginServicesService",

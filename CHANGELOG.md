@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-27: the end of the year reports (issues 548, 549, 550 and 553)
+
+A year report can end with place, date, a line of the school, a signature and the name. The school says for each template who signs: nobody, the school leadership or the child's coach. Everybody who signs keeps the picture of the own signature in the account; without one there is room to sign by hand. What is finished keeps its end.
+
+*Gegengelesen* asks before it ends the reading, and the reader can go on until the coach does. The coach and the school leadership read the notes also beside the finished report. A feedback goes into the running text with one click. A template of last year comes along with its days on the same weekday. Ready words with three forms stand beside the placeholders, and *Noch offen* shows the day and the class of a child clearly.
+
 ## 2026-12-27: confirmations for the communes (issue 539)
 
 The office keeps the communes and says to which one each child belongs; families name it in their form. On a day that the school sets once, the confirmations of school of all children are ready, listed by commune, with who still lacks a commune or a date of birth. A click finishes those of a commune. Whoever enters later, moves to another commune, comes back or leaves during the year brings a hint, but nobody at the regular end after the last grade. The parents get the same confirmation as a copy among their letters once it is noted as sent. What was finished and is not true any more, because the last day, the commune or the name changed, is marked and in no PDF (migration 0641).

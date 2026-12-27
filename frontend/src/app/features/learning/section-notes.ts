@@ -18,13 +18,16 @@ import { LearningApi } from './learning.api';
   template: `
     @for (n of notes(); track n.noteId) {
       <div class="sk-yr-note" data-e2e="yr.note">
-        <p class="sk-xs sk-strong sk-m0">{{ i18n.t('learning.note.by', { name: n.byName }) }}</p>
+        <p class="sk-xs sk-strong sk-m0">
+          {{ i18n.t('learning.note.by', { name: n.byName })
+          }}{{ !sectionId() && n.sectionTitle ? ' · ' + n.sectionTitle : '' }}
+        </p>
         <p class="sk-m0 sk-pre" data-e2e="yr.note.shown">{{ n.text }}</p>
         <label class="sk-check">
           <input
             type="checkbox"
             [checked]="n.done"
-            [disabled]="!report().canFinish"
+            [disabled]="!report().canFinish || !!report().version"
             (change)="tick($event, n)"
             data-e2e="yr.note.done"
           /><span>{{ i18n.t('learning.note.done') }}</span>

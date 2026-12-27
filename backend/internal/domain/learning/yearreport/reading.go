@@ -72,6 +72,11 @@ func (r *report) with(userID string) bool {
 	return r != nil && r.state == stateReading && r.reader.id == userID
 }
 
+// readBy reports whether a person read the report as the second and is done.
+func (r *report) readBy(userID string) bool {
+	return r != nil && r.state == stateRead && r.reader.id == userID
+}
+
 // notRead reports whether a report would be finished without the second reading; a correction needs none.
 func (v *view) notRead() bool {
 	r := v.child.report
@@ -107,12 +112,30 @@ func loadNotes(ctx context.Context, db Querier, reportID string) ([]note, error)
 	})
 }
 
-// readingProto is what whoever writes the whole report sees of its second reading.
-func (v *view) readingProto(ctx context.Context, db Querier, userID string) (*learningv1.YearReportReading, error) {
-	r := v.child.report
+// readingProto is what whoever writes the whole report sees of its second reading, and the reader who is done: she sees her own notes. Of a report that was
+// finished once there are only the notes, for whoever answers for it.
+func (v *view) readingProto(ctx context.Context, db Querier) (*learningv1.YearReportReading, error) {
+	r, userID := v.child.report, v.caller
+	if last, ok := r.last(); ok {
+		if !v.rights.coach {
+			return nil, nil
+		}
+		out, titles := &learningv1.YearReportReading{}, map[string]string{}
+		for _, sec := range last.content.GetSections() {
+			titles[sec.GetSectionId()] = sec.GetTitle()
+		}
+		notes, err := loadNotes(ctx, db, r.id)
+		if len(notes) == 0 {
+			return nil, err
+		}
+		for _, n := range notes {
+			out.Notes = append(out.Notes, n.proto(titles[n.section]))
+		}
+		return out, err
+	}
 	// A report that is with somebody, or was, keeps its reading also when the school takes the pair out.
 	begun := r != nil && r.state != stateDraft
-	if (!v.template.secondReading() && !begun) || len(r.versionsOf()) > 0 {
+	if (!v.rights.whole && !v.rights.reader) || (!v.template.secondReading() && !begun) {
 		return nil, nil
 	}
 	out := &learningv1.YearReportReading{Due: dateProtoOrNil(v.template.stages[stageReading].due)}
@@ -128,11 +151,46 @@ func (v *view) readingProto(ctx context.Context, db Querier, userID string) (*le
 	if r.state == stateRead && r.readAt != nil {
 		out.ReadOn = dateProto(dayOf(*r.readAt))
 	}
+	if out.ReadByMe = r.readBy(userID); out.ReadByMe {
+		out.CanReopen = v.reopens() == nil
+	}
+	if out.Mine || out.ReadByMe {
+		for _, x := range v.child.answersFor(v.admins) {
+			out.Tells = append(out.Tells, x.name)
+		}
+	}
 	notes, err := loadNotes(ctx, db, r.id)
 	for _, n := range notes {
-		out.Notes = append(out.Notes, &learningv1.YearReportNote{NoteId: n.id, SectionId: n.section, Text: n.text, ByName: n.by, Done: n.done, Mine: out.Mine && n.byID == userID})
+		if !v.rights.whole && n.byID != userID {
+			continue
+		}
+		title := ""
+		if i := slices.IndexFunc(v.chapters, func(ch *chapter) bool { return ch.id == n.section }); i >= 0 {
+			title = v.chapters[i].title
+		}
+		x := n.proto(title)
+		x.Mine = out.Mine && n.byID == userID
+		out.Notes = append(out.Notes, x)
 	}
 	return out, err
+}
+
+func (n note) proto(section string) *learningv1.YearReportNote {
+	return &learningv1.YearReportNote{NoteId: n.id, SectionId: n.section, SectionTitle: section, Text: n.text, ByName: n.by, Done: n.done}
+}
+
+// errChangedSince: the coach works on the report, so its reader does not take it up by herself.
+var errChangedSince = status.Error(codes.FailedPrecondition, "changed_since")
+
+// reopens says why the reader of a report that is read does not take it up again; nil when she may.
+func (v *view) reopens() error {
+	switch r := v.child.report; {
+	case !v.template.stages[stageReading].used:
+		return status.Error(codes.FailedPrecondition, "no_reader")
+	case r.changedSince:
+		return errChangedSince
+	}
+	return nil
 }
 
 // inReport opens the draft of a report under its lock and runs a change of its reading. may decides who.
@@ -142,7 +200,7 @@ func (s *Reports) inReport(ctx context.Context, tx pgx.Tx, p session.Principal, 
 		switch {
 		case err != nil:
 			return nil, err
-		case v.rights.none():
+		case v.rights.none() && !v.rights.reader:
 			return nil, errDenied
 		case v.final:
 			return nil, errFinished
@@ -174,6 +232,7 @@ func (s *Reports) inReport(ctx context.Context, tx pgx.Tx, p session.Principal, 
 const (
 	KindHandedOn = "learning.year_report_handed_on"
 	KindRead     = "learning.year_report_read"
+	KindReopened = "learning.year_report_reopened"
 )
 
 // tellReader tells who reads that reports of a coach wait for her; one report is linked.
@@ -232,7 +291,7 @@ func (s *Reports) HandOnYearReport(ctx context.Context, req *learningv1.HandOnYe
 			return nil
 		}, func(v *view, reportID string) error {
 			reader, _ := v.template.readerFor(v.child)
-			if _, err := tx.Exec(ctx, `UPDATE year_reports SET state = 'READING', reader_user_id = $2::uuid, read_at = NULL WHERE report_id = $1::uuid`, reportID, reader.id); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE year_reports SET state = 'READING', reader_user_id = $2::uuid, read_at = NULL, changed_since_read = false WHERE report_id = $1::uuid`, reportID, reader.id); err != nil {
 				return err
 			}
 			return tellReader(ctx, tx, now, p.UserID, v.child.coach.name, reader.id, v.template, v.child.id)
@@ -263,7 +322,7 @@ func (s *Reports) CloseYearReportReading(ctx context.Context, req *learningv1.Cl
 	out := &learningv1.CloseYearReportReadingResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CloseYearReportReading", out, func(tx pgx.Tx, now time.Time) error {
 		return s.inReport(ctx, tx, p, now, req.GetStudentId(), req.GetAcademicYearId(), onlyReader(p.UserID), func(v *view, reportID string) error {
-			if _, err := tx.Exec(ctx, `UPDATE year_reports SET state = 'READ', read_at = $2 WHERE report_id = $1::uuid`, reportID, now); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE year_reports SET state = 'READ', read_at = $2, changed_since_read = false WHERE report_id = $1::uuid`, reportID, now); err != nil {
 				return err
 			}
 			notes, err := loadNotes(ctx, tx, reportID)
@@ -271,18 +330,54 @@ func (s *Reports) CloseYearReportReading(ctx context.Context, req *learningv1.Cl
 				return err
 			}
 			open := slices.DeleteFunc(notes, func(n note) bool { return n.done })
-			batch := notify.NewBatch(p.UserID, now)
-			for _, x := range v.child.answersFor(v.admins) {
-				if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindRead, SubjectKind: notify.SubjectAccount, SubjectID: x.id, RelatedID: v.child.id,
-					Params: notify.Params{Subject: v.child.report.reader.name, Before: strconv.Itoa(len(open))}}, x.id); err != nil {
-					return err
-				}
-			}
-			return batch.Close(ctx, tx)
+			return v.tellCoach(ctx, tx, now, KindRead, len(open))
 		})
 	})
 	if err != nil {
 		return nil, s.done("closing a reading", err)
+	}
+	return out, nil
+}
+
+// tellCoach tells whoever answers for a report what its reader did.
+func (v *view) tellCoach(ctx context.Context, tx pgx.Tx, now time.Time, kind string, notes int) error {
+	batch := notify.NewBatch(v.caller, now)
+	for _, x := range v.child.answersFor(v.admins) {
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, SubjectID: x.id, RelatedID: v.child.id,
+			Params: notify.Params{Subject: v.child.report.reader.name, Before: strconv.Itoa(notes)}}, x.id); err != nil {
+			return err
+		}
+	}
+	return batch.Close(ctx, tx)
+}
+
+// ReopenYearReportReading gives the reader the report back that she had closed, and tells the coach.
+func (s *Reports) ReopenYearReportReading(ctx context.Context, req *learningv1.ReopenYearReportReadingRequest) (*learningv1.ReopenYearReportReadingResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &learningv1.ReopenYearReportReadingResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "ReopenYearReportReading", out, func(tx pgx.Tx, now time.Time) error {
+		return s.inReport(ctx, tx, p, now, req.GetStudentId(), req.GetAcademicYearId(), func(v *view) error {
+			if !v.child.report.readBy(p.UserID) {
+				return errDenied
+			}
+			return v.reopens()
+		}, func(v *view, reportID string) error {
+			tag, err := tx.Exec(ctx, `UPDATE year_reports SET state = 'READING', read_at = NULL WHERE report_id = $1::uuid AND state = 'READ' AND reader_user_id = $2::uuid AND NOT changed_since_read`,
+				reportID, p.UserID)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() == 0 {
+				return errChangedSince
+			}
+			return v.tellCoach(ctx, tx, now, KindReopened, 0)
+		})
+	})
+	if err != nil {
+		return nil, s.done("taking a reading up again", err)
 	}
 	return out, nil
 }
@@ -339,8 +434,11 @@ func (s *Reports) TickYearReportNote(ctx context.Context, req *learningv1.TickYe
 	out := &learningv1.TickYearReportNoteResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "TickYearReportNote", out, func(tx pgx.Tx, now time.Time) error {
 		return s.inReport(ctx, tx, p, now, req.GetStudentId(), req.GetAcademicYearId(), func(v *view) error {
-			if !v.rights.coach {
+			switch {
+			case !v.rights.coach:
 				return errDenied
+			case v.child.report.correcting():
+				return status.Error(codes.FailedPrecondition, "correcting") // the notes of a finished report are only read
 			}
 			return nil
 		}, func(_ *view, reportID string) error {

@@ -19,6 +19,7 @@ import (
 // office's; a letter opens for the office and for the parent it was sent to, and for nobody else, whoever has its ID; a personal key reaches none of it.
 //
 // @UJ-19.E50
+// @UJ-11.E66
 func TestLetters_whoDoesWhat(t *testing.T) {
 	const rpc = "/schulkern.core.v1.LetterService/"
 	ctx := context.Background()
@@ -73,7 +74,8 @@ func TestLetters_whoDoesWhat(t *testing.T) {
 	}
 
 	settings := map[string]proto.Message{"GetLetterSettings": &corev1.GetLetterSettingsRequest{}, "SaveLetterTemplate": &corev1.SaveLetterTemplateRequest{}, "RemoveLetterTemplate": &corev1.RemoveLetterTemplateRequest{},
-		"SaveLetterRules": &corev1.SaveLetterRulesRequest{}, "GetOwnSignature": &corev1.GetOwnSignatureRequest{}, "SaveOwnSignature": &corev1.SaveOwnSignatureRequest{}}
+		"SaveLetterRules": &corev1.SaveLetterRulesRequest{}}
+	own := map[string]proto.Message{"GetOwnSignature": &corev1.GetOwnSignatureRequest{}, "SaveOwnSignature": &corev1.SaveOwnSignatureRequest{}}
 	work := map[string]proto.Message{"ListTrialChildren": &corev1.ListTrialChildrenRequest{}, "SaveTrialChild": &corev1.SaveTrialChildRequest{}, "RemoveTrialChild": &corev1.RemoveTrialChildRequest{},
 		"GetLetterDraft": letter, "WriteLetter": &corev1.WriteLetterRequest{Letter: letter}, "ListLetters": &corev1.ListLettersRequest{StudentId: leo},
 		"SendLetter": &corev1.SendLetterRequest{Id: written.Id}, "RemoveLetter": &corev1.RemoveLetterRequest{Id: written.Id}}
@@ -86,10 +88,18 @@ func TestLetters_whoDoesWhat(t *testing.T) {
 		}
 	}
 	refused("the secretary", andrea, settings)
+	refused("the secretary", andrea, own)
 	lukas, nora := in.staffSocket(seed.Lukas), in.socketOf(seed.Nora, false)
 	for name, who := range map[string]*testfx.RPC{"her mother": mirjam, "her teacher": lukas, "a student": nora} {
 		refused(name, who, settings)
 		refused(name, who, work)
+	}
+	// UJ-11.E66: a coach has a signature of his own, and nobody reads or changes that of somebody else.
+	refused("her mother", mirjam, own)
+	refused("a student", nora, own)
+	var mine corev1.GetOwnSignatureResponse
+	if code, _ := lukas.Unary(rpc+"GetOwnSignature", &corev1.GetOwnSignatureRequest{}, &mine); code != int(codes.OK) || !mine.Signs || mine.Leads || len(mine.Picture) != 0 || mine.Function != "" {
+		t.Errorf("the coach: %d, %v", code, &mine)
 	}
 	for name, who := range map[string]*testfx.RPC{"her teacher": lukas, "a student": nora} {
 		if code, pdf := opens(who); code != codes.PermissionDenied || pdf {

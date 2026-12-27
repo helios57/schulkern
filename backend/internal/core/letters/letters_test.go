@@ -46,6 +46,8 @@ import (
 const (
 	andrea = "Andrea Brunner" // the secretary
 	karin  = "Karin Tobler"   // the school admin
+	lukas  = "Lukas Meier"    // a coach
+	petra  = "Petra Lang"     // a coach too
 	mirjam = "Mirjam Keller"
 	sandra = "Sandra Wyss"
 	reto   = "Reto Wyss"
@@ -732,6 +734,25 @@ func TestSignatureAndRetention(t *testing.T) {
 	s.eq("the picture stays", len(mine(karin).Picture), len(picture))
 	id := s.write(andrea, &corev1.GetLetterDraftRequest{TrialChildId: s.trial, TemplateId: s.schnuppern})
 
+	// UJ-11.S71, E66: a coach stores the picture alone, a teacher who coaches nobody none; each reads only her own.
+	s.exec(`UPDATE classes SET class_teacher_user_id = $1::uuid WHERE class_teacher_user_id = $2::uuid`, s.user(lukas), s.user(petra))
+	s.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE coach_user_id = $2::uuid`, s.user(lukas), s.user(petra))
+	if m := mine(petra); m.Signs || m.Leads {
+		t.Errorf("a teacher without a child: %v", m)
+	}
+	s.refused("a teacher without a child", save(petra, &corev1.SaveOwnSignatureRequest{Picture: drawn()}), codes.PermissionDenied, "own_signature")
+	s.refused("the function of a coach", save(lukas, &corev1.SaveOwnSignatureRequest{Function: "Schulleiter", Picture: drawn()}), codes.InvalidArgument, "function")
+	s.ok("a coach", save(lukas, &corev1.SaveOwnSignatureRequest{Picture: drawn()}))
+	if m := mine(lukas); !m.Signs || m.Leads || len(m.Picture) == 0 || m.Function != "" {
+		t.Errorf("the coach: %v", m)
+	}
+	s.eq("that of the leadership is hers", mine(karin).Function, "Co-Leitung")
+	s.ok("the night", letters.Maintain(context.Background(), s.pool, s.clock.Now()))
+	s.eq("a teacher keeps hers", len(mine(lukas).Picture) > 0, true)
+	s.ok("removing", save(lukas, &corev1.SaveOwnSignatureRequest{RemovePicture: true}))
+	s.eq("removed", len(mine(lukas).Picture), 0)
+	s.exec(`DELETE FROM letter_signatures WHERE user_id = $1::uuid`, s.user(lukas))
+
 	// Rotation seals the signature and the letters under the newest key; without it nothing opens, and nothing is overwritten.
 	ctx := context.Background()
 	newer := s.keys(crypto.NewKeySpec())
@@ -764,6 +785,9 @@ func TestSignatureAndRetention(t *testing.T) {
 	s.eq("gone", s.text(`SELECT concat_ws(' ', (SELECT count(*) FROM trial_children), (SELECT count(*) FROM letters), (SELECT count(*) FROM letter_signatures))`), "0 0 1")
 	s.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, s.user(karin), int32(authz.RoleTeacher))
 	night(2027, 9, 6)
+	s.eq("a teacher may coach a child, so hers stays", s.text(`SELECT count(*)::text FROM letter_signatures`), 1)
+	s.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, s.user(karin), int32(authz.RoleSecretary))
+	night(2027, 9, 7)
 	s.eq("her signature goes with her function", s.text(`SELECT count(*)::text FROM letter_signatures`), 0)
 	s.eq("the log names nobody", s.text(`SELECT string_agg(field, ' ' ORDER BY field) FROM admin_audit_log WHERE action = 'TRIAL_CHILD_CHANGED' AND coalesce(before_value, '') || coalesce(after_value, '') = ''`), "trial_added trial_over")
 }

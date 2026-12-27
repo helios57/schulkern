@@ -255,8 +255,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.LetterService/SaveLetterTemplate":       schoolAdmin,
 	"/schulkern.core.v1.LetterService/RemoveLetterTemplate":     schoolAdmin,
 	"/schulkern.core.v1.LetterService/SaveLetterRules":          schoolAdmin,
-	"/schulkern.core.v1.LetterService/GetOwnSignature":          schoolAdmin,
-	"/schulkern.core.v1.LetterService/SaveOwnSignature":         schoolAdmin,
+	"/schulkern.core.v1.LetterService/GetOwnSignature":          ownSigners,
+	"/schulkern.core.v1.LetterService/SaveOwnSignature":         ownSigners,
 	"/schulkern.core.v1.LetterService/ListTrialChildren":        office,
 	"/schulkern.core.v1.LetterService/SaveTrialChild":           office,
 	"/schulkern.core.v1.LetterService/RemoveTrialChild":         office,
@@ -743,6 +743,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportReader":   schoolAdmin,
 	"/schulkern.learning.v1.YearReportService/HandOnYearReport":               yearReportFinishers,
 	"/schulkern.learning.v1.YearReportService/CloseYearReportReading":         yearReportFinishers,
+	"/schulkern.learning.v1.YearReportService/ReopenYearReportReading":        yearReportFinishers,
 	"/schulkern.learning.v1.YearReportService/SaveYearReportNote":             yearReportFinishers,
 	"/schulkern.learning.v1.YearReportService/TickYearReportNote":             yearReportFinishers,
 	"/schulkern.learning.v1.YearReportService/RemindYearReportField":          yearReportFinishers,
@@ -973,6 +974,9 @@ var yearReportListers = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
+
+// ownSigners is the row "Own signature": UP-04 (who coaches a child) and UP-09, each her own.
+var ownSigners = yearReportFinishers
 
 // yearReportFinishers is the row "Year report: hand on for reading, finish, correct": UP-04 (own coachees) and UP-09.
 var yearReportFinishers = map[string]bool{

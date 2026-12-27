@@ -33,7 +33,8 @@ describe('the open fields of a teacher', () => {
     const answer = ListOpenFieldsResponse.fromPartial({
       academicYearId: 'y1',
       open: 2,
-      groups: [{ title: 'Deutsch', children: [child('Julia'), child('Nora')] }],
+      coachees: [{ studentId: 'Julia', name: 'Julia', className: '5./6. Klasse' }],
+      groups: [{ title: 'Deutsch', due: { year: 2027, month: 5, day: 31 }, children: [child('Julia'), child('Nora')] }],
     });
     TestBed.configureTestingModule({
       providers: [
@@ -78,6 +79,13 @@ describe('the open fields of a teacher', () => {
         .map((c) => c.dataset['name']);
     await settle();
     expect(shown()).toEqual(['Julia', 'Nora']);
+    // issue 549: the class stands apart from the name; the day has a line of its own, and her coachees come first.
+    const heading = el.querySelector('[data-e2e="yo.child"] h3')!;
+    expect(heading.textContent.replace(/\s+/g, ' ').trim()).toBe('Julia · 5./6. Klasse');
+    expect(el.querySelector('[data-e2e="yo.due"]')!.textContent).toContain('Deine Felder bis 31.05.2027');
+    expect(el.querySelector('[data-e2e="yo.sub"]')!.textContent).not.toContain('Deine Felder');
+    const [mine, group] = ['yo.coachees', 'yo.child'].map((id) => el.querySelector(`[data-e2e="${id}"]`)!);
+    expect(mine!.compareDocumentPosition(group!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await set(el.querySelector<HTMLTextAreaElement>('[data-name="Julia"] textarea')!, 'x'.repeat(61)); // too long to be saved
     await set(el.querySelector<HTMLInputElement>('[data-e2e="search"]')!, 'nora');
     expect(shown()).toEqual(['Julia', 'Nora']);

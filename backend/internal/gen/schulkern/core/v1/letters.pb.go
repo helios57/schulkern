@@ -940,7 +940,11 @@ type GetOwnSignatureResponse struct {
 	// The picture as a JPEG, empty for none.
 	Picture []byte `protobuf:"bytes,2,opt,name=picture,proto3" json:"picture,omitempty"`
 	// Whether there is a picture that does not open now.
-	Unreadable    bool `protobuf:"varint,3,opt,name=unreadable,proto3" json:"unreadable,omitempty"`
+	Unreadable bool `protobuf:"varint,3,opt,name=unreadable,proto3" json:"unreadable,omitempty"`
+	// She signs something: she belongs to the school leadership or coaches a child.
+	Signs bool `protobuf:"varint,4,opt,name=signs,proto3" json:"signs,omitempty"`
+	// She belongs to the school leadership: her function stands under her name in the letters.
+	Leads         bool `protobuf:"varint,5,opt,name=leads,proto3" json:"leads,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -992,6 +996,20 @@ func (x *GetOwnSignatureResponse) GetPicture() []byte {
 func (x *GetOwnSignatureResponse) GetUnreadable() bool {
 	if x != nil {
 		return x.Unreadable
+	}
+	return false
+}
+
+func (x *GetOwnSignatureResponse) GetSigns() bool {
+	if x != nil {
+		return x.Signs
+	}
+	return false
+}
+
+func (x *GetOwnSignatureResponse) GetLeads() bool {
+	if x != nil {
+		return x.Leads
 	}
 	return false
 }
@@ -2969,13 +2987,15 @@ const file_schulkern_core_v1_letters_proto_rawDesc = "" +
 	"\x17SaveLetterRulesResponse\x12\x18\n" +
 	"\adeletes\x18\x01 \x01(\x05R\adeletes\x12'\n" +
 	"\x0fdeletes_letters\x18\x02 \x01(\x05R\x0edeletesLetters\"\x18\n" +
-	"\x16GetOwnSignatureRequest\"o\n" +
+	"\x16GetOwnSignatureRequest\"\x9b\x01\n" +
 	"\x17GetOwnSignatureResponse\x12\x1a\n" +
 	"\bfunction\x18\x01 \x01(\tR\bfunction\x12\x18\n" +
 	"\apicture\x18\x02 \x01(\fR\apicture\x12\x1e\n" +
 	"\n" +
 	"unreadable\x18\x03 \x01(\bR\n" +
-	"unreadable\"\x9f\x01\n" +
+	"unreadable\x12\x14\n" +
+	"\x05signs\x18\x04 \x01(\bR\x05signs\x12\x14\n" +
+	"\x05leads\x18\x05 \x01(\bR\x05leads\"\x9f\x01\n" +
 	"\x17SaveOwnSignatureRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1a\n" +
 	"\bfunction\x18\x02 \x01(\tR\bfunction\x12\x18\n" +

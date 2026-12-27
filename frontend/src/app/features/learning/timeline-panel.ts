@@ -158,9 +158,6 @@ export class TimelinePanel {
         this.api.saveTemplate({
           templateId: t.templateId,
           rowVersion: t.rowVersion,
-          title: undefined,
-          guide: undefined,
-          enclosesOverview: undefined,
           visibleFrom: { day },
           tellFamilies,
         }),

@@ -13,9 +13,15 @@ import {
 } from '@angular/core';
 import { GrpcStatus } from 'nggorpc';
 import { focusAfterRender } from '../../core/focus';
-import { PreviewYearReportResponse, YearReport, YearReportField } from '../../../gen/schulkern/learning/v1/year_report';
+import {
+  PreviewYearReportResponse,
+  YearReport,
+  YearReportEndGap,
+  YearReportField,
+  YearReportGap,
+} from '../../../gen/schulkern/learning/v1/year_report';
 import { zurichTime } from '../../core/format/zurich-time';
-import { I18n } from '../../core/i18n/i18n';
+import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { numericDate, value } from '../../core/people/labels';
 import { saveFile } from '../../core/save-file';
 import { Button } from '../../ui/button';
@@ -32,7 +38,15 @@ const FAILED = {
   save: 'learning.failed.save',
   away: 'learning.failed.away',
   load: 'learning.failed.preview',
+  unreadable: 'learning.finish.unreadable',
 } as const;
+
+/** What is missing at the end of a report. */
+const END_GAPS: Partial<Record<YearReportEndGap, I18nKey>> = {
+  [YearReportEndGap.YEAR_REPORT_END_GAP_DATE]: 'learning.finish.end.date',
+  [YearReportEndGap.YEAR_REPORT_END_GAP_LEADERSHIP]: 'learning.finish.end.leadership',
+  [YearReportEndGap.YEAR_REPORT_END_GAP_COACH]: 'learning.finish.end.coach',
+};
 
 /**
  * *Fertigstellen* of a report (board YearReport; slice 6B.3; REQ-CUST-ACAD-075; UJ-02.S93, E87): the preview as a PDF, then a question that says who
@@ -89,8 +103,12 @@ export class FinishPanel {
     return this.i18n.t(one ? 'learning.finish.from.one' : 'learning.finish.from.other', { names, date });
   });
 
-  protected gap(g: { name: string; responsible: string[] }): string {
-    return g.responsible.length > 0 ? `${g.name} (${g.responsible.join(', ')})` : g.name;
+  protected gapText(g: YearReportGap): string {
+    const end = END_GAPS[g.end];
+    if (end) return this.i18n.t(end);
+    const name = g.responsible.length > 0 ? `${g.name} (${g.responsible.join(', ')})` : g.name;
+    const what = g.feedback ? 'learning.finish.feedback' : g.draft ? 'learning.finish.draft' : 'learning.finish.empty';
+    return this.i18n.t(what, { name });
   }
 
   /** The report as it would be finished now, with everything on the page saved; undefined when she stays or it did not load. */
@@ -211,7 +229,7 @@ export class FinishPanel {
       const refusal = refusalOf(error);
       // Somebody wrote in it since: she looks at it again.
       if (refusal.code === GrpcStatus.ABORTED || refusal.message === 'gaps') await this.stale();
-      else this.error.set('save');
+      else this.error.set(refusal.message === 'unreadable' ? 'unreadable' : 'save');
     } finally {
       this.busy.set(false);
     }

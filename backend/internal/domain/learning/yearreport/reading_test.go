@@ -2,6 +2,7 @@ package yearreport_test
 
 import (
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -67,6 +68,9 @@ func (s *site) rows(who string) map[string]*learningv1.YearReportRow {
 	return out
 }
 
+// UJ-02.S91, S123, E112: the reading, its notes, and who reads them once the report is finished.
+//
+// @UJ-02.E112
 func TestReading(t *testing.T) {
 	s := newSite(t)
 	id := s.template()
@@ -136,12 +140,33 @@ func TestReading(t *testing.T) {
 		t.Errorf("after the reading: %v", r.Reading)
 	}
 
-	// Finished: the notes are gone, and nothing of them stands in the report.
+	// UJ-02.S123: finished, the notes stay for the coach and the school leadership to read, for nobody else, and stand in no paper.
 	s.writeAll(coach, s.julia)
 	want(t, s.finish(coach, s.julia, ""), codes.OK, "")
-	if n := s.number(`SELECT count(*) FROM year_report_notes`); n != 0 {
-		t.Errorf("%d notes are left", n)
+	after := func(when string) {
+		t.Helper()
+		for _, who := range []string{coach, admin} {
+			r := s.mustReport(who, s.julia).Reading
+			if n := r.GetNotes(); len(n) != 1 || n[0].Text != "Hier fehlt ein Beispiel." || !n[0].Done || n[0].Mine || n[0].SectionTitle == "" || r.WithReader || r.Mine || r.CanReopen {
+				t.Errorf("%s, %s reads %v", when, who, r)
+			}
+		}
+		for _, who := range []string{petra, "Ruth Ammann", "Simon Hunziker", "Andrea Brunner"} {
+			if r := s.mustReport(who, s.julia).Reading; r != nil {
+				t.Errorf("%s, %s reads %v", when, who, r)
+			}
+		}
 	}
+	after("finished")
+	want(t, s.tickNote(coach, s.julia, first, false), codes.FailedPrecondition, "finished")
+	if doc := textOf(must(s.file(coach, s.julia, 0))(t)); strings.Contains(doc, "Beispiel") {
+		t.Error("the note stands in the PDF")
+	}
+	want(t, s.correct(coach, s.julia), codes.OK, "")
+	after("corrected")
+	want(t, s.tickNote(coach, s.julia, first, false), codes.FailedPrecondition, "correcting")
+	want(t, s.finish(coach, s.julia, ""), codes.OK, "")
+	after("finished again")
 	// Emma's coach has a reader too, and finishes without her only with a reason; a correction needs no second reading.
 	s.writeAll(petra, s.emma)
 	if p := s.preview(petra, s.emma); !p.NotRead || len(p.Gaps) != 0 {

@@ -148,7 +148,7 @@
   "problem.years": "Saisis un nombre de 0 à 50.",
   "months.yes": "Oui, enregistrer",
   "signature": "Ma signature",
-  "signature.lead": "Personne d’autre ne la voit ni ne la modifie. Elle figure sur les lettres que tu signes.",
+  "signature.lead": "Personne d’autre ne la voit ni ne la modifie. Elle figure sur les lettres et les rapports annuels que tu signes.",
   "signature.none": "Pas encore d’image. La place reste pour la signature à la main.",
   "signature.unreadable": "L’image ne peut plus être ouverte. Choisis-en une nouvelle ou retire-la.",
   "signature.choose": "Choisir une image",

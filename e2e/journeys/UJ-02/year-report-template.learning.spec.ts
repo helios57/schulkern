@@ -99,7 +99,9 @@ test.describe('UJ-02 the template of the year report', () => {
     // The people: a teacher and a member of the care staff for one field each, the proposal for the team and one more.
     await page.getByTestId('yr.tab.people').click();
     const named = (name: string) => page.getByTestId('yr.named.block').filter({ hasText: name });
-    await named('Gruppencoaching').getByTestId('yr.person.add').selectOption({ label: 'Daniel Ryser · Lehrperson' });
+    await named('Gruppencoaching')
+      .getByTestId('yr.person.add')
+      .selectOption({ label: 'Daniel Ryser · Lehrperson · Coach' });
     await expect(named('Gruppencoaching').getByTestId('yr.person.name')).toHaveText(['Daniel Ryser']);
     await named('Beobachtungen')
       .getByTestId('yr.person.add')

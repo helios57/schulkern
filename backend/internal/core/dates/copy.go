@@ -19,6 +19,9 @@ import (
 // oneYear is the step of a copy: 52 weeks, so a date stays on its weekday and moves by a day or two.
 const oneYear = 52 * 7
 
+// Moved is a day of a school year as a copy brings it into a later one, that many years on: on the same weekday.
+func Moved(day time.Time, years int) time.Time { return day.AddDate(0, 0, years*oneYear) }
+
 // CopySchoolDates copies one date or all of a school year into the next one, as drafts.
 func (s *Service) CopySchoolDates(ctx context.Context, req *corev1.CopySchoolDatesRequest) (*corev1.CopySchoolDatesResponse, error) {
 	if req.GetDateId() != "" && !command.IsUUID(req.GetDateId()) {

@@ -99,6 +99,8 @@ a{color:inherit}
   <main class="sk-main">
 <header class="sk-pagehead"><div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Berichte</h1><p class="sk-sm sk-muted" style="margin: 0">{{sub}}</p></div><div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg>Wegleitung</button></div></header><sc-if value="{{hasTabs}}" hint-placeholder-val="{{ true }}">
 <nav class="sk-tabs" aria-label="Berichte"><a class="sk-btn sk-btn--soft" href="#berichte" aria-current="page">Noch offen</a><a class="sk-btn sk-btn--ghost" href="YearReports.dc.html">Alle Berichte</a></nav>
+</sc-if><sc-if value="{{hasDue}}" hint-placeholder-val="{{ true }}">
+<p class="sk-row sk-row--info" style="max-width: 820px; margin: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="sk-strong">Deine Felder bis {{due}}</span></p>
 </sc-if><sc-if value="{{onAusDemLetztenSchuljahr}}" hint-placeholder-val="{{ true }}">
 <div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Aus 2026/27:</span> 1 Bericht ist nicht fertig.</div><ul class="sk-list"><li style="flex-wrap: wrap; align-items: center; padding: 12px"><span class="sk-list-main" style="flex-basis: 180px"><span class="sk-list-title">Emma Vogel</span><span class="sk-list-meta">Verfassen · fällig 28.06.2027 · die Familie liest ihn, sobald er fertig ist</span></span><a class="sk-btn sk-btn--primary" href="YearReport.dc.html">Bericht öffnen</a></li></ul></div></div><div class="sk-card sk-empty"><span class="sk-strong">Für 2027/28 ist noch nichts offen.</span><span>Die Berichte öffnen am 02.05.2028.</span></div>
 </sc-if><sc-if value="{{onAllesGeschrieben}}" hint-placeholder-val="{{ true }}">
@@ -114,7 +116,7 @@ a{color:inherit}
 <section class="sk-card sk-vstack" aria-labelledby="yo-t-gen"><h2 class="sk-h3" id="yo-t-gen">{{gname}}: allgemeine Beschreibung</h2><p class="sk-help" style="margin: 0">Einmal für alle Kinder. Sie steht in jedem Bericht vor deinen persönlichen Sätzen.</p><div class="sk-field"><label class="sk-vh" for="yo-gen">Allgemeine Beschreibung</label><textarea class="sk-input" id="yo-gen" style="min-height: 84px" value="{{gen}}"></textarea></div><div class="sk-xs sk-muted" role="status">Gespeichert um 16:20</div></section>
 </sc-if>
   <section class="sk-card" aria-labelledby="yo-t-kids"><div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="yo-t-kids">{{listname}}</h2><span class="sk-chip sk-num" role="status">{{left}}</span></div><ul style="list-style: none; margin: 8px 0 0; padding: 0"><sc-for list="{{kids}}" as="c" hint-placeholder-count="3">
-<li style="padding: 14px 0; border-top: 1px solid var(--sk-border)"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px"><h3 class="sk-sm sk-strong" style="flex: 1 1 150px; margin: 0">{{c.n}} <span class="sk-xs sk-muted" style="font-weight: 400">{{c.k}}</span></h3><sc-if value="{{c.draft}}" hint-placeholder-val="{{ true }}">
+<li style="padding: 14px 0; border-top: 1px solid var(--sk-border)"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px"><h3 class="sk-sm sk-strong" style="flex: 1 1 150px; margin: 0">{{c.n}}<span class="sk-xs sk-muted" style="font-weight: 400"> · {{c.k}}</span></h3><sc-if value="{{c.draft}}" hint-placeholder-val="{{ true }}">
 <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Entwurf prüfen</span>
 </sc-if><sc-if value="{{c.open}}" hint-placeholder-val="{{ true }}">
 <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span>
@@ -155,6 +157,7 @@ a{color:inherit}
 </sc-if></li>
 </sc-for></ul></details>
 </sc-for>
+  <section class="sk-card" aria-labelledby="yo-t-own"><div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="yo-t-own">Gruppencoaching</h2><span class="sk-chip sk-num" role="status">1 offen</span></div><h3 class="sk-sm sk-strong" style="margin: 14px 0 8px">Julia Widmer<span class="sk-xs sk-muted" style="font-weight: 400"> · 5./6. Klasse</span></h3><div class="sk-field"><label class="sk-vh" for="yo-own">Text zu Julia Widmer</label><textarea class="sk-input" id="yo-own" style="min-height: 84px"></textarea></div></section>
  </div>
 </sc-if>
   </main>
@@ -200,7 +203,7 @@ class Component extends DCLogic {
       asLang: role === 'lang',
       asCare: role === 'care',
       asRyser: role === 'ryser',
-      sub: V === 'Aus dem letzten Schuljahr' ? 'Schuljahr 2027/28' : V.indexOf('Coach') === 0 ? 'Verfassen bis 14.06.2027' : V.indexOf('Oberstufe') > 0 ? 'Ausbildungsberichte 2026/27 · deine Felder bis 07.06.2027' : 'Jahresberichte 2026/27 · deine Felder bis 31.05.2027', hasTabs: (role !== 'care' || V === 'Betreuung im Team') && role !== 'simon',
+      sub: V === 'Aus dem letzten Schuljahr' ? 'Schuljahr 2027/28' : V.indexOf('Coach') === 0 ? 'Verfassen bis 14.06.2027' : V.indexOf('Oberstufe') > 0 ? 'Ausbildungsberichte 2026/27' : 'Jahresberichte 2026/27', due: V.indexOf('Oberstufe') > 0 ? '07.06.2027' : '31.05.2027', hasDue: is('Lehrperson', 'Kochen', 'Fach', 'Fach mit Entwurf (Oberstufe)', 'Betreuung', 'Betreuung im Team', 'Coach', 'Coach: ein Kind', 'Coach: erinnert'), own: V.indexOf('Coach') === 0, hasTabs: (role !== 'care' || V === 'Betreuung im Team') && role !== 'simon',
       writer: is('Lehrperson', 'Kochen', 'Fach', 'Fach mit Entwurf (Oberstufe)', 'Betreuung', 'Betreuung im Team'), coach: V.indexOf('Coach') === 0, picks: role === 'ammann', general: role === 'ammann',
       groups: [['Theater Mittelstufe · 3 offen', 0], ['Kochen · 2 offen', 1]].map((x) => ({ t: x[0], cls: st.g === x[1] ? 'sk-btn--soft' : 'sk-btn--ghost', on: st.g === x[1] ? 'true' : 'false', pick: () => this.setState({ g: x[1] }) })),
       gname: cook ? 'Kochen' : 'Theater Mittelstufe', gen: cook ? 'Wir haben einfache Menüs für viele gekocht.' : 'Wir haben zwei Stücke geprobt und vor der Schule gespielt.',
