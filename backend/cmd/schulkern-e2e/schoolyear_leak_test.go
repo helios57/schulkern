@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"uuid"
@@ -291,11 +292,22 @@ func (l *leakTest) people() (staff, others map[string]reader) {
 	return staff, others
 }
 
+// all asks everybody at the same time, each on a socket of her own: they only read, and what one reads changes no answer of another (each comparison sees
+// the reads of the others in between anyway).
 func (l *leakTest) all(people map[string]reader) map[string]string {
 	out := map[string]string{}
-	for _, name := range slices.Sorted(maps.Keys(people)) {
-		maps.Copy(out, answers(l.t, name, people[name](), l.known))
+	var mu sync.Mutex
+	var asking sync.WaitGroup
+	for name, person := range people {
+		rpc := person()
+		asking.Go(func() {
+			got := answers(l.t, name, rpc, l.known)
+			mu.Lock()
+			defer mu.Unlock()
+			maps.Copy(out, got)
+		})
 	}
+	asking.Wait()
 	return out
 }
 

@@ -4,15 +4,16 @@ import (
 	"context"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
 // REQ-TECH-QA-012: the demo has a template of the year report with the texts Schulkern brings along and begun reports that every visitor
-// can go on writing; the reset puts them back also after somebody wrote, finished nothing and told nobody.
-func TestReset_theDemoHasBegunYearReports(t *testing.T) {
-	t.Parallel()
-	pool := demoPool(t)
-	check := func() {
+// can go on writing; the reset puts them back also after somebody wrote, finished nothing and told nobody (run by TestReset_whatVisitorsDidGoes).
+func visitYearReports(t *testing.T, pool *pgxpool.Pool) (gone func(t *testing.T)) {
+	t.Helper()
+	check := func(t *testing.T) {
 		t.Helper()
 		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_templates t JOIN school_levels l USING (level_id) WHERE l.name = '`+seed.ReportLevel+`' AND t.site_id IS NULL AND t.opens_on < '2026-10-05'`); n != 2 {
 			t.Errorf("%d open templates of the level, want this year's and last year's", n)
@@ -60,7 +61,7 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 			t.Errorf("the reset left %d notices, audit rows and events", n)
 		}
 	}
-	check()
+	check(t)
 	// A visitor writes for a child without a report and changes a begun one.
 	if _, err := pool.Exec(context.Background(), `
 		INSERT INTO year_reports (student_id, academic_year_id, template_id, created_at)
@@ -81,12 +82,13 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 		SELECT u.user_id, y.academic_year_id, 'READY', 1, repeat('b', 64), 1, '2026-10-05', '2026-10-06' FROM users u, academic_years y WHERE u.first_name = 'Karin' LIMIT 1`); err != nil {
 		t.Fatal(err)
 	}
-	resetAt(t, pool, townsDay)
-	check()
-	if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_prints`); n != 0 {
-		t.Errorf("%d prints of the visitors are left", n)
-	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM unused_files WHERE file_key IN (repeat('a', 64), repeat('b', 64))`); n != 2 {
-		t.Errorf("%d files of the visitors wait to be deleted, want 2", n)
+	return func(t *testing.T) {
+		check(t)
+		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_prints`); n != 0 {
+			t.Errorf("%d prints of the visitors are left", n)
+		}
+		if n := scalar[int](t, pool, `SELECT count(*) FROM unused_files WHERE file_key IN (repeat('a', 64), repeat('b', 64))`); n != 2 {
+			t.Errorf("%d files of the visitors wait to be deleted, want 2", n)
+		}
 	}
 }

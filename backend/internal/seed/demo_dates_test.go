@@ -3,21 +3,17 @@ package seed_test
 import (
 	"context"
 	"testing"
-	"time"
 
-	"github.com/jackc/pgx/v5"
-
-	"github.com/helios57/schulkern/backend/internal/core/blob"
-	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // The dates and the coaches of the next school year are there for the team early, with a change that waits for its notice, a draft, one confirmation and one feedback; what a
-// visitor made of it is gone after a reset (issues #525, #526; UJ-07.S37 to S40, UJ-17.S183).
-func TestReset_earlyDates(t *testing.T) {
-	pool := demoPool(t)
+// visitor made of it is gone after a reset (issues #525, #526; UJ-07.S37 to S40, UJ-17.S183; run by TestReset_whatVisitorsDidGoes).
+func visitDates(t *testing.T, pool *pgxpool.Pool) (gone func(t *testing.T)) {
+	t.Helper()
 	ctx := context.Background()
 	type state struct{ parts, people, changed, drafts, confirmed, feedback, there int }
-	read := func() (s state) {
+	read := func(t *testing.T) (s state) {
 		t.Helper()
 		if err := pool.QueryRow(ctx, `
 			SELECT (SELECT count(*) FROM year_parts WHERE audience = 'TEAM' AND round = 1), (SELECT count(*) FROM year_part_people),
@@ -30,7 +26,7 @@ func TestReset_earlyDates(t *testing.T) {
 		return s
 	}
 	want := state{parts: 2, changed: 1, drafts: 1, confirmed: 1, feedback: 2, there: 8}
-	if got := read(); got != want {
+	if got := read(t); got != want {
 		t.Fatalf("after the first reset: %+v, want %+v", got, want)
 	}
 	for _, sql := range []string{`UPDATE year_parts SET audience = 'PERSONS', round = 5`, `INSERT INTO year_part_people SELECT academic_year_id, part, user_id FROM year_parts, users`,
@@ -40,20 +36,9 @@ func TestReset_earlyDates(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	blobs, err := blob.Open(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer blobs.Close()
-	conn, err := pgx.ConnectConfig(ctx, pool.Config().ConnConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Close(ctx)
-	if err := seed.Reset(ctx, conn, blobs, townsDay.Add(time.Hour), nil, ""); err != nil {
-		t.Fatal(err)
-	}
-	if got := read(); got != want {
-		t.Errorf("after the second reset: %+v, want %+v", got, want)
+	return func(t *testing.T) {
+		if got := read(t); got != want {
+			t.Errorf("after the second reset: %+v, want %+v", got, want)
+		}
 	}
 }

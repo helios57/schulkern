@@ -189,17 +189,27 @@ func (x *Keeper) names(ctx context.Context, db Querier, k keptOut, ids []string,
 	if err != nil {
 		return false, err
 	}
+	question := s.asksRead
+	if command {
+		question = s.asksCommand
+	}
+	var named bool
+	err = db.QueryRow(ctx, question, ids, k.students, k.guardians, k.users, everybody).Scan(&named)
+	return named, err
+}
+
+// question is the query of names: $1 are the IDs of the request, the others those of idParams. It is the same for everybody, so it is written once and the
+// database plans it once for a connection: it runs before every call of somebody named, and names every table.
+func (s *schema) question(more map[string]Hidden, command bool) string {
 	var parts []string
 	for _, t := range s.names {
 		if key := s.tables[t].key; key != "" {
-			if cond := s.hides(t, "t0", 0, k, x.hidden(), command); cond != "" {
+			if cond := s.hides(t, "t0", 0, idParams, more, command); cond != "" {
 				parts = append(parts, `EXISTS (SELECT 1 FROM public.`+quoted(t)+` t0 WHERE t0.`+quoted(key)+` = ANY($1::uuid[]) AND (`+cond+`))`)
 			}
 		}
 	}
-	var named bool
-	err = db.QueryRow(ctx, `SELECT `+strings.Join(parts, " OR "), ids).Scan(&named)
-	return named, err
+	return `SELECT ` + strings.Join(parts, " OR ")
 }
 
 func (x *Keeper) hidden() map[string]Hidden {
@@ -235,6 +245,8 @@ const (
 type schema struct {
 	names  []string
 	tables map[string]*table
+	// asksRead and asksCommand are the question of Keeper.names for a read and for a command.
+	asksRead, asksCommand string
 }
 
 type table struct {
@@ -300,6 +312,7 @@ func (x *Keeper) schemaOf(ctx context.Context, db Querier) (*schema, error) {
 		return nil, err
 	}
 	s.follow()
+	s.asksRead, s.asksCommand = s.question(x.hidden(), false), s.question(x.hidden(), true)
 	x.schema.Store(s)
 	return s, nil
 }
@@ -339,7 +352,17 @@ func (s *schema) follow() {
 	}
 }
 
-func in(column string, ids []string) string { return column + ` = ANY(` + list(ids) + `)` }
+func in(column, ids string) string { return column + ` = ANY(` + ids + `)` }
+
+// idsSQL are the IDs of a keptOut as SQL.
+type idsSQL struct{ students, guardians, users, everybody string }
+
+// idParams are they as parameters of a query; a view takes none and has them in its text (keptOut.text).
+var idParams = idsSQL{"$2::uuid[]", "$3::uuid[]", "$4::uuid[]", "$5::uuid[]"}
+
+func (k keptOut) text() idsSQL {
+	return idsSQL{list(k.students), list(k.guardians), list(k.users), list(k.everybody())}
+}
 
 // list is the IDs as SQL; they come from the database.
 func list(ids []string) string { return `'{` + strings.Join(ids, ",") + `}'::uuid[]` }
@@ -350,7 +373,7 @@ func list(ids []string) string { return `'{` + strings.Join(ids, ",") + `}'::uui
 //     row is about that child, who may be another one;
 //   - a row that holds one of these IDs without a foreign key (the audit trail);
 //   - what a feature adds (Hidden).
-func (s *schema) hides(name, as string, depth int, k keptOut, more map[string]Hidden, record bool) string {
+func (s *schema) hides(name, as string, depth int, k idsSQL, more map[string]Hidden, record bool) string {
 	t := s.tables[name]
 	if t == nil {
 		return ""
@@ -369,7 +392,7 @@ func (s *schema) hides(name, as string, depth int, k keptOut, more map[string]Hi
 		case c.guardian && !t.student:
 			add(in(at, k.guardians))
 		case len(c.refs) == 0 && c.typ == "uuid" && t.key != c.name:
-			add(in(at, k.everybody()))
+			add(in(at, k.everybody))
 		}
 		for _, r := range c.refs {
 			switch {
@@ -390,7 +413,7 @@ func (s *schema) hides(name, as string, depth int, k keptOut, more map[string]Hi
 	if record {
 		cond = more[name].Record
 	}
-	add(strings.NewReplacer("{t}", as, "{students}", list(k.students), "{guardians}", list(k.guardians)).Replace(cond))
+	add(strings.NewReplacer("{t}", as, "{students}", k.students, "{guardians}", k.guardians).Replace(cond))
 	return strings.Join(or, " OR ")
 }
 
@@ -401,19 +424,20 @@ var masked = []string{"first_name", "last_name", "email"}
 // views writes the views of somebody named.
 func (s *schema) views(k keptOut, more map[string]Hidden) string {
 	var out strings.Builder
+	ids := k.text()
 	for _, name := range s.names {
 		cond := ""
 		if name != "users" {
-			cond = s.hides(name, "t0", 0, k, more, false)
+			cond = s.hides(name, "t0", 0, ids, more, false)
 		}
 		columns, plain := make([]string, 0, len(s.tables[name].columns)), true
 		for _, c := range s.tables[name].columns {
 			at := "t0." + quoted(c.name)
 			switch {
 			case name == "users" && slices.Contains(masked, c.name):
-				at, plain = `CASE WHEN `+in("t0.user_id", k.users)+` THEN ''::`+c.typ+` ELSE `+at+` END AS `+quoted(c.name), false
+				at, plain = `CASE WHEN `+in("t0.user_id", ids.users)+` THEN ''::`+c.typ+` ELSE `+at+` END AS `+quoted(c.name), false
 			case c.typ == "uuid[]":
-				at, plain = `CASE WHEN `+at+` && `+list(k.everybody())+` THEN ARRAY(SELECT x FROM unnest(`+at+`) x WHERE NOT `+in("x", k.everybody())+`) ELSE `+at+` END AS `+quoted(c.name), false
+				at, plain = `CASE WHEN `+at+` && `+ids.everybody+` THEN ARRAY(SELECT x FROM unnest(`+at+`) x WHERE NOT `+in("x", ids.everybody)+`) ELSE `+at+` END AS `+quoted(c.name), false
 			}
 			columns = append(columns, at)
 		}

@@ -6,12 +6,15 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
@@ -79,17 +82,66 @@ func (h *harness) setUpSecondFactor(cookies []*http.Cookie) string {
 	return setup.Secret
 }
 
-// fullSession signs a person in for real; a staff member sets up the second factor the first time, as
+// fieldKeys are the field keys of every server of this run, so the secret of an app that one of them sealed opens in the others.
+var fieldKeys = crypto.NewKeySpec()
+
+// phoneApp is the authenticator app of an account, as its set-up on one server left it: the secret, the sealed one and the hashes of the recovery codes.
+type phoneApp struct {
+	mu     sync.Mutex // held while it is set up: whoever needs the same app waits for it
+	secret string
+	sealed []byte
+	codes  []string
+}
+
+// apps are those of this run, by account. Every person sets hers up for real once, and has it on the other servers too: a set-up hashes ten recovery
+// codes, which is most of what a sign-in costs, and the servers are clones of one school.
+var apps sync.Map
+
+// bringApp gives a person on this server the app she set up on another one; without one on this server she would have to set it up again. The account
+// under a recovery gets none: it must set up a new one.
+func (h *harness) bringApp(p seed.Person, a *phoneApp) {
+	h.t.Helper()
+	if err := h.onClone(func(ctx context.Context, conn *pgx.Conn) error {
+		tag, err := conn.Exec(ctx, `
+			INSERT INTO auth_totp (user_id, secret, created_at, confirmed_at) SELECT user_id, $2, $3, $3 FROM users WHERE email = $1 AND recovering_since IS NULL
+			ON CONFLICT DO NOTHING`, p.Email, a.sealed, h.now())
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		if _, err := conn.Exec(ctx, `DELETE FROM auth_recovery_codes WHERE user_id = (SELECT user_id FROM users WHERE email = $1)`, p.Email); err != nil {
+			return err
+		}
+		_, err = conn.Exec(ctx, `INSERT INTO auth_recovery_codes (user_id, code_hash, created_at) SELECT user_id, unnest($2::text[]), $3 FROM users WHERE email = $1`, p.Email, a.codes, h.now())
+		h.secrets[p.Email] = a.secret
+		return err
+	}); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+// fullSession signs a person in for real; a staff member sets up the second factor the first time in this run, as
 // every staff member must (UJ-01.S3, S8), and gives its code from then on.
 func (h *harness) fullSession(p seed.Person) []*http.Cookie {
 	h.t.Helper()
+	if h.secrets == nil {
+		h.secrets = map[string]string{}
+	}
+	if p.Roles&authz.StaffRoles != 0 {
+		known, _ := apps.LoadOrStore(h.userID(p), &phoneApp{})
+		a := known.(*phoneApp)
+		a.mu.Lock()
+		if a.secret != "" {
+			a.mu.Unlock()
+			h.bringApp(p, a)
+		} else {
+			defer a.mu.Unlock()
+			defer h.keepApp(p, a)
+		}
+	}
 	cookies := h.signIn(p)
 	switch state := h.sessionState(cookies); state {
 	case "FULL":
 	case "MFA_SETUP_REQUIRED":
-		if h.secrets == nil {
-			h.secrets = map[string]string{}
-		}
 		h.secrets[p.Email] = h.setUpSecondFactor(cookies)
 	case "MFA_REQUIRED":
 		if res := h.post("/auth/totp/verify", `{"code":"`+h.totp(h.secrets[p.Email])+`"}`, cookies); res.StatusCode != http.StatusOK {
@@ -99,6 +151,22 @@ func (h *harness) fullSession(p seed.Person) []*http.Cookie {
 		h.t.Fatalf("%s signs in to the state %q", p.Persona, state)
 	}
 	return cookies
+}
+
+// keepApp remembers the app a person has just set up on this server.
+func (h *harness) keepApp(p seed.Person, a *phoneApp) {
+	secret := h.secrets[p.Email]
+	if secret == "" {
+		return
+	}
+	if err := h.onClone(func(ctx context.Context, conn *pgx.Conn) error {
+		return conn.QueryRow(ctx, `SELECT t.secret, ARRAY(SELECT code_hash FROM auth_recovery_codes c WHERE c.user_id = t.user_id) FROM auth_totp t JOIN users u USING (user_id)
+			WHERE u.email = $1 AND t.confirmed_at IS NOT NULL`, p.Email).Scan(&a.sealed, &a.codes)
+	}); err != nil {
+		h.t.Error(err)
+		return
+	}
+	a.secret = secret
 }
 
 // lastUsedStep reads auth_totp.last_used_totp_step of a person from the server's clone.

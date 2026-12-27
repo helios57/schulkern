@@ -235,7 +235,7 @@ func one[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T {
 // students, 60 to 80 released offerings per epoch with a study-time offering in every module window,
 // an open enrolment window at the reset instant (an existing one, or the next epoch's moved to it),
 // and the plans of the students with a login. A second reset gives the same. A reset takes many seconds, so what other files check of one
-// runs here too: the towns and what a visitor changed (checkTowns, visit), and the locks of the longest one (checkLocks).
+// runs here too: the towns and what a visitor changed (checkTowns, visit, pairTablets), and the locks of the longest one (checkLocks).
 func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 	t.Parallel()
 	from, to, _ := seed.SchoolYear(seed.FixtureStart())
@@ -249,21 +249,26 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 		again   bool // reset a second time: once with the window as it was, once with a moved one
 		visited bool // the towns are looked at, and visitors change everything before the second reset
 		locks   bool // the locks of the reset are counted
+		tablets bool // visitors paired a tablet before the second reset
 	}{
-		"inside the window of epoch 2": {townsDay, true, false, 1, true, true, false},
-		"between two windows":          {seed.FixtureStart(), true, true, 3, true, false, false},
-		"the summer break":             {time.Date(2027, 7, 20, 10, 0, 0, 0, clock.Zurich), false, false, 0, false, false, true},
-		"while the last epoch runs":    {time.Date(last.Year(), last.Month(), last.Day()+2, 10, 0, 0, 0, clock.Zurich), false, false, 5, false, false, false},
-		"the evening before an epoch":  {time.Date(eps[1].First.Year(), eps[1].First.Month(), eps[1].First.Day()-1, 19, 0, 0, 0, clock.Zurich), false, false, 0, false, false, false},
+		"inside the window of epoch 2": {townsDay, true, false, 1, true, true, false, false},
+		"between two windows":          {seed.FixtureStart(), true, true, 3, true, false, false, true},
+		"the summer break":             {time.Date(2027, 7, 20, 10, 0, 0, 0, clock.Zurich), false, false, 0, false, false, true, false},
+		"while the last epoch runs":    {time.Date(last.Year(), last.Month(), last.Day()+2, 10, 0, 0, 0, clock.Zurich), false, false, 5, false, false, false, false},
+		"the evening before an epoch":  {time.Date(eps[1].First.Year(), eps[1].First.Month(), eps[1].First.Day()-1, 19, 0, 0, 0, clock.Zurich), false, false, 0, false, false, false, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			pool := testfx.NewPool(t)
-			if tc.locks {
-				watchLocks(t, pool)
+			var pool *pgxpool.Pool
+			if tc.now.Equal(townsDay) {
+				pool = demoPool(t) // its first reset was at this instant
+			} else {
+				pool = testfx.NewPool(t)
+				if tc.locks {
+					watchLocks(t, pool)
+				}
+				t.Logf("the reset took %s", resetAt(t, pool, tc.now))
 			}
-			took := resetAt(t, pool, tc.now)
-			t.Logf("the reset took %s", took)
 			if tc.locks {
 				checkLocks(t, pool)
 			}
@@ -367,6 +372,9 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 			gone := func() {}
 			if tc.visited {
 				gone = visit(t, pool)
+			}
+			if tc.tablets {
+				gone = pairTablets(t, pool, tc.now)
 			}
 			// A second reset gives the same.
 			resetWith(t, pool, tc.now, seed.Testers{seed.Nora.Persona: "tester@example.ch"}) // Nora is a tester: her notices stay
@@ -607,29 +615,29 @@ func checkOpenPlans(t *testing.T, pool *pgxpool.Pool, now time.Time) int {
 	return logins
 }
 
-// Every epoch is the running epoch and (from the second) the open-window epoch at some real reset
-// instant; each combination (running 1 + open 2 up to running 4 + open 5) resets without an error and gives
-// the plans of the open epoch (REQ-TECH-QA-011).
-// A visitor's paired tablet is paired no more, and the times without use are the ones of the start.
-func TestReset_unpairsTheTablets(t *testing.T) {
-	t.Parallel()
-	pool, ctx := testfx.NewPool(t), context.Background()
-	now := testfx.FixtureStart()
+// pairTablets: a visitor's paired tablet is paired no more after a reset, and the times without use are the ones of the start (run by
+// TestReset_theDemoHoldsASchoolYear, between its two resets).
+func pairTablets(t *testing.T, pool *pgxpool.Pool, now time.Time) (gone func()) {
+	t.Helper()
 	for _, sql := range []string{
 		`INSERT INTO device_codes (code_hash, refresh_hash, created_at, expires_at) VALUES ('c', 'r', $1::timestamptz, $1::timestamptz + interval '10 minutes')`,
 		`INSERT INTO device_pairings (name, scope, paired_by, paired_at, last_seen_at, refresh_hash) SELECT 'Küche', 'kitchen', user_id, $1, $1, 'x' FROM users ORDER BY user_id LIMIT 1`,
 		`UPDATE school_settings SET device_days = 7, device_person_minutes = 5 WHERE $1::timestamptz IS NOT NULL`,
 	} {
-		if _, err := pool.Exec(ctx, sql, now); err != nil {
+		if _, err := pool.Exec(context.Background(), sql, now); err != nil {
 			t.Fatal(err)
 		}
 	}
-	resetAt(t, pool, now)
-	if got := one[string](t, pool, `SELECT (SELECT count(*) FROM device_codes) || ' ' || (SELECT count(*) FROM device_pairings) || ' ' || device_days || ' ' || device_person_minutes FROM school_settings`); got != "0 0 90 15" {
-		t.Errorf("after the reset: %s", got)
+	return func() {
+		if got := one[string](t, pool, `SELECT (SELECT count(*) FROM device_codes) || ' ' || (SELECT count(*) FROM device_pairings) || ' ' || device_days || ' ' || device_person_minutes FROM school_settings`); got != "0 0 90 15" {
+			t.Errorf("after the reset: %s", got)
+		}
 	}
 }
 
+// Every epoch is the running epoch and (from the second) the open-window epoch at some real reset
+// instant; each combination (running 1 + open 2 up to running 4 + open 5) resets without an error and gives
+// the plans of the open epoch (REQ-TECH-QA-011).
 func TestReset_everyEpochCombination(t *testing.T) {
 	t.Parallel()
 	from, to, _ := seed.SchoolYear(seed.FixtureStart())
@@ -639,22 +647,23 @@ func TestReset_everyEpochCombination(t *testing.T) {
 	}
 	for _, e := range eps {
 		type combination struct {
-			now  time.Time
-			open bool
+			now   time.Time
+			open  bool
+			lunch bool // checkUsedLunch looks at it: a day in November
 		}
 		cases := map[string]combination{}
 		// TestReset_theDemoHoldsASchoolYear has the window of epoch 2, epoch 3 while it runs, and the last one, during which no window is open.
 		if e.Number < len(eps) {
-			cases["the day it finished"] = combination{at(e.Last, 0), true}
+			cases["the day it finished"] = combination{at(e.Last, 0), true, false}
 			if e.Number != 3 {
-				cases["while it runs"] = combination{at(e.First, 2), true}
+				cases["while it runs"] = combination{at(e.First, 2), true, e.Number == 2}
 			}
 		}
 		if e.Number == 1 {
-			cases["the first day of school"] = combination{at(e.First, 0), true}
+			cases["the first day of school"] = combination{at(e.First, 0), true, false}
 		}
 		if e.Number > 2 { // the window of Epoch 1 lies in the school year before
-			cases["in the window"] = combination{at(e.EnrolFirst, 1), true}
+			cases["in the window"] = combination{at(e.EnrolFirst, 1), true, false}
 		}
 		for name, tc := range cases {
 			t.Run(fmt.Sprintf("epoch %d %s", e.Number, name), func(t *testing.T) {
@@ -679,17 +688,19 @@ func TestReset_everyEpochCombination(t *testing.T) {
 					t.Errorf("%d confirmed plans of the running epoch", plans)
 				}
 				checkPastEpochs(t, pool, tc.now, one[int](t, pool, `SELECT count(*) FROM students WHERE user_id IS NOT NULL`))
+				if tc.lunch {
+					checkUsedLunch(t, pool, tc.now)
+				}
 			})
 		}
 	}
 }
 
-// Visitors who used the lunch do not stop the next reset, and leave nothing behind.
-func TestReset_afterTheLunchWasUsed(t *testing.T) {
-	t.Parallel()
-	pool := testfx.NewPool(t)
-	now := time.Date(2026, 11, 2, 8, 0, 0, 0, time.UTC)
-	resetAt(t, pool, now)
+// checkUsedLunch: visitors who used the lunch do not stop the next reset, and leave nothing behind. fresh is a demo whose first reset was at now, a day in
+// November (run by TestReset_everyEpochCombination).
+func checkUsedLunch(t *testing.T, fresh *pgxpool.Pool, now time.Time) {
+	t.Helper()
+	pool := demoPool(t)
 	for _, sql := range []string{
 		`INSERT INTO meal_subscriptions (student_id, weekdays, menu, period_kind, first_day, created_at) SELECT student_id, 3, 'VEGAN', 'MONTH', '2026-11-03', '2026-11-02' FROM students LIMIT 1`,
 		`INSERT INTO meal_day_overrides (student_id, meal_date, cancelled_at, waived_at) SELECT student_id, '2026-11-03', '2026-11-02', '2026-11-02' FROM students LIMIT 1`,
@@ -710,10 +721,8 @@ func TestReset_afterTheLunchWasUsed(t *testing.T) {
 			t.Fatalf("%s: %v", sql, err)
 		}
 	}
-	resetAt(t, pool, now.AddDate(0, 0, 1))
+	resetAt(t, pool, now)
 	// The same lunch as on a demo nobody used: the families, the kitchen's weeks, the staff and what is billed.
-	fresh := testfx.NewPool(t)
-	resetAt(t, fresh, now.AddDate(0, 0, 1))
 	for table, seeded := range map[string]bool{"meal_subscriptions": true, "meal_day_overrides": true, "billable_lines": true, "staff_meals": true, "staff_subscriptions": true, "meal_billing": true, "meal_flat_rates": true, "menus": true, "menu_dishes": true,
 		"meal_weekdays": false, "export_runs": false, "sync_runs": false, "sync_issues": false} {
 		count := `SELECT count(*)::int FROM ` + table

@@ -7,10 +7,50 @@ import (
 	"maps"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/seed"
 )
+
+// What visitors and testers did in one part of the school is gone after a reset. The parts share two of them, because one takes many seconds: each of the
+// first four finds the demo as the first reset left it, changes its part and returns what it checks after the second reset; the exits come between the
+// second one and the third, a week later.
+func TestReset_whatVisitorsDidGoes(t *testing.T) {
+	t.Parallel()
+	pool, ctx := demoPool(t), context.Background()
+	blobs, err := blob.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer blobs.Close()
+	conn, err := pgx.ConnectConfig(ctx, pool.Config().ConnConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	type part struct {
+		name string
+		gone func(t *testing.T)
+	}
+	reset := func(at time.Time, testers seed.Testers, parts []part) {
+		t.Helper()
+		if err := seed.Reset(ctx, conn, blobs, at, testers, ""); err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range parts {
+			t.Run(p.name, p.gone)
+		}
+	}
+	communication, files := visitCommunication(t, pool, blobs)
+	parts := []part{{"the dates", visitDates(t, pool)}, {"the year reports", visitYearReports(t, pool)}, {"two roles", checkTwoRoles(t, pool)}, {"the communication", communication}}
+	reset(townsDay.Add(time.Hour), nil, parts)
+	parts = []part{{"the recoveries and exits", visitExits(t, pool)}, {"the files", files}}
+	reset(townsDay.Add(time.Hour+blob.Grace), seed.Testers{"UP-04": "tester@example.ch"}, parts)
+}
 
 // visitorSettings are what a visitor of the demo changes in each table of settings, in this order.
 var visitorSettings = [][2]string{

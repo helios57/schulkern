@@ -18,6 +18,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"uuid"
@@ -29,7 +30,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
-	"github.com/helios57/schulkern/backend/internal/crypto"
 	absencesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	busv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/bus/v1"
@@ -284,7 +284,6 @@ const (
 // walkSchools are the schools of the walk as templates: the school is built once, a restriction is recorded in a clone of it once for each kind, and every
 // test starts from a clone.
 type walkSchools struct {
-	keys      string
 	templates map[ban]string
 	built     map[ban]*walkWorld
 }
@@ -294,7 +293,7 @@ const walkFeatures = "epochs,schedules,comm,meals,learning,health,logins,absence
 // server starts one at the instant, on a clone of a template ("" for the fixture template), and saves the clone at its end when save is given.
 func (s *walkSchools) server(t *testing.T, at time.Time, template, save string) *harness {
 	t.Helper()
-	env := map[string]string{"SCHULKERN_TEST_SMTP_ADDR": os.Getenv(testfx.EnvSMTPAddr), "SCHULKERN_FEATURES": walkFeatures, "SCHULKERN_E2E_FIELD_KEYS": s.keys, "SCHULKERN_E2E_SAVE_AS": save,
+	env := map[string]string{"SCHULKERN_TEST_SMTP_ADDR": os.Getenv(testfx.EnvSMTPAddr), "SCHULKERN_FEATURES": walkFeatures, "SCHULKERN_E2E_SAVE_AS": save,
 		"SCHULKERN_E2E_NOW": at.Format(time.RFC3339)}
 	if template != "" {
 		env["SCHULKERN_E2E_TEMPLATE"], env["SCHULKERN_E2E_BUILT"] = template, "1"
@@ -315,7 +314,7 @@ func newWalkSchools(t *testing.T) *walkSchools {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &walkSchools{keys: crypto.NewKeySpec(), templates: map[ban]string{}, built: map[ban]*walkWorld{}}
+	s := &walkSchools{templates: map[ban]string{}, built: map[ban]*walkWorld{}}
 	for _, kind := range []ban{noBan, banned, bannedLater} {
 		var random [12]byte
 		_, _ = rand.Read(random[:])
@@ -948,7 +947,7 @@ func (w *walkWorld) hers() []string {
 
 // again signs a person in once more, later on the same or another day.
 func (w *walkWorld) again(p seed.Person) *testfx.RPC {
-	w.exec(`DELETE FROM auth_totp WHERE user_id = $1::uuid`, w.userID(p)) // the app is set up again, as the first time
+	w.exec(`DELETE FROM auth_totp WHERE user_id = $1::uuid`, w.userID(p)) // whatever a command made of it, she has her app again (bringApp)
 	w.call("POST", "/clock", `{"advance":"61m"}`)                         // only a few sign-in links an hour
 	return w.rpcAs(p)
 }
@@ -1045,7 +1044,17 @@ func walkNothingTellsTheNamedPerson(t *testing.T, schools *walkSchools) {
 	for _, who := range []string{"a guardian", "a guardian and a teacher"} {
 		walks[who+", from a later day on"] = walk{walkedRoles[who], bannedLater}
 	}
-	for who, walk := range walks {
+	// Who may ask the most comes first, so that no long walk is left alone at the end.
+	most := func(who string) (n int) {
+		for _, name := range names {
+			if authz.AllowRPC(authz.Subject{UserID: "x", Roles: walks[who].roles}, name) {
+				n++
+			}
+		}
+		return n
+	}
+	for _, who := range slices.SortedFunc(maps.Keys(walks), func(a, b string) int { return most(b) - most(a) }) {
+		walk := walks[who]
 		t.Run(who, func(t *testing.T) {
 			t.Parallel()
 			roles := walk.roles
@@ -1088,14 +1097,22 @@ func walkNothingTellsTheNamedPerson(t *testing.T, schools *walkSchools) {
 				}
 				told := map[string]bool{}
 				for i, req := range reqs {
+					named := w.namesHer(name, req)
+					// The twin is asked at the same time: they are two schools.
+					var twinCode int
+					var twinMsg string
+					var twinAsked sync.WaitGroup
+					if !named {
+						twinAsked.Go(func() { twinCode, twinMsg, _ = ask(his, name, same[i], m.output) })
+					}
 					code, msg, res := ask(him, name, req, m.output)
+					twinAsked.Wait()
 					if code == codeUnauthenticated { // a command of his locked him out
 						him = w.as(roles)
 						code, msg, res = ask(him, name, req, m.output)
 					}
 					calls++
 					where := fmt.Sprintf("%s(%s)", name, shortRequest(req))
-					named := w.namesHer(name, req)
 					for _, mark := range marks { // a refusal names nobody either
 						if strings.Contains(msg, mark) {
 							find(where, "%d %q", code, msg)
@@ -1110,7 +1127,6 @@ func walkNothingTellsTheNamedPerson(t *testing.T, schools *walkSchools) {
 							find(where, "%d %q for what is hers", code, msg)
 						}
 					default:
-						twinCode, twinMsg, _ := ask(his, name, same[i], m.output)
 						if twinCode == codeUnauthenticated {
 							his = twin.as(roles)
 							twinCode, twinMsg, _ = ask(his, name, same[i], m.output)

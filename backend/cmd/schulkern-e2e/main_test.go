@@ -97,7 +97,7 @@ func (h *harness) letGo() {
 
 func startHarness(t *testing.T, extra map[string]string) *harness {
 	t.Helper()
-	env := map[string]string{"SCHULKERN_ENV": "development", testfx.EnvMailpitURL: os.Getenv(testfx.EnvMailpitURL)}
+	env := map[string]string{"SCHULKERN_ENV": "development", testfx.EnvMailpitURL: os.Getenv(testfx.EnvMailpitURL), "SCHULKERN_E2E_FIELD_KEYS": fieldKeys}
 	for k, v := range extra {
 		env[k] = v
 	}
