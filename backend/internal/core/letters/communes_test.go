@@ -465,23 +465,22 @@ func TestCommunes_forSomebodyNamed(t *testing.T) {
 	s.eq("without Leo", fmt.Sprint(shows(&file.pieces, "Schulbestätigung für Norah Keller"), shows(&file.pieces, "Schulbestätigung für Leo Keller")), "true false")
 
 	// She notes the sending as sent: hers is complete then, a second click says so, and Leo's waits for somebody else.
-	mark := func() error {
-		req := &corev1.MarkConfirmationsSentRequest{IdempotencyKey: key(), SendingId: id}
-		_, err := com.MarkConfirmationsSent(guard(ctx, rpc+"MarkConfirmationsSent", req), req)
+	mark := func(asked string) error { // asked is the sending the guard in front looks at
+		_, err := com.MarkConfirmationsSent(guard(ctx, rpc+"MarkConfirmationsSent", &corev1.MarkConfirmationsSentRequest{SendingId: asked}), &corev1.MarkConfirmationsSentRequest{IdempotencyKey: key(), SendingId: id})
 		return err
 	}
-	s.ok("noting it", mark())
-	s.refused("again", mark(), codes.FailedPrecondition, "out")
+	s.ok("noting it", mark(id))
+	s.refused("again", mark(id), codes.FailedPrecondition, "out")
 	s.eq("Leo's is not sent", s.text(`SELECT string_agg(s.first_name, ' ') FROM commune_confirmations JOIN students s USING (student_id) WHERE sent_at IS NULL`), "Leo")
 
-	// A sending with Leo alone is not there for her.
+	// A sending with Leo alone is not there for her: the guard refuses its ID like every one about him, and behind it there is nothing.
 	s.exec(`DELETE FROM commune_confirmations WHERE sent_at IS NOT NULL`)
 	all, err = com.ListConfirmations(guard(ctx, rpc+"ListConfirmations", due), due)
 	s.ok("the confirmations", err)
 	if at := slices.IndexFunc(all.Communes, func(g *corev1.CommuneConfirmations) bool { return g.Name == talwil }); at >= 0 && len(all.Communes[at].Sendings) > 0 {
 		t.Errorf("she sees the sending of Leo: %v", all.Communes[at])
 	}
-	s.refused("noting it", mark(), codes.NotFound, "sending")
+	s.refused("noting it", mark(""), codes.NotFound, "sending")
 	s.refused("its file", com.OpenConfirmations(sendingFile(id), &confirmed{pieces: pieces{ctx: guard(ctx, rpc+"OpenConfirmations", &corev1.OpenConfirmationsRequest{})}}), codes.NotFound, "sending")
 }
 
