@@ -219,7 +219,7 @@ func schoolDue(ctx context.Context, tx pgx.Tx, today time.Time, r rules, y schoo
 }
 
 // exitDue are the confirmations of leaving: of a child with a last school day that somebody entered, and of one who did not come back after the end of a school year, but for one who
-// left the last grade with it. A last day before the school sent anything to communes, or longer than a year ago, is no concern of it.
+// left the last grade with it. A child with a later enrolment, in another class or still ahead, is not leaving: only the latest one counts. A last day before the school sent anything to communes, or longer than a year ago, is no concern of it.
 func exitDue(ctx context.Context, tx pgx.Tx, today time.Time, r rules) ([]*confirmation, error) {
 	_, left, err := attending.At(ctx, tx, today)
 	if err != nil {
@@ -245,7 +245,6 @@ func exitDue(ctx context.Context, tx pgx.Tx, today time.Time, r rules) ([]*confi
 		FROM latest l JOIN attending_years() y ON y.year = l.year JOIN academic_years a ON a.academic_year_id = l.year JOIN students s ON s.student_id = l.student_id
 		LEFT JOIN student_communes k ON k.student_id = s.student_id LEFT JOIN communes m ON m.commune_id = k.commune_id
 		WHERE l.since <= $1::date AND (l.until < y.until OR l.student_id = ANY($2::uuid[]) AND (l.grade IS NULL OR l.grade < $3::int)) AND l.until - 1 >= $4::date
-		  AND NOT EXISTS (SELECT 1 FROM student_enrollments n WHERE n.student_id = l.student_id AND lower(n.active_period) >= l.until)
 		  AND NOT EXISTS (SELECT 1 FROM commune_confirmations x WHERE x.student_id = s.student_id AND x.kind = 'EXIT' AND x.last_day = l.until - 1)`,
 		command.ISO(today), gone, school.LastGrade, command.ISO(from))
 	if err != nil {
