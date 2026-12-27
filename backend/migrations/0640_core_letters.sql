@@ -1,8 +1,8 @@
 -- 0640_core_letters: the letters and confirmations of the school, who signs them, and the children who only come for a trial (package letters; slice 9B.49;
 -- REQ-CUST-COMM-031 to -034; UJ-19.S50 to S53, E50 to E52; DATA-MODEL §4).
 
--- One row: how long a trial child who does not enrol is kept, counted from her last day; how many years after a child has left her letters are kept
--- (attending.At); and whether the window of the envelopes is on the left. row_version is that of the form with who signs.
+-- One row: how long a trial child who does not enrol is kept, counted from her last day; how many years the letters of a child who has left are
+-- kept, counted from the later of the day she had left (attending.At) and the day of the letter, and at least 30 days after it was written and sent; and whether the window of the envelopes is on the left. row_version is that of the form with who signs.
 CREATE TABLE letter_settings (
     singleton    boolean  PRIMARY KEY DEFAULT true CHECK (singleton),
     trial_months smallint NOT NULL CHECK (trial_months BETWEEN 1 AND 60),

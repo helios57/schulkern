@@ -6,7 +6,7 @@ The one document that keeps history besides the commit messages and the making-o
 
 The office writes letters about a child from templates of the school: *Schnupperbestätigung*, *Anmeldebestätigung*, *Schulbestätigung* and *Austrittsbestätigung* are there to begin with, and the school leadership changes them and adds others, in up to four languages. Name, dates, school year, salutation and address are filled in; what is missing is named and typed once. The letter carries the logo, the place and the date, and the signature that the person of the leadership stored herself. A finished letter never changes. It is printed, or sent to the parents of one household, who open it after signing in.
 
-A child who comes for a trial is entered with her name, days and the address of her parents, and stands in no list of the school. When she is enrolled, her data and her letters are taken over; the office says her first day and for which of her parents the address of the trial holds. Without an enrolment they are deleted after the time the school sets, and the letters of a child some years after she has left (migration 0640).
+A child who comes for a trial is entered with her name, days and the address of her parents, and stands in no list of the school. When she is enrolled, her data and her letters are taken over; the office says her first day and for which of her parents the address of the trial holds. Without an enrolment they are deleted after the time the school sets, and the letters of a child some years after she has left or after the letter was written, whichever is later, and never within 30 days of writing or sending it (migration 0640).
 
 ## 2026-12-27: own fields on a list, questions to the parents, lists shared in the team (issue 494)
 
