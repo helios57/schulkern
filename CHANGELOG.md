@@ -8,6 +8,10 @@ The office keeps the communes and says to which one each child belongs; families
 
 The office loads one PDF for each commune, sends it itself and notes that, also for a single child. Schulkern sends no email to a commune.
 
+## 2026-12-27: how long a criminal record stays (issue 535)
+
+The head of the partner school confirmed the start value: the criminal record of somebody of the team is deleted one year after the exit. The school can set another number.
+
 ## 2026-12-27: letters and confirmations (issue 537)
 
 The office writes letters about a child from templates of the school: *Schnupperbestätigung*, *Anmeldebestätigung*, *Schulbestätigung* and *Austrittsbestätigung* are there to begin with, and the school leadership changes them and adds others, in up to four languages. Name, dates, school year, salutation and address are filled in; what is missing is named and typed once. The letter carries the logo, the place and the date, and the signature that the person of the leadership stored herself. A finished letter never changes. It is printed, or sent to the parents of one household, who open it after signing in.
