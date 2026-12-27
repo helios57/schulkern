@@ -16,6 +16,15 @@ export function datedText(locale: string, dated: YearReportDate | undefined): st
   return dated.monthOnly ? monthName(locale, day.month, day.year) : numericDate(day);
 }
 
+/** The date as it stands in the report, in its language: "9. Juli 2027", "le 1er juillet 2027" (backend yearreport, dateLine). */
+export function printedDate(language: string, dated: YearReportDate | undefined): string {
+  const day = dated?.day;
+  if (!day || dated.monthOnly) return datedText(language, dated);
+  const first = ({ 'fr-CH': '1er', 'it-CH': '1°' } as Record<string, string>)[language];
+  const number = day.day === 1 && first ? first : `${day.day}${language === 'de-CH' ? '.' : ''}`;
+  return `${language === 'fr-CH' ? 'le ' : ''}${number} ${monthName(language, day.month, day.year)}`;
+}
+
 /** Reads a day ("9.7.2027") or a month with its year ("7.2027", "Juli 2027"); undefined when it is neither. */
 export function parseDated(locale: string, text: string): YearReportDate | undefined {
   const day = parseDate(text);

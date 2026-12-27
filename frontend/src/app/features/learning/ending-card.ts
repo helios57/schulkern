@@ -10,7 +10,7 @@ import { datedText } from './reports-date';
 import { TextDraft } from './text-draft';
 
 /** The choices, each with what follows from it. */
-const SIGNERS: readonly { signer: YearReportSigner; name: I18nKey; help: I18nKey }[] = [
+export const SIGNERS: readonly { signer: YearReportSigner; name: I18nKey; help: I18nKey }[] = [
   {
     signer: YearReportSigner.YEAR_REPORT_SIGNER_NOBODY,
     name: 'learning.ending.nobody',

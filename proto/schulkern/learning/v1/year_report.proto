@@ -27,10 +27,10 @@ service YearReportService {
   rpc GetYearReport(GetYearReportRequest) returns (GetYearReportResponse);
   // Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who
   // will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED "year_report" for everyone else,
-  // FAILED_PRECONDITION "finished" for a finished report.
+  // FAILED_PRECONDITION "finished" for a finished report, "unreadable:<name>" when the picture of the signature of that person does not open.
   rpc PreviewYearReport(PreviewYearReportRequest) returns (PreviewYearReportResponse);
   // Finishes a report as a version that nothing changes any more. ABORTED "stale" when the report is not the one of the preview any more,
-  // FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already.
+  // FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already, "unreadable:<name>" as in the preview.
   rpc FinishYearReport(FinishYearReportRequest) returns (FinishYearReportResponse);
   // Begins a correction with every text of the last version. FAILED_PRECONDITION "not_finished" when no finished version stands.
   rpc CorrectYearReport(CorrectYearReportRequest) returns (CorrectYearReportResponse);
@@ -1101,6 +1101,8 @@ message YearReportPrint {
   string class_id = 6;
   // The template.
   string template_id = 7;
+  // The children whose report is not in it, because the picture of its signature does not open now.
+  repeated string left_out = 8;
 }
 
 // Asks for a print; the filters combine, an empty one takes all.
@@ -1195,6 +1197,8 @@ message StoredYearReportEnd {
   string signature_sha256 = 4;
   // The date line holds a date, not the place alone.
   bool dated = 5;
+  // UUID of who signs, so a correction adds the picture of nobody else.
+  string signer_id = 6;
 }
 
 // Everything a finished report says, with every name as it was. Stored in year_report_versions, never sent.

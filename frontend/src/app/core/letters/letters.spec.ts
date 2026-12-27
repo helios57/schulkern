@@ -514,6 +514,26 @@ describe('Einstellungen der Briefe', () => {
     });
     expect(nobody.all('letters.signature.save')).toHaveLength(0);
   });
+
+  it('shows whoever signs nothing any more her picture, to take it away and not to change it', async () => {
+    for (const mine of [{ picture: new Uint8Array([255, 216]) }, { unreadable: true }]) {
+      TestBed.resetTestingModule();
+      const saves: unknown[] = [];
+      const p = await render(SignatureCard, {
+        signature: () => Promise.resolve(GetOwnSignatureResponse.fromPartial(saves.length === 0 ? mine : {})),
+        saveSignature: (r: unknown) => (saves.push(r), Promise.resolve()),
+      });
+      expect(p.text('letters.signature.lead')[0]).toContain('Zurzeit unterschreibst du nichts');
+      expect(p.all('letters.signature.file')).toHaveLength(0);
+      expect(p.all('letters.signature.save')).toHaveLength(0);
+      await p.click('letters.signature.remove');
+      await p.click('letters.signature.save');
+      expect(saves).toHaveLength(1);
+      expect(saves[0]).toMatchObject({ removePicture: true });
+      expect(p.all('letters.signature')).toHaveLength(0);
+      expect(p.text('letters.signature.saved')[0]).toContain('Gespeichert.');
+    }
+  });
 });
 
 describe('Briefe der Schule bei den Eltern', () => {

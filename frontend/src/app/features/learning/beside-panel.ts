@@ -183,6 +183,8 @@ export class BesidePanel {
   readonly held = input.required<FieldHolder>();
   readonly report = input.required<YearReport>();
   readonly field = input.required<YearReportField>();
+  /** Saves the text now; false when it is not saved: too long, somebody else was faster, no connection. */
+  readonly settle = input.required<() => Promise<boolean>>();
   /** Words to put in at the cursor of the text. */
   readonly put = output<string>();
   /** A panel over the text was closed: the cursor goes back. */
@@ -224,10 +226,16 @@ export class BesidePanel {
     return this.mark(x, x.mark === mark && !x.changed ? NONE : mark);
   }
 
-  /** Puts the feedback in at the cursor and marks it *Eingebaut*, in one action (UJ-02.S125). It stays beside the text, so taking the words back there loses nothing. */
+  /**
+   * Puts the feedback in at the cursor and marks it *Eingebaut*, in one action (UJ-02.S125), but only once the text with it is saved: else it stays open,
+   * and finishing still names it. It stays beside the text, so taking the words back there loses nothing.
+   */
   protected async workIn(x: YearReportFeedback): Promise<void> {
     this.insert(this.words(x));
-    if (x.mark !== WORKED_IN || x.changed) await this.mark(x, WORKED_IN);
+    if (x.mark === WORKED_IN && !x.changed) return;
+    this.busy.set(true);
+    const saved = await this.settle()().finally(() => this.busy.set(false));
+    if (saved) await this.mark(x, WORKED_IN);
   }
 
   private async mark(x: YearReportFeedback, next: YearReportFeedbackMark): Promise<void> {

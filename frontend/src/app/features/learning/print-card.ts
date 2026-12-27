@@ -4,7 +4,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { saveFile } from '../../core/save-file';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
-import { andMore } from './labels';
+import { andMore, namesText } from './labels';
 import { LearningApi } from './learning.api';
 
 /** What the office chose in the list. */
@@ -45,8 +45,11 @@ export interface PrintChoice {
             <div class="sk-row sk-row--info sk-yr-ready" data-e2e="yr.print.ready">
               <sk-icon name="check" /><span class="sk-grow"
                 ><span class="sk-strong" data-e2e="yr.print.label">{{ print()!.label }}</span
-                ><br />{{ ready() }}</span
-              >
+                ><br />{{ ready() }}
+                @if (leftOut(); as names) {
+                  <span class="sk-block" data-e2e="yr.print.leftOut">{{ names }}</span>
+                }
+              </span>
               <button skButton variant="primary" [disabled]="busy()" (click)="open()" data-e2e="yr.print.open">
                 {{ i18n.t('learning.print.open') }}
               </button>
@@ -59,6 +62,9 @@ export interface PrintChoice {
                 <p class="sk-m0">
                   <span class="sk-strong">{{ i18n.t('learning.print.failed') }}</span><br />{{ print()!.label }}
                 </p>
+                @if (leftOut(); as names) {
+                  <p class="sk-m0" data-e2e="yr.print.leftOut">{{ names }}</p>
+                }
                 <button
                   skButton
                   variant="primary"
@@ -130,6 +136,12 @@ export class PrintCard {
   protected readonly ready = computed(() => {
     const n = this.print()?.reports ?? 0;
     return this.i18n.t(n === 1 ? 'learning.print.ready.one' : 'learning.print.ready.other', { n });
+  });
+
+  /** Whose report is not in the PDF: all of them, because each is printed another way. */
+  protected readonly leftOut = computed(() => {
+    const names = this.print()?.leftOut ?? [];
+    return names.length > 0 ? this.i18n.t('learning.print.leftOut', { names: namesText(this.i18n, names) }) : '';
   });
 
   protected ask(): Promise<void> {

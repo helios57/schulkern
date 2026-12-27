@@ -15,7 +15,7 @@ import { LearningApi } from './learning.api';
 import { learningDictionary } from './learning.i18n';
 import { Leaving } from './leave';
 import { PeoplePanel } from './people-panel';
-import { datedText, parseDated } from './reports-date';
+import { datedText, parseDated, printedDate } from './reports-date';
 import { TemplateRead } from './template-read';
 
 // The people of a template and a template to read (slice 6B.2; REQ-CUST-ACAD-069; UJ-02.S80): a refused tick goes back, two quick choices are
@@ -200,6 +200,17 @@ describe('the end of the reports', () => {
       expect(parseDated('de-CH', text)).toBeUndefined();
     expect([datedText('de-CH', month), datedText('en', undefined)]).toEqual(['Juli 2027', '']);
   });
+
+  it('writes a date as the report has it, in its language', () => {
+    const on = (day: number, monthOnly = false) => ({ day: { year: 2027, month: 7, day }, monthOnly });
+    expect(['de-CH', 'fr-CH', 'it-CH', 'en'].map((l) => [printedDate(l, on(9)), printedDate(l, on(1))])).toEqual([
+      ['9. Juli 2027', '1. Juli 2027'],
+      ['le 9 juillet 2027', 'le 1er juillet 2027'],
+      ['9 luglio 2027', '1° luglio 2027'],
+      ['9 July 2027', '1 July 2027'],
+    ]);
+    expect([printedDate('fr-CH', on(1, true)), printedDate('de-CH', undefined)]).toEqual(['juillet 2027', '']);
+  });
 });
 
 describe('a template of an earlier year', () => {
@@ -217,5 +228,19 @@ describe('a template of an earlier year', () => {
     expect(text).not.toContain('entfernt');
     expect(text).not.toContain('Entfernter Abschnitt');
     expect(page.el.querySelector('button, input, textarea')).toBeNull();
+    expect(page.at('yr.read.end').textContent).toMatch(/Es unterschreibt: Niemand\s*$/);
+  });
+
+  it('shows who signs, the line and the date', async () => {
+    const s = server();
+    const plain = s.template;
+    s.template = () => ({
+      ...plain(),
+      signer: YearReportSigner.YEAR_REPORT_SIGNER_COACH,
+      signLine: 'für das Team',
+      dated: { day: { year: 2027, month: 7, day: 9 }, monthOnly: false },
+    });
+    const text = (await render(TemplateRead, s)).at('yr.read.end').textContent;
+    for (const x of ['Es unterschreibt: Coach des Kindes', 'für das Team', '9. Juli 2027']) expect(text).toContain(x);
   });
 });

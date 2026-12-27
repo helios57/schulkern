@@ -107,7 +107,7 @@
 <ng-template #problem>
   @if (error(); as e) {
     <p class="sk-error sk-m0" role="alert" data-e2e="yr.finish.error">
-      <sk-icon name="alert" />{{ i18n.t(failed[e]) }}
+      <sk-icon name="alert" />{{ i18n.t(failed[e], { name: signer() }) }}
     </p>
   }
 </ng-template>

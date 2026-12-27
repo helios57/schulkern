@@ -21,6 +21,9 @@ UPDATE year_reports SET changed_since_read = true WHERE state = 'READ';
 -- The picture of the signature as it was when the version was finished, sealed with AAD report_id ":" version; NULL without one. The content names its SHA-256.
 ALTER TABLE year_report_versions ADD COLUMN signature_sealed bytea;
 
+-- The reports a print left out, because the picture of their signature did not open: who prints reads whose they are.
+ALTER TABLE year_report_prints ADD COLUMN left_out uuid[] NOT NULL DEFAULT '{}';
+
 -- As in 0278, and a version neither gets a signature nor loses one: only another key seals it anew.
 CREATE OR REPLACE FUNCTION year_report_version_frozen() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

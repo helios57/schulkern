@@ -5,12 +5,16 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"image/jpeg"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/letters"
 	"github.com/helios57/schulkern/backend/internal/core/sealed"
@@ -40,18 +44,23 @@ type ending struct {
 	missing []learningv1.YearReportEndGap
 }
 
-// ends works the end of a report out. A correction keeps the one of the version it corrects as long as nothing is missing there.
+// ends works the end of a report out. A correction keeps that of the version it corrects whenever nothing was missing there (YEAR-REPORT §6, the table of the
+// ends of a correction): no other template, leadership or coach changes silently who signs.
 func (s *Reports) ends(ctx context.Context, tx pgx.Tx, now time.Time, v *view) error {
 	t, c := v.template, v.child
-	if last, ok := c.report.last(); ok && last.content.GetEnd() != nil {
-		e := last.content.GetEnd()
-		picture, err := s.signature(ctx, tx, c.report.id, last)
-		if err != nil {
+	if last, ok := c.report.last(); ok {
+		if e := last.content.GetEnd(); e == nil {
+			return nil // it ended without a signature, and so does its correction
+		} else if e.GetDated() && e.GetName() != "" {
+			picture, err := s.signature(ctx, tx, c.report.id, last)
+			if err == nil && picture == nil && e.GetSignerId() != "" {
+				// What the same person has stored since is all that is added.
+				var who letters.Signer
+				who, err = unreadable(s.Signers.Person(ctx, tx, e.GetSignerId()))
+				picture = who.Picture
+			}
+			v.end = newEnding(proto.CloneOf(e), picture)
 			return err
-		}
-		if t.signer == signsNobody || e.GetDated() && e.GetName() != "" && picture != nil {
-			v.end = ending{stored: e, picture: picture}
-			return nil
 		}
 	}
 	if t.signer == signsNobody {
@@ -61,9 +70,9 @@ func (s *Reports) ends(ctx context.Context, tx pgx.Tx, now time.Time, v *view) e
 	var err error
 	lacks := learningv1.YearReportEndGap_YEAR_REPORT_END_GAP_LEADERSHIP
 	if t.signer == signsLeadership {
-		who, err = s.Signers.Leadership(ctx, tx, now, c.siteID)
+		who, err = unreadable(s.Signers.Leadership(ctx, tx, now, c.siteID))
 	} else if lacks = learningv1.YearReportEndGap_YEAR_REPORT_END_GAP_COACH; c.coachActive {
-		who, err = s.Signers.Person(ctx, tx, c.coach.id)
+		who, err = unreadable(s.Signers.Person(ctx, tx, c.coach.id))
 	}
 	if err != nil {
 		return err
@@ -74,11 +83,7 @@ func (s *Reports) ends(ctx context.Context, tx pgx.Tx, now time.Time, v *view) e
 			return err
 		}
 	}
-	v.end = ending{stored: &learningv1.StoredYearReportEnd{DateLine: t.dateLine(site), Line: t.signLine, Name: who.Name, Dated: t.dated != nil}, picture: who.Picture}
-	if who.Picture != nil {
-		sum := sha256.Sum256(who.Picture.JPEG)
-		v.end.stored.SignatureSha256 = hex.EncodeToString(sum[:])
-	}
+	v.end = newEnding(&learningv1.StoredYearReportEnd{DateLine: t.dateLine(site), Line: t.signLine, Name: who.Name, Dated: t.dated != nil, SignerId: who.ID}, who.Picture)
 	if t.dated == nil {
 		v.end.missing = append(v.end.missing, learningv1.YearReportEndGap_YEAR_REPORT_END_GAP_DATE)
 	}
@@ -86,6 +91,23 @@ func (s *Reports) ends(ctx context.Context, tx pgx.Tx, now time.Time, v *view) e
 		v.end.missing = append(v.end.missing, lacks)
 	}
 	return nil
+}
+
+func newEnding(e *learningv1.StoredYearReportEnd, picture *pdf.Picture) ending {
+	e.SignatureSha256 = ""
+	if picture != nil {
+		sum := sha256.Sum256(picture.JPEG)
+		e.SignatureSha256 = hex.EncodeToString(sum[:])
+	}
+	return ending{stored: e, picture: picture}
+}
+
+// unreadable names in the refusal whose picture does not open: she alone can store it again.
+func unreadable(who letters.Signer, err error) (letters.Signer, error) {
+	if errors.Is(err, letters.ErrUnreadable) {
+		err = status.Error(codes.FailedPrecondition, "unreadable:"+who.Name)
+	}
+	return who, err
 }
 
 // dateLine is "Spielhausen, Juli 2027" in the language of the reports; without a date the place alone.

@@ -125,6 +125,45 @@ func TestPrint(t *testing.T) {
 	must(s.file(coach, s.levin, 1))(t)
 }
 
+// UJ-02.E109: a report whose copy of the signature does not open is not printed as if nobody had signed: who prints reads whose it is.
+func TestPrint_unreadable(t *testing.T) {
+	s := newSite(t)
+	id := s.template()
+	want(t, s.dated(id, &learningv1.YearReportDate{Day: on(at(2027, time.July, 1))}), codes.OK, "")
+	want(t, s.signs(id, signsCoach, ""), codes.OK, "")
+	s.draws(coach, 40)
+	s.draws(petra, 60)
+	for _, x := range []struct{ who, id string }{{coach, s.julia}, {coach, s.levin}, {petra, s.emma}} {
+		s.writeAll(x.who, x.id)
+		want(t, s.finish(x.who, x.id, ""), codes.OK, "")
+	}
+	print := func() *learningv1.YearReportPrint {
+		id := must(s.askPrint(admin, &learningv1.RequestYearReportPrintRequest{}))(t)
+		if err := s.reports.RunPrint(bg, jobs.Job{Payload: []byte(id), Attempt: 1}); err != nil {
+			t.Fatal(err)
+		}
+		return s.lastPrint(admin)
+	}
+	if p := print(); p.Reports != 3 || len(p.LeftOut) != 0 {
+		t.Errorf("all open: %v", p)
+	}
+	s.exec(`UPDATE year_report_versions SET signature_sealed = '\x00' WHERE report_id IN (SELECT report_id FROM year_reports WHERE student_id <> $1::uuid)`, s.emma)
+	p := print()
+	if p.State != learningv1.YearReportPrintState_YEAR_REPORT_PRINT_STATE_READY || p.Reports != 1 || !slices.Equal(p.LeftOut, []string{"Levin Kaufmann", "Julia Widmer"}) {
+		t.Errorf("two do not open: %v", p)
+	}
+	if doc := textOf(must(s.printFile(admin, p.PrintId))(t)); !strings.Contains(doc, "Emma Vogel") || strings.Contains(doc, "Julia Widmer") {
+		t.Error("the pile holds the wrong reports")
+	}
+	if n := s.text(`SELECT string_agg(row_count::text, ' ' ORDER BY row_count) FROM export_runs`); n != "1 3" {
+		t.Errorf("the history: %s", n)
+	}
+	s.exec(`UPDATE year_report_versions SET signature_sealed = '\x00'`)
+	if p = print(); p.State != learningv1.YearReportPrintState_YEAR_REPORT_PRINT_STATE_FAILED || len(p.LeftOut) != 3 {
+		t.Errorf("none opens: %v", p)
+	}
+}
+
 // The filter of a class takes the class the report names: that of the day, not one the child joins later; and the name of a file keeps the
 // letters of a name.
 func TestPrint_classOfTheDay(t *testing.T) {

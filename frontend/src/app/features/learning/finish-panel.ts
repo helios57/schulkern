@@ -84,6 +84,8 @@ export class FinishPanel {
   protected readonly noReason = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<'' | keyof typeof FAILED>('');
+  /** Whose signature does not open. */
+  protected readonly signer = signal('');
   protected readonly tooLong = computed(() => [...this.reason().trim()].length > MAX_REASON);
   protected readonly max = MAX_REASON;
   /** The checksum of the preview she read, and the version of each field then. */
@@ -128,7 +130,7 @@ export class FinishPanel {
       return await this.api.preview(studentId, academicYearId);
     } catch (error) {
       console.warn('the preview did not load', error);
-      this.error.set('load');
+      this.fail(refusalOf(error).message, 'load');
       return undefined;
     } finally {
       this.busy.set(false);
@@ -229,10 +231,17 @@ export class FinishPanel {
       const refusal = refusalOf(error);
       // Somebody wrote in it since: she looks at it again.
       if (refusal.code === GrpcStatus.ABORTED || refusal.message === 'gaps') await this.stale();
-      else this.error.set(refusal.message === 'unreadable' ? 'unreadable' : 'save');
+      else this.fail(refusal.message, 'save');
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Already the preview is refused when the signature does not open: it says whose, because that person alone can store it again. */
+  private fail(refusal: string, otherwise: 'load' | 'save'): void {
+    const [why, name] = refusal.split(':', 2);
+    this.signer.set(name ?? '');
+    this.error.set(why === 'unreadable' ? 'unreadable' : otherwise);
   }
 
   private focusOn(e2e: string): void {

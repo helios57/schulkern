@@ -182,6 +182,12 @@ export class ReportField {
     }
   }
 
+  /** Saves what stands in the box; false when it is not saved, and the box says why. */
+  protected readonly settle = async (): Promise<boolean> => {
+    const draft = this.draft();
+    return !!draft && this.leaving.settle(draft);
+  };
+
   /** *Fertig bearbeitet*: closes the box once its text is saved; what is not saved stays open with the reason. */
   protected async done(): Promise<void> {
     if (await this.close()) this.focusOn('yr.field.edit');

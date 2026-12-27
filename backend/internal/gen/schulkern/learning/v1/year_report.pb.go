@@ -5942,7 +5942,9 @@ type YearReportPrint struct {
 	// The class.
 	ClassId string `protobuf:"bytes,6,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
 	// The template.
-	TemplateId    string `protobuf:"bytes,7,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	TemplateId string `protobuf:"bytes,7,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	// The children whose report is not in it, because the picture of its signature does not open now.
+	LeftOut       []string `protobuf:"bytes,8,rep,name=left_out,json=leftOut,proto3" json:"left_out,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6024,6 +6026,13 @@ func (x *YearReportPrint) GetTemplateId() string {
 		return x.TemplateId
 	}
 	return ""
+}
+
+func (x *YearReportPrint) GetLeftOut() []string {
+	if x != nil {
+		return x.LeftOut
+	}
+	return nil
 }
 
 // Asks for a print; the filters combine, an empty one takes all.
@@ -6531,7 +6540,9 @@ type StoredYearReportEnd struct {
 	// The SHA-256 of the picture of the signature, which lies sealed beside the content; empty for none.
 	SignatureSha256 string `protobuf:"bytes,4,opt,name=signature_sha256,json=signatureSha256,proto3" json:"signature_sha256,omitempty"`
 	// The date line holds a date, not the place alone.
-	Dated         bool `protobuf:"varint,5,opt,name=dated,proto3" json:"dated,omitempty"`
+	Dated bool `protobuf:"varint,5,opt,name=dated,proto3" json:"dated,omitempty"`
+	// UUID of who signs, so a correction adds the picture of nobody else.
+	SignerId      string `protobuf:"bytes,6,opt,name=signer_id,json=signerId,proto3" json:"signer_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6599,6 +6610,13 @@ func (x *StoredYearReportEnd) GetDated() bool {
 		return x.Dated
 	}
 	return false
+}
+
+func (x *StoredYearReportEnd) GetSignerId() string {
+	if x != nil {
+		return x.SignerId
+	}
+	return ""
 }
 
 // Everything a finished report says, with every name as it was. Stored in year_report_versions, never sent.
@@ -8029,7 +8047,7 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\tyear_line\x18\b \x01(\tR\byearLine\x12E\n" +
 	"\boverview\x18\t \x01(\v2).schulkern.learning.v1.YearReportOverviewR\boverview\x126\n" +
 	"\x03end\x18\n" +
-	" \x01(\v2$.schulkern.learning.v1.YearReportEndR\x03end\"\xf4\x01\n" +
+	" \x01(\v2$.schulkern.learning.v1.YearReportEndR\x03end\"\x8f\x02\n" +
 	"\x0fYearReportPrint\x12\x19\n" +
 	"\bprint_id\x18\x01 \x01(\tR\aprintId\x12A\n" +
 	"\x05state\x18\x02 \x01(\x0e2+.schulkern.learning.v1.YearReportPrintStateR\x05state\x12\x18\n" +
@@ -8038,7 +8056,8 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\asite_id\x18\x05 \x01(\tR\x06siteId\x12\x19\n" +
 	"\bclass_id\x18\x06 \x01(\tR\aclassId\x12\x1f\n" +
 	"\vtemplate_id\x18\a \x01(\tR\n" +
-	"templateId\"\xc7\x01\n" +
+	"templateId\x12\x19\n" +
+	"\bleft_out\x18\b \x03(\tR\aleftOut\"\xc7\x01\n" +
 	"\x1dRequestYearReportPrintRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12(\n" +
 	"\x10academic_year_id\x18\x02 \x01(\tR\x0eacademicYearId\x12\x17\n" +
@@ -8075,13 +8094,14 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\n" +
 	"section_id\x18\x01 \x01(\tR\tsectionId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12D\n" +
-	"\x06fields\x18\x03 \x03(\v2,.schulkern.learning.v1.StoredYearReportFieldR\x06fields\"\x9b\x01\n" +
+	"\x06fields\x18\x03 \x03(\v2,.schulkern.learning.v1.StoredYearReportFieldR\x06fields\"\xb8\x01\n" +
 	"\x13StoredYearReportEnd\x12\x1b\n" +
 	"\tdate_line\x18\x01 \x01(\tR\bdateLine\x12\x12\n" +
 	"\x04line\x18\x02 \x01(\tR\x04line\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12)\n" +
 	"\x10signature_sha256\x18\x04 \x01(\tR\x0fsignatureSha256\x12\x14\n" +
-	"\x05dated\x18\x05 \x01(\bR\x05dated\"\x85\x04\n" +
+	"\x05dated\x18\x05 \x01(\bR\x05dated\x12\x1b\n" +
+	"\tsigner_id\x18\x06 \x01(\tR\bsignerId\"\x85\x04\n" +
 	"\x10StoredYearReport\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12%\n" +
 	"\x0etemplate_title\x18\x02 \x01(\tR\rtemplateTitle\x12\x1b\n" +

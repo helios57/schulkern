@@ -14211,7 +14211,7 @@
             "type": "string"
           },
           "signs": {
-            "description": "She signs something: she belongs to the school leadership or coaches a child.",
+            "description": "She signs something: she belongs to the school leadership or coaches a child. Whoever does not still gets the picture she stored and may take it away.",
             "type": "boolean"
           },
           "unreadable": {
@@ -42550,6 +42550,13 @@
             "description": "What was asked for: \"2026/27 · Lernwil · Mittelstufe\".",
             "type": "string"
           },
+          "leftOut": {
+            "description": "The children whose report is not in it, because the picture of its signature does not open now.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "printId": {
             "description": "UUID of the print.",
             "type": "string"
@@ -67968,7 +67975,7 @@
     },
     "/api/v1/schulkern.core.v1.LetterService/GetOwnSignature": {
       "post": {
-        "description": "Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else. A teacher who coaches nobody gets signs = false.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Own signature\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else. A teacher who coaches nobody gets signs = false, and the picture she stored while she signed.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Own signature\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "LetterService_GetOwnSignature",
         "requestBody": {
           "content": {
@@ -68672,7 +68679,7 @@
     },
     "/api/v1/schulkern.core.v1.LetterService/SaveOwnSignature": {
       "post": {
-        "description": "Saves the caller's own signature, and the function of whoever belongs to the school leadership. PERMISSION_DENIED \"own_signature\" for a teacher who coaches nobody; INVALID_ARGUMENT \"function\" (also one of somebody else than the leadership), \"picture\" for a file that is no picture; FAILED_PRECONDITION \"no_field_keys\" on an installation without keys.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Own signature\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Saves the caller's own signature, and the function of whoever belongs to the school leadership. PERMISSION_DENIED \"own_signature\" for a teacher who coaches nobody, unless she takes away the picture she stored; INVALID_ARGUMENT \"function\" (also one of somebody else than the leadership), \"picture\" for a file that is no picture; FAILED_PRECONDITION \"no_field_keys\" on an installation without keys.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Own signature\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "LetterService_SaveOwnSignature",
         "parameters": [
           {
@@ -96279,7 +96286,7 @@
     },
     "/api/v1/schulkern.learning.v1.YearReportService/FinishYearReport": {
       "post": {
-        "description": "Finishes a report as a version that nothing changes any more. ABORTED \"stale\" when the report is not the one of the preview any more, FAILED_PRECONDITION \"gaps\" when something is empty and no reason is given, \"finished\" when it is finished already.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "description": "Finishes a report as a version that nothing changes any more. ABORTED \"stale\" when the report is not the one of the preview any more, FAILED_PRECONDITION \"gaps\" when something is empty and no reason is given, \"finished\" when it is finished already, \"unreadable:\u003cname\u003e\" as in the preview.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
         "operationId": "YearReportService_FinishYearReport",
         "parameters": [
           {
@@ -96357,7 +96364,8 @@
         "x-schulkern-reasons": [
           "stale",
           "gaps",
-          "finished"
+          "finished",
+          "unreadable:\u003cname\u003e"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -97112,7 +97120,7 @@
     },
     "/api/v1/schulkern.learning.v1.YearReportService/PreviewYearReport": {
       "post": {
-        "description": "Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED \"year_report\" for everyone else, FAILED_PRECONDITION \"finished\" for a finished report.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "description": "Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED \"year_report\" for everyone else, FAILED_PRECONDITION \"finished\" for a finished report, \"unreadable:\u003cname\u003e\" when the picture of the signature of that person does not open.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
         "operationId": "YearReportService_PreviewYearReport",
         "requestBody": {
           "content": {
@@ -97171,7 +97179,8 @@
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
           "year_report",
-          "finished"
+          "finished",
+          "unreadable:\u003cname\u003e"
         ],
         "x-schulkern-roles": [
           "TEACHER",

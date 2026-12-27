@@ -368,6 +368,77 @@ describe('a running text', () => {
     expect(marks).toEqual([['ben', 'y1', 'm1', workedIn]]);
   });
 
+  it('marks a feedback only once the text with it is saved: not when it is too long or somebody else was faster', async () => {
+    const field = {
+      key: { blockId: 'b1' },
+      kind: YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_RUNNING_TEXT,
+      name: 'Fliesstext',
+      maxLength: 20,
+      spans: [{ text: 'Ben wuchs.' }],
+      feedback: [
+        { moduleId: 'm1', title: 'Waldmorgen', personal: 'Er kletterte auf jeden Baum.' },
+        { moduleId: 'm2', title: 'Singkreis', personal: 'Er sang.' },
+      ],
+    };
+    const now = { text: 'Ben wuchs.', version: 0n };
+    const read = () =>
+      YearReport.fromPartial({
+        studentId: 'ben',
+        academicYearId: 'y1',
+        sections: [{ fields: [{ ...field, spans: [{ text: now.text }], rowVersion: now.version }] }],
+      });
+    const held = new Held<YearReport>(() => Promise.resolve(read()));
+    await held.reload();
+    const log: string[] = [];
+    let answer: () => void = () => undefined;
+    const api = {
+      markFeedback: (...x: unknown[]) => Promise.resolve(void log.push(`mark ${x[2]}`)),
+      saveField: async (r: { rowVersion: bigint; change: { text: string } }) => {
+        await new Promise<void>((resolve) => (answer = resolve));
+        if (r.rowVersion !== now.version) throw new GrpcError(GrpcStatus.ABORTED, 'stale');
+        Object.assign(now, { text: r.change.text, version: now.version + 1n });
+        log.push('saved');
+        return { version: now.version, at: undefined };
+      },
+    };
+    const page = await render(ReportField, api, () => ({
+      held,
+      report: held.value(),
+      field: held.value()!.sections[0]!.fields[0]!,
+      personLink: '',
+    }));
+    const box = page.at<HTMLTextAreaElement>('yr.field.text')!;
+    const type = async (text: string) => {
+      box.value = text;
+      box.dispatchEvent(new Event('input'));
+      await page.settle();
+    };
+    const insert = async (i: number) => {
+      page.all('yr.feedback.insert')[i]!.click();
+      await page.settle();
+      answer();
+      await page.settle();
+    };
+    await insert(0);
+    expect(page.at('yr.field.text.error')).not.toBeNull();
+    expect(log).toEqual([]);
+    // Another person saved meanwhile: hers stands on the server, without the feedback.
+    await type('Ben wuchs.');
+    Object.assign(now, { text: 'Von Petra.', version: 1n });
+    await insert(1);
+    expect(page.at('yr.field.text.conflict')).not.toBeNull();
+    expect(log).toEqual([]);
+    page.at('yr.field.text.take')!.click();
+    await page.settle();
+    // Saved first, marked then.
+    page.all('yr.feedback.insert')[1]!.click();
+    await page.settle();
+    expect(log).toEqual([]);
+    answer();
+    await page.settle();
+    expect(log).toEqual(['saved', 'mark m2']);
+  });
+
   it('keeps what was typed into a suggestion when somebody else was faster, and says what is wrong with a text', async () => {
     const template = YearReportTemplate.fromPartial({
       templateId: 't1',

@@ -1331,6 +1331,8 @@ export interface YearReportPrint {
   classId: string;
   /** The template. */
   templateId: string;
+  /** The children whose report is not in it, because the picture of its signature does not open now. */
+  leftOut: string[];
 }
 
 /** Asks for a print; the filters combine, an empty one takes all. */
@@ -1425,6 +1427,8 @@ export interface StoredYearReportEnd {
   signatureSha256: string;
   /** The date line holds a date, not the place alone. */
   dated: boolean;
+  /** UUID of who signs, so a correction adds the picture of nobody else. */
+  signerId: string;
 }
 
 /** Everything a finished report says, with every name as it was. Stored in year_report_versions, never sent. */
@@ -11405,7 +11409,7 @@ export const GetFinishedYearReportResponse: MessageFns<GetFinishedYearReportResp
 };
 
 function createBaseYearReportPrint(): YearReportPrint {
-  return { printId: "", state: 0, reports: 0, label: "", siteId: "", classId: "", templateId: "" };
+  return { printId: "", state: 0, reports: 0, label: "", siteId: "", classId: "", templateId: "", leftOut: [] };
 }
 
 export const YearReportPrint: MessageFns<YearReportPrint> = {
@@ -11430,6 +11434,9 @@ export const YearReportPrint: MessageFns<YearReportPrint> = {
     }
     if (message.templateId !== "") {
       writer.uint32(58).string(message.templateId);
+    }
+    for (const v of message.leftOut) {
+      writer.uint32(66).string(v!);
     }
     return writer;
   },
@@ -11503,6 +11510,14 @@ export const YearReportPrint: MessageFns<YearReportPrint> = {
             message.templateId = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.leftOut.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -11540,6 +11555,11 @@ export const YearReportPrint: MessageFns<YearReportPrint> = {
         : isSet(object.template_id)
         ? globalThis.String(object.template_id)
         : "",
+      leftOut: globalThis.Array.isArray(object?.leftOut)
+        ? object.leftOut.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.left_out)
+        ? object.left_out.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -11566,6 +11586,9 @@ export const YearReportPrint: MessageFns<YearReportPrint> = {
     if (message.templateId !== "") {
       obj.templateId = message.templateId;
     }
+    if (message.leftOut?.length) {
+      obj.leftOut = message.leftOut;
+    }
     return obj;
   },
 
@@ -11581,6 +11604,7 @@ export const YearReportPrint: MessageFns<YearReportPrint> = {
     message.siteId = object.siteId ?? "";
     message.classId = object.classId ?? "";
     message.templateId = object.templateId ?? "";
+    message.leftOut = object.leftOut?.map((e) => e) || [];
     return message;
   },
 };
@@ -12441,7 +12465,7 @@ export const StoredYearReportSection: MessageFns<StoredYearReportSection> = {
 };
 
 function createBaseStoredYearReportEnd(): StoredYearReportEnd {
-  return { dateLine: "", line: "", name: "", signatureSha256: "", dated: false };
+  return { dateLine: "", line: "", name: "", signatureSha256: "", dated: false, signerId: "" };
 }
 
 export const StoredYearReportEnd: MessageFns<StoredYearReportEnd> = {
@@ -12460,6 +12484,9 @@ export const StoredYearReportEnd: MessageFns<StoredYearReportEnd> = {
     }
     if (message.dated !== false) {
       writer.uint32(40).bool(message.dated);
+    }
+    if (message.signerId !== "") {
+      writer.uint32(50).string(message.signerId);
     }
     return writer;
   },
@@ -12517,6 +12544,14 @@ export const StoredYearReportEnd: MessageFns<StoredYearReportEnd> = {
             message.dated = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.signerId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -12544,6 +12579,11 @@ export const StoredYearReportEnd: MessageFns<StoredYearReportEnd> = {
         ? globalThis.String(object.signature_sha256)
         : "",
       dated: isSet(object.dated) ? globalThis.Boolean(object.dated) : false,
+      signerId: isSet(object.signerId)
+        ? globalThis.String(object.signerId)
+        : isSet(object.signer_id)
+        ? globalThis.String(object.signer_id)
+        : "",
     };
   },
 
@@ -12564,6 +12604,9 @@ export const StoredYearReportEnd: MessageFns<StoredYearReportEnd> = {
     if (message.dated !== false) {
       obj.dated = message.dated;
     }
+    if (message.signerId !== "") {
+      obj.signerId = message.signerId;
+    }
     return obj;
   },
 
@@ -12577,6 +12620,7 @@ export const StoredYearReportEnd: MessageFns<StoredYearReportEnd> = {
     message.name = object.name ?? "";
     message.signatureSha256 = object.signatureSha256 ?? "";
     message.dated = object.dated ?? false;
+    message.signerId = object.signerId ?? "";
     return message;
   },
 };
@@ -14378,7 +14422,7 @@ export const YearReportServiceDefinition = {
     /**
      * Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who
      * will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED "year_report" for everyone else,
-     * FAILED_PRECONDITION "finished" for a finished report.
+     * FAILED_PRECONDITION "finished" for a finished report, "unreadable:<name>" when the picture of the signature of that person does not open.
      */
     previewYearReport: {
       name: "PreviewYearReport",
@@ -14390,7 +14434,7 @@ export const YearReportServiceDefinition = {
     },
     /**
      * Finishes a report as a version that nothing changes any more. ABORTED "stale" when the report is not the one of the preview any more,
-     * FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already.
+     * FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already, "unreadable:<name>" as in the preview.
      */
     finishYearReport: {
       name: "FinishYearReport",

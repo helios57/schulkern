@@ -941,7 +941,7 @@ type GetOwnSignatureResponse struct {
 	Picture []byte `protobuf:"bytes,2,opt,name=picture,proto3" json:"picture,omitempty"`
 	// Whether there is a picture that does not open now.
 	Unreadable bool `protobuf:"varint,3,opt,name=unreadable,proto3" json:"unreadable,omitempty"`
-	// She signs something: she belongs to the school leadership or coaches a child.
+	// She signs something: she belongs to the school leadership or coaches a child. Whoever does not still gets the picture she stored and may take it away.
 	Signs bool `protobuf:"varint,4,opt,name=signs,proto3" json:"signs,omitempty"`
 	// She belongs to the school leadership: her function stands under her name in the letters.
 	Leads         bool `protobuf:"varint,5,opt,name=leads,proto3" json:"leads,omitempty"`

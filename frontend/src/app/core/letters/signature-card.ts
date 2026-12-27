@@ -26,7 +26,9 @@ import { shown, signatureFromFile } from './signature-file';
   template: `
     @if (there()) {
       <h2 [class]="heading() + ' sk-m0'">{{ i18n.t('letters.signature') }}</h2>
-      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('letters.signature.lead') }}</p>
+      <p class="sk-sm sk-muted sk-m0" data-e2e="letters.signature.lead">
+        {{ i18n.t(there()!.signs ? 'letters.signature.lead' : 'letters.signature.over') }}
+      </p>
     }
     @if (failed()) {
       <p class="sk-error sk-m0" role="alert">{{ i18n.t('letters.unloaded') }}</p>
@@ -50,22 +52,24 @@ import { shown, signatureFromFile } from './signature-file';
         <img class="sk-lt-signature" [src]="src" [alt]="i18n.t('letters.signature')" data-e2e="letters.signature" />
       } @else if (s.unreadable && !remove()) {
         <p class="sk-error sk-m0" data-e2e="letters.signature.unreadable">
-          {{ i18n.t('letters.signature.unreadable') }}
+          {{ i18n.t(s.signs ? 'letters.signature.unreadable' : 'letters.signature.shut') }}
         </p>
-      } @else {
+      } @else if (s.signs) {
         <p class="sk-sm sk-muted sk-m0" data-e2e="letters.signature.none">{{ i18n.t('letters.signature.none') }}</p>
       }
       <div class="sk-actions">
-        <label class="sk-btn sk-lt-upload">
-          <sk-icon name="image" />{{ i18n.t('letters.signature.choose') }}
-          <input
-            class="sk-vh"
-            type="file"
-            accept="image/png,image/jpeg"
-            (change)="choose($event)"
-            data-e2e="letters.signature.file"
-          />
-        </label>
+        @if (s.signs) {
+          <label class="sk-btn sk-lt-upload">
+            <sk-icon name="image" />{{ i18n.t('letters.signature.choose') }}
+            <input
+              class="sk-vh"
+              type="file"
+              accept="image/png,image/jpeg"
+              (change)="choose($event)"
+              data-e2e="letters.signature.file"
+            />
+          </label>
+        }
         @if (picture() || (s.unreadable && !remove())) {
           <button skButton (click)="drop()" data-e2e="letters.signature.remove">
             <sk-icon name="trash" />{{ i18n.t('letters.signature.remove') }}
@@ -78,16 +82,18 @@ import { shown, signatureFromFile } from './signature-file';
         [saved]="saved()"
         [failed]="problem()"
       />
-      <button
-        skButton
-        variant="primary"
-        class="sk-self-start"
-        [disabled]="busy()"
-        (click)="save()"
-        data-e2e="letters.signature.save"
-      >
-        {{ i18n.t('letters.save') }}
-      </button>
+      @if (s.signs || remove()) {
+        <button
+          skButton
+          variant="primary"
+          class="sk-self-start"
+          [disabled]="busy()"
+          (click)="save()"
+          data-e2e="letters.signature.save"
+        >
+          {{ i18n.t('letters.save') }}
+        </button>
+      }
     }
   `,
   host: { '[class]': "there() || failed() ? 'sk-card sk-vstack' : ''" },
@@ -101,8 +107,13 @@ export class SignatureCard {
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
   protected readonly now = signal<GetOwnSignatureResponse | undefined>(undefined);
-  /** What she signs with, for whoever signs papers of the school. */
-  protected readonly there = computed(() => (this.now()?.signs ? this.now() : undefined));
+  /** What she signs with, for whoever signs papers of the school; whoever signs nothing any more still finds the picture she stored, and that it is gone. */
+  protected readonly there = computed(() => {
+    const now = this.now();
+    return now && (now.signs || now.picture.length > 0 || now.unreadable || this.busy() || this.saved())
+      ? now
+      : undefined;
+  });
   protected readonly typed = signal<string | undefined>(undefined);
   private readonly chosen = signal<Uint8Array | undefined>(undefined);
   protected readonly remove = signal(false);

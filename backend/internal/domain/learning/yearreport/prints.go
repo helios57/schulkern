@@ -177,6 +177,7 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 	}
 	logos, signatures, language := map[string]image.Image{}, map[string]*pdf.Picture{}, ""
 	var pages []*pdf.Page
+	leftOut := []string{} // whose signature does not open: never printed as if nobody had signed
 	for _, report := range ids {
 		// One report at a time: only its pages stay in memory.
 		versions, err := loadVersions(ctx, s.Pool, []string{report})
@@ -195,12 +196,26 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 				return err
 			}
 		}
+		if sign != "" && signatures[sign] == nil {
+			leftOut = append(leftOut, report)
+			continue
+		}
 		language = v.content.GetLanguage()
 		if len(pages)%2 == 1 {
 			pages = append(pages, pdf.NewPage())
 		}
 		pages = append(pages, drawPages(v.content, logo, signatures[sign], false, footer(v.content, v, all))...)
 	}
+	if len(pages) == 0 {
+		return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+			tag, err := tx.Exec(ctx, `UPDATE year_report_prints SET state = 'FAILED', left_out = $2::uuid[] WHERE print_id = $1::uuid AND state = 'QUEUED'`, id, leftOut)
+			if err != nil || tag.RowsAffected() == 0 {
+				return err
+			}
+			return printChanged(ctx, tx, now, by, id, 2)
+		})
+	}
+	printed := len(ids) - len(leftOut)
 	file := pdf.ComposeAbout(pages, pdf.About{Title: label, Language: language})
 	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		if err := blob.LockWrite(ctx, tx); err != nil {
@@ -210,12 +225,12 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `UPDATE year_report_prints SET state = 'READY', reports = $2, pdf_sha256 = $3, pdf_bytes = $4, expires_at = $5 WHERE print_id = $1::uuid AND state = 'QUEUED'`,
-			id, len(ids), sha, len(file), now.Add(printKept))
+		tag, err := tx.Exec(ctx, `UPDATE year_report_prints SET state = 'READY', reports = $2, pdf_sha256 = $3, pdf_bytes = $4, expires_at = $5, left_out = $6::uuid[] WHERE print_id = $1::uuid AND state = 'QUEUED'`,
+			id, printed, sha, len(file), now.Add(printKept), leftOut)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
-		if err := s.Exported(ctx, tx, now, year, label, len(ids), by); err != nil {
+		if err := s.Exported(ctx, tx, now, year, label, printed, by); err != nil {
 			return err
 		}
 		if err := jobs.Enqueue(ctx, tx, now, jobs.New{Feature: feature, Kind: JobPrintExpired, Payload: []byte(id), RunAt: now.Add(printKept), IdempotencyKey: JobPrintExpired + ":" + id}); err != nil {
@@ -304,9 +319,10 @@ func lastPrint(ctx context.Context, db Querier, now time.Time, userID, yearID st
 	out := &learningv1.YearReportPrint{}
 	var state string
 	err := db.QueryRow(ctx, `
-		SELECT p.print_id::text, p.state, p.reports, coalesce(p.site_id::text, ''), coalesce(p.class_id::text, ''), coalesce(p.template_id::text, ''), `+printLabel+`
+		SELECT p.print_id::text, p.state, p.reports, ARRAY(SELECT s.first_name || ' ' || s.last_name FROM year_reports r JOIN students s USING (student_id)
+			WHERE r.report_id = ANY(p.left_out) ORDER BY s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", s.student_id), coalesce(p.site_id::text, ''), coalesce(p.class_id::text, ''), coalesce(p.template_id::text, ''), `+printLabel+`
 		WHERE p.requested_by = $1::uuid AND p.academic_year_id = $2::uuid AND coalesce(p.expires_at, p.created_at + interval '1 day') > $3 ORDER BY p.created_at DESC, p.print_id DESC LIMIT 1`,
-		userID, yearID, now).Scan(&out.PrintId, &state, &out.Reports, &out.SiteId, &out.ClassId, &out.TemplateId, &out.Label)
+		userID, yearID, now).Scan(&out.PrintId, &state, &out.Reports, &out.LeftOut, &out.SiteId, &out.ClassId, &out.TemplateId, &out.Label)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

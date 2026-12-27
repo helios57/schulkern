@@ -166,7 +166,7 @@ export interface GetOwnSignatureResponse {
   picture: Uint8Array;
   /** Whether there is a picture that does not open now. */
   unreadable: boolean;
-  /** She signs something: she belongs to the school leadership or coaches a child. */
+  /** She signs something: she belongs to the school leadership or coaches a child. Whoever does not still gets the picture she stored and may take it away. */
   signs: boolean;
   /** She belongs to the school leadership: her function stands under her name in the letters. */
   leads: boolean;
@@ -5525,7 +5525,7 @@ export const LetterServiceDefinition = {
     },
     /**
      * Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else.
-     * A teacher who coaches nobody gets signs = false.
+     * A teacher who coaches nobody gets signs = false, and the picture she stored while she signed.
      */
     getOwnSignature: {
       name: "GetOwnSignature",
@@ -5537,7 +5537,7 @@ export const LetterServiceDefinition = {
     },
     /**
      * Saves the caller's own signature, and the function of whoever belongs to the school leadership. PERMISSION_DENIED "own_signature" for a
-     * teacher who coaches nobody; INVALID_ARGUMENT "function" (also one of somebody else than the leadership), "picture" for a file that is no picture; FAILED_PRECONDITION "no_field_keys" on an
+     * teacher who coaches nobody, unless she takes away the picture she stored; INVALID_ARGUMENT "function" (also one of somebody else than the leadership), "picture" for a file that is no picture; FAILED_PRECONDITION "no_field_keys" on an
      * installation without keys.
      */
     saveOwnSignature: {

@@ -48,7 +48,7 @@ import { LearningApi, Saved, refusalOf } from './learning.api';
 import { LeaveAsk, Leaving } from './leave';
 import { queryParam, routeParam } from './params';
 import { PeoplePanel } from './people-panel';
-import { datedText } from './reports-date';
+import { printedDate } from './reports-date';
 import { TemplateRead } from './template-read';
 import { TextDraft } from './text-draft';
 import { TimelinePanel } from './timeline-panel';
@@ -268,7 +268,7 @@ export class YearReportTemplatePage {
     const coach = t.signer === YearReportSigner.YEAR_REPORT_SIGNER_COACH;
     const place = `[${this.i18n.t('learning.ending.place')}]`;
     return {
-      dateLine: [place, datedText(t.language, t.dated)].filter((x) => x !== '').join(', '),
+      dateLine: [place, printedDate(t.language, t.dated)].filter((x) => x !== '').join(', '),
       line: t.signLine,
       name: `[${this.i18n.t(coach ? 'learning.ending.coach' : 'learning.ending.leadership')}]`,
     };

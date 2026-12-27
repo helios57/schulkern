@@ -18,7 +18,7 @@ type Signer struct {
 	Picture  *pdf.Picture
 }
 
-// Leadership says who of the school leadership signs for a site, as the letters choose it. FAILED_PRECONDITION "unreadable" when her picture does not open.
+// Leadership says who of the school leadership signs for a site, as the letters choose it. ErrUnreadable, with her ID and name, when her picture does not open.
 func (s *Service) Leadership(ctx context.Context, tx pgx.Tx, now time.Time, siteID string) (Signer, error) {
 	leaders, err := readLeaders(ctx, tx, now)
 	if err != nil {
@@ -31,7 +31,7 @@ func (s *Service) Leadership(ctx context.Context, tx pgx.Tx, now time.Time, site
 	return s.signer(ctx, tx, l)
 }
 
-// Person says how one member of the team signs, such as the coach of a child. FAILED_PRECONDITION "unreadable" as with Leadership.
+// Person says how one member of the team signs, such as the coach of a child. ErrUnreadable as with Leadership.
 func (s *Service) Person(ctx context.Context, tx pgx.Tx, userID string) (Signer, error) {
 	l := leader{id: userID}
 	err := tx.QueryRow(ctx, `SELECT u.first_name || ' ' || u.last_name, g.signature_sealed IS NOT NULL, coalesce(g.set_at, 'epoch')
@@ -60,4 +60,10 @@ func ownSignature(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princ
 		      AND NOT EXISTS (SELECT 1 FROM released_years n WHERE lower(n.period) <= $2::date AND lower(n.period) > lower(y.period)))))`,
 		p.UserID, now.Format(time.DateOnly)).Scan(&signs)
 	return signs, false, err
+}
+
+// storedPicture says whether somebody has a picture of her signature: she sees and removes it also when she signs nothing any more.
+func storedPicture(ctx context.Context, tx pgx.Tx, userID string) (has bool, err error) {
+	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM letter_signatures WHERE user_id = $1::uuid AND signature_sealed IS NOT NULL)`, userID).Scan(&has)
+	return has, err
 }

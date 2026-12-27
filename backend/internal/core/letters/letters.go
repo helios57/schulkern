@@ -53,10 +53,12 @@ type Service struct {
 }
 
 var (
-	errDenied     = command.Denied("student")
-	errKeys       = command.Refused("no_field_keys")
-	errUnreadable = command.Refused("unreadable")
+	errDenied = command.Denied("student")
+	errKeys   = command.Refused("no_field_keys")
 )
+
+// ErrUnreadable is the refusal when a sealed value does not open now.
+var ErrUnreadable = command.Refused("unreadable")
 
 // changed tells the open pages of the office, and those of the people of the scopes; it names nobody.
 func changed(ctx context.Context, tx pgx.Tx, now time.Time, users ...string) error {
@@ -365,14 +367,14 @@ func plainName(name string) string {
 	return strings.Join(strings.FieldsFunc(name, func(r rune) bool { return strings.ContainsRune(` /\:*?"<>|.`, r) || r < ' ' }), "-")
 }
 
-// unseal opens a sealed value; FAILED_PRECONDITION "unreadable" when it does not open now.
+// unseal opens a sealed value; ErrUnreadable when it does not open now.
 func (s *Service) unseal(stored []byte, id, field string) ([]byte, error) {
 	if s.keys != nil {
 		if plain, err := s.keys.Open(stored, crypto.AAD(id, field)); err == nil {
 			return plain, nil
 		}
 	}
-	return nil, errUnreadable
+	return nil, ErrUnreadable
 }
 
 // Kept says on the page with the documents of a child how many letters there are for the reader (childdata.Files): the office all of them, a guardian those that were sent to her.

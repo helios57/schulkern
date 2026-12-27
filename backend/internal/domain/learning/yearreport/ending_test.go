@@ -165,6 +165,121 @@ func TestEnding(t *testing.T) {
 	}
 }
 
+// UJ-02.E109: every state in which a correction can begin, and how it ends (YEAR-REPORT §6): who signed stays, whoever could sign by now.
+func TestEnding_corrections(t *testing.T) {
+	const (
+		ruth = "Ruth Ammann"
+		line = "für das Team"
+		july = "Lernwil, Juli 2027"
+		none = "" // ends without a signature
+	)
+	month := &learningv1.YearReportDate{Day: on(at(2027, time.July, 1)), MonthOnly: true}
+	leads := func(s *site) { // Ruth Ammann leads the site by now, and has a picture
+		s.exec(`UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, s.user(ruth), int32(authz.RoleSchoolAdmin))
+		s.exec(`UPDATE letter_signers SET user_id = $1::uuid`, s.user(ruth))
+		s.draws(ruth, 20)
+	}
+	coaches := func(s *site) { // Petra Lang coaches Julia by now, and has a picture
+		s.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, s.julia, s.user(petra))
+		s.draws(petra, 20)
+	}
+	locked := func(s *site) {
+		s.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, s.user(coach))
+		s.exec(`DELETE FROM letter_signatures`)
+	}
+	draws := func(who string) func(*site) { return func(s *site) { s.draws(who, 30) } }
+	shut := func(s *site) { s.exec(`UPDATE year_report_versions SET signature_sealed = '\x00'`) }
+	for _, c := range []struct {
+		name    string
+		signer  learningv1.YearReportSigner
+		dated   *learningv1.YearReportDate
+		picture string // who has stored one before version 1
+		since   []func(*site)
+		who     string
+		drawn   bool
+	}{
+		{"nothing changed, without a picture", signsLeadership, month, "", nil, admin, false},
+		{"nothing changed, with one", signsLeadership, month, admin, nil, admin, true},
+		{"another leadership, without a picture", signsLeadership, month, "", []func(*site){leads}, admin, false},
+		{"another leadership, with one", signsLeadership, month, admin, []func(*site){leads}, admin, true},
+		{"she has stored one since", signsLeadership, month, "", []func(*site){draws(admin)}, admin, true},
+		{"another leadership, and she has stored one since", signsLeadership, month, "", []func(*site){leads, draws(admin)}, admin, true},
+		{"another coach, without a picture", signsCoach, month, "", []func(*site){coaches}, coach, false},
+		{"another coach, with one", signsCoach, month, coach, []func(*site){coaches}, coach, true},
+		{"the coach is gone, without a picture", signsCoach, month, "", []func(*site){locked}, coach, false},
+		{"the coach is gone, with one", signsCoach, month, coach, []func(*site){locked}, coach, true},
+		{"the copy does not open, hers does", signsCoach, month, coach, []func(*site){shut}, coach, true},
+		{"the copy does not open, and hers is gone", signsCoach, month, coach, []func(*site){shut, locked}, coach, false},
+		{"nobody signed, or before there were signatures", signsNobody, month, "", []func(*site){leads}, none, false},
+		{"without a date: anew", signsLeadership, nil, "", []func(*site){leads}, ruth, true},
+	} {
+		// Whatever the template says by then: another signer, line and date, or nobody.
+		for _, then := range []learningv1.YearReportSigner{signsLeadership, signsNobody} {
+			t.Run(c.name+", then "+then.String(), func(t *testing.T) {
+				s := newSite(t)
+				id := s.template()
+				s.exec(`INSERT INTO letter_signers (user_id) VALUES ($1::uuid)`, s.user(admin))
+				want(t, s.dated(id, c.dated), codes.OK, "")
+				want(t, s.signs(id, c.signer, line), codes.OK, "")
+				if c.picture != "" {
+					s.draws(c.picture, 50)
+				}
+				s.writeAll(coach, s.julia)
+				want(t, s.finish(coach, s.julia, "Eilt."), codes.OK, "")
+				first := s.mustReport(admin, s.julia).End
+				for _, change := range c.since {
+					change(s)
+				}
+				want(t, s.dated(id, &learningv1.YearReportDate{Day: on(at(2027, time.July, 9))}), codes.OK, "")
+				want(t, s.signs(id, then, "anders"), codes.OK, "")
+				want(t, s.correct(admin, s.julia), codes.OK, "")
+				p := s.preview(admin, s.julia)
+				want(t, s.finish(admin, s.julia, ""), codes.OK, "")
+				e := s.mustReport(admin, s.julia).End
+				who, on, above := c.who, july, line
+				if c.dated == nil {
+					on, above = "Lernwil, 9. Juli 2027", "anders"
+				}
+				if who == none || c.dated == nil && then == signsNobody {
+					if e != nil || p.NoSignature {
+						t.Errorf("it ends with %q, %q", e.GetDateLine(), e.GetName())
+					}
+					return
+				}
+				if e.GetName() != who || e.GetDateLine() != on || e.GetLine() != above || (len(e.GetSignature()) > 0) != c.drawn || p.NoSignature == c.drawn || e.GetUnreadable() {
+					t.Errorf("%q, %q, %q, a picture: %t, the hint: %t", e.GetName(), e.GetDateLine(), e.GetLine(), len(e.GetSignature()) > 0, p.NoSignature)
+				}
+				if c.picture != "" && len(first.GetSignature()) > 0 && !bytes.Equal(e.GetSignature(), first.GetSignature()) && c.drawn {
+					t.Error("another picture")
+				}
+			})
+		}
+	}
+}
+
+// UJ-02.E110: a stored picture that does not open stops the preview already and names whose it is; without it there is room by hand. The picture of whoever was the
+// coach of that year is still used when the child has another one by now.
+func TestEnding_unreadable(t *testing.T) {
+	s := newSite(t)
+	id := s.template()
+	want(t, s.dated(id, &learningv1.YearReportDate{Day: on(at(2027, time.July, 1))}), codes.OK, "")
+	want(t, s.signs(id, signsCoach, ""), codes.OK, "")
+	s.writeAll(coach, s.julia)
+	s.draws(coach, 40)
+	s.nextYear(at(2027, time.August, 16), s.julia, petra)
+	if p := s.preview(admin, s.julia); p.NoSignature || !strings.Contains(textOf(p.Pdf), "Lernwil, 1. Juli 2027 "+coach) {
+		t.Errorf("the coach of the year: %t", p.NoSignature)
+	}
+	s.exec(`UPDATE letter_signatures SET signature_sealed = set_byte(signature_sealed, 40, get_byte(signature_sealed, 40) # 1)`)
+	_, err := s.reports.PreviewYearReport(s.as(admin), &learningv1.PreviewYearReportRequest{StudentId: s.julia, AcademicYearId: s.year()})
+	want(t, err, codes.FailedPrecondition, "unreadable:"+coach)
+	want(t, s.finishAs(admin, s.julia, "x", ""), codes.FailedPrecondition, "unreadable:"+coach)
+	s.exec(`UPDATE letter_signatures SET signature_sealed = NULL`)
+	if !s.preview(admin, s.julia).NoSignature {
+		t.Error("nothing says that there is room by hand")
+	}
+}
+
 func (s *site) version(id string) int64 {
 	return int64(s.number(`SELECT row_version FROM year_report_templates WHERE template_id = $1::uuid`, id))
 }

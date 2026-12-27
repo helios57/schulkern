@@ -2,12 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import {
   YearReportBlock,
   YearReportBlockKind,
+  YearReportSigner,
   YearReportTemplate,
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { I18n } from '../../core/i18n/i18n';
+import { SIGNERS } from './ending-card';
 import { blockMeta, liveBlocks, liveSections } from './labels';
+import { printedDate } from './reports-date';
 
-/** A template of an earlier school year to read (board YearReportTemplate; UJ-02.S80): every section with its texts, sentences and people, the team and the guide. */
+/** A template of an earlier school year to read (board YearReportTemplate; UJ-02.S80): every section with its texts, sentences and people, how it ends, the team and the guide. */
 @Component({
   selector: 'sk-yr-template-read',
   template: `
@@ -49,6 +52,19 @@ import { blockMeta, liveBlocks, liveSections } from './labels';
           }
         </section>
       }
+      <section class="sk-card sk-vstack" data-e2e="yr.read.end">
+        <h2 class="sk-h3 sk-m0">{{ i18n.t('learning.ending') }}</h2>
+        <p class="sk-m0">{{ i18n.t('learning.ending.signer') }}: {{ i18n.t(signer().name) }}</p>
+        @if (signer().signer !== nobody) {
+          @if (t.signLine) {
+            <p class="sk-m0" [attr.lang]="t.language">{{ t.signLine }}</p>
+          }
+          <p class="sk-m0">
+            {{ i18n.t('learning.ending.read.date') }}:
+            <span [attr.lang]="date() ? t.language : null">{{ date() || i18n.t('learning.ending.read.none') }}</span>
+          </p>
+        }
+      </section>
       <section class="sk-card sk-vstack">
         <h2 class="sk-h3 sk-m0">{{ i18n.t('learning.team.title') }}</h2>
         <p class="sk-m0" data-e2e="yr.read.team">{{ team() }}</p>
@@ -70,6 +86,9 @@ export class TemplateRead {
   protected readonly live = liveBlocks;
   readonly template = input.required<YearReportTemplate>();
   protected readonly sections = computed(() => liveSections(this.template()));
+  protected readonly nobody = YearReportSigner.YEAR_REPORT_SIGNER_NOBODY;
+  protected readonly signer = computed(() => SIGNERS.find((s) => s.signer === this.template().signer) ?? SIGNERS[0]!);
+  protected readonly date = computed(() => printedDate(this.template().language, this.template().dated));
   protected readonly team = computed(
     () =>
       this.template()

@@ -749,8 +749,28 @@ func TestSignatureAndRetention(t *testing.T) {
 	s.eq("that of the leadership is hers", mine(karin).Function, "Co-Leitung")
 	s.ok("the night", letters.Maintain(context.Background(), s.pool, s.clock.Now()))
 	s.eq("a teacher keeps hers", len(mine(lukas).Picture) > 0, true)
+	// UJ-11.E66: his children have another coach by now. What he stored he still sees and takes away; he stores nothing new.
+	moves := func(from, to string) {
+		s.exec(`UPDATE classes SET class_teacher_user_id = $2::uuid WHERE class_teacher_user_id = $1::uuid`, s.user(from), s.user(to))
+		s.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE coach_user_id = $1::uuid`, s.user(from), s.user(to))
+	}
+	moves(lukas, petra)
+	if m := mine(lukas); m.Signs || m.Leads || len(m.Picture) == 0 {
+		t.Errorf("who coaches nobody any more: signs %t, leads %t, a picture of %d bytes", m.Signs, m.Leads, len(m.Picture))
+	}
+	s.refused("a new one", save(lukas, &corev1.SaveOwnSignatureRequest{Picture: drawn()}), codes.PermissionDenied, "own_signature")
+	s.refused("a new one for the old", save(lukas, &corev1.SaveOwnSignatureRequest{Picture: drawn(), RemovePicture: true}), codes.PermissionDenied, "own_signature")
+	s.refused("nothing", save(lukas, &corev1.SaveOwnSignatureRequest{}), codes.PermissionDenied, "own_signature")
 	s.ok("removing", save(lukas, &corev1.SaveOwnSignatureRequest{RemovePicture: true}))
 	s.eq("removed", len(mine(lukas).Picture), 0)
+	s.refused("removed already", save(lukas, &corev1.SaveOwnSignatureRequest{RemovePicture: true}), codes.PermissionDenied, "own_signature")
+	moves(petra, lukas)
+	// The same for who has left the leadership, and her function is no longer hers.
+	s.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, s.user(karin), int32(authz.RoleTeacher))
+	if m := mine(karin); m.Signs || m.Leads || m.Function != "" || len(m.Picture) != len(picture) {
+		t.Errorf("who left the leadership: signs %t, leads %t, %q, a picture of %d bytes", m.Signs, m.Leads, m.Function, len(m.Picture))
+	}
+	s.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, s.user(karin), int32(authz.RoleSchoolAdmin))
 	s.exec(`DELETE FROM letter_signatures WHERE user_id = $1::uuid`, s.user(lukas))
 
 	// Rotation seals the signature and the letters under the newest key; without it nothing opens, and nothing is overwritten.

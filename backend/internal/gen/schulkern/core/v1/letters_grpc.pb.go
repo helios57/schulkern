@@ -64,10 +64,10 @@ type LetterServiceClient interface {
 	// confirmed_letters name them.
 	SaveLetterRules(ctx context.Context, in *SaveLetterRulesRequest, opts ...grpc.CallOption) (*SaveLetterRulesResponse, error)
 	// Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else.
-	// A teacher who coaches nobody gets signs = false.
+	// A teacher who coaches nobody gets signs = false, and the picture she stored while she signed.
 	GetOwnSignature(ctx context.Context, in *GetOwnSignatureRequest, opts ...grpc.CallOption) (*GetOwnSignatureResponse, error)
 	// Saves the caller's own signature, and the function of whoever belongs to the school leadership. PERMISSION_DENIED "own_signature" for a
-	// teacher who coaches nobody; INVALID_ARGUMENT "function" (also one of somebody else than the leadership), "picture" for a file that is no picture; FAILED_PRECONDITION "no_field_keys" on an
+	// teacher who coaches nobody, unless she takes away the picture she stored; INVALID_ARGUMENT "function" (also one of somebody else than the leadership), "picture" for a file that is no picture; FAILED_PRECONDITION "no_field_keys" on an
 	// installation without keys.
 	SaveOwnSignature(ctx context.Context, in *SaveOwnSignatureRequest, opts ...grpc.CallOption) (*SaveOwnSignatureResponse, error)
 	// Lists the children who come or came for a trial and are not enrolled, the latest first.
@@ -300,10 +300,10 @@ type LetterServiceServer interface {
 	// confirmed_letters name them.
 	SaveLetterRules(context.Context, *SaveLetterRulesRequest) (*SaveLetterRulesResponse, error)
 	// Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else.
-	// A teacher who coaches nobody gets signs = false.
+	// A teacher who coaches nobody gets signs = false, and the picture she stored while she signed.
 	GetOwnSignature(context.Context, *GetOwnSignatureRequest) (*GetOwnSignatureResponse, error)
 	// Saves the caller's own signature, and the function of whoever belongs to the school leadership. PERMISSION_DENIED "own_signature" for a
-	// teacher who coaches nobody; INVALID_ARGUMENT "function" (also one of somebody else than the leadership), "picture" for a file that is no picture; FAILED_PRECONDITION "no_field_keys" on an
+	// teacher who coaches nobody, unless she takes away the picture she stored; INVALID_ARGUMENT "function" (also one of somebody else than the leadership), "picture" for a file that is no picture; FAILED_PRECONDITION "no_field_keys" on an
 	// installation without keys.
 	SaveOwnSignature(context.Context, *SaveOwnSignatureRequest) (*SaveOwnSignatureResponse, error)
 	// Lists the children who come or came for a trial and are not enrolled, the latest first.

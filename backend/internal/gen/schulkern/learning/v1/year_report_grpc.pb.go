@@ -70,10 +70,10 @@ type YearReportServiceClient interface {
 	GetYearReport(ctx context.Context, in *GetYearReportRequest, opts ...grpc.CallOption) (*GetYearReportResponse, error)
 	// Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who
 	// will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED "year_report" for everyone else,
-	// FAILED_PRECONDITION "finished" for a finished report.
+	// FAILED_PRECONDITION "finished" for a finished report, "unreadable:<name>" when the picture of the signature of that person does not open.
 	PreviewYearReport(ctx context.Context, in *PreviewYearReportRequest, opts ...grpc.CallOption) (*PreviewYearReportResponse, error)
 	// Finishes a report as a version that nothing changes any more. ABORTED "stale" when the report is not the one of the preview any more,
-	// FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already.
+	// FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already, "unreadable:<name>" as in the preview.
 	FinishYearReport(ctx context.Context, in *FinishYearReportRequest, opts ...grpc.CallOption) (*FinishYearReportResponse, error)
 	// Begins a correction with every text of the last version. FAILED_PRECONDITION "not_finished" when no finished version stands.
 	CorrectYearReport(ctx context.Context, in *CorrectYearReportRequest, opts ...grpc.CallOption) (*CorrectYearReportResponse, error)
@@ -431,10 +431,10 @@ type YearReportServiceServer interface {
 	GetYearReport(context.Context, *GetYearReportRequest) (*GetYearReportResponse, error)
 	// Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who
 	// will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED "year_report" for everyone else,
-	// FAILED_PRECONDITION "finished" for a finished report.
+	// FAILED_PRECONDITION "finished" for a finished report, "unreadable:<name>" when the picture of the signature of that person does not open.
 	PreviewYearReport(context.Context, *PreviewYearReportRequest) (*PreviewYearReportResponse, error)
 	// Finishes a report as a version that nothing changes any more. ABORTED "stale" when the report is not the one of the preview any more,
-	// FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already.
+	// FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already, "unreadable:<name>" as in the preview.
 	FinishYearReport(context.Context, *FinishYearReportRequest) (*FinishYearReportResponse, error)
 	// Begins a correction with every text of the last version. FAILED_PRECONDITION "not_finished" when no finished version stands.
 	CorrectYearReport(context.Context, *CorrectYearReportRequest) (*CorrectYearReportResponse, error)

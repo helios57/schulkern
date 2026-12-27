@@ -375,11 +375,15 @@ func (s *Service) GetOwnSignature(ctx context.Context, _ *corev1.GetOwnSignature
 	out := &corev1.GetOwnSignatureResponse{}
 	return out, s.run.Read(ctx, "reading the own signature", func(tx pgx.Tx, now time.Time) error {
 		var err error
-		if out.Signs, out.Leads, err = ownSignature(ctx, tx, now, p); err != nil || !out.Signs {
+		if out.Signs, out.Leads, err = ownSignature(ctx, tx, now, p); err != nil {
 			return err
 		}
 		var stored []byte
-		err = tx.QueryRow(ctx, `SELECT function, signature_sealed FROM letter_signatures WHERE user_id = $1::uuid`, p.UserID).Scan(&out.Function, &stored)
+		var function string
+		err = tx.QueryRow(ctx, `SELECT function, signature_sealed FROM letter_signatures WHERE user_id = $1::uuid`, p.UserID).Scan(&function, &stored)
+		if out.Signs {
+			out.Function = function
+		}
 		if errors.Is(err, pgx.ErrNoRows) || err == nil && stored == nil {
 			return nil
 		}
@@ -393,7 +397,8 @@ func (s *Service) GetOwnSignature(ctx context.Context, _ *corev1.GetOwnSignature
 	})
 }
 
-// SaveOwnSignature saves what the caller signs with; nobody does it for somebody else. The function is a matter of the school leadership.
+// SaveOwnSignature saves what the caller signs with; nobody does it for somebody else. The function is a matter of the school leadership. Whoever signs nothing
+// any more stores nothing new, but takes the picture away that is there.
 func (s *Service) SaveOwnSignature(ctx context.Context, req *corev1.SaveOwnSignatureRequest) (*corev1.SaveOwnSignatureResponse, error) {
 	function, err := command.Text("function", req.GetFunction(), 80)
 	if err != nil || strings.ContainsAny(function, "\r\n") {
@@ -422,6 +427,9 @@ func (s *Service) SaveOwnSignature(ctx context.Context, req *corev1.SaveOwnSigna
 	out := &corev1.SaveOwnSignatureResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "SaveOwnSignature", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
 		signs, leads, err := ownSignature(ctx, tx, now, p)
+		if err == nil && !signs && req.GetRemovePicture() && stored == nil {
+			signs, err = storedPicture(ctx, tx, p.UserID)
+		}
 		switch {
 		case err != nil:
 			return err
@@ -468,7 +476,7 @@ func (s *Service) signature(ctx context.Context, tx pgx.Tx, l leader) (*pdf.Pict
 	}
 	size, err := jpeg.DecodeConfig(bytes.NewReader(file))
 	if err != nil {
-		return nil, command.Refused("unreadable")
+		return nil, ErrUnreadable
 	}
 	return &pdf.Picture{JPEG: file, Width: size.Width, Height: size.Height}, nil
 }

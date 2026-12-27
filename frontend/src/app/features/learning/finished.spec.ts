@@ -248,14 +248,17 @@ describe('finishing a report', () => {
   };
   let finished: { contentSha256: string; overrideReason: string }[];
   let refuse: Error | undefined;
+  let shut: Error | undefined;
 
   beforeEach(() => {
+    shut = undefined;
     server = { report: report(1n), sum: 'one', gaps: [], readers: ['Nicole Kaufmann', 'Peter Kaufmann'] };
     finished = [];
     refuse = undefined;
     api = {
-      preview: () =>
-        Promise.resolve(
+      preview: () => {
+        if (shut) return Promise.reject(shut);
+        return Promise.resolve(
           PreviewYearReportResponse.fromPartial({
             pdf: new Uint8Array([1]),
             contentSha256: server.sum,
@@ -264,7 +267,8 @@ describe('finishing a report', () => {
             noSignature: server.noSignature,
             visibleFrom: day(2027, 6, 30),
           }),
-        ),
+        );
+      },
       finish: (r: (typeof finished)[number]) => (refuse ? Promise.reject(refuse) : Promise.resolve(finished.push(r))),
     };
   });
@@ -276,7 +280,7 @@ describe('finishing a report', () => {
       { name: 'Ziele', responsible: ['Daniel Ryser'] },
     ];
     server.noSignature = true;
-    refuse = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'unreadable');
+    refuse = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'unreadable:Karin Tobler');
     const page = await render(Host);
     await page.click('yr.finish.open');
     expect(page.text('yr.finish.gaps')).toEqual([
@@ -289,7 +293,22 @@ describe('finishing a report', () => {
     reason.value = 'Eilt.';
     reason.dispatchEvent(new Event('input'));
     await page.click('yr.finish.go');
-    expect(page.text('yr.finish.error')[0]).toContain('Das Bild der Unterschrift lässt sich nicht öffnen.');
+    expect(page.text('yr.finish.error')[0]).toContain('Das Bild der Unterschrift von Karin Tobler');
+  });
+
+  it('says whose signature does not open when already the preview is refused, and what to do', async () => {
+    shut = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'unreadable:Karin Tobler');
+    const page = await render(Host);
+    for (const button of ['yr.finish.open', 'yr.finish.preview']) {
+      await page.click(button);
+      expect(page.text('yr.finish.error')[0]).toContain(
+        'Das Bild der Unterschrift von Karin Tobler lässt sich nicht öffnen. Karin Tobler wählt es im eigenen Konto',
+      );
+      expect(page.all('yr.finish.ask')).toEqual([]);
+    }
+    shut = new Error('offline');
+    await page.click('yr.finish.open');
+    expect(page.text('yr.finish.error')[0]).not.toContain('Unterschrift');
   });
 
   it('says who changed what since the preview, and asks for it again', async () => {
@@ -474,6 +493,18 @@ describe('printing', () => {
     expect(asked).toEqual([{ academicYearId: 'y27', siteId: 'seedorf', classId: 'c', templateId: 't' }]);
     await page.click('yr.print.all');
     expect(asked[1]).toEqual({ academicYearId: 'y27', siteId: 'lernwil', classId: '', templateId: '' });
+    // What is not in it is named, all of them.
+    const leftOut = ['Levin Kaufmann', 'Emma Vogel', 'Julia Widmer', 'Marco Bieri'];
+    for (const state of [
+      YearReportPrintState.YEAR_REPORT_PRINT_STATE_READY,
+      YearReportPrintState.YEAR_REPORT_PRINT_STATE_FAILED,
+    ]) {
+      print.set({ ...made(state), leftOut });
+      await page.settle();
+      expect(page.text('yr.print.leftOut')).toEqual([
+        'Nicht dabei, weil sich das Bild der Unterschrift nicht öffnen lässt: Levin Kaufmann, Emma Vogel, Julia Widmer und Marco Bieri.',
+      ]);
+    }
     print.set(made(YearReportPrintState.YEAR_REPORT_PRINT_STATE_QUEUED));
     await page.settle();
     expect(page.text('yr.print.making')).toEqual(['2026/27 · SeedorfDas PDF wird erstellt. Du kannst weiterarbeiten.']);

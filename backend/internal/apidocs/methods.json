@@ -18099,7 +18099,7 @@
    "name": "GetOwnSignature",
    "path": "/api/v1/schulkern.core.v1.LetterService/GetOwnSignature",
    "summary": "Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else.",
-   "description": "Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else. A teacher who coaches nobody gets signs = false.",
+   "description": "Reads the caller's own signature, and the function of whoever belongs to the school leadership: nobody reads that of somebody else. A teacher who coaches nobody gets signs = false, and the picture she stored while she signed.",
    "command": false,
    "template": true,
    "notes": [],
@@ -18152,7 +18152,7 @@
       "name": "signs",
       "json": "signs",
       "type": "bool",
-      "description": "She signs something: she belongs to the school leadership or coaches a child."
+      "description": "She signs something: she belongs to the school leadership or coaches a child. Whoever does not still gets the picture she stored and may take it away."
      },
      {
       "name": "leads",
@@ -18775,7 +18775,7 @@
    "name": "SaveOwnSignature",
    "path": "/api/v1/schulkern.core.v1.LetterService/SaveOwnSignature",
    "summary": "Saves the caller's own signature, and the function of whoever belongs to the school leadership.",
-   "description": "Saves the caller's own signature, and the function of whoever belongs to the school leadership. PERMISSION_DENIED \"own_signature\" for a teacher who coaches nobody; INVALID_ARGUMENT \"function\" (also one of somebody else than the leadership), \"picture\" for a file that is no picture; FAILED_PRECONDITION \"no_field_keys\" on an installation without keys.",
+   "description": "Saves the caller's own signature, and the function of whoever belongs to the school leadership. PERMISSION_DENIED \"own_signature\" for a teacher who coaches nobody, unless she takes away the picture she stored; INVALID_ARGUMENT \"function\" (also one of somebody else than the leadership), \"picture\" for a file that is no picture; FAILED_PRECONDITION \"no_field_keys\" on an installation without keys.",
    "command": true,
    "template": true,
    "notes": [],
@@ -49735,7 +49735,7 @@
    "path": "/api/v1/schulkern.learning.v1.YearReportService/FinishYearReport",
    "feature": "learning",
    "summary": "Finishes a report as a version that nothing changes any more.",
-   "description": "Finishes a report as a version that nothing changes any more. ABORTED \"stale\" when the report is not the one of the preview any more, FAILED_PRECONDITION \"gaps\" when something is empty and no reason is given, \"finished\" when it is finished already.",
+   "description": "Finishes a report as a version that nothing changes any more. ABORTED \"stale\" when the report is not the one of the preview any more, FAILED_PRECONDITION \"gaps\" when something is empty and no reason is given, \"finished\" when it is finished already, \"unreadable:\u003cname\u003e\" as in the preview.",
    "command": true,
    "template": true,
    "notes": [],
@@ -49759,7 +49759,8 @@
    "reasons": [
     "stale",
     "gaps",
-    "finished"
+    "finished",
+    "unreadable:\u003cname\u003e"
    ],
    "warningCodes": [],
    "request": {
@@ -50738,7 +50739,7 @@
    "path": "/api/v1/schulkern.learning.v1.YearReportService/PreviewYearReport",
    "feature": "learning",
    "summary": "Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when.",
-   "description": "Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED \"year_report\" for everyone else, FAILED_PRECONDITION \"finished\" for a finished report.",
+   "description": "Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED \"year_report\" for everyone else, FAILED_PRECONDITION \"finished\" for a finished report, \"unreadable:\u003cname\u003e\" when the picture of the signature of that person does not open.",
    "command": false,
    "template": false,
    "notes": [],
@@ -50761,7 +50762,8 @@
    ],
    "reasons": [
     "year_report",
-    "finished"
+    "finished",
+    "unreadable:\u003cname\u003e"
    ],
    "warningCodes": [],
    "request": {
