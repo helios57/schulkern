@@ -136,7 +136,7 @@
   "months.help": "Counted from the last trial day, 1 to 60. Whoever is enrolled stays.",
   "months.ask": "With this Schulkern deletes trial children with their letters next night: {n}. Save it like this?",
   "years": "Delete letters after (years)",
-  "years.help": "Counted from when the child has left, 0 to 50.",
+  "years.help": "0 to 50, from the day the child left or from a later letter. At least 30 days.",
   "years.ask": "Next night Schulkern will delete letters of children who have left: {n}. Save anyway?",
   "window": "Window of the envelope",
   "window.help": "The address of the letter stands there.",

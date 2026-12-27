@@ -38,6 +38,8 @@ type draft struct {
 	signer      leader
 	dated       time.Time
 	to          []households.Guardian
+	look        lists.Look // of the school, without the logo
+	logo        []byte
 	answer      *corev1.GetLetterDraftResponse
 }
 
@@ -48,7 +50,7 @@ type facts struct {
 	entry, lastDay        time.Time
 	parents               string
 	address               people.Address // of the trial, as long as no guardian has one
-	lone                  bool           // she has no guardian yet, so the parents of the trial stand on the letter
+	guardians             int            // on record, whatever their rights; without one the parents of the trial stand on the letter
 	day                   time.Time      // the school year of the letter is the one of this day
 }
 
@@ -69,7 +71,6 @@ func factsOf(ctx context.Context, tx pgx.Tx, today time.Time, a about) (f facts,
 		f.address = people.Address{}
 	}
 	if a.student == "" {
-		f.lone = true
 		return f, nil
 	}
 	site, err := people.SiteOf(ctx, tx, today, a.student)
@@ -81,13 +82,13 @@ func factsOf(ctx context.Context, tx pgx.Tx, today time.Time, a about) (f facts,
 	}
 	var entry, starts, ends *time.Time
 	if err := tx.QueryRow(ctx, `
-		SELECT NOT EXISTS (SELECT 1 FROM student_guardians g WHERE g.student_id = s.student_id),
+		SELECT (SELECT count(DISTINCT g.guardian_id) FROM student_guardians g WHERE g.student_id = s.student_id),
 		       coalesce((SELECT w.first_day FROM student_entries w WHERE w.student_id = s.student_id), s.entered_on),
 		       (SELECT min(lower(e.active_period)) FROM student_enrollments e WHERE e.student_id = s.student_id),
 		       (SELECT upper(e.active_period) - 1 FROM student_enrollments e JOIN classes c USING (class_id) JOIN attending_years() y ON y.year = c.academic_year_id
 		        WHERE e.student_id = s.student_id AND upper(e.active_period) < y.until
 		          AND NOT EXISTS (SELECT 1 FROM student_enrollments n WHERE n.student_id = s.student_id AND lower(n.active_period) >= upper(e.active_period)) ORDER BY 1 DESC LIMIT 1)
-		FROM students s WHERE s.student_id = $1::uuid`, a.student).Scan(&f.lone, &entry, &starts, &ends); err != nil {
+		FROM students s WHERE s.student_id = $1::uuid`, a.student).Scan(&f.guardians, &entry, &starts, &ends); err != nil {
 		return f, err
 	}
 	// The first day is only what somebody entered: her enrolment begins with the school year of her class, whenever she came.
@@ -302,7 +303,7 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 		return nil, err
 	}
 	d.to, out.GuardianIds = home.Guardians, guardianIDs(home.Guardians)
-	if !f.lone {
+	if f.guardians > 0 {
 		f.parents = ""
 	}
 
@@ -345,11 +346,11 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	postal := home.Address
 	names := joined(d.locale, d.to)
 	switch {
-	case len(d.to) == 0 && f.lone:
+	case len(d.to) == 0 && f.guardians == 0:
 		postal, names = f.address, f.parents
 	case len(d.to) > 0 && !f.address.Empty():
-		// Nobody has said whose address it is: with several households the office does.
-		if out.TrialAddress = addressOf(names, f.address); len(homes) == 1 {
+		// Nobody has said whose address it is: with a second guardian on record, also one who gets no letters, it may be hers.
+		if out.TrialAddress = addressOf(names, f.address); f.guardians == 1 {
 			postal = f.address
 		}
 	}
@@ -397,11 +398,17 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	}
 
 	// The text with everything filled in.
-	school, err := settings.ReadSchool(ctx, tx)
-	if err != nil {
+	d.look = lists.Look{Locale: d.locale, Now: now}
+	if d.look.School, err = settings.ReadSchool(ctx, tx); err != nil {
 		return nil, err
 	}
-	values, err := s.values(ctx, tx, now, p, d, f, school.Name, year.Name)
+	if d.look.ThemeCSS, err = settings.ThemeCSS(ctx, tx); err != nil {
+		return nil, err
+	}
+	if d.logo, err = settings.ReadLogo(ctx, tx); err != nil {
+		return nil, err
+	}
+	values, err := s.values(ctx, tx, now, p, d, f, d.look.School.Name, year.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -442,7 +449,8 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	out.Unprintable = pdf.Unprintable(strings.Join([]string{out.Address, out.Dateline, out.Title, out.Body, d.signer.name, out.SignerFunction}, "\n"))
 	h := sha256.New()
 	for _, part := range []string{a.student, a.trial, d.name, string(d.locale), out.Title, out.Body, out.Address, out.Place, command.ISO(d.dated), d.signer.id, d.signer.name, out.SignerFunction,
-		d.signer.set.UTC().Format(time.RFC3339Nano), strings.Join(out.GuardianIds, " "), windowText(out.WindowLeft)} {
+		d.signer.set.UTC().Format(time.RFC3339Nano), strings.Join(out.GuardianIds, " "), windowText(out.WindowLeft),
+		d.look.School.Name, d.look.School.ShortName, d.look.ThemeCSS, string(d.logo)} {
 		fmt.Fprintf(h, "%d:%s", len(part), part)
 	}
 	out.Fingerprint = hex.EncodeToString(h.Sum(nil))
@@ -487,8 +495,7 @@ func (s *Service) WriteLetter(ctx context.Context, req *corev1.WriteLetterReques
 		if slices.ContainsFunc(x.Open, func(s string) bool { return s != "postal" }) {
 			return command.Refused("missing")
 		}
-		look, err := lists.ReadLook(ctx, tx, now, p.UserID)
-		if err != nil {
+		if d.look.Logo, err = settings.DecodeLogo(d.logo); err != nil {
 			return err
 		}
 		sheet := paper{address: x.Address, title: x.Title, body: x.Body, dateline: x.Dateline, name: d.signer.name, function: x.SignerFunction, left: x.WindowLeft}
@@ -496,7 +503,7 @@ func (s *Service) WriteLetter(ctx context.Context, req *corev1.WriteLetterReques
 			return err
 		}
 		out.Id = uuid.NewV7().String()
-		stored, err := s.keys.Seal(sheet.print(look, d.locale), crypto.AAD(out.Id, "pdf"))
+		stored, err := s.keys.Seal(sheet.print(d.look, d.locale), crypto.AAD(out.Id, "pdf"))
 		if err != nil {
 			return err
 		}

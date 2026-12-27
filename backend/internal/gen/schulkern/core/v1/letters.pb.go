@@ -428,7 +428,7 @@ type GetLetterSettingsResponse struct {
 	TrialMonths int32 `protobuf:"varint,6,opt,name=trial_months,json=trialMonths,proto3" json:"trial_months,omitempty"`
 	// The version for SaveLetterRules.
 	Version int64 `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
-	// How many years after a child has left the school her letters are kept, 0 to 50.
+	// How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent.
 	LetterYears int32 `protobuf:"varint,8,opt,name=letter_years,json=letterYears,proto3" json:"letter_years,omitempty"`
 	// Whether the window of the envelopes is on the left; otherwise it is on the right.
 	WindowLeft    bool `protobuf:"varint,9,opt,name=window_left,json=windowLeft,proto3" json:"window_left,omitempty"`
@@ -744,7 +744,7 @@ type SaveLetterRulesRequest struct {
 	Version int64 `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
 	// The number of trial children the caller agreed to delete.
 	ConfirmedDeletions int32 `protobuf:"varint,5,opt,name=confirmed_deletions,json=confirmedDeletions,proto3" json:"confirmed_deletions,omitempty"`
-	// How many years after a child has left the school her letters are kept, 0 to 50.
+	// How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent.
 	LetterYears int32 `protobuf:"varint,6,opt,name=letter_years,json=letterYears,proto3" json:"letter_years,omitempty"`
 	// Whether the window of the envelopes is on the left.
 	WindowLeft bool `protobuf:"varint,7,opt,name=window_left,json=windowLeft,proto3" json:"window_left,omitempty"`
@@ -1910,8 +1910,8 @@ type GetLetterDraftResponse struct {
 	Fingerprint string `protobuf:"bytes,20,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
 	// The line with the place and the date as it is printed.
 	Dateline string `protobuf:"bytes,21,opt,name=dateline,proto3" json:"dateline,omitempty"`
-	// The address of the trial as it would stand on this letter, while no guardian of the child has one; empty otherwise and for a trial child. With one household it stands
-	// in the letter, with several the office says for which one it holds. It is only a proposal: nobody has said whose address it is.
+	// The address of the trial as it would stand on this letter, while no guardian of the child has one; empty otherwise and for a trial child. With a single guardian on
+	// record it stands in the letter, with several, whatever their rights, the office says for whom it holds. It is only a proposal: nobody has said whose address it is.
 	TrialAddress string `protobuf:"bytes,22,opt,name=trial_address,json=trialAddress,proto3" json:"trial_address,omitempty"`
 	// The characters of the letter that the font of the PDF does not have, each once: another letter or a question mark is printed in their place.
 	Unprintable []string `protobuf:"bytes,23,rep,name=unprintable,proto3" json:"unprintable,omitempty"`

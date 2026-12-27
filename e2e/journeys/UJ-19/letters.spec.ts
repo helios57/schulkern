@@ -101,6 +101,7 @@ test('the office writes a letter about a child and fills in what is missing @UJ-
   const paper = page.getByTestId('letters.preview.body');
   await expect(paper).toContainText('bis zum {Letzter Schultag}');
   await page.getByTestId('letters.place').fill('Spielhausen');
+  await page.getByTestId('letters.address').fill(`${mirjam.name}\nLindenweg 3\n9999 Lernwil`);
   await page.getByTestId('letters.create').click();
   await expect(page.getByTestId('letters.failed')).toContainText('Es fehlt noch: fehlende Angaben');
   await page.getByLabel('Letzter Schultag').fill('02.07.2027');
@@ -123,7 +124,15 @@ test('the office writes a letter about a child and fills in what is missing @UJ-
   await expect(page.getByTestId('letters.recipient').first()).toContainText('Noch nicht gesendet');
   await shot('UJ-19.S51', 'LetterList');
   const text = await letterText(page);
-  for (const word of [mirjam.name, 'Spielhausen, 11. Januar 2027', 'Austritt von Leo', '02.07.2027', karin.name])
+  for (const word of [
+    mirjam.name,
+    'Lindenweg 3',
+    '9999 Lernwil',
+    'Spielhausen, 11. Januar 2027',
+    'Austritt von Leo',
+    '02.07.2027',
+    karin.name,
+  ])
     expect(text).toContain(word);
   // The template keeps its own title; the documents of the child lead to her letters.
   await page.getByTestId('letters.write').click();

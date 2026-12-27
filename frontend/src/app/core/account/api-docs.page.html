@@ -74,7 +74,7 @@
     <section skCard class="sk-docs-detail" aria-labelledby="docs-detail" data-e2e="api.docs.detail">
       @if (current(); as m) {
         <div class="sk-over">{{ m.service }}</div>
-        <h2 class="sk-h2 sk-m0 sk-docs-name" id="docs-detail" data-e2e="api.docs.name">{{ m.name }}</h2>
+        <h2 class="sk-h2 sk-m0" id="docs-detail" data-e2e="api.docs.name">{{ m.name }}</h2>
         @if (denied()) {
           <p class="sk-note sk-sm sk-m0" role="note" data-e2e="api.docs.denied">
             <sk-icon name="lock" /> {{ i18n.t('account.api.docs.denied') }}
@@ -122,7 +122,7 @@
             }
           </dd>
           <dt>{{ i18n.t('account.api.docs.path') }}</dt>
-          <dd class="sk-num sk-docs-code" data-e2e="api.docs.path">{{ verb }} {{ m.path }}</dd>
+          <dd class="sk-num" data-e2e="api.docs.path">{{ verb }} {{ m.path }}</dd>
         </dl>
         @if (m.command) {
           <p class="sk-sm sk-m0" data-e2e="api.docs.idempotency">{{ i18n.t('account.api.docs.idempotency') }}</p>
@@ -144,7 +144,7 @@
               <tbody>
                 @for (f of part.fields; track f.name) {
                   <tr data-e2e="api.docs.field">
-                    <td class="sk-num sk-docs-code" [attr.data-label]="i18n.t('account.api.docs.field')">
+                    <td class="sk-num" [attr.data-label]="i18n.t('account.api.docs.field')">
                       {{ f.json }}
                     </td>
                     <td [attr.data-label]="i18n.t('account.api.docs.type')">

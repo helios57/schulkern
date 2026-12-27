@@ -136,7 +136,7 @@
   "months.help": "Gezählt ab dem letzten Schnuppertag, 1 bis 60. Wer aufgenommen wird, bleibt.",
   "months.ask": "Damit löscht Schulkern in der nächsten Nacht Schnupperkinder mit ihren Briefen: {n}. Wirklich so speichern?",
   "years": "Briefe löschen nach (Jahre)",
-  "years.help": "Gezählt ab dem Austritt des Kindes, 0 bis 50.",
+  "years.help": "0 bis 50, ab dem Austritt oder ab einem späteren Brief. Mindestens 30 Tage.",
   "years.ask": "Damit löscht Schulkern in der nächsten Nacht Briefe von ausgetretenen Kindern: {n}. Trotzdem speichern?",
   "window": "Fenster des Umschlags",
   "window.help": "Dort steht die Adresse auf dem Brief.",

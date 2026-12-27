@@ -136,7 +136,7 @@
   "months.help": "Contati dall’ultimo giorno di prova, da 1 a 60. Chi è ammesso resta.",
   "months.ask": "Schulkern eliminerà la prossima notte bambini in prova con le loro lettere: {n}. Salvare davvero?",
   "years": "Elimina le lettere dopo (anni)",
-  "years.help": "Contato dalla partenza del bambino, da 0 a 50.",
+  "years.help": "Da 0 a 50, dalla partenza o da una lettera successiva. Almeno 30 giorni.",
   "years.ask": "La prossima notte Schulkern elimina lettere di bambini partiti: {n}. Salvare comunque?",
   "window": "Finestra della busta",
   "window.help": "Lì si trova l’indirizzo della lettera.",

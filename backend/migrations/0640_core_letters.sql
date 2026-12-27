@@ -106,7 +106,7 @@ CREATE TABLE letters (
 );
 CREATE INDEX letters_student_idx ON letters (student_id, written_at);
 CREATE INDEX letters_trial_child_idx ON letters (trial_child_id, written_at);
-COMMENT ON TABLE letters IS 'retention: OPERATIONAL (letter_settings.letter_years after the child has left; those of a trial child with her)';
+COMMENT ON TABLE letters IS 'retention: OPERATIONAL (letter_settings.letter_years after the child has left or the letter was written, whichever is later, and at least 30 days after it was written or sent; those of a trial child with her)';
 
 -- The guardians a letter is addressed to; sent_at is when it was sent to her in Schulkern, NULL while she has it only on paper or not yet.
 CREATE TABLE letter_recipients (

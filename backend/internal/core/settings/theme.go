@@ -249,8 +249,16 @@ func linear(lightness, chroma, hue float64) (r, g, b float64) {
 // LogoImage decodes the stored logo for a printout; nil without one.
 func LogoImage(ctx context.Context, db DB) (image.Image, error) {
 	raw, err := ReadLogo(ctx, db)
-	if err != nil || raw == nil {
+	if err != nil {
 		return nil, err
+	}
+	return DecodeLogo(raw)
+}
+
+// DecodeLogo decodes a logo that ReadLogo gave; nil without one.
+func DecodeLogo(raw []byte) (image.Image, error) {
+	if raw == nil {
+		return nil, nil
 	}
 	img, err := png.Decode(bytes.NewReader(raw))
 	if err != nil {

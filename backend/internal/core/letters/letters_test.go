@@ -22,6 +22,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
@@ -33,6 +34,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -331,6 +333,22 @@ func TestLetter_aboutAChild(t *testing.T) {
 		t.Errorf("typed: %q", d.Body)
 	}
 	s.eq("still named as missing", d.Missing, "[Geburtsdatum]")
+
+	// What the letterhead shows is part of the preview.
+	red := settings.DefaultTheme()
+	red.Hue = 10
+	theme, err := proto.Marshal(red)
+	s.ok("a theme", err)
+	plain := &corev1.GetLetterDraftRequest{StudentId: s.mael, Text: &corev1.LetterText{Title: "x", Body: "y"}}
+	for column, value := range map[string]any{"name": "Andere Schule", "short_name": "Andere", "theme": theme, "logo": drawn()} {
+		seen := s.draft(andrea, plain).Fingerprint
+		s.exec(`CREATE TABLE before AS SELECT ` + column + ` AS v FROM school_settings`)
+		s.exec(`UPDATE school_settings SET `+column+` = $1`, value)
+		_, err = s.svc.WriteLetter(s.as(andrea), &corev1.WriteLetterRequest{IdempotencyKey: key(), Letter: plain, Fingerprint: seen})
+		s.refused("another "+column+" of the school", err, codes.Aborted, "stale")
+		s.exec(`UPDATE school_settings SET ` + column + ` = (SELECT v FROM before)`)
+		s.exec(`DROP TABLE before`)
+	}
 
 	// A letter that was written stays, whatever happens to the template, the name of the signer and her signature.
 	_, err = s.svc.SaveOwnSignature(s.as(karin), &corev1.SaveOwnSignatureRequest{IdempotencyKey: key(), Function: "Co-Schulleiterin", Picture: drawn()})
@@ -649,6 +667,7 @@ func TestSettings(t *testing.T) {
 		s.ok("the settings", err)
 		return s.svc.SaveLetterRules(s.as(karin), &corev1.SaveLetterRulesRequest{IdempotencyKey: key(), TrialMonths: 1, LetterYears: years, WindowLeft: left, ConfirmedLetters: confirmed, Version: got.Version})
 	}
+	s.clock.Set(time.Date(2027, 6, 10, 9, 0, 0, 0, clock.Zurich)) // more than 30 days after the letter
 	_, err = more(51, 0, false)
 	s.refused("too many years", err, codes.InvalidArgument, "letter_years")
 	out, err = more(0, 0, true)
@@ -745,6 +764,58 @@ func TestSignatureAndRetention(t *testing.T) {
 	night(2027, 9, 6)
 	s.eq("her signature goes with her function", s.text(`SELECT count(*)::text FROM letter_signatures`), 0)
 	s.eq("the log names nobody", s.text(`SELECT string_agg(field, ' ' ORDER BY field) FROM admin_audit_log WHERE action = 'TRIAL_CHILD_CHANGED' AND coalesce(before_value, '') || coalesce(after_value, '') = ''`), "trial_added trial_over")
+}
+
+// UJ-19.E52: the years of a letter begin with its own day when the child had left before, and a sent letter can be opened for 30 days in any case.
+func TestLetter_longAfterSheLeft(t *testing.T) {
+	for _, x := range []struct {
+		name                string
+		years               int
+		left, written, sent time.Time
+		kept, gone          time.Time // the last night it is there and the first one it is not
+	}{
+		{"a year, left long ago", 1, date(2027, 2, 1), date(2028, 3, 1), date(2028, 3, 1), date(2029, 2, 28), date(2029, 3, 1)},
+		{"a year, written before she left", 1, date(2027, 4, 1), date(2027, 2, 9), date(2027, 2, 9), date(2028, 3, 31), date(2028, 4, 1)},
+		{"none, written after her last day", 0, date(2027, 2, 1), date(2027, 2, 9), time.Time{}, date(2027, 3, 10), date(2027, 3, 11)},
+		{"none, sent later", 0, date(2027, 2, 1), date(2027, 2, 9), date(2027, 3, 1), date(2027, 3, 30), date(2027, 3, 31)},
+		{"none, all of it before she left", 0, date(2027, 6, 1), date(2027, 2, 9), date(2027, 2, 9), date(2027, 5, 31), date(2027, 6, 1)},
+	} {
+		t.Run(x.name, func(t *testing.T) {
+			s := newSite(t)
+			at := func(day time.Time, hour int) time.Time {
+				return time.Date(day.Year(), day.Month(), day.Day(), hour, 0, 0, 0, clock.Zurich)
+			}
+			s.exec(`UPDATE letter_settings SET letter_years = $1`, x.years)
+			// left is the first day on which she is not at the school any more.
+			s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`, s.leo, command.ISO(x.left))
+			s.clock.Set(at(x.written, 9))
+			id := s.write(andrea, &corev1.GetLetterDraftRequest{StudentId: s.leo, Text: &corev1.LetterText{Title: "x", Body: "y"}, Address: new("Familie Keller")})
+			if !x.sent.IsZero() {
+				s.clock.Set(at(x.sent, 9))
+				_, err := s.svc.SendLetter(s.as(andrea), &corev1.SendLetterRequest{IdempotencyKey: key(), Id: id})
+				s.ok("sending", err)
+			}
+			count := func() string { return s.text(`SELECT count(*)::text FROM letters`) }
+			s.ok("the night", letters.Maintain(context.Background(), s.pool, at(x.kept, 3)))
+			s.eq("still there", count(), "1")
+			if !x.sent.IsZero() {
+				s.clock.Set(at(x.kept, 9))
+				_, err := s.open(mirjam, id)
+				s.ok("the family opens it", err)
+			}
+			// The question of the settings counts what the next night deletes.
+			s.clock.Set(at(x.gone.AddDate(0, 0, -1), 9))
+			s.exec(`UPDATE letter_settings SET letter_years = 50`)
+			got, err := s.svc.GetLetterSettings(s.as(karin), &corev1.GetLetterSettingsRequest{})
+			s.ok("the settings", err)
+			out, err := s.svc.SaveLetterRules(s.as(karin), &corev1.SaveLetterRulesRequest{IdempotencyKey: key(), TrialMonths: 6, LetterYears: int32(x.years), Version: got.Version})
+			s.ok("a shorter period", err)
+			s.eq("asks first", out.DeletesLetters, 1)
+			s.exec(`UPDATE letter_settings SET letter_years = $1`, x.years)
+			s.ok("the night", letters.Maintain(context.Background(), s.pool, at(x.gone, 3)))
+			s.eq("gone", count(), "0")
+		})
+	}
 }
 
 func TestTrialChildren_changes(t *testing.T) {
@@ -902,6 +973,10 @@ func TestTrialChild_states(t *testing.T) {
 		{name: "one, it is hers", first: date(2027, 3, 8), parents: []parent{evaHere}, homes: "Eva Baumann", address: map[string]string{"Eva Baumann": "Eva Baumann" + street}, night: deleted},
 		{name: "separated, nothing said", first: date(2027, 3, 8), parents: []parent{eva, jan}, homes: "Eva Baumann, Jan Baumann",
 			address: map[string]string{"Eva Baumann": "Eva Baumann", "Jan Baumann": "Jan Baumann"}, offered: street, night: kept},
+		{name: "one of two is only informed", first: date(2027, 3, 8), parents: []parent{eva, jan}, more: func(s *site, student string) {
+			s.exec(`UPDATE student_guardians SET custody = false, academic_view = false, billing = false, pickup = false, consent_authority = false, info_only = true
+				WHERE student_id = $1::uuid AND guardian_id = (SELECT guardian_id FROM guardians JOIN users USING (user_id) WHERE first_name = 'Jan' AND last_name = 'Baumann')`, student)
+		}, homes: "Eva Baumann", address: map[string]string{"Eva Baumann": "Eva Baumann"}, offered: street, night: kept},
 		{name: "separated, it is hers", first: date(2027, 3, 8), parents: []parent{evaHere, jan}, homes: "Eva Baumann, Jan Baumann",
 			address: map[string]string{"Eva Baumann": "Eva Baumann" + street, "Jan Baumann": "Jan Baumann"}, night: deleted},
 		{name: "together", first: date(2027, 3, 8), parents: []parent{evaHere, janHere}, homes: "Eva und Jan Baumann", address: map[string]string{"Eva und Jan Baumann": "Eva und Jan Baumann" + street}, night: deleted},

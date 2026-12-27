@@ -295,13 +295,11 @@ func (s *Service) SaveLetterRules(ctx context.Context, req *corev1.SaveLetterRul
 			}
 		}
 		if years < oldYears {
-			gone, err := longGone(ctx, tx, int(years), command.Today(now).AddDate(0, 0, 1))
+			gone, _, err := over(ctx, tx, int(years), command.Today(now).AddDate(0, 0, 1))
 			if err != nil {
 				return err
 			}
-			if err := tx.QueryRow(ctx, `SELECT count(*) FROM letters WHERE student_id = ANY($1::uuid[])`, gone).Scan(&out.DeletesLetters); err != nil {
-				return err
-			}
+			out.DeletesLetters = int32(len(gone))
 		}
 		if out.Deletes != 0 && out.Deletes != req.GetConfirmedDeletions() || out.DeletesLetters != 0 && out.DeletesLetters != req.GetConfirmedLetters() {
 			return command.ErrNothing
@@ -418,7 +416,12 @@ func (s *Service) signature(ctx context.Context, tx pgx.Tx, l leader) (*pdf.Pict
 		return nil, nil
 	}
 	var stored []byte
-	if err := tx.QueryRow(ctx, `SELECT signature_sealed FROM letter_signatures WHERE user_id = $1::uuid`, l.id).Scan(&stored); err != nil {
+	// Only the picture that was there when the letter was put together: she may have saved another one since.
+	err := tx.QueryRow(ctx, `SELECT signature_sealed FROM letter_signatures WHERE user_id = $1::uuid AND set_at = $2 AND signature_sealed IS NOT NULL`, l.id, l.set).Scan(&stored)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, command.Stale()
+	}
+	if err != nil {
 		return nil, err
 	}
 	file, err := s.unseal(stored, l.id, "signature")

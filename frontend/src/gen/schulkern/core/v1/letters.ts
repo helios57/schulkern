@@ -92,7 +92,7 @@ export interface GetLetterSettingsResponse {
   trialMonths: number;
   /** The version for SaveLetterRules. */
   version: bigint;
-  /** How many years after a child has left the school her letters are kept, 0 to 50. */
+  /** How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent. */
   letterYears: number;
   /** Whether the window of the envelopes is on the left; otherwise it is on the right. */
   windowLeft: boolean;
@@ -138,7 +138,7 @@ export interface SaveLetterRulesRequest {
   version: bigint;
   /** The number of trial children the caller agreed to delete. */
   confirmedDeletions: number;
-  /** How many years after a child has left the school her letters are kept, 0 to 50. */
+  /** How many years a letter is kept after the child has left the school or, when it is written later, after its day, 0 to 50; at least 30 days after it was written or sent. */
   letterYears: number;
   /** Whether the window of the envelopes is on the left. */
   windowLeft: boolean;
@@ -372,8 +372,8 @@ export interface GetLetterDraftResponse {
   /** The line with the place and the date as it is printed. */
   dateline: string;
   /**
-   * The address of the trial as it would stand on this letter, while no guardian of the child has one; empty otherwise and for a trial child. With one household it stands
-   * in the letter, with several the office says for which one it holds. It is only a proposal: nobody has said whose address it is.
+   * The address of the trial as it would stand on this letter, while no guardian of the child has one; empty otherwise and for a trial child. With a single guardian on
+   * record it stands in the letter, with several, whatever their rights, the office says for whom it holds. It is only a proposal: nobody has said whose address it is.
    */
   trialAddress: string;
   /** The characters of the letter that the font of the PDF does not have, each once: another letter or a question mark is printed in their place. */

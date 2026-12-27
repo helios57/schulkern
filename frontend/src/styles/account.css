@@ -231,12 +231,23 @@
 
 /* The API documentation (slice 1D.21, board ApiDocs): the list and the detail side by side from 900 px, one under the
    other on a phone; code never widens the page. */
+/* Names of methods, messages and fields stand everywhere here, also in the texts, and may be longer than a phone is wide. */
 .sk-docs {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   align-items: flex-start;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A field and its type keep the width of a usual name; only a longer one breaks. */
+.sk-docs td:first-child {
+  min-width: 11em;
+}
+
+.sk-docs td:nth-child(2) {
+  min-width: 8em;
 }
 
 .sk-docs-list {
@@ -282,11 +293,6 @@
 
 .sk-docs-method[aria-current='true'] {
   font-weight: 650;
-}
-
-.sk-docs-name,
-.sk-docs-code {
-  overflow-wrap: anywhere;
 }
 
 .sk-docs-kv {

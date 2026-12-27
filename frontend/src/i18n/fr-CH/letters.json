@@ -136,7 +136,7 @@
   "months.help": "Compté dès le dernier jour de stage, de 1 à 60. Qui est admis reste.",
   "months.ask": "Schulkern supprimera la nuit prochaine des enfants en stage avec leurs lettres: {n}. Vraiment enregistrer?",
   "years": "Supprimer les lettres après (années)",
-  "years.help": "Compté dès le départ de l’enfant, 0 à 50.",
+  "years.help": "0 à 50, dès le départ de l’enfant ou dès une lettre plus tardive. Au moins 30 jours.",
   "years.ask": "Schulkern supprimera la nuit prochaine des lettres d’enfants partis: {n}. Enregistrer quand même?",
   "window": "Fenêtre de l’enveloppe",
   "window.help": "L’adresse de la lettre s’y trouve.",
