@@ -72,7 +72,7 @@ var ownNotices = map[string]string{
 	notify.KindGuardianFlags:    "his own rights",
 	notify.KindGuardianUnlinked: "his own rights",
 	"comm.conference_booked":    "the conference he booked",
-	"comm.request_hint":         "his own list, and only how many answers are missing",
+	"comm.request_hint":         "his own list: that answers are missing, and how many but those of his own child and household, where no health field chose the children",
 	"comm.conference_joined":    "the conference he booked",
 	"comm.conference_left":      "the conference he booked",
 	"comm.conference_moved":     "the conference he booked",

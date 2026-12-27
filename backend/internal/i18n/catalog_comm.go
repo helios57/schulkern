@@ -51,6 +51,7 @@ const (
 	NoticeRequestFilled    Key = "notice.request.filled"
 	NoticeRequestCancelled Key = "notice.request.cancelled"
 	NoticeRequestHint      Key = "notice.request.hint"
+	NoticeRequestHintPlain Key = "notice.request.hint_plain"
 	NoticeTopicRequestHint Key = "notice.topic.request_hint"
 	// NoticeTopicConference is the topic of the conferences with parents; their notices take {student}, {when} and {teacher}.
 	NoticeTopicConference  Key = "notice.topic.conference"
@@ -104,7 +105,8 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeRequestDeadline:      "«{title}»: Du kannst neu bis {until} antworten. Deine Antwort fehlt noch.",
 			NoticeRequestFilled:        "Die Schule hat zu «{title}» eine Antwort für euch eingetragen.",
 			NoticeRequestCancelled:     "«{title}» ist zurückgezogen. Es braucht keine Antwort mehr.",
-			NoticeRequestHint:          "«{title}»: Bis {until} fehlen noch Antworten.",
+			NoticeRequestHint:          "«{title}»: Bis {until} fehlen noch Antworten ({n}).",
+			NoticeRequestHintPlain:     "«{title}»: Bis {until} fehlen noch Antworten.",
 			NoticeTopicRequestHint:     "Eigene Listen",
 			NoticePhotoOffClass:        "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Klasse sind in Schulkern ausgeblendet.",
 			NoticePhotoOffSchool:       "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Schule sind in Schulkern ausgeblendet.",
@@ -165,7 +167,8 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeRequestDeadline:      "« {title} » : tu peux désormais répondre jusqu'au {until}. Ta réponse manque encore.",
 			NoticeRequestFilled:        "L'école a inscrit une réponse pour vous à « {title} ».",
 			NoticeRequestCancelled:     "« {title} » est retiré. Il ne faut plus répondre.",
-			NoticeRequestHint:          "« {title} » : des réponses manquent encore jusqu'au {until}.",
+			NoticeRequestHint:          "« {title} » : des réponses manquent encore jusqu'au {until} ({n}).",
+			NoticeRequestHintPlain:     "« {title} » : des réponses manquent encore jusqu'au {until}.",
 			NoticeTopicRequestHint:     "Listes personnelles",
 			NoticePhotoOffClass:        "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à la classe sont masquées dans Schulkern.",
 			NoticePhotoOffSchool:       "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à l'école sont masquées dans Schulkern.",
@@ -226,7 +229,8 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeRequestDeadline:      "«{title}»: ora puoi rispondere entro il {until}. La tua risposta manca ancora.",
 			NoticeRequestFilled:        "La scuola ha inserito una risposta per voi a «{title}».",
 			NoticeRequestCancelled:     "«{title}» è ritirato. Non serve più rispondere.",
-			NoticeRequestHint:          "«{title}»: entro il {until} mancano ancora risposte.",
+			NoticeRequestHint:          "«{title}»: entro il {until} mancano ancora risposte ({n}).",
+			NoticeRequestHintPlain:     "«{title}»: entro il {until} mancano ancora risposte.",
 			NoticeTopicRequestHint:     "Liste proprie",
 			NoticePhotoOffClass:        "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla classe sono nascoste in Schulkern.",
 			NoticePhotoOffSchool:       "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla scuola sono nascoste in Schulkern.",
@@ -287,7 +291,8 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeRequestDeadline:      "“{title}”: you can now answer until {until}. Your answer is still missing.",
 			NoticeRequestFilled:        "The school has entered an answer for you to “{title}”.",
 			NoticeRequestCancelled:     "“{title}” is withdrawn. No answer is needed any more.",
-			NoticeRequestHint:          "“{title}”: answers are still missing until {until}.",
+			NoticeRequestHint:          "“{title}”: answers are still missing until {until} ({n}).",
+			NoticeRequestHintPlain:     "“{title}”: answers are still missing until {until}.",
 			NoticeTopicRequestHint:     "Own lists",
 			NoticePhotoOffClass:        "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the class are hidden in Schulkern.",
 			NoticePhotoOffSchool:       "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the school are hidden in Schulkern.",

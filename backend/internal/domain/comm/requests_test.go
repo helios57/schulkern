@@ -202,6 +202,7 @@ func TestListQuestions_families(t *testing.T) {
 func TestListRequest_lastDay(t *testing.T) {
 	t.Run("the last day", lastDay)
 	t.Run("the hint", hintToTheOwner)
+	t.Run("the hint about children a health field chose", hintWithoutNumber)
 	t.Run("a list deleted after the last day", oldListGoesQuietly)
 	t.Run("the owner keeps it", ownerKeepsTheRequest)
 }
@@ -434,11 +435,15 @@ func bothParentsAtOnce(t *testing.T) {
 
 // The hint to the owner: on the morning three days before, only when answers are missing, once for each last day, and it moves with it.
 func hintToTheOwner(t *testing.T) {
-	const hint = "«Schulfest»: Bis %s fehlen noch Antworten."
+	const hint = "«Schulfest»: Bis %s fehlen noch Antworten (%d)."
 	s := newSite(t)
 	list := s.fest(lukas, thirdFourth)
 	x := s.mustAsk(lukas, list.Id, day(2026, 9, 30))
 	s.mustAnswerList(mirjam, x.AnnouncementId, "4", true)
+	missing := s.request(lukas, list.Id).Missing // as the card shows it
+	if missing != x.Families-1 {
+		t.Fatalf("%d of %d are missing", missing, x.Families)
+	}
 	at := func(d, h int, month time.Month) {
 		s.clock.Set(time.Date(2026, month, d, h, 0, 0, 0, clock.Zurich))
 		s.run()
@@ -453,7 +458,7 @@ func hintToTheOwner(t *testing.T) {
 	at(27, 6, time.September)
 	s.wantHeard(lukas)
 	at(5, 6, time.October)
-	first := fmt.Sprintf(hint, "08.10.2026")
+	first := fmt.Sprintf(hint, "08.10.2026", missing)
 	s.wantHeard(lukas, first)
 	at(6, 6, time.October)
 	s.wantHeard(lukas, first)
@@ -466,7 +471,7 @@ func hintToTheOwner(t *testing.T) {
 	}
 	at(7, 6, time.October)
 	at(8, 6, time.October)
-	s.wantHeard(lukas, first, fmt.Sprintf(hint, "09.10.2026"))
+	s.wantHeard(lukas, first, fmt.Sprintf(hint, "09.10.2026", missing))
 	s.run()
 	if got := s.told(andrea); slices.ContainsFunc(got, func(n string) bool { return strings.Contains(n, "Schulfest") }) {
 		t.Errorf("the office was told: %q", got)
@@ -492,6 +497,29 @@ func hintToTheOwner(t *testing.T) {
 	s.run()
 	if got := s.told(andrea); slices.ContainsFunc(got, func(n string) bool { return strings.Contains(n, "Schulfest") }) {
 		t.Errorf("without a missing answer: %q", got)
+	}
+}
+
+// Where a health field narrows the list, or narrowed it, the card asks for the second factor before it says how many are missing, so the hint names no number.
+func hintWithoutNumber(t *testing.T) {
+	for name, gone := range map[string]bool{"now": false, "before": true} {
+		t.Run(name, func(t *testing.T) {
+			s := newSite(t)
+			k := s.keeps("test.sick", health, andrea)
+			k.of[s.student("Leo", "Keller")] = "ja"
+			list := s.narrowed(andrea, s.fest(andrea, ""), "test.sick", "filled")
+			_, err := s.asks.SendListRequest(s.confirmed(andrea), &commv1.SendListRequestRequest{IdempotencyKey: key(), ListId: list.Id, OpeningId: key(), AnswerUntil: day(2026, 9, 30), HintDays: 3})
+			s.must(err)
+			if gone {
+				s.narrowed(andrea, list, "test.sick", "")
+			}
+			s.clock.Set(time.Date(2026, time.September, 27, 6, 0, 0, 0, clock.Zurich))
+			s.run()
+			got := slices.DeleteFunc(s.told(andrea), func(n string) bool { return !strings.Contains(n, "Schulfest") })
+			if want := "«Schulfest»: Bis 30.09.2026 fehlen noch Antworten."; !slices.Equal(got, []string{want}) {
+				t.Errorf("the hint: %q", got)
+			}
+		})
 	}
 }
 

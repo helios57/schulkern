@@ -2,6 +2,7 @@ package childlists
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -233,12 +234,14 @@ func (l source) known(ctx context.Context, tx pgx.Tx, now time.Time, p session.P
 
 // askFor asks for the second factor before anything is told that a field of the health tier has chosen; nobody is asked who learns nothing.
 func askFor(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, asks []childdata.Field, known map[string]bool) error {
-	for _, may := range known {
-		if may && slices.ContainsFunc(asks, childdata.Field.Health) {
-			return stepUp(ctx, tx, now, p)
-		}
+	if confirms(asks, known) {
+		return stepUp(ctx, tx, now, p)
 	}
 	return nil
+}
+
+func confirms(asks []childdata.Field, known map[string]bool) bool {
+	return slices.ContainsFunc(asks, childdata.Field.Health) && slices.Contains(slices.Collect(maps.Values(known)), true)
 }
 
 func sources(ctx context.Context, tx pgx.Tx, p session.Principal, cond string, args ...any) ([]source, error) {
@@ -335,6 +338,9 @@ func (s *Service) Tells(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	}
 	return x, s.record(ctx, tx, now, p, all, opening)
 }
+
+// Confirms says that Tells asks for the second factor: what is told without one, like a notice, names no number then.
+func (x Sight) Confirms() bool { return confirms(x.asks, x.known) }
 
 // Hers says that the unit is her own household: what it answers she reads as a guardian, and never on a list, whoever's row it stands in.
 func (x Sight) Hers(u *Unit) bool { return x.home[u.ID] }

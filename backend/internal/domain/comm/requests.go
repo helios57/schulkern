@@ -37,7 +37,7 @@ const (
 	KindRequestDeadline = "comm.request_deadline"
 	// KindRequestFilled: the school entered an answer for a family (Subject the title, Before the kind).
 	KindRequestFilled = "comm.request_filled"
-	// KindRequestHint is told to the owner of the list, or to the office once she has left the team; the list is the related record: answers are missing (Subject the title, From the last day).
+	// KindRequestHint is told to the owner of the list, or to the office once she has left the team; the list is the related record: answers are missing (Subject the title, After how many families, empty when that asks for the second factor, From the last day).
 	KindRequestHint = "comm.request_hint"
 
 	// JobRequestHint looks whether the owner is to be reminded; its payload is the ID of the announcement as a protobuf StringValue.
@@ -66,8 +66,12 @@ func requestRenderers() map[string]notify.Renderer {
 		KindRequestDeadline: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text { return requestText(l, v, i18n.NoticeRequestDeadline) }},
 		KindRequestFilled:   {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text { return requestText(l, v, i18n.NoticeRequestFilled) }},
 		KindRequestHint: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+			text := i18n.NoticeRequestHint
+			if v.Params.After == "" {
+				text = i18n.NoticeRequestHintPlain
+			}
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicRequestHint, nil), Link: "/lists/own?list=" + v.RelatedID,
-				What: i18n.T(l, i18n.NoticeRequestHint, map[string]string{"title": v.Params.Subject, "until": readDay(v.Params.From)})}
+				What: i18n.T(l, text, map[string]string{"title": v.Params.Subject, "until": readDay(v.Params.From), "n": v.Params.After})}
 		}},
 	}
 }
@@ -749,7 +753,7 @@ func hinted(ctx context.Context, tx pgx.Tx, now time.Time, a record) ([]session.
 }
 
 // requestHintJob reminds the owner of a list, or the office once she has left the team, that families have not answered: once for each last day, and not before the time
-// she set. How many stands on the list alone, behind the second factor where the list asks for it.
+// she set. Each reads the number that the card of the list shows her, and none where the card asks for the second factor, which a job cannot do.
 func (s *Service) requestHintJob(ctx context.Context, job jobs.Job) error {
 	id := &wrapperspb.StringValue{}
 	if err := proto.Unmarshal(job.Payload, id); err != nil || !isUUID(id.GetValue()) {
@@ -787,12 +791,16 @@ func (s *Service) requestHintJob(ctx context.Context, job jobs.Job) error {
 			if err != nil {
 				return err
 			}
-			if len(slices.DeleteFunc(left, sight.Hers)) == 0 {
+			if left = slices.DeleteFunc(left, sight.Hers); len(left) == 0 {
 				continue
 			}
 			told = true
+			missing := strconv.Itoa(len(left))
+			if sight.Confirms() {
+				missing = ""
+			}
 			if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindRequestHint, SubjectKind: notify.SubjectAccount, SubjectID: p.UserID, RelatedID: a.list,
-				Params: notify.Params{Subject: a.title, From: dayText(a.answerUntil)}}, p.UserID); err != nil {
+				Params: notify.Params{Subject: a.title, After: missing, From: dayText(a.answerUntil)}}, p.UserID); err != nil {
 				return err
 			}
 		}

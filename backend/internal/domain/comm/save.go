@@ -611,6 +611,9 @@ func (s AnnouncementService) CancelAnnouncement(ctx context.Context, req *commv1
 		if err != nil {
 			return err
 		}
+		if a.kind == request && p.ViaAPIKey() {
+			return denied("browser_only") // like ListRequestService
+		}
 		switch {
 		case a.state == cancelled:
 			return refused("cancelled")

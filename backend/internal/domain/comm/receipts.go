@@ -204,6 +204,9 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 		if err != nil || a.kind != request || !a.managedBy(p) || click == "" {
 			return nil // the command says what is wrong
 		}
+		if p.ViaAPIKey() {
+			return denied("browser_only") // like ListRequestService
+		}
 		_, err = s.tells(ctx, tx, p, now, a, click)
 		return err
 	}); err != nil {

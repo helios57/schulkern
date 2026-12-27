@@ -256,6 +256,16 @@ func questionsAreClosed(t *testing.T) {
 	if seen < 9*3 {
 		t.Errorf("only %d calls name an announcement", seen)
 	}
+	// A key reads the text like that of every announcement, and neither reminds nor takes back: the questions stay in the browser.
+	p := s.principal(andrea)
+	p.SessionID, p.APIKeyID = "", key()
+	viaKey := session.WithPrincipal(context.Background(), p)
+	_, err = s.announcements.GetAnnouncement(viaKey, &commv1.GetAnnouncementRequest{AnnouncementId: id})
+	s.must(err)
+	_, err = s.announcements.RemindUnread(viaKey, &commv1.RemindUnreadRequest{IdempotencyKey: key(), AnnouncementId: id})
+	s.want("reminding with a key", err, codes.PermissionDenied, "browser_only")
+	_, err = s.announcements.CancelAnnouncement(viaKey, &commv1.CancelAnnouncementRequest{IdempotencyKey: key(), AnnouncementId: id, Version: x.Request.Version})
+	s.want("taking back with a key", err, codes.PermissionDenied, "browser_only")
 	// The reminder tells how many have not answered: with the same second factor and the same entry as the card of the list.
 	_, err = s.announcements.RemindUnread(s.signedIn(andrea, false), &commv1.RemindUnreadRequest{IdempotencyKey: key(), AnnouncementId: id})
 	s.want("reminding", err, codes.FailedPrecondition, "STEP_UP_REQUIRED")

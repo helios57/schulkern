@@ -72,7 +72,8 @@ type AnnouncementServiceClient interface {
 	SaveAnnouncement(ctx context.Context, in *SaveAnnouncementRequest, opts ...grpc.CallOption) (*SaveAnnouncementResponse, error)
 	// Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
 	// NOT_FOUND "announcement", PERMISSION_DENIED "announcement", ABORTED "stale", FAILED_PRECONDITION "cancelled" when it is
-	// cancelled already or "not_published" for a draft or a letter, INVALID_ARGUMENT "message".
+	// cancelled already or "not_published" for a draft or a letter, INVALID_ARGUMENT "message". With an API key PERMISSION_DENIED
+	// "browser_only" for the questions of a list.
 	CancelAnnouncement(ctx context.Context, in *CancelAnnouncementRequest, opts ...grpc.CallOption) (*CancelAnnouncementResponse, error)
 	// Deletes a draft with its files. NOT_FOUND "announcement", PERMISSION_DENIED "announcement", FAILED_PRECONDITION "published",
 	// ABORTED "stale".
@@ -100,7 +101,7 @@ type AnnouncementServiceClient interface {
 	// Reminds the households that have not opened it, nobody else. PERMISSION_DENIED "announcement", NOT_FOUND "announcement",
 	// FAILED_PRECONDITION "all_read" when there is none, "not_published" for a draft and a cancelled event, or "over" for one that has
 	// passed. For the questions of a list the receipts name no household, and FAILED_PRECONDITION "STEP_UP_REQUIRED" as for
-	// ListRequestService.GetListRequest.
+	// ListRequestService.GetListRequest; with an API key PERMISSION_DENIED "browser_only".
 	RemindUnread(ctx context.Context, in *RemindUnreadRequest, opts ...grpc.CallOption) (*RemindUnreadResponse, error)
 }
 
@@ -284,7 +285,8 @@ type AnnouncementServiceServer interface {
 	SaveAnnouncement(context.Context, *SaveAnnouncementRequest) (*SaveAnnouncementResponse, error)
 	// Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
 	// NOT_FOUND "announcement", PERMISSION_DENIED "announcement", ABORTED "stale", FAILED_PRECONDITION "cancelled" when it is
-	// cancelled already or "not_published" for a draft or a letter, INVALID_ARGUMENT "message".
+	// cancelled already or "not_published" for a draft or a letter, INVALID_ARGUMENT "message". With an API key PERMISSION_DENIED
+	// "browser_only" for the questions of a list.
 	CancelAnnouncement(context.Context, *CancelAnnouncementRequest) (*CancelAnnouncementResponse, error)
 	// Deletes a draft with its files. NOT_FOUND "announcement", PERMISSION_DENIED "announcement", FAILED_PRECONDITION "published",
 	// ABORTED "stale".
@@ -312,7 +314,7 @@ type AnnouncementServiceServer interface {
 	// Reminds the households that have not opened it, nobody else. PERMISSION_DENIED "announcement", NOT_FOUND "announcement",
 	// FAILED_PRECONDITION "all_read" when there is none, "not_published" for a draft and a cancelled event, or "over" for one that has
 	// passed. For the questions of a list the receipts name no household, and FAILED_PRECONDITION "STEP_UP_REQUIRED" as for
-	// ListRequestService.GetListRequest.
+	// ListRequestService.GetListRequest; with an API key PERMISSION_DENIED "browser_only".
 	RemindUnread(context.Context, *RemindUnreadRequest) (*RemindUnreadResponse, error)
 	mustEmbedUnimplementedAnnouncementServiceServer()
 }

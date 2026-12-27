@@ -3629,7 +3629,7 @@
    "path": "/api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement",
    "feature": "comm",
    "summary": "Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.",
-   "description": "Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told. NOT_FOUND \"announcement\", PERMISSION_DENIED \"announcement\", ABORTED \"stale\", FAILED_PRECONDITION \"cancelled\" when it is cancelled already or \"not_published\" for a draft or a letter, INVALID_ARGUMENT \"message\".",
+   "description": "Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told. NOT_FOUND \"announcement\", PERMISSION_DENIED \"announcement\", ABORTED \"stale\", FAILED_PRECONDITION \"cancelled\" when it is cancelled already or \"not_published\" for a draft or a letter, INVALID_ARGUMENT \"message\". With an API key PERMISSION_DENIED \"browser_only\" for the questions of a list.",
    "command": true,
    "template": true,
    "notes": [],
@@ -3659,7 +3659,8 @@
     "stale",
     "cancelled",
     "not_published",
-    "message"
+    "message",
+    "browser_only"
    ],
    "warningCodes": [],
    "request": {
@@ -4602,7 +4603,7 @@
    "path": "/api/v1/schulkern.comm.v1.AnnouncementService/RemindUnread",
    "feature": "comm",
    "summary": "Reminds the households that have not opened it, nobody else.",
-   "description": "Reminds the households that have not opened it, nobody else. PERMISSION_DENIED \"announcement\", NOT_FOUND \"announcement\", FAILED_PRECONDITION \"all_read\" when there is none, \"not_published\" for a draft and a cancelled event, or \"over\" for one that has passed. For the questions of a list the receipts name no household, and FAILED_PRECONDITION \"STEP_UP_REQUIRED\" as for ListRequestService.GetListRequest.",
+   "description": "Reminds the households that have not opened it, nobody else. PERMISSION_DENIED \"announcement\", NOT_FOUND \"announcement\", FAILED_PRECONDITION \"all_read\" when there is none, \"not_published\" for a draft and a cancelled event, or \"over\" for one that has passed. For the questions of a list the receipts name no household, and FAILED_PRECONDITION \"STEP_UP_REQUIRED\" as for ListRequestService.GetListRequest; with an API key PERMISSION_DENIED \"browser_only\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -4630,7 +4631,8 @@
     "all_read",
     "not_published",
     "over",
-    "step_up_required"
+    "step_up_required",
+    "browser_only"
    ],
    "warningCodes": [],
    "request": {
