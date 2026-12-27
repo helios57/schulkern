@@ -157,5 +157,9 @@
   "function": "Fonction",
   "function.help": "Figure sous ton nom, par exemple Direction de l’école",
   "card.none": "Pas encore de lettre au sujet de cet enfant.",
-  "card.all": "Toutes les lettres"
+  "card.all": "Toutes les lettres",
+  "toConfirmations": "Attestations pour les communes",
+  "forCommune": "Cette attestation est destinée à la commune scolaire. Tu peux la reprendre sous :",
+  "template.inUse": "Ce modèle sert aux attestations pour les communes. Choisis d'abord un autre modèle là-bas.",
+  "template.communeWord": "Ce modèle est destiné aux communes, qui ne doivent pas connaître {word}. Retire ce champ."
 }

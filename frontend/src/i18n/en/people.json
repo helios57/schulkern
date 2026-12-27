@@ -1541,5 +1541,18 @@
   "trail.change.letter_over": "Letters deleted after the period",
   "trail.change.letter_years": "Delete letters after years: {before} → {after}",
   "trail.change.letter_window_left": "Window of the envelope: on the left",
-  "trail.change.letter_window_right": "Window of the envelope: on the right"
+  "trail.change.letter_window_right": "Window of the envelope: on the right",
+  "trail.action.COMMUNES_CHANGED": "School communes and confirmations",
+  "trail.change.commune": "School commune: {before} → {after}",
+  "trail.change.commune_day": "Day and templates of the confirmations changed",
+  "trail.change.confirmations_prepared": "Confirmations prepared: {after}",
+  "trail.change.confirmations_sent": "Confirmations sent by email: {after}",
+  "trail.change.confirmations_by_hand": "Confirmations sent by the office: {after}",
+  "trail.change.confirmations_failed": "Email with confirmations failed: {after}",
+  "trail.change.confirmations_opened": "Confirmations downloaded: {after}",
+  "trail.change.child_commune": "School commune of the child: {before} → {after}",
+  "trail.change.confirmation_finished": "Confirmation finished: {after}",
+  "trail.change.confirmation_opened": "Confirmation viewed: {after}",
+  "trail.change.confirmation_discarded": "Confirmation not sent",
+  "trail.change.confirmation_restored": "Confirmation taken back"
 }

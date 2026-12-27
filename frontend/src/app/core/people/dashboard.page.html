@@ -104,6 +104,9 @@
           @if (yearRow(); as row) {
             <li><ng-container [ngComponentOutlet]="row" /></li>
           }
+          @if (confirmationsRow(); as row) {
+            <li><ng-container [ngComponentOutlet]="row" /></li>
+          }
           @if (emergencyListRow(); as row) {
             <li><ng-container [ngComponentOutlet]="row" /></li>
           }

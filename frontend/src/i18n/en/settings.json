@@ -453,5 +453,7 @@
   "documents.title": "Documents",
   "documents.hint": "What is needed, from whom, who sees it",
   "letters.title": "Letters and confirmations",
-  "letters.hint": "Templates, who signs, your own signature"
+  "letters.hint": "Templates, who signs, your own signature",
+  "communes.title": "School communes",
+  "communes.hint": "Communes of the children and their yearly confirmations"
 }

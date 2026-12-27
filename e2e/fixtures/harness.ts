@@ -85,6 +85,8 @@ export interface HarnessOptions {
    * message on to Mailpit. Empty: straight to Mailpit.
    */
   refuseMail: readonly string[];
+  /** SCHULKERN_COMMUNE_MAIL: whether the server sends emails to the communes (UJ-19.S57). */
+  communeMail: boolean;
   /**
    * The name the server is reached by: '' for its address 127.0.0.1, 'localhost' for the passkeys
    * (SCHULKERN_E2E_HOST): a browser makes none for an IP address. The stored sessions belong to the
@@ -107,6 +109,7 @@ export type ServerOptions = Pick<
   | 'fresh'
   | 'withoutLastEpoch'
   | 'refuseMail'
+  | 'communeMail'
   | 'host'
   | 'lostFieldKey'
 >;
@@ -121,6 +124,7 @@ const NO_OPTIONS: ServerOptions = {
   fresh: false,
   withoutLastEpoch: false,
   refuseMail: [],
+  communeMail: false,
   host: '',
   lostFieldKey: false,
 };
@@ -273,6 +277,7 @@ async function start(
       SCHULKERN_E2E_ENV: options.env,
       SCHULKERN_E2E_HOST: options.host,
       SCHULKERN_DEMO: options.demo ? '1' : '',
+      SCHULKERN_COMMUNE_MAIL: options.communeMail ? '1' : '',
       SCHULKERN_DEMO_VIDEOS_URL: options.videosUrl,
       SCHULKERN_DEMO_MAIL_DOMAIN: options.mailDomain,
       SCHULKERN_E2E_FRESH: options.fresh ? '1' : '',
@@ -473,6 +478,7 @@ export const test = base.extend<
   fresh: [false, { option: true }],
   withoutLastEpoch: [false, { option: true }],
   refuseMail: [[], { option: true }],
+  communeMail: [false, { option: true }],
   host: ['', { option: true }],
   lostFieldKey: [false, { option: true }],
 
@@ -488,6 +494,7 @@ export const test = base.extend<
       fresh,
       withoutLastEpoch,
       refuseMail,
+      communeMail,
       host,
       lostFieldKey,
     },
@@ -504,6 +511,7 @@ export const test = base.extend<
       fresh,
       withoutLastEpoch,
       refuseMail,
+      communeMail,
       host,
       lostFieldKey,
     });
@@ -517,7 +525,20 @@ export const test = base.extend<
   // A further server of the same kind for tests that need two (isolation, restarts). Each has its
   // own clone and clock and goes through the same leak check and shutdown as the test's server.
   launch: async (
-    { features, env, demo, videosUrl, mailDomain, sessions, fresh, withoutLastEpoch, refuseMail, host, lostFieldKey },
+    {
+      features,
+      env,
+      demo,
+      videosUrl,
+      mailDomain,
+      sessions,
+      fresh,
+      withoutLastEpoch,
+      refuseMail,
+      communeMail,
+      host,
+      lostFieldKey,
+    },
     use,
     testInfo,
   ) => {
@@ -534,6 +555,7 @@ export const test = base.extend<
           fresh,
           withoutLastEpoch,
           refuseMail,
+          communeMail,
           host,
           lostFieldKey,
           ...options,

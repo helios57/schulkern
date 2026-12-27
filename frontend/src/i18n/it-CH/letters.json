@@ -157,5 +157,9 @@
   "function": "Funzione",
   "function.help": "Appare sotto il tuo nome, per esempio Direzione della scuola",
   "card.none": "Ancora nessuna lettera su questo bambino.",
-  "card.all": "Tutte le lettere"
+  "card.all": "Tutte le lettere",
+  "toConfirmations": "Attestazioni per i comuni",
+  "forCommune": "Questa attestazione è destinata al comune scolastico. Puoi riprenderla in:",
+  "template.inUse": "Questo modello serve per le attestazioni ai comuni. Scegli prima un altro modello lì.",
+  "template.communeWord": "Questo modello è destinato ai comuni, che non possono sapere {word}. Togli il segnaposto."
 }

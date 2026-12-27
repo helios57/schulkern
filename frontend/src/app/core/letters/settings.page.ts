@@ -45,6 +45,7 @@ interface Rules {
 
 const PROBLEMS: Readonly<Record<string, I18nKey>> = {
   name: 'letters.problem.name',
+  in_use: 'letters.template.inUse',
   title: 'letters.problem.title',
   body: 'letters.problem.body',
   locale: 'letters.problem.german',
@@ -227,6 +228,7 @@ export class LetterSettingsPage {
     if (!(error instanceof GrpcError)) return this.i18n.t('letters.failed');
     if (error.message.startsWith('placeholder:')) {
       const word = `{${error.message.slice('placeholder:'.length)}}`;
+      if (error.code === GrpcStatus.FAILED_PRECONDITION) return this.i18n.t('letters.template.communeWord', { word });
       const all = (this.data()?.placeholders ?? []).map((w) => `{${w}}`).join(', ');
       return this.i18n.t('letters.problem.placeholderList', { word, all });
     }

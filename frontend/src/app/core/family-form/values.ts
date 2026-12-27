@@ -16,12 +16,16 @@ import { numericDate } from '../people/labels';
 /** What the page needs to name a value: the texts and the language. */
 export type Texts = Pick<I18n, 't' | 'locale'>;
 
+/** The sentence that stands with a field of the program, by its code. */
+const FIELD_NOTES: Readonly<Record<string, I18nKey>> = { COMMUNE_YEARLY: 'form.note.COMMUNE_YEARLY' };
+
 /** The fields of the program by their key; a field of the school has its own name. */
 const FIELD_NAMES: Readonly<Record<string, I18nKey>> = {
   'core.birth_date': 'form.field.birthDate',
   'core.ahv_number': 'form.field.ahv',
   'core.nationalities': 'form.field.nationalities',
   'core.languages': 'form.field.languages',
+  'core.commune': 'form.field.commune',
   'core.own_contact': 'form.field.ownContact',
   'core.contacts': 'form.field.contacts',
   'comm.phones': 'form.field.phones',
@@ -80,6 +84,11 @@ export const PHONE_NAMES: readonly { kind: PhoneKind; key: I18nKey }[] = [
 export function fieldName(i18n: Texts, field: ChildField | undefined): string {
   const key = FIELD_NAMES[field?.key ?? ''];
   return field?.name || (key ? i18n.t(key) : '');
+}
+
+export function fieldNote(i18n: Texts, field: Pick<ChildField, 'note'>): string {
+  const key = FIELD_NOTES[field.note];
+  return key ? i18n.t(key) : '';
 }
 
 export function blockName(i18n: Texts, block: Pick<FamilyFormBlock, 'builtin' | 'title'> | undefined): string {

@@ -299,5 +299,7 @@
   "open.print.of": "PDF: form of {name} for {guardian}",
   "open.enter": "Enter from paper",
   "open.enter.of": "Enter from paper: {guardian}, {name}",
-  "open.stepUp": "Print the form of a family"
+  "open.stepUp": "Print the form of a family",
+  "field.commune": "School commune",
+  "note.COMMUNE_YEARLY": "Every year the school sends the commune a confirmation of school for your child."
 }

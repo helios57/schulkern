@@ -20,7 +20,7 @@ import type { I18nKey } from '../i18n/i18n';
 import { PEOPLE_EVENT } from '../people/people.api';
 import { EventStream } from '../rpc/events';
 
-const LETTERS_EVENT = 'schulkern.core.v1.LettersChanged';
+export const LETTERS_EVENT = 'schulkern.core.v1.LettersChanged';
 
 /** Whether the server refused with this code and, when it is given, this message. */
 export function refused(error: unknown, code: GrpcStatus, message?: string): boolean {
@@ -136,13 +136,20 @@ export class LettersApi {
     const answers = await firstValueFrom(
       this.transport.request(this.rpc, this.rpc.methods.openLetter, { id }).pipe(toArray()),
     );
-    const pieces = answers.flatMap((a) => a.file ?? []);
-    const data = new Uint8Array(pieces.reduce((n, p) => n + p.data.length, 0));
-    let at = 0;
-    for (const p of pieces) {
-      data.set(p.data, at);
-      at += p.data.length;
-    }
-    return { data, contentType: 'application/pdf', fileName: pieces[0]?.fileName ?? 'letter.pdf' };
+    return pdfOf(
+      answers.flatMap((a) => a.file ?? []),
+      'letter.pdf',
+    );
   }
+}
+
+/** One PDF of the pieces the server sent; the name stands in the first one. */
+export function pdfOf(pieces: readonly { data: Uint8Array; fileName: string }[], otherwise: string) {
+  const data = new Uint8Array(pieces.reduce((n, p) => n + p.data.length, 0));
+  let at = 0;
+  for (const p of pieces) {
+    data.set(p.data, at);
+    at += p.data.length;
+  }
+  return { data, contentType: 'application/pdf', fileName: pieces[0]?.fileName ?? otherwise };
 }

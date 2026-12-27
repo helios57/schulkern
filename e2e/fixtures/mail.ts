@@ -37,6 +37,8 @@ export interface Message {
   html: string;
   /** The media types of the pictures inside the message (the school's logo). */
   pictures: string[];
+  /** The names of the attached files. */
+  files: string[];
 }
 
 interface Summary {
@@ -51,6 +53,7 @@ interface Detail {
   Text: string;
   HTML: string;
   Inline: { ContentType: string }[] | null;
+  Attachments: { FileName: string }[] | null;
 }
 
 /**
@@ -95,6 +98,7 @@ export function mailFor(database: string): Mail {
             text: d.Text,
             html: d.HTML,
             pictures: (d.Inline ?? []).map((i) => i.ContentType),
+            files: (d.Attachments ?? []).map((a) => a.FileName),
           }))
       );
     },

@@ -8,6 +8,9 @@
   <a skButton [type]="null" routerLink="/people" data-e2e="letters.toPeople">
     <sk-icon name="people" />{{ i18n.t('letters.toPeople') }}
   </a>
+  <a skButton [type]="null" routerLink="/letters/confirmations" data-e2e="letters.toConfirmations">
+    <sk-icon name="file" />{{ i18n.t('letters.toConfirmations') }}
+  </a>
   @if (admin()) {
     <a skButton [type]="null" routerLink="/settings/letters" data-e2e="letters.toSettings">
       <sk-icon name="settings" />{{ i18n.t('letters.toSettings') }}

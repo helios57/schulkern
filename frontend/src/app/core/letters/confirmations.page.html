@@ -1,0 +1,301 @@
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" [type]="null" class="sk-btn--flush sk-self-start" routerLink="/letters">{{
+      i18n.t('communes.back')
+    }}</a>
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('communes.confirmations') }}</h1>
+  </div>
+</header>
+<a skButton [type]="null" class="sk-self-start" routerLink="/letters/communes" data-e2e="confirmations.toCommunes"
+  ><sk-icon name="settings" />{{ i18n.t('communes.title') }}</a
+>
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="confirmations.unloaded">{{ i18n.t('communes.unloaded') }}</p>
+  <button skButton class="sk-self-start" (click)="load()">{{ i18n.t('communes.retry') }}</button>
+}
+@if (data(); as all) {
+  @if (!all.on) {
+    <p class="sk-m0" data-e2e="confirmations.off">{{ i18n.t('communes.off') }}</p>
+  } @else {
+    <p class="sk-m0">{{ i18n.t('communes.confirmations.lead') }}</p>
+    @if (all.nextDay; as day) {
+      <p class="sk-help sk-m0" data-e2e="confirmations.next">
+        {{ i18n.t('communes.next', { day: numericDate(day) }) }}
+      </p>
+    }
+  }
+  @if (!all.mailOn && total() > 0) {
+    <div class="sk-banner" data-e2e="confirmations.mailOff">
+      <sk-icon name="info" /><span>{{ i18n.t('communes.mailOff') }}</span>
+    </div>
+  }
+  @if (total() > 1) {
+    <sk-people-search [search]="search" [shown]="found()" [of]="total()" />
+  }
+  <sk-save-note okId="confirmations.done" badId="confirmations.failed" [saved]="saved()" [failed]="problem()" />
+  @for (g of groups(); track g.communeId + g.name) {
+    <section class="sk-card sk-vstack" data-e2e="confirmations.commune">
+      <h2 class="sk-h2 sk-m0 sk-wrap-anywhere" data-e2e="confirmations.commune.name">
+        {{ g.name || i18n.t('communes.without') }}
+      </h2>
+      @if (!g.communeId && !g.name) {
+        <p class="sk-m0">{{ i18n.t('communes.without.lead') }}</p>
+      }
+      @for (c of g.hints; track id(c)) {
+        <div class="sk-lt-missing sk-vstack" data-e2e="confirmations.hint">
+          <span class="sk-strong sk-wrap-anywhere" data-e2e="confirmations.hint.text">{{ ask(c) }}</span>
+          <ng-container [ngTemplateOutlet]="about" [ngTemplateOutletContext]="{ $implicit: c }" />
+          <ng-container
+            [ngTemplateOutlet]="acts"
+            [ngTemplateOutletContext]="{ $implicit: c, commune: g.communeId, mails: g.mails }"
+          />
+        </div>
+      }
+      @if (g.yearly.length > 0) {
+        <div class="sk-cluster">
+          <span skChip tone="warn" data-e2e="confirmations.due"
+            ><sk-icon name="clock" />{{ i18n.t('communes.due', { n: g.yearly.length }) }}</span
+          >
+          @if (g.ready.length > 0) {
+            <button
+              skButton
+              variant="primary"
+              [disabled]="busy()"
+              (click)="finish(g.communeId, g.ready)"
+              data-e2e="confirmations.finish"
+            >
+              <sk-icon [name]="g.mails ? 'send' : 'check'" />{{
+                i18n.t(
+                  g.ready.length === 1
+                    ? g.mails
+                      ? 'communes.finishSend.one'
+                      : 'communes.finish.one'
+                    : g.mails
+                      ? 'communes.finishSend.other'
+                      : 'communes.finish.other',
+                  { n: g.ready.length }
+                )
+              }}<span class="sk-vh">: {{ g.name }}</span>
+            </button>
+          }
+        </div>
+        <ul class="sk-lt-list">
+          @for (c of g.yearly; track id(c)) {
+            <li class="sk-lt-item" data-e2e="confirmations.child">
+              <a class="sk-strong sk-wrap-anywhere" [routerLink]="['/people', c.studentId]">{{ c.childName }}</a>
+              <ng-container [ngTemplateOutlet]="about" [ngTemplateOutletContext]="{ $implicit: c }" />
+              <ng-container
+                [ngTemplateOutlet]="acts"
+                [ngTemplateOutletContext]="{ $implicit: c, commune: g.communeId, mails: g.mails, yearly: true }"
+              />
+            </li>
+          }
+        </ul>
+      }
+      @for (s of g.sendings; track s.id) {
+        <div class="sk-lt-item sk-vstack" data-e2e="confirmations.sending">
+          <div class="sk-cluster">
+            <span
+              skChip
+              [tone]="
+                s.state === State.SENDING_STATE_FAILED
+                  ? 'danger'
+                  : waits(s) || s.state === State.SENDING_STATE_QUEUED
+                    ? 'warn'
+                    : 'ok'
+              "
+              data-e2e="confirmations.state"
+              ><sk-icon
+                [name]="
+                  s.state === State.SENDING_STATE_FAILED
+                    ? 'alert'
+                    : s.state === State.SENDING_STATE_QUEUED
+                      ? 'clock'
+                      : 'check'
+                "
+              />{{ stateOf(s) }}</span
+            >
+            <span class="sk-sm sk-num">{{
+              i18n.t(s.confirmations.length === 1 ? 'communes.count.one' : 'communes.count.other', {
+                n: s.confirmations.length,
+              })
+            }}</span>
+          </div>
+          @if (s.state === State.SENDING_STATE_FAILED) {
+            <p class="sk-error sk-m0" data-e2e="confirmations.failure">{{ failureOf(s) }}</p>
+          }
+          <span class="sk-xs sk-muted sk-num">{{
+            i18n.t('communes.finishedBy', {
+              at: zurichDateTime(s.finishedAt),
+              name: s.finishedBy || i18n.t('communes.somebody'),
+            })
+          }}</span>
+          <div class="sk-actions">
+            <button
+              skButton
+              [disabled]="busy()"
+              [attr.aria-label]="[i18n.t('communes.download'), g.name].join(': ')"
+              (click)="download(s)"
+              data-e2e="confirmations.download"
+            >
+              <sk-icon name="download" />{{ i18n.t('communes.download') }}
+            </button>
+            @if (s.mayMail) {
+              <button
+                skButton
+                variant="primary"
+                [disabled]="busy()"
+                [attr.aria-label]="[i18n.t('communes.mail'), g.name].join(': ')"
+                (click)="send(s, false)"
+                data-e2e="confirmations.mail"
+              >
+                <sk-icon name="send" />{{ i18n.t('communes.mail') }}
+              </button>
+            }
+            @if (waits(s)) {
+              <button
+                skButton
+                [disabled]="busy()"
+                [attr.aria-label]="[i18n.t('communes.byHand'), g.name].join(': ')"
+                (click)="send(s, true)"
+                data-e2e="confirmations.byHand"
+              >
+                <sk-icon name="check" />{{ i18n.t('communes.byHand') }}
+              </button>
+            }
+          </div>
+          <details data-e2e="confirmations.children">
+            <summary>{{ i18n.t('communes.showChildren') }}</summary>
+            <ul class="sk-lt-list">
+              @for (c of s.shown; track id(c)) {
+                <li class="sk-lt-item" data-e2e="confirmations.finished">
+                  <a class="sk-strong sk-wrap-anywhere" [routerLink]="['/people', c.studentId]">{{ c.childName }}</a>
+                  <span class="sk-sm sk-num">{{ what(c) }}</span>
+                  @if (waits(s) && !c.own) {
+                    <button
+                      skButton
+                      class="sk-self-start"
+                      [disabled]="busy()"
+                      [attr.aria-label]="[i18n.t('communes.restore'), c.childName].join(': ')"
+                      (click)="settle(c, true)"
+                      data-e2e="confirmations.restore"
+                    >
+                      {{ i18n.t('communes.restore') }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          </details>
+        </div>
+      }
+    </section>
+  }
+  @if (all.on && total() === 0) {
+    <p class="sk-empty" data-e2e="confirmations.none">{{ i18n.t('communes.nothing') }}</p>
+  }
+  @if (discarded().length > 0) {
+    <details class="sk-card" data-e2e="confirmations.discarded">
+      <summary>{{ i18n.t('communes.discarded', { n: discarded().length }) }}</summary>
+      <ul class="sk-lt-list">
+        @for (c of discarded(); track id(c)) {
+          <li class="sk-lt-item">
+            <span class="sk-strong sk-wrap-anywhere">{{ c.childName }}</span>
+            <span class="sk-sm sk-num">{{ what(c) }}</span>
+            @if (!c.own) {
+              <button
+                skButton
+                class="sk-self-start"
+                [disabled]="busy()"
+                [attr.aria-label]="[i18n.t('communes.restore'), c.childName].join(': ')"
+                (click)="settle(c, true)"
+                data-e2e="confirmations.restore"
+              >
+                {{ i18n.t('communes.restore') }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    </details>
+  }
+}
+
+<!-- What the confirmation says of the child, and what is missing for it. -->
+<ng-template #about let-c>
+  <span class="sk-cluster">
+    <span class="sk-sm sk-num" data-e2e="confirmations.what">{{ what(c) }}</span>
+    @if (c.birthDate) {
+      <span class="sk-sm sk-muted sk-num">{{ i18n.t('communes.born', { day: numericDate(c.birthDate) }) }}</span>
+    } @else {
+      <a skButton [type]="null" [routerLink]="['/people', c.studentId]" data-e2e="confirmations.noBirthDate"
+        ><sk-icon name="alert" />{{ i18n.t('communes.noBirthDate') }}</a
+      >
+    }
+    @if (c.own) {
+      <span skChip>{{ i18n.t('communes.own') }}</span>
+    }
+  </span>
+</ng-template>
+
+<!-- What the office does with one confirmation: give the child her commune, or review, finish and discard it. -->
+<ng-template #acts let-c let-commune="commune" let-mails="mails" let-yearly="yearly">
+  @if (!c.own) {
+    <div class="sk-actions">
+      @if (!commune) {
+        <select
+          class="sk-input"
+          [attr.aria-label]="i18n.t('communes.of', { name: c.childName })"
+          (change)="pick(c, value($event))"
+          data-e2e="confirmations.pick"
+        >
+          <option value="" [selected]="!picked()[c.studentId]">{{ i18n.t('communes.choose') }}</option>
+          @for (m of communes(); track m.id) {
+            <option [value]="m.id" [selected]="m.id === picked()[c.studentId]">{{ m.name }}</option>
+          }
+        </select>
+        <button
+          skButton
+          variant="primary"
+          [disabled]="busy() || !picked()[c.studentId]"
+          [attr.aria-label]="[i18n.t('communes.assign'), c.childName].join(': ')"
+          (click)="assign(c)"
+          data-e2e="confirmations.assign"
+        >
+          {{ i18n.t('communes.assign') }}
+        </button>
+      } @else if (c.birthDate) {
+        <button
+          skButton
+          [disabled]="busy()"
+          [attr.aria-label]="[i18n.t('communes.review'), c.childName].join(': ')"
+          (click)="review(c)"
+          data-e2e="confirmations.review"
+        >
+          <sk-icon name="file" />{{ i18n.t('communes.review') }}
+        </button>
+        @if (!yearly) {
+          <button
+            skButton
+            variant="primary"
+            [disabled]="busy()"
+            [attr.aria-label]="[i18n.t(mails ? 'communes.finishSend' : 'communes.finish'), c.childName].join(': ')"
+            (click)="finish(commune, [c])"
+            data-e2e="confirmations.finishOne"
+          >
+            <sk-icon [name]="mails ? 'send' : 'check'" />{{ i18n.t(mails ? 'communes.finishSend' : 'communes.finish') }}
+          </button>
+        }
+      }
+      <button
+        skButton
+        [disabled]="busy()"
+        [attr.aria-label]="[i18n.t('communes.discard'), c.childName].join(': ')"
+        (click)="settle(c, false)"
+        data-e2e="confirmations.discard"
+      >
+        <sk-icon name="close" />{{ i18n.t('communes.discard') }}
+      </button>
+    </div>
+  }
+</ng-template>

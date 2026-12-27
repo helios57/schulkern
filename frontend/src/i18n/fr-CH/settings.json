@@ -453,5 +453,7 @@
   "documents.title": "Documents",
   "documents.hint": "Ce qu’il faut, de qui, qui le voit",
   "letters.title": "Lettres et attestations",
-  "letters.hint": "Modèles, qui signe, sa propre signature"
+  "letters.hint": "Modèles, qui signe, sa propre signature",
+  "communes.title": "Communes scolaires",
+  "communes.hint": "Communes des enfants et leurs attestations annuelles"
 }

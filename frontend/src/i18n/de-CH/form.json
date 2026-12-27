@@ -299,5 +299,7 @@
   "open.print.of": "PDF: Formular von {name} für {guardian}",
   "open.enter": "Vom Papier eintragen",
   "open.enter.of": "Vom Papier eintragen: {guardian}, {name}",
-  "open.stepUp": "Formular einer Familie drucken"
+  "open.stepUp": "Formular einer Familie drucken",
+  "field.commune": "Schulgemeinde",
+  "note.COMMUNE_YEARLY": "Die Schule schickt der Schulgemeinde jedes Jahr eine Schulbestätigung für Ihr Kind."
 }

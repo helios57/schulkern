@@ -66,6 +66,9 @@
       }
       @for (x of s.items; track x.key) {
         <div class="sk-ff-field" [attr.data-field]="x.key" data-e2e="form.field">
+          @if (x.note) {
+            <p class="sk-help sk-m0" data-e2e="form.field.note">{{ x.note }}</p>
+          }
           @if (x.draft; as d) {
             <form class="sk-form" novalidate (submit)="$event.preventDefault(); keep(x.item)">
               <sk-child-edit

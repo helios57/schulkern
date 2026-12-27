@@ -1,0 +1,239 @@
+<sk-leave />
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" [type]="null" class="sk-btn--flush sk-self-start" routerLink="/letters">{{
+      i18n.t('communes.back')
+    }}</a>
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('communes.title') }}</h1>
+  </div>
+</header>
+<p class="sk-m0">{{ i18n.t('communes.lead') }}</p>
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="communes.unloaded">{{ i18n.t('communes.unloaded') }}</p>
+  <button skButton class="sk-self-start" (click)="load()">{{ i18n.t('communes.retry') }}</button>
+}
+@if (data(); as all) {
+  @if (draft(); as d) {
+    <form
+      class="sk-card sk-vstack"
+      novalidate
+      (submit)="$event.preventDefault(); save()"
+      data-e2e="communes.form"
+      [attr.aria-label]="i18n.t(d.id ? 'communes.change' : 'communes.add')"
+    >
+      <h2 class="sk-h2 sk-m0">{{ i18n.t(d.id ? 'communes.change' : 'communes.add') }}</h2>
+      <sk-field [label]="i18n.t('communes.name')" [help]="i18n.t('communes.name.help')">
+        <input
+          skInput
+          maxlength="80"
+          autocomplete="off"
+          [value]="d.name"
+          (input)="type({ name: value($event) })"
+          data-e2e="communes.name"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('communes.email')" [help]="i18n.t('communes.email.help')">
+        <input
+          skInput
+          type="email"
+          maxlength="254"
+          autocomplete="off"
+          [value]="d.email"
+          (input)="type({ email: value($event) })"
+          data-e2e="communes.email"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('communes.street')">
+        <input
+          skInput
+          maxlength="70"
+          autocomplete="off"
+          [value]="d.street"
+          (input)="type({ street: value($event) })"
+          data-e2e="communes.street"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('communes.number')">
+        <input
+          skInput
+          maxlength="16"
+          autocomplete="off"
+          [value]="d.number"
+          (input)="type({ number: value($event) })"
+          data-e2e="communes.number"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('communes.postalCode')">
+        <input
+          skInput
+          maxlength="16"
+          autocomplete="off"
+          [value]="d.postalCode"
+          (input)="type({ postalCode: value($event) })"
+          data-e2e="communes.postalCode"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('communes.town')">
+        <input
+          skInput
+          maxlength="35"
+          autocomplete="off"
+          [value]="d.town"
+          (input)="type({ town: value($event) })"
+          data-e2e="communes.town"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('communes.country')">
+        <input
+          skInput
+          maxlength="2"
+          autocomplete="off"
+          [value]="d.country"
+          (input)="type({ country: value($event) })"
+          data-e2e="communes.country"
+        />
+      </sk-field>
+      <sk-save-note
+        okId="communes.saved"
+        badId="communes.failed"
+        [failed]="problem()"
+        [stale]="stale()"
+        (reload)="reload()"
+      />
+      <div class="sk-actions">
+        <button skButton type="button" [disabled]="busy()" (click)="close()" data-e2e="communes.cancel">
+          {{ i18n.t('communes.cancel') }}
+        </button>
+        <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="communes.save">
+          {{ i18n.t('communes.save') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <sk-save-note okId="communes.saved" badId="communes.failed" [saved]="saved()" [failed]="problem()" />
+    <button skButton variant="primary" class="sk-self-start" (click)="edit()" data-e2e="communes.add">
+      <sk-icon name="plus" />{{ i18n.t('communes.add') }}
+    </button>
+    <ul class="sk-lt-list">
+      @for (c of all.communes; track c.id) {
+        <li class="sk-card" data-e2e="communes.commune">
+          <div class="sk-min0">
+            <h2 class="sk-h3 sk-m0 sk-wrap-anywhere">{{ c.name }}</h2>
+            <span class="sk-sm sk-num sk-block" data-e2e="communes.children">{{
+              i18n.t(c.children === 1 ? 'communes.children.one' : 'communes.children.other', { n: c.children })
+            }}</span>
+            <span class="sk-sm sk-muted sk-block sk-wrap-anywhere">{{ c.email || i18n.t('communes.email.none') }}</span>
+            @if (c.address; as a) {
+              <span class="sk-sm sk-muted sk-block sk-wrap-anywhere"
+                >{{ a.street }} {{ a.buildingNumber }}{{ a.street ? ', ' : '' }}{{ a.postalCode }} {{ a.town }}</span
+              >
+            }
+          </div>
+          @if (removing()?.id === c.id) {
+            <p class="sk-m0" role="alert" data-e2e="communes.remove.ask">
+              @if (removing()?.children; as n) {
+                {{ i18n.t(n === 1 ? 'communes.remove.ask.one' : 'communes.remove.ask.other', { n }) }}
+              } @else {
+                {{ i18n.t('communes.remove.ask') }}
+              }
+            </p>
+            <div class="sk-actions">
+              <button skButton [disabled]="busy()" (click)="removing.set(undefined)">
+                {{ i18n.t('communes.cancel') }}
+              </button>
+              <button skButton variant="danger" [disabled]="busy()" (click)="remove(c)" data-e2e="communes.remove.yes">
+                {{ i18n.t('communes.remove.yes') }}
+              </button>
+            </div>
+          } @else {
+            <div class="sk-actions">
+              <button
+                skButton
+                [attr.aria-label]="[i18n.t('communes.edit'), c.name].join(': ')"
+                (click)="edit(c)"
+                data-e2e="communes.edit"
+              >
+                <sk-icon name="edit" />{{ i18n.t('communes.edit') }}
+              </button>
+              <button
+                skButton
+                [attr.aria-label]="[i18n.t('communes.remove'), c.name].join(': ')"
+                (click)="removing.set({ id: c.id, children: c.children })"
+                data-e2e="communes.remove"
+              >
+                <sk-icon name="trash" />{{ i18n.t('communes.remove') }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+    @if (all.communes.length === 0) {
+      <p class="sk-empty" data-e2e="communes.none">{{ i18n.t('communes.none') }}</p>
+    }
+  }
+  @if (admin()) {
+    <section class="sk-card sk-vstack">
+      <h2 class="sk-h2 sk-m0">{{ i18n.t('communes.rules') }}</h2>
+      <p class="sk-m0">{{ i18n.t('communes.rules.lead') }}</p>
+      <sk-field [label]="i18n.t('communes.month')" [help]="i18n.t('communes.month.help')">
+        <select skInput (change)="rule({ month: number($event) })" data-e2e="communes.month">
+          <option value="0" [selected]="rules().month === 0">{{ i18n.t('communes.month.never') }}</option>
+          @for (m of months(); track m.n) {
+            <option [value]="m.n" [selected]="m.n === rules().month">{{ m.name }}</option>
+          }
+        </select>
+      </sk-field>
+      @if (rules().month > 0) {
+        <sk-field [label]="i18n.t('communes.day')">
+          <select skInput (change)="rule({ day: number($event) })" data-e2e="communes.day">
+            @for (d of days; track d) {
+              <option [value]="d" [selected]="d === rules().day">{{ d }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field [label]="i18n.t('communes.template.school')" [help]="i18n.t('communes.template.help')">
+          <select skInput (change)="rule({ schoolTemplateId: value($event) })" data-e2e="communes.template.school">
+            <option value="" [selected]="!rules().schoolTemplateId">{{ i18n.t('communes.choose') }}</option>
+            @for (t of schoolTemplates(); track t.id) {
+              <option [value]="t.id" [selected]="t.id === rules().schoolTemplateId">{{ t.name }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field [label]="i18n.t('communes.template.exit')">
+          <select skInput (change)="rule({ exitTemplateId: value($event) })" data-e2e="communes.template.exit">
+            <option value="" [selected]="!rules().exitTemplateId">{{ i18n.t('communes.choose') }}</option>
+            @for (t of exitTemplates(); track t.id) {
+              <option [value]="t.id" [selected]="t.id === rules().exitTemplateId">{{ t.name }}</option>
+            }
+          </select>
+        </sk-field>
+        <p class="sk-help sk-m0" data-e2e="communes.lastGrade">
+          {{ i18n.t('communes.lastGrade', { grade: all.lastGrade }) }}
+          <a routerLink="/school-year/settings">{{ i18n.t('communes.lastGrade.change') }}</a>
+        </p>
+      }
+      <p class="sk-help sk-m0" data-e2e="communes.mail">
+        {{ i18n.t(all.mailOn ? 'communes.mailOn' : 'communes.mailOff') }}
+      </p>
+      <sk-save-note
+        okId="communes.rules.saved"
+        badId="communes.rules.failed"
+        [saved]="rulesSaved()"
+        [failed]="rulesProblem()"
+        [stale]="rulesStale()"
+        (reload)="reloadRules()"
+      />
+      <button
+        skButton
+        variant="primary"
+        class="sk-self-start"
+        [disabled]="busy()"
+        (click)="saveRules()"
+        data-e2e="communes.rules.save"
+      >
+        {{ i18n.t('communes.save') }}
+      </button>
+    </section>
+  }
+}

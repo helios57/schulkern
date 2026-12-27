@@ -36,7 +36,7 @@ import { FormApi, refused } from './form.api';
 import { problemKey } from './problems';
 import { ValueEdit } from './value-edit';
 import { ValueView } from './value-view';
-import { blockName, fieldName, readersOf } from './values';
+import { blockName, fieldName, fieldNote, readersOf } from './values';
 
 /** What somebody types into a field, bound to what she saw when she opened it: a live change never resets it. */
 interface Draft {
@@ -115,6 +115,7 @@ export class FamilyFormPage {
         key: item.field!.key,
         field: item.field!,
         name: fieldName(this.i18n, item.field),
+        note: fieldNote(this.i18n, item.field!),
         draft: this.drafts()[item.field!.key],
         by: this.by(item.waiting),
         locked: item.unreadable,

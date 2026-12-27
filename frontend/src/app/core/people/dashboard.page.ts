@@ -177,6 +177,11 @@ export class DashboardPage {
     () => this.session.view() === Role.ROLE_SCHOOL_ADMIN,
   );
 
+  /** The confirmations for the communes that wait (slice 9B.50; UJ-19.S55 to S57). */
+  protected readonly confirmationsRow = lazyCard(
+    async () => (await import('../letters/confirmations.row')).ConfirmationsRow,
+  );
+
   /** The undeliverable addresses (UJ-17.S16); 0 hides the row. */
   protected readonly undeliverable = computed(() => this.data()?.undeliverable ?? 0);
 

@@ -1541,5 +1541,18 @@
   "trail.change.letter_over": "Lettres supprimées après le délai",
   "trail.change.letter_years": "Supprimer les lettres après années: {before} → {after}",
   "trail.change.letter_window_left": "Fenêtre de l’enveloppe: à gauche",
-  "trail.change.letter_window_right": "Fenêtre de l’enveloppe: à droite"
+  "trail.change.letter_window_right": "Fenêtre de l’enveloppe: à droite",
+  "trail.action.COMMUNES_CHANGED": "Communes scolaires et attestations",
+  "trail.change.commune": "Commune scolaire : {before} → {after}",
+  "trail.change.commune_day": "Jour et modèles des attestations modifiés",
+  "trail.change.confirmations_prepared": "Attestations préparées : {after}",
+  "trail.change.confirmations_sent": "Attestations envoyées par e-mail : {after}",
+  "trail.change.confirmations_by_hand": "Attestations envoyées par le bureau : {after}",
+  "trail.change.confirmations_failed": "Échec de l'e-mail avec les attestations : {after}",
+  "trail.change.confirmations_opened": "Attestations téléchargées : {after}",
+  "trail.change.child_commune": "Commune scolaire de l'enfant : {before} → {after}",
+  "trail.change.confirmation_finished": "Attestation finalisée : {after}",
+  "trail.change.confirmation_opened": "Attestation consultée : {after}",
+  "trail.change.confirmation_discarded": "Attestation non envoyée",
+  "trail.change.confirmation_restored": "Attestation reprise"
 }

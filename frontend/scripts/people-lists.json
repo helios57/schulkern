@@ -19,6 +19,9 @@
     "core/letters/trial-children.page": {
       "path": "/letters"
     },
+    "core/letters/confirmations.page": {
+      "path": "/letters/confirmations"
+    },
     "core/family-form/change-list.page": {
       "path": "/family-form/changes"
     },
@@ -304,6 +307,7 @@
       "features/safety/missing-settings.page",
       "features/safety/templates.page",
       "core/letters/settings.page",
+      "core/letters/communes.page",
       "core/dates/import.page",
       "core/dates/letter.page",
       "core/family-form/form-settings.page",

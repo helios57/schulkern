@@ -78,6 +78,12 @@ import { LettersApi, refused } from './letters.api';
                 })
               }}</span>
             </div>
+            @if (l.forCommune) {
+              <p class="sk-sm sk-m0" data-e2e="letters.forCommune">
+                {{ i18n.t('letters.forCommune') }}
+                <a routerLink="/letters/confirmations">{{ i18n.t('letters.toConfirmations') }}</a>
+              </p>
+            }
             @for (r of l.recipients; track $index) {
               <div class="sk-cluster" data-e2e="letters.recipient">
                 <span class="sk-min0 sk-wrap-anywhere">{{ r.name }}</span>
@@ -127,15 +133,17 @@ import { LettersApi, refused } from './letters.api';
                     <sk-icon name="mail" />{{ i18n.t('letters.send') }}
                   </button>
                 }
-                <button
-                  skButton
-                  [disabled]="busy()"
-                  [attr.aria-label]="[i18n.t('letters.remove'), l.title].join(': ')"
-                  (click)="removing.set(l.id)"
-                  data-e2e="letters.remove"
-                >
-                  <sk-icon name="trash" />{{ i18n.t('letters.remove') }}
-                </button>
+                @if (!l.forCommune) {
+                  <button
+                    skButton
+                    [disabled]="busy()"
+                    [attr.aria-label]="[i18n.t('letters.remove'), l.title].join(': ')"
+                    (click)="removing.set(l.id)"
+                    data-e2e="letters.remove"
+                  >
+                    <sk-icon name="trash" />{{ i18n.t('letters.remove') }}
+                  </button>
+                }
               </div>
             }
           </li>
@@ -247,6 +255,7 @@ export function whyNot(
   if (refused(error, GrpcStatus.NOT_FOUND, 'trial_child')) return i18n.t('letters.trial.gone');
   if (refused(error, GrpcStatus.NOT_FOUND, 'letter')) return i18n.t('letters.gone');
   if (refused(error, GrpcStatus.FAILED_PRECONDITION, 'unreadable')) return i18n.t('letters.unreadable');
+  if (refused(error, GrpcStatus.FAILED_PRECONDITION, 'commune')) return i18n.t('letters.forCommune');
   if (refused(error, GrpcStatus.FAILED_PRECONDITION, 'by_post')) return i18n.t('letters.onlyPost');
   return i18n.t(otherwise);
 }

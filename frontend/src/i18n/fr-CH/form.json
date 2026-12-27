@@ -299,5 +299,7 @@
   "open.print.of": "PDF: formulaire de {name} pour {guardian}",
   "open.enter": "Saisir depuis le papier",
   "open.enter.of": "Saisir depuis le papier: {guardian}, {name}",
-  "open.stepUp": "Imprimer le formulaire d'une famille"
+  "open.stepUp": "Imprimer le formulaire d'une famille",
+  "field.commune": "Commune scolaire",
+  "note.COMMUNE_YEARLY": "L'école envoie chaque année à la commune scolaire une attestation de scolarité pour votre enfant."
 }

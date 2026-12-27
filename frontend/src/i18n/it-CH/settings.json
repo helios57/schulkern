@@ -453,5 +453,7 @@
   "documents.title": "Documenti",
   "documents.hint": "Che cosa serve, da chi, chi lo vede",
   "letters.title": "Lettere e conferme",
-  "letters.hint": "Modelli, chi firma, la propria firma"
+  "letters.hint": "Modelli, chi firma, la propria firma",
+  "communes.title": "Comuni scolastici",
+  "communes.hint": "Comuni dei bambini e le loro attestazioni annuali"
 }

@@ -157,5 +157,9 @@
   "function": "Function",
   "function.help": "Stands below your name, for example Head of school",
   "card.none": "No letter about this child yet.",
-  "card.all": "All letters"
+  "card.all": "All letters",
+  "toConfirmations": "Confirmations for the communes",
+  "forCommune": "This confirmation goes to the school commune. You can take it back under:",
+  "template.inUse": "This template is in use for the confirmations to the communes. Choose another one there first.",
+  "template.communeWord": "This template goes to the communes, which must not learn {word}. Please take the placeholder out."
 }

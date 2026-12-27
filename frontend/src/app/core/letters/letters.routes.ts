@@ -8,6 +8,8 @@ import { listsDictionary } from '../lists/lists.i18n';
 import { guardianOnly, officeOnly } from '../people/office';
 import { settingsDictionary } from '../settings/settings.i18n';
 import { loadStyles } from '../styles';
+import { CommunesApi } from './communes.api';
+import { communesDictionary } from './communes.i18n';
 import { LettersApi } from './letters.api';
 import { lettersDictionary } from './letters.i18n';
 
@@ -20,7 +22,9 @@ const texts = {
   styles: () => loadStyles(lettersCss, listsCss),
 };
 
-/** The letters of the school (slice 9B.49), under /letters: the trial children, the letters of one child and a new one for the office, and those of a guardian. */
+const communeTexts = { communes: () => inject(I18n).register('communes', communesDictionary) };
+
+/** The letters of the school (slices 9B.49, 9B.50), under /letters: the trial children, the communes and the confirmations for them, the letters of one child and a new one for the office, and those of a guardian. */
 export const lettersRoutes: Routes = [
   {
     path: '',
@@ -31,6 +35,21 @@ export const lettersRoutes: Routes = [
         path: 'mine',
         canMatch: [guardianOnly],
         loadComponent: () => import('./my-letters.page').then((m) => m.MyLettersPage),
+      },
+      {
+        path: 'communes',
+        providers: [CommunesApi],
+        resolve: communeTexts,
+        canMatch: [officeOnly],
+        canDeactivate: [mayLeave],
+        loadComponent: () => import('./communes.page').then((m) => m.CommunesPage),
+      },
+      {
+        path: 'confirmations',
+        providers: [CommunesApi],
+        resolve: communeTexts,
+        canMatch: [officeOnly],
+        loadComponent: () => import('./confirmations.page').then((m) => m.ConfirmationsPage),
       },
       {
         path: 'of/:id',

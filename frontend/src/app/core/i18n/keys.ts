@@ -17,6 +17,7 @@ import type form from '../../../i18n/de-CH/form.json';
 import type feedback from '../../../i18n/de-CH/feedback.json';
 import type health from '../../../i18n/de-CH/health.json';
 import type letters from '../../../i18n/de-CH/letters.json';
+import type communes from '../../../i18n/de-CH/communes.json';
 import type lists from '../../../i18n/de-CH/lists.json';
 import type logins from '../../../i18n/de-CH/logins.json';
 import type meals from '../../../i18n/de-CH/meals.json';
@@ -58,6 +59,7 @@ interface Dictionaries {
   absences: typeof absences;
   bus: typeof bus;
   care: typeof care;
+  communes: typeof communes;
   epochs: typeof epochs;
   family: typeof family;
   form: typeof form;
