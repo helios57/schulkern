@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -10,10 +11,12 @@ import { type SmtpStub, startSmtpStub } from './smtp';
 
 export const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /**
- * The test build. ci/profile.sh names a path of its own (SCHULKERN_E2E_BINARY): its build has no
- * race detector and must never be the binary a gate run next to it tests.
+ * The test build. It lies in the container, never in the working copy: a working copy on a Windows disk is a network share for Linux, which
+ * keeps nothing of a program that nobody runs, so the first servers of every project read its 113 MB anew and stood still for seconds while
+ * the disk was busy. ci/profile.sh names a path of its own (SCHULKERN_E2E_BINARY): its build has no race detector and must never be the binary
+ * a gate run next to it tests.
  */
-export const BINARY = process.env['SCHULKERN_E2E_BINARY'] || join(REPO, 'e2e', '.bin', 'schulkern-e2e');
+export const BINARY = process.env['SCHULKERN_E2E_BINARY'] || join(tmpdir(), 'schulkern-e2e');
 
 /** The public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN) of the demo specs (UJ-13.S12). */
 export const DEMO_MAIL_DOMAIN = 'demo.schulkern.test';
