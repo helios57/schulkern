@@ -19,10 +19,10 @@ export const STARTS = {
   login: { modules: ['core/shell/bare', 'core/auth/auth.routes'], texts: ['shell', 'auth'], styles: ['auth'] },
   // The start page without a feature (board Home).
   home: { modules: ['core/shell/start.page'], texts: ['family'], styles: ['family'] },
-  // *Übersicht* of the office (board Dashboard).
+  // *Übersicht* of the office (board Dashboard), with the confirmations for the communes that wait.
   overview: {
-    modules: ['core/people/people.routes', 'core/people/dashboard.page'],
-    texts: ['people', 'lists'],
+    modules: ['core/people/people.routes', 'core/people/dashboard.page', 'core/letters/confirmations.row'],
+    texts: ['people', 'lists', 'communes'],
     styles: ['people'],
   },
   // *Abholen* of the care staff (board Guardians).
