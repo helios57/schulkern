@@ -19,8 +19,9 @@ const (
 	ChildListOverlap    Key = "childlists.overlap"
 	ChildListSensitive  Key = "childlists.sensitive"
 	ChildListNumbers    Key = "childlists.numbers"
-	// ChildListFamilies takes {n}.
+	// ChildListFamilies takes {n}, how many; ChildListFamily which one of a child.
 	ChildListFamilies        Key = "childlists.families"
+	ChildListFamily          Key = "childlists.family"
 	ChildListFamiliesOverlap Key = "childlists.families_overlap"
 )
 
@@ -46,6 +47,7 @@ func childListCatalogs() map[Locale]map[Key]string {
 			ChildListSensitive:       "Vertraulich: Diese Liste enthält heikle Angaben.",
 			ChildListNumbers:         "Auswertung",
 			ChildListFamilies:        "{n} Familien",
+			ChildListFamily:          "Familie {n}",
 			ChildListFamiliesOverlap: "Familien mit mehreren Kindern können in mehreren Gruppen vorkommen. Im Gesamttotal zählen sie nur einmal.",
 		},
 		FrCH: {
@@ -67,6 +69,7 @@ func childListCatalogs() map[Locale]map[Key]string {
 			ChildListSensitive:       "Confidentiel: cette liste contient des données sensibles.",
 			ChildListNumbers:         "Évaluation",
 			ChildListFamilies:        "{n} familles",
+			ChildListFamily:          "Famille {n}",
 			ChildListFamiliesOverlap: "Les familles avec plusieurs enfants peuvent figurer dans plusieurs groupes. Dans le total général, elles ne comptent qu'une fois.",
 		},
 		ItCH: {
@@ -88,6 +91,7 @@ func childListCatalogs() map[Locale]map[Key]string {
 			ChildListSensitive:       "Confidenziale: questo elenco contiene dati sensibili.",
 			ChildListNumbers:         "Valutazione",
 			ChildListFamilies:        "{n} famiglie",
+			ChildListFamily:          "Famiglia {n}",
 			ChildListFamiliesOverlap: "Le famiglie con più figli possono comparire in più gruppi. Nel totale generale contano una sola volta.",
 		},
 		En: {
@@ -109,6 +113,7 @@ func childListCatalogs() map[Locale]map[Key]string {
 			ChildListSensitive:       "Confidential: this list contains sensitive information.",
 			ChildListNumbers:         "Evaluation",
 			ChildListFamilies:        "{n} families",
+			ChildListFamily:          "Family {n}",
 			ChildListFamiliesOverlap: "Families with several children can stand in several groups. In the grand total they count only once.",
 		},
 	}

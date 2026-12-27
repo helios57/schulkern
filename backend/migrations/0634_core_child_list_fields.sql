@@ -1,10 +1,12 @@
 -- 0634_core_child_list_fields: the own fields of a list of children, who fills them in, and with whom it is shared (package childlists; slice 9B.22; REQ-CUST-GOV-093,
 -- -094; UJ-17.S212 to S214, E213 to E216; DATA-MODEL §4). The request to the parents is an announcement of the feature comm (0635).
 
--- asked: the parents were asked, so the own fields stay as they are and the office opens the list too.
+-- asked: the parents were asked, so the own fields stay as they are and the office opens the list too. narrowed: the fields that narrowed the list when it had answers or
+-- its parents were asked, also after their filter is gone: whoever does not read them of a child does not read the own fields either, because an answer tells who was asked.
 ALTER TABLE child_lists
     ADD COLUMN note  text    NOT NULL DEFAULT '' CHECK (char_length(note) <= 2000),
     ADD COLUMN asked boolean NOT NULL DEFAULT false,
+    ADD COLUMN narrowed text[] NOT NULL DEFAULT '{}',
     ADD CONSTRAINT child_lists_asked_check CHECK (NOT asked OR owner_id IS NOT NULL);
 
 CREATE TABLE child_list_shares (

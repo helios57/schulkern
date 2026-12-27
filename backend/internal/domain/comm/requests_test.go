@@ -63,7 +63,7 @@ func (s *site) list(email, id string) *corev1.ChildListSummary {
 }
 
 func (s *site) ask(email, list string, until *commonv1.LocalDate) (*commv1.ListRequest, error) {
-	out, err := s.asks.SendListRequest(s.as(email), &commv1.SendListRequestRequest{IdempotencyKey: key(), ListId: list, AnswerUntil: until, HintDays: 3})
+	out, err := s.asks.SendListRequest(s.as(email), &commv1.SendListRequestRequest{OpeningId: key(), IdempotencyKey: key(), ListId: list, AnswerUntil: until, HintDays: 3})
 	return out.GetRequest(), err
 }
 
@@ -78,7 +78,7 @@ func (s *site) mustAsk(email, list string, until *commonv1.LocalDate) *commv1.Li
 
 func (s *site) request(email, list string) *commv1.ListRequest {
 	s.t.Helper()
-	out, err := s.asks.GetListRequest(s.as(email), &commv1.GetListRequestRequest{ListId: list})
+	out, err := s.asks.GetListRequest(s.as(email), &commv1.GetListRequestRequest{OpeningId: key(), ListId: list})
 	if err != nil {
 		s.t.Fatal(err)
 	}
@@ -193,14 +193,16 @@ func TestListQuestions_families(t *testing.T) {
 	t.Run("households", householdsAnswer)
 	t.Run("both parents at once", bothParentsAtOnce)
 	t.Run("in two groups", familyInTwoGroups)
+	t.Run("an answer that does not open", brokenAnswerStays)
 }
 
-// UJ-17.E214: the last day, who still enters an answer after it, and the hint to the author.
+// UJ-17.E214: the last day, who still enters an answer after it, and the hint to the owner.
 //
 // @UJ-17.E214
 func TestListRequest_lastDay(t *testing.T) {
 	t.Run("the last day", lastDay)
-	t.Run("the hint", hintToTheAuthor)
+	t.Run("the hint", hintToTheOwner)
+	t.Run("the owner keeps it", ownerKeepsTheRequest)
 }
 
 // UJ-17.E215: who asks, who is asked, and a child who joins the list later.
@@ -210,6 +212,10 @@ func TestListRequest_rights(t *testing.T) {
 	t.Run("who asks whom", whoAsksWhom)
 	t.Run("who is not asked", whoIsNotAsked)
 	t.Run("a child who comes later", remindExtendAndRemove)
+	t.Run("the names of the children", namesAsOnTheList)
+	t.Run("who was asked stays hidden", whoWasAskedStaysHidden)
+	t.Run("the family of her own child", ownChildInTheNumbers)
+	t.Run("the opening is logged", openingIsLogged)
 }
 
 // Who may ask whom: a teacher the parents of her own class, the office everybody, and nobody else.
@@ -242,7 +248,7 @@ func whoAsksWhom(t *testing.T) {
 	if s.list(hofer, own.Id) != nil {
 		t.Error("another teacher has it too")
 	}
-	_, err = s.asks.GetListRequest(s.as(hofer), &commv1.GetListRequestRequest{ListId: own.Id})
+	_, err = s.asks.GetListRequest(s.as(hofer), &commv1.GetListRequestRequest{OpeningId: key(), ListId: own.Id})
 	s.want("another teacher", err, codes.NotFound, "list")
 	// Whom he shares it with fills it in and prints it, and asks nobody.
 	if _, err := s.lists.ShareChildList(s.as(lukas), &corev1.ShareChildListRequest{IdempotencyKey: key(), ListId: own.Id, UserIds: []string{s.user(hofer)}}); err != nil {
@@ -251,7 +257,7 @@ func whoAsksWhom(t *testing.T) {
 	if x := s.request(hofer, own.Id); x.MaySend || x.AnnouncementId == "" {
 		t.Errorf("shared: %v", x)
 	}
-	_, err = s.asks.ExtendListRequest(s.as(hofer), &commv1.ExtendListRequestRequest{IdempotencyKey: key(), ListId: own.Id})
+	_, err = s.asks.ExtendListRequest(s.as(hofer), &commv1.ExtendListRequestRequest{OpeningId: key(), IdempotencyKey: key(), ListId: own.Id})
 	s.want("she asks more families", err, codes.PermissionDenied, "list")
 	_, err = s.asks.ChangeListRequest(s.as(hofer), &commv1.ChangeListRequestRequest{IdempotencyKey: key(), AnnouncementId: x.AnnouncementId, Version: x.Version, AnswerUntil: day(2026, 10, 2)})
 	if err == nil {
@@ -261,7 +267,7 @@ func whoAsksWhom(t *testing.T) {
 		"answer_until": {AnswerUntil: day(2026, 9, 20)},
 		"hint_days":    {AnswerUntil: day(2026, 9, 30), HintDays: 31},
 	} {
-		req.IdempotencyKey, req.ListId = key(), s.fest(lukas, thirdFourth).Id
+		req.OpeningId, req.IdempotencyKey, req.ListId = key(), key(), s.fest(lukas, thirdFourth).Id
 		_, err := s.asks.SendListRequest(s.as(lukas), req)
 		s.want(what, err, codes.InvalidArgument, what)
 	}
@@ -335,7 +341,7 @@ func lastDay(t *testing.T) {
 	if q, _ := s.askedOn(mirjam, id); !q.Over || q.MayAnswer {
 		t.Errorf("after the last day: %v", q)
 	}
-	_, err := s.asks.ExtendListRequest(s.as(lukas), &commv1.ExtendListRequestRequest{IdempotencyKey: key(), ListId: list.Id})
+	_, err := s.asks.ExtendListRequest(s.as(lukas), &commv1.ExtendListRequestRequest{OpeningId: key(), IdempotencyKey: key(), ListId: list.Id})
 	s.want("more families after it", err, codes.FailedPrecondition, "over")
 	_, err = s.announcements.RemindUnread(s.as(lukas), &commv1.RemindUnreadRequest{IdempotencyKey: key(), AnnouncementId: id})
 	s.want("a reminder after it", err, codes.FailedPrecondition, "over")
@@ -423,7 +429,7 @@ func bothParentsAtOnce(t *testing.T) {
 }
 
 // The hint to the owner: on the morning three days before, only when answers are missing, once for each last day, and it moves with it.
-func hintToTheAuthor(t *testing.T) {
+func hintToTheOwner(t *testing.T) {
 	const hint = "«Schulfest»: Bis %s fehlen noch Antworten (%d)."
 	s := newSite(t)
 	list := s.fest(lukas, thirdFourth)
@@ -502,14 +508,14 @@ func remindExtendAndRemove(t *testing.T) {
 		t.Errorf("a new child: %v", now)
 	}
 	s.wantHeard(mirjam)
-	if _, err := s.asks.ExtendListRequest(s.as(lukas), &commv1.ExtendListRequestRequest{IdempotencyKey: key(), ListId: list.Id}); err != nil {
+	if _, err := s.asks.ExtendListRequest(s.as(lukas), &commv1.ExtendListRequestRequest{OpeningId: key(), IdempotencyKey: key(), ListId: list.Id}); err != nil {
 		t.Fatal(err)
 	}
 	s.wantHeard(mirjam, asks)
 	if now := s.request(lukas, list.Id); len(now.NewChildren) != 0 || now.Families != x.Families+1 {
 		t.Errorf("after asking: %v", now)
 	}
-	_, err := s.asks.ExtendListRequest(s.as(lukas), &commv1.ExtendListRequestRequest{IdempotencyKey: key(), ListId: list.Id})
+	_, err := s.asks.ExtendListRequest(s.as(lukas), &commv1.ExtendListRequestRequest{OpeningId: key(), IdempotencyKey: key(), ListId: list.Id})
 	s.want("nobody is new", err, codes.FailedPrecondition, "empty")
 
 	s.mustAnswerList(sandra, x.AnnouncementId, "3", true)

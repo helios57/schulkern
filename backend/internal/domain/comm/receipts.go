@@ -39,7 +39,7 @@ func (s AnnouncementService) MarkAnnouncementRead(ctx context.Context, req *comm
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
-		return announce(ctx, tx, now, a.id, &commv1.AnnouncementChanged{AnnouncementId: a.id}, []string{p.UserID, a.author}, scopeOffice)
+		return announce(ctx, tx, now, a.id, &commv1.AnnouncementChanged{AnnouncementId: a.id}, []string{p.UserID, a.manager}, scopeOffice)
 	}))
 }
 
@@ -65,8 +65,8 @@ func counted(list []*home) (read, of int32) {
 }
 
 // households reads the households the announcements reached, by announcement and in each by the first child's name, with the moment the
-// first of their guardians opened it.
-func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string) (map[string][]*home, error) {
+// first of their guardians opened it. sees leaves out children of whom the reader may not know; nil for none.
+func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string, sees func(student string) bool) (map[string][]*home, error) {
 	reached := map[string]map[string]bool{} // the students, by announcement
 	names := map[string]string{}
 	rows, err := tx.Query(ctx, `
@@ -77,6 +77,9 @@ func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string) (
 	}
 	var id, student, name, user string
 	if _, err := pgx.ForEachRow(rows, []any{&id, &student, &name}, func() error {
+		if sees != nil && !sees(student) {
+			return nil
+		}
 		if reached[id] == nil {
 			reached[id] = map[string]bool{}
 		}
@@ -132,9 +135,19 @@ func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string) (
 	return out, nil
 }
 
-// receipts is the counter of the author: which households have opened it, and the last reminder.
-func receipts(ctx context.Context, tx pgx.Tx, now time.Time, id string) (*commv1.ReadReceipts, []*home, error) {
-	all, err := households(ctx, tx, dayOf(now), []string{id})
+// receipts is the counter of whoever manages an announcement: which households have opened it, and the last reminder. Of the questions of a list she reads what the list
+// lets her know.
+func (s *Service) receipts(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, a record) (*commv1.ReadReceipts, []*home, error) {
+	id := a.id
+	var sees func(string) bool
+	if a.kind == request {
+		sight, err := s.sight(ctx, tx, p, now, a)
+		if err != nil {
+			return nil, nil, err
+		}
+		sees = sight.Sees
+	}
+	all, err := households(ctx, tx, dayOf(now), []string{id}, sees)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -183,7 +196,7 @@ func (s AnnouncementService) GetReadReceipts(ctx context.Context, req *commv1.Ge
 		if !a.managedBy(p) {
 			return denied("announcement")
 		}
-		out.Receipts, _, err = receipts(ctx, tx, now, a.id)
+		out.Receipts, _, err = s.receipts(ctx, tx, p, now, a)
 		return err
 	})
 }
@@ -218,18 +231,24 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 			if a.answerUntil.Before(dayOf(now)) {
 				return refused("over")
 			}
-			families, err := missingFamilies(ctx, tx, now, a.id)
+			sight, err := s.sight(ctx, tx, p, now, a)
+			if err != nil {
+				return err
+			}
+			families, err := missingFamilies(ctx, tx, now, a.id, sight.Sees)
 			if err != nil {
 				return err
 			}
 			for _, u := range families {
-				if len(reachable([]*childlists.Unit{u})) > 0 {
+				if len(reachable([]*childlists.Unit{u})) > 0 && slices.ContainsFunc(u.Students, sight.ReadsAnswers) {
 					out.Reminded++
 				}
 			}
-			to = reachable(families)
+			if out.Reminded > 0 { // else a click would tell that only the family of her own child is missing
+				to = reachable(families)
+			}
 		} else {
-			_, list, err := receipts(ctx, tx, now, a.id)
+			_, list, err := s.receipts(ctx, tx, p, now, a)
 			if err != nil {
 				return err
 			}
@@ -253,10 +272,10 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 		if err := s.follow(ctx, tx, now, a, true); err != nil {
 			return err
 		}
-		if out.Receipts, _, err = receipts(ctx, tx, now, a.id); err != nil {
+		if out.Receipts, _, err = s.receipts(ctx, tx, p, now, a); err != nil {
 			return err
 		}
-		return announce(ctx, tx, now, a.id, &commv1.AnnouncementChanged{AnnouncementId: a.id}, []string{a.author}, scopeOffice)
+		return announce(ctx, tx, now, a.id, &commv1.AnnouncementChanged{AnnouncementId: a.id}, []string{a.manager}, scopeOffice)
 	}, func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
 		a, err := load(ctx, tx, req.GetAnnouncementId(), "")
 		if err != nil {
@@ -265,7 +284,7 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 		if !a.managedBy(p) {
 			return denied("announcement")
 		}
-		out.Receipts, _, err = receipts(ctx, tx, now, a.id)
+		out.Receipts, _, err = s.receipts(ctx, tx, p, now, a)
 		return err
 	})
 }

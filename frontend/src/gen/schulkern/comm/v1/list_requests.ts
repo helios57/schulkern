@@ -48,13 +48,13 @@ export interface ListRequest {
   remindedAt:
     | Date
     | undefined;
-  /** How many families it reached, or would reach. */
+  /** How many families it reached, or would reach, of those the caller may know of; after sending without her own. */
   families: number;
   /** How many of them have not answered every question. */
   missing: number;
   /** The families where nobody has access to Schulkern, by the names of the parents: the school asks them on paper and enters the answer. */
   withoutAccess: string[];
-  /** The children on the list who were not asked; before it is sent none. */
+  /** The children on the list who were not asked, by the names that the list shows the caller; before it is sent none. */
   newChildren: string[];
   /** The children without a guardian who can answer. */
   withoutFamily: string[];
@@ -72,6 +72,8 @@ export interface GetListRequestRequest {
   siteId: string;
   /** Only this level; empty for all. */
   levelId: string;
+  /** The opening of the page (UUID), the one of ReadChildList: what the log keeps of it stands there once. */
+  openingId: string;
 }
 
 /** The state. */
@@ -96,6 +98,8 @@ export interface SendListRequestRequest {
     | undefined;
   /** How many days before it the owner is reminded, 0 for never, at most 30. */
   hintDays: number;
+  /** The opening of the page (UUID), as GetListRequest. */
+  openingId: string;
 }
 
 /** It is sent. */
@@ -114,6 +118,8 @@ export interface ExtendListRequestRequest {
   siteId: string;
   /** Only this level; empty for all. */
   levelId: string;
+  /** The opening of the page (UUID), as GetListRequest. */
+  openingId: string;
 }
 
 /** It is extended. */
@@ -168,6 +174,8 @@ export interface ListQuestion {
     | undefined;
   /** Somebody has answered it, also with nothing. */
   answered: boolean;
+  /** The answer does not open now; it stays, and nobody writes over it. */
+  unreadable: boolean;
 }
 
 /** The questions. */
@@ -542,7 +550,7 @@ export const ListRequest: MessageFns<ListRequest> = {
 };
 
 function createBaseGetListRequestRequest(): GetListRequestRequest {
-  return { listId: "", siteId: "", levelId: "" };
+  return { listId: "", siteId: "", levelId: "", openingId: "" };
 }
 
 export const GetListRequestRequest: MessageFns<GetListRequestRequest> = {
@@ -555,6 +563,9 @@ export const GetListRequestRequest: MessageFns<GetListRequestRequest> = {
     }
     if (message.levelId !== "") {
       writer.uint32(26).string(message.levelId);
+    }
+    if (message.openingId !== "") {
+      writer.uint32(34).string(message.openingId);
     }
     return writer;
   },
@@ -596,6 +607,14 @@ export const GetListRequestRequest: MessageFns<GetListRequestRequest> = {
             message.levelId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.openingId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -625,6 +644,11 @@ export const GetListRequestRequest: MessageFns<GetListRequestRequest> = {
         : isSet(object.level_id)
         ? globalThis.String(object.level_id)
         : "",
+      openingId: isSet(object.openingId)
+        ? globalThis.String(object.openingId)
+        : isSet(object.opening_id)
+        ? globalThis.String(object.opening_id)
+        : "",
     };
   },
 
@@ -639,6 +663,9 @@ export const GetListRequestRequest: MessageFns<GetListRequestRequest> = {
     if (message.levelId !== "") {
       obj.levelId = message.levelId;
     }
+    if (message.openingId !== "") {
+      obj.openingId = message.openingId;
+    }
     return obj;
   },
 
@@ -650,6 +677,7 @@ export const GetListRequestRequest: MessageFns<GetListRequestRequest> = {
     message.listId = object.listId ?? "";
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
+    message.openingId = object.openingId ?? "";
     return message;
   },
 };
@@ -724,7 +752,15 @@ export const GetListRequestResponse: MessageFns<GetListRequestResponse> = {
 };
 
 function createBaseSendListRequestRequest(): SendListRequestRequest {
-  return { idempotencyKey: "", listId: "", siteId: "", levelId: "", answerUntil: undefined, hintDays: 0 };
+  return {
+    idempotencyKey: "",
+    listId: "",
+    siteId: "",
+    levelId: "",
+    answerUntil: undefined,
+    hintDays: 0,
+    openingId: "",
+  };
 }
 
 export const SendListRequestRequest: MessageFns<SendListRequestRequest> = {
@@ -746,6 +782,9 @@ export const SendListRequestRequest: MessageFns<SendListRequestRequest> = {
     }
     if (message.hintDays !== 0) {
       writer.uint32(48).int32(message.hintDays);
+    }
+    if (message.openingId !== "") {
+      writer.uint32(58).string(message.openingId);
     }
     return writer;
   },
@@ -811,6 +850,14 @@ export const SendListRequestRequest: MessageFns<SendListRequestRequest> = {
             message.hintDays = reader.int32();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.openingId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -855,6 +902,11 @@ export const SendListRequestRequest: MessageFns<SendListRequestRequest> = {
         : isSet(object.hint_days)
         ? globalThis.Number(object.hint_days)
         : 0,
+      openingId: isSet(object.openingId)
+        ? globalThis.String(object.openingId)
+        : isSet(object.opening_id)
+        ? globalThis.String(object.opening_id)
+        : "",
     };
   },
 
@@ -878,6 +930,9 @@ export const SendListRequestRequest: MessageFns<SendListRequestRequest> = {
     if (message.hintDays !== 0) {
       obj.hintDays = Math.round(message.hintDays);
     }
+    if (message.openingId !== "") {
+      obj.openingId = message.openingId;
+    }
     return obj;
   },
 
@@ -894,6 +949,7 @@ export const SendListRequestRequest: MessageFns<SendListRequestRequest> = {
       ? LocalDate.fromPartial(object.answerUntil)
       : undefined;
     message.hintDays = object.hintDays ?? 0;
+    message.openingId = object.openingId ?? "";
     return message;
   },
 };
@@ -968,7 +1024,7 @@ export const SendListRequestResponse: MessageFns<SendListRequestResponse> = {
 };
 
 function createBaseExtendListRequestRequest(): ExtendListRequestRequest {
-  return { idempotencyKey: "", listId: "", siteId: "", levelId: "" };
+  return { idempotencyKey: "", listId: "", siteId: "", levelId: "", openingId: "" };
 }
 
 export const ExtendListRequestRequest: MessageFns<ExtendListRequestRequest> = {
@@ -984,6 +1040,9 @@ export const ExtendListRequestRequest: MessageFns<ExtendListRequestRequest> = {
     }
     if (message.levelId !== "") {
       writer.uint32(34).string(message.levelId);
+    }
+    if (message.openingId !== "") {
+      writer.uint32(42).string(message.openingId);
     }
     return writer;
   },
@@ -1033,6 +1092,14 @@ export const ExtendListRequestRequest: MessageFns<ExtendListRequestRequest> = {
             message.levelId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.openingId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1067,6 +1134,11 @@ export const ExtendListRequestRequest: MessageFns<ExtendListRequestRequest> = {
         : isSet(object.level_id)
         ? globalThis.String(object.level_id)
         : "",
+      openingId: isSet(object.openingId)
+        ? globalThis.String(object.openingId)
+        : isSet(object.opening_id)
+        ? globalThis.String(object.opening_id)
+        : "",
     };
   },
 
@@ -1084,6 +1156,9 @@ export const ExtendListRequestRequest: MessageFns<ExtendListRequestRequest> = {
     if (message.levelId !== "") {
       obj.levelId = message.levelId;
     }
+    if (message.openingId !== "") {
+      obj.openingId = message.openingId;
+    }
     return obj;
   },
 
@@ -1096,6 +1171,7 @@ export const ExtendListRequestRequest: MessageFns<ExtendListRequestRequest> = {
     message.listId = object.listId ?? "";
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
+    message.openingId = object.openingId ?? "";
     return message;
   },
 };
@@ -1449,7 +1525,17 @@ export const GetListQuestionsRequest: MessageFns<GetListQuestionsRequest> = {
 };
 
 function createBaseListQuestion(): ListQuestion {
-  return { fieldId: "", name: "", kind: 0, options: [], unitId: "", childName: "", value: undefined, answered: false };
+  return {
+    fieldId: "",
+    name: "",
+    kind: 0,
+    options: [],
+    unitId: "",
+    childName: "",
+    value: undefined,
+    answered: false,
+    unreadable: false,
+  };
 }
 
 export const ListQuestion: MessageFns<ListQuestion> = {
@@ -1477,6 +1563,9 @@ export const ListQuestion: MessageFns<ListQuestion> = {
     }
     if (message.answered !== false) {
       writer.uint32(64).bool(message.answered);
+    }
+    if (message.unreadable !== false) {
+      writer.uint32(72).bool(message.unreadable);
     }
     return writer;
   },
@@ -1558,6 +1647,14 @@ export const ListQuestion: MessageFns<ListQuestion> = {
             message.answered = reader.bool();
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.unreadable = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1594,6 +1691,7 @@ export const ListQuestion: MessageFns<ListQuestion> = {
         : "",
       value: isSet(object.value) ? ChildValue.fromJSON(object.value) : undefined,
       answered: isSet(object.answered) ? globalThis.Boolean(object.answered) : false,
+      unreadable: isSet(object.unreadable) ? globalThis.Boolean(object.unreadable) : false,
     };
   },
 
@@ -1623,6 +1721,9 @@ export const ListQuestion: MessageFns<ListQuestion> = {
     if (message.answered !== false) {
       obj.answered = message.answered;
     }
+    if (message.unreadable !== false) {
+      obj.unreadable = message.unreadable;
+    }
     return obj;
   },
 
@@ -1641,6 +1742,7 @@ export const ListQuestion: MessageFns<ListQuestion> = {
       ? ChildValue.fromPartial(object.value)
       : undefined;
     message.answered = object.answered ?? false;
+    message.unreadable = object.unreadable ?? false;
     return message;
   },
 };
@@ -2057,7 +2159,11 @@ export const ListRequestServiceDefinition = {
   name: "ListRequestService",
   fullName: "schulkern.comm.v1.ListRequestService",
   methods: {
-    /** Reads how the request of a list stands, or whom it would reach. NOT_FOUND "list". */
+    /**
+     * Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child
+     * is neither counted nor named, and once it was sent nor is her own. NOT_FOUND "list"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "STEP_UP_REQUIRED" when a field
+     * of the health tier narrows the list, whose log keeps the reading, once for an opening, as of the two calls below.
+     */
     getListRequest: {
       name: "GetListRequest",
       requestType: GetListRequestRequest as typeof GetListRequestRequest,
@@ -2068,7 +2174,7 @@ export const ListRequestServiceDefinition = {
     },
     /**
      * Asks the families of the children on the list. NOT_FOUND "list"; PERMISSION_DENIED "list" for one that is not hers, "audience" for a child she may not write to;
-     * INVALID_ARGUMENT "answer_until", "hint_days"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.
+     * INVALID_ARGUMENT "answer_until", "hint_days", "opening_id"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.
      */
     sendListRequest: {
       name: "SendListRequest",
@@ -2079,7 +2185,7 @@ export const ListRequestServiceDefinition = {
       options: {},
     },
     /**
-     * Asks also the families of the children who came to the list since. NOT_FOUND "list"; PERMISSION_DENIED "list", "audience"; FAILED_PRECONDITION "not_asked", "over"
+     * Asks also the families of the children who came to the list since. NOT_FOUND "list"; PERMISSION_DENIED "list", "audience"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "not_asked", "over"
      * after the deadline, "empty" without a new child.
      */
     extendListRequest: {
@@ -2114,7 +2220,7 @@ export const ListRequestServiceDefinition = {
     },
     /**
      * Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND "announcement"; PERMISSION_DENIED "question" for one that is not hers;
-     * INVALID_ARGUMENT "value", "option", "number", "text"; FAILED_PRECONDITION "cancelled", "late" after the last day.
+     * INVALID_ARGUMENT "value", "option", "number", "text"; FAILED_PRECONDITION "cancelled", "late" after the last day, "unreadable" when the answer before does not open.
      */
     answerListQuestions: {
       name: "AnswerListQuestions",

@@ -55,12 +55,12 @@ type ChildListServiceClient interface {
 	// Removes an own list with its answers, or a template; a request to the parents that is still open is taken back, and they are told. NOT_FOUND "list";
 	// PERMISSION_DENIED "template", "owner"; ABORTED "stale".
 	DeleteChildList(ctx context.Context, in *DeleteChildListRequest, opts ...grpc.CallOption) (*DeleteChildListResponse, error)
-	// Says who of the team opens an own list beside its owner. NOT_FOUND "list"; PERMISSION_DENIED "owner"; INVALID_ARGUMENT "people" for somebody who has no
-	// lists of children, or for a template.
+	// Says who of the team opens an own list beside its owner. NOT_FOUND "list"; PERMISSION_DENIED "owner"; INVALID_ARGUMENT "people" for somebody new who has no
+	// lists of children, or for a template; who had it and has left the team since falls out.
 	ShareChildList(ctx context.Context, in *ShareChildListRequest, opts ...grpc.CallOption) (*ShareChildListResponse, error)
 	// Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND "list", "field"; PERMISSION_DENIED "student" for a
-	// child she does not read it of, "late" after the deadline of the parents for everybody but the office and whoever asked them; INVALID_ARGUMENT "unit", "value",
-	// "option", "number", "text".
+	// child she does not read it of, "late" after the deadline of the parents for everybody but the office and the owner; INVALID_ARGUMENT "unit", "value",
+	// "option", "number", "text"; FAILED_PRECONDITION "unreadable" when the answer before does not open, which nobody writes over.
 	FillChildList(ctx context.Context, in *FillChildListRequest, opts ...grpc.CallOption) (*FillChildListResponse, error)
 	// Reads the list as a PDF (A4), like ReadChildList. A field that stands on no paper is left out like one she does not read. FAILED_PRECONDITION "empty"
 	// without a child.
@@ -186,12 +186,12 @@ type ChildListServiceServer interface {
 	// Removes an own list with its answers, or a template; a request to the parents that is still open is taken back, and they are told. NOT_FOUND "list";
 	// PERMISSION_DENIED "template", "owner"; ABORTED "stale".
 	DeleteChildList(context.Context, *DeleteChildListRequest) (*DeleteChildListResponse, error)
-	// Says who of the team opens an own list beside its owner. NOT_FOUND "list"; PERMISSION_DENIED "owner"; INVALID_ARGUMENT "people" for somebody who has no
-	// lists of children, or for a template.
+	// Says who of the team opens an own list beside its owner. NOT_FOUND "list"; PERMISSION_DENIED "owner"; INVALID_ARGUMENT "people" for somebody new who has no
+	// lists of children, or for a template; who had it and has left the team since falls out.
 	ShareChildList(context.Context, *ShareChildListRequest) (*ShareChildListResponse, error)
 	// Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND "list", "field"; PERMISSION_DENIED "student" for a
-	// child she does not read it of, "late" after the deadline of the parents for everybody but the office and whoever asked them; INVALID_ARGUMENT "unit", "value",
-	// "option", "number", "text".
+	// child she does not read it of, "late" after the deadline of the parents for everybody but the office and the owner; INVALID_ARGUMENT "unit", "value",
+	// "option", "number", "text"; FAILED_PRECONDITION "unreadable" when the answer before does not open, which nobody writes over.
 	FillChildList(context.Context, *FillChildListRequest) (*FillChildListResponse, error)
 	// Reads the list as a PDF (A4), like ReadChildList. A field that stands on no paper is left out like one she does not read. FAILED_PRECONDITION "empty"
 	// without a child.

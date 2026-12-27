@@ -183,7 +183,7 @@ func answeredLive(ctx context.Context, tx pgx.Tx, now time.Time, a record, stude
 	if err != nil {
 		return err
 	}
-	return announce(ctx, tx, now, a.id, &commv1.AnnouncementChanged{AnnouncementId: a.id}, append(accounts, a.author), scopeOffice)
+	return announce(ctx, tx, now, a.id, &commv1.AnnouncementChanged{AnnouncementId: a.id}, append(accounts, a.manager), scopeOffice)
 }
 
 // WithdrawRequest takes back the caller's open request.

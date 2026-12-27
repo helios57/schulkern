@@ -182,8 +182,15 @@ func TestFillChildList_families(t *testing.T) {
 	}
 	// The care staff read whose answer it is not.
 	s.ok(s.share(andrea, l.Id, claudia))
-	if c := s.rowOf(claudia, l.Id, mael).Cells[0]; c.Units[0].Name != "" || strings.Contains(c.Text, "Wyss") {
+	if c := s.rowOf(claudia, l.Id, mael).Cells[0]; c.Units[0].Name != "Familie 1" || c.Units[1].Name != "Familie 2" || strings.Contains(c.Text, "Wyss") {
 		t.Errorf("the care staff reads: %v", c)
+	}
+	// A child for whom nobody can be asked counts as one without an answer.
+	s.exec(`DELETE FROM student_guardians WHERE student_id = $1::uuid`, mael)
+	table, _, err = s.read(s.as(andrea), &corev1.ReadChildListRequest{ListId: l.Id})
+	s.ok(err)
+	if n := table.Total.Numbers[0]; !strings.Contains(counted(n), "ohne Angabe=1") {
+		t.Errorf("a child without a family: %s", counted(n))
 	}
 	s.want("the unit of another family", s.fill(andrea, l, 0, mael, home[0].Id, childdata.Text("1")), "unit")
 	s.want("the child for a family", s.fill(andrea, l, 0, mael, mael, childdata.Text("1")), "unit")
@@ -195,6 +202,8 @@ func TestFillChildList_families(t *testing.T) {
 func TestChildLists_ownFieldRights(t *testing.T) {
 	t.Run("her own child", ownChildInAList)
 	t.Run("shared or not", sharedList)
+	t.Run("shared with somebody who has left", sharedWithSomebodyGone)
+	t.Run("narrowed by a field that is gone", narrowedByAFieldGone)
 	t.Run("an answer that does not open", brokenAnswer)
 	t.Run("a year after leaving", answersAfterLeaving)
 }
@@ -262,6 +271,45 @@ func sharedList(t *testing.T) {
 	if len(templates.People) == 0 || slices.ContainsFunc(templates.People, func(p *corev1.ChildListPerson) bool { return p.Name == andrea || p.Name == "Mirjam Keller" }) {
 		t.Errorf("with whom she can share: %v", templates.People)
 	}
+}
+
+// Somebody who has left the team stops nobody from taking the list away from the others, or from giving it to more people; only who is new is asked about.
+func sharedWithSomebodyGone(t *testing.T) {
+	s := newSite(t)
+	l := s.save(andrea, with("Ausflug", ownOf("Bezahlt", yesNo, false)))
+	s.ok(s.share(andrea, l.Id, petra, claudia))
+	s.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, s.user(petra))
+	s.ok(s.share(andrea, l.Id, petra, claudia, lukas))
+	if x := s.has(andrea, l.Id).SharedWith; len(x) != 2 || slices.Contains(x, s.user(petra)) {
+		t.Errorf("shared with %v", x)
+	}
+	s.want("with her again", s.share(andrea, l.Id, petra), "people")
+	s.ok(s.share(andrea, l.Id, lukas))
+	s.ok(s.share(andrea, l.Id))
+	if x := s.has(andrea, l.Id).SharedWith; len(x) != 0 {
+		t.Errorf("taken away: %v", x)
+	}
+}
+
+// Nobody can say any more who reads a field that the school has taken away, so what was asked of the children it chose stays with the owner, who chose them.
+func narrowedByAFieldGone(t *testing.T) {
+	s := newSite(t)
+	leo := s.student("Leo Keller")
+	l := s.save(andrea, with("Ausflug", ownOf("Bemerkung", text, false)))
+	s.ok(s.fill(andrea, l, 0, leo, leo, childdata.Text("Büro")))
+	s.ok(s.share(andrea, l.Id, petra))
+	if c := s.rowOf(petra, l.Id, leo).Cells[0]; c.Text != "Büro" {
+		t.Errorf("before: %v", c)
+	}
+	s.exec(`UPDATE child_lists SET narrowed = '{test.gone}' WHERE list_id = $1::uuid`, l.Id)
+	if c := s.rowOf(petra, l.Id, leo).Cells[0]; c.State != corev1.ChildListCellState_CHILD_LIST_CELL_STATE_EMPTY || c.Text != "" || len(c.Units) != 0 { // the column says that she has no right
+		t.Errorf("a colleague reads: %v", c)
+	}
+	want(t, "she fills in", s.fill(petra, l, 0, leo, leo, childdata.Text("x")), codes.PermissionDenied, "student")
+	if c := s.rowOf(andrea, l.Id, leo).Cells[0]; c.Text != "Büro" {
+		t.Errorf("the owner reads: %v", c)
+	}
+	s.ok(s.fill(andrea, l, 0, leo, leo, childdata.Text("neu")))
 }
 
 // Nobody of the team reads here what was answered about a child of her own.
@@ -353,8 +401,8 @@ func TestAsk(t *testing.T) {
 		err = pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
 			ctx := s.as(who)
 			p, _ := session.PrincipalFrom(ctx)
-			_, students, ok, err := s.svc.Reached(ctx, tx, s.clock.Now(), p, l.Id, "", "")
-			n, may = len(students), ok
+			r, err := s.svc.Reached(ctx, tx, s.clock.Now(), p, l.Id, "", "", key())
+			n, may = len(r.Students), r.May
 			return err
 		})
 		return n, may, err
@@ -405,6 +453,19 @@ func answersAfterLeaving(t *testing.T) {
 	}
 	if got := left(time.Date(2028, 1, 2, 4, 0, 0, 0, time.UTC)); got != "0 1" {
 		t.Errorf("after it, with a sister at the school: %s", got)
+	}
+}
+
+// A print that finds nobody still says that nobody is it, so the log keeps whose value was opened for it.
+func TestPrintChildList_nobodyIsLogged(t *testing.T) {
+	s := newSite(t)
+	v := s.field("test.sick", text, health)
+	leo := s.student("Leo Keller")
+	v.of[leo], v.paper[leo] = childdata.Text("Asthma"), true
+	_, _, err := s.print(s.as(andrea), &def{Title: "Notfall", Columns: []*corev1.ChildListColumn{col("test.sick", "open")}}, nil)
+	want(t, "nobody", err, codes.FailedPrecondition, "empty")
+	if !slices.Equal(v.seen, []string{"CHILD_LIST_PRINT 1"}) {
+		t.Errorf("the log: %v", v.seen)
 	}
 }
 

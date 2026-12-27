@@ -307,6 +307,28 @@ describe('Eigene Listen', () => {
     expect(p.text('childlists.group.name')).toEqual(['Lukas Meier', 'Petra Lang']);
   });
 
+  it('saves over the list as she opened it, never over what somebody else has saved meanwhile', async () => {
+    const all = lists({ mayKeepTemplates: true });
+    const p = await render({}, all);
+    await p.click('childlists.edit');
+    await p.type('childlists.name', 'Coaches');
+    // The other one of the office saves the same template, and the page hears of it.
+    all.lists[0]!.rowVersion = 2n;
+    all.lists[0]!.definition!.title = 'Coach und Klasse';
+    p.api.lists.mockImplementation(() => Promise.resolve(ListChildListsResponse.fromPartial(all)));
+    p.api.changes.set(1);
+    await p.settle();
+    p.api.save.mockImplementation(() => refused(GrpcStatus.ABORTED, 'stale'));
+    for (let turn = 0; turn < 2; turn++) {
+      await p.click('childlists.save');
+      expect(p.api.save).toHaveBeenLastCalledWith('coach', 1n, false, expect.objectContaining({ title: 'Coaches' }));
+    }
+    expect(p.text('childlists.problem')[0]).toContain('Jemand hat');
+    await p.click('childlists.delete');
+    await p.click('childlists.delete.yes');
+    expect(p.api.remove).toHaveBeenLastCalledWith('coach', 1n);
+  });
+
   it('names a column without the right, and shows nothing of the list without the second factor', async () => {
     const all = lists({
       lists: [
@@ -427,6 +449,30 @@ describe('Eigene Listen', () => {
     await p.click('childlists.share.save');
     expect(p.every('childlists.share')[0]!.textContent).toContain('Das hat nicht');
 
+    // Whoever has left the team is not among those it is given to, and does not count.
+    TestBed.resetTestingModule();
+    const later = await render({}, withField({ sharedWith: ['petra', 'gone'] }));
+    expect(later.every('childlists.share')[0]!.textContent).toContain('(1)');
+    await later.click('childlists.share.person', 0);
+    await later.click('childlists.share.save');
+    expect(later.api.share).toHaveBeenCalledWith('fest', []);
+  });
+
+  it('fills in only what opens and what is saved', async () => {
+    const UNREADABLE = ChildListCellState.CHILD_LIST_CELL_STATE_UNREADABLE;
+    const all = withField();
+    const p = await render(
+      {
+        read: () => {
+          const out = worked(all.lists[0]!.definition!);
+          out.rows[0]!.cells[0]!.state = out.rows[0]!.cells[0]!.units[0]!.state = UNREADABLE;
+          return Promise.resolve(out);
+        },
+      },
+      all,
+    );
+    expect(p.text('childlists.cell')[0]).toContain('lässt sich nicht öffnen');
+    expect(p.every('childlists.fill')).toHaveLength(1);
     // While something is not saved, nobody fills in.
     await p.click('childlists.edit');
     await p.type('childlists.name', 'Sommerfest');

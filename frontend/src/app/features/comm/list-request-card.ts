@@ -11,7 +11,7 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { commDictionary } from './comm.i18n';
 import { isStale, refusal } from './labels';
-import { ListRequestsApi } from './list-requests.api';
+import { ListRequestsApi, Seen } from './list-requests.api';
 
 const MAX_HINT_DAYS = 30;
 
@@ -33,6 +33,7 @@ export class ListRequestCard {
   readonly listId = input.required<string>();
   readonly siteId = input.required<string>();
   readonly levelId = input.required<string>();
+  readonly openingId = input.required<string>();
   protected readonly ready = cardTexts(['comm', commDictionary]);
   protected readonly value = value;
   protected readonly date = numericDate;
@@ -47,6 +48,8 @@ export class ListRequestCard {
   private readonly typedHint = signal<string | undefined>(undefined);
   protected readonly editing = signal(false);
   protected readonly withdrawing = signal(false);
+  /** The request as it was when she began: a change by somebody else meanwhile is not overwritten. */
+  private seen: Seen | undefined;
   protected readonly day = computed(() => this.typedDay() ?? numericDate(this.request()?.answerUntil));
   protected readonly hint = computed(() => this.typedHint() ?? `${this.request()?.hintDays ?? 3}`);
   protected readonly sent = computed(() => !!this.request()?.announcementId);
@@ -54,6 +57,7 @@ export class ListRequestCard {
     listId: this.listId(),
     siteId: this.siteId(),
     levelId: this.levelId(),
+    openingId: this.openingId(),
   }));
   private loads = 0;
 
@@ -97,6 +101,11 @@ export class ListRequestCard {
     this.typedHint.set(text);
   }
 
+  protected begin(what: 'editing' | 'withdrawing'): void {
+    this.seen = this.request();
+    this[what].set(true);
+  }
+
   protected close(): void {
     this.typedDay.set(undefined);
     this.typedHint.set(undefined);
@@ -136,7 +145,7 @@ export class ListRequestCard {
     return this.run(async () => {
       const typed = this.typed();
       if (!typed) return;
-      await this.api.change(this.request()!, typed.day, typed.hint);
+      await this.api.change(this.seen!, typed.day, typed.hint);
       await this.load();
       this.close();
       this.done.set(this.i18n.t('comm.request.changed'));
@@ -153,7 +162,7 @@ export class ListRequestCard {
 
   protected cancel(): Promise<void> {
     return this.run(async () => {
-      await this.api.cancel(this.request()!);
+      await this.api.cancel(this.seen!);
       await this.load();
       this.close();
       this.done.set(this.i18n.t('comm.request.withdrawn'));
@@ -171,7 +180,11 @@ export class ListRequestCard {
       if (error instanceof StepUpCancelled) return;
       console.warn('the request of the list was not handled', error);
       this.problem.set(isStale(error) ? this.i18n.t('comm.request.stale') : refusal(this.i18n, error));
-      if (isStale(error)) await this.load();
+      if (isStale(error)) {
+        // She sees what holds now, beside what she typed, and says it again.
+        await this.load();
+        this.seen = this.request();
+      }
     } finally {
       this.busy.set(false);
     }

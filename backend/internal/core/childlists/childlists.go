@@ -352,6 +352,8 @@ func write(ctx context.Context, tx pgx.Tx, p session.Principal, template bool, w
 		err = tx.QueryRow(ctx, `
 			INSERT INTO child_lists (owner_id, title, sort_key, descending, group_key, shows, landscape, note) VALUES (CASE WHEN NOT $1 THEN $2::uuid END, $3, $4, $5, $6, $7, $8, $9)
 			RETURNING list_id::text, row_version`, template, p.UserID, d.Title, d.SortKey, d.Descending, d.GroupKey, shown[d.Shows], d.Landscape, d.Note).Scan(&out.ListId, &out.RowVersion)
+	} else if err = narrowed(ctx, tx, out.ListId); err != nil {
+		return err
 	} else if _, err = tx.Exec(ctx, `UPDATE child_lists SET title = $2, sort_key = $3, descending = $4, group_key = $5, shows = $6, landscape = $7, row_version = $8, note = $9 WHERE list_id = $1::uuid`,
 		out.ListId, d.Title, d.SortKey, d.Descending, d.GroupKey, shown[d.Shows], d.Landscape, out.RowVersion, d.Note); err == nil {
 		_, err = tx.Exec(ctx, `DELETE FROM child_list_columns WHERE list_id = $1::uuid`, out.ListId)
@@ -462,10 +464,8 @@ func (s *Service) ReadChildList(req *corev1.ReadChildListRequest, stream grpc.Se
 		if err != nil {
 			return err
 		}
-		if t, err = s.workOut(ctx, tx, now, p, d, req.GetSiteId(), req.GetLevelId(), false); err != nil {
-			return err
-		}
-		return s.saw(ctx, tx, now, p, t, opening)
+		t, err = s.workOut(ctx, tx, now, p, d, look{site: req.GetSiteId(), level: req.GetLevelId(), opening: opening})
+		return err
 	}); err != nil {
 		return err
 	}

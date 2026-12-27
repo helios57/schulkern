@@ -40,12 +40,14 @@ const (
 // the answers of her own family and children, never those of another household. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that
 // is no UUID or that another person or another call used.
 type ListRequestServiceClient interface {
-	// Reads how the request of a list stands, or whom it would reach. NOT_FOUND "list".
+	// Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child
+	// is neither counted nor named, and once it was sent nor is her own. NOT_FOUND "list"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "STEP_UP_REQUIRED" when a field
+	// of the health tier narrows the list, whose log keeps the reading, once for an opening, as of the two calls below.
 	GetListRequest(ctx context.Context, in *GetListRequestRequest, opts ...grpc.CallOption) (*GetListRequestResponse, error)
 	// Asks the families of the children on the list. NOT_FOUND "list"; PERMISSION_DENIED "list" for one that is not hers, "audience" for a child she may not write to;
-	// INVALID_ARGUMENT "answer_until", "hint_days"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.
+	// INVALID_ARGUMENT "answer_until", "hint_days", "opening_id"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.
 	SendListRequest(ctx context.Context, in *SendListRequestRequest, opts ...grpc.CallOption) (*SendListRequestResponse, error)
-	// Asks also the families of the children who came to the list since. NOT_FOUND "list"; PERMISSION_DENIED "list", "audience"; FAILED_PRECONDITION "not_asked", "over"
+	// Asks also the families of the children who came to the list since. NOT_FOUND "list"; PERMISSION_DENIED "list", "audience"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "not_asked", "over"
 	// after the deadline, "empty" without a new child.
 	ExtendListRequest(ctx context.Context, in *ExtendListRequestRequest, opts ...grpc.CallOption) (*ExtendListRequestResponse, error)
 	// Changes the last day and when the owner is reminded of it. A new last day is told to every family that has not answered, and the others may change their answers
@@ -55,7 +57,7 @@ type ListRequestServiceClient interface {
 	// Reads the questions to the caller's family with the answers that hold. NOT_FOUND "announcement".
 	GetListQuestions(ctx context.Context, in *GetListQuestionsRequest, opts ...grpc.CallOption) (*GetListQuestionsResponse, error)
 	// Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND "announcement"; PERMISSION_DENIED "question" for one that is not hers;
-	// INVALID_ARGUMENT "value", "option", "number", "text"; FAILED_PRECONDITION "cancelled", "late" after the last day.
+	// INVALID_ARGUMENT "value", "option", "number", "text"; FAILED_PRECONDITION "cancelled", "late" after the last day, "unreadable" when the answer before does not open.
 	AnswerListQuestions(ctx context.Context, in *AnswerListQuestionsRequest, opts ...grpc.CallOption) (*AnswerListQuestionsResponse, error)
 }
 
@@ -136,12 +138,14 @@ func (c *listRequestServiceClient) AnswerListQuestions(ctx context.Context, in *
 // the answers of her own family and children, never those of another household. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that
 // is no UUID or that another person or another call used.
 type ListRequestServiceServer interface {
-	// Reads how the request of a list stands, or whom it would reach. NOT_FOUND "list".
+	// Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child
+	// is neither counted nor named, and once it was sent nor is her own. NOT_FOUND "list"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "STEP_UP_REQUIRED" when a field
+	// of the health tier narrows the list, whose log keeps the reading, once for an opening, as of the two calls below.
 	GetListRequest(context.Context, *GetListRequestRequest) (*GetListRequestResponse, error)
 	// Asks the families of the children on the list. NOT_FOUND "list"; PERMISSION_DENIED "list" for one that is not hers, "audience" for a child she may not write to;
-	// INVALID_ARGUMENT "answer_until", "hint_days"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.
+	// INVALID_ARGUMENT "answer_until", "hint_days", "opening_id"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.
 	SendListRequest(context.Context, *SendListRequestRequest) (*SendListRequestResponse, error)
-	// Asks also the families of the children who came to the list since. NOT_FOUND "list"; PERMISSION_DENIED "list", "audience"; FAILED_PRECONDITION "not_asked", "over"
+	// Asks also the families of the children who came to the list since. NOT_FOUND "list"; PERMISSION_DENIED "list", "audience"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "not_asked", "over"
 	// after the deadline, "empty" without a new child.
 	ExtendListRequest(context.Context, *ExtendListRequestRequest) (*ExtendListRequestResponse, error)
 	// Changes the last day and when the owner is reminded of it. A new last day is told to every family that has not answered, and the others may change their answers
@@ -151,7 +155,7 @@ type ListRequestServiceServer interface {
 	// Reads the questions to the caller's family with the answers that hold. NOT_FOUND "announcement".
 	GetListQuestions(context.Context, *GetListQuestionsRequest) (*GetListQuestionsResponse, error)
 	// Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND "announcement"; PERMISSION_DENIED "question" for one that is not hers;
-	// INVALID_ARGUMENT "value", "option", "number", "text"; FAILED_PRECONDITION "cancelled", "late" after the last day.
+	// INVALID_ARGUMENT "value", "option", "number", "text"; FAILED_PRECONDITION "cancelled", "late" after the last day, "unreadable" when the answer before does not open.
 	AnswerListQuestions(context.Context, *AnswerListQuestionsRequest) (*AnswerListQuestionsResponse, error)
 	mustEmbedUnimplementedListRequestServiceServer()
 }

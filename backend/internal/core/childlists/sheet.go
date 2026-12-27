@@ -30,40 +30,35 @@ func (s *Service) PrintChildList(req *corev1.PrintChildListRequest, stream grpc.
 	if err != nil {
 		return err
 	}
-	var name string
-	var data []byte
+	var x *sheet
 	if err := s.logged(ctx, "printing a list of children", func(tx pgx.Tx, now time.Time) error {
 		d, err := s.asked(ctx, tx, p, req.GetList())
 		if err != nil {
 			return err
 		}
-		t, err := s.workOut(ctx, tx, now, p, d, req.GetList().GetSiteId(), req.GetList().GetLevelId(), true)
+		t, err := s.workOut(ctx, tx, now, p, d, look{site: req.GetList().GetSiteId(), level: req.GetList().GetLevelId(), paper: true, search: search})
 		if err != nil {
 			return err
 		}
-		x := &sheet{table: t, search: search}
-		if search.On() {
-			x.found(search)
-		}
-		if len(t.total) == 0 {
-			return command.Refused("empty")
-		}
+		x = &sheet{table: t, search: search}
 		if x.where, err = placeNames(ctx, tx, req.GetList().GetSiteId(), req.GetList().GetLevelId()); err != nil {
 			return err
 		}
-		if x.look, err = lists.ReadLook(ctx, tx, now, p.UserID); err != nil {
-			return err
-		}
-		title := lists.FileWord(d.Title)
-		if title == "" {
-			title = t.say(i18n.ChildListFile)
-		}
-		name, data = title+"-"+x.look.Now.Format(time.DateOnly)+".pdf", x.render()
-		return s.saw(ctx, tx, now, p, t, "")
+		x.look, err = lists.ReadLook(ctx, tx, now, p.UserID)
+		return err
 	}); err != nil {
 		return err
 	}
-	return lists.Pieces(data, func(b []byte) error {
+	// Only now, because the log keeps what was opened to find out.
+	if len(x.total) == 0 {
+		return command.Refused("empty")
+	}
+	title := lists.FileWord(x.def.Title)
+	if title == "" {
+		title = x.say(i18n.ChildListFile)
+	}
+	name := title + "-" + x.look.Now.Format(time.DateOnly) + ".pdf"
+	return lists.Pieces(x.render(), func(b []byte) error {
 		err := stream.Send(&corev1.PrintChildListResponse{File: &corev1.ListFile{FileName: name, Data: b}})
 		name = ""
 		return err
@@ -109,17 +104,17 @@ type sheet struct {
 }
 
 // found leaves the children that the page found. The numbers are those of the whole list, so a searched list has none.
-func (x *sheet) found(search lists.Search) {
+func (t *table) found(search lists.Search) {
 	id := func(c people.ListedStudent) string { return c.ID }
-	x.total = lists.Found(search, x.total, id)
-	for i, g := range x.groups {
-		x.groups[i].children = lists.Found(search, g.children, id)
+	t.total = lists.Found(search, t.total, id)
+	for i, g := range t.groups {
+		t.groups[i].children = lists.Found(search, g.children, id)
 	}
-	x.groups = slices.DeleteFunc(x.groups, func(g group) bool { return len(g.children) == 0 })
-	for key, ids := range x.sees {
-		x.sees[key] = slices.DeleteFunc(ids, func(id string) bool { return !search.Has(id) })
+	t.groups = slices.DeleteFunc(t.groups, func(g group) bool { return len(g.children) == 0 })
+	for key, ids := range t.sees {
+		t.sees[key] = slices.DeleteFunc(ids, func(id string) bool { return !search.Has(id) })
 	}
-	x.def.Shows = corev1.ChildListShows_CHILD_LIST_SHOWS_CHILDREN
+	t.def.Shows = corev1.ChildListShows_CHILD_LIST_SHOWS_CHILDREN
 }
 
 const (
@@ -323,7 +318,7 @@ func (x *sheet) children() {
 		}
 		x.headings()
 		for _, c := range g.children {
-			texts := []string{strings.TrimSpace(x.lastName(c) + " " + c.FirstName), c.ClassName}
+			texts := []string{strings.TrimSpace(lastName(c, x.initials) + " " + c.FirstName), c.ClassName}
 			for _, col := range x.columns {
 				text := ""
 				if col.Key != "" {

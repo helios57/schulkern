@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // The own fields of a list (REQ-CUST-GOV-093, -094; slice 9B.22): what the school wants to know once, for each child or for each of her families, filled in by whoever has
@@ -178,6 +179,120 @@ type ownField struct {
 	childdata.Field
 	id                string
 	perFamily, stored bool
+	list              source
+}
+
+// source is the list an own field belongs to, for one reader; without an ID nobody has kept the field yet. narrowed are the fields that narrow it, or did when somebody
+// was asked or had answered: an own field tells who was asked, and so who passed that filter.
+type source struct {
+	id       string
+	owned    bool
+	narrowed []string
+}
+
+// narrowedBy are the fields that narrow a list l now, or did before. An own field has the same readers as the others of its list, and the class stands beside every name.
+const narrowedBy = `ARRAY(SELECT unnest(l.narrowed) UNION SELECT c.field_key FROM child_list_columns c
+	WHERE c.list_id = l.list_id AND c.filter <> '{}' AND c.field_key <> '` + childdata.KeyClass + `' AND NOT starts_with(c.field_key, '` + ownPrefix + `') ORDER BY 1)`
+
+// narrowed remembers what narrows a list before its columns change, once it has answers or its parents were asked.
+func narrowed(ctx context.Context, tx pgx.Tx, list string) error {
+	_, err := tx.Exec(ctx, `UPDATE child_lists l SET narrowed = `+narrowedBy+`
+		WHERE l.list_id = $1::uuid AND (l.asked OR EXISTS (SELECT 1 FROM child_list_answers JOIN child_list_fields f USING (field_id) WHERE f.list_id = l.list_id))`, list)
+	return err
+}
+
+// known are the children of whom p may learn whether they were asked: she reads every field that narrowed the list. One that the school does not have any more is read
+// by the owner alone, who chose it.
+func (l source) known(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, fields []childdata.Field, children []people.ListedStudent, own map[string]bool) (map[string]bool, error) {
+	out := map[string]bool{}
+	for _, c := range children {
+		out[c.ID] = true
+	}
+	for _, key := range l.narrowed {
+		i := slices.IndexFunc(fields, func(f childdata.Field) bool { return f.Key == key && !f.Personal })
+		if i < 0 {
+			if l.owned {
+				continue
+			}
+			return map[string]bool{}, nil
+		}
+		ids, err := readable(ctx, tx, now, p, fields[i], children, own)
+		if err != nil {
+			return nil, err
+		}
+		for id := range out {
+			out[id] = out[id] && slices.Contains(ids, id)
+		}
+	}
+	return out, nil
+}
+
+func sources(ctx context.Context, tx pgx.Tx, p session.Principal, cond string, args ...any) ([]source, error) {
+	rows, err := tx.Query(ctx, `SELECT l.list_id::text, l.owner_id IS NOT DISTINCT FROM $1::uuid, `+narrowedBy+` FROM child_lists l WHERE `+visible+` AND `+cond, append([]any{p.UserID, p.Roles&authz.Office != 0}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (l source, err error) { return l, r.Scan(&l.id, &l.owned, &l.narrowed) })
+}
+
+// Sight is what somebody may know of the children of a list when she learns how its questions stand.
+type Sight struct {
+	children []people.ListedStudent // by last name
+	own      map[string]bool
+	initials bool
+}
+
+// sightOf reads for whom p may know that they are on a list or were asked. No value is opened.
+func (s *Service) sightOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, l source) (x Sight, err error) {
+	x.initials = initials(p)
+	seen, err := lists.Reader{Now: now, Duty: s.duty}.Enrolled(ctx, tx, lists.Viewer{UserID: p.UserID, Roles: p.Roles}, authz.ActionChildLists)
+	if err != nil {
+		return x, err
+	}
+	if x.own, err = people.OwnChildren(ctx, tx, command.Today(now), p.UserID); err != nil {
+		return x, err
+	}
+	fields, err := s.data.Fields(ctx, tx)
+	if err != nil {
+		return x, err
+	}
+	known, err := l.known(ctx, tx, now, p, fields, seen.List, x.own)
+	for _, c := range seen.List {
+		if known[c.ID] {
+			x.children = append(x.children, c)
+		}
+	}
+	return x, err
+}
+
+// Sight is the sight of p on a list that she has; NOT_FOUND "list" for another one.
+func (s *Service) Sight(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, list string) (Sight, error) {
+	found, err := sources(ctx, tx, p, `l.list_id = NULLIF($3, '')::uuid`, command.Canonical(list))
+	if err != nil {
+		return Sight{}, err
+	}
+	if len(found) == 0 {
+		return Sight{}, errMissing
+	}
+	return s.sightOf(ctx, tx, now, p, found[0])
+}
+
+// Sees says that she may know of the child that it is on the list or was asked.
+func (x Sight) Sees(student string) bool {
+	return slices.ContainsFunc(x.children, func(c people.ListedStudent) bool { return c.ID == student })
+}
+
+// ReadsAnswers says that she may also know whether somebody has answered: never about her own child.
+func (x Sight) ReadsAnswers(student string) bool { return !x.own[student] && x.Sees(student) }
+
+// Names are those of the children whom she sees, as the list writes them.
+func (x Sight) Names(students []string) (out []string) {
+	for _, c := range x.children {
+		if slices.Contains(students, c.ID) {
+			out = append(out, c.FirstName+" "+lastName(c, x.initials))
+		}
+	}
+	return out
 }
 
 func fieldOf(f *corev1.ChildListOwnField) childdata.Field {
@@ -206,21 +321,21 @@ func owned(ctx context.Context, tx pgx.Tx, p session.Principal, d *corev1.ChildL
 	for i, f := range d.Fields {
 		ids[i] = f.Id
 	}
-	rows, err := tx.Query(ctx, `SELECT DISTINCT l.list_id::text FROM child_list_fields f JOIN child_lists l USING (list_id) WHERE f.field_id = ANY($3::uuid[]) AND `+visible, p.UserID, p.Roles&authz.Office != 0, ids)
+	found, err := sources(ctx, tx, p, `EXISTS (SELECT 1 FROM child_list_fields f WHERE f.list_id = l.list_id AND f.field_id = ANY($3::uuid[]))`, ids)
 	if err != nil {
 		return nil, err
 	}
-	hers, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return nil, err
+	hers, byID := make([]string, len(found)), map[string]source{}
+	for i, l := range found {
+		hers[i], byID[l.id] = l.id, l
 	}
-	stored := map[string]*corev1.ChildListOwnField{}
-	if err := readFields(ctx, tx, hers, func(_ string, f *corev1.ChildListOwnField) { stored[f.Id] = f }); err != nil {
+	stored, of := map[string]*corev1.ChildListOwnField{}, map[string]source{}
+	if err := readFields(ctx, tx, hers, func(list string, f *corev1.ChildListOwnField) { stored[f.Id], of[f.Id] = f, byID[list] }); err != nil {
 		return nil, err
 	}
 	out := make([]ownField, len(d.Fields))
 	for i, f := range d.Fields {
-		out[i] = ownField{Field: fieldOf(f), id: f.Id, perFamily: f.PerFamily, stored: stored[f.Id] != nil && sameQuestion(stored[f.Id], f)}
+		out[i] = ownField{Field: fieldOf(f), id: f.Id, perFamily: f.PerFamily, stored: stored[f.Id] != nil && sameQuestion(stored[f.Id], f), list: of[f.Id]}
 	}
 	return out, nil
 }
@@ -313,14 +428,8 @@ func (s *Service) Answers(ctx context.Context, tx pgx.Tx, fields []string) (map[
 	_, err = pgx.ForEachRow(rows, []any{&field, &unit, &sealed}, func() error {
 		got := childdata.Got{}
 		if sealed != nil {
-			v := &corev1.ChildValue{}
-			if s.keys == nil {
-				got.Unreadable = true
-			} else if plain, err := s.keys.Open(sealed, crypto.AAD(unit, field)); err != nil || proto.Unmarshal(plain, v) != nil {
-				got.Unreadable = true
-			} else {
-				got.Value = v
-			}
+			got.Value = s.open(sealed, unit, field)
+			got.Unreadable = got.Value == nil
 		}
 		out[field][unit] = got
 		return nil
@@ -328,8 +437,37 @@ func (s *Service) Answers(ctx context.Context, tx pgx.Tx, fields []string) (map[
 	return out, err
 }
 
-// Store keeps the answer of a unit to a field of a list, the last one; nil for one that is left empty. INVALID_ARGUMENT when it does not fit the field.
+// open opens an answer; nil for one that does not open.
+func (s *Service) open(sealed []byte, unit, field string) *corev1.ChildValue {
+	if s.keys == nil {
+		return nil
+	}
+	v := &corev1.ChildValue{}
+	if plain, err := s.keys.Open(sealed, crypto.AAD(unit, field)); err != nil || proto.Unmarshal(plain, v) != nil {
+		return nil
+	}
+	return v
+}
+
+// opens refuses to change an answer that does not open now, because nobody would know what was lost: FAILED_PRECONDITION "unreadable". It holds the answer.
+func (s *Service) opens(ctx context.Context, tx pgx.Tx, field string, u Unit) error {
+	rows, err := tx.Query(ctx, `SELECT value_sealed FROM child_list_answers WHERE field_id = $1::uuid AND unit_id = $2::uuid AND value_sealed IS NOT NULL FOR UPDATE`, field, u.ID)
+	if err != nil {
+		return err
+	}
+	kept, err := pgx.CollectRows(rows, pgx.RowTo[[]byte])
+	if err == nil && len(kept) > 0 && s.open(kept[0], u.ID, field) == nil {
+		return command.Refused("unreadable")
+	}
+	return err
+}
+
+// Store keeps the answer of a unit to a field of a list, the last one; nil for one that is left empty. INVALID_ARGUMENT when it does not fit the field,
+// FAILED_PRECONDITION "unreadable" when the one before does not open.
 func (s *Service) Store(ctx context.Context, tx pgx.Tx, now time.Time, actor string, f *corev1.ChildListOwnField, u Unit, v *corev1.ChildValue) error {
+	if err := s.opens(ctx, tx, f.Id, u); err != nil {
+		return err
+	}
 	v, err := fieldOf(f).Clean(ctx, tx, now, "", v)
 	if err != nil {
 		return err
@@ -354,11 +492,12 @@ func (s *Service) Store(ctx context.Context, tx pgx.Tx, now time.Time, actor str
 	return err
 }
 
-// fillOwn reads an own field for the children: a child has one answer, or one of each of her families. Nobody reads that of a child of her own here.
-func (s *Service) fillOwn(ctx context.Context, tx pgx.Tx, now time.Time, x *column, children []people.ListedStudent, own map[string]bool, initials bool) error {
+// fillOwn reads an own field for the children: a child has one answer, or one of each of her families. Nobody reads that of a child of her own here, nor of one of
+// whom she may not know whether it was asked.
+func (s *Service) fillOwn(ctx context.Context, tx pgx.Tx, now time.Time, t *table, x *column, children []people.ListedStudent, own, known map[string]bool) error {
 	var ids []string
 	for _, c := range children {
-		if !own[c.ID] {
+		if !own[c.ID] && known[c.ID] {
 			ids = append(ids, c.ID)
 		}
 	}
@@ -395,10 +534,13 @@ func (s *Service) fillOwn(ctx context.Context, tx pgx.Tx, now time.Time, x *colu
 	}
 	for _, id := range ids {
 		c := cell{state: stateEmpty}
-		for _, u := range of[id] {
+		for i, u := range of[id] {
 			one := unit{id: u.ID, cell: cell{state: stateOpen}}
-			if len(of[id]) > 1 && !initials {
+			if len(of[id]) > 1 {
 				one.name = u.Name()
+				if t.initials { // no last names, but two that differ
+					one.name = i18n.T(t.words.Locale, i18n.ChildListFamily, map[string]string{"n": strconv.Itoa(i + 1)})
+				}
 			}
 			if g, ok := got[u.ID]; ok {
 				switch one.state = stateEmpty; {
@@ -451,15 +593,11 @@ func (s *Service) FillChildList(ctx context.Context, req *corev1.FillChildListRe
 			return command.Missing("field")
 		}
 		f, student := l.Definition.Fields[i], command.Canonical(req.GetStudentId())
-		seen, err := lists.Reader{Now: now, Duty: s.duty}.Enrolled(ctx, tx, lists.Viewer{UserID: p.UserID, Roles: p.Roles}, authz.ActionChildLists)
+		sight, err := s.Sight(ctx, tx, now, p, l.Id)
 		if err != nil {
 			return err
 		}
-		own, err := people.OwnChildren(ctx, tx, command.Today(now), p.UserID)
-		if err != nil {
-			return err
-		}
-		if own[student] || !slices.ContainsFunc(seen.List, func(c people.ListedStudent) bool { return c.ID == student }) {
+		if !sight.ReadsAnswers(student) {
 			return command.Denied("student")
 		}
 		u := Child(student)
@@ -476,10 +614,10 @@ func (s *Service) FillChildList(ctx context.Context, req *corev1.FillChildListRe
 		} else if command.Canonical(req.GetUnitId()) != student {
 			return command.Invalid("unit")
 		}
-		if req.GetValue().GetValue() == nil {
-			_, err = tx.Exec(ctx, `DELETE FROM child_list_answers WHERE field_id = $1::uuid AND unit_id = $2::uuid`, f.Id, u.ID)
-		} else {
+		if req.GetValue().GetValue() != nil {
 			err = s.Store(ctx, tx, now, p.UserID, f, u, req.GetValue())
+		} else if err = s.opens(ctx, tx, f.Id, u); err == nil {
+			_, err = tx.Exec(ctx, `DELETE FROM child_list_answers WHERE field_id = $1::uuid AND unit_id = $2::uuid`, f.Id, u.ID)
 		}
 		if err != nil {
 			return err
@@ -556,11 +694,15 @@ func (s *Service) ShareChildList(ctx context.Context, req *corev1.ShareChildList
 		}
 		with := []string{}
 		for _, id := range req.GetUserIds() {
-			if id = command.Canonical(id); !slices.Contains(with, id) {
-				with = append(with, id)
-			}
+			id = command.Canonical(id)
 			if !slices.ContainsFunc(able, func(x *corev1.ChildListPerson) bool { return x.UserId == id }) {
+				if slices.Contains(l.SharedWith, id) {
+					continue // she has left the team since, and falls out
+				}
 				return command.Invalid("people")
+			}
+			if !slices.Contains(with, id) {
+				with = append(with, id)
 			}
 		}
 		if l.Template || len(with) > maxShared {
@@ -603,16 +745,33 @@ func AskedOf(ctx context.Context, tx pgx.Tx, list string) (a Asked, ok bool, err
 	return a, true, readFields(ctx, tx, []string{a.ID}, func(_ string, f *corev1.ChildListOwnField) { a.Fields = append(a.Fields, f) })
 }
 
-// Reached are the questions of a list that p has, and the children on it with its filter, a site and a level ("" for all). may says whether she may ask the parents:
-// the list is hers, or the office's because they were asked before. FAILED_PRECONDITION as ReadChildList when a field of the health tier narrows it.
-func (s *Service) Reached(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, list, site, level string) (a Asked, students []string, may bool, err error) {
+// Reach is whom the questions of a list reach, as somebody who has it may know.
+type Reach struct {
+	List Asked
+	// Students are on the list now; Sight says of whom she may know that they were asked.
+	Students []string
+	Sight    Sight
+	// May: she may ask the parents. The list is hers, or the office's because they were asked before.
+	May bool
+}
+
+// Reached are the questions of a list that p has, and the children on it with its filter, a site and a level ("" for all). FAILED_PRECONDITION as ReadChildList when a
+// field of the health tier narrows it. What it opens stands in the log, once for an opening, so the transaction must commit.
+func (s *Service) Reached(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, list, site, level, opening string) (r Reach, err error) {
+	if opening = command.Canonical(opening); opening == "" {
+		return r, command.Invalid("opening_id")
+	}
 	l, err := one(ctx, tx, p, list)
 	if err != nil {
-		return a, nil, false, err
+		return r, err
 	}
-	if a, _, err = AskedOf(ctx, tx, l.Id); err != nil {
-		return a, nil, false, err
+	if r.List, _, err = AskedOf(ctx, tx, l.Id); err != nil {
+		return r, err
 	}
+	if r.Sight, err = s.Sight(ctx, tx, now, p, l.Id); err != nil {
+		return r, err
+	}
+	r.May = !l.Template && (l.MayChange || l.Asked && p.Roles&authz.Office != 0)
 	// Who is on it, and nothing else about them: only what narrows the list is read.
 	only := &corev1.ChildListDefinition{Fields: l.Definition.Fields}
 	for _, c := range l.Definition.Columns {
@@ -620,14 +779,16 @@ func (s *Service) Reached(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 			only.Columns = append(only.Columns, c)
 		}
 	}
-	t, err := s.workOut(ctx, tx, now, p, only, command.Canonical(site), command.Canonical(level), false)
+	t, err := s.workOut(ctx, tx, now, p, only, look{site: command.Canonical(site), level: command.Canonical(level), opening: opening})
 	if err != nil {
-		return a, nil, false, err
+		return r, err
 	}
 	for _, c := range t.total {
-		students = append(students, c.ID)
+		if r.Sight.Sees(c.ID) {
+			r.Students = append(r.Students, c.ID)
+		}
 	}
-	return a, students, !l.Template && (l.MayChange || l.Asked && p.Roles&authz.Office != 0), nil
+	return r, nil
 }
 
 // Ask fixes the questions of a list, because the parents get them, until the commit and after it.

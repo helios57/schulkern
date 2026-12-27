@@ -16,12 +16,14 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // the answers of her own family and children, never those of another household. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that
 // is no UUID or that another person or another call used.
 service ListRequestService {
-  // Reads how the request of a list stands, or whom it would reach. NOT_FOUND "list".
+  // Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child
+  // is neither counted nor named, and once it was sent nor is her own. NOT_FOUND "list"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "STEP_UP_REQUIRED" when a field
+  // of the health tier narrows the list, whose log keeps the reading, once for an opening, as of the two calls below.
   rpc GetListRequest(GetListRequestRequest) returns (GetListRequestResponse);
   // Asks the families of the children on the list. NOT_FOUND "list"; PERMISSION_DENIED "list" for one that is not hers, "audience" for a child she may not write to;
-  // INVALID_ARGUMENT "answer_until", "hint_days"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.
+  // INVALID_ARGUMENT "answer_until", "hint_days", "opening_id"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.
   rpc SendListRequest(SendListRequestRequest) returns (SendListRequestResponse);
-  // Asks also the families of the children who came to the list since. NOT_FOUND "list"; PERMISSION_DENIED "list", "audience"; FAILED_PRECONDITION "not_asked", "over"
+  // Asks also the families of the children who came to the list since. NOT_FOUND "list"; PERMISSION_DENIED "list", "audience"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "not_asked", "over"
   // after the deadline, "empty" without a new child.
   rpc ExtendListRequest(ExtendListRequestRequest) returns (ExtendListRequestResponse);
   // Changes the last day and when the owner is reminded of it. A new last day is told to every family that has not answered, and the others may change their answers
@@ -31,7 +33,7 @@ service ListRequestService {
   // Reads the questions to the caller's family with the answers that hold. NOT_FOUND "announcement".
   rpc GetListQuestions(GetListQuestionsRequest) returns (GetListQuestionsResponse);
   // Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND "announcement"; PERMISSION_DENIED "question" for one that is not hers;
-  // INVALID_ARGUMENT "value", "option", "number", "text"; FAILED_PRECONDITION "cancelled", "late" after the last day.
+  // INVALID_ARGUMENT "value", "option", "number", "text"; FAILED_PRECONDITION "cancelled", "late" after the last day, "unreadable" when the answer before does not open.
   rpc AnswerListQuestions(AnswerListQuestionsRequest) returns (AnswerListQuestionsResponse);
 }
 
@@ -51,13 +53,13 @@ message ListRequest {
   google.protobuf.Timestamp sent_at = 6;
   // When the families without an answer were reminded last.
   google.protobuf.Timestamp reminded_at = 7;
-  // How many families it reached, or would reach.
+  // How many families it reached, or would reach, of those the caller may know of; after sending without her own.
   int32 families = 8;
   // How many of them have not answered every question.
   int32 missing = 9;
   // The families where nobody has access to Schulkern, by the names of the parents: the school asks them on paper and enters the answer.
   repeated string without_access = 10;
-  // The children on the list who were not asked; before it is sent none.
+  // The children on the list who were not asked, by the names that the list shows the caller; before it is sent none.
   repeated string new_children = 11;
   // The children without a guardian who can answer.
   repeated string without_family = 12;
@@ -75,6 +77,8 @@ message GetListRequestRequest {
   string site_id = 2;
   // Only this level; empty for all.
   string level_id = 3;
+  // The opening of the page (UUID), the one of ReadChildList: what the log keeps of it stands there once.
+  string opening_id = 4;
 }
 
 // The state.
@@ -97,6 +101,8 @@ message SendListRequestRequest {
   schulkern.common.v1.LocalDate answer_until = 5;
   // How many days before it the owner is reminded, 0 for never, at most 30.
   int32 hint_days = 6;
+  // The opening of the page (UUID), as GetListRequest.
+  string opening_id = 7;
 }
 
 // It is sent.
@@ -115,6 +121,8 @@ message ExtendListRequestRequest {
   string site_id = 3;
   // Only this level; empty for all.
   string level_id = 4;
+  // The opening of the page (UUID), as GetListRequest.
+  string opening_id = 5;
 }
 
 // It is extended.
@@ -164,6 +172,8 @@ message ListQuestion {
   schulkern.core.v1.ChildValue value = 7;
   // Somebody has answered it, also with nothing.
   bool answered = 8;
+  // The answer does not open now; it stays, and nobody writes over it.
+  bool unreadable = 9;
 }
 
 // The questions.

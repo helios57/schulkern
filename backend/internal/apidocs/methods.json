@@ -9086,7 +9086,7 @@
    "path": "/api/v1/schulkern.comm.v1.ListRequestService/AnswerListQuestions",
    "feature": "comm",
    "summary": "Gives answers; the last one of a household, or for a child of both parents, holds.",
-   "description": "Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND \"announcement\"; PERMISSION_DENIED \"question\" for one that is not hers; INVALID_ARGUMENT \"value\", \"option\", \"number\", \"text\"; FAILED_PRECONDITION \"cancelled\", \"late\" after the last day.",
+   "description": "Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND \"announcement\"; PERMISSION_DENIED \"question\" for one that is not hers; INVALID_ARGUMENT \"value\", \"option\", \"number\", \"text\"; FAILED_PRECONDITION \"cancelled\", \"late\" after the last day, \"unreadable\" when the answer before does not open.",
    "command": true,
    "template": true,
    "notes": [],
@@ -9116,7 +9116,8 @@
     "number",
     "text",
     "cancelled",
-    "late"
+    "late",
+    "unreadable"
    ],
    "warningCodes": [],
    "request": {
@@ -9268,7 +9269,7 @@
    "path": "/api/v1/schulkern.comm.v1.ListRequestService/ExtendListRequest",
    "feature": "comm",
    "summary": "Asks also the families of the children who came to the list since.",
-   "description": "Asks also the families of the children who came to the list since. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\", \"audience\"; FAILED_PRECONDITION \"not_asked\", \"over\" after the deadline, \"empty\" without a new child.",
+   "description": "Asks also the families of the children who came to the list since. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\", \"audience\"; INVALID_ARGUMENT \"opening_id\"; FAILED_PRECONDITION \"not_asked\", \"over\" after the deadline, \"empty\" without a new child.",
    "command": true,
    "template": true,
    "notes": [],
@@ -9290,11 +9291,13 @@
    "codes": [
     "NOT_FOUND",
     "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
     "FAILED_PRECONDITION"
    ],
    "reasons": [
     "list",
     "audience",
+    "opening_id",
     "not_asked",
     "over",
     "empty"
@@ -9328,6 +9331,12 @@
       "json": "levelId",
       "type": "string",
       "description": "Only this level; empty for all."
+     },
+     {
+      "name": "opening_id",
+      "json": "openingId",
+      "type": "string",
+      "description": "The opening of the page (UUID), as GetListRequest."
      }
     ]
    },
@@ -9348,9 +9357,10 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "listId": "\u003cid from a List... answer\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
-    "levelId": "\u003cid from a List... answer\u003e"
+    "levelId": "\u003cid from a List... answer\u003e",
+    "openingId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/ExtendListRequest"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"openingId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/ExtendListRequest"
   },
   {
    "service": "ListRequestService",
@@ -9437,8 +9447,8 @@
    "name": "GetListRequest",
    "path": "/api/v1/schulkern.comm.v1.ListRequestService/GetListRequest",
    "feature": "comm",
-   "summary": "Reads how the request of a list stands, or whom it would reach.",
-   "description": "Reads how the request of a list stands, or whom it would reach. NOT_FOUND \"list\".",
+   "summary": "Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child is neither counted nor named, and once it was sent nor is her own.",
+   "description": "Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child is neither counted nor named, and once it was sent nor is her own. NOT_FOUND \"list\"; INVALID_ARGUMENT \"opening_id\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" when a field of the health tier narrows the list, whose log keeps the reading, once for an opening, as of the two calls below.",
    "command": false,
    "template": true,
    "notes": [],
@@ -9459,10 +9469,14 @@
     "stepUpWhen": "filter"
    },
    "codes": [
-    "NOT_FOUND"
+    "NOT_FOUND",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
-    "list"
+    "list",
+    "opening_id",
+    "step_up_required"
    ],
    "warningCodes": [],
    "request": {
@@ -9487,6 +9501,12 @@
       "json": "levelId",
       "type": "string",
       "description": "Only this level; empty for all."
+     },
+     {
+      "name": "opening_id",
+      "json": "openingId",
+      "type": "string",
+      "description": "The opening of the page (UUID), the one of ReadChildList: what the log keeps of it stands there once."
      }
     ]
    },
@@ -9506,9 +9526,10 @@
    "example": {
     "listId": "\u003cid from a List... answer\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
-    "levelId": "\u003cid from a List... answer\u003e"
+    "levelId": "\u003cid from a List... answer\u003e",
+    "openingId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/GetListRequest"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"openingId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/GetListRequest"
   },
   {
    "service": "ListRequestService",
@@ -9517,7 +9538,7 @@
    "path": "/api/v1/schulkern.comm.v1.ListRequestService/SendListRequest",
    "feature": "comm",
    "summary": "Asks the families of the children on the list.",
-   "description": "Asks the families of the children on the list. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\" for one that is not hers, \"audience\" for a child she may not write to; INVALID_ARGUMENT \"answer_until\", \"hint_days\"; FAILED_PRECONDITION \"asked\" when they are asked already, \"fields\" without an own field, \"empty\" without a family.",
+   "description": "Asks the families of the children on the list. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\" for one that is not hers, \"audience\" for a child she may not write to; INVALID_ARGUMENT \"answer_until\", \"hint_days\", \"opening_id\"; FAILED_PRECONDITION \"asked\" when they are asked already, \"fields\" without an own field, \"empty\" without a family.",
    "command": true,
    "template": true,
    "notes": [],
@@ -9547,6 +9568,7 @@
     "audience",
     "answer_until",
     "hint_days",
+    "opening_id",
     "asked",
     "fields",
     "empty"
@@ -9592,6 +9614,12 @@
       "json": "hintDays",
       "type": "int32",
       "description": "How many days before it the owner is reminded, 0 for never, at most 30."
+     },
+     {
+      "name": "opening_id",
+      "json": "openingId",
+      "type": "string",
+      "description": "The opening of the page (UUID), as GetListRequest."
      }
     ]
    },
@@ -9618,9 +9646,10 @@
      "month": "\u003cnumber\u003e",
      "day": "\u003cnumber\u003e"
     },
-    "hintDays": "\u003cnumber\u003e"
+    "hintDays": "\u003cnumber\u003e",
+    "openingId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"answerUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"hintDays\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/SendListRequest"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"answerUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"hintDays\":\"\u003cnumber\u003e\",\"openingId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/SendListRequest"
   },
   {
    "service": "MessageService",
@@ -11738,7 +11767,7 @@
    "name": "FillChildList",
    "path": "/api/v1/schulkern.core.v1.ChildListService/FillChildList",
    "summary": "Enters what holds in an own field for a child or for one of her families; the last answer holds.",
-   "description": "Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND \"list\", \"field\"; PERMISSION_DENIED \"student\" for a child she does not read it of, \"late\" after the deadline of the parents for everybody but the office and whoever asked them; INVALID_ARGUMENT \"unit\", \"value\", \"option\", \"number\", \"text\".",
+   "description": "Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND \"list\", \"field\"; PERMISSION_DENIED \"student\" for a child she does not read it of, \"late\" after the deadline of the parents for everybody but the office and the owner; INVALID_ARGUMENT \"unit\", \"value\", \"option\", \"number\", \"text\"; FAILED_PRECONDITION \"unreadable\" when the answer before does not open, which nobody writes over.",
    "command": true,
    "template": true,
    "notes": [],
@@ -11760,7 +11789,8 @@
    "codes": [
     "NOT_FOUND",
     "PERMISSION_DENIED",
-    "INVALID_ARGUMENT"
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
     "list",
@@ -11771,7 +11801,8 @@
     "value",
     "option",
     "number",
-    "text"
+    "text",
+    "unreadable"
    ],
    "warningCodes": [],
    "request": {
@@ -12051,7 +12082,7 @@
    "name": "ShareChildList",
    "path": "/api/v1/schulkern.core.v1.ChildListService/ShareChildList",
    "summary": "Says who of the team opens an own list beside its owner.",
-   "description": "Says who of the team opens an own list beside its owner. NOT_FOUND \"list\"; PERMISSION_DENIED \"owner\"; INVALID_ARGUMENT \"people\" for somebody who has no lists of children, or for a template.",
+   "description": "Says who of the team opens an own list beside its owner. NOT_FOUND \"list\"; PERMISSION_DENIED \"owner\"; INVALID_ARGUMENT \"people\" for somebody new who has no lists of children, or for a template; who had it and has left the team since falls out.",
    "command": true,
    "template": true,
    "notes": [],

@@ -15,8 +15,8 @@ import { problemOf } from './problems';
     <details class="sk-ol-filter" data-e2e="childlists.share">
       <summary>
         {{ i18n.t('childlists.share') }}
-        @if (sharedWith().length > 0) {
-          ({{ sharedWith().length }})
+        @if (holding().length > 0) {
+          ({{ holding().length }})
         }
       </summary>
       <div class="sk-vstack">
@@ -67,10 +67,13 @@ export class ShareList {
   protected readonly shown = computed(() => this.search.find(this.people(), (p) => [p.name]));
   /** What was ticked since; undefined for what holds. */
   private readonly ticked = signal<readonly string[] | undefined>(undefined);
-  protected readonly picked = computed(() => this.ticked() ?? this.sharedWith());
-  protected readonly changed = computed(
-    () => [...this.picked()].sort().join() !== [...this.sharedWith()].sort().join(),
-  );
+  /** Who has it and is still in the team: whoever left falls out by herself. */
+  protected readonly holding = computed(() => {
+    const team = new Set(this.people().map((p) => p.userId));
+    return this.sharedWith().filter((id) => team.has(id));
+  });
+  protected readonly picked = computed(() => this.ticked() ?? this.holding());
+  protected readonly changed = computed(() => [...this.picked()].sort().join() !== [...this.holding()].sort().join());
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
 

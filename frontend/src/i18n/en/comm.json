@@ -694,6 +694,7 @@
   "questions.family": "For your family",
   "questions.help": "Both parents in the same household see these answers and can change them until the deadline. The last change counts.",
   "questions.over": "The deadline has passed. Please contact the school.",
+  "questions.unreadable": "This answer cannot be opened at the moment, so it cannot be changed.",
   "questions.saved": "Thank you, your answers are saved.",
   "questions.send": "Save the answers",
   "error.value": "An answer does not fit the question.",

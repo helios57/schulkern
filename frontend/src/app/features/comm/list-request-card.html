@@ -139,10 +139,10 @@
                   <sk-icon name="mail" />{{ i18n.t('comm.request.remind', { n: x.missing }) }}
                 </button>
               }
-              <button skButton (click)="editing.set(true)" data-e2e="comm.request.change">
+              <button skButton (click)="begin('editing')" data-e2e="comm.request.change">
                 {{ i18n.t('comm.request.change') }}
               </button>
-              <button skButton variant="ghost" (click)="withdrawing.set(true)" data-e2e="comm.request.withdraw">
+              <button skButton variant="ghost" (click)="begin('withdrawing')" data-e2e="comm.request.withdraw">
                 {{ i18n.t('comm.request.withdraw') }}
               </button>
             }

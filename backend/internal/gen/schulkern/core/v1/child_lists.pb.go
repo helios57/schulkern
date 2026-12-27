@@ -1135,7 +1135,8 @@ type ChildListNumbers struct {
 	Counts []*ChildListCount `protobuf:"bytes,2,rep,name=counts,proto3" json:"counts,omitempty"`
 	// The sum of a column of numbers, over the children with a number; empty for another one, and when nobody has given one.
 	Sum string `protobuf:"bytes,3,opt,name=sum,proto3" json:"sum,omitempty"`
-	// How many families the counts are about, for a field that a household answers; 0 for another one.
+	// How many families the counts are about, for a field that a household answers; 0 for another one. A child without a family that can be asked counts by itself,
+	// without a value.
 	Families      int32 `protobuf:"varint,4,opt,name=families,proto3" json:"families,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1377,7 +1378,7 @@ type ChildListUnit struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Whose it is, for FillChildList.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// The parents of the household; empty for a child, for her only family, and for the care staff.
+	// The parents of the household, for the care staff which family of the child it is, without a name; empty for a child and for her only family.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// The answer; missing for none, and for one that was left empty.
 	Value *ChildValue `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
@@ -1452,7 +1453,8 @@ type ChildListCell struct {
 	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
 	// What it says.
 	State ChildListCellState `protobuf:"varint,2,opt,name=state,proto3,enum=schulkern.core.v1.ChildListCellState" json:"state,omitempty"`
-	// The answers to an own field, one for the child or one for each of her families; none where the caller does not read it.
+	// The answers to an own field, one for the child or one for each of her families; none where the caller does not read it: of her own child, and of one of whom she
+	// does not read every field that narrowed the list, because an answer tells who was asked.
 	Units         []*ChildListUnit `protobuf:"bytes,3,rep,name=units,proto3" json:"units,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

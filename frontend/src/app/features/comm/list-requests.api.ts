@@ -23,7 +23,11 @@ export interface AskedChildren {
   readonly listId: string;
   readonly siteId: string;
   readonly levelId: string;
+  readonly openingId: string;
 }
+
+/** The request as somebody saw it when she began to change it. */
+export type Seen = Pick<ListRequest, 'announcementId' | 'version'>;
 
 /** The questions of a list of children to the parents (ListRequestService, slice 9B.22); `changes` moves with every live change. */
 @Injectable()
@@ -59,7 +63,7 @@ export class ListRequestsApi {
     return answer.request!;
   }
 
-  async change(x: ListRequest, answerUntil: LocalDate, hintDays: number): Promise<void> {
+  async change(x: Seen, answerUntil: LocalDate, hintDays: number): Promise<void> {
     const request = { announcementId: x.announcementId, version: x.version, answerUntil, hintDays };
     await this.commands.send('change', request, (r) =>
       this.transport.request(this.rpc, this.rpc.methods.changeListRequest, r),
@@ -76,7 +80,7 @@ export class ListRequestsApi {
     );
   }
 
-  async cancel(x: ListRequest): Promise<void> {
+  async cancel(x: Seen): Promise<void> {
     await this.commands.send('cancel', { announcementId: x.announcementId, version: x.version, message: '' }, (r) =>
       this.transport.request(this.posts, this.posts.methods.cancelAnnouncement, r),
     );

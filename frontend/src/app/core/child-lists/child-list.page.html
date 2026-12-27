@@ -338,7 +338,12 @@
       @if (dirty()) {
         <p class="sk-help sk-m0" data-e2e="childlists.unsaved">{{ i18n.t('childlists.unsaved') }}</p>
       } @else {
-        <sk-request-slot [listId]="l.id" [siteId]="choice().siteId" [levelId]="choice().levelId" />
+        <sk-request-slot
+          [listId]="l.id"
+          [siteId]="choice().siteId"
+          [levelId]="choice().levelId"
+          [openingId]="openingId"
+        />
       }
     }
   }
@@ -421,7 +426,7 @@
                               [unit]="u"
                               (closed)="filling.set('')"
                             />
-                          } @else {
+                          } @else if (u.state !== cellStates.CHILD_LIST_CELL_STATE_UNREADABLE) {
                             <button
                               skButton
                               variant="ghost"

@@ -134,6 +134,7 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
   question: 'comm.error.consent',
   answer_until: 'comm.error.answerUntil',
   late: 'comm.questions.over',
+  unreadable: 'comm.questions.unreadable',
   value: 'comm.error.value',
   number: 'comm.error.value',
   option: 'comm.error.value',

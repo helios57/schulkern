@@ -30,12 +30,12 @@ service ChildListService {
   // Removes an own list with its answers, or a template; a request to the parents that is still open is taken back, and they are told. NOT_FOUND "list";
   // PERMISSION_DENIED "template", "owner"; ABORTED "stale".
   rpc DeleteChildList(DeleteChildListRequest) returns (DeleteChildListResponse);
-  // Says who of the team opens an own list beside its owner. NOT_FOUND "list"; PERMISSION_DENIED "owner"; INVALID_ARGUMENT "people" for somebody who has no
-  // lists of children, or for a template.
+  // Says who of the team opens an own list beside its owner. NOT_FOUND "list"; PERMISSION_DENIED "owner"; INVALID_ARGUMENT "people" for somebody new who has no
+  // lists of children, or for a template; who had it and has left the team since falls out.
   rpc ShareChildList(ShareChildListRequest) returns (ShareChildListResponse);
   // Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND "list", "field"; PERMISSION_DENIED "student" for a
-  // child she does not read it of, "late" after the deadline of the parents for everybody but the office and whoever asked them; INVALID_ARGUMENT "unit", "value",
-  // "option", "number", "text".
+  // child she does not read it of, "late" after the deadline of the parents for everybody but the office and the owner; INVALID_ARGUMENT "unit", "value",
+  // "option", "number", "text"; FAILED_PRECONDITION "unreadable" when the answer before does not open, which nobody writes over.
   rpc FillChildList(FillChildListRequest) returns (FillChildListResponse);
   // Reads the list as a PDF (A4), like ReadChildList. A field that stands on no paper is left out like one she does not read. FAILED_PRECONDITION "empty"
   // without a child.
@@ -227,7 +227,8 @@ message ChildListNumbers {
   repeated ChildListCount counts = 2;
   // The sum of a column of numbers, over the children with a number; empty for another one, and when nobody has given one.
   string sum = 3;
-  // How many families the counts are about, for a field that a household answers; 0 for another one.
+  // How many families the counts are about, for a field that a household answers; 0 for another one. A child without a family that can be asked counts by itself,
+  // without a value.
   int32 families = 4;
 }
 
@@ -281,7 +282,7 @@ enum ChildListCellState {
 message ChildListUnit {
   // Whose it is, for FillChildList.
   string id = 1;
-  // The parents of the household; empty for a child, for her only family, and for the care staff.
+  // The parents of the household, for the care staff which family of the child it is, without a name; empty for a child and for her only family.
   string name = 2;
   // The answer; missing for none, and for one that was left empty.
   ChildValue value = 3;
@@ -295,7 +296,8 @@ message ChildListCell {
   string text = 1;
   // What it says.
   ChildListCellState state = 2;
-  // The answers to an own field, one for the child or one for each of her families; none where the caller does not read it.
+  // The answers to an own field, one for the child or one for each of her families; none where the caller does not read it: of her own child, and of one of whom she
+  // does not read every field that narrowed the list, because an answer tells who was asked.
   repeated ChildListUnit units = 3;
 }
 

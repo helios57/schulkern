@@ -352,7 +352,10 @@ export interface ChildListNumbers {
   counts: ChildListCount[];
   /** The sum of a column of numbers, over the children with a number; empty for another one, and when nobody has given one. */
   sum: string;
-  /** How many families the counts are about, for a field that a household answers; 0 for another one. */
+  /**
+   * How many families the counts are about, for a field that a household answers; 0 for another one. A child without a family that can be asked counts by itself,
+   * without a value.
+   */
   families: number;
 }
 
@@ -394,7 +397,7 @@ export interface ChildListTable {
 export interface ChildListUnit {
   /** Whose it is, for FillChildList. */
   id: string;
-  /** The parents of the household; empty for a child, for her only family, and for the care staff. */
+  /** The parents of the household, for the care staff which family of the child it is, without a name; empty for a child and for her only family. */
   name: string;
   /** The answer; missing for none, and for one that was left empty. */
   value:
@@ -410,7 +413,10 @@ export interface ChildListCell {
   text: string;
   /** What it says. */
   state: ChildListCellState;
-  /** The answers to an own field, one for the child or one for each of her families; none where the caller does not read it. */
+  /**
+   * The answers to an own field, one for the child or one for each of her families; none where the caller does not read it: of her own child, and of one of whom she
+   * does not read every field that narrowed the list, because an answer tells who was asked.
+   */
   units: ChildListUnit[];
 }
 
@@ -4082,8 +4088,8 @@ export const ChildListServiceDefinition = {
       options: {},
     },
     /**
-     * Says who of the team opens an own list beside its owner. NOT_FOUND "list"; PERMISSION_DENIED "owner"; INVALID_ARGUMENT "people" for somebody who has no
-     * lists of children, or for a template.
+     * Says who of the team opens an own list beside its owner. NOT_FOUND "list"; PERMISSION_DENIED "owner"; INVALID_ARGUMENT "people" for somebody new who has no
+     * lists of children, or for a template; who had it and has left the team since falls out.
      */
     shareChildList: {
       name: "ShareChildList",
@@ -4095,8 +4101,8 @@ export const ChildListServiceDefinition = {
     },
     /**
      * Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND "list", "field"; PERMISSION_DENIED "student" for a
-     * child she does not read it of, "late" after the deadline of the parents for everybody but the office and whoever asked them; INVALID_ARGUMENT "unit", "value",
-     * "option", "number", "text".
+     * child she does not read it of, "late" after the deadline of the parents for everybody but the office and the owner; INVALID_ARGUMENT "unit", "value",
+     * "option", "number", "text"; FAILED_PRECONDITION "unreadable" when the answer before does not open, which nobody writes over.
      */
     fillChildList: {
       name: "FillChildList",

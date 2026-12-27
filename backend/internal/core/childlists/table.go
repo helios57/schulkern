@@ -101,13 +101,23 @@ type table struct {
 	sees map[string][]string
 }
 
-// workOut works out a list for its reader; paper leaves out what stands on no paper.
-func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, d *corev1.ChildListDefinition, site, level string, paper bool) (*table, error) {
+// look says how a list is looked at.
+type look struct {
+	site, level string // "" for all
+	// opening is the opening of the page, for the log (saw); "" for what is looked at once, like a print.
+	opening string
+	// paper leaves out what stands on no paper; search are the children that the page found.
+	paper  bool
+	search lists.Search
+}
+
+// workOut works out a list for its reader and keeps in the log which sensitive values that opened, so the transaction must commit, whatever the caller then answers.
+func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, d *corev1.ChildListDefinition, l look) (*table, error) {
 	seen, err := lists.Reader{Now: now, Duty: s.duty}.Enrolled(ctx, tx, lists.Viewer{UserID: p.UserID, Roles: p.Roles}, authz.ActionChildLists)
 	if err != nil {
 		return nil, err
 	}
-	look, err := lists.ReadLook(ctx, tx, now, p.UserID)
+	hers, err := lists.ReadLook(ctx, tx, now, p.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +127,7 @@ func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	}
 	var children []people.ListedStudent
 	for _, c := range seen.List {
-		if (site == "" || c.SiteID == site) && (level == "" || c.LevelID == level) {
+		if (l.site == "" || c.SiteID == l.site) && (l.level == "" || c.LevelID == l.level) {
 			children = append(children, c)
 		}
 	}
@@ -125,19 +135,24 @@ func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	if err != nil {
 		return nil, err
 	}
-	// The care staff reads no last names of all children (people.ShortNames).
-	t := &table{def: d, words: childdata.Words{Locale: look.Locale}, of: len(children), initials: p.Roles&(authz.Office|authz.RoleTeacher) == 0, sees: map[string][]string{}}
+	t := &table{def: d, words: childdata.Words{Locale: hers.Locale}, of: len(children), initials: initials(p), sees: map[string][]string{}}
 	mine, err := owned(ctx, tx, p, d)
 	if err != nil {
 		return nil, err
 	}
+	knows := map[string]map[string]bool{} // by list
 	for _, c := range d.Columns {
 		x := &column{ChildListColumn: c, state: corev1.ChildListColumnState_CHILD_LIST_COLUMN_STATE_SHOWN}
 		if c.Key != "" {
 			i := slices.IndexFunc(fields, func(f childdata.Field) bool { return f.Key == c.Key && !f.Personal })
 			if k := slices.IndexFunc(mine, func(f ownField) bool { return f.Key == c.Key }); k >= 0 {
 				x.own, x.field = &mine[k], mine[k].Field
-				if err := s.fillOwn(ctx, tx, now, x, children, own, t.initials); err != nil {
+				if known := knows[x.own.list.id]; known == nil {
+					if knows[x.own.list.id], err = x.own.list.known(ctx, tx, now, p, fields, children, own); err != nil {
+						return nil, err
+					}
+				}
+				if err := s.fillOwn(ctx, tx, now, t, x, children, own, knows[x.own.list.id]); err != nil {
 					return nil, err
 				}
 				x.answers = t.offers(x, children)
@@ -145,7 +160,7 @@ func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 				x.state = corev1.ChildListColumnState_CHILD_LIST_COLUMN_STATE_GONE
 			} else {
 				x.field = fields[i]
-				if err := s.fill(ctx, tx, now, p, x, children, own, paper); err != nil {
+				if err := s.fill(ctx, tx, now, p, x, children, own, l.paper); err != nil {
 					return nil, err
 				}
 				x.answers = t.offers(x, children)
@@ -160,7 +175,7 @@ func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	if t.class == nil {
 		i := slices.IndexFunc(fields, func(f childdata.Field) bool { return f.Key == childdata.KeyClass })
 		t.class = &column{ChildListColumn: &corev1.ChildListColumn{Key: childdata.KeyClass}, field: fields[i], state: corev1.ChildListColumnState_CHILD_LIST_COLUMN_STATE_SHOWN}
-		if err := s.fill(ctx, tx, now, p, t.class, children, own, paper); err != nil {
+		if err := s.fill(ctx, tx, now, p, t.class, children, own, l.paper); err != nil {
 			return nil, err
 		}
 		t.class.answers = t.offers(t.class, children)
@@ -168,28 +183,36 @@ func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	t.narrow(children)
 	t.order()
 	t.split()
-	return t, nil
+	if l.search.On() {
+		t.found(l.search)
+	}
+	return t, s.saw(ctx, tx, now, p, t, l.opening)
 }
 
-// fill reads the field of the children of whom p reads it. A field of the health tier asks for the second factor before anything of it is read.
-func (s *Service) fill(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, x *column, children []people.ListedStudent, own map[string]bool, paper bool) error {
-	f := x.field
-	var others []string
+// readable are those of the children of whom p reads the field, in their order. Of her own child, and of one she is kept from, she reads what the class list shows and
+// nothing else.
+func readable(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, f childdata.Field, children []people.ListedStudent, own map[string]bool) ([]string, error) {
+	var others, ids []string
 	for _, c := range children {
 		if !own[c.ID] {
 			others = append(others, c.ID)
 		}
 	}
 	may, err := f.ReadableOf(ctx, tx, now, p, others)
-	if err != nil {
-		return err
-	}
-	var ids []string
 	for _, c := range children {
-		// Of her own child, and of one she is kept from, she reads what the class list shows and nothing else.
 		if own[c.ID] && f.Open || may[c.ID] {
 			ids = append(ids, c.ID)
 		}
+	}
+	return ids, err
+}
+
+// fill reads the field of the children of whom p reads it. A field of the health tier asks for the second factor before anything of it is read.
+func (s *Service) fill(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, x *column, children []people.ListedStudent, own map[string]bool, paper bool) error {
+	f := x.field
+	ids, err := readable(ctx, tx, now, p, f, children, own)
+	if err != nil {
+		return err
 	}
 	if paper && f.OnPaper != nil && len(ids) > 0 {
 		on, err := f.OnPaper(ctx, tx, p, ids)
@@ -529,7 +552,7 @@ func (t *table) numbers(children []people.ListedStudent) (out []*corev1.ChildLis
 		families := map[string]bool{}
 		for _, x := range children {
 			got := c.at(x.ID)
-			if !c.perFamily() || got.state == stateNoRight {
+			if !c.perFamily() || len(got.units) == 0 { // not hers to read, or nobody who can be asked
 				cells = append(cells, got)
 				continue
 			}
@@ -651,9 +674,12 @@ func (t *table) missing(state corev1.ChildListCellState) string {
 	return ""
 }
 
-// lastName is the name as she reads it.
-func (t *table) lastName(c people.ListedStudent) string {
-	if t.initials {
+// initials: the care staff reads no last names of all children (people.ShortNames).
+func initials(p session.Principal) bool { return p.Roles&(authz.Office|authz.RoleTeacher) == 0 }
+
+// lastName is the name as somebody reads it on a list, with initials as a letter.
+func lastName(c people.ListedStudent, initials bool) string {
+	if initials {
 		for _, r := range c.LastName {
 			return string(r) + "."
 		}
@@ -668,7 +694,7 @@ func (t *table) rows() (out []*corev1.ChildListRow) {
 	}
 	for i, g := range t.groups {
 		for _, x := range g.children {
-			r := &corev1.ChildListRow{StudentId: x.ID, FirstName: x.FirstName, LastName: t.lastName(x), ClassName: x.ClassName, Group: int32(i)}
+			r := &corev1.ChildListRow{StudentId: x.ID, FirstName: x.FirstName, LastName: lastName(x, t.initials), ClassName: x.ClassName, Group: int32(i)}
 			for _, c := range t.columns {
 				got := &corev1.ChildListCell{State: stateEmpty}
 				if c.Key != "" && c.shown() {
@@ -696,7 +722,7 @@ const (
 )
 
 // saw keeps in the log which sensitive values the table told: of the health tier each child in the access log, of what only the office reads one entry of the trail with
-// the fields and how many children. An opening of the page is kept once, a print ("" for the opening) every time. Call it last.
+// the fields and how many children. An opening of the page is kept once, a print ("" for the opening) every time. workOut calls it last.
 func (s *Service) saw(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, t *table, opening string) error {
 	var office []string
 	names := childdata.Words{Locale: i18n.DeCH} // the trail has one language

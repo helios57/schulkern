@@ -45,13 +45,13 @@ type ListRequest struct {
 	SentAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
 	// When the families without an answer were reminded last.
 	RemindedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=reminded_at,json=remindedAt,proto3" json:"reminded_at,omitempty"`
-	// How many families it reached, or would reach.
+	// How many families it reached, or would reach, of those the caller may know of; after sending without her own.
 	Families int32 `protobuf:"varint,8,opt,name=families,proto3" json:"families,omitempty"`
 	// How many of them have not answered every question.
 	Missing int32 `protobuf:"varint,9,opt,name=missing,proto3" json:"missing,omitempty"`
 	// The families where nobody has access to Schulkern, by the names of the parents: the school asks them on paper and enters the answer.
 	WithoutAccess []string `protobuf:"bytes,10,rep,name=without_access,json=withoutAccess,proto3" json:"without_access,omitempty"`
-	// The children on the list who were not asked; before it is sent none.
+	// The children on the list who were not asked, by the names that the list shows the caller; before it is sent none.
 	NewChildren []string `protobuf:"bytes,11,rep,name=new_children,json=newChildren,proto3" json:"new_children,omitempty"`
 	// The children without a guardian who can answer.
 	WithoutFamily []string `protobuf:"bytes,12,rep,name=without_family,json=withoutFamily,proto3" json:"without_family,omitempty"`
@@ -199,7 +199,9 @@ type GetListRequestRequest struct {
 	// Only this site; empty for all.
 	SiteId string `protobuf:"bytes,2,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// Only this level; empty for all.
-	LevelId       string `protobuf:"bytes,3,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	LevelId string `protobuf:"bytes,3,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// The opening of the page (UUID), the one of ReadChildList: what the log keeps of it stands there once.
+	OpeningId     string `protobuf:"bytes,4,opt,name=opening_id,json=openingId,proto3" json:"opening_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -251,6 +253,13 @@ func (x *GetListRequestRequest) GetSiteId() string {
 func (x *GetListRequestRequest) GetLevelId() string {
 	if x != nil {
 		return x.LevelId
+	}
+	return ""
+}
+
+func (x *GetListRequestRequest) GetOpeningId() string {
+	if x != nil {
+		return x.OpeningId
 	}
 	return ""
 }
@@ -315,7 +324,9 @@ type SendListRequestRequest struct {
 	// The last day for an answer, today at the earliest.
 	AnswerUntil *v1.LocalDate `protobuf:"bytes,5,opt,name=answer_until,json=answerUntil,proto3" json:"answer_until,omitempty"`
 	// How many days before it the owner is reminded, 0 for never, at most 30.
-	HintDays      int32 `protobuf:"varint,6,opt,name=hint_days,json=hintDays,proto3" json:"hint_days,omitempty"`
+	HintDays int32 `protobuf:"varint,6,opt,name=hint_days,json=hintDays,proto3" json:"hint_days,omitempty"`
+	// The opening of the page (UUID), as GetListRequest.
+	OpeningId     string `protobuf:"bytes,7,opt,name=opening_id,json=openingId,proto3" json:"opening_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -392,6 +403,13 @@ func (x *SendListRequestRequest) GetHintDays() int32 {
 	return 0
 }
 
+func (x *SendListRequestRequest) GetOpeningId() string {
+	if x != nil {
+		return x.OpeningId
+	}
+	return ""
+}
+
 // It is sent.
 type SendListRequestResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -448,7 +466,9 @@ type ExtendListRequestRequest struct {
 	// Only this site; empty for all.
 	SiteId string `protobuf:"bytes,3,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// Only this level; empty for all.
-	LevelId       string `protobuf:"bytes,4,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	LevelId string `protobuf:"bytes,4,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// The opening of the page (UUID), as GetListRequest.
+	OpeningId     string `protobuf:"bytes,5,opt,name=opening_id,json=openingId,proto3" json:"opening_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -507,6 +527,13 @@ func (x *ExtendListRequestRequest) GetSiteId() string {
 func (x *ExtendListRequestRequest) GetLevelId() string {
 	if x != nil {
 		return x.LevelId
+	}
+	return ""
+}
+
+func (x *ExtendListRequestRequest) GetOpeningId() string {
+	if x != nil {
+		return x.OpeningId
 	}
 	return ""
 }
@@ -740,7 +767,9 @@ type ListQuestion struct {
 	// The answer that holds; missing for none.
 	Value *v11.ChildValue `protobuf:"bytes,7,opt,name=value,proto3" json:"value,omitempty"`
 	// Somebody has answered it, also with nothing.
-	Answered      bool `protobuf:"varint,8,opt,name=answered,proto3" json:"answered,omitempty"`
+	Answered bool `protobuf:"varint,8,opt,name=answered,proto3" json:"answered,omitempty"`
+	// The answer does not open now; it stays, and nobody writes over it.
+	Unreadable    bool `protobuf:"varint,9,opt,name=unreadable,proto3" json:"unreadable,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -827,6 +856,13 @@ func (x *ListQuestion) GetValue() *v11.ChildValue {
 func (x *ListQuestion) GetAnswered() bool {
 	if x != nil {
 		return x.Answered
+	}
+	return false
+}
+
+func (x *ListQuestion) GetUnreadable() bool {
+	if x != nil {
+		return x.Unreadable
 	}
 	return false
 }
@@ -1090,27 +1126,33 @@ const file_schulkern_comm_v1_list_requests_proto_rawDesc = "" +
 	"\fnew_children\x18\v \x03(\tR\vnewChildren\x12%\n" +
 	"\x0ewithout_family\x18\f \x03(\tR\rwithoutFamily\x12\x19\n" +
 	"\bmay_send\x18\r \x01(\bR\amaySend\x12\x18\n" +
-	"\aforeign\x18\x0e \x01(\bR\aforeign\"d\n" +
+	"\aforeign\x18\x0e \x01(\bR\aforeign\"\x83\x01\n" +
 	"\x15GetListRequestRequest\x12\x17\n" +
 	"\alist_id\x18\x01 \x01(\tR\x06listId\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x19\n" +
-	"\blevel_id\x18\x03 \x01(\tR\alevelId\"R\n" +
+	"\blevel_id\x18\x03 \x01(\tR\alevelId\x12\x1d\n" +
+	"\n" +
+	"opening_id\x18\x04 \x01(\tR\topeningId\"R\n" +
 	"\x16GetListRequestResponse\x128\n" +
-	"\arequest\x18\x01 \x01(\v2\x1e.schulkern.comm.v1.ListRequestR\arequest\"\xee\x01\n" +
+	"\arequest\x18\x01 \x01(\v2\x1e.schulkern.comm.v1.ListRequestR\arequest\"\x8d\x02\n" +
 	"\x16SendListRequestRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\alist_id\x18\x02 \x01(\tR\x06listId\x12\x17\n" +
 	"\asite_id\x18\x03 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x04 \x01(\tR\alevelId\x12A\n" +
 	"\fanswer_until\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vanswerUntil\x12\x1b\n" +
-	"\thint_days\x18\x06 \x01(\x05R\bhintDays\"S\n" +
+	"\thint_days\x18\x06 \x01(\x05R\bhintDays\x12\x1d\n" +
+	"\n" +
+	"opening_id\x18\a \x01(\tR\topeningId\"S\n" +
 	"\x17SendListRequestResponse\x128\n" +
-	"\arequest\x18\x01 \x01(\v2\x1e.schulkern.comm.v1.ListRequestR\arequest\"\x90\x01\n" +
+	"\arequest\x18\x01 \x01(\v2\x1e.schulkern.comm.v1.ListRequestR\arequest\"\xaf\x01\n" +
 	"\x18ExtendListRequestRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\alist_id\x18\x02 \x01(\tR\x06listId\x12\x17\n" +
 	"\asite_id\x18\x03 \x01(\tR\x06siteId\x12\x19\n" +
-	"\blevel_id\x18\x04 \x01(\tR\alevelId\"U\n" +
+	"\blevel_id\x18\x04 \x01(\tR\alevelId\x12\x1d\n" +
+	"\n" +
+	"opening_id\x18\x05 \x01(\tR\topeningId\"U\n" +
 	"\x19ExtendListRequestResponse\x128\n" +
 	"\arequest\x18\x01 \x01(\v2\x1e.schulkern.comm.v1.ListRequestR\arequest\"\xe6\x01\n" +
 	"\x18ChangeListRequestRequest\x12'\n" +
@@ -1121,7 +1163,7 @@ const file_schulkern_comm_v1_list_requests_proto_rawDesc = "" +
 	"\thint_days\x18\x05 \x01(\x05R\bhintDays\"\x1b\n" +
 	"\x19ChangeListRequestResponse\"B\n" +
 	"\x17GetListQuestionsRequest\x12'\n" +
-	"\x0fannouncement_id\x18\x01 \x01(\tR\x0eannouncementId\"\xbc\x02\n" +
+	"\x0fannouncement_id\x18\x01 \x01(\tR\x0eannouncementId\"\xdc\x02\n" +
 	"\fListQuestion\x12\x19\n" +
 	"\bfield_id\x18\x01 \x01(\tR\afieldId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x125\n" +
@@ -1131,7 +1173,10 @@ const file_schulkern_comm_v1_list_requests_proto_rawDesc = "" +
 	"\n" +
 	"child_name\x18\x06 \x01(\tR\tchildName\x123\n" +
 	"\x05value\x18\a \x01(\v2\x1d.schulkern.core.v1.ChildValueR\x05value\x12\x1a\n" +
-	"\banswered\x18\b \x01(\bR\banswered\"\xcf\x01\n" +
+	"\banswered\x18\b \x01(\bR\banswered\x12\x1e\n" +
+	"\n" +
+	"unreadable\x18\t \x01(\bR\n" +
+	"unreadable\"\xcf\x01\n" +
 	"\x18GetListQuestionsResponse\x12=\n" +
 	"\tquestions\x18\x01 \x03(\v2\x1f.schulkern.comm.v1.ListQuestionR\tquestions\x12A\n" +
 	"\fanswer_until\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vanswerUntil\x12\x12\n" +

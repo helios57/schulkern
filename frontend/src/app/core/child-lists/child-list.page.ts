@@ -99,6 +99,8 @@ export class ChildListPage {
   protected readonly value = value;
   protected readonly shows = ChildListShows;
   protected readonly states = ChildListColumnState;
+  protected readonly cellStates = S;
+  protected readonly openingId = this.api.openingId;
 
   protected readonly all = signal<ListChildListsResponse | null>(null);
   protected readonly out = signal<WorkedOut | null>(null);
@@ -110,6 +112,8 @@ export class ChildListPage {
   /** The ID of the list on the screen; '' for a new one. */
   protected readonly listId = signal('');
   private readonly saved = signal(ChildListDefinition.create());
+  /** The version of the list that `saved` is: a change is made to this one, also when somebody else has saved meanwhile. */
+  private version = 0n;
   protected readonly draft = signal(ChildListDefinition.create());
   protected readonly editing = signal(false);
   protected readonly removing = signal(false);
@@ -276,6 +280,7 @@ export class ChildListPage {
   private show(l: ChildListSummary): void {
     const d = ChildListDefinition.fromPartial(l.definition ?? {});
     this.listId.set(l.id);
+    this.version = l.rowVersion;
     this.saved.set(d);
     this.draft.set(d);
   }
@@ -393,11 +398,12 @@ export class ChildListPage {
     return this.command(async () => {
       const l = as === 'same' ? this.chosen() : undefined;
       const draft = this.savedAs(as);
-      const answer = await this.api.save(l?.id ?? '', l?.rowVersion ?? 0n, as === 'template', draft);
+      const answer = await this.api.save(l?.id ?? '', l ? this.version : 0n, as === 'template', draft);
       // The server gave the new fields their IDs: what is stored is read again.
       this.draft.set(draft);
       this.saved.set(draft);
       this.listId.set(answer.listId);
+      this.version = answer.rowVersion;
       this.done.set(this.i18n.t('childlists.saved'));
       await this.load();
     });
@@ -420,7 +426,7 @@ export class ChildListPage {
   protected delete(): Promise<void> {
     return this.command(async () => {
       const l = this.chosen()!;
-      await this.api.remove(l.id, l.rowVersion);
+      await this.api.remove(l.id, this.version);
       this.draft.set(this.saved());
       this.listId.set('');
       this.all.set(null);

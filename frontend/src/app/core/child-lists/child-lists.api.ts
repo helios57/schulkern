@@ -36,7 +36,7 @@ export class ChildListsApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly rpc = ChildListServiceDefinition;
   /** This opening of the page: what the log keeps of it stands there once. */
-  private readonly openingId = crypto.randomUUID();
+  readonly openingId = crypto.randomUUID();
   readonly changes = signal(0);
 
   constructor() {

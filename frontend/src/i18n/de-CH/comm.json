@@ -694,6 +694,7 @@
   "questions.family": "Für eure Familie",
   "questions.help": "Beide Eltern im gleichen Haushalt sehen diese Antworten und können sie bis zur Frist ändern. Die letzte Änderung gilt.",
   "questions.over": "Die Frist ist abgelaufen. Bitte melden Sie sich bei der Schule.",
+  "questions.unreadable": "Diese Antwort lässt sich im Moment nicht öffnen und darum nicht ändern.",
   "questions.saved": "Danke, deine Antworten sind gespeichert.",
   "questions.send": "Antworten speichern",
   "error.value": "Eine Antwort passt nicht zur Frage.",

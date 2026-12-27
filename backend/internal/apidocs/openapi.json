@@ -4776,6 +4776,10 @@
             "description": "The list.",
             "type": "string"
           },
+          "openingId": {
+            "description": "The opening of the page (UUID), as GetListRequest.",
+            "type": "string"
+          },
           "siteId": {
             "description": "Only this site; empty for all.",
             "type": "string"
@@ -5439,6 +5443,10 @@
           },
           "listId": {
             "description": "The list.",
+            "type": "string"
+          },
+          "openingId": {
+            "description": "The opening of the page (UUID), the one of ReadChildList: what the log keeps of it stands there once.",
             "type": "string"
           },
           "siteId": {
@@ -6366,6 +6374,10 @@
             "description": "Whose answer it is (UUID).",
             "type": "string"
           },
+          "unreadable": {
+            "description": "The answer does not open now; it stays, and nobody writes over it.",
+            "type": "boolean"
+          },
           "value": {
             "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
             "description": "The answer that holds; missing for none."
@@ -6425,7 +6437,7 @@
             "description": "The last day for an answer."
           },
           "families": {
-            "description": "How many families it reached, or would reach.",
+            "description": "How many families it reached, or would reach, of those the caller may know of; after sending without her own.",
             "format": "int32",
             "type": "integer"
           },
@@ -6448,7 +6460,7 @@
             "type": "integer"
           },
           "newChildren": {
-            "description": "The children on the list who were not asked; before it is sent none.",
+            "description": "The children on the list who were not asked, by the names that the list shows the caller; before it is sent none.",
             "items": {
               "type": "string"
             },
@@ -8098,6 +8110,10 @@
           },
           "listId": {
             "description": "The list.",
+            "type": "string"
+          },
+          "openingId": {
+            "description": "The opening of the page (UUID), as GetListRequest.",
             "type": "string"
           },
           "siteId": {
@@ -58045,7 +58061,7 @@
     },
     "/api/v1/schulkern.comm.v1.ListRequestService/AnswerListQuestions": {
       "post": {
-        "description": "Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND \"announcement\"; PERMISSION_DENIED \"question\" for one that is not hers; INVALID_ARGUMENT \"value\", \"option\", \"number\", \"text\"; FAILED_PRECONDITION \"cancelled\", \"late\" after the last day.\n\nRights: roles GUARDIAN (row \"Register a child for an event, answer its options\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND \"announcement\"; PERMISSION_DENIED \"question\" for one that is not hers; INVALID_ARGUMENT \"value\", \"option\", \"number\", \"text\"; FAILED_PRECONDITION \"cancelled\", \"late\" after the last day, \"unreadable\" when the answer before does not open.\n\nRights: roles GUARDIAN (row \"Register a child for an event, answer its options\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ListRequestService_AnswerListQuestions",
         "parameters": [
           {
@@ -58132,7 +58148,8 @@
           "number",
           "text",
           "cancelled",
-          "late"
+          "late",
+          "unreadable"
         ],
         "x-schulkern-roles": [
           "GUARDIAN"
@@ -58241,7 +58258,7 @@
     },
     "/api/v1/schulkern.comm.v1.ListRequestService/ExtendListRequest": {
       "post": {
-        "description": "Asks also the families of the children who came to the list since. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\", \"audience\"; FAILED_PRECONDITION \"not_asked\", \"over\" after the deadline, \"empty\" without a new child.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Asks also the families of the children who came to the list since. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\", \"audience\"; INVALID_ARGUMENT \"opening_id\"; FAILED_PRECONDITION \"not_asked\", \"over\" after the deadline, \"empty\" without a new child.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ListRequestService_ExtendListRequest",
         "parameters": [
           {
@@ -58261,7 +58278,8 @@
               "example": {
                 "listId": "\u003cid from a List... answer\u003e",
                 "siteId": "\u003cid from a List... answer\u003e",
-                "levelId": "\u003cid from a List... answer\u003e"
+                "levelId": "\u003cid from a List... answer\u003e",
+                "openingId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.ExtendListRequestRequest"
@@ -58306,6 +58324,7 @@
         "x-schulkern-codes": [
           "NOT_FOUND",
           "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
           "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": true,
@@ -58315,6 +58334,7 @@
         "x-schulkern-reasons": [
           "list",
           "audience",
+          "opening_id",
           "not_asked",
           "over",
           "empty"
@@ -58399,7 +58419,7 @@
     },
     "/api/v1/schulkern.comm.v1.ListRequestService/GetListRequest": {
       "post": {
-        "description": "Reads how the request of a list stands, or whom it would reach. NOT_FOUND \"list\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child is neither counted nor named, and once it was sent nor is her own. NOT_FOUND \"list\"; INVALID_ARGUMENT \"opening_id\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" when a field of the health tier narrows the list, whose log keeps the reading, once for an opening, as of the two calls below.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ListRequestService_GetListRequest",
         "requestBody": {
           "content": {
@@ -58407,7 +58427,8 @@
               "example": {
                 "listId": "\u003cid from a List... answer\u003e",
                 "siteId": "\u003cid from a List... answer\u003e",
-                "levelId": "\u003cid from a List... answer\u003e"
+                "levelId": "\u003cid from a List... answer\u003e",
+                "openingId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.GetListRequestRequest"
@@ -58443,21 +58464,25 @@
             "bearerKey": []
           }
         ],
-        "summary": "Reads how the request of a list stands, or whom it would reach.",
+        "summary": "Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child is neither counted nor named, and once it was sent nor is her own.",
         "tags": [
           "ListRequestService"
         ],
         "x-schulkern-action": "childlists.use",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
-          "NOT_FOUND"
+          "NOT_FOUND",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": false,
         "x-schulkern-feature": "comm",
         "x-schulkern-profiles-row": "Lists of children put together",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "list"
+          "list",
+          "opening_id",
+          "step_up_required"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -58472,7 +58497,7 @@
     },
     "/api/v1/schulkern.comm.v1.ListRequestService/SendListRequest": {
       "post": {
-        "description": "Asks the families of the children on the list. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\" for one that is not hers, \"audience\" for a child she may not write to; INVALID_ARGUMENT \"answer_until\", \"hint_days\"; FAILED_PRECONDITION \"asked\" when they are asked already, \"fields\" without an own field, \"empty\" without a family.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Asks the families of the children on the list. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\" for one that is not hers, \"audience\" for a child she may not write to; INVALID_ARGUMENT \"answer_until\", \"hint_days\", \"opening_id\"; FAILED_PRECONDITION \"asked\" when they are asked already, \"fields\" without an own field, \"empty\" without a family.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ListRequestService_SendListRequest",
         "parameters": [
           {
@@ -58498,7 +58523,8 @@
                   "month": "\u003cnumber\u003e",
                   "day": "\u003cnumber\u003e"
                 },
-                "hintDays": "\u003cnumber\u003e"
+                "hintDays": "\u003cnumber\u003e",
+                "openingId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.SendListRequestRequest"
@@ -58555,6 +58581,7 @@
           "audience",
           "answer_until",
           "hint_days",
+          "opening_id",
           "asked",
           "fields",
           "empty"
@@ -60295,7 +60322,7 @@
     },
     "/api/v1/schulkern.core.v1.ChildListService/FillChildList": {
       "post": {
-        "description": "Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND \"list\", \"field\"; PERMISSION_DENIED \"student\" for a child she does not read it of, \"late\" after the deadline of the parents for everybody but the office and whoever asked them; INVALID_ARGUMENT \"unit\", \"value\", \"option\", \"number\", \"text\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND \"list\", \"field\"; PERMISSION_DENIED \"student\" for a child she does not read it of, \"late\" after the deadline of the parents for everybody but the office and the owner; INVALID_ARGUMENT \"unit\", \"value\", \"option\", \"number\", \"text\"; FAILED_PRECONDITION \"unreadable\" when the answer before does not open, which nobody writes over.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "ChildListService_FillChildList",
         "parameters": [
           {
@@ -60364,7 +60391,8 @@
         "x-schulkern-codes": [
           "NOT_FOUND",
           "PERMISSION_DENIED",
-          "INVALID_ARGUMENT"
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": true,
         "x-schulkern-profiles-row": "Lists of children put together",
@@ -60378,7 +60406,8 @@
           "value",
           "option",
           "number",
-          "text"
+          "text",
+          "unreadable"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -60581,7 +60610,7 @@
     },
     "/api/v1/schulkern.core.v1.ChildListService/ShareChildList": {
       "post": {
-        "description": "Says who of the team opens an own list beside its owner. NOT_FOUND \"list\"; PERMISSION_DENIED \"owner\"; INVALID_ARGUMENT \"people\" for somebody who has no lists of children, or for a template.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Says who of the team opens an own list beside its owner. NOT_FOUND \"list\"; PERMISSION_DENIED \"owner\"; INVALID_ARGUMENT \"people\" for somebody new who has no lists of children, or for a template; who had it and has left the team since falls out.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "ChildListService_ShareChildList",
         "parameters": [
           {

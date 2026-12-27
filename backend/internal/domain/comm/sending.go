@@ -164,9 +164,9 @@ func stillTold(ctx context.Context, tx pgx.Tx, now time.Time, kind, related stri
 	}
 	if questions {
 		// Whoever has answered meanwhile is asked nothing any more; that it is taken back, and that the school entered an answer, every family of it hears.
-		families, err := missingFamilies(ctx, tx, now, related)
+		families, err := missingFamilies(ctx, tx, now, related, nil)
 		if kind == KindCancelled || kind == KindRequestFilled {
-			families, err = askedFamilies(ctx, tx, now, related)
+			families, err = askedFamilies(ctx, tx, now, related, nil)
 		}
 		may := reachable(families)
 		return slices.DeleteFunc(list, func(r recipient) bool {
@@ -187,7 +187,7 @@ func stillTold(ctx context.Context, tx pgx.Tx, now time.Time, kind, related stri
 	}
 	var read []recipient
 	if kind == KindReminder {
-		all, err := households(ctx, tx, dayOf(now), []string{related})
+		all, err := households(ctx, tx, dayOf(now), []string{related}, nil)
 		if err != nil {
 			return nil, err
 		}

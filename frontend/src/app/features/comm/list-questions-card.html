@@ -17,12 +17,19 @@
           <h3 class="sk-sm sk-strong sk-m0">{{ part.name || i18n.t('comm.questions.family') }}</h3>
           @for (t of part.list; track t.q.fieldId) {
             <div data-e2e="comm.question">
-              <sk-child-edit
-                [field]="t.field"
-                [(value)]="t.value"
-                [(noDate)]="t.noDate"
-                [disabled]="!d.mayAnswer || busy()"
-              />
+              @if (t.q.unreadable) {
+                <span class="sk-sm sk-strong">{{ t.q.name }}</span>
+                <p class="sk-muted sk-m0" data-e2e="comm.question.unreadable">
+                  {{ i18n.t('comm.questions.unreadable') }}
+                </p>
+              } @else {
+                <sk-child-edit
+                  [field]="t.field"
+                  [(value)]="t.value"
+                  [(noDate)]="t.noDate"
+                  [disabled]="!d.mayAnswer || busy()"
+                />
+              }
             </div>
           }
         </div>

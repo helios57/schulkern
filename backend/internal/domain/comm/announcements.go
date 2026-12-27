@@ -74,23 +74,28 @@ func stateOf(name string) commv1.AnnouncementState {
 type record struct {
 	id, kind, state, title, body string
 	author, authorName           string
-	audience                     string
-	group                        string
-	day, until                   *time.Time
-	from, to, place              string
-	registration                 bool
-	questions                    []string
-	updated                      time.Time
-	publishedAt, cancelledAt     *time.Time
-	cancelledBy, cancelMessage   string
-	version                      int64
-	ids, names                   []string // of the audience
-	question                     string   // of a consent form
-	answerUntil                  *time.Time
-	edition                      int32  // the version of a consent form
-	list                         string // of a request
-	hintDays                     int32
+	// manager answers for it: the author, and for the questions of a list whoever has the list, also when the office asked for her.
+	manager                    string
+	audience                   string
+	group                      string
+	day, until                 *time.Time
+	from, to, place            string
+	registration               bool
+	questions                  []string
+	updated                    time.Time
+	publishedAt, cancelledAt   *time.Time
+	cancelledBy, cancelMessage string
+	version                    int64
+	ids, names                 []string // of the audience
+	question                   string   // of a consent form
+	answerUntil                *time.Time
+	edition                    int32  // the version of a consent form
+	list                       string // of a request
+	hintDays                   int32
 }
+
+// managerOf is the account of the manager of an announcement a.
+const managerOf = `coalesce((SELECT o.owner_id FROM child_lists o WHERE o.list_id = a.list_id), a.author_user_id)`
 
 const selectRecord = `
 	SELECT a.announcement_id::text, a.kind, a.state, a.title, a.body, coalesce(a.author_user_id::text, ''),
@@ -101,12 +106,13 @@ const selectRecord = `
 	       ARRAY(SELECT coalesce(l.name, c.name) FROM announcement_audiences x LEFT JOIN school_levels l ON l.level_id = x.level_id
 	             LEFT JOIN classes c ON c.class_id = x.class_id
 	             WHERE x.announcement_id = a.announcement_id AND x.student_id IS NULL AND x.offering_id IS NULL ORDER BY l.grade_from, c.name),
-	       coalesce(a.consent_question, ''), a.answer_until, a.consent_version, coalesce(a.list_id::text, ''), a.hint_days
+	       coalesce(a.consent_question, ''), a.answer_until, a.consent_version, coalesce(a.list_id::text, ''), a.hint_days,
+	       coalesce(` + managerOf + `::text, '')
 	FROM announcements a LEFT JOIN users u ON u.user_id = a.author_user_id LEFT JOIN users cu ON cu.user_id = a.cancelled_by`
 
 func scanRecord(r pgx.CollectableRow) (a record, err error) {
 	err = r.Scan(&a.id, &a.kind, &a.state, &a.title, &a.body, &a.author, &a.authorName, &a.audience, &a.group, &a.day, &a.until, &a.from, &a.to, &a.place,
-		&a.registration, &a.questions, &a.updated, &a.publishedAt, &a.cancelledAt, &a.cancelledBy, &a.cancelMessage, &a.version, &a.ids, &a.names, &a.question, &a.answerUntil, &a.edition, &a.list, &a.hintDays)
+		&a.registration, &a.questions, &a.updated, &a.publishedAt, &a.cancelledAt, &a.cancelledBy, &a.cancelMessage, &a.version, &a.ids, &a.names, &a.question, &a.answerUntil, &a.edition, &a.list, &a.hintDays, &a.manager)
 	return a, err
 }
 
@@ -126,9 +132,10 @@ func load(ctx context.Context, tx pgx.Tx, id, lock string) (record, error) {
 	return a, err
 }
 
-// managedBy: the author while she still sends announcements, and the school admin, change it and read its counters; a request is also the secretary's.
+// managedBy: the author while she still sends announcements, of the questions of a list its owner, and the school admin, change it and read its counters; a request is
+// also the secretary's.
 func (a record) managedBy(p session.Principal) bool {
-	return isAdmin(p) || a.kind == request && isOffice(p) || (a.author == p.UserID && authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionAnnouncementsWrite))
+	return isAdmin(p) || a.kind == request && isOffice(p) || (a.manager == p.UserID && authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionAnnouncementsWrite))
 }
 
 // overOn: the day of the event has passed.
@@ -413,7 +420,7 @@ func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.
 		}
 		// The own ones and, for the school admin, all: they are managed, not received.
 		if out.MayWrite {
-			mine, more, err := collect(` WHERE a.author_user_id = $1::uuid OR $2 ORDER BY a.state <> 'DRAFT', coalesce(a.published_at, a.updated_at) DESC, a.announcement_id DESC LIMIT $3`,
+			mine, more, err := collect(` WHERE `+managerOf+` = $1::uuid OR $2 ORDER BY a.state <> 'DRAFT', coalesce(a.published_at, a.updated_at) DESC, a.announcement_id DESC LIMIT $3`,
 				p.UserID, isAdmin(p), limit+1)
 			if err != nil {
 				return err
@@ -424,7 +431,7 @@ func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.
 			}
 		}
 		cond, args := r.sees(3)
-		got, more, err := collect(` WHERE NOT ($2 AND (a.author_user_id IS NOT DISTINCT FROM $1::uuid OR $9)) AND `+cond+` ORDER BY a.published_at DESC, a.announcement_id DESC LIMIT $10`,
+		got, more, err := collect(` WHERE NOT ($2 AND (`+managerOf+` IS NOT DISTINCT FROM $1::uuid OR $9)) AND `+cond+` ORDER BY a.published_at DESC, a.announcement_id DESC LIMIT $10`,
 			append(append([]any{p.UserID, out.MayWrite}, args...), isAdmin(p), limit+1)...)
 		if err != nil {
 			return err
@@ -528,13 +535,15 @@ func managed(ctx context.Context, tx pgx.Tx, today time.Time, list []record) ([]
 			letters = append(letters, a.id)
 		}
 	}
-	reached, err := households(ctx, tx, today, letters)
+	reached, err := households(ctx, tx, today, letters, nil)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]*commv1.AnnouncementRow, len(list))
 	for i, a := range list {
-		out[i] = a.row()
+		if out[i] = a.row(); a.kind == request {
+			continue // how it stands is told on its list, as each may know of it (childlists.Sight)
+		}
 		out[i].Students, out[i].Registered, out[i].Requests = counts[a.id].students, counts[a.id].registered, counts[a.id].requests
 		out[i].HouseholdsRead, out[i].Households = counted(reached[a.id])
 	}
@@ -642,10 +651,10 @@ func changesOf(ctx context.Context, tx pgx.Tx, id string) ([]*commv1.Announcemen
 	})
 }
 
-// changed tells the open pages that an announcement changed: the families it reached, the author, the office and the teachers; a draft
+// changed tells the open pages that an announcement changed: the families it reached, whoever manages it, the office and the teachers; a draft
 // only its author and the office. The payload names the announcement alone.
 func (s *Service) changed(ctx context.Context, tx pgx.Tx, now time.Time, a record) error {
-	accounts := []string{a.author}
+	accounts := []string{a.manager}
 	if a.state != draft {
 		students, err := column(ctx, tx, `SELECT student_id::text FROM announcement_students WHERE announcement_id = $1::uuid`, a.id)
 		if err != nil {

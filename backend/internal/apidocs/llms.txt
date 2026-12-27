@@ -177,7 +177,7 @@
 - /api/v1/schulkern.comm.v1.ListRequestService/ChangeListRequest  [browser only]: Changes the last day and when the owner is reminded of it.
 - /api/v1/schulkern.comm.v1.ListRequestService/ExtendListRequest  [browser only]: Asks also the families of the children who came to the list since.
 - /api/v1/schulkern.comm.v1.ListRequestService/GetListQuestions  [browser only]: Reads the questions to the caller's family with the answers that hold.
-- /api/v1/schulkern.comm.v1.ListRequestService/GetListRequest  [browser only]: Reads how the request of a list stands, or whom it would reach.
+- /api/v1/schulkern.comm.v1.ListRequestService/GetListRequest  [browser only]: Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child is neither counted nor named, and once it was sent ...
 - /api/v1/schulkern.comm.v1.ListRequestService/SendListRequest  [browser only]: Asks the families of the children on the list.
 
 ### MessageService

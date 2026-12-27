@@ -97,7 +97,9 @@ func (s *services) RegisterService(_ *grpc.ServiceDesc, impl any) {
 type site struct {
 	permissions *permissions.Service
 	lists       *childlists.Service
-	hooks       *people.Hooks
+	// directory is what a list is made of; a test adds fields of its own.
+	directory *childdata.Directory
+	hooks     *people.Hooks
 	services
 	t         *testing.T
 	pool      *pgxpool.Pool
@@ -152,6 +154,7 @@ func wire(t *testing.T, pool *pgxpool.Pool, c *clocktest.FakeClock) *site {
 		t.Fatal(err)
 	}
 	directory := &childdata.Directory{}
+	s.directory = directory
 	directory.Add(childdata.School(hooks)...)
 	s.lists = childlists.NewService(pool, c, log, directory, &duty.Hooks{}, fields)
 	if err := reg.Start(feature.Deps{FieldKeys: fields, ChildLists: s.lists, Pool: s.pool, Clock: s.clock, Log: log, Notices: s.notices, Overrides: registry, Calendar: s.calendars, Topics: topics,

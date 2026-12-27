@@ -627,7 +627,7 @@ func (s *Service) cancel(ctx context.Context, tx pgx.Tx, p session.Principal, no
 	to, err := concerned(ctx, tx, dayOf(now), a, false)
 	if a.kind == request {
 		var all []*childlists.Unit
-		if all, err = askedFamilies(ctx, tx, now, a.id); err == nil {
+		if all, err = askedFamilies(ctx, tx, now, a.id, nil); err == nil {
 			to = reachable(all)
 		}
 	}

@@ -115,6 +115,15 @@ func (s *Service) read(ctx context.Context, what string, do func(tx pgx.Tx, p se
 	}))
 }
 
+// opened runs do as the caller like read, in a transaction that commits: what do opens stands in a log.
+func (s *Service) opened(ctx context.Context, what string, do func(tx pgx.Tx, p session.Principal, now time.Time) error) error {
+	p, err := principal(ctx)
+	if err != nil {
+		return err
+	}
+	return s.done(what, s.begin(ctx, pgx.TxOptions{}, people.Asking(ctx, func(tx pgx.Tx) error { return do(tx, p, s.Clock.Now()) })))
+}
+
 // retries is how often a command runs again after PostgreSQL aborted it for a deadlock.
 const retries = 3
 
@@ -151,7 +160,8 @@ func (s *Service) command(ctx context.Context, key, method string, out proto.Mes
 	s.WakeJobs()
 	// Whoever a pickup restriction names gets the lists of the answer without the child (REQ-CUST-SAFE-012).
 	if kept, named := people.Again(ctx); named && len(again) > 0 {
-		return s.done(method, pgx.BeginTxFunc(kept, s.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		// Not read-only: an answer that opens a list writes its log (childlists).
+		return s.done(method, pgx.BeginTxFunc(kept, s.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead}, func(tx pgx.Tx) error {
 			for _, read := range again {
 				if err := read(tx, p, now); err != nil {
 					return err

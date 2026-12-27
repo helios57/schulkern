@@ -37,7 +37,7 @@ const (
 	KindRequestDeadline = "comm.request_deadline"
 	// KindRequestFilled: the school entered an answer for a family (Subject the title, Before the kind).
 	KindRequestFilled = "comm.request_filled"
-	// KindRequestHint is told to the owner of the list, which is the related record: answers are missing (Subject the title, After how many families, From the last day).
+	// KindRequestHint is told to the owner of the list, or to the office once she has left the team; the list is the related record: answers are missing (Subject the title, After how many families, From the last day).
 	KindRequestHint = "comm.request_hint"
 
 	// JobRequestHint looks whether the owner is to be reminded; its payload is the ID of the announcement as a protobuf StringValue.
@@ -77,17 +77,29 @@ func askedStudents(ctx context.Context, tx pgx.Tx, id string) ([]string, error) 
 	return column(ctx, tx, `SELECT student_id::text FROM announcement_students WHERE announcement_id = $1::uuid AND left_on IS NULL ORDER BY 1`, id)
 }
 
-func askedFamilies(ctx context.Context, tx pgx.Tx, now time.Time, id string) ([]*childlists.Unit, error) {
+// askedFamilies are the families a request is about; sees leaves out children of whom the reader may not know, nil for none.
+func askedFamilies(ctx context.Context, tx pgx.Tx, now time.Time, id string, sees func(student string) bool) ([]*childlists.Unit, error) {
 	students, err := askedStudents(ctx, tx, id)
 	if err != nil {
 		return nil, err
 	}
+	if sees != nil {
+		students = slices.DeleteFunc(students, func(id string) bool { return !sees(id) })
+	}
 	return childlists.Families(ctx, tx, dayOf(now), students)
 }
 
-// missingFamilies are those that have not answered every question.
-func missingFamilies(ctx context.Context, tx pgx.Tx, now time.Time, id string) ([]*childlists.Unit, error) {
-	all, err := askedFamilies(ctx, tx, now, id)
+// sight is what p may know of the children whose parents were asked; nothing once the list is gone.
+func (s *Service) sight(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, a record) (childlists.Sight, error) {
+	if a.list == "" || s.ChildLists == nil {
+		return childlists.Sight{}, nil
+	}
+	return s.ChildLists.Sight(ctx, tx, now, p, a.list)
+}
+
+// missingFamilies are those that have not answered every question; sees as for askedFamilies.
+func missingFamilies(ctx context.Context, tx pgx.Tx, now time.Time, id string, sees func(student string) bool) ([]*childlists.Unit, error) {
+	all, err := askedFamilies(ctx, tx, now, id, sees)
 	if err != nil {
 		return nil, err
 	}
@@ -239,35 +251,41 @@ func openRequest(ctx context.Context, tx pgx.Tx, list, lock string) (record, boo
 
 // reached is a list as p has it with its request, and the children who are or would be asked.
 type reached struct {
-	list     childlists.Asked
-	students []string // on the list now
-	mine     bool     // she may ask at all
-	a        record
-	open     bool
-	fresh    []string // on the list and not asked
-	foreign  bool     // some of those she may not write to
+	childlists.Reach
+	a       record
+	open    bool
+	fresh   []string // on the list and not asked
+	foreign bool     // some of those she may not write to
 }
 
-func (s *Service) reached(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, list, site, level, lock string) (r reached, err error) {
+// asking is what the calls about the request of a list name: the list, whom of it, and the opening of the page.
+type asking interface {
+	GetListId() string
+	GetSiteId() string
+	GetLevelId() string
+	GetOpeningId() string
+}
+
+func (s *Service) reached(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, req asking, lock string) (r reached, err error) {
 	if s.ChildLists == nil {
 		return r, missing("list")
 	}
-	if r.list, r.students, r.mine, err = s.ChildLists.Reached(ctx, tx, now, p, list, site, level); err != nil {
+	if r.Reach, err = s.ChildLists.Reached(ctx, tx, now, p, req.GetListId(), req.GetSiteId(), req.GetLevelId(), req.GetOpeningId()); err != nil {
 		return r, err
 	}
-	r.mine = r.mine && authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionAnnouncementsWrite)
-	if r.a, r.open, err = openRequest(ctx, tx, r.list.ID, lock); err != nil {
+	r.May = r.May && authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionAnnouncementsWrite)
+	if r.a, r.open, err = openRequest(ctx, tx, r.List.ID, lock); err != nil {
 		return r, err
 	}
-	r.fresh = r.students
+	r.fresh = r.Students
 	if r.open {
 		had, err := askedStudents(ctx, tx, r.a.id)
 		if err != nil {
 			return r, err
 		}
-		r.fresh = slices.DeleteFunc(slices.Clone(r.students), func(id string) bool { return slices.Contains(had, id) })
+		r.fresh = slices.DeleteFunc(slices.Clone(r.Students), func(id string) bool { return slices.Contains(had, id) })
 	}
-	if !r.mine || len(r.fresh) == 0 {
+	if !r.May || len(r.fresh) == 0 {
 		return r, nil
 	}
 	day, err := schoolDay(ctx, tx, dayOf(now))
@@ -287,19 +305,29 @@ func (s *Service) reached(ctx context.Context, tx pgx.Tx, p session.Principal, n
 // GetListRequest reads how the request of a list stands.
 func (s RequestService) GetListRequest(ctx context.Context, req *commv1.GetListRequestRequest) (*commv1.GetListRequestResponse, error) {
 	out := &commv1.GetListRequestResponse{}
-	return out, s.read(ctx, "reading the request of a list", func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
-		out.Request, err = s.state(ctx, tx, p, now, req.GetListId(), req.GetSiteId(), req.GetLevelId())
+	return out, s.opened(ctx, "reading the request of a list", func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
+		out.Request, err = s.state(ctx, tx, p, now, req)
 		return err
 	})
 }
 
-func (s *Service) state(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, list, site, level string) (*commv1.ListRequest, error) {
-	r, err := s.reached(ctx, tx, p, now, list, site, level, "")
+// looked opens a list before a command about its request, in a transaction of its own: the log keeps what was read to find out whom it reaches, also when the command is refused.
+func (s *Service) looked(ctx context.Context, req asking) error {
+	return s.opened(ctx, "reading the children of a request", func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		_, err := s.reached(ctx, tx, p, now, req, "")
+		return err
+	})
+}
+
+// state is how the request stands for whoever has the list. Every number and every name goes by her sight, once it was sent also without her own children, because it
+// tells who has answered.
+func (s *Service) state(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, req asking) (*commv1.ListRequest, error) {
+	r, err := s.reached(ctx, tx, p, now, req, "")
 	if err != nil {
 		return nil, err
 	}
-	out := &commv1.ListRequest{MaySend: r.mine, Foreign: r.foreign, HintDays: 3}
-	students := r.students
+	out := &commv1.ListRequest{MaySend: r.May, Foreign: r.foreign, HintDays: 3}
+	students := r.Students
 	if r.open {
 		a := r.a
 		out.AnnouncementId, out.Version, out.AnswerUntil, out.HintDays = a.id, a.version, wireDay(a.answerUntil), a.hintDays
@@ -307,10 +335,9 @@ func (s *Service) state(ctx context.Context, tx pgx.Tx, p session.Principal, now
 		if students, err = askedStudents(ctx, tx, a.id); err != nil {
 			return nil, err
 		}
-		if out.NewChildren, err = childNames(ctx, tx, r.fresh); err != nil {
-			return nil, err
-		}
-		left, err := missingFamilies(ctx, tx, now, a.id)
+		students = slices.DeleteFunc(students, func(id string) bool { return !r.Sight.ReadsAnswers(id) })
+		out.NewChildren = r.Sight.Names(r.fresh)
+		left, err := missingFamilies(ctx, tx, now, a.id, r.Sight.ReadsAnswers)
 		if err != nil {
 			return nil, err
 		}
@@ -335,12 +362,8 @@ func (s *Service) state(ctx context.Context, tx pgx.Tx, p session.Principal, now
 			out.WithoutAccess = append(out.WithoutAccess, u.Name())
 		}
 	}
-	out.WithoutFamily, err = childNames(ctx, tx, alone)
-	return out, err
-}
-
-func childNames(ctx context.Context, tx pgx.Tx, students []string) ([]string, error) {
-	return column(ctx, tx, `SELECT first_name || ' ' || last_name FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY last_name, first_name, student_id`, append([]string{}, students...))
+	out.WithoutFamily = r.Sight.Names(alone)
+	return out, nil
 }
 
 func parseAnswerUntil(ok bool, day, today time.Time, hint int32) error {
@@ -357,8 +380,11 @@ func parseAnswerUntil(ok bool, day, today time.Time, hint int32) error {
 func (s RequestService) SendListRequest(ctx context.Context, req *commv1.SendListRequestRequest) (*commv1.SendListRequestResponse, error) {
 	out := &commv1.SendListRequestResponse{}
 	again := func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
-		out.Request, err = s.state(ctx, tx, p, now, req.GetListId(), req.GetSiteId(), req.GetLevelId())
+		out.Request, err = s.state(ctx, tx, p, now, req)
 		return err
+	}
+	if err := s.looked(ctx, req); err != nil {
+		return nil, err
 	}
 	return out, s.command(ctx, req.GetIdempotencyKey(), "SendListRequest", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
 		until, ok := parseDay(req.GetAnswerUntil())
@@ -369,38 +395,38 @@ func (s RequestService) SendListRequest(ctx context.Context, req *commv1.SendLis
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM child_lists WHERE list_id = NULLIF($1, '')::uuid FOR UPDATE`, uuidOr(req.GetListId())); err != nil {
 			return err
 		}
-		r, err := s.reached(ctx, tx, p, now, req.GetListId(), req.GetSiteId(), req.GetLevelId(), "")
+		r, err := s.reached(ctx, tx, p, now, req, "")
 		switch {
 		case err != nil:
 			return err
-		case !r.mine:
+		case !r.May:
 			return denied("list")
 		case r.open:
 			return refused("asked")
-		case len(r.list.Fields) == 0:
+		case len(r.List.Fields) == 0:
 			return refused("fields")
 		case r.foreign:
 			return denied("audience")
 		}
-		families, err := childlists.Families(ctx, tx, dayOf(now), r.students)
+		families, err := childlists.Families(ctx, tx, dayOf(now), r.Students)
 		if err != nil {
 			return err
 		}
 		if len(families) == 0 {
 			return refused("empty")
 		}
-		if err := childlists.Ask(ctx, tx, r.list.ID); err != nil {
+		if err := childlists.Ask(ctx, tx, r.List.ID); err != nil {
 			return err
 		}
-		name := []rune(r.list.Title)
+		name := []rune(r.List.Title)
 		var id string
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO announcements (kind, state, title, body, author_user_id, audience_kind, group_name, answer_until, list_id, hint_days, created_at, updated_at, published_at)
 			VALUES ('REQUEST', 'PUBLISHED', $1, $2, $3::uuid, 'GROUP', $4, $5, $6::uuid, $7, $8, $8, $8) RETURNING announcement_id::text`,
-			r.list.Title, r.list.Note, p.UserID, strings.TrimSpace(string(name[:min(len(name), 60)])), until, r.list.ID, req.GetHintDays(), now).Scan(&id); err != nil {
+			r.List.Title, r.List.Note, p.UserID, strings.TrimSpace(string(name[:min(len(name), 60)])), until, r.List.ID, req.GetHintDays(), now).Scan(&id); err != nil {
 			return err
 		}
-		if err := s.ask(ctx, tx, p, now, id, r.students); err != nil {
+		if err := s.ask(ctx, tx, p, now, id, r.Students); err != nil {
 			return err
 		}
 		return again(tx, p, now)
@@ -452,15 +478,18 @@ func (s *Service) requestChanged(ctx context.Context, tx pgx.Tx, now time.Time, 
 func (s RequestService) ExtendListRequest(ctx context.Context, req *commv1.ExtendListRequestRequest) (*commv1.ExtendListRequestResponse, error) {
 	out := &commv1.ExtendListRequestResponse{}
 	again := func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
-		out.Request, err = s.state(ctx, tx, p, now, req.GetListId(), req.GetSiteId(), req.GetLevelId())
+		out.Request, err = s.state(ctx, tx, p, now, req)
 		return err
 	}
+	if err := s.looked(ctx, req); err != nil {
+		return nil, err
+	}
 	return out, s.command(ctx, req.GetIdempotencyKey(), "ExtendListRequest", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		r, err := s.reached(ctx, tx, p, now, req.GetListId(), req.GetSiteId(), req.GetLevelId(), " FOR UPDATE OF a")
+		r, err := s.reached(ctx, tx, p, now, req, " FOR UPDATE OF a")
 		switch {
 		case err != nil:
 			return err
-		case !r.mine:
+		case !r.May:
 			return denied("list")
 		case !r.open:
 			return refused("not_asked")
@@ -516,7 +545,7 @@ func (s RequestService) ChangeListRequest(ctx context.Context, req *commv1.Chang
 			if _, err := tx.Exec(ctx, `INSERT INTO announcement_changes (announcement_id, changed_at, changed_by, payload) VALUES ($1::uuid, $2, $3::uuid, $4)`, a.id, now, p.UserID, payload); err != nil {
 				return err
 			}
-			left, err := missingFamilies(ctx, tx, now, a.id)
+			left, err := missingFamilies(ctx, tx, now, a.id, nil)
 			if err != nil {
 				return err
 			}
@@ -555,8 +584,9 @@ func (s RequestService) GetListQuestions(ctx context.Context, req *commv1.GetLis
 			return err
 		}
 		for _, q := range list {
+			at := got[q.field.Id][q.unit.ID]
 			out.Questions = append(out.Questions, &commv1.ListQuestion{FieldId: q.field.Id, Name: q.field.Name, Kind: q.field.Kind, Options: childlists.OptionsOf(q.field),
-				UnitId: q.unit.ID, ChildName: q.child, Value: got[q.field.Id][q.unit.ID].Value, Answered: q.answered})
+				UnitId: q.unit.ID, ChildName: q.child, Value: at.Value, Unreadable: at.Unreadable, Answered: q.answered})
 		}
 		return nil
 	})
@@ -618,14 +648,14 @@ func (s RequestService) AnswerListQuestions(ctx context.Context, req *commv1.Ans
 	})
 }
 
-// requestFilled follows an answer that the school entered on a list whose parents are asked: after the last day only the office and whoever asked them enter one, and the
+// requestFilled follows an answer that the school entered on a list whose parents are asked: after the last day only the office and the owner of the list enter one, and the
 // family is told, once a day however much is entered.
 func (s *Service) requestFilled(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, list string, unit childlists.Unit) error {
 	a, open, err := openRequest(ctx, tx, list, " FOR SHARE OF a")
 	if err != nil || !open {
 		return err
 	}
-	if a.answerUntil.Before(dayOf(now)) && !isOffice(p) && a.author != p.UserID {
+	if a.answerUntil.Before(dayOf(now)) && !isOffice(p) && a.manager != p.UserID {
 		return denied("late")
 	}
 	students, err := askedStudents(ctx, tx, a.id)
@@ -682,7 +712,24 @@ func hintLater(ctx context.Context, tx pgx.Tx, now time.Time, a record) error {
 		IdempotencyKey: JobRequestHint + ":" + a.id + ":" + iso(*a.answerUntil) + ":" + strconv.Itoa(int(a.hintDays)) + ":" + iso(dayOf(at))})
 }
 
-// requestHintJob reminds the owner of a list that families have not answered: once for each last day, and not before the time she set.
+// hinted are those who hear that answers are missing: the owner of the list while she may still ask, else the office.
+func hinted(ctx context.Context, tx pgx.Tx, now time.Time, a record) ([]session.Principal, error) {
+	rows, err := tx.Query(ctx, `SELECT user_id::text, roles_at(user_id, roles, $1) FROM users WHERE status <> 'LOCKED' AND (user_id = NULLIF($2, '')::uuid OR roles_at(user_id, roles, $1) & $3 <> 0) ORDER BY user_id`,
+		now, a.manager, int32(authz.Office))
+	if err != nil {
+		return nil, err
+	}
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (p session.Principal, err error) { return p, r.Scan(&p.UserID, &p.Roles) })
+	if i := slices.IndexFunc(all, func(p session.Principal) bool {
+		return p.UserID == a.manager && authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionAnnouncementsWrite)
+	}); i >= 0 {
+		return all[i : i+1], err
+	}
+	return slices.DeleteFunc(all, func(p session.Principal) bool { return !isOffice(p) }), err
+}
+
+// requestHintJob reminds the owner of a list, or the office once she has left the team, that families have not answered: once for each last day, and not before the time
+// she set. Each reads the number that the list shows her.
 func (s *Service) requestHintJob(ctx context.Context, job jobs.Job) error {
 	id := &wrapperspb.StringValue{}
 	if err := proto.Unmarshal(job.Payload, id); err != nil || !isUUID(id.GetValue()) {
@@ -693,7 +740,7 @@ func (s *Service) requestHintJob(ctx context.Context, job jobs.Job) error {
 		now := s.Clock.Now()
 		today := dayOf(now)
 		rows, err := tx.Query(ctx, selectRecord+`
-			WHERE a.announcement_id = $1::uuid AND a.state = 'PUBLISHED' AND a.list_id IS NOT NULL AND a.author_user_id IS NOT NULL AND a.hint_days > 0
+			WHERE a.announcement_id = $1::uuid AND a.state = 'PUBLISHED' AND a.list_id IS NOT NULL AND a.hint_days > 0
 			  AND a.hinted_for IS DISTINCT FROM a.answer_until AND $2::date BETWEEN a.answer_until - a.hint_days AND a.answer_until FOR UPDATE OF a`, id.GetValue(), iso(today))
 		if err != nil {
 			return err
@@ -706,16 +753,33 @@ func (s *Service) requestHintJob(ctx context.Context, job jobs.Job) error {
 		if err := s.follow(ctx, tx, now, a, false); err != nil {
 			return err
 		}
-		left, err := missingFamilies(ctx, tx, now, a.id)
-		if err != nil || len(left) == 0 {
+		to, err := hinted(ctx, tx, now, a)
+		if err != nil {
 			return err
+		}
+		batch, told := notify.NewBatch("", now), false
+		for _, p := range to {
+			sight, err := s.sight(ctx, tx, p, now, a)
+			if err != nil {
+				return err
+			}
+			left, err := missingFamilies(ctx, tx, now, a.id, sight.ReadsAnswers)
+			if err != nil {
+				return err
+			}
+			if len(left) == 0 {
+				continue
+			}
+			told = true
+			if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindRequestHint, SubjectKind: notify.SubjectAccount, SubjectID: p.UserID, RelatedID: a.list,
+				Params: notify.Params{Subject: a.title, After: strconv.Itoa(len(left)), From: dayText(a.answerUntil)}}, p.UserID); err != nil {
+				return err
+			}
+		}
+		if !told {
+			return nil
 		}
 		if _, err := tx.Exec(ctx, `UPDATE announcements SET hinted_for = answer_until WHERE announcement_id = $1::uuid`, a.id); err != nil {
-			return err
-		}
-		batch := notify.NewBatch("", now)
-		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindRequestHint, SubjectKind: notify.SubjectAccount, SubjectID: a.author, RelatedID: a.list,
-			Params: notify.Params{Subject: a.title, After: strconv.Itoa(len(left)), From: dayText(a.answerUntil)}}, a.author); err != nil {
 			return err
 		}
 		return batch.Close(ctx, tx)

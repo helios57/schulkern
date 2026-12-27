@@ -308,7 +308,7 @@ func freshList(w *walkWorld, who *testfx.RPC, asked bool) (list, perChild, annou
 }
 
 func walkAsk(list string) *commv1.SendListRequestRequest {
-	return &commv1.SendListRequestRequest{IdempotencyKey: uuid.New().String(), ListId: list, AnswerUntil: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 14}, HintDays: 3}
+	return &commv1.SendListRequestRequest{OpeningId: uuid.New().String(), IdempotencyKey: uuid.New().String(), ListId: list, AnswerUntil: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 14}, HintDays: 3}
 }
 
 // realRequests are the requests written by hand, for the commands whose answer or refusal can name children or that need more than one filled record.
@@ -341,7 +341,7 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	"/schulkern.comm.v1.ListRequestService/GetListRequest": func(w *walkWorld, who *testfx.RPC) []proto.Message {
 		list, _, _ := freshList(w, who, false)
 		sent, _, _ := freshList(w, who, true)
-		return []proto.Message{&commv1.GetListRequestRequest{ListId: list}, &commv1.GetListRequestRequest{ListId: sent}}
+		return []proto.Message{&commv1.GetListRequestRequest{OpeningId: uuid.New().String(), ListId: list}, &commv1.GetListRequestRequest{OpeningId: uuid.New().String(), ListId: sent}}
 	},
 	"/schulkern.comm.v1.ListRequestService/SendListRequest": func(w *walkWorld, who *testfx.RPC) []proto.Message {
 		list, _, _ := freshList(w, who, false)
@@ -352,7 +352,7 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 		if id != "" { // as if Leo had come to the list since
 			w.exec(`DELETE FROM announcement_students WHERE announcement_id = $1::uuid AND student_id = $2::uuid`, id, w.neutral["student_id"])
 		}
-		return []proto.Message{&commv1.ExtendListRequestRequest{IdempotencyKey: uuid.New().String(), ListId: list}}
+		return []proto.Message{&commv1.ExtendListRequestRequest{OpeningId: uuid.New().String(), IdempotencyKey: uuid.New().String(), ListId: list}}
 	},
 	"/schulkern.comm.v1.ListRequestService/ChangeListRequest": func(w *walkWorld, who *testfx.RPC) []proto.Message {
 		_, _, id := freshList(w, who, true)

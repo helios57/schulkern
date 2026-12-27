@@ -694,6 +694,7 @@
   "questions.family": "Per la vostra famiglia",
   "questions.help": "Entrambi i genitori della stessa economia domestica vedono queste risposte e possono modificarle fino al termine. Vale l'ultima modifica.",
   "questions.over": "Il termine è scaduto. Rivolgetevi alla scuola.",
+  "questions.unreadable": "Questa risposta al momento non si apre e quindi non si può modificare.",
   "questions.saved": "Grazie, le tue risposte sono salvate.",
   "questions.send": "Salvare le risposte",
   "error.value": "Una risposta non è adatta alla domanda.",

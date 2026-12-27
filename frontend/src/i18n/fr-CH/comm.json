@@ -694,6 +694,7 @@
   "questions.family": "Pour votre famille",
   "questions.help": "Les deux parents du même ménage voient ces réponses et peuvent les modifier jusqu'au délai. La dernière modification compte.",
   "questions.over": "Le délai est passé. Veuillez vous adresser à l'école.",
+  "questions.unreadable": "Cette réponse ne peut pas être ouverte pour le moment, donc pas modifiée.",
   "questions.saved": "Merci, tes réponses sont enregistrées.",
   "questions.send": "Enregistrer les réponses",
   "error.value": "Une réponse ne convient pas à la question.",

@@ -241,15 +241,15 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 			INSERT INTO child_list_columns (list_id, place, field_key, filter) SELECT list_id, 0, 'test.sick', '{filled}' FROM l RETURNING list_id::text`, seed.Karin.Email)
 	}
 	calls[requestRPC+"GetListRequest"] = func(ctx context.Context, w *stepUpWorld) error {
-		_, err := w.requests.GetListRequest(ctx, &commv1.GetListRequestRequest{ListId: narrowed(w)})
+		_, err := w.requests.GetListRequest(ctx, &commv1.GetListRequestRequest{OpeningId: newKey(), ListId: narrowed(w)})
 		return err
 	}
 	calls[requestRPC+"SendListRequest"] = func(ctx context.Context, w *stepUpWorld) error {
-		_, err := w.requests.SendListRequest(ctx, &commv1.SendListRequestRequest{IdempotencyKey: newKey(), ListId: narrowed(w), AnswerUntil: &commonv1.LocalDate{Year: 2027, Month: 2, Day: 1}})
+		_, err := w.requests.SendListRequest(ctx, &commv1.SendListRequestRequest{OpeningId: newKey(), IdempotencyKey: newKey(), ListId: narrowed(w), AnswerUntil: &commonv1.LocalDate{Year: 2027, Month: 2, Day: 1}})
 		return err
 	}
 	calls[requestRPC+"ExtendListRequest"] = func(ctx context.Context, w *stepUpWorld) error {
-		_, err := w.requests.ExtendListRequest(ctx, &commv1.ExtendListRequestRequest{IdempotencyKey: newKey(), ListId: narrowed(w)})
+		_, err := w.requests.ExtendListRequest(ctx, &commv1.ExtendListRequestRequest{OpeningId: newKey(), IdempotencyKey: newKey(), ListId: narrowed(w)})
 		return err
 	}
 	calls["/schulkern.core.v1.ChildListService/PrintChildList"] = func(ctx context.Context, w *stepUpWorld) error {

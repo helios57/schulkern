@@ -19,10 +19,13 @@ export class RequestSlot {
   readonly listId = input.required<string>();
   readonly siteId = input.required<string>();
   readonly levelId = input.required<string>();
+  /** The opening of the page, for the log. */
+  readonly openingId = input.required<string>();
   protected readonly inputs = computed(() => ({
     listId: this.listId(),
     siteId: this.siteId(),
     levelId: this.levelId(),
+    openingId: this.openingId(),
   }));
   protected readonly card = lazyCard(
     async () => (await import('../../features/comm/list-request-card')).ListRequestCard,

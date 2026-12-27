@@ -7,6 +7,7 @@ const SAID: Readonly<Record<string, I18nKey>> = {
   empty: 'childlists.none',
   answered: 'childlists.answered',
   late: 'childlists.late',
+  unreadable: 'childlists.unreadable',
   value: 'childlists.value.wrong',
   number: 'childlists.value.wrong',
   text: 'childlists.value.wrong',

@@ -80,7 +80,7 @@ beforeEach(() => {
 });
 
 describe('Eltern fragen', () => {
-  const list = { listId: 'fest', siteId: '', levelId: '' };
+  const list = { listId: 'fest', siteId: '', levelId: '', openingId: 'page' };
   const none = { maySend: true, families: 10, missing: 10, hintDays: 3, withoutAccess: ['Petra Gerber'] };
   const out = { ...none, announcementId: 'a', version: 1n, missing: 4, answerUntil: day(13), sentAt: new Date(0) };
   const card = (request: () => object, more: Record<string, Answer> = {}, there = 'comm.request') =>
@@ -109,7 +109,9 @@ describe('Eltern fragen', () => {
     expect(p.sent('SendListRequest')).toHaveLength(0);
     await p.type('comm.request.hint', '5');
     await p.click('comm.request.send');
-    expect(p.sent('SendListRequest')).toMatchObject([{ listId: 'fest', answerUntil: day(13), hintDays: 5 }]);
+    expect(p.sent('SendListRequest')).toMatchObject([
+      { listId: 'fest', openingId: 'page', answerUntil: day(13), hintDays: 5 },
+    ]);
     expect(p.text('comm.request.done')).toEqual(['Die Eltern sind gefragt.']);
     expect(p.text('comm.request.count')).toEqual(['6 von 10 Familien']);
   });
@@ -135,6 +137,35 @@ describe('Eltern fragen', () => {
     await p.click('comm.request.withdraw.yes');
     expect(p.sent('CancelAnnouncement')).toMatchObject([{ announcementId: 'a', version: 2n }]);
     expect(p.every('comm.request.reach')).toHaveLength(1);
+  });
+
+  it('changes and takes back the request she looked at, not one that somebody changed while she typed', async () => {
+    let now: object = out;
+    const p = await card(() => now, { ChangeListRequest: refuse(GrpcStatus.ABORTED, 'stale') });
+    const moved = async (version: bigint) => {
+      now = { ...out, version, answerUntil: day(20) };
+      p.events.next({});
+      await p.settle();
+      expect(p.text('comm.request.until')).toEqual(['20.01.2027']);
+    };
+    await p.click('comm.request.change');
+    await p.type('comm.request.day', '15.01.2027');
+    await moved(2n);
+    await p.click('comm.request.change.save');
+    expect(p.sent('ChangeListRequest')).toMatchObject([{ version: 1n }]);
+    // Now she reads that somebody was there, with what holds, and says it again.
+    expect(p.text('comm.request.problem')[0]).toContain('Schau sie nochmals an');
+    await p.click('comm.request.change.save');
+    expect(p.sent('ChangeListRequest').at(-1)).toMatchObject({ version: 2n, answerUntil: day(15) });
+    TestBed.resetTestingModule();
+    now = out;
+    const q = await card(() => now);
+    await q.click('comm.request.withdraw');
+    now = { ...out, version: 3n };
+    q.events.next({});
+    await q.settle();
+    await q.click('comm.request.withdraw.yes');
+    expect(q.sent('CancelAnnouncement')).toMatchObject([{ version: 1n }]);
   });
 
   it('offers nothing to whoever may not, and says why it was refused', async () => {
@@ -200,6 +231,21 @@ describe('Deine Antworten', () => {
       { announcementId: 'a', answers: [{ fieldId: 'y', unitId: 'leo', value: { value: { yesNo: true } } }] },
     ]);
     expect(p.every('comm.questions.saved')).toHaveLength(1);
+  });
+
+  it('says of an answer that does not open that it stays, and offers no other', async () => {
+    const data = asked('2');
+    data.questions[0] = { ...data.questions[0]!, value: undefined, unreadable: true };
+    const p = await render(
+      ListQuestionsCard,
+      { announcementId: 'a' },
+      { GetListQuestions: () => data },
+      'comm.questions',
+    );
+    expect(p.text('comm.question.unreadable')[0]).toContain('lässt sich im Moment nicht öffnen');
+    expect(p.every('form.edit.number')).toHaveLength(0);
+    await p.click('comm.questions.send');
+    expect(p.sent('AnswerListQuestions')).toMatchObject([{ answers: [{ fieldId: 'y' }] }]);
   });
 
   it('says that the last day is over, also when it passes while she types', async () => {
