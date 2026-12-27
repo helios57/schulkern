@@ -1,0 +1,486 @@
+// LetterService: the letters and confirmations of the school (Briefe und Bestätigungen; REQ-CUST-COMM-031 to -034; UJ-19.S50 to S53, E50 to E52): the templates, who
+// signs, the children who come for a trial, and the letter about one child as a PDF that nothing changes any more, which her parents open in Schulkern or get by post.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/lists.proto";
+import "schulkern/core/v1/people.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, "Letters of the school"): the school leadership keeps the templates, who signs and the period, and each of them her own signature; the
+// leadership and the secretariat write, send and delete letters and keep the trial children; a guardian opens the letters that were sent to her, as long as she may read
+// about the child. Nobody writes or reads as staff a letter about a child of her own, or about one that a pickup restriction keeps from her: PERMISSION_DENIED "student". Every
+// writing, sending and deleting stands in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT
+// "idempotency_key" for a key that is no UUID or that another person or another call used.
+service LetterService {
+  // Reads the templates, the placeholders, who signs for which site and how long a trial child is kept.
+  rpc GetLetterSettings(GetLetterSettingsRequest) returns (GetLetterSettingsResponse);
+  // Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: "name", "locale" (also without a German text), "title",
+  // "body", or "placeholder:<word>" for one that does not exist; ALREADY_EXISTS "name"; NOT_FOUND "template"; ABORTED "stale".
+  rpc SaveLetterTemplate(SaveLetterTemplateRequest) returns (SaveLetterTemplateResponse);
+  // Removes a template; letters that were written stay. NOT_FOUND "template".
+  rpc RemoveLetterTemplate(RemoveLetterTemplateRequest) returns (RemoveLetterTemplateResponse);
+  // Saves who signs for which site and how long a trial child is kept after her last day. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the
+  // school leadership, "trial_months"; ABORTED "stale". A shorter period that lets the next night delete children saves nothing and answers with their number (deletes),
+  // until confirmed_deletions names it.
+  rpc SaveLetterRules(SaveLetterRulesRequest) returns (SaveLetterRulesResponse);
+  // Reads the caller's own function and signature: nobody reads that of somebody else.
+  rpc GetOwnSignature(GetOwnSignatureRequest) returns (GetOwnSignatureResponse);
+  // Saves the caller's own function and signature. INVALID_ARGUMENT "function", "picture" for a file that is no picture; FAILED_PRECONDITION "no_field_keys" on an
+  // installation without keys.
+  rpc SaveOwnSignature(SaveOwnSignatureRequest) returns (SaveOwnSignatureResponse);
+
+  // Lists the children who come or came for a trial and are not enrolled, the latest first.
+  rpc ListTrialChildren(ListTrialChildrenRequest) returns (ListTrialChildrenResponse);
+  // Adds or changes one. INVALID_ARGUMENT names the field: "first_name", "last_name", "site_id", "first_day", "last_day", "parents", "address"; NOT_FOUND "trial_child", also
+  // for one who is enrolled by now; ABORTED "stale".
+  rpc SaveTrialChild(SaveTrialChildRequest) returns (SaveTrialChildResponse);
+  // Deletes one with her letters. NOT_FOUND "trial_child", also for one who is enrolled by now.
+  rpc RemoveTrialChild(RemoveTrialChildRequest) returns (RemoveTrialChildResponse);
+
+  // Shows the letter as it would be written: the text with everything filled in, what is missing, and what can be chosen. Nothing is stored. INVALID_ARGUMENT names the
+  // field: "person" without exactly one child, "locale", "title", "body", "address", "place", "values", "placeholder:<word>", "signer_user_id"; NOT_FOUND "student", "trial_child", "template", "year",
+  // "household" for guardians who are none of the child any more; PERMISSION_DENIED "student".
+  rpc GetLetterDraft(GetLetterDraftRequest) returns (GetLetterDraftResponse);
+  // Writes the letter that GetLetterDraft showed. The errors of GetLetterDraft; ABORTED "stale" when it would be another one by now; FAILED_PRECONDITION "missing" while
+  // something is open (GetLetterDraftResponse.open) but "postal", "no_field_keys", "unreadable" when the signature does not open now.
+  rpc WriteLetter(WriteLetterRequest) returns (WriteLetterResponse);
+  // Lists the letters of a child or of a trial child, the latest first. INVALID_ARGUMENT "person"; NOT_FOUND "student", "trial_child"; PERMISSION_DENIED "student".
+  rpc ListLetters(ListLettersRequest) returns (ListLettersResponse);
+  // Sends a letter to those of its recipients who sign in to Schulkern and do not have it yet: a notice and an email that name neither the child nor the content.
+  // NOT_FOUND "letter"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "by_post" when there is nobody to send it to.
+  rpc SendLetter(SendLetterRequest) returns (SendLetterResponse);
+  // Deletes a letter, also for the parents. NOT_FOUND "letter"; PERMISSION_DENIED "student".
+  rpc RemoveLetter(RemoveLetterRequest) returns (RemoveLetterResponse);
+  // Opens the PDF of a letter, in pieces: the office, and a guardian to whom it was sent. NOT_FOUND "letter"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "unreadable"
+  // when it does not open now.
+  rpc OpenLetter(OpenLetterRequest) returns (stream OpenLetterResponse);
+  // Lists the letters that were sent to the caller about the children she may read about, the latest first.
+  rpc ListMyLetters(ListMyLettersRequest) returns (ListMyLettersResponse);
+}
+
+// Live event: letters, templates or trial children changed; the open pages read again. It names nobody.
+message LettersChanged {}
+
+// The text of a template in a language.
+message LetterText {
+  // The language, for example de-CH.
+  string locale = 1;
+  // The title, at most 160 characters.
+  string title = 2;
+  // The text, at most 4000 characters. What stands in braces is a placeholder.
+  string body = 3;
+}
+
+// A template.
+message LetterTemplate {
+  // Its ID (UUID).
+  string id = 1;
+  // Its name, at most 80 characters.
+  string name = 2;
+  // Its texts; the German one is always there.
+  repeated LetterText texts = 3;
+  // The version for SaveLetterTemplate.
+  int64 version = 4;
+}
+
+// Somebody of the school leadership who can sign.
+message LetterSigner {
+  // Her account (UUID).
+  string user_id = 1;
+  // Her name.
+  string name = 2;
+  // Whether she has stored a signature; without one the letter leaves room for it.
+  bool has_signature = 3;
+}
+
+// A site of the school.
+message LetterSite {
+  // Its ID (UUID).
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// Who signs for a site.
+message LetterSiteSigner {
+  // The site (UUID); empty: every site that has nobody.
+  string site_id = 1;
+  // The account (UUID).
+  string user_id = 2;
+}
+
+// Asks for the settings of the letters.
+message GetLetterSettingsRequest {}
+
+// The settings of the letters.
+message GetLetterSettingsResponse {
+  // The templates by name.
+  repeated LetterTemplate templates = 1;
+  // The words that can stand in braces, without them, in the order of the list the page shows.
+  repeated string placeholders = 2;
+  // The sites of the school.
+  repeated LetterSite sites = 3;
+  // Who can sign.
+  repeated LetterSigner leaders = 4;
+  // Who signs for which site.
+  repeated LetterSiteSigner signers = 5;
+  // How many months after her last day a trial child who is not enrolled is deleted, 1 to 60.
+  int32 trial_months = 6;
+  // The version for SaveLetterRules.
+  int64 version = 7;
+}
+
+// Adds or changes a template.
+message SaveLetterTemplateRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The template as it is to be; an empty ID adds one.
+  LetterTemplate template = 2;
+}
+
+// The template is saved.
+message SaveLetterTemplateResponse {
+  // Its ID (UUID).
+  string id = 1;
+}
+
+// Removes a template.
+message RemoveLetterTemplateRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The template (UUID).
+  string id = 2;
+}
+
+// The template is gone.
+message RemoveLetterTemplateResponse {}
+
+// Saves who signs and how long a trial child is kept.
+message SaveLetterRulesRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // Who signs for which site, each site at most once; a site that is missing has nobody of its own.
+  repeated LetterSiteSigner signers = 2;
+  // The months, 1 to 60.
+  int32 trial_months = 3;
+  // The version the form was opened with.
+  int64 version = 4;
+  // The number of children the caller agreed to delete.
+  int32 confirmed_deletions = 5;
+}
+
+// The rules are saved, or wait for a confirmation.
+message SaveLetterRulesResponse {
+  // More than 0: nothing was saved, and the next night would delete so many trial children.
+  int32 deletes = 1;
+}
+
+// Asks for the caller's own signature.
+message GetOwnSignatureRequest {}
+
+// The caller's own signature.
+message GetOwnSignatureResponse {
+  // Her function in her own words, empty for the usual one.
+  string function = 1;
+  // The picture as a JPEG, empty for none.
+  bytes picture = 2;
+  // Whether there is a picture that does not open now.
+  bool unreadable = 3;
+}
+
+// Saves the caller's own function and signature.
+message SaveOwnSignatureRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // Her function, at most 80 characters; empty for the usual one.
+  string function = 2;
+  // A new picture (JPEG or PNG, at most 200 KB); empty leaves the one that is there.
+  bytes picture = 3;
+  // Takes the picture away.
+  bool remove_picture = 4;
+}
+
+// The signature is saved.
+message SaveOwnSignatureResponse {}
+
+// A child who comes for a trial.
+message TrialChild {
+  // Her ID (UUID).
+  string id = 1;
+  // Her first name.
+  string first_name = 2;
+  // Her last name.
+  string last_name = 3;
+  // The site (UUID), empty for none.
+  string site_id = 4;
+  // The first trial day.
+  schulkern.common.v1.LocalDate first_day = 5;
+  // The last trial day.
+  schulkern.common.v1.LocalDate last_day = 6;
+  // Her parents as they stand on a letter, for example "Anna und Peter Muster"; may be empty.
+  string parents = 7;
+  // Their address; may be missing.
+  Address address = 8;
+  // The version for SaveTrialChild.
+  int64 version = 9;
+  // How many letters she has.
+  int32 letters = 10;
+  // The day on which she is deleted unless she is enrolled.
+  schulkern.common.v1.LocalDate deleted_on = 11;
+}
+
+// Asks for the trial children.
+message ListTrialChildrenRequest {}
+
+// The trial children.
+message ListTrialChildrenResponse {
+  // The children who are not enrolled.
+  repeated TrialChild children = 1;
+  // The sites of the school.
+  repeated LetterSite sites = 2;
+  // Whether a school year is in preparation that a child can be entered in.
+  bool next_year = 3;
+}
+
+// Adds or changes a trial child.
+message SaveTrialChildRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The child as she is to be; an empty ID adds one. letters and deleted_on are not read.
+  TrialChild child = 2;
+}
+
+// The child is saved.
+message SaveTrialChildResponse {
+  // Her ID (UUID).
+  string id = 1;
+}
+
+// Deletes a trial child.
+message RemoveTrialChildRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The child (UUID).
+  string id = 2;
+}
+
+// The child and her letters are gone.
+message RemoveTrialChildResponse {}
+
+// Something that somebody typed for a placeholder that Schulkern has nothing for.
+message LetterValue {
+  // The word without braces.
+  string placeholder = 1;
+  // What stands in its place, at most 200 characters.
+  string value = 2;
+}
+
+// Asks for the letter as it would be written.
+message GetLetterDraftRequest {
+  // The child (UUID), or trial_child_id.
+  string student_id = 1;
+  // The trial child (UUID).
+  string trial_child_id = 2;
+  // The template (UUID); empty for the first one.
+  string template_id = 3;
+  // The guardians it goes to (UUIDs): those of one household of GetLetterDraftResponse.households. Empty for the first household.
+  repeated string guardian_ids = 4;
+  // The language; empty for that of the recipients, or German where the template has no text in it.
+  string locale = 5;
+  // The school year (UUID); empty for the current one.
+  string year_id = 6;
+  // Who signs (UUID); empty for whoever is responsible for the child's site.
+  string signer_user_id = 7;
+  // The title and the text of this letter in the place of those of the template; unset leaves them.
+  LetterText text = 8;
+  // The address as it stands on the letter, line by line; unset for that of the household. At most 6 lines of 70 characters.
+  optional string address = 9;
+  // The place beside the date; unset for the child's site.
+  optional string place = 10;
+  // The date of the letter; unset for today.
+  schulkern.common.v1.LocalDate dated_on = 11;
+  // What was typed for what is missing.
+  repeated LetterValue values = 12;
+}
+
+// Recipients of a letter: a household.
+message LetterHousehold {
+  // The guardians (UUIDs).
+  repeated string guardian_ids = 1;
+  // Their names.
+  string names = 2;
+  // Whether at least one of them can open it in Schulkern; otherwise it goes only by post.
+  bool reachable = 3;
+}
+
+// A school year that can be chosen.
+message LetterYear {
+  // Its ID (UUID).
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// The letter as it would be written.
+message GetLetterDraftResponse {
+  // The name of the child.
+  string child_name = 1;
+  // The templates by name, without their texts.
+  repeated LetterTemplate templates = 2;
+  // The template of the letter (UUID).
+  string template_id = 3;
+  // The languages the template has a text in.
+  repeated string locales = 4;
+  // The text with its placeholders, in the language of the letter.
+  LetterText text = 5;
+  // The title with everything filled in; what is missing still stands in braces.
+  string title = 6;
+  // The text, likewise.
+  string body = 7;
+  // The households that can get a letter about the child. None: it goes only by post, to the address that is typed.
+  repeated LetterHousehold households = 8;
+  // The guardians it goes to (UUIDs).
+  repeated string guardian_ids = 9;
+  // The address, line by line.
+  string address = 10;
+  // The place.
+  string place = 11;
+  // The date.
+  schulkern.common.v1.LocalDate dated_on = 12;
+  // The school years.
+  repeated LetterYear years = 13;
+  // The school year of the letter (UUID).
+  string year_id = 14;
+  // Who can sign.
+  repeated LetterSigner leaders = 15;
+  // Who signs (UUID), empty while nobody is chosen.
+  string signer_user_id = 16;
+  // Her function as it stands on the letter.
+  string signer_function = 17;
+  // The placeholders of the text that Schulkern has nothing for, also those that were typed (values).
+  repeated string missing = 18;
+  // What is still open before the letter can be written: "values", "address" without any line, "place", "signer"; and "postal", which only says that the school has no
+  // address of the household.
+  repeated string open = 19;
+  // What the letter is, for WriteLetter.
+  string fingerprint = 20;
+  // The line with the place and the date as it is printed.
+  string dateline = 21;
+}
+
+// Writes a letter.
+message WriteLetterRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The letter as it was asked for with GetLetterDraft.
+  GetLetterDraftRequest letter = 2;
+  // GetLetterDraftResponse.fingerprint of what the caller saw.
+  string fingerprint = 3;
+}
+
+// The letter is written.
+message WriteLetterResponse {
+  // Its ID (UUID).
+  string id = 1;
+}
+
+// A letter that was written.
+message Letter {
+  // Its ID (UUID).
+  string id = 1;
+  // The name of its template at that time.
+  string name = 2;
+  // Its title.
+  string title = 3;
+  // To whom it is addressed.
+  string addressed_to = 4;
+  // Its date.
+  schulkern.common.v1.LocalDate dated_on = 5;
+  // Who wrote it, empty when her account is gone. Only the office reads it.
+  string written_by = 6;
+  // When.
+  google.protobuf.Timestamp written_at = 7;
+  // The recipients. Only the office reads them.
+  repeated LetterRecipient recipients = 8;
+  // Whether SendLetter has somebody to send it to. Only the office reads it.
+  bool may_send = 9;
+  // The first name of the child, for the family.
+  string child_name = 10;
+}
+
+// Somebody a letter is addressed to.
+message LetterRecipient {
+  // Her name.
+  string name = 1;
+  // When it was sent to her in Schulkern; unset for not yet.
+  google.protobuf.Timestamp sent_at = 2;
+  // Whether she can get it only by post: she does not sign in, or may not read about the child any more.
+  bool by_post = 3;
+}
+
+// Asks for the letters of a child.
+message ListLettersRequest {
+  // The child (UUID), or trial_child_id.
+  string student_id = 1;
+  // The trial child (UUID).
+  string trial_child_id = 2;
+}
+
+// The letters of a child.
+message ListLettersResponse {
+  // Her name.
+  string child_name = 1;
+  // The letters.
+  repeated Letter letters = 2;
+}
+
+// Sends a letter.
+message SendLetterRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The letter (UUID).
+  string id = 2;
+}
+
+// The letter is sent.
+message SendLetterResponse {
+  // To how many people.
+  int32 sent = 1;
+}
+
+// Deletes a letter.
+message RemoveLetterRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The letter (UUID).
+  string id = 2;
+}
+
+// The letter is gone.
+message RemoveLetterResponse {}
+
+// Opens a letter.
+message OpenLetterRequest {
+  // The letter (UUID).
+  string id = 1;
+}
+
+// A piece of the PDF.
+message OpenLetterResponse {
+  // The piece; the first one holds the name of the file.
+  ListFile file = 1;
+}
+
+// Asks for the caller's letters.
+message ListMyLettersRequest {}
+
+// The letters that were sent to the caller.
+message ListMyLettersResponse {
+  // The letters.
+  repeated Letter letters = 1;
+}

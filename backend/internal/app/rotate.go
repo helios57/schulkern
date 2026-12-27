@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/childlists"
 	"github.com/helios57/schulkern/backend/internal/core/documents"
 	"github.com/helios57/schulkern/backend/internal/core/familyform"
+	"github.com/helios57/schulkern/backend/internal/core/letters"
 	"github.com/helios57/schulkern/backend/internal/core/papers"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/push"
@@ -32,6 +33,7 @@ func SealedColumns() []sealed.Column {
 	out := []sealed.Column{auth.Sealed, auth.SealedNext, people.Sealed, adapters.Sealed, push.Sealed, documents.Children.Sealed, documents.Team.Sealed, childlists.Sealed}
 	out = append(out, familyform.Sealed...)
 	out = append(out, papers.Sealed...)
+	out = append(out, letters.Sealed...)
 	for _, f := range Catalog() {
 		out = append(out, f.Sealed...)
 	}

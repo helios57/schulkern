@@ -63,7 +63,7 @@ type SchoolYearServiceClient interface {
 	// Adds a child who enters the school with the new year, with one guardian; nobody is told or invited. The guardian is linked from the child's first
 	// day on. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; ALREADY_EXISTS email (the address of a student's account);
 	// INVALID_ARGUMENT first_name, last_name, birth_date, grade, first_day (outside the new year), class_id, coach_user_id, locale, guardian_name,
-	// guardian_email, idempotency_key.
+	// guardian_email, idempotency_key; NOT_FOUND trial_child.
 	AddYearStudent(ctx context.Context, in *AddYearStudentRequest, opts ...grpc.CallOption) (*AddYearStudentResponse, error)
 	// Adds a class to the new year or changes one; the class of the current year stays as it is, and nobody is told. NOT_FOUND for a year or a class
 	// that is none; FAILED_PRECONDITION year_released; ABORTED stale; INVALID_ARGUMENT class_name_empty, class_name_long, class_name_taken, site_id,
@@ -244,7 +244,7 @@ type SchoolYearServiceServer interface {
 	// Adds a child who enters the school with the new year, with one guardian; nobody is told or invited. The guardian is linked from the child's first
 	// day on. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; ALREADY_EXISTS email (the address of a student's account);
 	// INVALID_ARGUMENT first_name, last_name, birth_date, grade, first_day (outside the new year), class_id, coach_user_id, locale, guardian_name,
-	// guardian_email, idempotency_key.
+	// guardian_email, idempotency_key; NOT_FOUND trial_child.
 	AddYearStudent(context.Context, *AddYearStudentRequest) (*AddYearStudentResponse, error)
 	// Adds a class to the new year or changes one; the class of the current year stays as it is, and nobody is told. NOT_FOUND for a year or a class
 	// that is none; FAILED_PRECONDITION year_released; ABORTED stale; INVALID_ARGUMENT class_name_empty, class_name_long, class_name_taken, site_id,

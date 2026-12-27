@@ -507,6 +507,11 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 		if err := auditCreated(ctx, tx, now, p.UserID, p.Roles, audit.KindStudent, id, ""); err != nil {
 			return err
 		}
+		if trial := req.GetTrialChildId(); trial != "" {
+			if err := AdoptTrial(ctx, tx, now, Actor{p.UserID, p.Roles}, trial, id); err != nil {
+				return err
+			}
+		}
 		for _, g := range req.GetGuardians() {
 			guardianID, created, linked, err := LinkGuardian(ctx, tx, now, today, id, NewGuardian{
 				FirstName: g.GetFirstName(), LastName: g.GetLastName(), Email: g.GetEmail(), Locale: i18n.Locale(req.GetLocale()),
@@ -517,6 +522,11 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 			}
 			if created {
 				if err := auditCreated(ctx, tx, now, p.UserID, p.Roles, audit.KindGuardian, guardianID, ""); err != nil {
+					return err
+				}
+			}
+			if created && req.GetTrialChildId() != "" {
+				if err := FillTrialAddress(ctx, tx, id, guardianID); err != nil {
 					return err
 				}
 			}
@@ -744,6 +754,8 @@ func (s *Service) commandError(err error, what string) error {
 	case errors.As(err, &left):
 		// The form leads to her page, where she is hired again.
 		return status.Error(codes.AlreadyExists, "email_left:"+left.UserID)
+	case errors.Is(err, errTrialGone):
+		return errTrialGone
 	case errors.Is(err, ErrWaits):
 		return status.Error(codes.FailedPrecondition, "student_waits")
 	case errors.Is(err, ErrEmailTaken):

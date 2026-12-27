@@ -3536,6 +3536,89 @@
       "h": 1123,
       "title": "PDF: what is missing (A4)",
       "paper": "a4"
+    },
+    "LetterSettings.dc.html": {
+      "x": 0,
+      "y": 134347,
+      "w": 1280,
+      "h": 1500,
+      "title": "School admin: templates of the letters, who signs, the own signature",
+      "expand": "fill"
+    },
+    "LetterSettingsPhone.dc.html": {
+      "x": 1360,
+      "y": 134347,
+      "w": 390,
+      "h": 844,
+      "title": "School admin: templates of the letters, who signs, the own signature (phone)"
+    },
+    "LetterWrite.dc.html": {
+      "x": 0,
+      "y": 135947,
+      "w": 1280,
+      "h": 1300,
+      "title": "Office: a new letter about a child beside its preview",
+      "expand": "fill"
+    },
+    "LetterWritePhone.dc.html": {
+      "x": 1360,
+      "y": 135947,
+      "w": 390,
+      "h": 844,
+      "title": "Office: a new letter about a child beside its preview (phone)"
+    },
+    "LetterList.dc.html": {
+      "x": 0,
+      "y": 137347,
+      "w": 1280,
+      "h": 1000,
+      "title": "Office: the letters of a child",
+      "expand": "fill"
+    },
+    "LetterListPhone.dc.html": {
+      "x": 1360,
+      "y": 137347,
+      "w": 390,
+      "h": 844,
+      "title": "Office: the letters of a child (phone)"
+    },
+    "SchoolLetterPdf.dc.html": {
+      "x": 1830,
+      "y": 137347,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: a letter of the school (A4)",
+      "paper": "a4"
+    },
+    "TrialChildren.dc.html": {
+      "x": 0,
+      "y": 138570,
+      "w": 1280,
+      "h": 1100,
+      "title": "Office: the children who come for a trial",
+      "expand": "fill"
+    },
+    "TrialChildrenPhone.dc.html": {
+      "x": 1360,
+      "y": 138570,
+      "w": 390,
+      "h": 844,
+      "title": "Office: the children who come for a trial (phone)"
+    },
+    "MyLetters.dc.html": {
+      "x": 0,
+      "y": 139770,
+      "w": 1280,
+      "h": 900,
+      "title": "Parents: the letters of the school",
+      "expand": "fill"
+    },
+    "MyLettersPhone.dc.html": {
+      "x": 1360,
+      "y": 139770,
+      "w": 390,
+      "h": 844,
+      "title": "Parents: the letters of the school (phone)"
     }
   },
   "order": [

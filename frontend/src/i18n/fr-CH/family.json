@@ -125,5 +125,6 @@
   "start.noChildren": "Aucun enfant n'est lié à ton compte pour le moment.",
   "start.halfDays": "Demi-journées réservées",
   "start.documents": "Documents",
-  "documents.open": "Documents pour l’école"
+  "documents.open": "Documents pour l’école",
+  "letters.open": "Lettres de l’école"
 }

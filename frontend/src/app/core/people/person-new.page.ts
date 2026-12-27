@@ -13,6 +13,8 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { ROLE_KEYS } from '../shell/shell';
 import { GRADES, offeredLanguages, STAFF_ROLES, checked, gradePick, parseDate, plausibleEmail, value } from './labels';
+import { LettersApi } from '../letters/letters.api';
+import { injectTrial } from '../letters/trial-prefill';
 import { StepUpCancelled } from '../auth/step-up';
 import { PeopleApi } from './people.api';
 
@@ -44,6 +46,7 @@ interface GuardianErrors {
 @Component({
   selector: 'sk-person-new-page',
   imports: [DateDots, RouterLink, Button, Field, Input, Icon, BackLink],
+  providers: [LettersApi],
   templateUrl: './person-new.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,6 +93,12 @@ export class PersonNewPage {
   protected readonly serverError = signal<ServerError | null>(null);
   /** One key per form: a repeated click or a retry after a lost answer adds the person once. */
   private readonly key = crypto.randomUUID();
+
+  /** She came for a trial before: her name stands in the form, her letters come along. */
+  protected readonly trial = injectTrial((child) => {
+    this.firstName.set(child.firstName);
+    this.lastName.set(child.lastName);
+  });
 
   protected readonly errors = computed(() => {
     const staff = this.mode() === 'staff';
@@ -233,6 +242,7 @@ export class PersonNewPage {
               classId: this.classId(),
               coachUserId: this.coach(),
               guardians: [...this.guardians()],
+              trialChildId: this.trial.id(),
             });
       await this.router.navigate(['/people', id], { replaceUrl: true });
     } catch (error) {
@@ -243,7 +253,7 @@ export class PersonNewPage {
         this.warned.set(this.typed());
         return;
       }
-      this.serverError.set(serverErrorOf(error));
+      this.serverError.set(this.trial.lost(error) ? { key: 'people.new.trialGone' } : serverErrorOf(error));
     } finally {
       this.saving.set(false);
     }

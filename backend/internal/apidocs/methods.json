@@ -16847,6 +16847,1354 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"keyId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey"
   },
   {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "GetLetterDraft",
+   "path": "/api/v1/schulkern.core.v1.LetterService/GetLetterDraft",
+   "summary": "Shows the letter as it would be written: the text with everything filled in, what is missing, and what can be chosen.",
+   "description": "Shows the letter as it would be written: the text with everything filled in, what is missing, and what can be chosen. Nothing is stored. INVALID_ARGUMENT names the field: \"person\" without exactly one child, \"locale\", \"title\", \"body\", \"address\", \"place\", \"values\", \"placeholder:\u003cword\u003e\", \"signer_user_id\"; NOT_FOUND \"student\", \"trial_child\", \"template\", \"year\", \"household\" for guardians who are none of the child any more; PERMISSION_DENIED \"student\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "person",
+    "locale",
+    "title",
+    "body",
+    "address",
+    "place",
+    "values",
+    "placeholder:\u003cword\u003e",
+    "signer_user_id",
+    "student",
+    "trial_child",
+    "template",
+    "year",
+    "household"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetLetterDraftRequest",
+    "fullName": "schulkern.core.v1.GetLetterDraftRequest",
+    "description": "Asks for the letter as it would be written.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child (UUID), or trial_child_id."
+     },
+     {
+      "name": "trial_child_id",
+      "json": "trialChildId",
+      "type": "string",
+      "description": "The trial child (UUID)."
+     },
+     {
+      "name": "template_id",
+      "json": "templateId",
+      "type": "string",
+      "description": "The template (UUID); empty for the first one."
+     },
+     {
+      "name": "guardian_ids",
+      "json": "guardianIds",
+      "type": "string[]",
+      "description": "The guardians it goes to (UUIDs): those of one household of GetLetterDraftResponse.households. Empty for the first household."
+     },
+     {
+      "name": "locale",
+      "json": "locale",
+      "type": "string",
+      "description": "The language; empty for that of the recipients, or German where the template has no text in it."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year (UUID); empty for the current one."
+     },
+     {
+      "name": "signer_user_id",
+      "json": "signerUserId",
+      "type": "string",
+      "description": "Who signs (UUID); empty for whoever is responsible for the child's site."
+     },
+     {
+      "name": "text",
+      "json": "text",
+      "type": "LetterText",
+      "description": "The title and the text of this letter in the place of those of the template; unset leaves them."
+     },
+     {
+      "name": "address",
+      "json": "address",
+      "type": "string",
+      "description": "The address as it stands on the letter, line by line; unset for that of the household. At most 6 lines of 70 characters."
+     },
+     {
+      "name": "place",
+      "json": "place",
+      "type": "string",
+      "description": "The place beside the date; unset for the child's site."
+     },
+     {
+      "name": "dated_on",
+      "json": "datedOn",
+      "type": "LocalDate",
+      "description": "The date of the letter; unset for today."
+     },
+     {
+      "name": "values",
+      "json": "values",
+      "type": "LetterValue[]",
+      "description": "What was typed for what is missing."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetLetterDraftResponse",
+    "fullName": "schulkern.core.v1.GetLetterDraftResponse",
+    "description": "The letter as it would be written.",
+    "fields": [
+     {
+      "name": "child_name",
+      "json": "childName",
+      "type": "string",
+      "description": "The name of the child."
+     },
+     {
+      "name": "templates",
+      "json": "templates",
+      "type": "LetterTemplate[]",
+      "description": "The templates by name, without their texts."
+     },
+     {
+      "name": "template_id",
+      "json": "templateId",
+      "type": "string",
+      "description": "The template of the letter (UUID)."
+     },
+     {
+      "name": "locales",
+      "json": "locales",
+      "type": "string[]",
+      "description": "The languages the template has a text in."
+     },
+     {
+      "name": "text",
+      "json": "text",
+      "type": "LetterText",
+      "description": "The text with its placeholders, in the language of the letter."
+     },
+     {
+      "name": "title",
+      "json": "title",
+      "type": "string",
+      "description": "The title with everything filled in; what is missing still stands in braces."
+     },
+     {
+      "name": "body",
+      "json": "body",
+      "type": "string",
+      "description": "The text, likewise."
+     },
+     {
+      "name": "households",
+      "json": "households",
+      "type": "LetterHousehold[]",
+      "description": "The households that can get a letter about the child. None: it goes only by post, to the address that is typed."
+     },
+     {
+      "name": "guardian_ids",
+      "json": "guardianIds",
+      "type": "string[]",
+      "description": "The guardians it goes to (UUIDs)."
+     },
+     {
+      "name": "address",
+      "json": "address",
+      "type": "string",
+      "description": "The address, line by line."
+     },
+     {
+      "name": "place",
+      "json": "place",
+      "type": "string",
+      "description": "The place."
+     },
+     {
+      "name": "dated_on",
+      "json": "datedOn",
+      "type": "LocalDate",
+      "description": "The date."
+     },
+     {
+      "name": "years",
+      "json": "years",
+      "type": "LetterYear[]",
+      "description": "The school years."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year of the letter (UUID)."
+     },
+     {
+      "name": "leaders",
+      "json": "leaders",
+      "type": "LetterSigner[]",
+      "description": "Who can sign."
+     },
+     {
+      "name": "signer_user_id",
+      "json": "signerUserId",
+      "type": "string",
+      "description": "Who signs (UUID), empty while nobody is chosen."
+     },
+     {
+      "name": "signer_function",
+      "json": "signerFunction",
+      "type": "string",
+      "description": "Her function as it stands on the letter."
+     },
+     {
+      "name": "missing",
+      "json": "missing",
+      "type": "string[]",
+      "description": "The placeholders of the text that Schulkern has nothing for, also those that were typed (values)."
+     },
+     {
+      "name": "open",
+      "json": "open",
+      "type": "string[]",
+      "description": "What is still open before the letter can be written: \"values\", \"address\" without any line, \"place\", \"signer\"; and \"postal\", which only says that the school has no address of the household."
+     },
+     {
+      "name": "fingerprint",
+      "json": "fingerprint",
+      "type": "string",
+      "description": "What the letter is, for WriteLetter."
+     },
+     {
+      "name": "dateline",
+      "json": "dateline",
+      "type": "string",
+      "description": "The line with the place and the date as it is printed."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e",
+    "trialChildId": "\u003cid from a List... answer\u003e",
+    "templateId": "\u003cid from a List... answer\u003e",
+    "guardianIds": [
+     "\u003cid from a List... answer\u003e"
+    ],
+    "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "signerUserId": "\u003cid from a List... answer\u003e",
+    "text": {
+     "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+     "title": "\u003ctitle\u003e",
+     "body": "\u003cbody\u003e"
+    },
+    "address": "\u003caddress\u003e",
+    "place": "\u003cplace\u003e",
+    "datedOn": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "values": [
+     {
+      "placeholder": "\u003cplaceholder\u003e",
+      "value": "\u003cvalue\u003e"
+     }
+    ]
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"trialChildId\":\"\u003cid from a List... answer\u003e\",\"templateId\":\"\u003cid from a List... answer\u003e\",\"guardianIds\":[\"\u003cid from a List... answer\u003e\"],\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"signerUserId\":\"\u003cid from a List... answer\u003e\",\"text\":{\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"title\":\"\u003ctitle\u003e\",\"body\":\"\u003cbody\u003e\"},\"address\":\"\u003caddress\u003e\",\"place\":\"\u003cplace\u003e\",\"datedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"values\":[{\"placeholder\":\"\u003cplaceholder\u003e\",\"value\":\"\u003cvalue\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/GetLetterDraft"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "GetLetterSettings",
+   "path": "/api/v1/schulkern.core.v1.LetterService/GetLetterSettings",
+   "summary": "Reads the templates, the placeholders, who signs for which site and how long a trial child is kept.",
+   "description": "Reads the templates, the placeholders, who signs for which site and how long a trial child is kept.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.settings",
+    "row": "Letters of the school",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetLetterSettingsRequest",
+    "fullName": "schulkern.core.v1.GetLetterSettingsRequest",
+    "description": "Asks for the settings of the letters.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetLetterSettingsResponse",
+    "fullName": "schulkern.core.v1.GetLetterSettingsResponse",
+    "description": "The settings of the letters.",
+    "fields": [
+     {
+      "name": "templates",
+      "json": "templates",
+      "type": "LetterTemplate[]",
+      "description": "The templates by name."
+     },
+     {
+      "name": "placeholders",
+      "json": "placeholders",
+      "type": "string[]",
+      "description": "The words that can stand in braces, without them, in the order of the list the page shows."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "LetterSite[]",
+      "description": "The sites of the school."
+     },
+     {
+      "name": "leaders",
+      "json": "leaders",
+      "type": "LetterSigner[]",
+      "description": "Who can sign."
+     },
+     {
+      "name": "signers",
+      "json": "signers",
+      "type": "LetterSiteSigner[]",
+      "description": "Who signs for which site."
+     },
+     {
+      "name": "trial_months",
+      "json": "trialMonths",
+      "type": "int32",
+      "description": "How many months after her last day a trial child who is not enrolled is deleted, 1 to 60."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version for SaveLetterRules."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/GetLetterSettings"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "GetOwnSignature",
+   "path": "/api/v1/schulkern.core.v1.LetterService/GetOwnSignature",
+   "summary": "Reads the caller's own function and signature: nobody reads that of somebody else.",
+   "description": "Reads the caller's own function and signature: nobody reads that of somebody else.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.settings",
+    "row": "Letters of the school",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetOwnSignatureRequest",
+    "fullName": "schulkern.core.v1.GetOwnSignatureRequest",
+    "description": "Asks for the caller's own signature.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetOwnSignatureResponse",
+    "fullName": "schulkern.core.v1.GetOwnSignatureResponse",
+    "description": "The caller's own signature.",
+    "fields": [
+     {
+      "name": "function",
+      "json": "function",
+      "type": "string",
+      "description": "Her function in her own words, empty for the usual one."
+     },
+     {
+      "name": "picture",
+      "json": "picture",
+      "type": "bytes (base64)",
+      "description": "The picture as a JPEG, empty for none."
+     },
+     {
+      "name": "unreadable",
+      "json": "unreadable",
+      "type": "bool",
+      "description": "Whether there is a picture that does not open now."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/GetOwnSignature"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "ListLetters",
+   "path": "/api/v1/schulkern.core.v1.LetterService/ListLetters",
+   "summary": "Lists the letters of a child or of a trial child, the latest first.",
+   "description": "Lists the letters of a child or of a trial child, the latest first. INVALID_ARGUMENT \"person\"; NOT_FOUND \"student\", \"trial_child\"; PERMISSION_DENIED \"student\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "person",
+    "student",
+    "trial_child"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListLettersRequest",
+    "fullName": "schulkern.core.v1.ListLettersRequest",
+    "description": "Asks for the letters of a child.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child (UUID), or trial_child_id."
+     },
+     {
+      "name": "trial_child_id",
+      "json": "trialChildId",
+      "type": "string",
+      "description": "The trial child (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListLettersResponse",
+    "fullName": "schulkern.core.v1.ListLettersResponse",
+    "description": "The letters of a child.",
+    "fields": [
+     {
+      "name": "child_name",
+      "json": "childName",
+      "type": "string",
+      "description": "Her name."
+     },
+     {
+      "name": "letters",
+      "json": "letters",
+      "type": "Letter[]",
+      "description": "The letters."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e",
+    "trialChildId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"trialChildId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/ListLetters"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "ListMyLetters",
+   "path": "/api/v1/schulkern.core.v1.LetterService/ListMyLetters",
+   "summary": "Lists the letters that were sent to the caller about the children she may read about, the latest first.",
+   "description": "Lists the letters that were sent to the caller about the children she may read about, the latest first.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.own",
+    "row": "Letters of the school",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListMyLettersRequest",
+    "fullName": "schulkern.core.v1.ListMyLettersRequest",
+    "description": "Asks for the caller's letters.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListMyLettersResponse",
+    "fullName": "schulkern.core.v1.ListMyLettersResponse",
+    "description": "The letters that were sent to the caller.",
+    "fields": [
+     {
+      "name": "letters",
+      "json": "letters",
+      "type": "Letter[]",
+      "description": "The letters."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/ListMyLetters"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "ListTrialChildren",
+   "path": "/api/v1/schulkern.core.v1.LetterService/ListTrialChildren",
+   "summary": "Lists the children who come or came for a trial and are not enrolled, the latest first.",
+   "description": "Lists the children who come or came for a trial and are not enrolled, the latest first.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListTrialChildrenRequest",
+    "fullName": "schulkern.core.v1.ListTrialChildrenRequest",
+    "description": "Asks for the trial children.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListTrialChildrenResponse",
+    "fullName": "schulkern.core.v1.ListTrialChildrenResponse",
+    "description": "The trial children.",
+    "fields": [
+     {
+      "name": "children",
+      "json": "children",
+      "type": "TrialChild[]",
+      "description": "The children who are not enrolled."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "LetterSite[]",
+      "description": "The sites of the school."
+     },
+     {
+      "name": "next_year",
+      "json": "nextYear",
+      "type": "bool",
+      "description": "Whether a school year is in preparation that a child can be entered in."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/ListTrialChildren"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "RemoveLetter",
+   "path": "/api/v1/schulkern.core.v1.LetterService/RemoveLetter",
+   "summary": "Deletes a letter, also for the parents.",
+   "description": "Deletes a letter, also for the parents. NOT_FOUND \"letter\"; PERMISSION_DENIED \"student\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "letter",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveLetterRequest",
+    "fullName": "schulkern.core.v1.RemoveLetterRequest",
+    "description": "Deletes a letter.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "The letter (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveLetterResponse",
+    "fullName": "schulkern.core.v1.RemoveLetterResponse",
+    "description": "The letter is gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "id": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/RemoveLetter"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "RemoveLetterTemplate",
+   "path": "/api/v1/schulkern.core.v1.LetterService/RemoveLetterTemplate",
+   "summary": "Removes a template; letters that were written stay.",
+   "description": "Removes a template; letters that were written stay. NOT_FOUND \"template\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.settings",
+    "row": "Letters of the school",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "template"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveLetterTemplateRequest",
+    "fullName": "schulkern.core.v1.RemoveLetterTemplateRequest",
+    "description": "Removes a template.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "The template (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveLetterTemplateResponse",
+    "fullName": "schulkern.core.v1.RemoveLetterTemplateResponse",
+    "description": "The template is gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "id": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/RemoveLetterTemplate"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "RemoveTrialChild",
+   "path": "/api/v1/schulkern.core.v1.LetterService/RemoveTrialChild",
+   "summary": "Deletes one with her letters.",
+   "description": "Deletes one with her letters. NOT_FOUND \"trial_child\", also for one who is enrolled by now.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "trial_child"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveTrialChildRequest",
+    "fullName": "schulkern.core.v1.RemoveTrialChildRequest",
+    "description": "Deletes a trial child.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "The child (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveTrialChildResponse",
+    "fullName": "schulkern.core.v1.RemoveTrialChildResponse",
+    "description": "The child and her letters are gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "id": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/RemoveTrialChild"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "SaveLetterRules",
+   "path": "/api/v1/schulkern.core.v1.LetterService/SaveLetterRules",
+   "summary": "Saves who signs for which site and how long a trial child is kept after her last day.",
+   "description": "Saves who signs for which site and how long a trial child is kept after her last day. INVALID_ARGUMENT \"site_id\", \"user_id\" for somebody who does not belong to the school leadership, \"trial_months\"; ABORTED \"stale\". A shorter period that lets the next night delete children saves nothing and answers with their number (deletes), until confirmed_deletions names it.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.settings",
+    "row": "Letters of the school",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED"
+   ],
+   "reasons": [
+    "site_id",
+    "user_id",
+    "trial_months",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveLetterRulesRequest",
+    "fullName": "schulkern.core.v1.SaveLetterRulesRequest",
+    "description": "Saves who signs and how long a trial child is kept.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "signers",
+      "json": "signers",
+      "type": "LetterSiteSigner[]",
+      "description": "Who signs for which site, each site at most once; a site that is missing has nobody of its own."
+     },
+     {
+      "name": "trial_months",
+      "json": "trialMonths",
+      "type": "int32",
+      "description": "The months, 1 to 60."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version the form was opened with."
+     },
+     {
+      "name": "confirmed_deletions",
+      "json": "confirmedDeletions",
+      "type": "int32",
+      "description": "The number of children the caller agreed to delete."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveLetterRulesResponse",
+    "fullName": "schulkern.core.v1.SaveLetterRulesResponse",
+    "description": "The rules are saved, or wait for a confirmation.",
+    "fields": [
+     {
+      "name": "deletes",
+      "json": "deletes",
+      "type": "int32",
+      "description": "More than 0: nothing was saved, and the next night would delete so many trial children."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "signers": [
+     {
+      "siteId": "\u003cid from a List... answer\u003e",
+      "userId": "\u003cid from a List... answer\u003e"
+     }
+    ],
+    "trialMonths": "\u003cnumber\u003e",
+    "version": "\u003cnumber\u003e",
+    "confirmedDeletions": "\u003cnumber: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"signers\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"userId\":\"\u003cid from a List... answer\u003e\"}],\"trialMonths\":\"\u003cnumber\u003e\",\"version\":\"\u003cnumber\u003e\",\"confirmedDeletions\":\"\u003cnumber: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/SaveLetterRules"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "SaveLetterTemplate",
+   "path": "/api/v1/schulkern.core.v1.LetterService/SaveLetterTemplate",
+   "summary": "Adds or changes a template; letters that were written stay as they are.",
+   "description": "Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: \"name\", \"locale\" (also without a German text), \"title\", \"body\", or \"placeholder:\u003cword\u003e\" for one that does not exist; ALREADY_EXISTS \"name\"; NOT_FOUND \"template\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.settings",
+    "row": "Letters of the school",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ALREADY_EXISTS",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "name",
+    "locale",
+    "title",
+    "body",
+    "placeholder:\u003cword\u003e",
+    "template",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveLetterTemplateRequest",
+    "fullName": "schulkern.core.v1.SaveLetterTemplateRequest",
+    "description": "Adds or changes a template.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "template",
+      "json": "template",
+      "type": "LetterTemplate",
+      "description": "The template as it is to be; an empty ID adds one."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveLetterTemplateResponse",
+    "fullName": "schulkern.core.v1.SaveLetterTemplateResponse",
+    "description": "The template is saved.",
+    "fields": [
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "Its ID (UUID)."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "template": {
+     "id": "\u003cid from a List... answer\u003e",
+     "name": "\u003cname\u003e",
+     "texts": [
+      {
+       "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+       "title": "\u003ctitle\u003e",
+       "body": "\u003cbody\u003e"
+      }
+     ],
+     "version": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"template\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"texts\":[{\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"title\":\"\u003ctitle\u003e\",\"body\":\"\u003cbody\u003e\"}],\"version\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/SaveLetterTemplate"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "SaveOwnSignature",
+   "path": "/api/v1/schulkern.core.v1.LetterService/SaveOwnSignature",
+   "summary": "Saves the caller's own function and signature.",
+   "description": "Saves the caller's own function and signature. INVALID_ARGUMENT \"function\", \"picture\" for a file that is no picture; FAILED_PRECONDITION \"no_field_keys\" on an installation without keys.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.settings",
+    "row": "Letters of the school",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "function",
+    "picture",
+    "no_field_keys"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveOwnSignatureRequest",
+    "fullName": "schulkern.core.v1.SaveOwnSignatureRequest",
+    "description": "Saves the caller's own function and signature.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "function",
+      "json": "function",
+      "type": "string",
+      "description": "Her function, at most 80 characters; empty for the usual one."
+     },
+     {
+      "name": "picture",
+      "json": "picture",
+      "type": "bytes (base64)",
+      "description": "A new picture (JPEG or PNG, at most 200 KB); empty leaves the one that is there."
+     },
+     {
+      "name": "remove_picture",
+      "json": "removePicture",
+      "type": "bool",
+      "description": "Takes the picture away."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveOwnSignatureResponse",
+    "fullName": "schulkern.core.v1.SaveOwnSignatureResponse",
+    "description": "The signature is saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "function": "\u003cfunction\u003e",
+    "picture": "\u003cbase64\u003e",
+    "removePicture": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"function\":\"\u003cfunction\u003e\",\"picture\":\"\u003cbase64\u003e\",\"removePicture\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/SaveOwnSignature"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "SaveTrialChild",
+   "path": "/api/v1/schulkern.core.v1.LetterService/SaveTrialChild",
+   "summary": "Adds or changes one.",
+   "description": "Adds or changes one. INVALID_ARGUMENT names the field: \"first_name\", \"last_name\", \"site_id\", \"first_day\", \"last_day\", \"parents\", \"address\"; NOT_FOUND \"trial_child\", also for one who is enrolled by now; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "first_name",
+    "last_name",
+    "site_id",
+    "first_day",
+    "last_day",
+    "parents",
+    "address",
+    "trial_child",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveTrialChildRequest",
+    "fullName": "schulkern.core.v1.SaveTrialChildRequest",
+    "description": "Adds or changes a trial child.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "child",
+      "json": "child",
+      "type": "TrialChild",
+      "description": "The child as she is to be; an empty ID adds one. letters and deleted_on are not read."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveTrialChildResponse",
+    "fullName": "schulkern.core.v1.SaveTrialChildResponse",
+    "description": "The child is saved.",
+    "fields": [
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "Her ID (UUID)."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "child": {
+     "id": "\u003cid from a List... answer\u003e",
+     "firstName": "\u003cfirst name\u003e",
+     "lastName": "\u003clast name\u003e",
+     "siteId": "\u003cid from a List... answer\u003e",
+     "firstDay": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "lastDay": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "parents": "\u003cparents\u003e",
+     "address": {
+      "street": "\u003cstreet\u003e",
+      "buildingNumber": "\u003cbuilding number\u003e",
+      "postalCode": "\u003cpostal code\u003e",
+      "town": "\u003ctown\u003e",
+      "countryCode": "\u003ccountry code\u003e"
+     },
+     "version": "\u003cnumber\u003e",
+     "letters": "\u003cnumber\u003e",
+     "deletedOn": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     }
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"child\":{\"id\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"parents\":\"\u003cparents\u003e\",\"address\":{\"street\":\"\u003cstreet\u003e\",\"buildingNumber\":\"\u003cbuilding number\u003e\",\"postalCode\":\"\u003cpostal code\u003e\",\"town\":\"\u003ctown\u003e\",\"countryCode\":\"\u003ccountry code\u003e\"},\"version\":\"\u003cnumber\u003e\",\"letters\":\"\u003cnumber\u003e\",\"deletedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/SaveTrialChild"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "SendLetter",
+   "path": "/api/v1/schulkern.core.v1.LetterService/SendLetter",
+   "summary": "Sends a letter to those of its recipients who sign in to Schulkern and do not have it yet: a notice and an email that name neither the child nor the content.",
+   "description": "Sends a letter to those of its recipients who sign in to Schulkern and do not have it yet: a notice and an email that name neither the child nor the content. NOT_FOUND \"letter\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"by_post\" when there is nobody to send it to.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "letter",
+    "student",
+    "by_post"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SendLetterRequest",
+    "fullName": "schulkern.core.v1.SendLetterRequest",
+    "description": "Sends a letter.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "The letter (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "SendLetterResponse",
+    "fullName": "schulkern.core.v1.SendLetterResponse",
+    "description": "The letter is sent.",
+    "fields": [
+     {
+      "name": "sent",
+      "json": "sent",
+      "type": "int32",
+      "description": "To how many people."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "id": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/SendLetter"
+  },
+  {
+   "service": "LetterService",
+   "package": "schulkern.core.v1",
+   "name": "WriteLetter",
+   "path": "/api/v1/schulkern.core.v1.LetterService/WriteLetter",
+   "summary": "Writes the letter that GetLetterDraft showed.",
+   "description": "Writes the letter that GetLetterDraft showed. The errors of GetLetterDraft; ABORTED \"stale\" when it would be another one by now; FAILED_PRECONDITION \"missing\" while something is open (GetLetterDraftResponse.open) but \"postal\", \"no_field_keys\", \"unreadable\" when the signature does not open now.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "stale",
+    "missing",
+    "postal",
+    "no_field_keys",
+    "unreadable"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "WriteLetterRequest",
+    "fullName": "schulkern.core.v1.WriteLetterRequest",
+    "description": "Writes a letter.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "letter",
+      "json": "letter",
+      "type": "GetLetterDraftRequest",
+      "description": "The letter as it was asked for with GetLetterDraft."
+     },
+     {
+      "name": "fingerprint",
+      "json": "fingerprint",
+      "type": "string",
+      "description": "GetLetterDraftResponse.fingerprint of what the caller saw."
+     }
+    ]
+   },
+   "response": {
+    "name": "WriteLetterResponse",
+    "fullName": "schulkern.core.v1.WriteLetterResponse",
+    "description": "The letter is written.",
+    "fields": [
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "Its ID (UUID)."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "letter": {
+     "studentId": "\u003cid from a List... answer\u003e",
+     "trialChildId": "\u003cid from a List... answer\u003e",
+     "templateId": "\u003cid from a List... answer\u003e",
+     "guardianIds": [
+      "\u003cid from a List... answer\u003e"
+     ],
+     "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+     "yearId": "\u003cid from a List... answer\u003e",
+     "signerUserId": "\u003cid from a List... answer\u003e",
+     "text": {
+      "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+      "title": "\u003ctitle\u003e",
+      "body": "\u003cbody\u003e"
+     },
+     "address": "\u003caddress\u003e",
+     "place": "\u003cplace\u003e",
+     "datedOn": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "values": [
+      {
+       "placeholder": "\u003cplaceholder\u003e",
+       "value": "\u003cvalue\u003e"
+      }
+     ]
+    },
+    "fingerprint": "\u003cfingerprint\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"letter\":{\"studentId\":\"\u003cid from a List... answer\u003e\",\"trialChildId\":\"\u003cid from a List... answer\u003e\",\"templateId\":\"\u003cid from a List... answer\u003e\",\"guardianIds\":[\"\u003cid from a List... answer\u003e\"],\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"signerUserId\":\"\u003cid from a List... answer\u003e\",\"text\":{\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"title\":\"\u003ctitle\u003e\",\"body\":\"\u003cbody\u003e\"},\"address\":\"\u003caddress\u003e\",\"place\":\"\u003cplace\u003e\",\"datedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"values\":[{\"placeholder\":\"\u003cplaceholder\u003e\",\"value\":\"\u003cvalue\u003e\"}]},\"fingerprint\":\"\u003cfingerprint\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.LetterService/WriteLetter"
+  },
+  {
    "service": "MasterDataService",
    "package": "schulkern.core.v1",
    "name": "ArchiveClass",
@@ -17109,7 +18457,7 @@
    "name": "CreateStudent",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/CreateStudent",
    "summary": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated.",
-   "description": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent. INVALID_ARGUMENT names the field: \"first_name\" or \"last_name\" (empty), \"grade\" (not 0 to 12), \"class_id\" (no UUID, unknown or not of the current school year), \"locale\" (not one of the four), \"email\" or \"birth_date\" (not valid), \"coach_user_id\" (not a teacher), \"guardians\" (more than 4), \"guardian_email\" (not valid), \"guardian_name\" (a new guardian needs both names); FAILED_PRECONDITION \"class_archived\" and \"mail_domain:\u003cdomain\u003e\" (on a demo instance, for an address outside its domain); PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS \"email\" when a guardian's email is the address of a student's own sign-in account (a student's email may be shared with others: it is a contact address).",
+   "description": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent. INVALID_ARGUMENT names the field: \"first_name\" or \"last_name\" (empty), \"grade\" (not 0 to 12), \"class_id\" (no UUID, unknown or not of the current school year), \"locale\" (not one of the four), \"email\" or \"birth_date\" (not valid), \"coach_user_id\" (not a teacher), \"guardians\" (more than 4), \"guardian_email\" (not valid), \"guardian_name\" (a new guardian needs both names); FAILED_PRECONDITION \"class_archived\" and \"mail_domain:\u003cdomain\u003e\" (on a demo instance, for an address outside its domain); PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS \"email\" when a guardian's email is the address of a student's own sign-in account (a student's email may be shared with others: it is a contact address); NOT_FOUND \"trial_child\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -17130,7 +18478,8 @@
     "INVALID_ARGUMENT",
     "FAILED_PRECONDITION",
     "PERMISSION_DENIED",
-    "ALREADY_EXISTS"
+    "ALREADY_EXISTS",
+    "NOT_FOUND"
    ],
    "reasons": [
     "first_name",
@@ -17145,7 +18494,8 @@
     "guardian_email",
     "guardian_name",
     "class_archived",
-    "mail_domain:\u003cdomain\u003e"
+    "mail_domain:\u003cdomain\u003e",
+    "trial_child"
    ],
    "warningCodes": [],
    "request": {
@@ -17212,6 +18562,12 @@
       "json": "guardians",
       "type": "NewGuardian[]",
       "description": "At most 4. New guardians get custody and academic view; a known email is linked with the same rights."
+     },
+     {
+      "name": "trial_child_id",
+      "json": "trialChildId",
+      "type": "string",
+      "description": "The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student, and a new guardian has the address of the trial. NOT_FOUND \"trial_child\" for one who is enrolled already."
      }
     ]
    },
@@ -17248,9 +18604,10 @@
       "lastName": "\u003clast name\u003e",
       "email": "\u003cemail address\u003e"
      }
-    ]
+    ],
+    "trialChildId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"email\":\"\u003cemail address\u003e\",\"grade\":\"\u003cnumber\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"guardians\":[{\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"email\":\"\u003cemail address\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CreateStudent"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"email\":\"\u003cemail address\u003e\",\"grade\":\"\u003cnumber\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"guardians\":[{\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"email\":\"\u003cemail address\u003e\"}],\"trialChildId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CreateStudent"
   },
   {
    "service": "MasterDataService",
@@ -23225,7 +24582,7 @@
    "name": "AddYearStudent",
    "path": "/api/v1/schulkern.core.v1.SchoolYearService/AddYearStudent",
    "summary": "Adds a child who enters the school with the new year, with one guardian; nobody is told or invited.",
-   "description": "Adds a child who enters the school with the new year, with one guardian; nobody is told or invited. The guardian is linked from the child's first day on. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; ALREADY_EXISTS email (the address of a student's account); INVALID_ARGUMENT first_name, last_name, birth_date, grade, first_day (outside the new year), class_id, coach_user_id, locale, guardian_name, guardian_email, idempotency_key.",
+   "description": "Adds a child who enters the school with the new year, with one guardian; nobody is told or invited. The guardian is linked from the child's first day on. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; ALREADY_EXISTS email (the address of a student's account); INVALID_ARGUMENT first_name, last_name, birth_date, grade, first_day (outside the new year), class_id, coach_user_id, locale, guardian_name, guardian_email, idempotency_key; NOT_FOUND trial_child.",
    "command": true,
    "template": true,
    "notes": [],
@@ -23332,6 +24689,12 @@
       "json": "guardianEmail",
       "type": "string",
       "description": "Her email address."
+     },
+     {
+      "name": "trial_child_id",
+      "json": "trialChildId",
+      "type": "string",
+      "description": "The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and the guardian gets the address of the trial when she is enrolled. NOT_FOUND \"trial_child\" for one who is entered already."
      }
     ]
    },
@@ -23369,9 +24732,10 @@
     "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
     "guardianFirstName": "\u003cguardian first name\u003e",
     "guardianLastName": "\u003cguardian last name\u003e",
-    "guardianEmail": "\u003cemail address\u003e"
+    "guardianEmail": "\u003cemail address\u003e",
+    "trialChildId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"grade\":\"\u003cnumber\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"classId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"guardianFirstName\":\"\u003cguardian first name\u003e\",\"guardianLastName\":\"\u003cguardian last name\u003e\",\"guardianEmail\":\"\u003cemail address\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/AddYearStudent"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"grade\":\"\u003cnumber\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"classId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"guardianFirstName\":\"\u003cguardian first name\u003e\",\"guardianLastName\":\"\u003cguardian last name\u003e\",\"guardianEmail\":\"\u003cemail address\u003e\",\"trialChildId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/AddYearStudent"
   },
   {
    "service": "SchoolYearService",

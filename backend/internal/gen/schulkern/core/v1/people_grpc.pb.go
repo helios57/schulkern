@@ -164,7 +164,7 @@ type MasterDataServiceClient interface {
 	// "class_archived" and "mail_domain:<domain>" (on a demo instance, for an address outside its domain);
 	// PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS "email" when a
 	// guardian's email is the address of a student's own sign-in account (a student's email may be shared with
-	// others: it is a contact address).
+	// others: it is a contact address); NOT_FOUND "trial_child".
 	CreateStudent(ctx context.Context, in *CreateStudentRequest, opts ...grpc.CallOption) (*CreateStudentResponse, error)
 	// Adds a staff member by hand with roles. No invitation is sent. INVALID_ARGUMENT "roles" for an unknown role;
 	// ALREADY_EXISTS for a known email; FAILED_PRECONDITION "mail_domain:<domain>" on a demo instance for an address
@@ -755,7 +755,7 @@ type MasterDataServiceServer interface {
 	// "class_archived" and "mail_domain:<domain>" (on a demo instance, for an address outside its domain);
 	// PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS "email" when a
 	// guardian's email is the address of a student's own sign-in account (a student's email may be shared with
-	// others: it is a contact address).
+	// others: it is a contact address); NOT_FOUND "trial_child".
 	CreateStudent(context.Context, *CreateStudentRequest) (*CreateStudentResponse, error)
 	// Adds a staff member by hand with roles. No invitation is sent. INVALID_ARGUMENT "roles" for an unknown role;
 	// ALREADY_EXISTS for a known email; FAILED_PRECONDITION "mail_domain:<domain>" on a demo instance for an address

@@ -5753,7 +5753,10 @@ type CreateStudentRequest struct {
 	// A teacher; empty: the class teacher is the coach.
 	CoachUserId string `protobuf:"bytes,9,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
 	// At most 4. New guardians get custody and academic view; a known email is linked with the same rights.
-	Guardians     []*NewGuardian `protobuf:"bytes,10,rep,name=guardians,proto3" json:"guardians,omitempty"`
+	Guardians []*NewGuardian `protobuf:"bytes,10,rep,name=guardians,proto3" json:"guardians,omitempty"`
+	// The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student, and a new
+	// guardian has the address of the trial. NOT_FOUND "trial_child" for one who is enrolled already.
+	TrialChildId  *string `protobuf:"bytes,11,opt,name=trial_child_id,json=trialChildId,proto3,oneof" json:"trial_child_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5856,6 +5859,13 @@ func (x *CreateStudentRequest) GetGuardians() []*NewGuardian {
 		return x.Guardians
 	}
 	return nil
+}
+
+func (x *CreateStudentRequest) GetTrialChildId() string {
+	if x != nil && x.TrialChildId != nil {
+		return *x.TrialChildId
+	}
+	return ""
 }
 
 // A guardian to add together with a new student.
@@ -8725,7 +8735,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x13RestoreClassRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x19\n" +
 	"\bclass_id\x18\x02 \x01(\tR\aclassId\"\x16\n" +
-	"\x14RestoreClassResponse\"\xfb\x02\n" +
+	"\x14RestoreClassResponse\"\xb9\x03\n" +
 	"\x14CreateStudentRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -8739,7 +8749,9 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\bclass_id\x18\b \x01(\tR\aclassId\x12\"\n" +
 	"\rcoach_user_id\x18\t \x01(\tR\vcoachUserId\x12<\n" +
 	"\tguardians\x18\n" +
-	" \x03(\v2\x1e.schulkern.core.v1.NewGuardianR\tguardians\"_\n" +
+	" \x03(\v2\x1e.schulkern.core.v1.NewGuardianR\tguardians\x12)\n" +
+	"\x0etrial_child_id\x18\v \x01(\tH\x00R\ftrialChildId\x88\x01\x01B\x11\n" +
+	"\x0f_trial_child_id\"_\n" +
 	"\vNewGuardian\x12\x1d\n" +
 	"\n" +
 	"first_name\x18\x01 \x01(\tR\tfirstName\x12\x1b\n" +
@@ -9329,6 +9341,7 @@ func file_schulkern_core_v1_people_proto_init() {
 	file_schulkern_core_v1_override_proto_init()
 	file_schulkern_core_v1_session_proto_init()
 	file_schulkern_core_v1_staff_proto_init()
+	file_schulkern_core_v1_people_proto_msgTypes[66].OneofWrappers = []any{}
 	file_schulkern_core_v1_people_proto_msgTypes[71].OneofWrappers = []any{}
 	file_schulkern_core_v1_people_proto_msgTypes[72].OneofWrappers = []any{}
 	type x struct{}

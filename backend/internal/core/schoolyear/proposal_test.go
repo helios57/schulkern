@@ -338,3 +338,28 @@ func TestProposal_groupsOfAnImport(t *testing.T) {
 		})
 	}
 }
+
+// REQ-CUST-COMM-032: the office chooses the year of a letter from all of them, the latest first, and reads which one is not released.
+func TestAll_theOfficeKnowsTheYearInPreparation(t *testing.T) {
+	s := newSuite(t)
+	ctx, y := context.Background(), s.next()
+	years, err := schoolyear.All(ctx, s.pool)
+	if err != nil || len(years) < 2 || years[0].ID != y.ID || years[0].Released || !years[1].Released || !years[1].First.Before(y.First) {
+		t.Fatalf("the years: %+v, %v", years, err)
+	}
+	if got, released, ok, err := schoolyear.ByID(ctx, s.pool, y.ID); err != nil || !ok || released || got != y {
+		t.Errorf("the year in preparation: %+v %t %t %v", got, released, ok, err)
+	}
+	if _, _, ok, err := schoolyear.ByID(ctx, s.pool, "00000000-0000-7000-8000-000000000001"); ok || err != nil {
+		t.Errorf("no year: %t %v", ok, err)
+	}
+	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		held, err := schoolyear.Hold(ctx, tx, y.ID)
+		if held != y {
+			t.Errorf("held: %+v", held)
+		}
+		return err
+	}); err != nil {
+		t.Error(err)
+	}
+}

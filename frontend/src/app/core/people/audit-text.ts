@@ -11,6 +11,7 @@ import { deputyDays } from './deputy-days';
 import { dateChange } from './date-audit';
 import { deviceChange } from './device-audit';
 import { emergencyListChange } from './emergency-list-audit';
+import { letterChange } from './letter-audit';
 import { loginServiceChange } from './login-audit';
 import { familyChange, linkExtras } from './family-audit';
 import { mealChange } from './meal-audit';
@@ -220,6 +221,9 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   COACHING_CHANGED: 'people.trail.action.COACHING_CHANGED',
   SCHEDULE_CHANGED: 'people.trail.action.SCHEDULE_CHANGED',
   // The lunch (slice 3A.1).
+  LETTER_CHANGED: 'people.trail.action.LETTER_CHANGED',
+  LETTER_SETTINGS_CHANGED: 'people.trail.action.LETTER_SETTINGS_CHANGED',
+  TRIAL_CHILD_CHANGED: 'people.trail.action.TRIAL_CHILD_CHANGED',
   LOGIN_SERVICE_CHANGED: 'people.trail.action.LOGIN_SERVICE_CHANGED',
   SCHOOL_DATE_CHANGED: 'people.trail.action.SCHOOL_DATE_CHANGED',
   YEAR_PART_CHANGED: 'people.trail.action.YEAR_PART_CHANGED',
@@ -330,6 +334,9 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'CHILD_LIST_SEEN',
       'CHILD_LIST_TEMPLATE',
       'FAMILY_FORM_CHANGED',
+      'LETTER_CHANGED',
+      'LETTER_SETTINGS_CHANGED',
+      'TRIAL_CHILD_CHANGED',
       'LOGIN_SERVICE_CHANGED',
       'SCHOOL_DATE_CHANGED',
       'YEAR_PART_CHANGED',
@@ -1453,6 +1460,7 @@ export class AuditText {
     return (
       mealChange(this.i18n, entry) ??
       deviceChange(this.i18n, entry) ??
+      letterChange(this.i18n, entry) ??
       loginServiceChange(this.i18n, entry) ??
       emergencyListChange(this.i18n, entry) ??
       dateChange(this.i18n, entry) ??

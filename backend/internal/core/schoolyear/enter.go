@@ -229,6 +229,9 @@ func link(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, studentID 
 		return err
 	}
 	if created {
+		if err := people.FillTrialAddress(ctx, tx, studentID, id); err != nil {
+			return err
+		}
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.PersonCreated, SubjectKind: audit.KindGuardian, SubjectID: id}); err != nil {
 			return err
 		}

@@ -205,5 +205,6 @@
   "team.starts": "arriva il {date}",
   "set.deletes.one": "Con questo termine, la prossima notte 1 documento sarà eliminato definitivamente. Riguarda una persona che non è più a scuola.",
   "set.deletes.other": "Con questo termine, la prossima notte {n} documenti saranno eliminati definitivamente. Riguardano persone che non sono più a scuola.",
-  "set.deletes.yes": "Salva ed elimina"
+  "set.deletes.yes": "Salva ed elimina",
+  "elsewhere.letters": "Lettere della scuola"
 }

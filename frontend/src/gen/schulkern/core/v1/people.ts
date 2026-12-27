@@ -1427,6 +1427,11 @@ export interface CreateStudentRequest {
   coachUserId: string;
   /** At most 4. New guardians get custody and academic view; a known email is linked with the same rights. */
   guardians: NewGuardian[];
+  /**
+   * The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student, and a new
+   * guardian has the address of the trial. NOT_FOUND "trial_child" for one who is enrolled already.
+   */
+  trialChildId?: string | undefined;
 }
 
 /** A guardian to add together with a new student. */
@@ -11616,6 +11621,7 @@ function createBaseCreateStudentRequest(): CreateStudentRequest {
     classId: "",
     coachUserId: "",
     guardians: [],
+    trialChildId: undefined,
   };
 }
 
@@ -11650,6 +11656,9 @@ export const CreateStudentRequest: MessageFns<CreateStudentRequest> = {
     }
     for (const v of message.guardians) {
       NewGuardian.encode(v!, writer.uint32(82).fork()).join();
+    }
+    if (message.trialChildId !== undefined) {
+      writer.uint32(90).string(message.trialChildId);
     }
     return writer;
   },
@@ -11747,6 +11756,14 @@ export const CreateStudentRequest: MessageFns<CreateStudentRequest> = {
             message.guardians.push(NewGuardian.decode(reader, reader.uint32()));
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.trialChildId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -11797,6 +11814,11 @@ export const CreateStudentRequest: MessageFns<CreateStudentRequest> = {
       guardians: globalThis.Array.isArray(object?.guardians)
         ? object.guardians.map((e: any) => NewGuardian.fromJSON(e))
         : [],
+      trialChildId: isSet(object.trialChildId)
+        ? globalThis.String(object.trialChildId)
+        : isSet(object.trial_child_id)
+        ? globalThis.String(object.trial_child_id)
+        : undefined,
     };
   },
 
@@ -11832,6 +11854,9 @@ export const CreateStudentRequest: MessageFns<CreateStudentRequest> = {
     if (message.guardians?.length) {
       obj.guardians = message.guardians.map((e) => NewGuardian.toJSON(e));
     }
+    if (message.trialChildId !== undefined) {
+      obj.trialChildId = message.trialChildId;
+    }
     return obj;
   },
 
@@ -11852,6 +11877,7 @@ export const CreateStudentRequest: MessageFns<CreateStudentRequest> = {
     message.classId = object.classId ?? "";
     message.coachUserId = object.coachUserId ?? "";
     message.guardians = object.guardians?.map((e) => NewGuardian.fromPartial(e)) || [];
+    message.trialChildId = object.trialChildId ?? undefined;
     return message;
   },
 };
@@ -16266,7 +16292,7 @@ export const MasterDataServiceDefinition = {
      * "class_archived" and "mail_domain:<domain>" (on a demo instance, for an address outside its domain);
      * PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS "email" when a
      * guardian's email is the address of a student's own sign-in account (a student's email may be shared with
-     * others: it is a contact address).
+     * others: it is a contact address); NOT_FOUND "trial_child".
      */
     createStudent: {
       name: "CreateStudent",

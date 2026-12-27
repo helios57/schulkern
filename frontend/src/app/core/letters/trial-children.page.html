@@ -1,0 +1,266 @@
+<header class="sk-pagehead">
+  <h1 class="sk-h1">{{ i18n.t('letters.title') }}</h1>
+</header>
+<sk-people-tabs />
+<sk-leave />
+<p class="sk-m0">{{ i18n.t('letters.lead') }}</p>
+<div class="sk-actions">
+  <a skButton [type]="null" routerLink="/people" data-e2e="letters.toPeople">
+    <sk-icon name="people" />{{ i18n.t('letters.toPeople') }}
+  </a>
+  @if (admin()) {
+    <a skButton [type]="null" routerLink="/settings/letters" data-e2e="letters.toSettings">
+      <sk-icon name="settings" />{{ i18n.t('letters.toSettings') }}
+    </a>
+  }
+</div>
+<h2 class="sk-h2 sk-m0">{{ i18n.t('letters.trial.title') }}</h2>
+<p class="sk-m0">{{ i18n.t('letters.trial.lead') }}</p>
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="letters.unloaded">{{ i18n.t('letters.unloaded') }}</p>
+  <button skButton class="sk-self-start" (click)="load()">{{ i18n.t('letters.retry') }}</button>
+}
+@if (data(); as all) {
+  @if (!draft()) {
+    <sk-save-note okId="letters.trial.saved" badId="letters.trial.failed" [saved]="saved()" [failed]="problem()" />
+    <button skButton variant="primary" class="sk-self-start" (click)="edit()" data-e2e="letters.trial.add">
+      <sk-icon name="plus" />{{ i18n.t('letters.trial.add') }}
+    </button>
+    @if (all.children.length > 1) {
+      <sk-people-search [search]="search" [shown]="found().length" [of]="all.children.length" />
+    }
+    <ul class="sk-lt-list">
+      @for (c of found(); track c.id) {
+        <li class="sk-card" data-e2e="letters.trial.child">
+          <div class="sk-min0">
+            <h3 class="sk-h3 sk-m0 sk-wrap-anywhere" data-e2e="letters.trial.name">
+              {{ c.firstName }} {{ c.lastName }}
+            </h3>
+            <span class="sk-sm sk-num sk-block" data-e2e="letters.trial.days"
+              >{{ days(c) }}
+              @if (site(c); as s) {
+                · {{ s }}
+              }
+            </span>
+            <span class="sk-xs sk-muted sk-num sk-block" data-e2e="letters.trial.until">{{
+              i18n.t('letters.trial.deletedOn', { day: numericDate(c.deletedOn) })
+            }}</span>
+          </div>
+          @if (removing() === c.id) {
+            <p class="sk-m0" data-e2e="letters.trial.remove.ask">
+              {{ i18n.t('letters.trial.remove.ask', { name: c.firstName }) }}
+            </p>
+            <div class="sk-actions">
+              <button skButton [disabled]="busy()" (click)="removing.set('')">{{ i18n.t('letters.cancel') }}</button>
+              <button
+                skButton
+                variant="danger"
+                [disabled]="busy()"
+                (click)="remove(c)"
+                data-e2e="letters.trial.remove.yes"
+              >
+                {{ i18n.t('letters.remove.yes') }}
+              </button>
+            </div>
+          } @else {
+            <div class="sk-actions">
+              <a
+                skButton
+                variant="primary"
+                [type]="null"
+                [routerLink]="['/letters/trial', c.id]"
+                data-e2e="letters.trial.letters"
+              >
+                <sk-icon name="file" />{{
+                  c.letters > 0 ? i18n.t('letters.count', { n: c.letters }) : i18n.t('letters.write')
+                }}<span class="sk-vh">: {{ c.firstName }}</span>
+              </a>
+              <a
+                skButton
+                [type]="null"
+                routerLink="/people/new"
+                [queryParams]="{ trial: c.id }"
+                [attr.aria-label]="[i18n.t('letters.trial.enrol'), c.firstName].join(': ')"
+                data-e2e="letters.trial.enrol"
+              >
+                <sk-icon name="plus" />{{ i18n.t('letters.trial.enrol') }}
+              </a>
+              @if (all.nextYear) {
+                <a
+                  skButton
+                  [type]="null"
+                  routerLink="/school-year/children/new"
+                  [queryParams]="{ trial: c.id }"
+                  [attr.aria-label]="[i18n.t('letters.trial.enrolNext'), c.firstName].join(': ')"
+                  data-e2e="letters.trial.enrolNext"
+                >
+                  <sk-icon name="clock" />{{ i18n.t('letters.trial.enrolNext') }}
+                </a>
+              }
+              <button
+                skButton
+                [attr.aria-label]="[i18n.t('letters.edit'), c.firstName].join(': ')"
+                (click)="edit(c)"
+                data-e2e="letters.trial.edit"
+              >
+                <sk-icon name="edit" />{{ i18n.t('letters.edit') }}
+              </button>
+              <button
+                skButton
+                [attr.aria-label]="[i18n.t('letters.remove'), c.firstName].join(': ')"
+                (click)="removing.set(c.id)"
+                data-e2e="letters.trial.remove"
+              >
+                <sk-icon name="trash" />{{ i18n.t('letters.remove') }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+    @if (all.children.length === 0) {
+      <p class="sk-empty" data-e2e="letters.trial.none">{{ i18n.t('letters.trial.none') }}</p>
+    }
+  }
+}
+@if (draft(); as d) {
+  <form class="sk-card sk-vstack" novalidate (submit)="$event.preventDefault(); save()" data-e2e="letters.trial.form">
+    <h3 class="sk-h3 sk-m0">{{ i18n.t(d.id ? 'letters.trial.change' : 'letters.trial.add') }}</h3>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('letters.trial.firstName')">
+        <input
+          skInput
+          maxlength="80"
+          autocomplete="off"
+          [value]="d.firstName"
+          (input)="type({ firstName: value($event) })"
+          data-e2e="letters.trial.firstName"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('letters.trial.lastName')">
+        <input
+          skInput
+          maxlength="80"
+          autocomplete="off"
+          [value]="d.lastName"
+          (input)="type({ lastName: value($event) })"
+          data-e2e="letters.trial.lastName"
+        />
+      </sk-field>
+    </div>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('letters.trial.firstDay')" [help]="i18n.t('letters.dayHelp')">
+        <input
+          skInput
+          skDate
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.firstDay"
+          (input)="type({ firstDay: value($event) })"
+          data-e2e="letters.trial.firstDay"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('letters.trial.lastDay')" [help]="i18n.t('letters.trial.lastDayHelp')">
+        <input
+          skInput
+          skDate
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.lastDay"
+          (input)="type({ lastDay: value($event) })"
+          data-e2e="letters.trial.lastDay"
+        />
+      </sk-field>
+    </div>
+    @if ((data()?.sites ?? []).length > 0) {
+      <sk-field [label]="i18n.t('letters.site')">
+        <select skInput (change)="type({ siteId: value($event) })" data-e2e="letters.trial.site">
+          <option value="" [selected]="!d.siteId">{{ i18n.t('letters.site.none') }}</option>
+          @for (s of data()!.sites; track s.id) {
+            <option [value]="s.id" [selected]="s.id === d.siteId">{{ s.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    <sk-field [label]="i18n.t('letters.trial.parents')" [help]="i18n.t('letters.trial.parentsHelp')">
+      <input
+        skInput
+        maxlength="160"
+        autocomplete="off"
+        [value]="d.parents"
+        (input)="type({ parents: value($event) })"
+        data-e2e="letters.trial.parents"
+      />
+    </sk-field>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('letters.trial.street')">
+        <input
+          skInput
+          maxlength="70"
+          autocomplete="off"
+          [value]="d.street"
+          (input)="type({ street: value($event) })"
+          data-e2e="letters.trial.street"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('letters.trial.number')">
+        <input
+          skInput
+          maxlength="16"
+          autocomplete="off"
+          [value]="d.number"
+          (input)="type({ number: value($event) })"
+          data-e2e="letters.trial.number"
+        />
+      </sk-field>
+    </div>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('letters.trial.postalCode')">
+        <input
+          skInput
+          maxlength="16"
+          autocomplete="off"
+          [value]="d.postalCode"
+          (input)="type({ postalCode: value($event) })"
+          data-e2e="letters.trial.postalCode"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('letters.trial.town')">
+        <input
+          skInput
+          maxlength="35"
+          autocomplete="off"
+          [value]="d.town"
+          (input)="type({ town: value($event) })"
+          data-e2e="letters.trial.town"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('letters.trial.country')">
+        <input
+          skInput
+          maxlength="2"
+          autocomplete="off"
+          [value]="d.country"
+          (input)="type({ country: value($event) })"
+          data-e2e="letters.trial.country"
+        />
+      </sk-field>
+    </div>
+    <sk-save-note
+      okId="letters.trial.saved"
+      badId="letters.trial.failed"
+      [saved]="saved()"
+      [failed]="problem()"
+      [stale]="stale()"
+      (reload)="reload()"
+    />
+    <div class="sk-actions">
+      <button skButton type="button" [disabled]="busy()" (click)="close()" data-e2e="letters.trial.cancel">
+        {{ i18n.t('letters.cancel') }}
+      </button>
+      <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="letters.trial.save">
+        {{ i18n.t('letters.save') }}
+      </button>
+    </div>
+  </form>
+}

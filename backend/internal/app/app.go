@@ -50,6 +50,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/letters"
 	"github.com/helios57/schulkern/backend/internal/core/lists"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
@@ -272,7 +273,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	var permissionService *permissions.Service
 	maintain := func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		// The files that no record names any more go last, when the features have dropped theirs.
-		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now), permissionService.Maintain(ctx, now), papers.Maintain(ctx, pool, now), childlists.Maintain(ctx, pool, now))
+		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now), permissionService.Maintain(ctx, now), papers.Maintain(ctx, pool, now), childlists.Maintain(ctx, pool, now), letters.Maintain(ctx, pool, now))
 		_, unused := a.blobs.RemoveUnused(ctx, pool, now)
 		_, broken := a.blobs.RemoveBroken(now)
 		return errors.Join(err, unused, broken)
@@ -500,6 +501,12 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	if err := files.RegisterJobs(ctx, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
+
+	// The letters of the school (slice 9B.49); the documents of a child say how many there are.
+	letterService := letters.NewService(a.pool, a.clock, a.log, cfg.FieldKeys, childData, a.jobs.Wake)
+	corev1.RegisterLetterServiceServer(rpc, letterService)
+	letters.Register(notices)
+	childData.AddFiles(letterService.Kept)
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)

@@ -11,6 +11,10 @@
 /schulkern.core.v1.FamilyFormService/ListFamilyForms
 /schulkern.core.v1.FamilyService/ListMyChildren
 /schulkern.core.v1.FeedbackService/ListMine
+/schulkern.core.v1.LetterService/GetLetterSettings
+/schulkern.core.v1.LetterService/GetOwnSignature
+/schulkern.core.v1.LetterService/ListMyLetters
+/schulkern.core.v1.LetterService/ListTrialChildren
 /schulkern.core.v1.MasterDataService/GetDashboard
 /schulkern.core.v1.MasterDataService/GetInvitations
 /schulkern.core.v1.MasterDataService/ListClasses

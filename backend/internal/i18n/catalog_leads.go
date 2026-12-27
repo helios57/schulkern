@@ -27,6 +27,7 @@ const (
 	NoticeToFormChanges        Key = "notice.to.form_changes"
 	NoticeToFormChangesOf      Key = "notice.to.form_changes_of"
 	NoticeToForm               Key = "notice.to.form"
+	NoticeToLetters            Key = "notice.to.letters"
 	NoticeToPapers             Key = "notice.to.papers"
 	NoticeToPapersOfChild      Key = "notice.to.papers_of_child"
 	NoticeToPapersOf           Key = "notice.to.papers_of"
@@ -106,6 +107,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChanges:        "Zu den Änderungen der Familie",
 			NoticeToFormChangesOf:      "Zu den Änderungen für {student}",
 			NoticeToForm:               "Zum Formular",
+			NoticeToLetters:            "Zu den Briefen",
 			NoticeToPapers:             "Zu den Dokumenten",
 			NoticeToPapersOfChild:      "Zu den Dokumenten des Kindes",
 			NoticeToPapersOf:           "Zu den Dokumenten von {student}",
@@ -181,6 +183,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChanges:        "Vers les changements de la famille",
 			NoticeToFormChangesOf:      "Vers les changements pour {student}",
 			NoticeToForm:               "Vers le formulaire",
+			NoticeToLetters:            "Vers les lettres",
 			NoticeToPapers:             "Vers les documents",
 			NoticeToPapersOfChild:      "Vers les documents de l'enfant",
 			NoticeToPapersOf:           "Vers les documents de {student}",
@@ -256,6 +259,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChanges:        "Vai alle modifiche della famiglia",
 			NoticeToFormChangesOf:      "Vai alle modifiche per {student}",
 			NoticeToForm:               "Vai al modulo",
+			NoticeToLetters:            "Alle lettere",
 			NoticeToPapers:             "Ai documenti",
 			NoticeToPapersOfChild:      "Ai documenti del bambino",
 			NoticeToPapersOf:           "Ai documenti di {student}",
@@ -331,6 +335,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChanges:        "Go to the changes of the family",
 			NoticeToFormChangesOf:      "Go to the changes for {student}",
 			NoticeToForm:               "Go to the form",
+			NoticeToLetters:            "To the letters",
 			NoticeToPapers:             "Go to the documents",
 			NoticeToPapersOfChild:      "Go to the documents of the child",
 			NoticeToPapersOf:           "Go to the documents of {student}",

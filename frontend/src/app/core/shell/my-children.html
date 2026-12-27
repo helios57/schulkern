@@ -57,6 +57,12 @@
               ><sk-icon name="chevron"
             /></a>
           }
+          @if (!c.infoOnly) {
+            <a class="sk-row" routerLink="/letters/mine" data-e2e="shell.child.letters"
+              ><span class="sk-grow sk-strong">{{ i18n.t('family.letters.open') }}</span
+              ><sk-icon name="chevron"
+            /></a>
+          }
           @if (health() && c.custody) {
             <a
               class="sk-row"

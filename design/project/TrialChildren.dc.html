@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Briefe: Schnupperkinder</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{me}}"><span class="sk-avatar" aria-hidden="true">{{init}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{init}}</span><span><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+    <main class="sk-main">
+    <header class="sk-pagehead"><div><h1 class="sk-h1">Briefe</h1><p class="sk-sm sk-muted" style="margin: 0">Bestätigungen und Briefe an die Eltern. Den Brief über ein Kind der Schule schreibst du auf seiner Seite unter Personen.</p></div><button class="sk-btn sk-btn--secondary">Kind suchen</button></header><section class="sk-card sk-vstack"><h2 class="sk-h3" style="margin: 0">Schnupperkinder</h2><p class="sk-sm sk-muted" style="margin: 0">Sie stehen in keiner anderen Liste, bis du sie aufnimmst.</p><sc-if value="{{form}}" hint-placeholder-val="{{ false }}"><div class="sk-vstack"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start"><div class="sk-field"><label class="sk-label" for="lt-20">Vorname</label><input class="sk-input" id="lt-20" value="Lina"></div><div class="sk-field"><label class="sk-label" for="lt-21">Name</label><input class="sk-input" id="lt-21" value="Baumann"></div><div class="sk-field"><label class="sk-label" for="lt-22">Erster Schnuppertag</label><input class="sk-input" id="lt-22" value="03.03.2027"></div><div class="sk-field"><label class="sk-label" for="lt-23">Letzter Schnuppertag</label><input class="sk-input" id="lt-23" value="05.03.2027"><p class="sk-help">Leer, wenn es nur ein Tag ist</p></div><div class="sk-field"><label class="sk-label" for="lt-24">Standort</label><select class="sk-select" id="lt-24"><option>Spielhausen</option><option>Lernwil</option><option>Kein Standort</option></select></div><div class="sk-field"><label class="sk-label" for="lt-25">Eltern</label><input class="sk-input" id="lt-25" value="Eva und Jan Baumann"><p class="sk-help">Namen, wie sie auf dem Brief stehen</p></div><div class="sk-field"><label class="sk-label" for="lt-26">Strasse</label><input class="sk-input" id="lt-26" value="Ahornweg"></div><div class="sk-field"><label class="sk-label" for="lt-27">Hausnummer</label><input class="sk-input" id="lt-27" value="7"></div><div class="sk-field"><label class="sk-label" for="lt-28">Postleitzahl</label><input class="sk-input" id="lt-28" value="9999"></div><div class="sk-field"><label class="sk-label" for="lt-29">Ort</label><input class="sk-input" id="lt-29" value="Spielwil"></div><div class="sk-field"><label class="sk-label" for="lt-30">Land (zum Beispiel CH)</label><input class="sk-input" id="lt-30" value="CH"></div></div><div class="sk-row" style="flex-wrap: wrap"><button class="sk-btn sk-btn--primary">Speichern</button><button class="sk-btn sk-btn--ghost">Abbrechen</button></div></div></sc-if><sc-if value="{{list}}" hint-placeholder-val="{{ true }}"><ul style="list-style: none; margin: 0; padding: 0"><li class="sk-vstack" style="padding: 12px 0; border-top: 1px solid var(--sk-border)"><strong>Lina Baumann</strong><p class="sk-sm" style="margin: 0">03.03.2027 – 05.03.2027 · Spielhausen</p><p class="sk-sm sk-muted" style="margin: 0">Ohne Aufnahme gelöscht am 05.09.2027</p><div class="sk-row" style="flex-wrap: wrap"><button class="sk-btn sk-btn--secondary">Briefe (1)</button><button class="sk-btn sk-btn--secondary">Aufnehmen</button><button class="sk-btn sk-btn--secondary">Aufs nächste Schuljahr</button><button class="sk-btn sk-btn--ghost">Ändern</button><button class="sk-btn sk-btn--ghost">Löschen</button></div></li></ul></sc-if><sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">Zurzeit schnuppert niemand.</p></sc-if><button class="sk-btn sk-btn--primary">Schnupperkind erfassen</button></section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","erfassen","niemand"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const z = this.props.zustand ?? 'Liste';
+    return Object.assign(this.look(), { me: 'Andrea Brunner', init: 'AB', role: 'Sekretariat', list: z !== 'niemand', form: z === 'erfassen', none: z === 'niemand' });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1100px' };
+  }
+}
+</script>
+</body>
+</html>

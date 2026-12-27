@@ -215,12 +215,14 @@
 @for (e of person().elsewhere; track e.about) {
   <a
     class="sk-row"
-    [routerLink]="family() ? '/health' : ['/lists/diagnoses', person().studentId]"
-    [queryParams]="family() ? { student: person().studentId } : {}"
+    [routerLink]="elsewhereLink(e.about)"
+    [queryParams]="family() && e.about !== 'LETTERS' ? { student: person().studentId } : {}"
     data-e2e="documents.elsewhere"
   >
     <span class="sk-grow sk-min0">
-      <span class="sk-strong sk-block">{{ i18n.t('documents.elsewhere.diagnoses') }}</span>
+      <span class="sk-strong sk-block">{{
+        i18n.t(e.about === 'LETTERS' ? 'documents.elsewhere.letters' : 'documents.elsewhere.diagnoses')
+      }}</span>
       <span class="sk-xs sk-muted sk-num sk-block">{{ elsewhere(e.count, e.newestOn) }}</span>
     </span>
     <sk-icon name="chevron" />

@@ -1510,5 +1510,22 @@
   "audit.documents.DOCUMENT_CORRECTED": "berichtigt",
   "audit.documents.DOCUMENT_NOTED": "Eintrag geändert",
   "audit.documents.RETENTION": "nach Ablauf der Frist gelöscht",
-  "audit.documents.DENIED": "Zugriff abgelehnt"
+  "audit.documents.DENIED": "Zugriff abgelehnt",
+  "new.trial": "Vom Schnuppern übernommen. Die Adresse der Eltern und die Briefe kommen mit.",
+  "new.trialGone": "Dieses Schnupperkind gibt es nicht mehr.",
+  "trail.action.LETTER_CHANGED": "Brief",
+  "trail.action.LETTER_SETTINGS_CHANGED": "Einstellungen der Briefe",
+  "trail.action.TRIAL_CHILD_CHANGED": "Schnupperkind",
+  "trail.change.letter_written": "Brief geschrieben: {after}",
+  "trail.change.letter_sent": "Brief an die Eltern gesendet: {after}",
+  "trail.change.letter_removed": "Brief gelöscht: {after}",
+  "trail.change.letter_template": "Vorlage für Briefe: {before} → {after}",
+  "trail.change.letter_signers": "Wer Briefe unterschreibt",
+  "trail.change.letter_trial_months": "Schnupperkinder löschen nach Monaten: {before} → {after}",
+  "trail.change.letter_signature": "Eigene Unterschrift für Briefe geändert",
+  "trail.change.trial_added": "Schnupperkind erfasst",
+  "trail.change.trial_changed": "Schnupperkind geändert",
+  "trail.change.trial_removed": "Schnupperkind gelöscht",
+  "trail.change.trial_over": "Schnupperkind nach der Frist gelöscht",
+  "trail.change.trial_enrolled": "Vom Schnuppern aufgenommen, die Briefe kamen mit"
 }

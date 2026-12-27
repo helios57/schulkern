@@ -125,5 +125,6 @@
   "start.noChildren": "Al momento nessun figlio è collegato al tuo account.",
   "start.halfDays": "Mezze giornate prenotate",
   "start.documents": "Documenti",
-  "documents.open": "Documenti per la scuola"
+  "documents.open": "Documenti per la scuola",
+  "letters.open": "Lettere della scuola"
 }

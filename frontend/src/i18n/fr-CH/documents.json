@@ -205,5 +205,6 @@
   "team.starts": "arrive le {date}",
   "set.deletes.one": "Avec ce délai, 1 document sera supprimé définitivement la nuit prochaine. Il concerne une personne qui n’est plus à l’école.",
   "set.deletes.other": "Avec ce délai, {n} documents seront supprimés définitivement la nuit prochaine. Ils concernent des personnes qui ne sont plus à l’école.",
-  "set.deletes.yes": "Enregistrer et supprimer"
+  "set.deletes.yes": "Enregistrer et supprimer",
+  "elsewhere.letters": "Lettres de l’école"
 }

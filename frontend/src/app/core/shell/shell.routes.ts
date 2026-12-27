@@ -156,6 +156,11 @@ export const shellRoutes: Routes = [
         path: 'papers',
         loadChildren: () => import('../documents/documents.routes').then((m) => withEnd(m.documentsRoutes)),
       },
+      // The letters of the school (slice 9B.49): the trial children and the letters of one child for the office, and those of a guardian.
+      {
+        path: 'letters',
+        loadChildren: () => import('../letters/letters.routes').then((m) => withEnd(m.lettersRoutes)),
+      },
       // The dates of the school year (issue 447, boards Dates, DateKinds, DateLetters): everyone signed in, each those that concern her.
       { path: 'dates', loadChildren: () => import('../dates/dates.routes').then((m) => withEnd(m.datesRoutes)) },
       // The notification list of everyone signed in (slice 1A.9, board Notifications).

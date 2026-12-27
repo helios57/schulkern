@@ -167,6 +167,14 @@ const (
 	// StaffDocuments: somebody saw, opened, sent, checked, noted, deleted or corrected documents of a member of the team (slice 9B.48; subject the member (KindStaff),
 	// field "document", after what was done, without the kind and the file). Of a child it stands in the access log.
 	StaffDocuments Action = "STAFF_DOCUMENTS"
+	// LetterChanged: a letter about a child was written, sent or removed (slice 9B.49; REQ-CUST-COMM-032; subject the child, of a trial child the school and related her record;
+	// field "letter_written", "letter_sent" or "letter_removed", after the name of the template, never the text or the title). LetterSettingsChanged: a template, who signs, how
+	// long a trial child is kept (subject the school, field "letter_template", "letter_signers", "letter_trial_months") or the own signature (subject the person, field
+	// "letter_signature", after "set" or empty). TrialChildChanged: a child who comes for a trial was added, changed, removed, deleted after the period or enrolled (subject the
+	// school, enrolled the child; related her record; field "trial_added", "trial_changed", "trial_removed", "trial_over", "trial_enrolled"), without her name.
+	LetterChanged         Action = "LETTER_CHANGED"
+	LetterSettingsChanged Action = "LETTER_SETTINGS_CHANGED"
+	TrialChildChanged     Action = "TRIAL_CHILD_CHANGED"
 	// DiagnosisSettingsChanged: how many years the diagnoses stay after a child left (subject the school, field "diagnosis_retention_years", 0 for ever).
 	DiagnosisSettingsChanged Action = "DIAGNOSIS_SETTINGS_CHANGED"
 	// FamilyFormChanged: the form of the families was put together otherwise (subject the school, field "family_form", before and after a level with its blocks or

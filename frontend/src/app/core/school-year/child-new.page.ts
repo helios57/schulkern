@@ -11,6 +11,8 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { Leave, LeaveQuestion } from '../leave';
 import { injectOwnNavigation } from '../own-navigation';
 import { GRADES, gradePick, offeredLanguages, parseDate, plausibleEmail, value } from '../people/labels';
+import { LettersApi } from '../letters/letters.api';
+import { injectTrial } from '../letters/trial-prefill';
 import { School } from '../school';
 import { SchoolYearApi } from './school-year.api';
 
@@ -34,7 +36,7 @@ const SERVER: Readonly<Record<string, FieldName>> = {
 @Component({
   selector: 'sk-year-child-new-page',
   imports: [DateDots, RouterLink, BackLink, LeaveQuestion, Button, Field, Input, Icon],
-  providers: [Leave],
+  providers: [Leave, LettersApi],
   templateUrl: './child-new.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +67,10 @@ export class YearChildNewPage {
     gLast: '',
     gEmail: '',
   });
+  /** She came for a trial before: her name stands in the form, her letters come along. */
+  protected readonly trial = injectTrial((child) =>
+    this.form.update((f) => ({ ...f, first: child.firstName, last: child.lastName })),
+  );
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
   private readonly refused = signal<{ field: FieldName; key: I18nKey } | null>(null);
@@ -150,6 +156,7 @@ export class YearChildNewPage {
         guardianFirstName: f.gFirst.trim(),
         guardianLastName: f.gLast.trim(),
         guardianEmail: f.gEmail.trim(),
+        trialChildId: this.trial.id(),
       });
       this.api.undo.set({
         text: this.i18n.t('schoolyear.new.saved', { name: `${f.first.trim()} ${f.last.trim()}` }),
@@ -164,7 +171,7 @@ export class YearChildNewPage {
         this.refused.set({ field: 'gEmail', key: 'schoolyear.new.emailTaken' });
       else if (field === 'day') this.refused.set({ field, key: 'schoolyear.new.dayOutside' });
       else if (field) this.refused.set({ field, key: 'schoolyear.new.check' });
-      else this.problem.set(this.i18n.t('schoolyear.notSaved'));
+      else this.problem.set(this.i18n.t(this.trial.lost(error) ? 'people.new.trialGone' : 'schoolyear.notSaved'));
     } finally {
       this.saving.set(false);
     }

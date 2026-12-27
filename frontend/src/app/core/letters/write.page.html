@@ -1,0 +1,211 @@
+<sk-leave />
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" [type]="null" class="sk-btn--flush sk-self-start" [routerLink]="list">{{
+      i18n.t('letters.title')
+    }}</a>
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('letters.write') }}</h1>
+    @if (draft()?.childName; as name) {
+      <p class="sk-m0 sk-wrap-anywhere" data-e2e="letters.child">{{ name }}</p>
+    }
+  </div>
+</header>
+@if (failed(); as text) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="letters.unloaded">{{ text }}</p>
+  <button skButton class="sk-self-start" (click)="load()">{{ i18n.t('letters.retry') }}</button>
+}
+@if (draft(); as d) {
+  <div class="sk-lt-write">
+    <form class="sk-card sk-vstack" novalidate (submit)="$event.preventDefault(); write()">
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('letters.template')">
+          <select
+            skInput
+            [disabled]="!!own()"
+            (change)="ask({ templateId: value($event), locale: '' })"
+            data-e2e="letters.template"
+          >
+            @for (t of d.templates; track t.id) {
+              <option [value]="t.id" [selected]="t.id === d.templateId">{{ t.name }}</option>
+            }
+          </select>
+        </sk-field>
+        @if (languages().length > 1) {
+          <sk-field [label]="i18n.t('letters.language')">
+            <select skInput [disabled]="!!own()" (change)="ask({ locale: value($event) })" data-e2e="letters.language">
+              @for (l of languages(); track l.locale) {
+                <option [value]="l.locale" [selected]="l.locale === d.text?.locale">{{ i18n.t(l.key) }}</option>
+              }
+            </select>
+          </sk-field>
+        }
+      </div>
+      @if (d.households.length > 0) {
+        <fieldset class="sk-lt-set">
+          <legend class="sk-label">{{ i18n.t('letters.to') }}</legend>
+          @for (h of d.households; track h.guardianIds.join()) {
+            <label class="sk-check">
+              <input type="radio" name="household" [checked]="isTo(h)" (change)="to(h)" data-e2e="letters.household" />
+              <span class="sk-min0">
+                <span class="sk-block sk-wrap-anywhere">{{ h.names }}</span>
+                @if (!h.reachable) {
+                  <span class="sk-xs sk-muted sk-block" data-e2e="letters.household.post">{{
+                    i18n.t('letters.byPost')
+                  }}</span>
+                }
+              </span>
+            </label>
+          }
+        </fieldset>
+      } @else {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="letters.postOnly">{{ i18n.t('letters.postOnly') }}</p>
+      }
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('letters.year')">
+          <select skInput (change)="ask({ yearId: value($event) })" data-e2e="letters.year">
+            @for (y of d.years; track y.id) {
+              <option [value]="y.id" [selected]="y.id === d.yearId">{{ y.name }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field [label]="i18n.t('letters.signer')">
+          <select skInput (change)="ask({ signerUserId: value($event) })" data-e2e="letters.signer">
+            @if (!d.signerUserId) {
+              <option value="" selected>{{ i18n.t('letters.choose') }}</option>
+            }
+            @for (l of d.leaders; track l.userId) {
+              <option [value]="l.userId" [selected]="l.userId === d.signerUserId">{{ l.name }}</option>
+            }
+          </select>
+        </sk-field>
+      </div>
+      @if (d.missing.length > 0) {
+        <div class="sk-vstack sk-lt-missing" data-e2e="letters.missing">
+          <p class="sk-m0"><sk-icon name="alert" /> {{ i18n.t('letters.missing') }}</p>
+          @for (m of d.missing; track m) {
+            <sk-field [label]="m">
+              <input
+                skInput
+                maxlength="200"
+                autocomplete="off"
+                [value]="typed().get(m) ?? ''"
+                (change)="fill(m, $event)"
+                data-e2e="letters.missing.value"
+              />
+            </sk-field>
+          }
+        </div>
+      }
+      <sk-field
+        [label]="i18n.t('letters.address')"
+        [help]="i18n.t(d.open.includes('postal') ? 'letters.address.none' : 'letters.address.help')"
+      >
+        <textarea
+          skInput
+          rows="4"
+          maxlength="430"
+          [value]="d.address"
+          (change)="ask({ address: value($event) })"
+          data-e2e="letters.address"
+        ></textarea>
+      </sk-field>
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('letters.place')">
+          <input
+            skInput
+            maxlength="80"
+            autocomplete="off"
+            [value]="d.place"
+            (change)="ask({ place: value($event) })"
+            data-e2e="letters.place"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('letters.date')" [help]="i18n.t('letters.dayHelp')">
+          <input
+            skInput
+            skDate
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="numericDate(d.datedOn)"
+            (change)="date($event)"
+            data-e2e="letters.date"
+          />
+        </sk-field>
+      </div>
+      @if (own(); as t) {
+        <sk-field [label]="i18n.t('letters.text.title')">
+          <input
+            skInput
+            maxlength="160"
+            autocomplete="off"
+            [value]="t.title"
+            (change)="ask({ text: { locale: t.locale, body: t.body, title: value($event) } })"
+            data-e2e="letters.text.title"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('letters.text.body')" [help]="i18n.t('letters.text.onlyHere')">
+          <textarea
+            skInput
+            rows="12"
+            [style.min-height.rem]="16"
+            maxlength="4000"
+            [value]="t.body"
+            (change)="ask({ text: { locale: t.locale, title: t.title, body: value($event) } })"
+            data-e2e="letters.text.body"
+          ></textarea>
+        </sk-field>
+        <button
+          skButton
+          type="button"
+          class="sk-self-start"
+          (click)="ask({ text: undefined })"
+          data-e2e="letters.text.reset"
+        >
+          {{ i18n.t('letters.text.reset') }}
+        </button>
+      } @else {
+        <button skButton type="button" class="sk-self-start" (click)="changeText()" data-e2e="letters.text.change">
+          <sk-icon name="edit" />{{ i18n.t('letters.text.change') }}
+        </button>
+      }
+    </form>
+    <section class="sk-vstack" [attr.aria-label]="i18n.t('letters.preview')">
+      <h2 class="sk-h2 sk-m0">{{ i18n.t('letters.preview') }}</h2>
+      <div class="sk-card sk-lt-paper" data-e2e="letters.preview">
+        <p class="sk-m0 sk-pre" data-e2e="letters.preview.address">{{ d.address }}</p>
+        <p class="sk-m0 sk-num" data-e2e="letters.preview.date">{{ d.dateline }}</p>
+        <p class="sk-m0 sk-strong" data-e2e="letters.preview.title">{{ d.title }}</p>
+        <p class="sk-m0 sk-pre" data-e2e="letters.preview.body">{{ d.body }}</p>
+        <div data-e2e="letters.preview.signer">
+          @if (signer(); as s) {
+            <p class="sk-xs sk-muted sk-m0">
+              {{ i18n.t(s.hasSignature ? 'letters.preview.signed' : 'letters.preview.byHand') }}
+            </p>
+            <p class="sk-m0">{{ s.name }}</p>
+            <p class="sk-m0">{{ d.signerFunction }}</p>
+          } @else {
+            <p class="sk-m0 sk-muted">{{ i18n.t('letters.problem.signer') }}</p>
+          }
+        </div>
+      </div>
+      <p class="sk-sm sk-m0">{{ i18n.t('letters.final') }}</p>
+      @if (open().length > 0) {
+        <p class="sk-sm sk-m0" data-e2e="letters.stillOpen">
+          {{ i18n.t('letters.problem.open', { what: openText() }) }}
+        </p>
+      }
+      <sk-save-note okId="letters.done" badId="letters.failed" saved="" [failed]="problem()" />
+      <button
+        skButton
+        variant="primary"
+        type="button"
+        class="sk-self-start"
+        [disabled]="busy()"
+        (click)="write()"
+        data-e2e="letters.create"
+      >
+        {{ i18n.t('letters.create') }}
+      </button>
+    </section>
+  </div>
+}

@@ -875,3 +875,41 @@ func TestLinkGuardian_locksTheStudentBeforeTheAccount(t *testing.T) {
 		t.Fatalf("the link: %v", err)
 	}
 }
+
+// UJ-19.S52 (Go side): a trial child who is enrolled takes her letters along, and her parents the address of the trial; with one who is gone nothing is written.
+func TestCreateStudent_fromATrial(t *testing.T) {
+	s := newSite(t)
+	const trial, letter = "00000000-0000-7000-8000-0000000000a1", "00000000-0000-7000-8000-0000000000a2"
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO trial_children (trial_child_id, first_name, last_name, first_day, last_day, street, building_number, postal_code, town, country_code, entered_at)
+		VALUES ($1::uuid, 'Lina', 'Baumann', '2027-03-03', '2027-03-05', 'Ahornweg', '7', '9999', 'Spielwil', 'CH', '2027-01-11')`, trial); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO letters (letter_id, trial_child_id, name, title, addressed_to, dated_on, pdf_sealed, written_at)
+		VALUES ($1::uuid, $2::uuid, 'Brief', 'Brief', 'Eva Baumann', '2027-01-11', decode(repeat('01', 40), 'hex'), '2027-01-11')`, letter, trial); err != nil {
+		t.Fatal(err)
+	}
+	add := func(n int) (*corev1.CreateStudentResponse, error) {
+		id := trial
+		return s.svc.CreateStudent(s.as("UP-09"), &corev1.CreateStudentRequest{IdempotencyKey: key(n), FirstName: "Lina", LastName: "Baumann", Locale: "de-CH", Grade: 11, ClassId: s.class("OS 8/9"), TrialChildId: &id,
+			Guardians: []*corev1.NewGuardian{{FirstName: "Eva", LastName: "Baumann", Email: "eva.baumann@example.ch"}, {FirstName: "Jan", LastName: "Baumann", Email: "jan.baumann@example.ch"}}})
+	}
+	lina, err := add(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM letters WHERE student_id = $1::uuid AND trial_child_id IS NULL`, lina.GetId()); n != 1 {
+		t.Errorf("%d letters of the student", n)
+	}
+	if n := s.count(`SELECT count(*) FROM student_guardians JOIN guardians USING (guardian_id) JOIN households USING (household_id) WHERE student_id = $1::uuid AND street = 'Ahornweg' AND town = 'Spielwil'`, lina.GetId()); n != 2 {
+		t.Errorf("%d parents with the address of the trial", n)
+	}
+	if n := s.count(`SELECT count(DISTINCT household_id) FROM student_guardians JOIN guardians USING (guardian_id) WHERE student_id = $1::uuid`, lina.GetId()); n != 1 {
+		t.Errorf("%d households of the parents", n)
+	}
+	if _, err := add(2); code(err) != codes.NotFound {
+		t.Errorf("a second time: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM students WHERE last_name = 'Baumann'`); n != 1 {
+		t.Errorf("%d students", n)
+	}
+}

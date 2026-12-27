@@ -511,6 +511,16 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		VALUES (uuidv7(), $1::uuid, 'SCHOOL', $3::uuid, '2026-10-01', decode(repeat('02', 40), 'hex'), repeat('1', 64), 'application/pdf', 1, true, $2::uuid, '2026-10-01')`, w.mael, w.sandraUser, contract)
 	unary(t, karin, "/schulkern.core.v1.DocumentService/SetDocumentMark", &corev1.SetDocumentMarkRequest{IdempotencyKey: key(), StudentId: w.mael, KindId: dentist,
 		Mark: corev1.DocumentMark_DOCUMENT_MARK_NOT_NEEDED, Reason: "ZMARKNOTNEEDED"}, &corev1.SetDocumentMarkResponse{})
+	// A letter about her that both parents have.
+	letter := &corev1.GetLetterDraftRequest{StudentId: w.mael, TemplateId: w.text(`SELECT template_id::text FROM letter_templates WHERE name = 'Anmeldebestätigung'`), SignerUserId: w.userID(seed.Karin)}
+	place, address := "Spielwil", "Sandra Wyss"
+	letter.Place, letter.Address = &place, &address
+	var drafted corev1.GetLetterDraftResponse
+	unary(t, karin, letterService+"GetLetterDraft", letter, &drafted)
+	var written corev1.WriteLetterResponse
+	unary(t, karin, letterService+"WriteLetter", &corev1.WriteLetterRequest{IdempotencyKey: key(), Letter: letter, Fingerprint: drafted.Fingerprint}, &written)
+	w.exec(`INSERT INTO letter_recipients (letter_id, guardian_id) SELECT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING`, written.Id, []string{w.sandra, w.retoGuardian})
+	w.exec(`UPDATE letter_recipients SET sent_at = '2026-10-02'`)
 	// The form: Sandra asks for a change of her health data and of what the school asks, and one she has not confirmed.
 	form := func() *corev1.GetFamilyFormResponse {
 		var f corev1.GetFamilyFormResponse
@@ -574,7 +584,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	student := []string{w.mael}
 	w.ids = map[string][]string{
 		"student_id": student, "student_ids": student,
-		"id": {w.mael, w.sandra, w.retoGuardian, lukasID, offering, module, class}, "ids": {w.mael, w.sandra}, "person_id": {w.mael, w.sandra, w.sandraUser},
+		"id": {w.mael, w.sandra, w.retoGuardian, lukasID, offering, module, class, written.Id}, "ids": {w.mael, w.sandra}, "person_id": {w.mael, w.sandra, w.sandraUser},
 		"user_id": {w.sandraUser, lukasID}, "user_ids": {w.sandraUser}, "add_user_ids": {lukasID}, "remove_user_ids": {lukasID}, "guardian_id": {w.sandra}, "guardian_ids": {w.sandra}, "overwrite_ids": {}, "guardian_user_id": {w.sandraUser}, "target_id": student,
 		"for_user_id": {"", w.sandraUser}, "also_student_ids": student,
 		"epoch_id": {epoch}, "source_epoch_id": {epoch}, "target_epoch_id": {epoch}, "offering_id": {offering, personal}, "alternative_offering_id": {""}, "target_offering_id": {personal},
@@ -593,7 +603,8 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"absence_id":       one(`SELECT absence_id::text FROM absences WHERE note = 'ZMARKABSENCE'`), "route_id": {line.Route.Id}, "service_id": {service}, "field_id": {field}, "field_ids": {field},
 		"category_id": one(`SELECT category_id::text FROM absence_categories WHERE builtin = 'ILLNESS'`), "list_id": {w.text(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael), ""}, "role_id": one(`SELECT role_id::text FROM contact_roles ORDER BY 1 LIMIT 1`), "thread_id": one(`SELECT thread_id::text FROM threads WHERE topic = 'ZMARKTHREAD'`),
 		"driver_user_id": {w.userID(seed.Beat)}, "co_teacher_id": {""}, "responsible_user_id": {lukasID}, "reader_user_id": {lukasID}, "seen_user_id": {""}, "date_ids": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`), "date_id": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`),
-		"unit_id":     student,
+		"unit_id":        student,
+		"trial_child_id": {""}, "template_id": {""}, "signer_user_id": {""}, "letter_id": {written.Id},
 		"print_id":    one(`SELECT print_id::text FROM emergency_list_prints`),
 		"change_id":   one(`SELECT change_id::text FROM family_form_changes WHERE field_key = 'form.skills'`),
 		"block_ids":   one(`SELECT block_id::text FROM family_form_blocks WHERE builtin = 'SKILLS'`),
@@ -629,7 +640,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	w.ids["step_id"] = one(`SELECT step_id::text FROM week_plan_steps WHERE task_id = $1::uuid`, w.ids["task_id"][0])
 	w.ids["before_id"], w.ids["missing_ids"], w.ids["unsettled_ids"] = []string{""}, student, student
 	// Nothing of these exists about the child here; the walk names nobody with them.
-	for _, name := range []string{"survey_id", "template_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
+	for _, name := range []string{"survey_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
 		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "offer_id", "other_user_ids",
 		"suggestion_id"} {
 		w.ids[name] = []string{nobody}
@@ -641,6 +652,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"kind_id": w.text(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`), "date_id": w.ids["date_id"][0], "academic_year_id": w.ids["academic_year_id"][0], "delegate_id": w.userID(seed.Lukas),
 		"visit_id": w.ids["visit_id"][0], "category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0],
 		"evacuation_id": w.ids["evacuation_id"][1], "missing_ids": leo, "picture_id": w.ids["picture_id"][0], "plan_id": leosPlan, "plan_ids": leosPlan, "round_id": rounds[0],
+		"signer_user_id": w.userID(seed.Karin), "template_id": w.text(`SELECT template_id::text FROM letter_templates WHERE name = 'Schulbestätigung'`),
 		"series_id": w.text(`SELECT c.series_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid`, leo)}
 	return w
 }
@@ -917,7 +929,7 @@ func (w *walkWorld) requests(input protoreflect.MessageType, roles authz.Role) (
 // hers are the IDs that are about the child or the other parent alone.
 func (w *walkWorld) hers() []string {
 	out := []string{w.mael, w.sandra, w.sandraUser}
-	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id", "case_id", "talk_id", "note_id"} {
+	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id", "case_id", "talk_id", "note_id", "letter_id"} {
 		out = append(out, w.ids[name]...)
 	}
 	return append(out, w.ids["restriction_id"][0], w.ids["announcement_id"][0], w.ids["offering_id"][1], w.ids["plan_id"][0], w.ids["task_id"][0])

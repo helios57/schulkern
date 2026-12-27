@@ -113,7 +113,7 @@ service MasterDataService {
   // "class_archived" and "mail_domain:<domain>" (on a demo instance, for an address outside its domain);
   // PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS "email" when a
   // guardian's email is the address of a student's own sign-in account (a student's email may be shared with
-  // others: it is a contact address).
+  // others: it is a contact address); NOT_FOUND "trial_child".
   rpc CreateStudent(CreateStudentRequest) returns (CreateStudentResponse);
   // Adds a staff member by hand with roles. No invitation is sent. INVALID_ARGUMENT "roles" for an unknown role;
   // ALREADY_EXISTS for a known email; FAILED_PRECONDITION "mail_domain:<domain>" on a demo instance for an address
@@ -1257,6 +1257,9 @@ message CreateStudentRequest {
   string coach_user_id = 9;
   // At most 4. New guardians get custody and academic view; a known email is linked with the same rights.
   repeated NewGuardian guardians = 10;
+  // The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student, and a new
+  // guardian has the address of the trial. NOT_FOUND "trial_child" for one who is enrolled already.
+  optional string trial_child_id = 11;
 }
 
 // A guardian to add together with a new student.

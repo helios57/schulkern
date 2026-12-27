@@ -373,6 +373,13 @@ export class PersonDocumentsView {
       .join(' · ');
   }
 
+  /** The page of documents that another area keeps: the letters of the school or those about diagnoses. */
+  protected elsewhereLink(about: string): readonly string[] {
+    const student = this.person().studentId;
+    if (about === 'LETTERS') return this.family() ? ['/letters/mine'] : ['/letters/of', student];
+    return this.family() ? ['/health'] : ['/lists/diagnoses', student];
+  }
+
   protected elsewhere(count: number, newest: LocalDate | undefined): string {
     return this.i18n.t(count === 1 ? 'documents.elsewhere.one' : 'documents.elsewhere.other', {
       n: count,

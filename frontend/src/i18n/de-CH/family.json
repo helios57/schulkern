@@ -125,5 +125,6 @@
   "start.noChildren": "Im Moment ist kein Kind mit deinem Konto verknüpft.",
   "start.halfDays": "Belegung",
   "start.documents": "Dokumente",
-  "documents.open": "Dokumente für die Schule"
+  "documents.open": "Dokumente für die Schule",
+  "letters.open": "Briefe der Schule"
 }

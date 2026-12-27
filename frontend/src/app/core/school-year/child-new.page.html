@@ -11,6 +11,9 @@
       <h1 class="sk-h1 sk-m0">{{ i18n.t('schoolyear.new.title', { year: d.yearName }) }}</h1>
     </div>
   </header>
+  @if (trial.note(); as key) {
+    <p class="sk-m0 sk-sm" role="status" data-e2e="schoolyear.new.trial">{{ i18n.t(key) }}</p>
+  }
 
   <form class="sk-form" [attr.inert]="saving() ? '' : null" novalidate (submit)="$event.preventDefault(); save()">
     <section class="sk-card sk-vstack" aria-labelledby="sy-new-child">

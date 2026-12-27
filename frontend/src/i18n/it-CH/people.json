@@ -1510,5 +1510,22 @@
   "audit.documents.DOCUMENT_CORRECTED": "corretto",
   "audit.documents.DOCUMENT_NOTED": "annotazione modificata",
   "audit.documents.RETENTION": "eliminati dopo il termine",
-  "audit.documents.DENIED": "accesso rifiutato"
+  "audit.documents.DENIED": "accesso rifiutato",
+  "new.trial": "Ripreso dalla prova. L’indirizzo dei genitori e le lettere seguono.",
+  "new.trialGone": "Questo bambino in prova non esiste più.",
+  "trail.action.LETTER_CHANGED": "Lettera",
+  "trail.action.LETTER_SETTINGS_CHANGED": "Impostazioni delle lettere",
+  "trail.action.TRIAL_CHILD_CHANGED": "Bambino in prova",
+  "trail.change.letter_written": "Lettera scritta: {after}",
+  "trail.change.letter_sent": "Lettera inviata ai genitori: {after}",
+  "trail.change.letter_removed": "Lettera eliminata: {after}",
+  "trail.change.letter_template": "Modello di lettera: {before} → {after}",
+  "trail.change.letter_signers": "Chi firma le lettere",
+  "trail.change.letter_trial_months": "Elimina i bambini in prova dopo mesi: {before} → {after}",
+  "trail.change.letter_signature": "Propria firma delle lettere modificata",
+  "trail.change.trial_added": "Bambino in prova registrato",
+  "trail.change.trial_changed": "Bambino in prova modificato",
+  "trail.change.trial_removed": "Bambino in prova eliminato",
+  "trail.change.trial_over": "Bambino in prova eliminato dopo il termine",
+  "trail.change.trial_enrolled": "Ammesso dopo la prova, con le lettere"
 }

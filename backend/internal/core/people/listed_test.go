@@ -178,3 +178,57 @@ func TestGetPerson_ownChildOfATeacher(t *testing.T) {
 		}
 	}
 }
+
+// REQ-CUST-COMM-032: the site of a child is that of her class; a class without one belongs to the first site, and a child without a class has one only in a school with a
+// single site.
+func TestSiteOf(t *testing.T) {
+	s := newSite(t)
+	ctx, today, mael := context.Background(), testfx.FixtureStart(), s.student("Mael", "Wyss")
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := s.pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := func(what, student, name string) {
+		t.Helper()
+		if got, err := people.SiteOf(ctx, s.pool, today, student); err != nil || got.Name != name {
+			t.Errorf("%s: %+v, %v; want %q", what, got, err, name)
+		}
+	}
+	nobody := key(99)
+	exec(`UPDATE classes SET site_id = NULL`)
+	exec(`DELETE FROM sites`)
+	want("a school without sites", mael, "")
+	exec(`INSERT INTO sites (name) VALUES ('Lernwil')`)
+	want("one site", mael, "Lernwil")
+	want("one site, no class", nobody, "Lernwil")
+	exec(`INSERT INTO sites (name) VALUES ('Spielhausen')`)
+	want("a class without a site", mael, "Lernwil")
+	want("two sites, no class", nobody, "")
+	exec(`UPDATE classes SET site_id = (SELECT site_id FROM sites WHERE name = 'Spielhausen') WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid)`, mael)
+	want("the site of the class", mael, "Spielhausen")
+}
+
+// REQ-CUST-GOV-089, REQ-CUST-COMM-013: who of the team is there, which parents hear of a child, and how a list without last names shows children who read the same.
+func TestTeamAt_custodians_shortNames(t *testing.T) {
+	s := newSite(t)
+	ctx, today, mael := context.Background(), testfx.FixtureStart(), s.student("Mael", "Wyss")
+	karin, reto := s.user("Karin", "Tobler"), s.user("Reto", "Wyss")
+	team, err := people.TeamAt(ctx, s.pool, today)
+	if err != nil || !team[karin].Here || !team[karin].Roles.Has(authz.RoleSchoolAdmin) || team[reto].Here {
+		t.Errorf("the team: %v, %+v, %+v", err, team[karin], team[reto])
+	}
+	if one, err := people.TeamAt(ctx, s.pool, today, karin, reto); err != nil || len(one) != 1 || !one[karin].Here {
+		t.Errorf("of these two: %v, %v", one, err)
+	}
+	told, err := people.InformedCustodians(ctx, s.pool, today, []string{mael})
+	if err != nil || !slices.ContainsFunc(told[mael], func(c people.InformedCustodian) bool { return c.UserID == reto && c.Name == "Reto Wyss" }) {
+		t.Errorf("who hears of Mael: %v, %v", told, err)
+	}
+	got := people.ShortNames([]people.ListedStudent{{ID: "1", ClassID: "a", FirstName: "Lea", LastName: "Frei"}, {ID: "2", ClassID: "a", FirstName: "Lea", LastName: "Fuchs"},
+		{ID: "3", ClassID: "b", FirstName: "Lea", LastName: "Frei"}, {ID: "4", ClassID: "b", FirstName: "Leo"}})
+	if got["1"] != "Lea Frei" || got["2"] != "Lea Fuchs" || got["3"] != "Lea F." || got["4"] != "Leo" {
+		t.Errorf("the short names: %v", got)
+	}
+}

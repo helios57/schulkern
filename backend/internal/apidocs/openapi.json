@@ -9045,6 +9045,10 @@
             "description": "The language of the family, for example de-CH.",
             "type": "string"
           },
+          "trialChildId": {
+            "description": "The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and the guardian gets the address of the trial when she is enrolled. NOT_FOUND \"trial_child\" for one who is entered already.",
+            "type": "string"
+          },
           "yearId": {
             "description": "The school year (UUID).",
             "type": "string"
@@ -11216,6 +11220,10 @@
           },
           "locale": {
             "description": "Required: de-CH, fr-CH, it-CH or en.",
+            "type": "string"
+          },
+          "trialChildId": {
+            "description": "The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student, and a new guardian has the address of the trial. NOT_FOUND \"trial_child\" for one who is enrolled already.",
             "type": "string"
           }
         },
@@ -13614,6 +13622,239 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.GetLetterDraftRequest": {
+        "description": "Asks for the letter as it would be written.",
+        "properties": {
+          "address": {
+            "description": "The address as it stands on the letter, line by line; unset for that of the household. At most 6 lines of 70 characters.",
+            "type": "string"
+          },
+          "datedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date of the letter; unset for today."
+          },
+          "guardianIds": {
+            "description": "The guardians it goes to (UUIDs): those of one household of GetLetterDraftResponse.households. Empty for the first household.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "locale": {
+            "description": "The language; empty for that of the recipients, or German where the template has no text in it.",
+            "type": "string"
+          },
+          "place": {
+            "description": "The place beside the date; unset for the child's site.",
+            "type": "string"
+          },
+          "signerUserId": {
+            "description": "Who signs (UUID); empty for whoever is responsible for the child's site.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child (UUID), or trial_child_id.",
+            "type": "string"
+          },
+          "templateId": {
+            "description": "The template (UUID); empty for the first one.",
+            "type": "string"
+          },
+          "text": {
+            "$ref": "#/components/schemas/schulkern.core.v1.LetterText",
+            "description": "The title and the text of this letter in the place of those of the template; unset leaves them."
+          },
+          "trialChildId": {
+            "description": "The trial child (UUID).",
+            "type": "string"
+          },
+          "values": {
+            "description": "What was typed for what is missing.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterValue"
+            },
+            "type": "array"
+          },
+          "yearId": {
+            "description": "The school year (UUID); empty for the current one.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetLetterDraftResponse": {
+        "description": "The letter as it would be written.",
+        "properties": {
+          "address": {
+            "description": "The address, line by line.",
+            "type": "string"
+          },
+          "body": {
+            "description": "The text, likewise.",
+            "type": "string"
+          },
+          "childName": {
+            "description": "The name of the child.",
+            "type": "string"
+          },
+          "datedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date."
+          },
+          "dateline": {
+            "description": "The line with the place and the date as it is printed.",
+            "type": "string"
+          },
+          "fingerprint": {
+            "description": "What the letter is, for WriteLetter.",
+            "type": "string"
+          },
+          "guardianIds": {
+            "description": "The guardians it goes to (UUIDs).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "households": {
+            "description": "The households that can get a letter about the child. None: it goes only by post, to the address that is typed.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterHousehold"
+            },
+            "type": "array"
+          },
+          "leaders": {
+            "description": "Who can sign.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterSigner"
+            },
+            "type": "array"
+          },
+          "locales": {
+            "description": "The languages the template has a text in.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "missing": {
+            "description": "The placeholders of the text that Schulkern has nothing for, also those that were typed (values).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "open": {
+            "description": "What is still open before the letter can be written: \"values\", \"address\" without any line, \"place\", \"signer\"; and \"postal\", which only says that the school has no address of the household.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "place": {
+            "description": "The place.",
+            "type": "string"
+          },
+          "signerFunction": {
+            "description": "Her function as it stands on the letter.",
+            "type": "string"
+          },
+          "signerUserId": {
+            "description": "Who signs (UUID), empty while nobody is chosen.",
+            "type": "string"
+          },
+          "templateId": {
+            "description": "The template of the letter (UUID).",
+            "type": "string"
+          },
+          "templates": {
+            "description": "The templates by name, without their texts.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterTemplate"
+            },
+            "type": "array"
+          },
+          "text": {
+            "$ref": "#/components/schemas/schulkern.core.v1.LetterText",
+            "description": "The text with its placeholders, in the language of the letter."
+          },
+          "title": {
+            "description": "The title with everything filled in; what is missing still stands in braces.",
+            "type": "string"
+          },
+          "yearId": {
+            "description": "The school year of the letter (UUID).",
+            "type": "string"
+          },
+          "years": {
+            "description": "The school years.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterYear"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetLetterSettingsRequest": {
+        "description": "Asks for the settings of the letters.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.GetLetterSettingsResponse": {
+        "description": "The settings of the letters.",
+        "properties": {
+          "leaders": {
+            "description": "Who can sign.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterSigner"
+            },
+            "type": "array"
+          },
+          "placeholders": {
+            "description": "The words that can stand in braces, without them, in the order of the list the page shows.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "signers": {
+            "description": "Who signs for which site.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterSiteSigner"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterSite"
+            },
+            "type": "array"
+          },
+          "templates": {
+            "description": "The templates by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterTemplate"
+            },
+            "type": "array"
+          },
+          "trialMonths": {
+            "description": "How many months after her last day a trial child who is not enrolled is deleted, 1 to 60.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "version": {
+            "description": "The version for SaveLetterRules.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.GetMyStaffWeekRequest": {
         "description": "GetMyStaffWeekRequest: a week.",
         "properties": {
@@ -13666,6 +13907,30 @@
               "$ref": "#/components/schemas/schulkern.core.v1.DeputyChoice"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetOwnSignatureRequest": {
+        "description": "Asks for the caller's own signature.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.GetOwnSignatureResponse": {
+        "description": "The caller's own signature.",
+        "properties": {
+          "function": {
+            "description": "Her function in her own words, empty for the usual one.",
+            "type": "string"
+          },
+          "picture": {
+            "contentEncoding": "base64",
+            "description": "The picture as a JPEG, empty for none.",
+            "type": "string"
+          },
+          "unreadable": {
+            "description": "Whether there is a picture that does not open now.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -14557,6 +14822,55 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.Letter": {
+        "description": "A letter that was written.",
+        "properties": {
+          "addressedTo": {
+            "description": "To whom it is addressed.",
+            "type": "string"
+          },
+          "childName": {
+            "description": "The first name of the child, for the family.",
+            "type": "string"
+          },
+          "datedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its date."
+          },
+          "id": {
+            "description": "Its ID (UUID).",
+            "type": "string"
+          },
+          "maySend": {
+            "description": "Whether SendLetter has somebody to send it to. Only the office reads it.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The name of its template at that time.",
+            "type": "string"
+          },
+          "recipients": {
+            "description": "The recipients. Only the office reads them.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterRecipient"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          },
+          "writtenAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "writtenBy": {
+            "description": "Who wrote it, empty when her account is gone. Only the office reads it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.LetterChild": {
         "description": "A child of a family on the list.",
         "properties": {
@@ -14606,6 +14920,166 @@
           "receivedOn": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day the last of the children was ticked; unset while one of them is not: the family has not received the letter."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LetterHousehold": {
+        "description": "Recipients of a letter: a household.",
+        "properties": {
+          "guardianIds": {
+            "description": "The guardians (UUIDs).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "names": {
+            "description": "Their names.",
+            "type": "string"
+          },
+          "reachable": {
+            "description": "Whether at least one of them can open it in Schulkern; otherwise it goes only by post.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LetterRecipient": {
+        "description": "Somebody a letter is addressed to.",
+        "properties": {
+          "byPost": {
+            "description": "Whether she can get it only by post: she does not sign in, or may not read about the child any more.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "sentAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was sent to her in Schulkern; unset for not yet."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LetterSigner": {
+        "description": "Somebody of the school leadership who can sign.",
+        "properties": {
+          "hasSignature": {
+            "description": "Whether she has stored a signature; without one the letter leaves room for it.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "Her account (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LetterSite": {
+        "description": "A site of the school.",
+        "properties": {
+          "id": {
+            "description": "Its ID (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LetterSiteSigner": {
+        "description": "Who signs for a site.",
+        "properties": {
+          "siteId": {
+            "description": "The site (UUID); empty: every site that has nobody.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The account (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LetterTemplate": {
+        "description": "A template.",
+        "properties": {
+          "id": {
+            "description": "Its ID (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, at most 80 characters.",
+            "type": "string"
+          },
+          "texts": {
+            "description": "Its texts; the German one is always there.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterText"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "The version for SaveLetterTemplate.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LetterText": {
+        "description": "The text of a template in a language.",
+        "properties": {
+          "body": {
+            "description": "The text, at most 4000 characters. What stands in braces is a placeholder.",
+            "type": "string"
+          },
+          "locale": {
+            "description": "The language, for example de-CH.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title, at most 160 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LetterValue": {
+        "description": "Something that somebody typed for a placeholder that Schulkern has nothing for.",
+        "properties": {
+          "placeholder": {
+            "description": "The word without braces.",
+            "type": "string"
+          },
+          "value": {
+            "description": "What stands in its place, at most 200 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LetterYear": {
+        "description": "A school year that can be chosen.",
+        "properties": {
+          "id": {
+            "description": "Its ID (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -15155,6 +15629,37 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ListLettersRequest": {
+        "description": "Asks for the letters of a child.",
+        "properties": {
+          "studentId": {
+            "description": "The child (UUID), or trial_child_id.",
+            "type": "string"
+          },
+          "trialChildId": {
+            "description": "The trial child (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListLettersResponse": {
+        "description": "The letters of a child.",
+        "properties": {
+          "childName": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "letters": {
+            "description": "The letters.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.Letter"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ListMyChildrenRequest": {
         "description": "Asks for the caller's own children; carries no fields.",
         "properties": {},
@@ -15193,6 +15698,24 @@
             "description": "Each child.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.PersonDocuments"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListMyLettersRequest": {
+        "description": "Asks for the caller's letters.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.ListMyLettersResponse": {
+        "description": "The letters that were sent to the caller.",
+        "properties": {
+          "letters": {
+            "description": "The letters.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.Letter"
             },
             "type": "array"
           }
@@ -15564,6 +16087,35 @@
             "description": "The members of the staff without any plan from the week on, by name.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.StaffPerson"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListTrialChildrenRequest": {
+        "description": "Asks for the trial children.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.ListTrialChildrenResponse": {
+        "description": "The trial children.",
+        "properties": {
+          "children": {
+            "description": "The children who are not enrolled.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.TrialChild"
+            },
+            "type": "array"
+          },
+          "nextYear": {
+            "description": "Whether a school year is in preparation that a child can be entered in.",
+            "type": "boolean"
+          },
+          "sites": {
+            "description": "The sites of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterSite"
             },
             "type": "array"
           }
@@ -17448,6 +18000,44 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.core.v1.RemoveLetterRequest": {
+        "description": "Deletes a letter.",
+        "properties": {
+          "id": {
+            "description": "The letter (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveLetterResponse": {
+        "description": "The letter is gone.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveLetterTemplateRequest": {
+        "description": "Removes a template.",
+        "properties": {
+          "id": {
+            "description": "The template (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveLetterTemplateResponse": {
+        "description": "The template is gone.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.RemovePermissionTopicRequest": {
         "description": "A topic to remove.",
         "properties": {
@@ -17547,6 +18137,25 @@
       },
       "schulkern.core.v1.RemoveStaffAbsenceResponse": {
         "description": "RemoveStaffAbsenceResponse: nothing to say; the week is read again.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveTrialChildRequest": {
+        "description": "Deletes a trial child.",
+        "properties": {
+          "id": {
+            "description": "The child (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveTrialChildResponse": {
+        "description": "The child and her letters are gone.",
         "properties": {},
         "type": "object"
       },
@@ -18534,6 +19143,104 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.core.v1.SaveLetterRulesRequest": {
+        "description": "Saves who signs and how long a trial child is kept.",
+        "properties": {
+          "confirmedDeletions": {
+            "description": "The number of children the caller agreed to delete.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "signers": {
+            "description": "Who signs for which site, each site at most once; a site that is missing has nobody of its own.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LetterSiteSigner"
+            },
+            "type": "array"
+          },
+          "trialMonths": {
+            "description": "The months, 1 to 60.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "version": {
+            "description": "The version the form was opened with.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveLetterRulesResponse": {
+        "description": "The rules are saved, or wait for a confirmation.",
+        "properties": {
+          "deletes": {
+            "description": "More than 0: nothing was saved, and the next night would delete so many trial children.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveLetterTemplateRequest": {
+        "description": "Adds or changes a template.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "template": {
+            "$ref": "#/components/schemas/schulkern.core.v1.LetterTemplate",
+            "description": "The template as it is to be; an empty ID adds one."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveLetterTemplateResponse": {
+        "description": "The template is saved.",
+        "properties": {
+          "id": {
+            "description": "Its ID (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveOwnSignatureRequest": {
+        "description": "Saves the caller's own function and signature.",
+        "properties": {
+          "function": {
+            "description": "Her function, at most 80 characters; empty for the usual one.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "picture": {
+            "contentEncoding": "base64",
+            "description": "A new picture (JPEG or PNG, at most 200 KB); empty leaves the one that is there.",
+            "type": "string"
+          },
+          "removePicture": {
+            "description": "Takes the picture away.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveOwnSignatureResponse": {
+        "description": "The signature is saved.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.SavePermissionRulesRequest": {
         "description": "The rules to save.",
         "properties": {
@@ -19177,6 +19884,30 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveTrialChildRequest": {
+        "description": "Adds or changes a trial child.",
+        "properties": {
+          "child": {
+            "$ref": "#/components/schemas/schulkern.core.v1.TrialChild",
+            "description": "The child as she is to be; an empty ID adds one. letters and deleted_on are not read."
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveTrialChildResponse": {
+        "description": "The child is saved.",
+        "properties": {
+          "id": {
+            "description": "Her ID (UUID).",
+            "type": "string"
           }
         },
         "type": "object"
@@ -19967,6 +20698,31 @@
         "properties": {
           "people": {
             "description": "To how many children's families, or how many people.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SendLetterRequest": {
+        "description": "Sends a letter.",
+        "properties": {
+          "id": {
+            "description": "The letter (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SendLetterResponse": {
+        "description": "The letter is sent.",
+        "properties": {
+          "sent": {
+            "description": "To how many people.",
             "format": "int32",
             "type": "integer"
           }
@@ -21663,6 +22419,61 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.TrialChild": {
+        "description": "A child who comes for a trial.",
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/schulkern.core.v1.Address",
+            "description": "Their address; may be missing."
+          },
+          "deletedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day on which she is deleted unless she is enrolled."
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first trial day."
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Her ID (UUID).",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last trial day."
+          },
+          "lastName": {
+            "description": "Her last name.",
+            "type": "string"
+          },
+          "letters": {
+            "description": "How many letters she has.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "parents": {
+            "description": "Her parents as they stand on a letter, for example \"Anna und Peter Muster\"; may be empty.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site (UUID), empty for none.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version for SaveTrialChild.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.UndoCoachMoveRequest": {
         "description": "Asks to undo a move.",
         "properties": {
@@ -22145,6 +22956,34 @@
               "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBand"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.WriteLetterRequest": {
+        "description": "Writes a letter.",
+        "properties": {
+          "fingerprint": {
+            "description": "GetLetterDraftResponse.fingerprint of what the caller saw.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "letter": {
+            "$ref": "#/components/schemas/schulkern.core.v1.GetLetterDraftRequest",
+            "description": "The letter as it was asked for with GetLetterDraft."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.WriteLetterResponse": {
+        "description": "The letter is written.",
+        "properties": {
+          "id": {
+            "description": "Its ID (UUID).",
+            "type": "string"
           }
         },
         "type": "object"
@@ -65309,6 +66148,1266 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.LetterService/GetLetterDraft": {
+      "post": {
+        "description": "Shows the letter as it would be written: the text with everything filled in, what is missing, and what can be chosen. Nothing is stored. INVALID_ARGUMENT names the field: \"person\" without exactly one child, \"locale\", \"title\", \"body\", \"address\", \"place\", \"values\", \"placeholder:\u003cword\u003e\", \"signer_user_id\"; NOT_FOUND \"student\", \"trial_child\", \"template\", \"year\", \"household\" for guardians who are none of the child any more; PERMISSION_DENIED \"student\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_GetLetterDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "trialChildId": "\u003cid from a List... answer\u003e",
+                "templateId": "\u003cid from a List... answer\u003e",
+                "guardianIds": [
+                  "\u003cid from a List... answer\u003e"
+                ],
+                "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+                "yearId": "\u003cid from a List... answer\u003e",
+                "signerUserId": "\u003cid from a List... answer\u003e",
+                "text": {
+                  "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+                  "title": "\u003ctitle\u003e",
+                  "body": "\u003cbody\u003e"
+                },
+                "address": "\u003caddress\u003e",
+                "place": "\u003cplace\u003e",
+                "datedOn": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "values": [
+                  {
+                    "placeholder": "\u003cplaceholder\u003e",
+                    "value": "\u003cvalue\u003e"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetLetterDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetLetterDraftResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Shows the letter as it would be written: the text with everything filled in, what is missing, and what can be chosen.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "person",
+          "locale",
+          "title",
+          "body",
+          "address",
+          "place",
+          "values",
+          "placeholder:\u003cword\u003e",
+          "signer_user_id",
+          "student",
+          "trial_child",
+          "template",
+          "year",
+          "household"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/GetLetterSettings": {
+      "post": {
+        "description": "Reads the templates, the placeholders, who signs for which site and how long a trial child is kept.\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_GetLetterSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetLetterSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetLetterSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the templates, the placeholders, who signs for which site and how long a trial child is kept.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.settings",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/GetOwnSignature": {
+      "post": {
+        "description": "Reads the caller's own function and signature: nobody reads that of somebody else.\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_GetOwnSignature",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetOwnSignatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetOwnSignatureResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the caller's own function and signature: nobody reads that of somebody else.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.settings",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/ListLetters": {
+      "post": {
+        "description": "Lists the letters of a child or of a trial child, the latest first. INVALID_ARGUMENT \"person\"; NOT_FOUND \"student\", \"trial_child\"; PERMISSION_DENIED \"student\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_ListLetters",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "trialChildId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListLettersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListLettersResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the letters of a child or of a trial child, the latest first.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "person",
+          "student",
+          "trial_child"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/ListMyLetters": {
+      "post": {
+        "description": "Lists the letters that were sent to the caller about the children she may read about, the latest first.\n\nRights: roles GUARDIAN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_ListMyLetters",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListMyLettersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListMyLettersResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the letters that were sent to the caller about the children she may read about, the latest first.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.own",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/ListTrialChildren": {
+      "post": {
+        "description": "Lists the children who come or came for a trial and are not enrolled, the latest first.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_ListTrialChildren",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListTrialChildrenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListTrialChildrenResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the children who come or came for a trial and are not enrolled, the latest first.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/RemoveLetter": {
+      "post": {
+        "description": "Deletes a letter, also for the parents. NOT_FOUND \"letter\"; PERMISSION_DENIED \"student\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_RemoveLetter",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "id": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RemoveLetterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveLetterResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Deletes a letter, also for the parents.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "letter",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/RemoveLetterTemplate": {
+      "post": {
+        "description": "Removes a template; letters that were written stay. NOT_FOUND \"template\".\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_RemoveLetterTemplate",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "id": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RemoveLetterTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveLetterTemplateResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a template; letters that were written stay.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.settings",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "template"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/RemoveTrialChild": {
+      "post": {
+        "description": "Deletes one with her letters. NOT_FOUND \"trial_child\", also for one who is enrolled by now.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_RemoveTrialChild",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "id": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RemoveTrialChildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveTrialChildResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Deletes one with her letters.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "trial_child"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/SaveLetterRules": {
+      "post": {
+        "description": "Saves who signs for which site and how long a trial child is kept after her last day. INVALID_ARGUMENT \"site_id\", \"user_id\" for somebody who does not belong to the school leadership, \"trial_months\"; ABORTED \"stale\". A shorter period that lets the next night delete children saves nothing and answers with their number (deletes), until confirmed_deletions names it.\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_SaveLetterRules",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "signers": [
+                  {
+                    "siteId": "\u003cid from a List... answer\u003e",
+                    "userId": "\u003cid from a List... answer\u003e"
+                  }
+                ],
+                "trialMonths": "\u003cnumber\u003e",
+                "version": "\u003cnumber\u003e",
+                "confirmedDeletions": "\u003cnumber: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveLetterRulesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveLetterRulesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves who signs for which site and how long a trial child is kept after her last day.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.settings",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "site_id",
+          "user_id",
+          "trial_months",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/SaveLetterTemplate": {
+      "post": {
+        "description": "Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: \"name\", \"locale\" (also without a German text), \"title\", \"body\", or \"placeholder:\u003cword\u003e\" for one that does not exist; ALREADY_EXISTS \"name\"; NOT_FOUND \"template\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_SaveLetterTemplate",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "template": {
+                  "id": "\u003cid from a List... answer\u003e",
+                  "name": "\u003cname\u003e",
+                  "texts": [
+                    {
+                      "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+                      "title": "\u003ctitle\u003e",
+                      "body": "\u003cbody\u003e"
+                    }
+                  ],
+                  "version": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveLetterTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveLetterTemplateResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds or changes a template; letters that were written stay as they are.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.settings",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ALREADY_EXISTS",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "name",
+          "locale",
+          "title",
+          "body",
+          "placeholder:\u003cword\u003e",
+          "template",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/SaveOwnSignature": {
+      "post": {
+        "description": "Saves the caller's own function and signature. INVALID_ARGUMENT \"function\", \"picture\" for a file that is no picture; FAILED_PRECONDITION \"no_field_keys\" on an installation without keys.\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_SaveOwnSignature",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "function": "\u003cfunction\u003e",
+                "picture": "\u003cbase64\u003e",
+                "removePicture": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveOwnSignatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveOwnSignatureResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the caller's own function and signature.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.settings",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "function",
+          "picture",
+          "no_field_keys"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/SaveTrialChild": {
+      "post": {
+        "description": "Adds or changes one. INVALID_ARGUMENT names the field: \"first_name\", \"last_name\", \"site_id\", \"first_day\", \"last_day\", \"parents\", \"address\"; NOT_FOUND \"trial_child\", also for one who is enrolled by now; ABORTED \"stale\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_SaveTrialChild",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "child": {
+                  "id": "\u003cid from a List... answer\u003e",
+                  "firstName": "\u003cfirst name\u003e",
+                  "lastName": "\u003clast name\u003e",
+                  "siteId": "\u003cid from a List... answer\u003e",
+                  "firstDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "lastDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "parents": "\u003cparents\u003e",
+                  "address": {
+                    "street": "\u003cstreet\u003e",
+                    "buildingNumber": "\u003cbuilding number\u003e",
+                    "postalCode": "\u003cpostal code\u003e",
+                    "town": "\u003ctown\u003e",
+                    "countryCode": "\u003ccountry code\u003e"
+                  },
+                  "version": "\u003cnumber\u003e",
+                  "letters": "\u003cnumber\u003e",
+                  "deletedOn": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveTrialChildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveTrialChildResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds or changes one.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "first_name",
+          "last_name",
+          "site_id",
+          "first_day",
+          "last_day",
+          "parents",
+          "address",
+          "trial_child",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/SendLetter": {
+      "post": {
+        "description": "Sends a letter to those of its recipients who sign in to Schulkern and do not have it yet: a notice and an email that name neither the child nor the content. NOT_FOUND \"letter\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"by_post\" when there is nobody to send it to.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_SendLetter",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "id": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SendLetterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SendLetterResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sends a letter to those of its recipients who sign in to Schulkern and do not have it yet: a notice and an email that name neither the child nor the content.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "letter",
+          "student",
+          "by_post"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.LetterService/WriteLetter": {
+      "post": {
+        "description": "Writes the letter that GetLetterDraft showed. The errors of GetLetterDraft; ABORTED \"stale\" when it would be another one by now; FAILED_PRECONDITION \"missing\" while something is open (GetLetterDraftResponse.open) but \"postal\", \"no_field_keys\", \"unreadable\" when the signature does not open now.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "LetterService_WriteLetter",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "letter": {
+                  "studentId": "\u003cid from a List... answer\u003e",
+                  "trialChildId": "\u003cid from a List... answer\u003e",
+                  "templateId": "\u003cid from a List... answer\u003e",
+                  "guardianIds": [
+                    "\u003cid from a List... answer\u003e"
+                  ],
+                  "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+                  "yearId": "\u003cid from a List... answer\u003e",
+                  "signerUserId": "\u003cid from a List... answer\u003e",
+                  "text": {
+                    "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+                    "title": "\u003ctitle\u003e",
+                    "body": "\u003cbody\u003e"
+                  },
+                  "address": "\u003caddress\u003e",
+                  "place": "\u003cplace\u003e",
+                  "datedOn": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "values": [
+                    {
+                      "placeholder": "\u003cplaceholder\u003e",
+                      "value": "\u003cvalue\u003e"
+                    }
+                  ]
+                },
+                "fingerprint": "\u003cfingerprint\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.WriteLetterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.WriteLetterResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Writes the letter that GetLetterDraft showed.",
+        "tags": [
+          "LetterService"
+        ],
+        "x-schulkern-action": "letters.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Letters of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale",
+          "missing",
+          "postal",
+          "no_field_keys",
+          "unreadable"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.MasterDataService/ArchiveClass": {
       "post": {
         "description": "Archives a class without students (FAILED_PRECONDITION \"class_in_use:\u003cn\u003e\" otherwise): it leaves the lists and the forms. INVALID_ARGUMENT \"class_id\" for an unknown class or one that is archived already. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
@@ -65568,7 +67667,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/CreateStudent": {
       "post": {
-        "description": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent. INVALID_ARGUMENT names the field: \"first_name\" or \"last_name\" (empty), \"grade\" (not 0 to 12), \"class_id\" (no UUID, unknown or not of the current school year), \"locale\" (not one of the four), \"email\" or \"birth_date\" (not valid), \"coach_user_id\" (not a teacher), \"guardians\" (more than 4), \"guardian_email\" (not valid), \"guardian_name\" (a new guardian needs both names); FAILED_PRECONDITION \"class_archived\" and \"mail_domain:\u003cdomain\u003e\" (on a demo instance, for an address outside its domain); PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS \"email\" when a guardian's email is the address of a student's own sign-in account (a student's email may be shared with others: it is a contact address).\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent. INVALID_ARGUMENT names the field: \"first_name\" or \"last_name\" (empty), \"grade\" (not 0 to 12), \"class_id\" (no UUID, unknown or not of the current school year), \"locale\" (not one of the four), \"email\" or \"birth_date\" (not valid), \"coach_user_id\" (not a teacher), \"guardians\" (more than 4), \"guardian_email\" (not valid), \"guardian_name\" (a new guardian needs both names); FAILED_PRECONDITION \"class_archived\" and \"mail_domain:\u003cdomain\u003e\" (on a demo instance, for an address outside its domain); PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS \"email\" when a guardian's email is the address of a student's own sign-in account (a student's email may be shared with others: it is a contact address); NOT_FOUND \"trial_child\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_CreateStudent",
         "parameters": [
           {
@@ -65604,7 +67703,8 @@
                     "lastName": "\u003clast name\u003e",
                     "email": "\u003cemail address\u003e"
                   }
-                ]
+                ],
+                "trialChildId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.CreateStudentRequest"
@@ -65650,7 +67750,8 @@
           "INVALID_ARGUMENT",
           "FAILED_PRECONDITION",
           "PERMISSION_DENIED",
-          "ALREADY_EXISTS"
+          "ALREADY_EXISTS",
+          "NOT_FOUND"
         ],
         "x-schulkern-command": true,
         "x-schulkern-profiles-row": "People list, manual entry, local corrections",
@@ -65668,7 +67769,8 @@
           "guardian_email",
           "guardian_name",
           "class_archived",
-          "mail_domain:\u003cdomain\u003e"
+          "mail_domain:\u003cdomain\u003e",
+          "trial_child"
         ],
         "x-schulkern-roles": [
           "SECRETARY",
@@ -71223,7 +73325,7 @@
     },
     "/api/v1/schulkern.core.v1.SchoolYearService/AddYearStudent": {
       "post": {
-        "description": "Adds a child who enters the school with the new year, with one guardian; nobody is told or invited. The guardian is linked from the child's first day on. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; ALREADY_EXISTS email (the address of a student's account); INVALID_ARGUMENT first_name, last_name, birth_date, grade, first_day (outside the new year), class_id, coach_user_id, locale, guardian_name, guardian_email, idempotency_key.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"School year in preparation: classes\" of PROFILES §3).",
+        "description": "Adds a child who enters the school with the new year, with one guardian; nobody is told or invited. The guardian is linked from the child's first day on. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; ALREADY_EXISTS email (the address of a student's account); INVALID_ARGUMENT first_name, last_name, birth_date, grade, first_day (outside the new year), class_id, coach_user_id, locale, guardian_name, guardian_email, idempotency_key; NOT_FOUND trial_child.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"School year in preparation: classes\" of PROFILES §3).",
         "operationId": "SchoolYearService_AddYearStudent",
         "parameters": [
           {
@@ -71260,7 +73362,8 @@
                 "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
                 "guardianFirstName": "\u003cguardian first name\u003e",
                 "guardianLastName": "\u003cguardian last name\u003e",
-                "guardianEmail": "\u003cemail address\u003e"
+                "guardianEmail": "\u003cemail address\u003e",
+                "trialChildId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.AddYearStudentRequest"
@@ -104750,6 +106853,10 @@
     {
       "description": "The RPCs of schulkern.health.v1.HealthService.",
       "name": "HealthService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.LetterService.",
+      "name": "LetterService"
     },
     {
       "description": "The RPCs of schulkern.comm.v1.ListRequestService.",

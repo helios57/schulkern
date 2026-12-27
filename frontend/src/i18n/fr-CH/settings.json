@@ -451,5 +451,7 @@
   "roll.title": "Contrôle de présence",
   "roll.hint": "Cocher, délais, et quand les parents apprennent qu'un enfant manque",
   "documents.title": "Documents",
-  "documents.hint": "Ce qu’il faut, de qui, qui le voit"
+  "documents.hint": "Ce qu’il faut, de qui, qui le voit",
+  "letters.title": "Lettres et attestations",
+  "letters.hint": "Modèles, qui signe, sa propre signature"
 }

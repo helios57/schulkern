@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-18.E1`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**351 requirements (316 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1459 steps · 15 personas**
+**355 requirements (320 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1466 steps · 15 personas**
 
 ## Journeys
 
@@ -26,7 +26,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | [UJ-16](UJ-16-coach-and-teacher-decisions.md) | Coach and teacher: decisions, plan confirmation, on behalf, participant lists, completion sheets, coach statistics and PDFs | UP-04, UP-03, UP-01, UP-02, UP-09 |
 | [UJ-17](UJ-17-office-people-setup-and-enrolment.md) | Office: people, roster sync, invitations, classes and coaches, school settings, time windows, epochs, catalog and catalog import, places and draw, exports, audit trail, requests | UP-09, UP-12, UP-10 |
 | [UJ-18](UJ-18-payroll.md) | Payroll: rates, pay profiles, monthly run and approval, payslips, payment file, withholding tax, correction runs, salary certificates, AHV annual list | UP-08, UP-09, UP-04, UP-11, UP-05 |
-| [UJ-19](UJ-19-school-life-lists-letters-checks-surveys.md) | School life: chore lists, transport pass lists, school doctor and dentist checks (state only), serial letters, anonymous offering and coach surveys | UP-12, UP-09, UP-04, UP-01, UP-03 |
+| [UJ-19](UJ-19-school-life-lists-letters-checks-surveys.md) | School life: chore lists, transport pass lists, school doctor and dentist checks (state only), serial letters, letters and confirmations about a child with trial children, anonymous offering and coach surveys | UP-12, UP-09, UP-04, UP-01, UP-03 |
 
 ## Customer Requirements
 
@@ -170,6 +170,10 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-028` | MUST | Notes of a conference, internal and for the parents | `UP-04`, `UP-09`, `UP-01`, `UP-02`, `UP-12`, `UP-07` | `UJ-04.S95`, `UJ-04.S96`, `UJ-04.E94`, `UJ-04.E95`, `UJ-04.E96`, `UJ-04.E97` |
 | `REQ-CUST-COMM-029` | MUST | Short talks, also right after a call | `UP-04`, `UP-02` | `UJ-04.S97`, `UJ-04.E95`, `UJ-04.E96`, `UJ-04.E97` |
 | `REQ-CUST-COMM-030` | MUST | Who of the team is there on a date | `UP-12`, `UP-09`, `UP-04`, `UP-01` | `UJ-17.S183`, `UJ-17.S184`, `UJ-17.E165`, `UJ-17.E166` |
+| `REQ-CUST-COMM-031` | MUST | Templates of letters, and who signs | `UP-09` | `UJ-19.S50`, `UJ-19.E50`, `UJ-19.E52` |
+| `REQ-CUST-COMM-032` | MUST | A letter about a child | `UP-12`, `UP-09` | `UJ-19.S51`, `UJ-19.E50`, `UJ-19.E51` |
+| `REQ-CUST-COMM-033` | MUST | A child who comes for a trial | `UP-12`, `UP-09` | `UJ-19.S52`, `UJ-19.E52` |
+| `REQ-CUST-COMM-034` | MUST | Letters for the parents | `UP-01`, `UP-02`, `UP-12` | `UJ-19.S53`, `UJ-19.E50` |
 | `REQ-CUST-FIN-001` | MUST | Family finance view | `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.S2`, `UJ-05.S14`, `UJ-05.E4`, `UJ-05.S8`, `UJ-05.S9`, `UJ-05.S11`, `UJ-05.S17`, `UJ-05.S19`, `UJ-05.E11`, `UJ-05.E12`, `UJ-05.E6` |
 | `REQ-CUST-FIN-002` | MUST | Tariffs & split debtors | `UP-08`, `UP-02` | `UJ-05.S1`, `UJ-05.S15`, `UJ-03.S13`, `UJ-05.E6`, `UJ-05.E12`, `UJ-05.E19`, `UJ-05.S4`, `UJ-08.S5` |
 | `REQ-CUST-FIN-003` | MUST | Variable charges | `UP-08` | `UJ-05.S1`, `UJ-05.E8`, `UJ-05.S19`, `UJ-05.E20` |

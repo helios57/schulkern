@@ -48,6 +48,7 @@ import {
 } from './labels';
 import { StepUpCancelled } from '../auth/step-up';
 import { DocumentsSlot } from '../documents/documents-slot';
+import { LettersSlot } from '../letters/letters-slot';
 import { ChildDataSlot } from '../family-form/data-slot';
 import { PermissionSlot } from '../permissions/permission-slot';
 import { HealthSlot } from './health-slot';
@@ -90,6 +91,7 @@ import { StudentLevelPanel } from './student-level';
     ChildDataSlot,
     PermissionSlot,
     DocumentsSlot,
+    LettersSlot,
     HealthSlot,
     ReportSlot,
     ConferenceSlot,

@@ -205,5 +205,6 @@
   "team.starts": "kommt am {date}",
   "set.deletes.one": "Mit dieser Frist wird in der nächsten Nacht 1 Dokument endgültig gelöscht. Es ist von jemandem, der nicht mehr an der Schule ist.",
   "set.deletes.other": "Mit dieser Frist werden in der nächsten Nacht {n} Dokumente endgültig gelöscht. Sie sind von Personen, die nicht mehr an der Schule sind.",
-  "set.deletes.yes": "Speichern und löschen"
+  "set.deletes.yes": "Speichern und löschen",
+  "elsewhere.letters": "Briefe der Schule"
 }

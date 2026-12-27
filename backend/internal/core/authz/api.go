@@ -116,6 +116,8 @@ var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll.", 
 	"/schulkern.core.v1.FamilyFormService/",
 	// What the families allow, with who answered what.
 	"/schulkern.core.v1.PermissionService/", "/schulkern.core.v1.DocumentService/",
+	// Who came for a trial, the addresses of the families, and signatures.
+	"/schulkern.core.v1.LetterService/",
 	// Whatever the school knows about its children, put together by the reader.
 	"/schulkern.core.v1.ChildListService/", "/schulkern.comm.v1.ListRequestService/"}
 

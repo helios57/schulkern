@@ -578,6 +578,25 @@ type Class struct {
 // firstSite is the site a class without one belongs to: the first one created (settings, slice 1B.2).
 const firstSite = `(SELECT site_id FROM sites ORDER BY site_id LIMIT 1)`
 
+// SiteOf is the site of a child: that of her class, of the one she had last, or of the one she comes to; empty for a child without a class in a school with several sites.
+func SiteOf(ctx context.Context, db Querier, today time.Time, studentID string) (site Ref, err error) {
+	rows, err := db.Query(ctx, `
+		SELECT s.site_id::text, s.name FROM sites s WHERE s.site_id = coalesce((
+			SELECT coalesce(c.site_id, `+firstSite+`) FROM (
+				SELECT e.class_id, CASE WHEN lower(e.active_period) <= $2::date THEN 0 ELSE 1 END AS kind, abs(lower(e.active_period) - $2::date) AS days
+				FROM student_enrollments e WHERE e.student_id = $1::uuid
+				UNION ALL SELECT w.class_id, 2, 0 FROM student_entries w WHERE w.student_id = $1::uuid AND w.class_id IS NOT NULL) x JOIN classes c USING (class_id)
+			ORDER BY x.kind, x.days LIMIT 1),
+			CASE WHEN (SELECT count(*) FROM sites) = 1 THEN `+firstSite+` END)`, studentID, today.Format(time.DateOnly))
+	if err != nil {
+		return site, fmt.Errorf("people: reading the site of a child: %w", err)
+	}
+	if _, err := pgx.ForEachRow(rows, []any{&site.ID, &site.Name}, func() error { return nil }); err != nil {
+		return site, fmt.Errorf("people: reading the site of a child: %w", err)
+	}
+	return site, nil
+}
+
 // Sites returns the school's sites by name (slice 1B.2): the lists offer the filter Standort from two on.
 func Sites(ctx context.Context, db Querier) ([]Ref, error) {
 	rows, err := db.Query(ctx, `SELECT site_id::text, name FROM sites ORDER BY name COLLATE "und-x-icu", site_id`)

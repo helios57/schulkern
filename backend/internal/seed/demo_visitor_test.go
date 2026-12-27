@@ -122,6 +122,12 @@ var visitorSettings = [][2]string{
 	{"family_form_checks", `INSERT INTO family_form_checks (deadline, remind_days, entry_days, started_at) VALUES ('2027-01-29', '{3}', 30, now())`},
 	{"student_documents", `INSERT INTO student_documents (document_id, student_id, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_at)
 		SELECT uuidv7(), student_id, 'DIAGNOSES', decode(repeat('01', 40), 'hex'), repeat('0', 64), 'application/pdf', 1, true, now() FROM students LIMIT 1`},
+	{"letter_settings", `UPDATE letter_settings SET trial_months = 12, row_version = row_version + 1`},
+	{"letter_templates", `INSERT INTO letter_templates (name) VALUES ('Brief der Besucher')`},
+	{"letter_template_texts", `UPDATE letter_template_texts SET title = 'Titel der Besucher'`},
+	{"letter_signers", `INSERT INTO letter_signers (site_id, user_id) SELECT site_id, user_id FROM sites, demo_personas WHERE persona = 'UP-09'`},
+	{"letter_signatures", `INSERT INTO letter_signatures (user_id, function, set_at) SELECT user_id, 'Besuch', now() FROM demo_personas LIMIT 1`},
+	{"trial_children", `INSERT INTO trial_children (first_name, last_name, first_day, last_day, entered_at) VALUES ('Lina', 'Besuch', '2026-12-01', '2026-12-02', now())`},
 	{"child_lists", `INSERT INTO child_lists (title) VALUES ('Liste der Besucher')`},
 	{"child_list_columns", `INSERT INTO child_list_columns (list_id, place, heading) SELECT list_id, 0, 'Da' FROM child_lists WHERE title = 'Liste der Besucher'`},
 	{"document_kinds", `INSERT INTO document_kinds (name, required) VALUES ('Dokument der Besucher', true)`},

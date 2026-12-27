@@ -805,6 +805,16 @@ const (
 	ActionDocumentsCorrect Action = "documents.correct"
 )
 
+// The letters of the school (LetterService, slice 9B.49; REQ-CUST-COMM-031 to -034), the row "Letters of the school": ActionLetterSettings is the templates, who signs, how long a
+// trial child is kept and the own signature, the school admin alone; ActionLettersWork is writing, sending and deleting letters and the trial children, ✓ the office;
+// ActionLetterOpen is the PDF, ✓ the office, ◐ a guardian to whom it was sent; ActionOwnLetters is her page. The service decides about which child.
+const (
+	ActionLetterSettings Action = "letters.settings"
+	ActionLettersWork    Action = "letters.work"
+	ActionLetterOpen     Action = "letters.open"
+	ActionOwnLetters     Action = "letters.own"
+)
+
 // ActionChildLists is putting together, keeping and printing lists of children (ChildListService, slice 9B.21; REQ-CUST-GOV-090 to -092), the row "Lists of children put
 // together": ✓ teachers, care staff and the office, each with the fields she reads of a child; a template is the office's to keep.
 const ActionChildLists Action = "childlists.use"
@@ -1058,9 +1068,13 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionDocuments, ActionOwnDocuments, ActionDocumentsRemove:
 		return s.Roles.Has(RoleGuardian) || s.Roles.Staff()
-	case ActionDocumentsWork:
+	case ActionLetterOpen:
+		return s.Roles&(RoleGuardian|Office) != 0
+	case ActionOwnLetters:
+		return s.Roles.Has(RoleGuardian)
+	case ActionDocumentsWork, ActionLettersWork:
 		return s.Roles&Office != 0
-	case ActionDocumentsCorrect:
+	case ActionDocumentsCorrect, ActionLetterSettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionDiagnosis:
 		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0

@@ -16,6 +16,9 @@
     "core/documents/document-settings.page": {
       "path": "/settings/documents"
     },
+    "core/letters/trial-children.page": {
+      "path": "/letters"
+    },
     "core/family-form/change-list.page": {
       "path": "/family-form/changes"
     },
@@ -234,6 +237,8 @@
       "features/safety/missing.page",
       "core/family-form/changes.page",
       "core/documents/child-documents.page",
+      "core/letters/child-letters.page",
+      "core/letters/write.page",
       "core/school-year/child-new.page",
       "core/school-year/child.page",
       "features/weekplans/child.page",
@@ -266,7 +271,8 @@
       "core/family-form/form.page",
       "core/family-form/forms.page",
       "core/permissions/permissions.page",
-      "core/documents/my-documents.page"
+      "core/documents/my-documents.page",
+      "core/letters/my-letters.page"
     ],
     "settings, dates, modules, messages: its rows are no people": [
       "core/dates/dates.page",
@@ -297,6 +303,7 @@
       "features/meals/menu.page",
       "features/safety/missing-settings.page",
       "features/safety/templates.page",
+      "core/letters/settings.page",
       "core/dates/import.page",
       "core/dates/letter.page",
       "core/family-form/form-settings.page",

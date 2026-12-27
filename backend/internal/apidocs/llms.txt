@@ -300,6 +300,24 @@
 - /api/v1/schulkern.core.v1.GovernanceService/ListSchoolApiKeys  [browser only]: Every personal API key of the school: the person, name, mode, roles, created, expiry and last use, never a value; the valid ones first, then the revoked and expired ones of the last 30 days.
 - /api/v1/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey  [browser only]: Revokes any key of the school at once (the school admin alone).
 
+### LetterService
+
+- /api/v1/schulkern.core.v1.LetterService/GetLetterDraft  [browser only]: Shows the letter as it would be written: the text with everything filled in, what is missing, and what can be chosen.
+- /api/v1/schulkern.core.v1.LetterService/GetLetterSettings  [browser only]: Reads the templates, the placeholders, who signs for which site and how long a trial child is kept.
+- /api/v1/schulkern.core.v1.LetterService/GetOwnSignature  [browser only]: Reads the caller's own function and signature: nobody reads that of somebody else.
+- /api/v1/schulkern.core.v1.LetterService/ListLetters  [browser only]: Lists the letters of a child or of a trial child, the latest first.
+- /api/v1/schulkern.core.v1.LetterService/ListMyLetters  [browser only]: Lists the letters that were sent to the caller about the children she may read about, the latest first.
+- /api/v1/schulkern.core.v1.LetterService/ListTrialChildren  [browser only]: Lists the children who come or came for a trial and are not enrolled, the latest first.
+- /api/v1/schulkern.core.v1.LetterService/RemoveLetter  [browser only]: Deletes a letter, also for the parents.
+- /api/v1/schulkern.core.v1.LetterService/RemoveLetterTemplate  [browser only]: Removes a template; letters that were written stay.
+- /api/v1/schulkern.core.v1.LetterService/RemoveTrialChild  [browser only]: Deletes one with her letters.
+- /api/v1/schulkern.core.v1.LetterService/SaveLetterRules  [browser only]: Saves who signs for which site and how long a trial child is kept after her last day.
+- /api/v1/schulkern.core.v1.LetterService/SaveLetterTemplate  [browser only]: Adds or changes a template; letters that were written stay as they are.
+- /api/v1/schulkern.core.v1.LetterService/SaveOwnSignature  [browser only]: Saves the caller's own function and signature.
+- /api/v1/schulkern.core.v1.LetterService/SaveTrialChild  [browser only]: Adds or changes one.
+- /api/v1/schulkern.core.v1.LetterService/SendLetter  [browser only]: Sends a letter to those of its recipients who sign in to Schulkern and do not have it yet: a notice and an email that name neither the child nor the content.
+- /api/v1/schulkern.core.v1.LetterService/WriteLetter  [browser only]: Writes the letter that GetLetterDraft showed.
+
 ### MasterDataService
 
 - /api/v1/schulkern.core.v1.MasterDataService/ArchiveClass  [roles SCHOOL_ADMIN]: Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the lists and the forms.

@@ -244,6 +244,11 @@ func (s *Service) AddYearStudent(ctx context.Context, req *corev1.AddYearStudent
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.PersonCreated, SubjectKind: audit.KindStudent, SubjectID: out.StudentId}); err != nil {
 			return err
 		}
+		if trial := req.GetTrialChildId(); trial != "" {
+			if err := people.AdoptTrial(ctx, tx, now, people.Actor{UserID: actor.UserID, Roles: actor.Roles}, trial, out.StudentId); err != nil {
+				return err
+			}
+		}
 		// Only words until she is enrolled: no account is made or changed, and nobody has a right (schoolyear.Guardian).
 		var guardian *schoolyear.Guardian
 		if req.GetGuardianEmail() != "" || req.GetGuardianFirstName() != "" || req.GetGuardianLastName() != "" {

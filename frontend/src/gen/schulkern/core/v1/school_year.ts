@@ -668,6 +668,11 @@ export interface AddYearStudentRequest {
   guardianLastName: string;
   /** Her email address. */
   guardianEmail: string;
+  /**
+   * The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and the guardian gets the
+   * address of the trial when she is enrolled. NOT_FOUND "trial_child" for one who is entered already.
+   */
+  trialChildId?: string | undefined;
 }
 
 /** The child is added. */
@@ -4352,6 +4357,7 @@ function createBaseAddYearStudentRequest(): AddYearStudentRequest {
     guardianFirstName: "",
     guardianLastName: "",
     guardianEmail: "",
+    trialChildId: undefined,
   };
 }
 
@@ -4395,6 +4401,9 @@ export const AddYearStudentRequest: MessageFns<AddYearStudentRequest> = {
     }
     if (message.guardianEmail !== "") {
       writer.uint32(106).string(message.guardianEmail);
+    }
+    if (message.trialChildId !== undefined) {
+      writer.uint32(114).string(message.trialChildId);
     }
     return writer;
   },
@@ -4516,6 +4525,14 @@ export const AddYearStudentRequest: MessageFns<AddYearStudentRequest> = {
             message.guardianEmail = reader.string();
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.trialChildId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4587,6 +4604,11 @@ export const AddYearStudentRequest: MessageFns<AddYearStudentRequest> = {
         : isSet(object.guardian_email)
         ? globalThis.String(object.guardian_email)
         : "",
+      trialChildId: isSet(object.trialChildId)
+        ? globalThis.String(object.trialChildId)
+        : isSet(object.trial_child_id)
+        ? globalThis.String(object.trial_child_id)
+        : undefined,
     };
   },
 
@@ -4631,6 +4653,9 @@ export const AddYearStudentRequest: MessageFns<AddYearStudentRequest> = {
     if (message.guardianEmail !== "") {
       obj.guardianEmail = message.guardianEmail;
     }
+    if (message.trialChildId !== undefined) {
+      obj.trialChildId = message.trialChildId;
+    }
     return obj;
   },
 
@@ -4656,6 +4681,7 @@ export const AddYearStudentRequest: MessageFns<AddYearStudentRequest> = {
     message.guardianFirstName = object.guardianFirstName ?? "";
     message.guardianLastName = object.guardianLastName ?? "";
     message.guardianEmail = object.guardianEmail ?? "";
+    message.trialChildId = object.trialChildId ?? undefined;
     return message;
   },
 };
@@ -5952,7 +5978,7 @@ export const SchoolYearServiceDefinition = {
      * Adds a child who enters the school with the new year, with one guardian; nobody is told or invited. The guardian is linked from the child's first
      * day on. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; ALREADY_EXISTS email (the address of a student's account);
      * INVALID_ARGUMENT first_name, last_name, birth_date, grade, first_day (outside the new year), class_id, coach_user_id, locale, guardian_name,
-     * guardian_email, idempotency_key.
+     * guardian_email, idempotency_key; NOT_FOUND trial_child.
      */
     addYearStudent: {
       name: "AddYearStudent",

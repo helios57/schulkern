@@ -125,5 +125,6 @@
   "start.noChildren": "No child is linked to your account at the moment.",
   "start.halfDays": "Booked half-days",
   "start.documents": "Documents",
-  "documents.open": "Documents for the school"
+  "documents.open": "Documents for the school",
+  "letters.open": "Letters of the school"
 }

@@ -203,6 +203,8 @@ var notCarriedOut = map[string]string{
 	"/schulkern.core.v1.PermissionService/SavePermissionTopic":                      aSetting,
 	"/schulkern.core.v1.PermissionService/AnswerPermission":                         aboutOne,
 	"/schulkern.core.v1.FeedbackService/Send":                                       aboutThem,
+	letterService + "SaveLetterTemplate":                                            aSetting,
+	letterService + "SaveLetterRules":                                               aSetting,
 	"/schulkern.core.v1.MasterDataService/SetRoles":                                 aboutThem,
 	"/schulkern.core.v1.MasterDataService/UpdateGuardianContact":                    aboutOne,
 	"/schulkern.core.v1.MasterDataService/UpdateStudent":                            aboutOne,
@@ -357,6 +359,21 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	"/schulkern.comm.v1.ListRequestService/ChangeListRequest": func(w *walkWorld, who *testfx.RPC) []proto.Message {
 		_, _, id := freshList(w, who, true)
 		return []proto.Message{&commv1.ChangeListRequestRequest{IdempotencyKey: uuid.New().String(), AnnouncementId: id, Version: 1, AnswerUntil: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 17}, HintDays: 2}}
+	},
+	// A letter about somebody else's child, with everything typed that the school does not know.
+	letterService + "WriteLetter": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		place, address := "Spielwil", "Mirjam Keller"
+		letter := &corev1.GetLetterDraftRequest{StudentId: w.neutral["student_id"], SignerUserId: w.neutral["signer_user_id"], TemplateId: w.neutral["template_id"], Place: &place, Address: &address,
+			Values: []*corev1.LetterValue{{Placeholder: "Geburtsdatum", Value: "1. Mai 2016"}}}
+		var draft corev1.GetLetterDraftResponse
+		if code, msg := who.Unary(letterService+"GetLetterDraft", letter, &draft); code != 0 {
+			w.t.Logf("a letter of the walk: %d %s", code, msg)
+		}
+		return []proto.Message{&corev1.WriteLetterRequest{IdempotencyKey: uuid.New().String(), Letter: letter, Fingerprint: draft.Fingerprint}}
+	},
+	letterService + "SaveTrialChild": func(_ *walkWorld, _ *testfx.RPC) []proto.Message {
+		day := &commonv1.LocalDate{Year: 2026, Month: 12, Day: 2}
+		return []proto.Message{&corev1.SaveTrialChildRequest{IdempotencyKey: uuid.New().String(), Child: &corev1.TrialChild{FirstName: "Lina", LastName: "Baumann", FirstDay: day, LastDay: day}}}
 	},
 	// A kind for one child: the kinds of the other records are those of the dates.
 	"/schulkern.core.v1.DocumentService/SaveDocumentKind": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
@@ -525,6 +542,8 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 			FirstDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 3}, LastDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 3}}}}
 	},
 }
+
+const letterService = "/schulkern.core.v1.LetterService/"
 
 const yearService = "/schulkern.core.v1.SchoolYearService/"
 

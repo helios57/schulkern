@@ -1510,5 +1510,22 @@
   "audit.documents.DOCUMENT_CORRECTED": "corrigé",
   "audit.documents.DOCUMENT_NOTED": "indication modifiée",
   "audit.documents.RETENTION": "supprimés après le délai",
-  "audit.documents.DENIED": "accès refusé"
+  "audit.documents.DENIED": "accès refusé",
+  "new.trial": "Repris du stage. L’adresse des parents et les lettres suivent.",
+  "new.trialGone": "Cet enfant en stage n’existe plus.",
+  "trail.action.LETTER_CHANGED": "Lettre",
+  "trail.action.LETTER_SETTINGS_CHANGED": "Réglages des lettres",
+  "trail.action.TRIAL_CHILD_CHANGED": "Enfant en stage",
+  "trail.change.letter_written": "Lettre écrite: {after}",
+  "trail.change.letter_sent": "Lettre envoyée aux parents: {after}",
+  "trail.change.letter_removed": "Lettre supprimée: {after}",
+  "trail.change.letter_template": "Modèle de lettre: {before} → {after}",
+  "trail.change.letter_signers": "Qui signe les lettres",
+  "trail.change.letter_trial_months": "Supprimer les enfants en stage après mois: {before} → {after}",
+  "trail.change.letter_signature": "Propre signature des lettres modifiée",
+  "trail.change.trial_added": "Enfant en stage saisi",
+  "trail.change.trial_changed": "Enfant en stage modifié",
+  "trail.change.trial_removed": "Enfant en stage supprimé",
+  "trail.change.trial_over": "Enfant en stage supprimé après le délai",
+  "trail.change.trial_enrolled": "Admis après le stage, avec ses lettres"
 }

@@ -56,6 +56,11 @@ export const settingsRoutes: Routes = [
         path: 'documents',
         loadChildren: () => import('../documents/documents.routes').then((m) => m.documentSettingsRoutes),
       },
+      // The templates of the letters, who signs and the own signature (slice 9B.49, board LetterSettings).
+      {
+        path: 'letters',
+        loadChildren: () => import('../letters/letters.routes').then((m) => m.letterSettingsRoutes),
+      },
       // The master data of the daily features (slice 6C.0), each only while its feature is on.
       {
         path: 'bus',

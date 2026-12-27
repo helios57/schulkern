@@ -73,6 +73,7 @@ var sources = []func() map[Locale]map[Key]string{
 	gridRuleCatalogs,
 	healthCatalogs,
 	leadCatalogs,
+	letterCatalogs,
 	levelCatalogs,
 	listCatalogs,
 	loginsCatalogs,

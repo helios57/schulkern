@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-27: letters and confirmations (issue 537)
+
+The office writes letters about a child from templates of the school: *Schnupperbestätigung*, *Anmeldebestätigung*, *Schulbestätigung* and *Austrittsbestätigung* are there to begin with, and the school leadership changes them and adds others, in up to four languages. Name, dates, school year, salutation and address are filled in; what is missing is named and typed once. The letter carries the logo, the place and the date, and the signature that the person of the leadership stored herself. A finished letter never changes. It is printed, or sent to the parents of one household, who open it after signing in.
+
+A child who comes for a trial is entered with her name, days and the address of her parents, and stands in no list of the school. When she is enrolled, her data and her letters are taken over; without an enrolment they are deleted after the time the school sets (migration 0640).
+
 ## 2026-12-27: own fields on a list, questions to the parents, lists shared in the team (issue 494)
 
 An own list takes fields for what the school does not know yet, with one answer for each child or each family. The team fills them in, or the list asks the parents of exactly its children: a notice and an email, a last day that can be moved, a reminder by click, and a hint to whoever asked while answers are missing. Parents see only their own answers. A list can be shared with single people of the team.

@@ -7,6 +7,9 @@
     <div class="sk-sm sk-muted">{{ i18n.t('people.new.lead') }}</div>
   </div>
 </header>
+@if (trial.note(); as key) {
+  <p class="sk-m0 sk-sm" role="status" data-e2e="people.new.trial">{{ i18n.t(key) }}</p>
+}
 
 @if (admin()) {
   <div class="sk-seg sk-pp-groups" role="group" [attr.aria-label]="i18n.t('people.new.kind')">

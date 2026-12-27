@@ -238,3 +238,24 @@ func Groups(ctx context.Context, db Querier, yearID string, children []Child) ([
 	}
 	return out, nil
 }
+
+// Known is a school year and whether it is released.
+type Known struct {
+	Year
+	Released bool
+}
+
+// All are the school years, the latest first, also one in preparation: for the office alone, whoever asks has checked that.
+func All(ctx context.Context, db Querier) ([]Known, error) {
+	rows, err := db.Query(ctx, `SELECT academic_year_id::text, name, lower(period), upper(period) - 1, year_released(academic_year_id) FROM academic_years ORDER BY lower(period) DESC`)
+	if err != nil {
+		return nil, fmt.Errorf("schoolyear: listing the years: %w", err)
+	}
+	years, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (y Known, err error) {
+		return y, r.Scan(&y.ID, &y.Name, &y.First, &y.Last, &y.Released)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("schoolyear: listing the years: %w", err)
+	}
+	return years, nil
+}

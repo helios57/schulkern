@@ -1510,5 +1510,22 @@
   "audit.documents.DOCUMENT_CORRECTED": "corrected",
   "audit.documents.DOCUMENT_NOTED": "note changed",
   "audit.documents.RETENTION": "deleted after the time limit",
-  "audit.documents.DENIED": "access refused"
+  "audit.documents.DENIED": "access refused",
+  "new.trial": "Taken over from the trial. The address of the parents and the letters come along.",
+  "new.trialGone": "This trial child does not exist any more.",
+  "trail.action.LETTER_CHANGED": "Letter",
+  "trail.action.LETTER_SETTINGS_CHANGED": "Settings of the letters",
+  "trail.action.TRIAL_CHILD_CHANGED": "Trial child",
+  "trail.change.letter_written": "Letter written: {after}",
+  "trail.change.letter_sent": "Letter sent to the parents: {after}",
+  "trail.change.letter_removed": "Letter deleted: {after}",
+  "trail.change.letter_template": "Template of the letters: {before} → {after}",
+  "trail.change.letter_signers": "Who signs letters",
+  "trail.change.letter_trial_months": "Delete trial children after months: {before} → {after}",
+  "trail.change.letter_signature": "Own signature for letters changed",
+  "trail.change.trial_added": "Trial child added",
+  "trail.change.trial_changed": "Trial child changed",
+  "trail.change.trial_removed": "Trial child deleted",
+  "trail.change.trial_over": "Trial child deleted after the period",
+  "trail.change.trial_enrolled": "Enrolled after the trial, with the letters"
 }

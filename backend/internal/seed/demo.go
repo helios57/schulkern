@@ -221,6 +221,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := clearPermissions(ctx, tx); err != nil {
 			return err
 		}
+		if err := clearLetters(ctx, tx); err != nil {
+			return err
+		}
 		if err := clearChildLists(ctx, tx); err != nil {
 			return err
 		}
