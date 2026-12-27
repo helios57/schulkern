@@ -72,7 +72,7 @@ const icalRedacted = "/ical/v1/[REDACTED].ics"
 
 // icalRoutes registers GET /ical/v1/{file}: no session, the secret in the URL decides. The answer is `private, no-store`; an unknown
 // secret is 404 and so is everything else under /ical/. Hits are logged as the redacted path with the code, nothing of the secret.
-func icalRoutes(mux *http.ServeMux, src ICalSource, clk clock.Clock, log *slog.Logger) {
+func icalRoutes(mux Routes, src ICalSource, clk clock.Clock, log *slog.Logger) {
 	var budget icalBudgets
 	mux.HandleFunc("GET /ical/", func(w http.ResponseWriter, _ *http.Request) {
 		writeText(w, http.StatusNotFound, "not found")

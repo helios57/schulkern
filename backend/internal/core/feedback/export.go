@@ -97,9 +97,15 @@ type HTTP struct {
 	Base string
 }
 
+// Routes takes the routes, as http.ServeMux does.
+type Routes interface {
+	Handle(pattern string, handler http.Handler)
+	HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request))
+}
+
 // Register adds the routes to mux. The close route is a POST and is refused from a browser of
 // another origin (http.CrossOriginProtection), like every state-changing route.
-func (h *HTTP) Register(mux *http.ServeMux) {
+func (h *HTTP) Register(mux Routes) {
 	protect := http.NewCrossOriginProtection()
 	mux.Handle("GET /feedback/export", h.guard(h.export))
 	mux.Handle("POST /feedback/{number}/close", protect.Handler(h.guard(h.close)))
@@ -109,7 +115,7 @@ func (h *HTTP) Register(mux *http.ServeMux) {
 // Disabled answers 404 for the methods of the feedback routes under /feedback/: production has no
 // feedback (UJ-13.E4). The patterns name their method: one without would conflict with the
 // frontend's "GET /" on the same mux, and the release binary would not start (UJ-12.E1 found it).
-func Disabled(mux *http.ServeMux) {
+func Disabled(mux Routes) {
 	notFound := func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) }
 	mux.HandleFunc("GET /feedback/", notFound)
 	mux.HandleFunc("POST /feedback/", notFound)

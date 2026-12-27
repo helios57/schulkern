@@ -42,7 +42,7 @@ type Testing struct {
 // login page shows the school's name and logo in the school's colours before anyone
 // has signed in. They are revalidated with an ETag on every load, so a change
 // shows at once and an unchanged answer costs a 304.
-func (s SchoolSource) register(mux *http.ServeMux) {
+func (s SchoolSource) register(mux Routes) {
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, err := s.ThemeCSS(r.Context())
 		if err != nil {

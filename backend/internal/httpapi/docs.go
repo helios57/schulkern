@@ -53,7 +53,7 @@ func docFileOf(path, contentType string, doc apidocs.Document) docFile {
 
 // docsRoutes registers the files and the page. A person is who her session cookie or her key says; without either the
 // answer is 401, with a key that does not work the answer of the API (401, or 403 api_disabled).
-func docsRoutes(mux *http.ServeMux, sessions *auth.Service, api *API, page http.Handler, log *slog.Logger) {
+func docsRoutes(mux Routes, sessions *auth.Service, api *API, page http.Handler, log *slog.Logger) {
 	files := []docFile{
 		docFileOf(DocsOpenAPIPath, "application/json; charset=utf-8", apidocs.OpenAPI),
 		docFileOf(DocsMethodsPath, "application/json; charset=utf-8", apidocs.Methods),

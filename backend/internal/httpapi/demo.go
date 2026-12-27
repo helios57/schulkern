@@ -37,7 +37,7 @@ type demoAPI struct {
 }
 
 // register adds the routes; post applies the same-origin check of every POST under /auth/.
-func (d *demoAPI) register(mux *http.ServeMux, post func(string, http.HandlerFunc)) {
+func (d *demoAPI) register(mux Routes, post func(string, http.HandlerFunc)) {
 	mux.Handle("GET /auth/demo/profiles", noStore(d.profiles))
 	post("/auth/demo/sign-in", d.signIn)
 }

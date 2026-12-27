@@ -545,9 +545,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake, ChildData: childData, ChildLists: childLists}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
-	coreRoutes := routes
-	routes = func(mux *http.ServeMux) {
-		coreRoutes(mux)
+	allRoutes := func(mux httpapi.Routes) {
+		routes(mux)
 		// A page of another account than the cookies uses none of them, as under /auth/.
 		own := func(pattern string, h http.Handler) {
 			mux.Handle(pattern, httpapi.OwnPage(sessions, a.log, pattern, h))
@@ -565,7 +564,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	a.http = &http.Server{
 		Handler: httpapi.NewHandler(httpapi.Options{
 			Ready: a.Ready, Web: web.FS(), BaseURL: cfg.BaseURL,
-			Auth: sessions, Clock: a.clock, Log: a.log, RPC: a.rpc, API: a.api, ICal: calendars, Routes: routes,
+			Auth: sessions, Clock: a.clock, Log: a.log, RPC: a.rpc, API: a.api, ICal: calendars, Routes: allRoutes,
 			School: httpapi.SchoolSource{
 				School:    func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, a.pool) },
 				ThemeCSS:  func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },

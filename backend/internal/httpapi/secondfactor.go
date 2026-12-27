@@ -32,7 +32,7 @@ const (
 //
 // A full session (an optional factor, UJ-11.S12) opened more than auth.RecentSignIn ago sends its
 // current password as "current"; without it the answer is 409 wrong_state.
-func (a *authAPI) registerSecondFactor(mux *http.ServeMux, post func(string, http.HandlerFunc)) {
+func (a *authAPI) registerSecondFactor(mux Routes, post func(string, http.HandlerFunc)) {
 	post("/auth/totp/setup", a.totpSetup)
 	post("/auth/totp/activate", a.totpActivate)
 	post("/auth/totp/verify", a.totpVerify)

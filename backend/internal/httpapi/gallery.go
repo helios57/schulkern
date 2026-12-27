@@ -61,7 +61,7 @@ func galleryIndex(w io.Writer, key string, shots []string) {
 `)
 }
 
-func (g *Gallery) register(mux *http.ServeMux) {
+func (g *Gallery) register(mux Routes) {
 	mux.HandleFunc("GET /gallery/{sha}/{$}", g.index)
 	mux.HandleFunc("GET /gallery/{sha}/{name}", g.file)
 }

@@ -905,7 +905,7 @@ func idempotency(m proto.Message, header string) string {
 }
 
 // route registers the API and the MCP server (mcp.go) on the mux; origin is the installation's (SCHULKERN_BASE_URL).
-func (a *API) route(mux *http.ServeMux, origin string) {
+func (a *API) route(mux Routes, origin string) {
 	a.mcpRoute(mux, origin)
 	mux.HandleFunc("POST "+APIPrefix+"{service}/{method}", func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), headerKey{}, strings.TrimSpace(r.Header.Get("Idempotency-Key")))

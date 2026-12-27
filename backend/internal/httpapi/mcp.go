@@ -84,7 +84,7 @@ func (a *API) buildID() string {
 
 // mcpRoute registers POST /mcp and answers every other method with 405 (the GET stream of the earlier revisions is
 // gone; the patterns name their method so they never conflict with "GET /").
-func (a *API) mcpRoute(mux *http.ServeMux, origin string) {
+func (a *API) mcpRoute(mux Routes, origin string) {
 	mux.HandleFunc("POST "+MCPPath, func(w http.ResponseWriter, r *http.Request) { a.serveMCP(w, r, origin) })
 	for _, m := range []string{"GET", "PUT", "PATCH", "DELETE", "OPTIONS"} {
 		mux.HandleFunc(m+" "+MCPPath, func(w http.ResponseWriter, _ *http.Request) {

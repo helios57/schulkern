@@ -44,16 +44,34 @@ type Options struct {
 	ICal ICalSource
 	// Routes registers the routes of core packages that serve plain HTTP of their own (the feedback
 	// routes of internal/core/feedback); nil registers none.
-	Routes func(mux *http.ServeMux)
+	Routes func(mux Routes)
 	// Demo is the demo mode (SCHULKERN_DEMO=1, demo.go); nil: no demo route exists.
 	Demo *Demo
 	// Gallery serves the journey screenshots of a test build (gallery.go); nil: /gallery/ does not exist.
 	Gallery *Gallery
 }
 
+// Routes takes the routes of the surface, as http.ServeMux does.
+type Routes interface {
+	Handle(pattern string, handler http.Handler)
+	HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request))
+}
+
+// oneCaller hands every route to the mux from one line. The mux looks up the source line of whoever registers a route, for the text of its panic when
+// two patterns conflict (which names both patterns too); asked for a line in each of a dozen functions, the runtime reads as many places of its
+// tables, and they stay in memory (REQ-TECH-SYS-001).
+type oneCaller struct{ mux *http.ServeMux }
+
+//go:noinline
+func (o oneCaller) Handle(pattern string, handler http.Handler) { o.mux.Handle(pattern, handler) }
+
+func (o oneCaller) HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request)) {
+	o.Handle(pattern, http.HandlerFunc(handler))
+}
+
 // NewHandler returns the handler for the whole surface.
 func NewHandler(opts Options) http.Handler {
-	mux := http.NewServeMux()
+	mux := oneCaller{http.NewServeMux()}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeText(w, http.StatusOK, "ok")
 	})
@@ -110,7 +128,7 @@ func NewHandler(opts Options) http.Handler {
 		opts.Routes(mux)
 	}
 	mux.Handle("GET /", pages)
-	return securityHeaders(contentSecurityPolicy(opts.BaseURL), mux)
+	return securityHeaders(contentSecurityPolicy(opts.BaseURL), mux.mux)
 }
 
 func writeText(w http.ResponseWriter, status int, body string) {

@@ -40,7 +40,7 @@ const (
 	oauthFailed     = "failed"
 )
 
-func (a *authAPI) registerOAuth(mux *http.ServeMux) {
+func (a *authAPI) registerOAuth(mux Routes) {
 	if len(a.auth.OAuthProviders()) == 0 {
 		return
 	}
