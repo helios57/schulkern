@@ -28,6 +28,7 @@ var allowed = map[string]struct {
 	"internal/core/people/people.go":                   {1, "AddYear writes a released year"},
 	"internal/core/people/source.go":                   {1, "the year of a class the import read from a released year, by its ID"},
 	"internal/core/dates/dates.go":                     {2, "the years a reader may know of (the one in preparation is the office's and theirs who have its dates early), and the days of a year by its ID"},
+	"internal/core/letters/confirmations.go":           {1, "the name of the year of a confirmation the office has decided about"},
 	"internal/core/settings/places.go":                 {1, "whether the year of a date is over"},
 	"internal/core/settings/settings.go":               {7, "the days of a year by its ID, and the school admin's form of the current and the next year; the RPC leaves the next one out for others"},
 	"internal/domain/epochs/catalog/epochs.go":         {5, "a year by its ID, its lock, the list for staff, and the next year with whether it is released (staffReads)"},
@@ -150,7 +151,8 @@ func TestWhatHangsOnAYear(t *testing.T) {
 		"school_date_years":     "a text of the letter keeps the year (dates.HasDates); that the dates are released goes with it",
 		"school_date_imports":   "goes with the holidays it is about",
 		"year_report_templates": keeps, "year_reports": keeps, "year_report_prints": keeps, "year_report_reminders": keeps,
-		"chores": database,
+		"chores": database, "commune_confirmations": database,
+		"commune_preparations": "on which day its confirmations were prepared: says nothing without the year",
 	}
 	for _, name := range strings.Split(s.text(`SELECT string_agg(DISTINCT c.conrelid::regclass::text || ' ' || c.confdeltype::text, ',') FROM pg_constraint c WHERE c.confrelid = 'academic_years'::regclass AND c.contype = 'f'`), ",") {
 		table, onDelete, _ := strings.Cut(name, " ")

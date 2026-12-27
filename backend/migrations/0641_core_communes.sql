@@ -69,12 +69,12 @@ CREATE INDEX commune_sendings_changed_by_idx ON commune_sendings (changed_by);
 COMMENT ON TABLE commune_sendings IS 'retention: OPERATIONAL (two years after it was finished)';
 
 -- What the office decided about a confirmation that was due: it belongs to a sending, or it was discarded. What is due is computed at every read and stands nowhere;
--- a last school day that is corrected makes another one due.
+-- a last school day that is corrected makes another one due. A school year with a row here is not removed (schoolyear.Remove).
 CREATE TABLE commune_confirmations (
     confirmation_id  uuid        PRIMARY KEY DEFAULT uuidv7(),
     student_id       uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
     kind             text        NOT NULL CHECK (kind IN ('SCHOOL', 'EXIT')),
-    academic_year_id uuid        NOT NULL REFERENCES academic_years (academic_year_id) ON DELETE CASCADE,
+    academic_year_id uuid        NOT NULL REFERENCES academic_years (academic_year_id),
     last_day         date        CHECK ((kind = 'EXIT') = (last_day IS NOT NULL)),
     sending_id       uuid        REFERENCES commune_sendings (sending_id) ON DELETE CASCADE,
     decided_at       timestamptz NOT NULL,

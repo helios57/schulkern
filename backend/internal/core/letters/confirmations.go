@@ -242,7 +242,7 @@ func exitDue(ctx context.Context, tx pgx.Tx, today time.Time, r rules) ([]*confi
 		                FROM student_enrollments e JOIN classes c USING (class_id) ORDER BY e.student_id, lower(e.active_period) DESC)
 		SELECT s.student_id::text, s.first_name, s.last_name, s.birth_date, coalesce(m.commune_id::text, ''), coalesce(m.name, ''), l.until - 1,
 		       a.academic_year_id::text, a.name, lower(a.period), upper(a.period) - 1
-		FROM latest l JOIN attending_years() y ON y.year = l.year JOIN academic_years a ON a.academic_year_id = l.year JOIN students s ON s.student_id = l.student_id
+		FROM latest l JOIN attending_years() y ON y.year = l.year JOIN released_years a ON a.academic_year_id = l.year JOIN students s ON s.student_id = l.student_id
 		LEFT JOIN student_communes k ON k.student_id = s.student_id LEFT JOIN communes m ON m.commune_id = k.commune_id
 		WHERE l.since <= $1::date AND (l.until < y.until OR l.student_id = ANY($2::uuid[]) AND (l.grade IS NULL OR l.grade < $3::int)) AND l.until - 1 >= $4::date
 		  AND NOT EXISTS (SELECT 1 FROM commune_confirmations x WHERE x.student_id = s.student_id AND x.kind = 'EXIT' AND x.last_day = l.until - 1)`,
