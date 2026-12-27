@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -13,6 +12,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/households"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
@@ -73,16 +73,8 @@ func letterChildren(ctx context.Context, tx pgx.Tx, y Year, today time.Time) ([]
 	return children, nil
 }
 
-// recipient is a guardian who gets a letter, with the children about whom she may read.
-type recipient struct {
-	id, name, home string
-	reads          map[string]bool
-}
-
-// letters returns the letters of the year: one for a household, with the children about whom each of its guardians may read (custody or the academic view, and
-// no pickup restriction that names her, REQ-CUST-SAFE-012). Whoever of the household reads about other children gets one of her own, and so does a guardian
-// without a household: no letter names a child to somebody who may not read about her, whoever connects the families. A child about whom no guardian may
-// read has a letter without a recipient.
+// letters returns the letters of the year: one for a household with the children about whom its guardians may read (households.Of). A child about whom no
+// guardian may read has a letter without a recipient.
 func letters(ctx context.Context, tx pgx.Tx, y Year, today time.Time) ([]*corev1.LetterFamily, error) {
 	children, err := letterChildren(ctx, tx, y, today)
 	if err != nil {
@@ -92,28 +84,9 @@ func letters(ctx context.Context, tx pgx.Tx, y Year, today time.Time) ([]*corev1
 	for _, c := range children {
 		ids = append(ids, c.ID)
 	}
-	rows, err := tx.Query(ctx, `
-		SELECT sg.student_id::text, g.guardian_id::text, coalesce(g.household_id, g.guardian_id)::text, u.first_name || ' ' || u.last_name
-		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id
-		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND NOT sg.info_only AND (sg.custody OR sg.academic_view)
-		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))
-		ORDER BY u.first_name, u.last_name, g.guardian_id`, ids, command.ISO(today))
+	who, err := households.Of(ctx, tx, today, ids...)
 	if err != nil {
-		return nil, fmt.Errorf("dates: reading the families: %w", err)
-	}
-	var who []*recipient
-	of, read := map[string]*recipient{}, map[string]bool{}
-	var student, guardian, home, name string
-	if _, err := pgx.ForEachRow(rows, []any{&student, &guardian, &home, &name}, func() error {
-		r := of[guardian]
-		if r == nil {
-			r = &recipient{id: guardian, name: name, home: home, reads: map[string]bool{}}
-			who, of[guardian] = append(who, r), r
-		}
-		r.reads[student], read[student] = true, true
-		return nil
-	}); err != nil {
-		return nil, fmt.Errorf("dates: reading the families: %w", err)
+		return nil, err
 	}
 	received, err := receipts(ctx, tx, y.ID)
 	if err != nil {
@@ -121,25 +94,15 @@ func letters(ctx context.Context, tx pgx.Tx, y Year, today time.Time) ([]*corev1
 	}
 	var out []*corev1.LetterFamily
 	last := map[*corev1.LetterFamily]string{}
-	add := func(to []*recipient, reads func(id string) bool) {
+	add := func(to []households.Guardian, reads func(id string) bool) {
 		f, name := family(children, to, reads, received)
 		out, last[f] = append(out, f), name
 	}
-	taken := map[string]bool{}
-	for i, r := range who {
-		if taken[r.id] {
-			continue
-		}
-		to := []*recipient{r}
-		for _, o := range who[i+1:] {
-			if o.home == r.home && maps.Equal(o.reads, r.reads) {
-				to, taken[o.id] = append(to, o), true
-			}
-		}
-		add(to, func(id string) bool { return r.reads[id] })
+	for _, h := range who {
+		add(h.Guardians, h.Reads)
 	}
 	for _, c := range children {
-		if !read[c.ID] {
+		if !slices.ContainsFunc(who, func(h households.Household) bool { return h.Reads(c.ID) }) {
 			add(nil, func(id string) bool { return id == c.ID })
 		}
 	}
@@ -168,10 +131,10 @@ func receipts(ctx context.Context, tx pgx.Tx, yearID string) (map[receipt]time.T
 
 // family is a letter, with the last name it is sorted by. It is received when it is noted for each of its children and recipients: a sister who joins later
 // brings it back to the list.
-func family(children []letterChild, to []*recipient, reads func(id string) bool, received map[receipt]time.Time) (*corev1.LetterFamily, string) {
+func family(children []letterChild, to []households.Guardian, reads func(id string) bool, received map[receipt]time.Time) (*corev1.LetterFamily, string) {
 	f := &corev1.LetterFamily{}
 	for _, r := range to {
-		f.Guardians, f.GuardianIds = append(f.Guardians, r.name), append(f.GuardianIds, r.id)
+		f.Guardians, f.GuardianIds = append(f.Guardians, r.Name()), append(f.GuardianIds, r.ID)
 	}
 	ids := f.GuardianIds
 	if len(ids) == 0 {
