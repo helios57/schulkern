@@ -3499,6 +3499,36 @@
       "h": 1123,
       "title": "A list on paper (A4)"
     },
+    "ChildListRequest.dc.html": {
+      "x": 0,
+      "y": 131147,
+      "w": 1280,
+      "h": 1500,
+      "title": "A list with own fields and questions to the parents",
+      "expand": "fill"
+    },
+    "ChildListRequestPhone.dc.html": {
+      "x": 1360,
+      "y": 131147,
+      "w": 390,
+      "h": 844,
+      "title": "A list with own fields and questions to the parents (phone)"
+    },
+    "ListQuestions.dc.html": {
+      "x": 0,
+      "y": 132747,
+      "w": 1280,
+      "h": 1040,
+      "title": "Parents: the questions of a list",
+      "expand": "fill"
+    },
+    "ListQuestionsPhone.dc.html": {
+      "x": 1360,
+      "y": 132747,
+      "w": 390,
+      "h": 844,
+      "title": "Parents: the questions of a list (phone)"
+    },
     "DocumentListPdf.dc.html": {
       "x": 1830,
       "y": 127511,
@@ -3582,6 +3612,10 @@
     "ChildLists.dc.html",
     "ChildListsPhone.dc.html",
     "ChildListsPdf.dc.html",
+    "ChildListRequest.dc.html",
+    "ChildListRequestPhone.dc.html",
+    "ListQuestions.dc.html",
+    "ListQuestionsPhone.dc.html",
     "ChildCalendar.dc.html",
     "ChildCalendarPhone.dc.html",
     "Consents.dc.html",

@@ -217,6 +217,7 @@ func (x *sheet) turn() {
 	}
 	x.y = x.page.Header(title, strings.Join([]string{x.look.School.Name, where[0], where[1], x.look.Now.Format("02.01.2006")}, " · "), x.head)
 	x.text(false, 0, x.search.Line(x.words.Locale))
+	x.text(false, 0, x.def.Note)
 	var left []string
 	for _, c := range append([]*column{x.class}, x.table.columns...) {
 		if len(c.Filter) > 0 && c.shown() {
@@ -326,11 +327,7 @@ func (x *sheet) children() {
 			for _, col := range x.columns {
 				text := ""
 				if col.Key != "" {
-					if at := col.at(c.ID); at.state == stateValue {
-						text = strings.Join(x.words.Lines(col.field, at.value), "\n")
-					} else if key, ok := saysOf[at.state]; ok {
-						text = x.say(key)
-					}
+					text = x.tell(col, col.at(c.ID))
 				}
 				texts = append(texts, text)
 			}
@@ -347,6 +344,9 @@ func (x *sheet) evaluation() {
 	if x.overlapping {
 		x.text(false, 0, x.say(i18n.ChildListOverlap))
 	}
+	if x.familiesOverlap {
+		x.text(false, 0, x.say(i18n.ChildListFamiliesOverlap))
+	}
 	write := func(name string, children []people.ListedStudent) {
 		x.need(4*x.lead, nil)
 		x.y -= sheetPad
@@ -359,7 +359,11 @@ func (x *sheet) evaluation() {
 			if n.Sum != "" {
 				parts = append(parts, x.say(i18n.ChildListSum)+": "+n.Sum)
 			}
-			x.text(false, 10, x.heading(x.table.columns[n.Column])+" – "+strings.Join(parts, ", "))
+			heading := x.heading(x.table.columns[n.Column])
+			if x.table.columns[n.Column].perFamily() {
+				heading += " (" + i18n.T(x.words.Locale, i18n.ChildListFamilies, map[string]string{"n": strconv.Itoa(int(n.Families))}) + ")"
+			}
+			x.text(false, 10, heading+" – "+strings.Join(parts, ", "))
 		}
 	}
 	for _, g := range x.groups {

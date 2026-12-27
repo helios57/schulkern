@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-27: own fields on a list, questions to the parents, lists shared in the team (issue 494)
+
+An own list takes fields for what the school does not know yet, with one answer for each child or each family. The team fills them in, or the list asks the parents of exactly its children: a notice and an email, a last day that can be moved, a reminder by click, and a hint to whoever asked while answers are missing. Parents see only their own answers. A list can be shared with single people of the team.
+
 ## 2026-12-27: lists of children that the team puts together itself (issue 493)
 
 Under *Personen* the team has *Eigene Listen*: every child with name and class, and beside them any field that the school keeps about a child, and empty columns to tick. A list is filtered by every answer, sorted, grouped, counted, shown with or without names, and printed in portrait or landscape. The office saves templates for all, everybody her own lists. Who may not read a field sees that it is missing, and no row and no number tells its value.

@@ -207,7 +207,7 @@ describe('the page of the coach list', () => {
     expect(p.all('coachee.coach')).toHaveLength(0);
     expect(p.all('coaches.message')).toHaveLength(0);
     const tabs = [...document.querySelectorAll('[data-e2e^="people.tab."]')].map((x) => x.getAttribute('data-e2e'));
-    expect(tabs.slice(-2)).toEqual(['people.tab.coaches', 'people.tab.allowed']);
+    expect(tabs.slice(-3)).toEqual(['people.tab.coaches', 'people.tab.allowed', 'people.tab.own']);
   });
 
   it('prints what is chosen, each coach on a page of her own when asked', async () => {

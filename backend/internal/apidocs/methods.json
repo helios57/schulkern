@@ -4804,7 +4804,7 @@
     "announcementId": "\u003cid from a List... answer\u003e",
     "version": "\u003cnumber\u003e",
     "content": {
-     "kind": "\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT\u003e",
+     "kind": "\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT, ANNOUNCEMENT_KIND_REQUEST\u003e",
      "title": "\u003ctitle\u003e",
      "text": "\u003ctext\u003e",
      "audience": {
@@ -4850,7 +4850,7 @@
     "message": "\u003cfree text from the person\u003e",
     "askAgain": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"content\":{\"kind\":\"\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT\u003e\",\"title\":\"\u003ctitle\u003e\",\"text\":\"\u003ctext\u003e\",\"audience\":{\"kind\":\"\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"],\"groupName\":\"\u003cgroup name\u003e\"},\"event\":{\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"registration\":\"\u003ctrue or false: ask the person\u003e\",\"questions\":[\"\u003cquestions\u003e\"]},\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"],\"photos\":[{\"attachmentId\":\"\u003cid from a List... answer\u003e\",\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"studentNames\":[\"\u003cstudent names\u003e\"],\"hidden\":\"\u003ctrue or false: ask the person\u003e\",\"hiddenSince\":\"\u003ctime, RFC 3339\u003e\",\"nobody\":\"\u003ctrue or false: ask the person\u003e\",\"hiddenWider\":\"\u003ctrue or false: ask the person\u003e\"}],\"consent\":{\"question\":\"\u003cquestion\u003e\",\"version\":\"\u003cnumber\u003e\"}},\"publish\":\"\u003ctrue or false: ask the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"askAgain\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"content\":{\"kind\":\"\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT, ANNOUNCEMENT_KIND_REQUEST\u003e\",\"title\":\"\u003ctitle\u003e\",\"text\":\"\u003ctext\u003e\",\"audience\":{\"kind\":\"\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"],\"groupName\":\"\u003cgroup name\u003e\"},\"event\":{\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"registration\":\"\u003ctrue or false: ask the person\u003e\",\"questions\":[\"\u003cquestions\u003e\"]},\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"],\"photos\":[{\"attachmentId\":\"\u003cid from a List... answer\u003e\",\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"studentNames\":[\"\u003cstudent names\u003e\"],\"hidden\":\"\u003ctrue or false: ask the person\u003e\",\"hiddenSince\":\"\u003ctime, RFC 3339\u003e\",\"nobody\":\"\u003ctrue or false: ask the person\u003e\",\"hiddenWider\":\"\u003ctrue or false: ask the person\u003e\"}],\"consent\":{\"question\":\"\u003cquestion\u003e\",\"version\":\"\u003cnumber\u003e\"}},\"publish\":\"\u003ctrue or false: ask the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"askAgain\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement"
   },
   {
    "service": "AnnouncementService",
@@ -9080,6 +9080,549 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"takedownId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConsentService/SettleTakedown"
   },
   {
+   "service": "ListRequestService",
+   "package": "schulkern.comm.v1",
+   "name": "AnswerListQuestions",
+   "path": "/api/v1/schulkern.comm.v1.ListRequestService/AnswerListQuestions",
+   "feature": "comm",
+   "summary": "Gives answers; the last one of a household, or for a child of both parents, holds.",
+   "description": "Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND \"announcement\"; PERMISSION_DENIED \"question\" for one that is not hers; INVALID_ARGUMENT \"value\", \"option\", \"number\", \"text\"; FAILED_PRECONDITION \"cancelled\", \"late\" after the last day.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.events.register",
+    "row": "Register a child for an event, answer its options",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "announcement",
+    "question",
+    "value",
+    "option",
+    "number",
+    "text",
+    "cancelled",
+    "late"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "AnswerListQuestionsRequest",
+    "fullName": "schulkern.comm.v1.AnswerListQuestionsRequest",
+    "description": "Gives answers.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The announcement."
+     },
+     {
+      "name": "answers",
+      "json": "answers",
+      "type": "ListAnswer[]",
+      "description": "The answers, at most 200."
+     }
+    ]
+   },
+   "response": {
+    "name": "AnswerListQuestionsResponse",
+    "fullName": "schulkern.comm.v1.AnswerListQuestionsResponse",
+    "description": "They are kept.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "announcementId": "\u003cid from a List... answer\u003e",
+    "answers": [
+     {
+      "fieldId": "\u003cid from a List... answer\u003e",
+      "unitId": "\u003cid from a List... answer\u003e",
+      "value": {
+       "text": "\u003ctext\u003e"
+      }
+     }
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"answers\":[{\"fieldId\":\"\u003cid from a List... answer\u003e\",\"unitId\":\"\u003cid from a List... answer\u003e\",\"value\":{\"text\":\"\u003ctext\u003e\"}}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/AnswerListQuestions"
+  },
+  {
+   "service": "ListRequestService",
+   "package": "schulkern.comm.v1",
+   "name": "ChangeListRequest",
+   "path": "/api/v1/schulkern.comm.v1.ListRequestService/ChangeListRequest",
+   "feature": "comm",
+   "summary": "Changes the last day and when the owner is reminded of it.",
+   "description": "Changes the last day and when the owner is reminded of it. A new last day is told to every family that has not answered, and the others may change their answers until then. NOT_FOUND \"announcement\"; PERMISSION_DENIED \"announcement\"; INVALID_ARGUMENT \"answer_until\", \"hint_days\"; ABORTED \"stale\"; FAILED_PRECONDITION \"cancelled\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "announcement",
+    "answer_until",
+    "hint_days",
+    "stale",
+    "cancelled"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ChangeListRequestRequest",
+    "fullName": "schulkern.comm.v1.ChangeListRequestRequest",
+    "description": "Changes a request.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The announcement."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version she saw."
+     },
+     {
+      "name": "answer_until",
+      "json": "answerUntil",
+      "type": "LocalDate",
+      "description": "The last day for an answer; one that is new is today at the earliest."
+     },
+     {
+      "name": "hint_days",
+      "json": "hintDays",
+      "type": "int32",
+      "description": "How many days before it the owner is reminded, 0 for never, at most 30."
+     }
+    ]
+   },
+   "response": {
+    "name": "ChangeListRequestResponse",
+    "fullName": "schulkern.comm.v1.ChangeListRequestResponse",
+    "description": "It is changed.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "announcementId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e",
+    "answerUntil": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "hintDays": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"answerUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"hintDays\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/ChangeListRequest"
+  },
+  {
+   "service": "ListRequestService",
+   "package": "schulkern.comm.v1",
+   "name": "ExtendListRequest",
+   "path": "/api/v1/schulkern.comm.v1.ListRequestService/ExtendListRequest",
+   "feature": "comm",
+   "summary": "Asks also the families of the children who came to the list since.",
+   "description": "Asks also the families of the children who came to the list since. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\", \"audience\"; FAILED_PRECONDITION \"not_asked\", \"over\" after the deadline, \"empty\" without a new child.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true,
+    "stepUpWhen": "filter"
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "list",
+    "audience",
+    "not_asked",
+    "over",
+    "empty"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ExtendListRequestRequest",
+    "fullName": "schulkern.comm.v1.ExtendListRequestRequest",
+    "description": "Extends a request.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "list_id",
+      "json": "listId",
+      "type": "string",
+      "description": "The list."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "Only this site; empty for all."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "Only this level; empty for all."
+     }
+    ]
+   },
+   "response": {
+    "name": "ExtendListRequestResponse",
+    "fullName": "schulkern.comm.v1.ExtendListRequestResponse",
+    "description": "It is extended.",
+    "fields": [
+     {
+      "name": "request",
+      "json": "request",
+      "type": "ListRequest",
+      "description": "How it stands."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "listId": "\u003cid from a List... answer\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "levelId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/ExtendListRequest"
+  },
+  {
+   "service": "ListRequestService",
+   "package": "schulkern.comm.v1",
+   "name": "GetListQuestions",
+   "path": "/api/v1/schulkern.comm.v1.ListRequestService/GetListQuestions",
+   "feature": "comm",
+   "summary": "Reads the questions to the caller's family with the answers that hold.",
+   "description": "Reads the questions to the caller's family with the answers that hold. NOT_FOUND \"announcement\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.events.register",
+    "row": "Register a child for an event, answer its options",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "announcement"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetListQuestionsRequest",
+    "fullName": "schulkern.comm.v1.GetListQuestionsRequest",
+    "description": "Asks for the questions.",
+    "fields": [
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The announcement."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetListQuestionsResponse",
+    "fullName": "schulkern.comm.v1.GetListQuestionsResponse",
+    "description": "The questions.",
+    "fields": [
+     {
+      "name": "questions",
+      "json": "questions",
+      "type": "ListQuestion[]",
+      "description": "The questions, those to the family first."
+     },
+     {
+      "name": "answer_until",
+      "json": "answerUntil",
+      "type": "LocalDate",
+      "description": "The last day for an answer."
+     },
+     {
+      "name": "over",
+      "json": "over",
+      "type": "bool",
+      "description": "The last day has passed."
+     },
+     {
+      "name": "may_answer",
+      "json": "mayAnswer",
+      "type": "bool",
+      "description": "The caller can answer: it still runs."
+     }
+    ]
+   },
+   "example": {
+    "announcementId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/GetListQuestions"
+  },
+  {
+   "service": "ListRequestService",
+   "package": "schulkern.comm.v1",
+   "name": "GetListRequest",
+   "path": "/api/v1/schulkern.comm.v1.ListRequestService/GetListRequest",
+   "feature": "comm",
+   "summary": "Reads how the request of a list stands, or whom it would reach.",
+   "description": "Reads how the request of a list stands, or whom it would reach. NOT_FOUND \"list\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "childlists.use",
+    "row": "Lists of children put together",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true,
+    "stepUpWhen": "filter"
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "list"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetListRequestRequest",
+    "fullName": "schulkern.comm.v1.GetListRequestRequest",
+    "description": "Asks for the state.",
+    "fields": [
+     {
+      "name": "list_id",
+      "json": "listId",
+      "type": "string",
+      "description": "The list."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "Only this site; empty for all."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "Only this level; empty for all."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetListRequestResponse",
+    "fullName": "schulkern.comm.v1.GetListRequestResponse",
+    "description": "The state.",
+    "fields": [
+     {
+      "name": "request",
+      "json": "request",
+      "type": "ListRequest",
+      "description": "How it stands."
+     }
+    ]
+   },
+   "example": {
+    "listId": "\u003cid from a List... answer\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "levelId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/GetListRequest"
+  },
+  {
+   "service": "ListRequestService",
+   "package": "schulkern.comm.v1",
+   "name": "SendListRequest",
+   "path": "/api/v1/schulkern.comm.v1.ListRequestService/SendListRequest",
+   "feature": "comm",
+   "summary": "Asks the families of the children on the list.",
+   "description": "Asks the families of the children on the list. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\" for one that is not hers, \"audience\" for a child she may not write to; INVALID_ARGUMENT \"answer_until\", \"hint_days\"; FAILED_PRECONDITION \"asked\" when they are asked already, \"fields\" without an own field, \"empty\" without a family.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true,
+    "stepUpWhen": "filter"
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "list",
+    "audience",
+    "answer_until",
+    "hint_days",
+    "asked",
+    "fields",
+    "empty"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SendListRequestRequest",
+    "fullName": "schulkern.comm.v1.SendListRequestRequest",
+    "description": "Sends a request.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "list_id",
+      "json": "listId",
+      "type": "string",
+      "description": "The list."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "Only this site; empty for all."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "Only this level; empty for all."
+     },
+     {
+      "name": "answer_until",
+      "json": "answerUntil",
+      "type": "LocalDate",
+      "description": "The last day for an answer, today at the earliest."
+     },
+     {
+      "name": "hint_days",
+      "json": "hintDays",
+      "type": "int32",
+      "description": "How many days before it the owner is reminded, 0 for never, at most 30."
+     }
+    ]
+   },
+   "response": {
+    "name": "SendListRequestResponse",
+    "fullName": "schulkern.comm.v1.SendListRequestResponse",
+    "description": "It is sent.",
+    "fields": [
+     {
+      "name": "request",
+      "json": "request",
+      "type": "ListRequest",
+      "description": "How it stands."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "listId": "\u003cid from a List... answer\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "levelId": "\u003cid from a List... answer\u003e",
+    "answerUntil": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "hintDays": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"answerUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"hintDays\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ListRequestService/SendListRequest"
+  },
+  {
    "service": "MessageService",
    "package": "schulkern.comm.v1",
    "name": "GetOutOfOffice",
@@ -11119,8 +11662,8 @@
    "package": "schulkern.core.v1",
    "name": "DeleteChildList",
    "path": "/api/v1/schulkern.core.v1.ChildListService/DeleteChildList",
-   "summary": "Removes an own list or a template.",
-   "description": "Removes an own list or a template. NOT_FOUND \"list\"; PERMISSION_DENIED \"template\"; ABORTED \"stale\".",
+   "summary": "Removes an own list with its answers, or a template; a request to the parents that is still open is taken back, and they are told.",
+   "description": "Removes an own list with its answers, or a template; a request to the parents that is still open is taken back, and they are told. NOT_FOUND \"list\"; PERMISSION_DENIED \"template\", \"owner\"; ABORTED \"stale\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -11147,6 +11690,7 @@
    "reasons": [
     "list",
     "template",
+    "owner",
     "stale"
    ],
    "warningCodes": [],
@@ -11187,6 +11731,109 @@
     "rowVersion": "\u003cnumber\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChildListService/DeleteChildList"
+  },
+  {
+   "service": "ChildListService",
+   "package": "schulkern.core.v1",
+   "name": "FillChildList",
+   "path": "/api/v1/schulkern.core.v1.ChildListService/FillChildList",
+   "summary": "Enters what holds in an own field for a child or for one of her families; the last answer holds.",
+   "description": "Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND \"list\", \"field\"; PERMISSION_DENIED \"student\" for a child she does not read it of, \"late\" after the deadline of the parents for everybody but the office and whoever asked them; INVALID_ARGUMENT \"unit\", \"value\", \"option\", \"number\", \"text\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "childlists.use",
+    "row": "Lists of children put together",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "list",
+    "field",
+    "student",
+    "late",
+    "unit",
+    "value",
+    "option",
+    "number",
+    "text"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "FillChildListRequest",
+    "fullName": "schulkern.core.v1.FillChildListRequest",
+    "description": "Fills in an own field.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "list_id",
+      "json": "listId",
+      "type": "string",
+      "description": "The list."
+     },
+     {
+      "name": "field_id",
+      "json": "fieldId",
+      "type": "string",
+      "description": "The own field (UUID)."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child in whose row it stands."
+     },
+     {
+      "name": "unit_id",
+      "json": "unitId",
+      "type": "string",
+      "description": "Whose answer it is (ChildListUnit)."
+     },
+     {
+      "name": "value",
+      "json": "value",
+      "type": "ChildValue",
+      "description": "The answer; missing takes it away."
+     }
+    ]
+   },
+   "response": {
+    "name": "FillChildListResponse",
+    "fullName": "schulkern.core.v1.FillChildListResponse",
+    "description": "It is filled in.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "listId": "\u003cid from a List... answer\u003e",
+    "fieldId": "\u003cid from a List... answer\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "unitId": "\u003cid from a List... answer\u003e",
+    "value": {
+     "text": "\u003ctext\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"fieldId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"unitId\":\"\u003cid from a List... answer\u003e\",\"value\":{\"text\":\"\u003ctext\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChildListService/FillChildList"
   },
   {
    "service": "ChildListService",
@@ -11250,6 +11897,12 @@
       "json": "mayKeepTemplates",
       "type": "bool",
       "description": "She saves and removes templates."
+     },
+     {
+      "name": "people",
+      "json": "people",
+      "type": "ChildListPerson[]",
+      "description": "With whom she can share a list, by name; without herself."
      }
     ]
    },
@@ -11262,7 +11915,7 @@
    "name": "SaveChildList",
    "path": "/api/v1/schulkern.core.v1.ChildListService/SaveChildList",
    "summary": "Saves an own list or a template.",
-   "description": "Saves an own list or a template. NOT_FOUND \"list\"; PERMISSION_DENIED \"template\"; ALREADY_EXISTS \"title\" for a second template of the name; FAILED_PRECONDITION \"full\" for more than 100 own lists; ABORTED \"stale\"; INVALID_ARGUMENT as ReadChildList.",
+   "description": "Saves an own list or a template. An own field that has answers, or that the parents were asked, is kept when the definition leaves it out; to change its kind, its options or whom it is for then answers FAILED_PRECONDITION \"answered\". NOT_FOUND \"list\"; PERMISSION_DENIED \"template\", \"owner\"; ALREADY_EXISTS \"title\" for a second template of the name; FAILED_PRECONDITION \"full\" for more than 100 own lists; ABORTED \"stale\"; INVALID_ARGUMENT as ReadChildList.",
    "command": true,
    "template": true,
    "notes": [],
@@ -11282,16 +11935,18 @@
     "stepUp": false
    },
    "codes": [
+    "FAILED_PRECONDITION",
     "NOT_FOUND",
     "PERMISSION_DENIED",
     "ALREADY_EXISTS",
-    "FAILED_PRECONDITION",
     "ABORTED",
     "INVALID_ARGUMENT"
    ],
    "reasons": [
+    "answered",
     "list",
     "template",
+    "owner",
     "title",
     "full",
     "stale"
@@ -11373,10 +12028,98 @@
      "descending": "\u003ctrue or false: ask the person\u003e",
      "groupKey": "\u003cgroup key\u003e",
      "shows": "\u003cone of: CHILD_LIST_SHOWS_CHILDREN, CHILD_LIST_SHOWS_BOTH, CHILD_LIST_SHOWS_NUMBERS\u003e",
-     "landscape": "\u003ctrue or false: ask the person\u003e"
+     "landscape": "\u003ctrue or false: ask the person\u003e",
+     "note": "\u003cfree text from the person\u003e",
+     "fields": [
+      {
+       "id": "\u003cid from a List... answer\u003e",
+       "name": "\u003cname\u003e",
+       "kind": "\u003cone of: CHILD_FIELD_KIND_TEXT, CHILD_FIELD_KIND_NUMBER, CHILD_FIELD_KIND_YES_NO, CHILD_FIELD_KIND_CHOICE, CHILD_FIELD_KIND_DAY, CHILD_FIELD_KIND_CODES, CHILD_FIELD_KIND_CONTACTS, CHILD_FIELD_KIND_OWN_CONTACT, CHILD_FIELD_KIND_PHONES, CHILD_FIELD_KIND_WEEK, CHILD_FIELD_KIND_LUNCH\u003e",
+       "options": [
+        "\u003coptions\u003e"
+       ],
+       "perFamily": "\u003ctrue or false: ask the person\u003e"
+      }
+     ]
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"template\":\"\u003ctrue or false: ask the person\u003e\",\"definition\":{\"title\":\"\u003ctitle\u003e\",\"columns\":[{\"key\":\"\u003ckey\u003e\",\"heading\":\"\u003cheading\u003e\",\"filter\":[\"\u003cfilter\u003e\"]}],\"sortKey\":\"\u003csort key\u003e\",\"descending\":\"\u003ctrue or false: ask the person\u003e\",\"groupKey\":\"\u003cgroup key\u003e\",\"shows\":\"\u003cone of: CHILD_LIST_SHOWS_CHILDREN, CHILD_LIST_SHOWS_BOTH, CHILD_LIST_SHOWS_NUMBERS\u003e\",\"landscape\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChildListService/SaveChildList"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"template\":\"\u003ctrue or false: ask the person\u003e\",\"definition\":{\"title\":\"\u003ctitle\u003e\",\"columns\":[{\"key\":\"\u003ckey\u003e\",\"heading\":\"\u003cheading\u003e\",\"filter\":[\"\u003cfilter\u003e\"]}],\"sortKey\":\"\u003csort key\u003e\",\"descending\":\"\u003ctrue or false: ask the person\u003e\",\"groupKey\":\"\u003cgroup key\u003e\",\"shows\":\"\u003cone of: CHILD_LIST_SHOWS_CHILDREN, CHILD_LIST_SHOWS_BOTH, CHILD_LIST_SHOWS_NUMBERS\u003e\",\"landscape\":\"\u003ctrue or false: ask the person\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"fields\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"kind\":\"\u003cone of: CHILD_FIELD_KIND_TEXT, CHILD_FIELD_KIND_NUMBER, CHILD_FIELD_KIND_YES_NO, CHILD_FIELD_KIND_CHOICE, CHILD_FIELD_KIND_DAY, CHILD_FIELD_KIND_CODES, CHILD_FIELD_KIND_CONTACTS, CHILD_FIELD_KIND_OWN_CONTACT, CHILD_FIELD_KIND_PHONES, CHILD_FIELD_KIND_WEEK, CHILD_FIELD_KIND_LUNCH\u003e\",\"options\":[\"\u003coptions\u003e\"],\"perFamily\":\"\u003ctrue or false: ask the person\u003e\"}]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChildListService/SaveChildList"
+  },
+  {
+   "service": "ChildListService",
+   "package": "schulkern.core.v1",
+   "name": "ShareChildList",
+   "path": "/api/v1/schulkern.core.v1.ChildListService/ShareChildList",
+   "summary": "Says who of the team opens an own list beside its owner.",
+   "description": "Says who of the team opens an own list beside its owner. NOT_FOUND \"list\"; PERMISSION_DENIED \"owner\"; INVALID_ARGUMENT \"people\" for somebody who has no lists of children, or for a template.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "childlists.use",
+    "row": "Lists of children put together",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "list",
+    "owner",
+    "people"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ShareChildListRequest",
+    "fullName": "schulkern.core.v1.ShareChildListRequest",
+    "description": "Shares a list.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "list_id",
+      "json": "listId",
+      "type": "string",
+      "description": "The list."
+     },
+     {
+      "name": "user_ids",
+      "json": "userIds",
+      "type": "string[]",
+      "description": "Everybody it is shared with from now on, at most 50."
+     }
+    ]
+   },
+   "response": {
+    "name": "ShareChildListResponse",
+    "fullName": "schulkern.core.v1.ShareChildListResponse",
+    "description": "The list is shared.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "listId": "\u003cid from a List... answer\u003e",
+    "userIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"userIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChildListService/ShareChildList"
   },
   {
    "service": "ChoreService",

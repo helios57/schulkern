@@ -31,6 +31,8 @@ export enum AnnouncementKind {
   ANNOUNCEMENT_KIND_EVENT = 2,
   /** ANNOUNCEMENT_KIND_CONSENT - A consent form with one question, answered for each child by a guardian with consent authority (ConsentService). */
   ANNOUNCEMENT_KIND_CONSENT = 3,
+  /** ANNOUNCEMENT_KIND_REQUEST - The questions of a list of children to the parents (ListRequestService); it is made there and never here. */
+  ANNOUNCEMENT_KIND_REQUEST = 4,
   UNRECOGNIZED = -1,
 }
 
@@ -48,6 +50,9 @@ export function announcementKindFromJSON(object: any): AnnouncementKind {
     case 3:
     case "ANNOUNCEMENT_KIND_CONSENT":
       return AnnouncementKind.ANNOUNCEMENT_KIND_CONSENT;
+    case 4:
+    case "ANNOUNCEMENT_KIND_REQUEST":
+      return AnnouncementKind.ANNOUNCEMENT_KIND_REQUEST;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -65,6 +70,8 @@ export function announcementKindToJSON(object: AnnouncementKind): string {
       return "ANNOUNCEMENT_KIND_EVENT";
     case AnnouncementKind.ANNOUNCEMENT_KIND_CONSENT:
       return "ANNOUNCEMENT_KIND_CONSENT";
+    case AnnouncementKind.ANNOUNCEMENT_KIND_REQUEST:
+      return "ANNOUNCEMENT_KIND_REQUEST";
     case AnnouncementKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -504,6 +511,10 @@ export interface Announcement {
   answered: boolean;
   /** The children of the group of a draft, for whoever may change it; also those who can no longer be chosen. */
   group: AudienceStudent[];
+  /** The list whose questions it asks, for whoever manages it; empty for another kind and for a list that is gone. */
+  listId: string;
+  /** The last day for an answer to the questions of a list; unset for another kind. */
+  answerUntil: LocalDate | undefined;
 }
 
 /** An announcement in a list. */
@@ -2893,6 +2904,8 @@ function createBaseAnnouncement(): Announcement {
     manages: false,
     answered: false,
     group: [],
+    listId: "",
+    answerUntil: undefined,
   };
 }
 
@@ -2954,6 +2967,12 @@ export const Announcement: MessageFns<Announcement> = {
     }
     for (const v of message.group) {
       AudienceStudent.encode(v!, writer.uint32(146).fork()).join();
+    }
+    if (message.listId !== "") {
+      writer.uint32(154).string(message.listId);
+    }
+    if (message.answerUntil !== undefined) {
+      LocalDate.encode(message.answerUntil, writer.uint32(162).fork()).join();
     }
     return writer;
   },
@@ -3115,6 +3134,22 @@ export const Announcement: MessageFns<Announcement> = {
             message.group.push(AudienceStudent.decode(reader, reader.uint32()));
             continue;
           }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.listId = reader.string();
+            continue;
+          }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.answerUntil = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3183,6 +3218,16 @@ export const Announcement: MessageFns<Announcement> = {
       group: globalThis.Array.isArray(object?.group)
         ? object.group.map((e: any) => AudienceStudent.fromJSON(e))
         : [],
+      listId: isSet(object.listId)
+        ? globalThis.String(object.listId)
+        : isSet(object.list_id)
+        ? globalThis.String(object.list_id)
+        : "",
+      answerUntil: isSet(object.answerUntil)
+        ? LocalDate.fromJSON(object.answerUntil)
+        : isSet(object.answer_until)
+        ? LocalDate.fromJSON(object.answer_until)
+        : undefined,
     };
   },
 
@@ -3242,6 +3287,12 @@ export const Announcement: MessageFns<Announcement> = {
     if (message.group?.length) {
       obj.group = message.group.map((e) => AudienceStudent.toJSON(e));
     }
+    if (message.listId !== "") {
+      obj.listId = message.listId;
+    }
+    if (message.answerUntil !== undefined) {
+      obj.answerUntil = LocalDate.toJSON(message.answerUntil);
+    }
     return obj;
   },
 
@@ -3270,6 +3321,10 @@ export const Announcement: MessageFns<Announcement> = {
     message.manages = object.manages ?? false;
     message.answered = object.answered ?? false;
     message.group = object.group?.map((e) => AudienceStudent.fromPartial(e)) || [];
+    message.listId = object.listId ?? "";
+    message.answerUntil = (object.answerUntil !== undefined && object.answerUntil !== null)
+      ? LocalDate.fromPartial(object.answerUntil)
+      : undefined;
     return message;
   },
 };

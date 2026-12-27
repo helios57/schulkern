@@ -44,6 +44,14 @@ const (
 	NoticeTakedown          Key = "notice.consent.takedown"
 	// NoticeConsentNew takes {title} and {until}.
 	NoticeConsentNew Key = "notice.consent.new"
+	// The questions of a list of children to the parents take {title}, {until} and, for its owner, {n}.
+	NoticeRequestNew       Key = "notice.request.new"
+	NoticeRequestReminder  Key = "notice.request.reminder"
+	NoticeRequestDeadline  Key = "notice.request.deadline"
+	NoticeRequestFilled    Key = "notice.request.filled"
+	NoticeRequestCancelled Key = "notice.request.cancelled"
+	NoticeRequestHint      Key = "notice.request.hint"
+	NoticeTopicRequestHint Key = "notice.topic.request_hint"
 	// NoticeTopicConference is the topic of the conferences with parents; their notices take {student}, {when} and {teacher}.
 	NoticeTopicConference  Key = "notice.topic.conference"
 	NoticeConferencesOpen  Key = "notice.conference.open"
@@ -91,6 +99,13 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeEventCancelled:       "{student}: «{title}» ist abgesagt.",
 			NoticeTopicConsent:         "Einwilligung",
 			NoticeConsentNew:           "Einwilligung nötig: «{title}», Antwort bis {until}.",
+			NoticeRequestNew:           "Die Schule bittet um deine Antwort: «{title}», bis {until}.",
+			NoticeRequestReminder:      "Erinnerung: Deine Antwort zu «{title}» fehlt noch. Bitte antworte bis {until}.",
+			NoticeRequestDeadline:      "«{title}»: Du kannst neu bis {until} antworten. Deine Antwort fehlt noch.",
+			NoticeRequestFilled:        "Die Schule hat zu «{title}» eine Antwort für euch eingetragen.",
+			NoticeRequestCancelled:     "«{title}» ist zurückgezogen. Es braucht keine Antwort mehr.",
+			NoticeRequestHint:          "«{title}»: Bis {until} fehlen noch Antworten ({n}).",
+			NoticeTopicRequestHint:     "Eigene Listen",
 			NoticePhotoOffClass:        "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Klasse sind in Schulkern ausgeblendet.",
 			NoticePhotoOffSchool:       "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Schule sind in Schulkern ausgeblendet.",
 			NoticePhotoOffSchoolOnly:   "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Schule sind in Schulkern ausgeblendet. Fotos in Mitteilungen an die Klasse bleiben, bis du auch diese Einwilligung widerrufst.",
@@ -145,6 +160,13 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeEventCancelled:       "{student} : « {title} » est annulé.",
 			NoticeTopicConsent:         "Consentement",
 			NoticeConsentNew:           "Consentement demandé : « {title} », réponse jusqu'au {until}.",
+			NoticeRequestNew:           "L'école demande ta réponse : « {title} », jusqu'au {until}.",
+			NoticeRequestReminder:      "Rappel : ta réponse à « {title} » manque encore. Réponds jusqu'au {until}.",
+			NoticeRequestDeadline:      "« {title} » : tu peux désormais répondre jusqu'au {until}. Ta réponse manque encore.",
+			NoticeRequestFilled:        "L'école a inscrit une réponse pour vous à « {title} ».",
+			NoticeRequestCancelled:     "« {title} » est retiré. Il ne faut plus répondre.",
+			NoticeRequestHint:          "« {title} » : des réponses manquent encore jusqu'au {until} ({n}).",
+			NoticeTopicRequestHint:     "Listes personnelles",
 			NoticePhotoOffClass:        "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à la classe sont masquées dans Schulkern.",
 			NoticePhotoOffSchool:       "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à l'école sont masquées dans Schulkern.",
 			NoticePhotoOffSchoolOnly:   "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à l'école sont masquées dans Schulkern. Celles des messages à la classe restent tant que tu ne révoques pas aussi ce consentement.",
@@ -199,6 +221,13 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeEventCancelled:       "{student}: «{title}» è annullato.",
 			NoticeTopicConsent:         "Consenso",
 			NoticeConsentNew:           "Consenso richiesto: «{title}», risposta entro il {until}.",
+			NoticeRequestNew:           "La scuola chiede la tua risposta: «{title}», entro il {until}.",
+			NoticeRequestReminder:      "Promemoria: manca ancora la tua risposta a «{title}». Rispondi entro il {until}.",
+			NoticeRequestDeadline:      "«{title}»: ora puoi rispondere entro il {until}. La tua risposta manca ancora.",
+			NoticeRequestFilled:        "La scuola ha inserito una risposta per voi a «{title}».",
+			NoticeRequestCancelled:     "«{title}» è ritirato. Non serve più rispondere.",
+			NoticeRequestHint:          "«{title}»: entro il {until} mancano ancora risposte ({n}).",
+			NoticeTopicRequestHint:     "Liste proprie",
 			NoticePhotoOffClass:        "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla classe sono nascoste in Schulkern.",
 			NoticePhotoOffSchool:       "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla scuola sono nascoste in Schulkern.",
 			NoticePhotoOffSchoolOnly:   "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla scuola sono nascoste in Schulkern. Quelle nelle comunicazioni alla classe restano finché non revochi anche quel consenso.",
@@ -253,6 +282,13 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeEventCancelled:       "{student}: “{title}” is cancelled.",
 			NoticeTopicConsent:         "Consent",
 			NoticeConsentNew:           "Consent needed: “{title}”, answer by {until}.",
+			NoticeRequestNew:           "The school asks for your answer: “{title}”, by {until}.",
+			NoticeRequestReminder:      "Reminder: your answer to “{title}” is still missing. Please answer by {until}.",
+			NoticeRequestDeadline:      "“{title}”: you can now answer until {until}. Your answer is still missing.",
+			NoticeRequestFilled:        "The school has entered an answer for you to “{title}”.",
+			NoticeRequestCancelled:     "“{title}” is withdrawn. No answer is needed any more.",
+			NoticeRequestHint:          "“{title}”: answers are still missing until {until} ({n}).",
+			NoticeTopicRequestHint:     "Own lists",
 			NoticePhotoOffClass:        "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the class are hidden in Schulkern.",
 			NoticePhotoOffSchool:       "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the school are hidden in Schulkern.",
 			NoticePhotoOffSchoolOnly:   "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the school are hidden in Schulkern. Those in messages to the class stay until you revoke that consent too.",

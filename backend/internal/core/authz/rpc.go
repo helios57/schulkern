@@ -672,6 +672,15 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.ChildListService/SaveChildList":   ActionChildLists,
 	"/schulkern.core.v1.ChildListService/DeleteChildList": ActionChildLists,
 	"/schulkern.core.v1.ChildListService/PrintChildList":  ActionChildLists,
+	// Their own fields and with whom they are shared (slice 9B.22): the service keeps to the owner, and a request to the parents to whom the sender may write.
+	"/schulkern.core.v1.ChildListService/ShareChildList":        ActionChildLists,
+	"/schulkern.core.v1.ChildListService/FillChildList":         ActionChildLists,
+	"/schulkern.comm.v1.ListRequestService/GetListRequest":      ActionChildLists,
+	"/schulkern.comm.v1.ListRequestService/SendListRequest":     ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.ListRequestService/ExtendListRequest":   ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.ListRequestService/ChangeListRequest":   ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.ListRequestService/GetListQuestions":    ActionEventRegister,
+	"/schulkern.comm.v1.ListRequestService/AnswerListQuestions": ActionEventRegister,
 
 	"/schulkern.core.v1.DocumentService/GetDocumentSettings":   ActionSettings,
 	"/schulkern.core.v1.DocumentService/SaveDocumentKind":      ActionSettings,

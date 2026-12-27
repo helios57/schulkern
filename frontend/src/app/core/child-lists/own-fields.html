@@ -1,0 +1,89 @@
+<h2 class="sk-h3 sk-m0">{{ i18n.t('childlists.fields') }}</h2>
+<p class="sk-help sk-m0">{{ i18n.t(asked() ? 'childlists.fields.asked' : 'childlists.fields.help') }}</p>
+@if (fields().length > 0) {
+  <ul class="sk-ol-columns" data-e2e="childlists.fields">
+    @for (f of fields(); track f.id) {
+      <li class="sk-ol-column" data-e2e="childlists.field">
+        <span class="sk-grow sk-min0 sk-wrap-anywhere">
+          {{ f.name }}
+          <span class="sk-help sk-block">{{ about(f) }}</span>
+        </span>
+        @if (!asked()) {
+          <button
+            skButton
+            class="sk-btn--icon"
+            [attr.aria-label]="i18n.t('childlists.field.edit', { name: f.name })"
+            (click)="edit(f)"
+            data-e2e="childlists.field.edit"
+          >
+            <sk-icon name="edit" />
+          </button>
+          <button
+            skButton
+            class="sk-btn--icon"
+            [attr.aria-label]="i18n.t('childlists.remove', { name: f.name })"
+            (click)="removed.emit(f.id)"
+            data-e2e="childlists.field.remove"
+          >
+            <sk-icon name="trash" />
+          </button>
+        }
+      </li>
+    }
+  </ul>
+}
+@if (draft(); as d) {
+  <div
+    class="sk-card sk-vstack"
+    role="group"
+    [attr.aria-label]="i18n.t('childlists.field')"
+    data-e2e="childlists.field.form"
+  >
+    <sk-field [label]="i18n.t('childlists.field.name')">
+      <input
+        skInput
+        maxlength="120"
+        [value]="d.name"
+        (input)="change({ name: value($event) })"
+        data-e2e="childlists.field.name"
+      />
+    </sk-field>
+    <sk-field [label]="i18n.t('childlists.field.kind')">
+      <select skInput (change)="change({ kind: +value($event) })" data-e2e="childlists.field.kind">
+        @for (k of kinds; track k.kind) {
+          <option [value]="k.kind" [selected]="d.kind === k.kind">{{ i18n.t(k.key) }}</option>
+        }
+      </select>
+    </sk-field>
+    @if (d.kind === choice) {
+      <sk-field [label]="i18n.t('childlists.field.options')" [help]="i18n.t('childlists.field.options.help')">
+        <textarea
+          skInput
+          rows="4"
+          [value]="options()"
+          (input)="options.set(value($event))"
+          data-e2e="childlists.field.options"
+        ></textarea>
+      </sk-field>
+    }
+    <sk-field [label]="i18n.t('childlists.field.per')">
+      <select skInput (change)="change({ perFamily: value($event) === '1' })" data-e2e="childlists.field.per">
+        <option value="" [selected]="!d.perFamily">{{ i18n.t('childlists.per.child') }}</option>
+        <option value="1" [selected]="d.perFamily">{{ i18n.t('childlists.per.family') }}</option>
+      </select>
+    </sk-field>
+    @if (problem(); as key) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="childlists.field.problem">{{ i18n.t(key) }}</p>
+    }
+    <div class="sk-actions">
+      <button skButton (click)="draft.set(undefined)">{{ i18n.t('childlists.cancel') }}</button>
+      <button skButton variant="primary" (click)="keep()" data-e2e="childlists.field.keep">
+        {{ i18n.t('childlists.field.keep') }}
+      </button>
+    </div>
+  </div>
+} @else if (!asked()) {
+  <button skButton class="sk-self-start" [disabled]="full()" (click)="edit()" data-e2e="childlists.field.add">
+    <sk-icon name="plus" />{{ i18n.t('childlists.field.add') }}
+  </button>
+}

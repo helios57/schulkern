@@ -72,6 +72,7 @@ var ownNotices = map[string]string{
 	notify.KindGuardianFlags:    "his own rights",
 	notify.KindGuardianUnlinked: "his own rights",
 	"comm.conference_booked":    "the conference he booked",
+	"comm.request_hint":         "his own list, and only how many answers are missing",
 	"comm.conference_joined":    "the conference he booked",
 	"comm.conference_left":      "the conference he booked",
 	"comm.conference_moved":     "the conference he booked",
@@ -592,6 +593,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"absence_id":       one(`SELECT absence_id::text FROM absences WHERE note = 'ZMARKABSENCE'`), "route_id": {line.Route.Id}, "service_id": {service}, "field_id": {field}, "field_ids": {field},
 		"category_id": one(`SELECT category_id::text FROM absence_categories WHERE builtin = 'ILLNESS'`), "list_id": {w.text(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael), ""}, "role_id": one(`SELECT role_id::text FROM contact_roles ORDER BY 1 LIMIT 1`), "thread_id": one(`SELECT thread_id::text FROM threads WHERE topic = 'ZMARKTHREAD'`),
 		"driver_user_id": {w.userID(seed.Beat)}, "co_teacher_id": {""}, "responsible_user_id": {lukasID}, "reader_user_id": {lukasID}, "seen_user_id": {""}, "date_ids": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`), "date_id": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`),
+		"unit_id":     student,
 		"print_id":    one(`SELECT print_id::text FROM emergency_list_prints`),
 		"change_id":   one(`SELECT change_id::text FROM family_form_changes WHERE field_key = 'form.skills'`),
 		"block_ids":   one(`SELECT block_id::text FROM family_form_blocks WHERE builtin = 'SKILLS'`),
@@ -1054,7 +1056,7 @@ func walkNothingTellsTheNamedPerson(t *testing.T, schools *walkSchools) {
 				if notWalked[name] != "" || !authz.AllowRPC(subject, name) {
 					continue
 				}
-				if carried[name] {
+				if carried[name] || realRequests[name] != nil {
 					reqs, same = append(reqs, w.carriedOut(him, name, m.input)...), append(same, twin.carriedOut(his, name, m.input)...)
 					if len(reqs) != len(same) {
 						find(name, "%d requests, the twin %d", len(reqs), len(same))

@@ -18,7 +18,8 @@ const (
 	KindPublished = "comm.published"
 	// KindChanged: a published event was changed (Subject the title, After the changes as changeText writes them, Message).
 	KindChanged = "comm.changed"
-	// KindCancelled: an event was cancelled or a consent form taken back (Before the kind; Subject the title, Message).
+	// KindCancelled: an event was cancelled or a consent form taken back (Before the kind; Subject the title, Message). A request to the
+	// parents has its kind in Before in every notice.
 	KindCancelled = "comm.cancelled"
 	// KindLateAsked is told to the author: a registration after the deadline (Before the child, After the title, Message who asks,
 	// Subject her message; written by core's override requests).
@@ -176,12 +177,18 @@ func Renderers() map[string]notify.Renderer {
 					key, args["until"] = i18n.NoticeEventRegister, readDay(v.Params.From)
 				}
 			}
+			if v.Params.Before == request {
+				return requestText(l, v, i18n.NoticeRequestNew)
+			}
 			if v.Params.After == "" && v.Params.From != "" {
 				key, args["until"] = i18n.NoticeConsentNew, readDay(v.Params.From)
 			}
 			return notify.Text{Topic: topic(l), What: i18n.T(l, key, args), Link: announcementPath(v.RelatedID)}
 		}},
 		KindReminder: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			if v.Params.Before == request {
+				return requestText(l, v, i18n.NoticeRequestReminder)
+			}
 			if v.Params.From != "" {
 				// A consent form asks for an answer, also from whoever read it.
 				return consentText(l, v, i18n.NoticeFormReminder, announcementPath(v.RelatedID))
@@ -193,6 +200,9 @@ func Renderers() map[string]notify.Renderer {
 				What: i18n.T(l, i18n.NoticeEventChanged, map[string]string{"student": first(v), "title": v.Params.Subject, "changes": readChanges(l, v.Params.After)})}
 		}},
 		KindCancelled: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			if v.Params.Before == request {
+				return requestText(l, v, i18n.NoticeRequestCancelled)
+			}
 			if v.Params.Before == consent {
 				return consentText(l, v, i18n.NoticeFormWithdrawn, announcementPath(v.RelatedID))
 			}
@@ -229,6 +239,7 @@ func Renderers() map[string]notify.Renderer {
 			entryStopped: i18n.NoticePhoneEntryStopped}[v.Params.Before]
 		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPhones, nil), Link: "/post/phones/children", What: i18n.T(l, key, map[string]string{"student": first(v)})}
 	}}
+	maps.Copy(out, requestRenderers())
 	maps.Copy(out, messageRenderers())
 	maps.Copy(out, absenceRenderers())
 	return out
@@ -269,6 +280,7 @@ func RegisterTopics() {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConference)
 	}
 	notify.RegisterTopic(KindPhoneEntry, i18n.NoticeTopicPhones)
+	notify.RegisterTopic(KindRequestHint, i18n.NoticeTopicRequestHint)
 	registerMessageTopics()
 }
 

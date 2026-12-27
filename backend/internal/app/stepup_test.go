@@ -26,6 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/familyform"
+	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/papers"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -33,12 +34,14 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/staff"
 	"github.com/helios57/schulkern/backend/internal/crypto"
+	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/importer"
 	"github.com/helios57/schulkern/backend/internal/domain/health"
 	"github.com/helios57/schulkern/backend/internal/domain/logins"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	"github.com/helios57/schulkern/backend/internal/domain/safety"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -231,6 +234,24 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 	calls["/schulkern.core.v1.ChildListService/ReadChildList"] = func(ctx context.Context, w *stepUpWorld) error {
 		return w.lists.ReadChildList(sick(), &dropped[corev1.ReadChildListResponse]{ctx: ctx})
 	}
+	const requestRPC = "/schulkern.comm.v1.ListRequestService/"
+	// An own list that a field of the health tier narrows.
+	narrowed := func(w *stepUpWorld) string {
+		return w.text(`WITH l AS (INSERT INTO child_lists (owner_id, title) SELECT user_id, 'Notfall' FROM users WHERE email = $1 RETURNING list_id)
+			INSERT INTO child_list_columns (list_id, place, field_key, filter) SELECT list_id, 0, 'test.sick', '{filled}' FROM l RETURNING list_id::text`, seed.Karin.Email)
+	}
+	calls[requestRPC+"GetListRequest"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.requests.GetListRequest(ctx, &commv1.GetListRequestRequest{ListId: narrowed(w)})
+		return err
+	}
+	calls[requestRPC+"SendListRequest"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.requests.SendListRequest(ctx, &commv1.SendListRequestRequest{IdempotencyKey: newKey(), ListId: narrowed(w), AnswerUntil: &commonv1.LocalDate{Year: 2027, Month: 2, Day: 1}})
+		return err
+	}
+	calls[requestRPC+"ExtendListRequest"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.requests.ExtendListRequest(ctx, &commv1.ExtendListRequestRequest{IdempotencyKey: newKey(), ListId: narrowed(w)})
+		return err
+	}
 	calls["/schulkern.core.v1.ChildListService/PrintChildList"] = func(ctx context.Context, w *stepUpWorld) error {
 		return w.lists.PrintChildList(&corev1.PrintChildListRequest{List: sick()}, &dropped[corev1.PrintChildListResponse]{ctx: ctx})
 	}
@@ -353,6 +374,7 @@ type stepUpWorld struct {
 	form     *familyform.Service
 	papers   *papers.Service
 	lists    *childlists.Service
+	requests comm.RequestService
 }
 
 // dropped is a stream nobody reads.
@@ -406,7 +428,8 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 	data.Add(childdata.School(nil)...)
 	data.Add(childdata.Field{Key: "test.sick", Block: "HEALTH", Protection: corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_HEALTH, ReadBy: childdata.ByOffice,
 		Read: func(context.Context, pgx.Tx, time.Time, string, string) (*corev1.ChildValue, error) { return nil, nil }})
-	w.lists = childlists.NewService(w.pool, w.clock, log, data, &duty.Hooks{})
+	w.lists = childlists.NewService(w.pool, w.clock, log, data, &duty.Hooks{}, nil)
+	w.requests = comm.RequestService{Service: comm.NewService(feature.Deps{Pool: w.pool, Clock: w.clock, Log: log, People: &people.Hooks{}, ChildLists: w.lists})}
 	// Another school admin, so nothing is refused for want of one.
 	w.exec(`UPDATE users SET roles = roles | $1 WHERE email = 'petra.lang@example.ch'`, int32(authz.RoleSchoolAdmin))
 	w.exec(`UPDATE school_settings SET api_access = 'staff'`)

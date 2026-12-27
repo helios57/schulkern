@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/helios57/schulkern/backend/internal/core/childlists"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -52,7 +53,7 @@ type input struct {
 func parseContent(c *commv1.AnnouncementContent, withAudience bool) (in input, err error) {
 	in = input{kind: kindNames[c.GetKind()], title: line(c.GetTitle()), body: paragraphs(c.GetText()), questions: []string{}}
 	switch {
-	case in.kind == "" || (in.kind == event) != (c.GetEvent() != nil) || (in.kind == consent) != (c.GetConsent() != nil):
+	case in.kind == "" || in.kind == request || (in.kind == event) != (c.GetEvent() != nil) || (in.kind == consent) != (c.GetConsent() != nil):
 		return in, invalid("kind")
 	case in.title == "" || tooLong(in.title, maxTitle):
 		return in, invalid("title")
@@ -607,32 +608,7 @@ func (s AnnouncementService) CancelAnnouncement(ctx context.Context, req *commv1
 		case a.state == draft || a.kind == letter:
 			return refused("not_published")
 		}
-		if err := s.follow(ctx, tx, now, a, false); err != nil {
-			return err
-		}
-		to, err := concerned(ctx, tx, dayOf(now), a, false)
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE announcements SET state = 'CANCELLED', cancelled_at = $2, cancelled_by = $3::uuid, cancel_message = NULLIF($4, ''), updated_at = $2, row_version = row_version + 1
-			WHERE announcement_id = $1::uuid`, a.id, now, p.UserID, text); err != nil {
-			return err
-		}
-		// Whoever waits for a decision after the deadline is told of the cancellation instead.
-		if s.overrides() != nil {
-			by := ""
-			if isAdmin(p) {
-				by = p.UserID
-			}
-			if err := s.overrides().Supersede(ctx, tx, now, by, KindLate, a.id); err != nil {
-				return err
-			}
-		}
-		if err := send(ctx, tx, now, p.UserID, KindCancelled, a.id, notify.Params{Subject: a.title, Message: text, Before: a.kind}, to); err != nil {
-			return err
-		}
-		if err := s.changed(ctx, tx, now, a); err != nil {
+		if err := s.cancel(ctx, tx, p, now, a, text); err != nil {
 			return err
 		}
 		out.Announcement, err = s.show(ctx, tx, p, now, a.id)
@@ -641,6 +617,42 @@ func (s AnnouncementService) CancelAnnouncement(ctx context.Context, req *commv1
 		out.Announcement, err = s.show(ctx, tx, p, now, out.GetAnnouncement().GetId())
 		return err
 	})
+}
+
+// cancel takes an event, a consent form or a request back and tells everybody it is about.
+func (s *Service) cancel(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, a record, text string) error {
+	if err := s.follow(ctx, tx, now, a, false); err != nil {
+		return err
+	}
+	to, err := concerned(ctx, tx, dayOf(now), a, false)
+	if a.kind == request {
+		var all []*childlists.Unit
+		if all, err = askedFamilies(ctx, tx, now, a.id); err == nil {
+			to = reachable(all)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE announcements SET state = 'CANCELLED', cancelled_at = $2, cancelled_by = $3::uuid, cancel_message = NULLIF($4, ''), updated_at = $2, row_version = row_version + 1
+		WHERE announcement_id = $1::uuid`, a.id, now, p.UserID, text); err != nil {
+		return err
+	}
+	// Whoever waits for a decision after the deadline is told of the cancellation instead.
+	if s.overrides() != nil {
+		by := ""
+		if isAdmin(p) {
+			by = p.UserID
+		}
+		if err := s.overrides().Supersede(ctx, tx, now, by, KindLate, a.id); err != nil {
+			return err
+		}
+	}
+	if err := send(ctx, tx, now, p.UserID, KindCancelled, a.id, notify.Params{Subject: a.title, Message: text, Before: a.kind}, to); err != nil {
+		return err
+	}
+	return s.changed(ctx, tx, now, a)
 }
 
 // DeleteAnnouncement deletes a draft.

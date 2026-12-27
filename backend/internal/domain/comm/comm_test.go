@@ -22,6 +22,9 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/childdata"
+	"github.com/helios57/schulkern/backend/internal/core/childlists"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
@@ -54,6 +57,7 @@ type services struct {
 	rounds        commv1.ConferenceRoundServiceServer
 	notes         commv1.ConferenceNoteServiceServer
 	childCalendar commv1.ChildCalendarServiceServer
+	asks          commv1.ListRequestServiceServer
 }
 
 // RegisterService takes the feature's services from its registration.
@@ -79,6 +83,9 @@ func (s *services) RegisterService(_ *grpc.ServiceDesc, impl any) {
 	if x, ok := impl.(commv1.ChildCalendarServiceServer); ok {
 		s.childCalendar = x
 	}
+	if x, ok := impl.(commv1.ListRequestServiceServer); ok {
+		s.asks = x
+	}
 	if x, ok := impl.(commv1.MessageServiceServer); ok {
 		s.messages = x
 	}
@@ -89,6 +96,7 @@ func (s *services) RegisterService(_ *grpc.ServiceDesc, impl any) {
 
 type site struct {
 	permissions *permissions.Service
+	lists       *childlists.Service
 	hooks       *people.Hooks
 	services
 	t         *testing.T
@@ -143,7 +151,10 @@ func wire(t *testing.T, pool *pgxpool.Pool, c *clocktest.FakeClock) *site {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := reg.Start(feature.Deps{FieldKeys: fields, Pool: s.pool, Clock: s.clock, Log: log, Notices: s.notices, Overrides: registry, Calendar: s.calendars, Topics: topics,
+	directory := &childdata.Directory{}
+	directory.Add(childdata.School(hooks)...)
+	s.lists = childlists.NewService(pool, c, log, directory, &duty.Hooks{}, fields)
+	if err := reg.Start(feature.Deps{FieldKeys: fields, ChildLists: s.lists, Pool: s.pool, Clock: s.clock, Log: log, Notices: s.notices, Overrides: registry, Calendar: s.calendars, Topics: topics,
 		People: hooks, Blobs: s.blobs, Wake: func() { s.woken.Add(1) },
 		Person: func(*http.Request) (session.Principal, bool) { return s.person, s.person.UserID != "" }}, &s.services, s.runner); err != nil {
 		t.Fatal(err)

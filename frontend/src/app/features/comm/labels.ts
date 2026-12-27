@@ -13,6 +13,7 @@ import type { IconName } from '../../ui/icon';
 
 export function kindName(i18n: I18n, kind: AnnouncementKind): string {
   if (kind === AnnouncementKind.ANNOUNCEMENT_KIND_CONSENT) return i18n.t('comm.kind.consent');
+  if (kind === AnnouncementKind.ANNOUNCEMENT_KIND_REQUEST) return i18n.t('comm.kind.request');
   return i18n.t(kind === AnnouncementKind.ANNOUNCEMENT_KIND_EVENT ? 'comm.kind.event' : 'comm.kind.letter');
 }
 
@@ -132,6 +133,11 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
   photos: 'comm.error.photos',
   question: 'comm.error.consent',
   answer_until: 'comm.error.answerUntil',
+  late: 'comm.questions.over',
+  value: 'comm.error.value',
+  number: 'comm.error.value',
+  option: 'comm.error.value',
+  empty: 'comm.error.noFamily',
   answered: 'comm.error.answered',
   cancelled: 'comm.error.cancelled',
   over: 'comm.error.over',

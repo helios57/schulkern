@@ -21,6 +21,7 @@ const (
 	NoticeToDatesPreview       Key = "notice.to.dates_preview"
 	NoticeToClassList          Key = "notice.to.class_list"
 	NoticeToCoachList          Key = "notice.to.coach_list"
+	NoticeToOwnLists           Key = "notice.to.own_lists"
 	NoticeToEarlyClasses       Key = "notice.to.early_classes"
 	NoticeToEarlyCoaches       Key = "notice.to.early_coaches"
 	NoticeToFormChanges        Key = "notice.to.form_changes"
@@ -99,6 +100,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToDatesPreview:       "Zu den Terminen fürs Team",
 			NoticeToClassList:          "Zur Klassenliste",
 			NoticeToCoachList:          "Zur Liste der Coaches",
+			NoticeToOwnLists:           "Zu den eigenen Listen",
 			NoticeToEarlyClasses:       "Zu den Klassen fürs Team",
 			NoticeToEarlyCoaches:       "Zu den Coaches fürs Team",
 			NoticeToFormChanges:        "Zu den Änderungen der Familie",
@@ -173,6 +175,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToDatesPreview:       "Vers les dates pour l'équipe",
 			NoticeToClassList:          "Vers la liste des classes",
 			NoticeToCoachList:          "Vers la liste des coachs",
+			NoticeToOwnLists:           "Vers les listes personnelles",
 			NoticeToEarlyClasses:       "Vers les classes pour l'équipe",
 			NoticeToEarlyCoaches:       "Vers les coachs pour l'équipe",
 			NoticeToFormChanges:        "Vers les changements de la famille",
@@ -247,6 +250,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToDatesPreview:       "Alle date per il team",
 			NoticeToClassList:          "All'elenco delle classi",
 			NoticeToCoachList:          "All'elenco dei coach",
+			NoticeToOwnLists:           "Vai alle liste proprie",
 			NoticeToEarlyClasses:       "Alle classi per il team",
 			NoticeToEarlyCoaches:       "Ai coach per il team",
 			NoticeToFormChanges:        "Vai alle modifiche della famiglia",
@@ -321,6 +325,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToDatesPreview:       "To the dates for the team",
 			NoticeToClassList:          "To the class list",
 			NoticeToCoachList:          "To the list of the coaches",
+			NoticeToOwnLists:           "Go to the own lists",
 			NoticeToEarlyClasses:       "To the classes for the team",
 			NoticeToEarlyCoaches:       "To the coaches for the team",
 			NoticeToFormChanges:        "Go to the changes of the family",

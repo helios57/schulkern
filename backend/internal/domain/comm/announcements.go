@@ -40,12 +40,15 @@ const (
 	event  = "EVENT"
 	// consent is a consent form.
 	consent = "CONSENT"
+	// request are the questions of a list of children (requests.go).
+	request = "REQUEST"
 )
 
 var kindNames = map[commv1.AnnouncementKind]string{
 	commv1.AnnouncementKind_ANNOUNCEMENT_KIND_LETTER:  letter,
 	commv1.AnnouncementKind_ANNOUNCEMENT_KIND_EVENT:   event,
 	commv1.AnnouncementKind_ANNOUNCEMENT_KIND_CONSENT: consent,
+	commv1.AnnouncementKind_ANNOUNCEMENT_KIND_REQUEST: request,
 }
 
 func kindOf(name string) commv1.AnnouncementKind {
@@ -84,7 +87,9 @@ type record struct {
 	ids, names                   []string // of the audience
 	question                     string   // of a consent form
 	answerUntil                  *time.Time
-	edition                      int32 // the version of a consent form
+	edition                      int32  // the version of a consent form
+	list                         string // of a request
+	hintDays                     int32
 }
 
 const selectRecord = `
@@ -96,12 +101,12 @@ const selectRecord = `
 	       ARRAY(SELECT coalesce(l.name, c.name) FROM announcement_audiences x LEFT JOIN school_levels l ON l.level_id = x.level_id
 	             LEFT JOIN classes c ON c.class_id = x.class_id
 	             WHERE x.announcement_id = a.announcement_id AND x.student_id IS NULL AND x.offering_id IS NULL ORDER BY l.grade_from, c.name),
-	       coalesce(a.consent_question, ''), a.answer_until, a.consent_version
+	       coalesce(a.consent_question, ''), a.answer_until, a.consent_version, coalesce(a.list_id::text, ''), a.hint_days
 	FROM announcements a LEFT JOIN users u ON u.user_id = a.author_user_id LEFT JOIN users cu ON cu.user_id = a.cancelled_by`
 
 func scanRecord(r pgx.CollectableRow) (a record, err error) {
 	err = r.Scan(&a.id, &a.kind, &a.state, &a.title, &a.body, &a.author, &a.authorName, &a.audience, &a.group, &a.day, &a.until, &a.from, &a.to, &a.place,
-		&a.registration, &a.questions, &a.updated, &a.publishedAt, &a.cancelledAt, &a.cancelledBy, &a.cancelMessage, &a.version, &a.ids, &a.names, &a.question, &a.answerUntil, &a.edition)
+		&a.registration, &a.questions, &a.updated, &a.publishedAt, &a.cancelledAt, &a.cancelledBy, &a.cancelMessage, &a.version, &a.ids, &a.names, &a.question, &a.answerUntil, &a.edition, &a.list, &a.hintDays)
 	return a, err
 }
 
@@ -121,9 +126,9 @@ func load(ctx context.Context, tx pgx.Tx, id, lock string) (record, error) {
 	return a, err
 }
 
-// managedBy: the author while she still sends announcements, and the school admin, change it and read its counters.
+// managedBy: the author while she still sends announcements, and the school admin, change it and read its counters; a request is also the secretary's.
 func (a record) managedBy(p session.Principal) bool {
-	return isAdmin(p) || (a.author == p.UserID && authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionAnnouncementsWrite))
+	return isAdmin(p) || a.kind == request && isOffice(p) || (a.author == p.UserID && authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionAnnouncementsWrite))
 }
 
 // overOn: the day of the event has passed.
@@ -201,14 +206,26 @@ func (s *Service) readerOf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 }
 
 // sees is the SQL condition on an announcement a that the reader may read it: a published one that reached a child of hers or a
-// student a teacher looks after, one to an offering she teaches, one to the whole school for every teacher, any for the office. Its arguments are args.
+// student a teacher looks after, one to an offering she teaches, one to the whole school for every teacher, any for the office. The questions of a list are read by
+// whoever answers them, the guardians with custody. Its arguments are args.
 func (r reader) sees(first int) (string, []any) {
 	n := func(i int) string { return "$" + strconv.Itoa(first+i) }
 	return `a.state <> 'DRAFT' AND (` + n(0) + `::boolean OR (` + n(1) + `::boolean AND a.audience_kind = 'SCHOOL') OR EXISTS (
 			SELECT 1 FROM announcement_students x WHERE x.announcement_id = a.announcement_id AND x.student_id = ANY(` + n(2) + `::uuid[])
-			AND (a.kind <> 'EVENT' OR x.student_id <> ALL(` + n(3) + `::uuid[]))) OR EXISTS (
+			AND (a.kind <> 'EVENT' OR x.student_id <> ALL(` + n(3) + `::uuid[])) AND (a.kind <> 'REQUEST' OR x.left_on IS NULL AND x.student_id = ANY(` + n(5) + `::uuid[]))) OR EXISTS (
 			SELECT 1 FROM announcement_audiences o WHERE o.announcement_id = a.announcement_id AND o.offering_id = ANY(` + n(4) + `::uuid[])))`,
-		[]any{isOffice(r.p), r.p.Roles.Has(authz.RoleTeacher), append(keys(r.kids), keys(r.charges)...), r.withheld(), r.teaches}
+		[]any{isOffice(r.p), r.p.Roles.Has(authz.RoleTeacher), append(keys(r.kids), keys(r.charges)...), r.withheld(), r.teaches, r.inCustody()}
+}
+
+// inCustody are the children the reader answers for.
+func (r reader) inCustody() []string {
+	out := []string{}
+	for id, k := range r.kids {
+		if k.custody {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // withheld are the children whose events the reader does not see: a pickup restriction names her (REQ-CUST-SAFE-012), and an event says when
@@ -277,6 +294,9 @@ func (r reader) answers(ctx context.Context, tx pgx.Tx, list []record) (map[stri
 		if a.kind == consent && r.kids[student].self {
 			// A student reads the form and never what her parents decided about her (PROFILES §3).
 			return nil
+		}
+		if a.kind == request {
+			return nil // its answers stand on the list (GetListQuestions)
 		}
 		row := &commv1.ChildRegistration{StudentId: student, FirstName: name, State: recorded(coming), Answers: slices.Clone(given), ByName: by,
 			Left: left, MayAnswer: !left && a.mayAnswer(r.kids[student], r.today)}
@@ -404,7 +424,7 @@ func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.
 			}
 		}
 		cond, args := r.sees(3)
-		got, more, err := collect(` WHERE NOT ($2 AND (a.author_user_id IS NOT DISTINCT FROM $1::uuid OR $8)) AND `+cond+` ORDER BY a.published_at DESC, a.announcement_id DESC LIMIT $9`,
+		got, more, err := collect(` WHERE NOT ($2 AND (a.author_user_id IS NOT DISTINCT FROM $1::uuid OR $9)) AND `+cond+` ORDER BY a.published_at DESC, a.announcement_id DESC LIMIT $10`,
 			append(append([]any{p.UserID, out.MayWrite}, args...), isAdmin(p), limit+1)...)
 		if err != nil {
 			return err
@@ -434,6 +454,16 @@ func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.
 			if todo, err = pgx.CollectRows(rows, scanRecord); err != nil {
 				return err
 			}
+			asked, err := unansweredRequests(ctx, tx, r)
+			if err != nil {
+				return err
+			}
+			todo = append(todo, asked...)
+			slices.SortStableFunc(todo, func(a, b record) int { return cmp.Or(a.answerUntil, a.until).Compare(*cmp.Or(b.answerUntil, b.until)) })
+		}
+		toAnswer := map[string]bool{}
+		for _, a := range todo {
+			toAnswer[a.id] = a.kind == request
 		}
 		answers, err := r.answers(ctx, tx, append(slices.Clone(got), todo...))
 		if err != nil {
@@ -445,7 +475,7 @@ func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.
 		}
 		received := func(a record) *commv1.AnnouncementRow {
 			row := a.row()
-			row.Children, row.Unread = answers[a.id], !slices.Contains(opened, a.id)
+			row.Children, row.Unread, row.ToDo = answers[a.id], !slices.Contains(opened, a.id), toAnswer[a.id]
 			for _, c := range row.Children {
 				row.ToDo = row.ToDo || (c.MayAnswer && c.Holds == commv1.RegistrationState_REGISTRATION_STATE_OPEN && !a.lateOn(r.today) && (a.answerUntil == nil || !a.answerUntil.Before(r.today)))
 			}
@@ -494,7 +524,7 @@ func managed(ctx context.Context, tx pgx.Tx, today time.Time, list []record) ([]
 	// The list shows the households that have read it where it has no registrations to count.
 	var letters []string
 	for _, a := range list {
-		if a.state != draft && !a.registration && a.kind != consent {
+		if a.state != draft && !a.registration && a.kind != consent && a.kind != request {
 			letters = append(letters, a.id)
 		}
 	}
@@ -539,6 +569,9 @@ func (r reader) wire(ctx context.Context, tx pgx.Tx, a record) (*commv1.Announce
 			Audience: &commv1.Audience{Kind: audienceOf(a.audience), GroupName: a.group}},
 		CancelMessage: a.cancelMessage, CancelledBy: a.cancelledBy, AfterDeadline: a.lateOn(r.today), Over: a.overOn(r.today),
 	}
+	if a.kind == request {
+		out.AnswerUntil = wireDay(a.answerUntil)
+	}
 	if a.publishedAt != nil {
 		out.PublishedAt = timestamppb.New(*a.publishedAt)
 	}
@@ -557,7 +590,7 @@ func (r reader) wire(ctx context.Context, tx pgx.Tx, a record) (*commv1.Announce
 		return nil, err
 	}
 	if manages {
-		out.Content.Audience.Ids = a.ids
+		out.Content.Audience.Ids, out.ListId = a.ids, a.list
 		if a.state == draft && a.audience == audienceNames[toGroup] {
 			if out.Group, err = groupOf(ctx, tx, r.today, a.ids); err != nil {
 				return nil, err

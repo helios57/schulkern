@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/helios57/schulkern/backend/internal/core/childlists"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
@@ -213,6 +214,20 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 				return err
 			}
 			out.Reminded = childrenOf(to)
+		} else if a.kind == request {
+			if a.answerUntil.Before(dayOf(now)) {
+				return refused("over")
+			}
+			families, err := missingFamilies(ctx, tx, now, a.id)
+			if err != nil {
+				return err
+			}
+			for _, u := range families {
+				if len(reachable([]*childlists.Unit{u})) > 0 {
+					out.Reminded++
+				}
+			}
+			to = reachable(families)
 		} else {
 			_, list, err := receipts(ctx, tx, now, a.id)
 			if err != nil {
@@ -225,13 +240,13 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 				}
 			}
 		}
-		if len(to) == 0 && a.kind == consent {
+		if len(to) == 0 && (a.kind == consent || a.kind == request) {
 			return refused("all_answered")
 		}
 		if len(to) == 0 {
 			return refused("all_read")
 		}
-		if err := send(ctx, tx, now, p.UserID, KindReminder, a.id, notify.Params{Subject: a.title, From: dayText(a.answerUntil)}, oncePerPerson(to)); err != nil {
+		if err := send(ctx, tx, now, p.UserID, KindReminder, a.id, notify.Params{Subject: a.title, Before: aboutRequest(a), From: dayText(a.answerUntil)}, oncePerPerson(to)); err != nil {
 			return err
 		}
 		// A child who joined since gets the event itself, not a reminder of it.

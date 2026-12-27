@@ -1,8 +1,10 @@
+import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { map } from 'rxjs';
+import formCss from '../../../styles/family-form.css' with { loader: 'file' };
 import {
   Announcement,
   AnnouncementChange,
@@ -20,7 +22,9 @@ import { PeopleSearch } from '../../core/lists/people-search';
 import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, zurichDateTime, zurichDay } from '../../core/people/labels';
+import { lazyCard } from '../../core/lazy-card';
 import { SessionStore } from '../../core/rpc/session.store';
+import { loadStyles } from '../../core/styles';
 import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -48,6 +52,7 @@ import { RegisterCard } from './register-card';
     CommPhoto,
     ConsentCard,
     Icon,
+    NgComponentOutlet,
     PeopleSearch,
     PlainText,
     ReceiptsCard,
@@ -80,6 +85,12 @@ export class AnnouncementPage {
 
   protected readonly event = computed(() => this.item()?.content?.event);
   protected readonly consent = computed(() => this.item()?.content?.consent);
+  /** The questions of a list of children (slice 9B.22): answered here, and read on the list. */
+  protected readonly asks = computed(() => this.item()?.content?.kind === AnnouncementKind.ANNOUNCEMENT_KIND_REQUEST);
+  protected readonly questions = lazyCard(
+    async () => (await Promise.all([import('./list-questions-card'), loadStyles(formCss)]))[0].ListQuestionsCard,
+    () => this.asks() && this.session.view() === Role.ROLE_GUARDIAN,
+  );
   /** The photos one sees, each with its number among all of them, as the notes about the hidden ones count. */
   protected readonly photos = computed(() =>
     (this.item()?.content?.photos ?? []).map((p, i) => ({ ...p, n: i + 1 })).filter((p) => !p.hidden),

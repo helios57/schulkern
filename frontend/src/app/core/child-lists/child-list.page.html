@@ -38,8 +38,8 @@
 }
 
 @if (all(); as a) {
-  <div class="sk-cl-tools">
-    <sk-field class="sk-cl-list" [label]="i18n.t('childlists.list')">
+  <div class="sk-ol-tools">
+    <sk-field class="sk-ol-list" [label]="i18n.t('childlists.list')">
       <select #list skInput [disabled]="busy()" (change)="open(list)" data-e2e="childlists.choose">
         <optgroup [label]="i18n.t('childlists.templates')">
           @for (l of templates(); track l.id) {
@@ -49,7 +49,9 @@
         @if (own().length > 0) {
           <optgroup [label]="i18n.t('childlists.own')">
             @for (l of own(); track l.id) {
-              <option [value]="l.id" [selected]="l.id === listId()">{{ l.title }}</option>
+              <option [value]="l.id" [selected]="l.id === listId()">
+                {{ l.ownerName ? i18n.t('childlists.of', { name: l.title, owner: l.ownerName }) : l.title }}
+              </option>
             }
           </optgroup>
         }
@@ -59,7 +61,7 @@
     <button
       skButton
       [attr.aria-expanded]="editing()"
-      aria-controls="sk-cl-edit"
+      [attr.aria-controls]="editing() ? 'sk-ol-edit' : null"
       (click)="editing.set(!editing())"
       data-e2e="childlists.edit"
     >
@@ -67,13 +69,8 @@
     </button>
   </div>
 
-  <section
-    id="sk-cl-edit"
-    class="sk-card sk-vstack"
-    [hidden]="!editing()"
-    [attr.aria-label]="i18n.t('childlists.edit')"
-  >
-    @if (editing()) {
+  @if (editing()) {
+    <section id="sk-ol-edit" class="sk-card sk-vstack" [attr.aria-label]="i18n.t('childlists.edit')">
       <sk-field [label]="i18n.t('childlists.name')">
         <input
           skInput
@@ -83,12 +80,22 @@
           data-e2e="childlists.name"
         />
       </sk-field>
+      <sk-field [label]="i18n.t('childlists.note')" [help]="i18n.t('childlists.note.help')">
+        <textarea
+          skInput
+          rows="3"
+          maxlength="2000"
+          [value]="draft().note"
+          (input)="change({ note: value($event) }, false)"
+          data-e2e="childlists.note"
+        ></textarea>
+      </sk-field>
       <h2 class="sk-h3 sk-m0">{{ i18n.t('childlists.columns') }}</h2>
       <p class="sk-help sk-m0">{{ i18n.t('childlists.columns.help') }}</p>
-      <ol class="sk-cl-columns" data-e2e="childlists.columns">
-        @for (x of placed(); track x.c.key || 'empty ' + x.at) {
+      <ol class="sk-ol-columns" data-e2e="childlists.columns">
+        @for (x of placed(); track x.c.key || `empty ${x.at}`) {
           <li [attr.data-column]="x.at" data-e2e="childlists.column">
-            <div class="sk-cl-column">
+            <div class="sk-ol-column">
               @if (x.c.key) {
                 <span class="sk-grow sk-min0 sk-wrap-anywhere" data-e2e="childlists.column.name">
                   @if (x.sensitive) {
@@ -143,7 +150,7 @@
               </button>
             </div>
             @if (x.answers.length > 0) {
-              <details class="sk-cl-filter" data-e2e="childlists.filter">
+              <details class="sk-ol-filter" data-e2e="childlists.filter">
                 <summary>
                   {{ i18n.t('childlists.filter') }}
                   @if (x.c.filter.length > 0) {
@@ -151,7 +158,7 @@
                   }
                 </summary>
                 <div
-                  class="sk-cl-answers"
+                  class="sk-ol-answers"
                   role="group"
                   [attr.aria-label]="i18n.t('childlists.filter.of', { name: x.name })"
                 >
@@ -172,8 +179,8 @@
           </li>
         }
       </ol>
-      <div class="sk-cl-tools">
-        <sk-field class="sk-cl-list" [label]="i18n.t('childlists.add')">
+      <div class="sk-ol-tools">
+        <sk-field class="sk-ol-list" [label]="i18n.t('childlists.add')">
           <select #field skInput [disabled]="full()" (change)="add(field)" data-e2e="childlists.add">
             <option value="">{{ i18n.t('childlists.add.choose') }}</option>
             @for (b of offered(); track b.name) {
@@ -191,15 +198,24 @@
           <sk-icon name="plus" />{{ i18n.t('childlists.add.empty') }}
         </button>
       </div>
+      <sk-own-fields
+        [fields]="draft().fields"
+        [asked]="!!chosen()?.asked"
+        (kept)="keepField($event)"
+        (removed)="removeField($event)"
+      />
+      @if (a.mayKeepTemplates && draft().fields.length > 0) {
+        <p class="sk-help sk-m0">{{ i18n.t('childlists.fields.template') }}</p>
+      }
       @if ((out()?.table?.classes ?? []).length > 0) {
-        <details class="sk-cl-filter" data-e2e="childlists.classes">
+        <details class="sk-ol-filter" data-e2e="childlists.classes">
           <summary>
             {{ i18n.t('childlists.classes') }}
             @if (classFilter().length > 0) {
               ({{ classFilter().length }})
             }
           </summary>
-          <div class="sk-cl-answers" role="group" [attr.aria-label]="i18n.t('childlists.classes')">
+          <div class="sk-ol-answers" role="group" [attr.aria-label]="i18n.t('childlists.classes')">
             @for (v of out()!.table.classes; track v.id) {
               <label class="sk-check"
                 ><input
@@ -306,8 +322,26 @@
           }
         }
       </div>
+    </section>
+  }
+
+  @if (chosen(); as l) {
+    @if (draft().note && !editing()) {
+      <p class="sk-m0 sk-ol-text" data-e2e="childlists.note.text">{{ draft().note }}</p>
     }
-  </section>
+    @if (!l.template && l.mayChange) {
+      @for (id of [l.id]; track id) {
+        <sk-share-list [listId]="id" [people]="a.people" [sharedWith]="l.sharedWith" />
+      }
+    }
+    @if (!l.template && draft().fields.length > 0) {
+      @if (dirty()) {
+        <p class="sk-help sk-m0" data-e2e="childlists.unsaved">{{ i18n.t('childlists.unsaved') }}</p>
+      } @else {
+        <sk-request-slot [listId]="l.id" [siteId]="choice().siteId" [levelId]="choice().levelId" />
+      }
+    }
+  }
 
   <sk-place-filter
     [sites]="a.head?.sites ?? []"
@@ -323,7 +357,7 @@
 
   @if (out(); as o) {
     @if (without().length > 0) {
-      <ul class="sk-cl-hints" data-e2e="childlists.without">
+      <ul class="sk-ol-hints" data-e2e="childlists.without">
         @for (c of without(); track c.key) {
           <li>{{ i18n.t('childlists.noRight.of', { name: c.heading }) }}</li>
         }
@@ -339,11 +373,11 @@
       <sk-people-search [search]="search" [shown]="found()" [of]="o.table.total?.children ?? 0" />
       @for (x of groups(); track x.at) {
         <section
-          class="sk-cl-scroll"
+          class="sk-ol-scroll"
           tabindex="0"
           [attr.aria-label]="x.g.name || draft().title || i18n.t('childlists.title')"
         >
-          <table class="sk-cl" data-e2e="childlists.table">
+          <table class="sk-ol" data-e2e="childlists.table">
             @if (x.g.name) {
               <caption>
                 <span class="sk-strong" data-e2e="childlists.group.name">{{ x.g.name }}</span>
@@ -370,12 +404,41 @@
                   <th scope="row" class="sk-strong">{{ r.firstName }} {{ r.lastName }}</th>
                   <td>{{ r.className }}</td>
                   @for (h of heads(); track h.at) {
-                    <td [class.sk-cl-blank]="!h.c.key" data-e2e="childlists.cell">
-                      <span class="sk-cl-label" aria-hidden="true">{{ h.c.heading }}</span>
+                    <td [class.sk-ol-blank]="!h.c.key" data-e2e="childlists.cell">
+                      <span class="sk-ol-label" aria-hidden="true">{{ h.c.heading }}</span>
                       @if (says(r.cells[h.at]!); as said) {
                         <span class="sk-muted">{{ said }}</span>
                       } @else {
-                        <span class="sk-cl-text">{{ r.cells[h.at]!.text }}</span>
+                        <span class="sk-ol-text">{{ r.cells[h.at]!.text }}</span>
+                      }
+                      @if (fillable(h.c.key); as f) {
+                        @for (u of r.cells[h.at]!.units; track u.id) {
+                          @if (filling() === cellId(r.studentId, f, u)) {
+                            <sk-fill-cell
+                              [listId]="listId()"
+                              [studentId]="r.studentId"
+                              [field]="f"
+                              [unit]="u"
+                              (closed)="filling.set('')"
+                            />
+                          } @else {
+                            <button
+                              skButton
+                              variant="ghost"
+                              class="sk-btn--icon"
+                              [attr.aria-label]="
+                                i18n.t('childlists.fill', {
+                                  field: f.name,
+                                  name: u.name || `${r.firstName} ${r.lastName}`,
+                                })
+                              "
+                              (click)="filling.set(cellId(r.studentId, f, u))"
+                              data-e2e="childlists.fill"
+                            >
+                              <sk-icon name="edit" />
+                            </button>
+                          }
+                        }
                       }
                     </td>
                   }
@@ -388,20 +451,38 @@
     }
     @if (o.table.total?.children === 0) {
       <p class="sk-empty" data-e2e="childlists.none">{{ i18n.t('childlists.none') }}</p>
+      @if (choice().siteId || choice().levelId) {
+        <button
+          skButton
+          class="sk-self-start"
+          (click)="pick({ siteId: '', levelId: '' })"
+          data-e2e="childlists.none.all"
+        >
+          {{ i18n.t('childlists.none.all') }}
+        </button>
+      }
     }
     @if (counts() && o.table.total?.children && !search.on()) {
-      <section class="sk-card sk-vstack" aria-labelledby="sk-cl-numbers" data-e2e="childlists.numbers">
-        <h2 class="sk-h3 sk-m0" id="sk-cl-numbers">{{ i18n.t('childlists.numbers') }}</h2>
+      <section class="sk-card sk-vstack" aria-labelledby="sk-ol-numbers" data-e2e="childlists.numbers">
+        <h2 class="sk-h3 sk-m0" id="sk-ol-numbers">{{ i18n.t('childlists.numbers') }}</h2>
         @if (o.table.overlapping) {
           <p class="sk-help sk-m0" data-e2e="childlists.overlapping">{{ i18n.t('childlists.overlapping') }}</p>
+        }
+        @if (o.table.familiesOverlap) {
+          <p class="sk-help sk-m0" data-e2e="childlists.familiesOverlap">{{ i18n.t('childlists.familiesOverlap') }}</p>
         }
         @for (g of numbered(); track $index) {
           <div data-e2e="childlists.count">
             <h3 class="sk-sm sk-strong sk-m0">{{ g.name || i18n.t('childlists.total') }}: {{ g.children }}</h3>
-            <dl class="sk-cl-counts">
+            <dl class="sk-ol-counts">
               @for (n of g.numbers; track n.column) {
                 <div>
-                  <dt>{{ o.table.columns[n.column]!.heading }}</dt>
+                  <dt>
+                    {{ o.table.columns[n.column]!.heading }}
+                    @if (o.table.columns[n.column]!.perFamily) {
+                      ({{ i18n.t('childlists.families', { n: n.families }) }})
+                    }
+                  </dt>
                   <dd>
                     @for (c of n.counts; track $index) {
                       <span class="sk-num">{{ c.name }}: {{ c.children }}</span>

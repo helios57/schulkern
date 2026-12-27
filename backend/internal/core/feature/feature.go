@@ -27,6 +27,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
+	"github.com/helios57/schulkern/backend/internal/core/childlists"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
@@ -143,6 +144,9 @@ type Deps struct {
 	// ChildData is the directory of the data of a child (slice 9B.18; REQ-CUST-GOV-074): a feature that keeps some of it adds its fields; nil where nothing
 	// asks.
 	ChildData *childdata.Directory
+	// ChildLists are the lists the team puts together (slice 9B.22): the feature that asks the parents to fill in the own fields of one registers itself (SetAsking);
+	// nil where nothing asks.
+	ChildLists *childlists.Service
 }
 
 // WakeJobs calls Wake when there is one.

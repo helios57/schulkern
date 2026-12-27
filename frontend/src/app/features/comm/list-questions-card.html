@@ -1,0 +1,56 @@
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.error.load') }}</p>
+}
+@if (ready() && data(); as d) {
+  @if (d.questions.length > 0) {
+    <section class="sk-card sk-vstack" aria-labelledby="cm-questions" data-e2e="comm.questions">
+      <h2 class="sk-h3 sk-m0" id="cm-questions">{{ i18n.t('comm.questions') }}</h2>
+      @if (d.over) {
+        <div class="sk-row sk-row--info" role="note" data-e2e="comm.questions.over">
+          <sk-icon name="clock" /><span class="sk-grow">{{ i18n.t('comm.questions.over') }}</span>
+        </div>
+      } @else if (d.mayAnswer) {
+        <p class="sk-help sk-m0">{{ i18n.t('comm.questions.help') }}</p>
+      }
+      @for (part of parts(); track part.id) {
+        <div class="sk-vstack" role="group" [attr.aria-label]="part.name || i18n.t('comm.questions.family')">
+          <h3 class="sk-sm sk-strong sk-m0">{{ part.name || i18n.t('comm.questions.family') }}</h3>
+          @for (t of part.list; track t.q.fieldId) {
+            <div data-e2e="comm.question">
+              <sk-child-edit
+                [field]="t.field"
+                [(value)]="t.value"
+                [(noDate)]="t.noDate"
+                [disabled]="!d.mayAnswer || busy()"
+              />
+            </div>
+          }
+        </div>
+      }
+      <div role="status">
+        @if (saved()) {
+          <p class="sk-sm sk-m0" data-e2e="comm.questions.saved">
+            <sk-icon name="check" /> {{ i18n.t('comm.questions.saved') }}
+          </p>
+        }
+      </div>
+      @if (problem()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="comm.questions.problem">
+          <sk-icon name="alert" />{{ problem() }}
+        </p>
+      }
+      @if (d.mayAnswer) {
+        <button
+          skButton
+          variant="primary"
+          class="sk-self-start"
+          [disabled]="busy() || wrong()"
+          (click)="send()"
+          data-e2e="comm.questions.send"
+        >
+          {{ i18n.t('comm.questions.send') }}
+        </button>
+      }
+    </section>
+  }
+}

@@ -167,7 +167,7 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	if err := seed.WriteDemoPermissions(ctx, conn, now); err != nil {
 		return fmt.Errorf("demo-reset: what the families allow: %w", err)
 	}
-	if err := seed.WriteDemoChildLists(ctx, conn, now); err != nil {
+	if err := seed.WriteDemoChildLists(ctx, conn, keys, now); err != nil {
 		return fmt.Errorf("demo-reset: the lists of children: %w", err)
 	}
 	if err := seed.WriteDemoDaily(ctx, conn, keys, now); err != nil {

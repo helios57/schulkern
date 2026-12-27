@@ -23,7 +23,11 @@
       <h1 class="sk-h1 sk-wrap-anywhere" data-e2e="comm.item.title">{{ a.content!.title }}</h1>
       <div class="sk-sm sk-muted sk-num" data-e2e="comm.item.by">{{ a.authorName }} · {{ at(a.publishedAt) }}</div>
     </div>
-    @if (a.manages && !cancelled()) {
+    @if (asks() && a.listId) {
+      <a skButton routerLink="/lists/own" [queryParams]="{ list: a.listId }" data-e2e="comm.item.list">
+        <sk-icon name="edit" />{{ i18n.t('comm.request.list') }}
+      </a>
+    } @else if (a.manages && !cancelled()) {
       <a skButton [routerLink]="['/post/announcements', a.id, 'edit']" data-e2e="comm.item.edit">
         <sk-icon name="edit" />{{ i18n.t('comm.edit') }}
       </a>
@@ -33,7 +37,9 @@
     <div class="sk-banner" role="status" data-e2e="comm.item.cancelled">
       <sk-icon name="alert" />
       <div class="sk-grow">
-        <strong>{{ i18n.t(consent() ? 'comm.consent.withdrawn' : 'comm.cancelled') }}</strong>
+        <strong>{{
+          i18n.t(asks() ? 'comm.request.withdrawn' : consent() ? 'comm.consent.withdrawn' : 'comm.cancelled')
+        }}</strong>
         <div>
           @if (a.cancelMessage) {
             «{{ a.cancelMessage }}»
@@ -66,6 +72,12 @@
         <dl class="sk-kv">
           <dt>{{ i18n.t('comm.field.answerUntil') }}</dt>
           <dd class="sk-num" data-e2e="comm.item.answerUntil">{{ date(c.answerUntil) }}</dd>
+        </dl>
+      }
+      @if (asks()) {
+        <dl class="sk-kv">
+          <dt>{{ i18n.t('comm.field.answerUntil') }}</dt>
+          <dd class="sk-num" data-e2e="comm.item.answerUntil">{{ date(a.answerUntil) }}</dd>
         </dl>
       }
       @if (photos().length > 0) {
@@ -132,6 +144,11 @@
           (outdated)="reload()"
         />
       }
+    }
+    @if (questions(); as type) {
+      <div class="sk-cm-side">
+        <ng-container [ngComponentOutlet]="type" [ngComponentOutletInputs]="{ announcementId: a.id }" />
+      </div>
     }
     @if (list(); as l) {
       <section class="sk-card sk-vstack sk-cm-table" aria-labelledby="cm-regs" data-e2e="comm.registrations">
@@ -212,7 +229,7 @@
         [announcementId]="a.id"
         [receipts]="r"
         [form]="!!consent()"
-        [open]="!cancelled() && !a.over"
+        [open]="!cancelled() && !a.over && !asks()"
         (changed)="receipts.set($event)"
       />
     }

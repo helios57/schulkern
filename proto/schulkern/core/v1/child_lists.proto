@@ -1,17 +1,20 @@
 // ChildListService: the lists of children that the team puts together itself from what the school knows about them (Listen): the columns, a filter, the
-// order, groups and numbers, kept as an own list or as a template for everybody (REQ-CUST-GOV-090 to -092; UJ-17).
+// order, groups and numbers, kept as an own list or as a template for everybody (REQ-CUST-GOV-090 to -092; UJ-17); and the own fields of a list, which the team
+// fills in or the parents answer (REQ-CUST-GOV-093, -094; the request to the parents: ListRequestService of comm).
 syntax = "proto3";
 
 package schulkern.core.v1;
 
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/family_form.proto";
 import "schulkern/core/v1/lists.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
 // Authorization (PROFILES §3, "Lists of children put together"): teachers, care staff and the office. A column is read of a child by whoever reads that
 // field of her anywhere else, at the moment of the call; what somebody does not read leaves no trace in a filter, an order, a group or a number. The office
-// alone saves and removes a template; an own list is there for its owner alone. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key"
+// alone saves and removes a template; an own list is there for its owner, for whom she shares it with, and for the office once its parents were asked: they open,
+// print and fill it in, and she alone changes, shares and removes it. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key"
 // for a key that is no UUID or that another person or another call used.
 service ChildListService {
   // Reads the caller's lists, the templates, the fields she may choose and the sites and levels.
@@ -20,11 +23,20 @@ service ChildListService {
   // "STEP_UP_REQUIRED". Whoever sees a sensitive field is kept in the log, once for an opening. NOT_FOUND "list"; INVALID_ARGUMENT names the part of the
   // definition ("title", "columns", "sort", "group", "opening_id").
   rpc ReadChildList(ReadChildListRequest) returns (stream ReadChildListResponse);
-  // Saves an own list or a template. NOT_FOUND "list"; PERMISSION_DENIED "template"; ALREADY_EXISTS "title" for a second template of the name;
+  // Saves an own list or a template. An own field that has answers, or that the parents were asked, is kept when the definition leaves it out; to change its kind,
+  // its options or whom it is for then answers FAILED_PRECONDITION "answered". NOT_FOUND "list"; PERMISSION_DENIED "template", "owner"; ALREADY_EXISTS "title" for a second template of the name;
   // FAILED_PRECONDITION "full" for more than 100 own lists; ABORTED "stale"; INVALID_ARGUMENT as ReadChildList.
   rpc SaveChildList(SaveChildListRequest) returns (SaveChildListResponse);
-  // Removes an own list or a template. NOT_FOUND "list"; PERMISSION_DENIED "template"; ABORTED "stale".
+  // Removes an own list with its answers, or a template; a request to the parents that is still open is taken back, and they are told. NOT_FOUND "list";
+  // PERMISSION_DENIED "template", "owner"; ABORTED "stale".
   rpc DeleteChildList(DeleteChildListRequest) returns (DeleteChildListResponse);
+  // Says who of the team opens an own list beside its owner. NOT_FOUND "list"; PERMISSION_DENIED "owner"; INVALID_ARGUMENT "people" for somebody who has no
+  // lists of children, or for a template.
+  rpc ShareChildList(ShareChildListRequest) returns (ShareChildListResponse);
+  // Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND "list", "field"; PERMISSION_DENIED "student" for a
+  // child she does not read it of, "late" after the deadline of the parents for everybody but the office and whoever asked them; INVALID_ARGUMENT "unit", "value",
+  // "option", "number", "text".
+  rpc FillChildList(FillChildListRequest) returns (FillChildListResponse);
   // Reads the list as a PDF (A4), like ReadChildList. A field that stands on no paper is left out like one she does not read. FAILED_PRECONDITION "empty"
   // without a child.
   rpc PrintChildList(PrintChildListRequest) returns (stream PrintChildListResponse);
@@ -52,6 +64,20 @@ message ChildListColumn {
   repeated string filter = 3;
 }
 
+// A field of the list's own.
+message ChildListOwnField {
+  // Its ID (UUID); the key of its column is "own." and this ID. A new field gets another one when the list is saved.
+  string id = 1;
+  // The name or the question, at most 120 characters.
+  string name = 2;
+  // The kind: a text, a number, yes or no, a day, or one of the options.
+  ChildFieldKind kind = 3;
+  // The options of a choice: 2 to 20, each at most 60 characters and once.
+  repeated string options = 4;
+  // A household answers once for all its children; otherwise there is one answer for each child.
+  bool per_family = 5;
+}
+
 // What a list is made of. First name, last name and class always stand on it.
 message ChildListDefinition {
   // The title, at most 80 characters.
@@ -68,6 +94,10 @@ message ChildListDefinition {
   ChildListShows shows = 6;
   // The PDF is in landscape.
   bool landscape = 7;
+  // What the list is for, at most 2000 characters; the parents read it above the questions.
+  string note = 8;
+  // Its own fields, at most 20; none on a template. Each stands on the list as a column.
+  repeated ChildListOwnField fields = 9;
 }
 
 // A list in the choice.
@@ -82,6 +112,22 @@ message ChildListSummary {
   ChildListDefinition definition = 4;
   // The version, for a change.
   int64 row_version = 5;
+  // The caller changes, shares and removes it.
+  bool may_change = 6;
+  // The name of the owner of a list that is not the caller's; empty for her own and for a template.
+  string owner_name = 7;
+  // Its parents were asked: its own fields stay as they are.
+  bool asked = 8;
+  // With whom its owner shares it.
+  repeated string shared_with = 9;
+}
+
+// Somebody of the team.
+message ChildListPerson {
+  // Her account.
+  string user_id = 1;
+  // Her name.
+  string name = 2;
 }
 
 // A field to choose.
@@ -109,6 +155,8 @@ message ListChildListsResponse {
   ListHead head = 3;
   // She saves and removes templates.
   bool may_keep_templates = 4;
+  // With whom she can share a list, by name; without herself.
+  repeated ChildListPerson people = 5;
 }
 
 // Asks for a list.
@@ -159,13 +207,15 @@ message ChildListTableColumn {
   repeated ChildListAnswer answers = 5;
   // There are children on the list of whom she does not read it.
   bool partly = 6;
+  // An own field that a household answers.
+  bool per_family = 7;
 }
 
 // How often an answer was given.
 message ChildListCount {
   // The name of the answer, in the language of the caller.
   string name = 1;
-  // For how many children.
+  // For how many children, or families where ChildListNumbers has some.
   int32 children = 2;
 }
 
@@ -177,6 +227,8 @@ message ChildListNumbers {
   repeated ChildListCount counts = 2;
   // The sum of a column of numbers, over the children with a number; empty for another one, and when nobody has given one.
   string sum = 3;
+  // How many families the counts are about, for a field that a household answers; 0 for another one.
+  int32 families = 4;
 }
 
 // A group of the table.
@@ -205,6 +257,8 @@ message ChildListTable {
   bool without_right = 6;
   // What can be chosen of the class.
   repeated ChildListAnswer classes = 7;
+  // A family with several children stands in several groups; in the total it counts once.
+  bool families_overlap = 8;
 }
 
 // What a cell says.
@@ -223,12 +277,26 @@ enum ChildListCellState {
   CHILD_LIST_CELL_STATE_NO_RIGHT = 5;
 }
 
+// The answer of a child or of one of her families to an own field.
+message ChildListUnit {
+  // Whose it is, for FillChildList.
+  string id = 1;
+  // The parents of the household; empty for a child, for her only family, and for the care staff.
+  string name = 2;
+  // The answer; missing for none, and for one that was left empty.
+  ChildValue value = 3;
+  // What it says.
+  ChildListCellState state = 4;
+}
+
 // A cell.
 message ChildListCell {
   // The value in words, in the language of the caller, line by line.
   string text = 1;
   // What it says.
   ChildListCellState state = 2;
+  // The answers to an own field, one for the child or one for each of her families; none where the caller does not read it.
+  repeated ChildListUnit units = 3;
 }
 
 // A child in a group.
@@ -289,6 +357,38 @@ message DeleteChildListRequest {
 
 // The list is gone.
 message DeleteChildListResponse {}
+
+// Shares a list.
+message ShareChildListRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The list.
+  string list_id = 2;
+  // Everybody it is shared with from now on, at most 50.
+  repeated string user_ids = 3;
+}
+
+// The list is shared.
+message ShareChildListResponse {}
+
+// Fills in an own field.
+message FillChildListRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The list.
+  string list_id = 2;
+  // The own field (UUID).
+  string field_id = 3;
+  // The child in whose row it stands.
+  string student_id = 4;
+  // Whose answer it is (ChildListUnit).
+  string unit_id = 5;
+  // The answer; missing takes it away.
+  ChildValue value = 6;
+}
+
+// It is filled in.
+message FillChildListResponse {}
 
 // Asks for the PDF.
 message PrintChildListRequest {

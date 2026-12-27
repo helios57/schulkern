@@ -171,6 +171,15 @@
 - /api/v1/schulkern.comm.v1.ConsentService/SetPhotoConsent  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Gives, refuses or revokes the photo consent of a child for an audience.
 - /api/v1/schulkern.comm.v1.ConsentService/SettleTakedown  [roles SECRETARY,SCHOOL_ADMIN]: Notes that the office looked and took down what it could.
 
+### ListRequestService
+
+- /api/v1/schulkern.comm.v1.ListRequestService/AnswerListQuestions  [browser only]: Gives answers; the last one of a household, or for a child of both parents, holds.
+- /api/v1/schulkern.comm.v1.ListRequestService/ChangeListRequest  [browser only]: Changes the last day and when the owner is reminded of it.
+- /api/v1/schulkern.comm.v1.ListRequestService/ExtendListRequest  [browser only]: Asks also the families of the children who came to the list since.
+- /api/v1/schulkern.comm.v1.ListRequestService/GetListQuestions  [browser only]: Reads the questions to the caller's family with the answers that hold.
+- /api/v1/schulkern.comm.v1.ListRequestService/GetListRequest  [browser only]: Reads how the request of a list stands, or whom it would reach.
+- /api/v1/schulkern.comm.v1.ListRequestService/SendListRequest  [browser only]: Asks the families of the children on the list.
+
 ### MessageService
 
 - /api/v1/schulkern.comm.v1.MessageService/GetOutOfOffice  [read only; roles TEACHER]: The caller's absences that run or come, and the teachers who can stand in for her.
@@ -202,9 +211,11 @@
 
 ### ChildListService
 
-- /api/v1/schulkern.core.v1.ChildListService/DeleteChildList  [browser only]: Removes an own list or a template.
+- /api/v1/schulkern.core.v1.ChildListService/DeleteChildList  [browser only]: Removes an own list with its answers, or a template; a request to the parents that is still open is taken back, and they are told.
+- /api/v1/schulkern.core.v1.ChildListService/FillChildList  [browser only]: Enters what holds in an own field for a child or for one of her families; the last answer holds.
 - /api/v1/schulkern.core.v1.ChildListService/ListChildLists  [browser only]: Reads the caller's lists, the templates, the fields she may choose and the sites and levels.
 - /api/v1/schulkern.core.v1.ChildListService/SaveChildList  [browser only]: Saves an own list or a template.
+- /api/v1/schulkern.core.v1.ChildListService/ShareChildList  [browser only]: Says who of the team opens an own list beside its owner.
 
 ### ChoreService
 

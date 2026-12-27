@@ -1,0 +1,154 @@
+@if (ready()) {
+  @if (failed()) {
+    <p class="sk-error sk-m0" role="alert">{{ i18n.t('comm.error.load') }}</p>
+  }
+  @if (request(); as x) {
+    @if (sent() || x.maySend) {
+      <section class="sk-card sk-vstack" aria-labelledby="cm-request" data-e2e="comm.request">
+        <h2 class="sk-h3 sk-m0" id="cm-request">{{ i18n.t('comm.request') }}</h2>
+        <div role="status">
+          @if (done()) {
+            <p class="sk-sm sk-m0" data-e2e="comm.request.done">{{ done() }}</p>
+          }
+        </div>
+        @if (problem()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="comm.request.problem">
+            <sk-icon name="alert" />{{ problem() }}
+          </p>
+        }
+        @if (sent()) {
+          <dl class="sk-kv">
+            <dt>{{ i18n.t('comm.field.answerUntil') }}</dt>
+            <dd class="sk-num" data-e2e="comm.request.until">{{ date(x.answerUntil) }}</dd>
+            <dt>{{ i18n.t('comm.request.answers') }}</dt>
+            <dd data-e2e="comm.request.count">
+              <span skChip [tone]="x.missing > 0 ? 'warn' : 'ok'"
+                ><sk-icon [name]="x.missing > 0 ? 'clock' : 'check'" />{{
+                  i18n.t('comm.request.count', { n: x.families - x.missing, of: x.families })
+                }}</span
+              >
+            </dd>
+            <dt>{{ i18n.t('comm.request.asked') }}</dt>
+            <dd class="sk-num">{{ at(x.sentAt) }}</dd>
+            @if (x.remindedAt) {
+              <dt>{{ i18n.t('comm.request.last') }}</dt>
+              <dd class="sk-num" data-e2e="comm.request.remindedAt">{{ at(x.remindedAt) }}</dd>
+            }
+          </dl>
+          @if (x.over) {
+            <p class="sk-sm sk-m0" data-e2e="comm.request.over">{{ i18n.t('comm.request.over') }}</p>
+          }
+        } @else {
+          <p class="sk-m0" data-e2e="comm.request.reach">{{ i18n.t('comm.request.reach', { n: x.families }) }}</p>
+          <p class="sk-help sk-m0">{{ i18n.t('comm.request.help') }}</p>
+        }
+        @if (x.withoutAccess.length > 0) {
+          <p class="sk-sm sk-m0" data-e2e="comm.request.withoutAccess">
+            {{ i18n.t('comm.request.withoutAccess', { names: x.withoutAccess.join('; ') }) }}
+          </p>
+        }
+        @if (x.withoutFamily.length > 0) {
+          <p class="sk-sm sk-m0">{{ i18n.t('comm.request.withoutFamily', { names: x.withoutFamily.join(', ') }) }}</p>
+        }
+        @if (x.maySend) {
+          @if (sent() && x.newChildren.length > 0 && !x.over) {
+            <div class="sk-row sk-row--info" role="note" data-e2e="comm.request.new">
+              <sk-icon name="info" />
+              <span class="sk-grow">{{ i18n.t('comm.request.new', { names: x.newChildren.join(', ') }) }}</span>
+            </div>
+            @if (!x.foreign) {
+              <button
+                skButton
+                class="sk-self-start"
+                [disabled]="busy()"
+                (click)="extend()"
+                data-e2e="comm.request.extend"
+              >
+                {{ i18n.t('comm.request.extend') }}
+              </button>
+            }
+          }
+          @if (x.foreign) {
+            <p class="sk-sm sk-m0" role="note" data-e2e="comm.request.foreign">{{ i18n.t('comm.request.foreign') }}</p>
+          }
+          @if (editing() || (!sent() && !x.foreign && x.families > 0)) {
+            <sk-field [label]="i18n.t('comm.field.answerUntil')">
+              <input
+                skInput
+                skDate
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [attr.placeholder]="i18n.t('comm.date.format')"
+                [value]="day()"
+                (input)="typeDay(value($event))"
+                data-e2e="comm.request.day"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('comm.request.hint')" [help]="i18n.t('comm.request.hint.help')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="2"
+                [value]="hint()"
+                (input)="typeHint(value($event))"
+                data-e2e="comm.request.hint"
+              />
+            </sk-field>
+          }
+          <div class="sk-actions">
+            @if (!sent()) {
+              @if (!x.foreign && x.families > 0) {
+                <button skButton variant="primary" [disabled]="busy()" (click)="send()" data-e2e="comm.request.send">
+                  <sk-icon name="mail" />{{ i18n.t('comm.request.send', { n: x.families }) }}
+                </button>
+              }
+            } @else if (editing()) {
+              <button skButton (click)="close()">{{ i18n.t('comm.cancel') }}</button>
+              <button
+                skButton
+                variant="primary"
+                [disabled]="busy()"
+                (click)="change()"
+                data-e2e="comm.request.change.save"
+              >
+                {{ i18n.t('comm.request.change.save') }}
+              </button>
+            } @else if (withdrawing()) {
+              <button skButton (click)="close()">{{ i18n.t('comm.cancel') }}</button>
+              <button
+                skButton
+                variant="danger"
+                [disabled]="busy()"
+                (click)="cancel()"
+                data-e2e="comm.request.withdraw.yes"
+              >
+                {{ i18n.t('comm.request.withdraw.yes') }}
+              </button>
+            } @else {
+              @if (x.missing > 0 && !x.over) {
+                <button
+                  skButton
+                  variant="primary"
+                  [disabled]="busy()"
+                  (click)="remind()"
+                  data-e2e="comm.request.remind"
+                >
+                  <sk-icon name="mail" />{{ i18n.t('comm.request.remind', { n: x.missing }) }}
+                </button>
+              }
+              <button skButton (click)="editing.set(true)" data-e2e="comm.request.change">
+                {{ i18n.t('comm.request.change') }}
+              </button>
+              <button skButton variant="ghost" (click)="withdrawing.set(true)" data-e2e="comm.request.withdraw">
+                {{ i18n.t('comm.request.withdraw') }}
+              </button>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+}

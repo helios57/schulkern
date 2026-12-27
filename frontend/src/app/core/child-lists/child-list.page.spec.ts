@@ -35,19 +35,21 @@ const TITLES: Record<string, string> = {
   'form.swims': 'Kann schwimmen',
   'core.ahv': 'AHV-Nummer',
 };
-const lists = (more: object = {}) =>
+const lists = (more: { mayKeepTemplates?: boolean; [field: string]: unknown } = {}) =>
   ListChildListsResponse.fromPartial({
     lists: [
       {
         id: 'coach',
         title: 'Mein Coach',
         template: true,
+        mayChange: !!more.mayKeepTemplates,
         rowVersion: 1n,
         definition: { title: 'Mein Coach', columns: [col('core.coach')], groupKey: 'core.coach', shows: 1 },
       },
       {
         id: 'mine',
         title: 'Ausflug',
+        mayChange: true,
         rowVersion: 4n,
         definition: { title: 'Ausflug', columns: [col('form.swims'), { heading: 'Da' }], shows: 2 },
       },
@@ -74,7 +76,7 @@ const lists = (more: object = {}) =>
 function worked(d: ChildListDefinition) {
   const columns = d.columns.map((c) => ({
     key: c.key,
-    heading: c.key ? TITLES[c.key]! : c.heading,
+    heading: c.key ? (TITLES[c.key] ?? d.fields.find((f) => c.key === `own.${f.id}`)?.name ?? '') : c.heading,
     state: c.key === 'core.ahv' ? NO_RIGHT : SHOWN,
     sensitive: c.key === 'core.ahv',
     answers: c.key
@@ -94,6 +96,7 @@ function worked(d: ChildListDefinition) {
       cells: columns.map((c) => ({
         state: c.key ? state : ChildListCellState.CHILD_LIST_CELL_STATE_EMPTY,
         text: c.key && state === VALUE ? `${c.heading}!` : '',
+        units: c.key.startsWith('own.') ? [{ id, value: { value: { $case: 'text' as const, text: 'alt' } } }] : [],
       })),
     });
   const numbers = [
@@ -136,6 +139,8 @@ async function render(more: Record<string, unknown> = {}, all = lists()) {
     save: vi.fn(() => Promise.resolve({ listId: 'mine', rowVersion: 5n })),
     remove: vi.fn(() => Promise.resolve()),
     choose: vi.fn(() => Promise.resolve()),
+    share: vi.fn(() => Promise.resolve()),
+    fill: vi.fn(() => Promise.resolve()),
     ...more,
   };
   const run = vi.fn((command: () => Promise<unknown>) => command());
@@ -197,7 +202,7 @@ describe('Eigene Listen', () => {
     expect(p.every('childlists.numbers')).toHaveLength(0);
     await p.choose('childlists.choose', 'mine');
     expect(p.text('childlists.count')).toEqual([
-      'Gesamttotal: 2Kann schwimmenJa: 1noch nicht beantwortet: 1Summe: 3',
+      'Gesamttotal: 2 Kann schwimmen Ja: 1noch nicht beantwortet: 1Summe: 3',
     ]);
     // The numbers are those of the whole list, so a search hides them.
     await p.type('search', 'nora');
@@ -334,6 +339,116 @@ describe('Eigene Listen', () => {
     expect(p.text('childlists.unloaded')).toEqual(['Die Liste konnte nicht geladen werden.']);
   });
 
+  const withField = (more: object = {}) =>
+    lists({
+      lists: [
+        {
+          id: 'fest',
+          title: 'Fest',
+          mayChange: true,
+          rowVersion: 1n,
+          sharedWith: ['petra'],
+          definition: {
+            title: 'Fest',
+            note: 'Am Samstag.',
+            columns: [col('own.f1')],
+            fields: [{ id: 'f1', name: 'Kuchen', kind: 1 }],
+            shows: 1,
+          },
+          ...more,
+        },
+      ],
+      people: [
+        { userId: 'petra', name: 'Petra Lang' },
+        { userId: 'karin', name: 'Karin Steiner' },
+      ],
+    });
+
+  it('makes own fields, says what is wrong with one, and keeps none in a template', async () => {
+    const p = await render({}, lists({ mayKeepTemplates: true }));
+    await p.choose('childlists.choose', '');
+    await p.click('childlists.field.add');
+    await p.click('childlists.field.keep');
+    expect(p.text('childlists.field.problem')).toEqual(['Gib dem Feld einen Namen.']);
+    await p.type('childlists.field.name', ' Zelt ');
+    await p.choose('childlists.field.kind', '4');
+    await p.type('childlists.field.options', 'Rot\nRot\n');
+    await p.click('childlists.field.keep');
+    expect(p.text('childlists.field.problem')[0]).toContain('2 bis 20');
+    await p.type('childlists.field.options', 'Rot\n Blau \n');
+    await p.choose('childlists.field.per', '1');
+    await p.click('childlists.field.keep');
+    const [field] = p.last().fields;
+    expect(field).toMatchObject({ name: 'Zelt', options: ['Rot', 'Blau'], perFamily: true });
+    expect(p.last().columns.map((c) => c.key)).toEqual([`own.${field!.id}`]);
+    expect(p.text('childlists.field')[0]).toContain('Auswahl · Rot, Blau · pro Familie');
+    await p.type('childlists.name', 'Zelte');
+    await p.click('childlists.save.template');
+    expect(p.api.save).toHaveBeenLastCalledWith('', 0n, true, expect.objectContaining({ fields: [], columns: [] }));
+    await p.choose('childlists.choose', '');
+    await p.click('childlists.field.add');
+    await p.type('childlists.field.name', 'Kuchen');
+    await p.click('childlists.field.keep');
+    await p.click('childlists.field.edit');
+    await p.type('childlists.field.name', 'Kuchen backen');
+    await p.click('childlists.field.keep');
+    expect(p.last().fields.map((f) => f.name)).toEqual(['Kuchen backen']);
+    await p.click('childlists.field.remove');
+    expect(p.last()).toMatchObject({ fields: [], columns: [] });
+  });
+
+  it('fills an own list in and shares it', async () => {
+    const p = await render({}, withField());
+    expect(p.text('childlists.note.text')).toEqual(['Am Samstag.']);
+    await p.click('childlists.fill');
+    await vi.waitFor(() => expect(p.every('form.edit.text')).toHaveLength(1));
+    const typed = p.every('form.edit.text')[0] as HTMLTextAreaElement;
+    expect(typed.value).toBe('alt');
+    await p.type('form.edit.text', 'Apfel');
+    p.api.fill.mockImplementationOnce(() => refused(GrpcStatus.PERMISSION_DENIED, 'late'));
+    await p.click('childlists.fill.save');
+    expect(p.text('childlists.fill.problem')[0]).toContain('Die Frist ist vorbei');
+    await p.click('childlists.fill.save');
+    expect(p.api.fill).toHaveBeenLastCalledWith(
+      'fest',
+      'f1',
+      'leo',
+      'leo',
+      expect.objectContaining({ value: { $case: 'text', text: 'Apfel' } }),
+    );
+    expect(p.every('childlists.fill.form')).toHaveLength(0);
+
+    const save = p.every('childlists.share.save')[0] as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    await p.click('childlists.share.person', 1);
+    await p.click('childlists.share.save');
+    expect(p.api.share).toHaveBeenCalledWith('fest', ['petra', 'karin']);
+    p.api.share.mockImplementationOnce(() => Promise.reject(new Error('offline')));
+    await p.click('childlists.share.save');
+    expect(p.every('childlists.share')[0]!.textContent).toContain('Das hat nicht');
+
+    // While something is not saved, nobody fills in.
+    await p.click('childlists.edit');
+    await p.type('childlists.name', 'Sommerfest');
+    expect(p.every('childlists.fill')).toHaveLength(0);
+    expect(p.every('childlists.unsaved')).toHaveLength(1);
+  });
+
+  it('has no way to change a list of somebody else', async () => {
+    const p = await render({}, withField({ mayChange: false, ownerName: 'Lukas Meier', sharedWith: [], asked: true }));
+    expect(p.text('childlists.choose')[0]).toContain('Fest (von Lukas Meier)');
+    await p.click('childlists.edit');
+    for (const id of [
+      'childlists.save',
+      'childlists.delete',
+      'childlists.share',
+      'childlists.field.add',
+      'childlists.field.edit',
+    ])
+      expect(p.every(id)).toHaveLength(0);
+    expect(p.every('childlists.fill').length).toBeGreaterThan(0);
+  });
+
   it('says when the lists do not load', async () => {
     const p = await render({ lists: () => Promise.reject(new Error('offline')) });
     expect(p.text('childlists.unloaded')).toEqual(['Die Liste konnte nicht geladen werden.']);
@@ -390,11 +505,15 @@ describe('ChildListsApi', () => {
     expect([...(await api.print({ listId: 'x', ...place })).data]).toEqual([1, 2]);
     await api.lists();
     await api.save('x', 1n, false, ChildListDefinition.create());
+    await api.share('x', ['u']);
+    await api.fill('x', 'f', 's', 'u', undefined);
     await api.remove('x', 1n);
     await api.choose(place);
     expect(calls.slice(3).map((c) => c[0])).toEqual([
       'ListChildLists',
       'SaveChildList',
+      'ShareChildList',
+      'FillChildList',
       'DeleteChildList',
       'SetListScope',
     ]);

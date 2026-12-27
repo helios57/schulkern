@@ -47,6 +47,14 @@ type cell struct {
 	state   corev1.ChildListCellState
 	value   *corev1.ChildValue
 	answers []string
+	// units are the answers to an own field, whose value is that of the first; nil for a field of the directory.
+	units []unit
+}
+
+// unit is the answer of a child or of one of her families; name only where there is more than one.
+type unit struct {
+	id, name string
+	cell
 }
 
 // column is a column of the definition with what the reader may know of it.
@@ -57,7 +65,10 @@ type column struct {
 	partly  bool
 	cells   map[string]cell
 	answers []answer // what there is to choose, in its order
+	own     *ownField
 }
+
+func (c *column) perFamily() bool { return c.own != nil && c.own.perFamily }
 
 type answer struct{ id, name string }
 
@@ -82,8 +93,10 @@ type table struct {
 	total       []people.ListedStudent
 	groups      []group
 	overlapping bool
-	noRight     bool
-	initials    bool
+	// familiesOverlap: a family stands in several groups.
+	familiesOverlap bool
+	noRight         bool
+	initials        bool
 	// sees are the children whose values of a column the table tells: those it lists, and with a filter on the column also those it leaves out.
 	sees map[string][]string
 }
@@ -114,11 +127,21 @@ func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	}
 	// The care staff reads no last names of all children (people.ShortNames).
 	t := &table{def: d, words: childdata.Words{Locale: look.Locale}, of: len(children), initials: p.Roles&(authz.Office|authz.RoleTeacher) == 0, sees: map[string][]string{}}
+	mine, err := owned(ctx, tx, p, d)
+	if err != nil {
+		return nil, err
+	}
 	for _, c := range d.Columns {
 		x := &column{ChildListColumn: c, state: corev1.ChildListColumnState_CHILD_LIST_COLUMN_STATE_SHOWN}
 		if c.Key != "" {
 			i := slices.IndexFunc(fields, func(f childdata.Field) bool { return f.Key == c.Key && !f.Personal })
-			if i < 0 {
+			if k := slices.IndexFunc(mine, func(f ownField) bool { return f.Key == c.Key }); k >= 0 {
+				x.own, x.field = &mine[k], mine[k].Field
+				if err := s.fillOwn(ctx, tx, now, x, children, own, t.initials); err != nil {
+					return nil, err
+				}
+				x.answers = t.offers(x, children)
+			} else if i < 0 {
 				x.state = corev1.ChildListColumnState_CHILD_LIST_COLUMN_STATE_GONE
 			} else {
 				x.field = fields[i]
@@ -475,6 +498,22 @@ func (t *table) split() {
 			delete(of, a.id)
 		}
 	}
+	for _, c := range t.columns {
+		if !c.perFamily() {
+			continue
+		}
+		in := map[string]int{}
+		for i, g := range t.groups {
+			for _, x := range g.children {
+				for _, u := range c.at(x.ID).units {
+					if before, ok := in[u.id]; ok && before != i {
+						t.familiesOverlap = true
+					}
+					in[u.id] = i
+				}
+			}
+		}
+	}
 }
 
 // numbers count the answers of the children, column by column. Without an answer, without a value and without the right each count for themselves.
@@ -485,8 +524,23 @@ func (t *table) numbers(children []people.ListedStudent) (out []*corev1.ChildLis
 		}
 		n := &corev1.ChildListNumbers{Column: int32(i)}
 		of, sum, any := map[string]int32{}, 0.0, false
+		// A family with several children answered once and counts once.
+		var cells []cell
+		families := map[string]bool{}
 		for _, x := range children {
 			got := c.at(x.ID)
+			if !c.perFamily() || got.state == stateNoRight {
+				cells = append(cells, got)
+				continue
+			}
+			for _, u := range got.units {
+				if !families[u.id] {
+					families[u.id], cells = true, append(cells, u.cell)
+				}
+			}
+		}
+		n.Families = int32(len(families))
+		for _, got := range cells {
 			for _, a := range got.answers {
 				of[a]++
 			}
@@ -524,7 +578,7 @@ func (t *table) names() bool {
 
 // head is the table without its rows.
 func (t *table) head() *corev1.ChildListTable {
-	out := &corev1.ChildListTable{Definition: t.def, Overlapping: t.overlapping, WithoutRight: t.noRight}
+	out := &corev1.ChildListTable{Definition: t.def, Overlapping: t.overlapping, WithoutRight: t.noRight, FamiliesOverlap: t.familiesOverlap}
 	offered := func(c *column) (list []*corev1.ChildListAnswer) {
 		if !c.shown() {
 			return nil
@@ -536,7 +590,7 @@ func (t *table) head() *corev1.ChildListTable {
 	}
 	out.Classes = offered(t.class)
 	for _, c := range t.columns {
-		x := &corev1.ChildListTableColumn{Key: c.Key, Heading: t.heading(c), State: c.state, Partly: c.partly, Answers: offered(c)}
+		x := &corev1.ChildListTableColumn{Key: c.Key, Heading: t.heading(c), State: c.state, Partly: c.partly, Answers: offered(c), PerFamily: c.perFamily()}
 		x.Sensitive = c.field.Key != "" && sensitive(c.field)
 		out.Columns = append(out.Columns, x)
 	}
@@ -564,6 +618,39 @@ func (t *table) heading(c *column) string {
 	return t.words.Heading(c.field)
 }
 
+// tell is what a cell says in words, line by line; of several families each with its names.
+func (t *table) tell(c *column, at cell) string {
+	if len(at.units) < 2 {
+		if at.state != stateValue {
+			return t.missing(at.state)
+		}
+		return strings.Join(t.words.Lines(c.field, at.value), "\n")
+	}
+	var lines []string
+	for _, u := range at.units {
+		text := t.missing(u.state)
+		if u.state == stateValue {
+			text = strings.Join(t.words.Lines(c.field, u.value), " ")
+		}
+		if u.state == stateEmpty {
+			text = t.say(i18n.ChildListEmpty)
+		}
+		if u.name != "" {
+			text = u.name + ": " + text
+		}
+		lines = append(lines, text)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// missing says why there is no value; nothing for one that the school does not have.
+func (t *table) missing(state corev1.ChildListCellState) string {
+	if key, ok := saysOf[state]; ok {
+		return t.say(key)
+	}
+	return ""
+}
+
 // lastName is the name as she reads it.
 func (t *table) lastName(c people.ListedStudent) string {
 	if t.initials {
@@ -588,7 +675,10 @@ func (t *table) rows() (out []*corev1.ChildListRow) {
 					at := c.at(x.ID)
 					got.State = at.state
 					if at.state == stateValue {
-						got.Text = strings.Join(t.words.Lines(c.field, at.value), "\n")
+						got.Text = t.tell(c, at)
+					}
+					for _, u := range at.units {
+						got.Units = append(got.Units, &corev1.ChildListUnit{Id: u.id, Name: u.name, Value: u.value, State: u.state})
 					}
 				}
 				r.Cells = append(r.Cells, got)

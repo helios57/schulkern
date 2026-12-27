@@ -191,6 +191,7 @@ var notCarriedOut = map[string]string{
 	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings":                       aSetting,
 	"/schulkern.comm.v1.ConsentService/AnswerConsent":                               aboutOne,
 	"/schulkern.comm.v1.ConsentService/SetPhotoConsent":                             aboutOne,
+	"/schulkern.comm.v1.ListRequestService/AnswerListQuestions":                     aboutOne,
 	"/schulkern.comm.v1.MessageService/StartThread":                                 aboutOne,
 	"/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries":                       aboutOne,
 	"/schulkern.comm.v1.PhoneListService/SavePhoneEntry":                            aboutOne,
@@ -283,6 +284,33 @@ func walkList() *corev1.ChildListDefinition {
 	return d
 }
 
+// freshList is a list of his with a question to every family and one about every child; asked: its parents have it already.
+func freshList(w *walkWorld, who *testfx.RPC, asked bool) (list, perChild, announcement string) {
+	d := walkList()
+	d.Fields = []*corev1.ChildListOwnField{{Id: uuid.New().String(), Name: "Anzahl Personen", Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_NUMBER, PerFamily: true},
+		{Id: uuid.New().String(), Name: "Bemerkung", Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_TEXT}}
+	for _, f := range d.Fields {
+		d.Columns = append(d.Columns, &corev1.ChildListColumn{Key: "own." + f.Id})
+	}
+	var saved corev1.SaveChildListResponse
+	if code, msg := who.Unary("/schulkern.core.v1.ChildListService/SaveChildList", &corev1.SaveChildListRequest{IdempotencyKey: uuid.New().String(), Definition: d}, &saved); code != 0 {
+		w.t.Logf("a list of the walk: %d %s", code, msg)
+		return "", "", ""
+	}
+	if asked {
+		var sent commv1.SendListRequestResponse
+		if code, msg := who.Unary("/schulkern.comm.v1.ListRequestService/SendListRequest", walkAsk(saved.ListId), &sent); code != 0 {
+			w.t.Logf("a request of the walk: %d %s", code, msg)
+		}
+		announcement = sent.GetRequest().GetAnnouncementId()
+	}
+	return saved.ListId, w.text(`SELECT field_id::text FROM child_list_fields WHERE list_id = $1::uuid AND NOT per_family`, saved.ListId), announcement
+}
+
+func walkAsk(list string) *commv1.SendListRequestRequest {
+	return &commv1.SendListRequestRequest{IdempotencyKey: uuid.New().String(), ListId: list, AnswerUntil: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 14}, HintDays: 3}
+}
+
 // realRequests are the requests written by hand, for the commands whose answer or refusal can name children or that need more than one filled record.
 // They are made when the walk comes to the command and read the records as they are then, as the caller finds them.
 var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Message{
@@ -294,6 +322,41 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	},
 	"/schulkern.core.v1.ChildListService/PrintChildList": func(_ *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.PrintChildListRequest{List: &corev1.ReadChildListRequest{Definition: walkList()}}}
+	},
+	"/schulkern.core.v1.ChildListService/DeleteChildList": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		list, _, _ := freshList(w, who, true)
+		version := w.text(`SELECT coalesce((SELECT row_version::text FROM child_lists WHERE list_id = NULLIF($1, '')::uuid), '0')`, list)
+		n, _ := strconv.ParseInt(version, 10, 64)
+		return []proto.Message{&corev1.DeleteChildListRequest{IdempotencyKey: uuid.New().String(), ListId: list, RowVersion: n}}
+	},
+	"/schulkern.core.v1.ChildListService/ShareChildList": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		list, _, _ := freshList(w, who, false)
+		return []proto.Message{&corev1.ShareChildListRequest{IdempotencyKey: uuid.New().String(), ListId: list, UserIds: []string{w.neutral["user_id"]}}}
+	},
+	"/schulkern.core.v1.ChildListService/FillChildList": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		list, field, _ := freshList(w, who, true)
+		leo := w.neutral["student_id"]
+		return []proto.Message{&corev1.FillChildListRequest{IdempotencyKey: uuid.New().String(), ListId: list, FieldId: field, StudentId: leo, UnitId: leo, Value: &corev1.ChildValue{Value: &corev1.ChildValue_Text{Text: "Rundgang"}}}}
+	},
+	"/schulkern.comm.v1.ListRequestService/GetListRequest": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		list, _, _ := freshList(w, who, false)
+		sent, _, _ := freshList(w, who, true)
+		return []proto.Message{&commv1.GetListRequestRequest{ListId: list}, &commv1.GetListRequestRequest{ListId: sent}}
+	},
+	"/schulkern.comm.v1.ListRequestService/SendListRequest": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		list, _, _ := freshList(w, who, false)
+		return []proto.Message{walkAsk(list)}
+	},
+	"/schulkern.comm.v1.ListRequestService/ExtendListRequest": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		list, _, id := freshList(w, who, true)
+		if id != "" { // as if Leo had come to the list since
+			w.exec(`DELETE FROM announcement_students WHERE announcement_id = $1::uuid AND student_id = $2::uuid`, id, w.neutral["student_id"])
+		}
+		return []proto.Message{&commv1.ExtendListRequestRequest{IdempotencyKey: uuid.New().String(), ListId: list}}
+	},
+	"/schulkern.comm.v1.ListRequestService/ChangeListRequest": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		_, _, id := freshList(w, who, true)
+		return []proto.Message{&commv1.ChangeListRequestRequest{IdempotencyKey: uuid.New().String(), AnnouncementId: id, Version: 1, AnswerUntil: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 17}, HintDays: 2}}
 	},
 	// A kind for one child: the kinds of the other records are those of the dates.
 	"/schulkern.core.v1.DocumentService/SaveDocumentKind": func(w *walkWorld, _ *testfx.RPC) []proto.Message {

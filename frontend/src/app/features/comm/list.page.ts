@@ -118,7 +118,8 @@ export class AnnouncementsPage {
 
   protected due(r: AnnouncementRow): string {
     if (!r.toDo) return '';
-    const key = this.consent(r) ? 'comm.consents.open' : 'comm.list.due';
+    const asks = this.consent(r) || r.kind === AnnouncementKind.ANNOUNCEMENT_KIND_REQUEST;
+    const key = asks ? 'comm.consents.open' : 'comm.list.due';
     return this.i18n.t(key, { day: numericDate(r.registerUntil) });
   }
 

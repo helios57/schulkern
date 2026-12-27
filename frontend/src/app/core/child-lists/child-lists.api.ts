@@ -10,6 +10,7 @@ import {
   ListChildListsResponse,
   SaveChildListResponse,
 } from '../../../gen/schulkern/core/v1/child_lists';
+import type { ChildValue } from '../../../gen/schulkern/core/v1/family_form';
 import { ContactListServiceDefinition, ListKind } from '../../../gen/schulkern/core/v1/lists';
 import { LISTS_EVENT, pdfOf } from '../lists/lists.api';
 import type { PlaceChoice } from '../lists/place-filter';
@@ -78,6 +79,24 @@ export class ChildListsApi {
   ): Promise<SaveChildListResponse> {
     const request = { idempotencyKey: crypto.randomUUID(), listId, rowVersion, template, definition };
     return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.saveChildList, request));
+  }
+
+  /** Who else of the team has the list from now on. */
+  async share(listId: string, userIds: readonly string[]): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), listId, userIds: [...userIds] };
+    await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.shareChildList, request));
+  }
+
+  /** Enters an answer to an own field; without a value it is taken away. */
+  async fill(
+    listId: string,
+    fieldId: string,
+    studentId: string,
+    unitId: string,
+    value: ChildValue | undefined,
+  ): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), listId, fieldId, studentId, unitId, value };
+    await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.fillChildList, request));
   }
 
   async remove(listId: string, rowVersion: bigint): Promise<void> {

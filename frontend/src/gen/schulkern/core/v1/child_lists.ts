@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { ListSearch } from "../../common/v1/types";
+import { ChildFieldKind, childFieldKindFromJSON, childFieldKindToJSON, ChildValue } from "./family_form";
 import { ListFile, ListHead } from "./lists";
 
 export const protobufPackage = "schulkern.core.v1";
@@ -15,7 +16,8 @@ export const protobufFileName = "schulkern/core/v1/child_lists.proto";
 
 /**
  * ChildListService: the lists of children that the team puts together itself from what the school knows about them (Listen): the columns, a filter, the
- * order, groups and numbers, kept as an own list or as a template for everybody (REQ-CUST-GOV-090 to -092; UJ-17).
+ * order, groups and numbers, kept as an own list or as a template for everybody (REQ-CUST-GOV-090 to -092; UJ-17); and the own fields of a list, which the team
+ * fills in or the parents answer (REQ-CUST-GOV-093, -094; the request to the parents: ListRequestService of comm).
  */
 
 /** What a list shows. */
@@ -192,6 +194,20 @@ export interface ChildListColumn {
   filter: string[];
 }
 
+/** A field of the list's own. */
+export interface ChildListOwnField {
+  /** Its ID (UUID); the key of its column is "own." and this ID. A new field gets another one when the list is saved. */
+  id: string;
+  /** The name or the question, at most 120 characters. */
+  name: string;
+  /** The kind: a text, a number, yes or no, a day, or one of the options. */
+  kind: ChildFieldKind;
+  /** The options of a choice: 2 to 20, each at most 60 characters and once. */
+  options: string[];
+  /** A household answers once for all its children; otherwise there is one answer for each child. */
+  perFamily: boolean;
+}
+
 /** What a list is made of. First name, last name and class always stand on it. */
 export interface ChildListDefinition {
   /** The title, at most 80 characters. */
@@ -208,6 +224,10 @@ export interface ChildListDefinition {
   shows: ChildListShows;
   /** The PDF is in landscape. */
   landscape: boolean;
+  /** What the list is for, at most 2000 characters; the parents read it above the questions. */
+  note: string;
+  /** Its own fields, at most 20; none on a template. Each stands on the list as a column. */
+  fields: ChildListOwnField[];
 }
 
 /** A list in the choice. */
@@ -224,6 +244,22 @@ export interface ChildListSummary {
     | undefined;
   /** The version, for a change. */
   rowVersion: bigint;
+  /** The caller changes, shares and removes it. */
+  mayChange: boolean;
+  /** The name of the owner of a list that is not the caller's; empty for her own and for a template. */
+  ownerName: string;
+  /** Its parents were asked: its own fields stay as they are. */
+  asked: boolean;
+  /** With whom its owner shares it. */
+  sharedWith: string[];
+}
+
+/** Somebody of the team. */
+export interface ChildListPerson {
+  /** Her account. */
+  userId: string;
+  /** Her name. */
+  name: string;
 }
 
 /** A field to choose. */
@@ -254,6 +290,8 @@ export interface ListChildListsResponse {
     | undefined;
   /** She saves and removes templates. */
   mayKeepTemplates: boolean;
+  /** With whom she can share a list, by name; without herself. */
+  people: ChildListPerson[];
 }
 
 /** Asks for a list. */
@@ -294,13 +332,15 @@ export interface ChildListTableColumn {
   answers: ChildListAnswer[];
   /** There are children on the list of whom she does not read it. */
   partly: boolean;
+  /** An own field that a household answers. */
+  perFamily: boolean;
 }
 
 /** How often an answer was given. */
 export interface ChildListCount {
   /** The name of the answer, in the language of the caller. */
   name: string;
-  /** For how many children. */
+  /** For how many children, or families where ChildListNumbers has some. */
   children: number;
 }
 
@@ -312,6 +352,8 @@ export interface ChildListNumbers {
   counts: ChildListCount[];
   /** The sum of a column of numbers, over the children with a number; empty for another one, and when nobody has given one. */
   sum: string;
+  /** How many families the counts are about, for a field that a household answers; 0 for another one. */
+  families: number;
 }
 
 /** A group of the table. */
@@ -344,6 +386,22 @@ export interface ChildListTable {
   withoutRight: boolean;
   /** What can be chosen of the class. */
   classes: ChildListAnswer[];
+  /** A family with several children stands in several groups; in the total it counts once. */
+  familiesOverlap: boolean;
+}
+
+/** The answer of a child or of one of her families to an own field. */
+export interface ChildListUnit {
+  /** Whose it is, for FillChildList. */
+  id: string;
+  /** The parents of the household; empty for a child, for her only family, and for the care staff. */
+  name: string;
+  /** The answer; missing for none, and for one that was left empty. */
+  value:
+    | ChildValue
+    | undefined;
+  /** What it says. */
+  state: ChildListCellState;
 }
 
 /** A cell. */
@@ -352,6 +410,8 @@ export interface ChildListCell {
   text: string;
   /** What it says. */
   state: ChildListCellState;
+  /** The answers to an own field, one for the child or one for each of her families; none where the caller does not read it. */
+  units: ChildListUnit[];
 }
 
 /** A child in a group. */
@@ -414,6 +474,40 @@ export interface DeleteChildListRequest {
 
 /** The list is gone. */
 export interface DeleteChildListResponse {
+}
+
+/** Shares a list. */
+export interface ShareChildListRequest {
+  /** The key of the command. */
+  idempotencyKey: string;
+  /** The list. */
+  listId: string;
+  /** Everybody it is shared with from now on, at most 50. */
+  userIds: string[];
+}
+
+/** The list is shared. */
+export interface ShareChildListResponse {
+}
+
+/** Fills in an own field. */
+export interface FillChildListRequest {
+  /** The key of the command. */
+  idempotencyKey: string;
+  /** The list. */
+  listId: string;
+  /** The own field (UUID). */
+  fieldId: string;
+  /** The child in whose row it stands. */
+  studentId: string;
+  /** Whose answer it is (ChildListUnit). */
+  unitId: string;
+  /** The answer; missing takes it away. */
+  value: ChildValue | undefined;
+}
+
+/** It is filled in. */
+export interface FillChildListResponse {
 }
 
 /** Asks for the PDF. */
@@ -537,8 +631,155 @@ export const ChildListColumn: MessageFns<ChildListColumn> = {
   },
 };
 
+function createBaseChildListOwnField(): ChildListOwnField {
+  return { id: "", name: "", kind: 0, options: [], perFamily: false };
+}
+
+export const ChildListOwnField: MessageFns<ChildListOwnField> = {
+  encode(message: ChildListOwnField, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.kind !== 0) {
+      writer.uint32(24).int32(message.kind);
+    }
+    for (const v of message.options) {
+      writer.uint32(34).string(v!);
+    }
+    if (message.perFamily !== false) {
+      writer.uint32(40).bool(message.perFamily);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChildListOwnField {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChildListOwnField();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.options.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.perFamily = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChildListOwnField {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      kind: isSet(object.kind) ? childFieldKindFromJSON(object.kind) : 0,
+      options: globalThis.Array.isArray(object?.options) ? object.options.map((e: any) => globalThis.String(e)) : [],
+      perFamily: isSet(object.perFamily)
+        ? globalThis.Boolean(object.perFamily)
+        : isSet(object.per_family)
+        ? globalThis.Boolean(object.per_family)
+        : false,
+    };
+  },
+
+  toJSON(message: ChildListOwnField): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.kind !== 0) {
+      obj.kind = childFieldKindToJSON(message.kind);
+    }
+    if (message.options?.length) {
+      obj.options = message.options;
+    }
+    if (message.perFamily !== false) {
+      obj.perFamily = message.perFamily;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChildListOwnField>): ChildListOwnField {
+    return ChildListOwnField.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChildListOwnField>): ChildListOwnField {
+    const message = createBaseChildListOwnField();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.kind = object.kind ?? 0;
+    message.options = object.options?.map((e) => e) || [];
+    message.perFamily = object.perFamily ?? false;
+    return message;
+  },
+};
+
 function createBaseChildListDefinition(): ChildListDefinition {
-  return { title: "", columns: [], sortKey: "", descending: false, groupKey: "", shows: 0, landscape: false };
+  return {
+    title: "",
+    columns: [],
+    sortKey: "",
+    descending: false,
+    groupKey: "",
+    shows: 0,
+    landscape: false,
+    note: "",
+    fields: [],
+  };
 }
 
 export const ChildListDefinition: MessageFns<ChildListDefinition> = {
@@ -563,6 +804,12 @@ export const ChildListDefinition: MessageFns<ChildListDefinition> = {
     }
     if (message.landscape !== false) {
       writer.uint32(56).bool(message.landscape);
+    }
+    if (message.note !== "") {
+      writer.uint32(66).string(message.note);
+    }
+    for (const v of message.fields) {
+      ChildListOwnField.encode(v!, writer.uint32(74).fork()).join();
     }
     return writer;
   },
@@ -636,6 +883,22 @@ export const ChildListDefinition: MessageFns<ChildListDefinition> = {
             message.landscape = reader.bool();
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.fields.push(ChildListOwnField.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -667,6 +930,10 @@ export const ChildListDefinition: MessageFns<ChildListDefinition> = {
         : "",
       shows: isSet(object.shows) ? childListShowsFromJSON(object.shows) : 0,
       landscape: isSet(object.landscape) ? globalThis.Boolean(object.landscape) : false,
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
+      fields: globalThis.Array.isArray(object?.fields)
+        ? object.fields.map((e: any) => ChildListOwnField.fromJSON(e))
+        : [],
     };
   },
 
@@ -693,6 +960,12 @@ export const ChildListDefinition: MessageFns<ChildListDefinition> = {
     if (message.landscape !== false) {
       obj.landscape = message.landscape;
     }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
+    if (message.fields?.length) {
+      obj.fields = message.fields.map((e) => ChildListOwnField.toJSON(e));
+    }
     return obj;
   },
 
@@ -708,12 +981,24 @@ export const ChildListDefinition: MessageFns<ChildListDefinition> = {
     message.groupKey = object.groupKey ?? "";
     message.shows = object.shows ?? 0;
     message.landscape = object.landscape ?? false;
+    message.note = object.note ?? "";
+    message.fields = object.fields?.map((e) => ChildListOwnField.fromPartial(e)) || [];
     return message;
   },
 };
 
 function createBaseChildListSummary(): ChildListSummary {
-  return { id: "", title: "", template: false, definition: undefined, rowVersion: 0n };
+  return {
+    id: "",
+    title: "",
+    template: false,
+    definition: undefined,
+    rowVersion: 0n,
+    mayChange: false,
+    ownerName: "",
+    asked: false,
+    sharedWith: [],
+  };
 }
 
 export const ChildListSummary: MessageFns<ChildListSummary> = {
@@ -735,6 +1020,18 @@ export const ChildListSummary: MessageFns<ChildListSummary> = {
         throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
       }
       writer.uint32(40).int64(message.rowVersion);
+    }
+    if (message.mayChange !== false) {
+      writer.uint32(48).bool(message.mayChange);
+    }
+    if (message.ownerName !== "") {
+      writer.uint32(58).string(message.ownerName);
+    }
+    if (message.asked !== false) {
+      writer.uint32(64).bool(message.asked);
+    }
+    for (const v of message.sharedWith) {
+      writer.uint32(74).string(v!);
     }
     return writer;
   },
@@ -792,6 +1089,38 @@ export const ChildListSummary: MessageFns<ChildListSummary> = {
             message.rowVersion = reader.int64() as bigint;
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.mayChange = reader.bool();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.ownerName = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.asked = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.sharedWith.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -815,6 +1144,22 @@ export const ChildListSummary: MessageFns<ChildListSummary> = {
         : isSet(object.row_version)
         ? BigInt(object.row_version)
         : 0n,
+      mayChange: isSet(object.mayChange)
+        ? globalThis.Boolean(object.mayChange)
+        : isSet(object.may_change)
+        ? globalThis.Boolean(object.may_change)
+        : false,
+      ownerName: isSet(object.ownerName)
+        ? globalThis.String(object.ownerName)
+        : isSet(object.owner_name)
+        ? globalThis.String(object.owner_name)
+        : "",
+      asked: isSet(object.asked) ? globalThis.Boolean(object.asked) : false,
+      sharedWith: globalThis.Array.isArray(object?.sharedWith)
+        ? object.sharedWith.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.shared_with)
+        ? object.shared_with.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -835,6 +1180,18 @@ export const ChildListSummary: MessageFns<ChildListSummary> = {
     if (message.rowVersion !== 0n) {
       obj.rowVersion = message.rowVersion.toString();
     }
+    if (message.mayChange !== false) {
+      obj.mayChange = message.mayChange;
+    }
+    if (message.ownerName !== "") {
+      obj.ownerName = message.ownerName;
+    }
+    if (message.asked !== false) {
+      obj.asked = message.asked;
+    }
+    if (message.sharedWith?.length) {
+      obj.sharedWith = message.sharedWith;
+    }
     return obj;
   },
 
@@ -852,6 +1209,99 @@ export const ChildListSummary: MessageFns<ChildListSummary> = {
     message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
       ? BigInt(object.rowVersion)
       : 0n;
+    message.mayChange = object.mayChange ?? false;
+    message.ownerName = object.ownerName ?? "";
+    message.asked = object.asked ?? false;
+    message.sharedWith = object.sharedWith?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseChildListPerson(): ChildListPerson {
+  return { userId: "", name: "" };
+}
+
+export const ChildListPerson: MessageFns<ChildListPerson> = {
+  encode(message: ChildListPerson, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChildListPerson {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChildListPerson();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChildListPerson {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: ChildListPerson): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChildListPerson>): ChildListPerson {
+    return ChildListPerson.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChildListPerson>): ChildListPerson {
+    const message = createBaseChildListPerson();
+    message.userId = object.userId ?? "";
+    message.name = object.name ?? "";
     return message;
   },
 };
@@ -1026,7 +1476,7 @@ export const ListChildListsRequest: MessageFns<ListChildListsRequest> = {
 };
 
 function createBaseListChildListsResponse(): ListChildListsResponse {
-  return { lists: [], fields: [], head: undefined, mayKeepTemplates: false };
+  return { lists: [], fields: [], head: undefined, mayKeepTemplates: false, people: [] };
 }
 
 export const ListChildListsResponse: MessageFns<ListChildListsResponse> = {
@@ -1042,6 +1492,9 @@ export const ListChildListsResponse: MessageFns<ListChildListsResponse> = {
     }
     if (message.mayKeepTemplates !== false) {
       writer.uint32(32).bool(message.mayKeepTemplates);
+    }
+    for (const v of message.people) {
+      ChildListPerson.encode(v!, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -1091,6 +1544,14 @@ export const ListChildListsResponse: MessageFns<ListChildListsResponse> = {
             message.mayKeepTemplates = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.people.push(ChildListPerson.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1113,6 +1574,9 @@ export const ListChildListsResponse: MessageFns<ListChildListsResponse> = {
         : isSet(object.may_keep_templates)
         ? globalThis.Boolean(object.may_keep_templates)
         : false,
+      people: globalThis.Array.isArray(object?.people)
+        ? object.people.map((e: any) => ChildListPerson.fromJSON(e))
+        : [],
     };
   },
 
@@ -1130,6 +1594,9 @@ export const ListChildListsResponse: MessageFns<ListChildListsResponse> = {
     if (message.mayKeepTemplates !== false) {
       obj.mayKeepTemplates = message.mayKeepTemplates;
     }
+    if (message.people?.length) {
+      obj.people = message.people.map((e) => ChildListPerson.toJSON(e));
+    }
     return obj;
   },
 
@@ -1142,6 +1609,7 @@ export const ListChildListsResponse: MessageFns<ListChildListsResponse> = {
     message.fields = object.fields?.map((e) => ChildListField.fromPartial(e)) || [];
     message.head = (object.head !== undefined && object.head !== null) ? ListHead.fromPartial(object.head) : undefined;
     message.mayKeepTemplates = object.mayKeepTemplates ?? false;
+    message.people = object.people?.map((e) => ChildListPerson.fromPartial(e)) || [];
     return message;
   },
 };
@@ -1383,7 +1851,7 @@ export const ChildListAnswer: MessageFns<ChildListAnswer> = {
 };
 
 function createBaseChildListTableColumn(): ChildListTableColumn {
-  return { key: "", heading: "", state: 0, sensitive: false, answers: [], partly: false };
+  return { key: "", heading: "", state: 0, sensitive: false, answers: [], partly: false, perFamily: false };
 }
 
 export const ChildListTableColumn: MessageFns<ChildListTableColumn> = {
@@ -1405,6 +1873,9 @@ export const ChildListTableColumn: MessageFns<ChildListTableColumn> = {
     }
     if (message.partly !== false) {
       writer.uint32(48).bool(message.partly);
+    }
+    if (message.perFamily !== false) {
+      writer.uint32(56).bool(message.perFamily);
     }
     return writer;
   },
@@ -1470,6 +1941,14 @@ export const ChildListTableColumn: MessageFns<ChildListTableColumn> = {
             message.partly = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.perFamily = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1492,6 +1971,11 @@ export const ChildListTableColumn: MessageFns<ChildListTableColumn> = {
         ? object.answers.map((e: any) => ChildListAnswer.fromJSON(e))
         : [],
       partly: isSet(object.partly) ? globalThis.Boolean(object.partly) : false,
+      perFamily: isSet(object.perFamily)
+        ? globalThis.Boolean(object.perFamily)
+        : isSet(object.per_family)
+        ? globalThis.Boolean(object.per_family)
+        : false,
     };
   },
 
@@ -1515,6 +1999,9 @@ export const ChildListTableColumn: MessageFns<ChildListTableColumn> = {
     if (message.partly !== false) {
       obj.partly = message.partly;
     }
+    if (message.perFamily !== false) {
+      obj.perFamily = message.perFamily;
+    }
     return obj;
   },
 
@@ -1529,6 +2016,7 @@ export const ChildListTableColumn: MessageFns<ChildListTableColumn> = {
     message.sensitive = object.sensitive ?? false;
     message.answers = object.answers?.map((e) => ChildListAnswer.fromPartial(e)) || [];
     message.partly = object.partly ?? false;
+    message.perFamily = object.perFamily ?? false;
     return message;
   },
 };
@@ -1619,7 +2107,7 @@ export const ChildListCount: MessageFns<ChildListCount> = {
 };
 
 function createBaseChildListNumbers(): ChildListNumbers {
-  return { column: 0, counts: [], sum: "" };
+  return { column: 0, counts: [], sum: "", families: 0 };
 }
 
 export const ChildListNumbers: MessageFns<ChildListNumbers> = {
@@ -1632,6 +2120,9 @@ export const ChildListNumbers: MessageFns<ChildListNumbers> = {
     }
     if (message.sum !== "") {
       writer.uint32(26).string(message.sum);
+    }
+    if (message.families !== 0) {
+      writer.uint32(32).int32(message.families);
     }
     return writer;
   },
@@ -1673,6 +2164,14 @@ export const ChildListNumbers: MessageFns<ChildListNumbers> = {
             message.sum = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.families = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1690,6 +2189,7 @@ export const ChildListNumbers: MessageFns<ChildListNumbers> = {
       column: isSet(object.column) ? globalThis.Number(object.column) : 0,
       counts: globalThis.Array.isArray(object?.counts) ? object.counts.map((e: any) => ChildListCount.fromJSON(e)) : [],
       sum: isSet(object.sum) ? globalThis.String(object.sum) : "",
+      families: isSet(object.families) ? globalThis.Number(object.families) : 0,
     };
   },
 
@@ -1704,6 +2204,9 @@ export const ChildListNumbers: MessageFns<ChildListNumbers> = {
     if (message.sum !== "") {
       obj.sum = message.sum;
     }
+    if (message.families !== 0) {
+      obj.families = Math.round(message.families);
+    }
     return obj;
   },
 
@@ -1715,6 +2218,7 @@ export const ChildListNumbers: MessageFns<ChildListNumbers> = {
     message.column = object.column ?? 0;
     message.counts = object.counts?.map((e) => ChildListCount.fromPartial(e)) || [];
     message.sum = object.sum ?? "";
+    message.families = object.families ?? 0;
     return message;
   },
 };
@@ -1831,6 +2335,7 @@ function createBaseChildListTable(): ChildListTable {
     overlapping: false,
     withoutRight: false,
     classes: [],
+    familiesOverlap: false,
   };
 }
 
@@ -1856,6 +2361,9 @@ export const ChildListTable: MessageFns<ChildListTable> = {
     }
     for (const v of message.classes) {
       ChildListAnswer.encode(v!, writer.uint32(58).fork()).join();
+    }
+    if (message.familiesOverlap !== false) {
+      writer.uint32(64).bool(message.familiesOverlap);
     }
     return writer;
   },
@@ -1929,6 +2437,14 @@ export const ChildListTable: MessageFns<ChildListTable> = {
             message.classes.push(ChildListAnswer.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.familiesOverlap = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1958,6 +2474,11 @@ export const ChildListTable: MessageFns<ChildListTable> = {
       classes: globalThis.Array.isArray(object?.classes)
         ? object.classes.map((e: any) => ChildListAnswer.fromJSON(e))
         : [],
+      familiesOverlap: isSet(object.familiesOverlap)
+        ? globalThis.Boolean(object.familiesOverlap)
+        : isSet(object.families_overlap)
+        ? globalThis.Boolean(object.families_overlap)
+        : false,
     };
   },
 
@@ -1984,6 +2505,9 @@ export const ChildListTable: MessageFns<ChildListTable> = {
     if (message.classes?.length) {
       obj.classes = message.classes.map((e) => ChildListAnswer.toJSON(e));
     }
+    if (message.familiesOverlap !== false) {
+      obj.familiesOverlap = message.familiesOverlap;
+    }
     return obj;
   },
 
@@ -2003,12 +2527,132 @@ export const ChildListTable: MessageFns<ChildListTable> = {
     message.overlapping = object.overlapping ?? false;
     message.withoutRight = object.withoutRight ?? false;
     message.classes = object.classes?.map((e) => ChildListAnswer.fromPartial(e)) || [];
+    message.familiesOverlap = object.familiesOverlap ?? false;
+    return message;
+  },
+};
+
+function createBaseChildListUnit(): ChildListUnit {
+  return { id: "", name: "", value: undefined, state: 0 };
+}
+
+export const ChildListUnit: MessageFns<ChildListUnit> = {
+  encode(message: ChildListUnit, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.value !== undefined) {
+      ChildValue.encode(message.value, writer.uint32(26).fork()).join();
+    }
+    if (message.state !== 0) {
+      writer.uint32(32).int32(message.state);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChildListUnit {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChildListUnit();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.value = ChildValue.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChildListUnit {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      value: isSet(object.value) ? ChildValue.fromJSON(object.value) : undefined,
+      state: isSet(object.state) ? childListCellStateFromJSON(object.state) : 0,
+    };
+  },
+
+  toJSON(message: ChildListUnit): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.value !== undefined) {
+      obj.value = ChildValue.toJSON(message.value);
+    }
+    if (message.state !== 0) {
+      obj.state = childListCellStateToJSON(message.state);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChildListUnit>): ChildListUnit {
+    return ChildListUnit.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChildListUnit>): ChildListUnit {
+    const message = createBaseChildListUnit();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.value = (object.value !== undefined && object.value !== null)
+      ? ChildValue.fromPartial(object.value)
+      : undefined;
+    message.state = object.state ?? 0;
     return message;
   },
 };
 
 function createBaseChildListCell(): ChildListCell {
-  return { text: "", state: 0 };
+  return { text: "", state: 0, units: [] };
 }
 
 export const ChildListCell: MessageFns<ChildListCell> = {
@@ -2018,6 +2662,9 @@ export const ChildListCell: MessageFns<ChildListCell> = {
     }
     if (message.state !== 0) {
       writer.uint32(16).int32(message.state);
+    }
+    for (const v of message.units) {
+      ChildListUnit.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -2051,6 +2698,14 @@ export const ChildListCell: MessageFns<ChildListCell> = {
             message.state = reader.int32() as any;
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.units.push(ChildListUnit.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2067,6 +2722,7 @@ export const ChildListCell: MessageFns<ChildListCell> = {
     return {
       text: isSet(object.text) ? globalThis.String(object.text) : "",
       state: isSet(object.state) ? childListCellStateFromJSON(object.state) : 0,
+      units: globalThis.Array.isArray(object?.units) ? object.units.map((e: any) => ChildListUnit.fromJSON(e)) : [],
     };
   },
 
@@ -2078,6 +2734,9 @@ export const ChildListCell: MessageFns<ChildListCell> = {
     if (message.state !== 0) {
       obj.state = childListCellStateToJSON(message.state);
     }
+    if (message.units?.length) {
+      obj.units = message.units.map((e) => ChildListUnit.toJSON(e));
+    }
     return obj;
   },
 
@@ -2088,6 +2747,7 @@ export const ChildListCell: MessageFns<ChildListCell> = {
     const message = createBaseChildListCell();
     message.text = object.text ?? "";
     message.state = object.state ?? 0;
+    message.units = object.units?.map((e) => ChildListUnit.fromPartial(e)) || [];
     return message;
   },
 };
@@ -2766,6 +3426,394 @@ export const DeleteChildListResponse: MessageFns<DeleteChildListResponse> = {
   },
 };
 
+function createBaseShareChildListRequest(): ShareChildListRequest {
+  return { idempotencyKey: "", listId: "", userIds: [] };
+}
+
+export const ShareChildListRequest: MessageFns<ShareChildListRequest> = {
+  encode(message: ShareChildListRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.listId !== "") {
+      writer.uint32(18).string(message.listId);
+    }
+    for (const v of message.userIds) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ShareChildListRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseShareChildListRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.listId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.userIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ShareChildListRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      listId: isSet(object.listId)
+        ? globalThis.String(object.listId)
+        : isSet(object.list_id)
+        ? globalThis.String(object.list_id)
+        : "",
+      userIds: globalThis.Array.isArray(object?.userIds)
+        ? object.userIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.user_ids)
+        ? object.user_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ShareChildListRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.listId !== "") {
+      obj.listId = message.listId;
+    }
+    if (message.userIds?.length) {
+      obj.userIds = message.userIds;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ShareChildListRequest>): ShareChildListRequest {
+    return ShareChildListRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ShareChildListRequest>): ShareChildListRequest {
+    const message = createBaseShareChildListRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.listId = object.listId ?? "";
+    message.userIds = object.userIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseShareChildListResponse(): ShareChildListResponse {
+  return {};
+}
+
+export const ShareChildListResponse: MessageFns<ShareChildListResponse> = {
+  encode(_: ShareChildListResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ShareChildListResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseShareChildListResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ShareChildListResponse {
+    return {};
+  },
+
+  toJSON(_: ShareChildListResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<ShareChildListResponse>): ShareChildListResponse {
+    return ShareChildListResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<ShareChildListResponse>): ShareChildListResponse {
+    const message = createBaseShareChildListResponse();
+    return message;
+  },
+};
+
+function createBaseFillChildListRequest(): FillChildListRequest {
+  return { idempotencyKey: "", listId: "", fieldId: "", studentId: "", unitId: "", value: undefined };
+}
+
+export const FillChildListRequest: MessageFns<FillChildListRequest> = {
+  encode(message: FillChildListRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.listId !== "") {
+      writer.uint32(18).string(message.listId);
+    }
+    if (message.fieldId !== "") {
+      writer.uint32(26).string(message.fieldId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(34).string(message.studentId);
+    }
+    if (message.unitId !== "") {
+      writer.uint32(42).string(message.unitId);
+    }
+    if (message.value !== undefined) {
+      ChildValue.encode(message.value, writer.uint32(50).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FillChildListRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFillChildListRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.listId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.fieldId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.unitId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.value = ChildValue.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FillChildListRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      listId: isSet(object.listId)
+        ? globalThis.String(object.listId)
+        : isSet(object.list_id)
+        ? globalThis.String(object.list_id)
+        : "",
+      fieldId: isSet(object.fieldId)
+        ? globalThis.String(object.fieldId)
+        : isSet(object.field_id)
+        ? globalThis.String(object.field_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      unitId: isSet(object.unitId)
+        ? globalThis.String(object.unitId)
+        : isSet(object.unit_id)
+        ? globalThis.String(object.unit_id)
+        : "",
+      value: isSet(object.value) ? ChildValue.fromJSON(object.value) : undefined,
+    };
+  },
+
+  toJSON(message: FillChildListRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.listId !== "") {
+      obj.listId = message.listId;
+    }
+    if (message.fieldId !== "") {
+      obj.fieldId = message.fieldId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.unitId !== "") {
+      obj.unitId = message.unitId;
+    }
+    if (message.value !== undefined) {
+      obj.value = ChildValue.toJSON(message.value);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FillChildListRequest>): FillChildListRequest {
+    return FillChildListRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FillChildListRequest>): FillChildListRequest {
+    const message = createBaseFillChildListRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.listId = object.listId ?? "";
+    message.fieldId = object.fieldId ?? "";
+    message.studentId = object.studentId ?? "";
+    message.unitId = object.unitId ?? "";
+    message.value = (object.value !== undefined && object.value !== null)
+      ? ChildValue.fromPartial(object.value)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseFillChildListResponse(): FillChildListResponse {
+  return {};
+}
+
+export const FillChildListResponse: MessageFns<FillChildListResponse> = {
+  encode(_: FillChildListResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FillChildListResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFillChildListResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): FillChildListResponse {
+    return {};
+  },
+
+  toJSON(_: FillChildListResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<FillChildListResponse>): FillChildListResponse {
+    return FillChildListResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<FillChildListResponse>): FillChildListResponse {
+    const message = createBaseFillChildListResponse();
+    return message;
+  },
+};
+
 function createBasePrintChildListRequest(): PrintChildListRequest {
   return { list: undefined, search: undefined };
 }
@@ -2977,7 +4025,8 @@ export const ChildListsChanged: MessageFns<ChildListsChanged> = {
 /**
  * Authorization (PROFILES §3, "Lists of children put together"): teachers, care staff and the office. A column is read of a child by whoever reads that
  * field of her anywhere else, at the moment of the call; what somebody does not read leaves no trace in a filter, an order, a group or a number. The office
- * alone saves and removes a template; an own list is there for its owner alone. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key"
+ * alone saves and removes a template; an own list is there for its owner, for whom she shares it with, and for the office once its parents were asked: they open,
+ * print and fill it in, and she alone changes, shares and removes it. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key"
  * for a key that is no UUID or that another person or another call used.
  */
 export type ChildListServiceDefinition = typeof ChildListServiceDefinition;
@@ -3008,7 +4057,8 @@ export const ChildListServiceDefinition = {
       options: {},
     },
     /**
-     * Saves an own list or a template. NOT_FOUND "list"; PERMISSION_DENIED "template"; ALREADY_EXISTS "title" for a second template of the name;
+     * Saves an own list or a template. An own field that has answers, or that the parents were asked, is kept when the definition leaves it out; to change its kind,
+     * its options or whom it is for then answers FAILED_PRECONDITION "answered". NOT_FOUND "list"; PERMISSION_DENIED "template", "owner"; ALREADY_EXISTS "title" for a second template of the name;
      * FAILED_PRECONDITION "full" for more than 100 own lists; ABORTED "stale"; INVALID_ARGUMENT as ReadChildList.
      */
     saveChildList: {
@@ -3019,12 +4069,40 @@ export const ChildListServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Removes an own list or a template. NOT_FOUND "list"; PERMISSION_DENIED "template"; ABORTED "stale". */
+    /**
+     * Removes an own list with its answers, or a template; a request to the parents that is still open is taken back, and they are told. NOT_FOUND "list";
+     * PERMISSION_DENIED "template", "owner"; ABORTED "stale".
+     */
     deleteChildList: {
       name: "DeleteChildList",
       requestType: DeleteChildListRequest as typeof DeleteChildListRequest,
       requestStream: false,
       responseType: DeleteChildListResponse as typeof DeleteChildListResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Says who of the team opens an own list beside its owner. NOT_FOUND "list"; PERMISSION_DENIED "owner"; INVALID_ARGUMENT "people" for somebody who has no
+     * lists of children, or for a template.
+     */
+    shareChildList: {
+      name: "ShareChildList",
+      requestType: ShareChildListRequest as typeof ShareChildListRequest,
+      requestStream: false,
+      responseType: ShareChildListResponse as typeof ShareChildListResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND "list", "field"; PERMISSION_DENIED "student" for a
+     * child she does not read it of, "late" after the deadline of the parents for everybody but the office and whoever asked them; INVALID_ARGUMENT "unit", "value",
+     * "option", "number", "text".
+     */
+    fillChildList: {
+      name: "FillChildList",
+      requestType: FillChildListRequest as typeof FillChildListRequest,
+      requestStream: false,
+      responseType: FillChildListResponse as typeof FillChildListResponse,
       responseStream: false,
       options: {},
     },

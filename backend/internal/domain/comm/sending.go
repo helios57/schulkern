@@ -155,12 +155,23 @@ func stillTold(ctx context.Context, tx pgx.Tx, now time.Time, kind, related stri
 	if kind == KindPhoneEntry {
 		return slices.DeleteFunc(list, func(r recipient) bool { return !slices.Contains(family, r) }), nil
 	}
-	var off, form bool
-	if err := tx.QueryRow(ctx, `SELECT state = 'CANCELLED', kind = 'CONSENT' FROM announcements WHERE announcement_id = $1::uuid`, related).Scan(&off, &form); err != nil {
+	var off, form, questions bool
+	if err := tx.QueryRow(ctx, `SELECT state = 'CANCELLED', kind = 'CONSENT', kind = 'REQUEST' FROM announcements WHERE announcement_id = $1::uuid`, related).Scan(&off, &form, &questions); err != nil {
 		return nil, err
 	}
 	if off && kind != KindCancelled {
 		return nil, nil
+	}
+	if questions {
+		// Whoever has answered meanwhile is asked nothing any more; that it is taken back, and that the school entered an answer, every family of it hears.
+		families, err := missingFamilies(ctx, tx, now, related)
+		if kind == KindCancelled || kind == KindRequestFilled {
+			families, err = askedFamilies(ctx, tx, now, related)
+		}
+		may := reachable(families)
+		return slices.DeleteFunc(list, func(r recipient) bool {
+			return !slices.ContainsFunc(may, func(x recipient) bool { return x.user == r.user })
+		}), err
 	}
 	here, err := column(ctx, tx, `SELECT student_id::text FROM announcement_students WHERE announcement_id = $1::uuid AND left_on IS NULL`, related)
 	if err != nil {

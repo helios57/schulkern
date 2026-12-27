@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/permissions"
@@ -896,5 +897,50 @@ func TestPermissions_notices(t *testing.T) {
 		if strings.Contains(got.What, c.saysNone) {
 			t.Errorf("%s: %q, want nothing of %q", c.name, got.What, c.saysNone)
 		}
+	}
+}
+
+// REQ-CUST-GOV-090: a list of children shows what is allowed as the page shows it, for the team alone, and says who has not answered.
+func TestChildData(t *testing.T) {
+	s := newSite(t)
+	s.mustAnswer(mirjam, s.leo, s.photos, 1)
+	s.take()
+	pupils, now := []string{s.leo, s.nora}, s.clock.Now()
+	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		fields, err := permissions.ChildData(context.Background(), tx)
+		if err != nil {
+			return err
+		}
+		i := slices.IndexFunc(fields, func(f childdata.Field) bool { return f.Key == "permissions.class" })
+		f := fields[i]
+		if !f.Photo || !f.Listed || len(f.Options) != 2 {
+			t.Errorf("the photos of the class: %+v", f)
+		}
+		got, err := f.ValuesOf(context.Background(), tx, now, pupils)
+		if err != nil {
+			return err
+		}
+		if len(got) != 1 || got[s.leo].Value.GetText() != "1" {
+			t.Errorf("Leo's family said yes, Nora's nothing: %v", got)
+		}
+		asked, err := f.Asked(context.Background(), tx, now, pupils)
+		if err != nil {
+			return err
+		}
+		if !asked[s.leo] || !asked[s.nora] {
+			t.Errorf("who is asked: %v", asked)
+		}
+		for roles, want := range map[authz.Role]bool{authz.RoleTeacher: true, authz.RoleSecretary: true, authz.RoleGuardian: false, authz.RoleFinanceAdmin: false} {
+			may, err := f.ReadableOf(context.Background(), tx, now, session.Principal{UserID: s.user("Petra Lang"), Roles: roles}, pupils)
+			if err != nil {
+				return err
+			}
+			if may[s.leo] != want {
+				t.Errorf("role %d reads it: %t", roles, may[s.leo])
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
 }

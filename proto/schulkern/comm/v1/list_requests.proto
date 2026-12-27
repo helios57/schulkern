@@ -1,0 +1,202 @@
+// ListRequestService: the own fields of a list of children as questions to the parents (feature comm, slice 9B.22; REQ-CUST-GOV-094, REQ-CUST-COMM-002; UJ-17.S213, S214;
+// boards ChildListRequest, ListQuestions). A request is an announcement of the kind REQUEST: it is sent, read, reminded (AnnouncementService.RemindUnread) and taken back
+// (CancelAnnouncement) like every other one; its answers stand on the list (ChildListService of core).
+syntax = "proto3";
+
+package schulkern.comm.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/family_form.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
+
+// Authorization (PROFILES §3, "Lists of children put together"): whoever has the list reads how its request stands. The owner sends it, a teacher to the families of her
+// own class, her coachees and the participants of her offerings, the office to all; the owner and the office change its deadline. A guardian with custody reads and gives
+// the answers of her own family and children, never those of another household. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that
+// is no UUID or that another person or another call used.
+service ListRequestService {
+  // Reads how the request of a list stands, or whom it would reach. NOT_FOUND "list".
+  rpc GetListRequest(GetListRequestRequest) returns (GetListRequestResponse);
+  // Asks the families of the children on the list. NOT_FOUND "list"; PERMISSION_DENIED "list" for one that is not hers, "audience" for a child she may not write to;
+  // INVALID_ARGUMENT "answer_until", "hint_days"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.
+  rpc SendListRequest(SendListRequestRequest) returns (SendListRequestResponse);
+  // Asks also the families of the children who came to the list since. NOT_FOUND "list"; PERMISSION_DENIED "list", "audience"; FAILED_PRECONDITION "not_asked", "over"
+  // after the deadline, "empty" without a new child.
+  rpc ExtendListRequest(ExtendListRequestRequest) returns (ExtendListRequestResponse);
+  // Changes the last day and when the owner is reminded of it. A new last day is told to every family that has not answered, and the others may change their answers
+  // until then. NOT_FOUND "announcement"; PERMISSION_DENIED "announcement"; INVALID_ARGUMENT "answer_until", "hint_days"; ABORTED "stale"; FAILED_PRECONDITION
+  // "cancelled".
+  rpc ChangeListRequest(ChangeListRequestRequest) returns (ChangeListRequestResponse);
+  // Reads the questions to the caller's family with the answers that hold. NOT_FOUND "announcement".
+  rpc GetListQuestions(GetListQuestionsRequest) returns (GetListQuestionsResponse);
+  // Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND "announcement"; PERMISSION_DENIED "question" for one that is not hers;
+  // INVALID_ARGUMENT "value", "option", "number", "text"; FAILED_PRECONDITION "cancelled", "late" after the last day.
+  rpc AnswerListQuestions(AnswerListQuestionsRequest) returns (AnswerListQuestionsResponse);
+}
+
+// How the request of a list stands.
+message ListRequest {
+  // The announcement (UUID); empty while nobody is asked.
+  string announcement_id = 1;
+  // The version, for a change.
+  int64 version = 2;
+  // The last day for an answer.
+  schulkern.common.v1.LocalDate answer_until = 3;
+  // How many days before it the owner is reminded; 0 for never.
+  int32 hint_days = 4;
+  // The last day has passed.
+  bool over = 5;
+  // When it was sent.
+  google.protobuf.Timestamp sent_at = 6;
+  // When the families without an answer were reminded last.
+  google.protobuf.Timestamp reminded_at = 7;
+  // How many families it reached, or would reach.
+  int32 families = 8;
+  // How many of them have not answered every question.
+  int32 missing = 9;
+  // The families where nobody has access to Schulkern, by the names of the parents: the school asks them on paper and enters the answer.
+  repeated string without_access = 10;
+  // The children on the list who were not asked; before it is sent none.
+  repeated string new_children = 11;
+  // The children without a guardian who can answer.
+  repeated string without_family = 12;
+  // The caller sends, extends, changes and reminds.
+  bool may_send = 13;
+  // There are children on the list to whose parents the caller may not write.
+  bool foreign = 14;
+}
+
+// Asks for the state.
+message GetListRequestRequest {
+  // The list.
+  string list_id = 1;
+  // Only this site; empty for all.
+  string site_id = 2;
+  // Only this level; empty for all.
+  string level_id = 3;
+}
+
+// The state.
+message GetListRequestResponse {
+  // How it stands.
+  ListRequest request = 1;
+}
+
+// Sends a request.
+message SendListRequestRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The list.
+  string list_id = 2;
+  // Only this site; empty for all.
+  string site_id = 3;
+  // Only this level; empty for all.
+  string level_id = 4;
+  // The last day for an answer, today at the earliest.
+  schulkern.common.v1.LocalDate answer_until = 5;
+  // How many days before it the owner is reminded, 0 for never, at most 30.
+  int32 hint_days = 6;
+}
+
+// It is sent.
+message SendListRequestResponse {
+  // How it stands.
+  ListRequest request = 1;
+}
+
+// Extends a request.
+message ExtendListRequestRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The list.
+  string list_id = 2;
+  // Only this site; empty for all.
+  string site_id = 3;
+  // Only this level; empty for all.
+  string level_id = 4;
+}
+
+// It is extended.
+message ExtendListRequestResponse {
+  // How it stands.
+  ListRequest request = 1;
+}
+
+// Changes a request.
+message ChangeListRequestRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The announcement.
+  string announcement_id = 2;
+  // The version she saw.
+  int64 version = 3;
+  // The last day for an answer; one that is new is today at the earliest.
+  schulkern.common.v1.LocalDate answer_until = 4;
+  // How many days before it the owner is reminded, 0 for never, at most 30.
+  int32 hint_days = 5;
+}
+
+// It is changed.
+message ChangeListRequestResponse {}
+
+// Asks for the questions.
+message GetListQuestionsRequest {
+  // The announcement.
+  string announcement_id = 1;
+}
+
+// A question to a family.
+message ListQuestion {
+  // The own field of the list (UUID).
+  string field_id = 1;
+  // The question.
+  string name = 2;
+  // The kind.
+  schulkern.core.v1.ChildFieldKind kind = 3;
+  // The options of a choice.
+  repeated schulkern.core.v1.ChildFieldOption options = 4;
+  // Whose answer it is (UUID).
+  string unit_id = 5;
+  // The first name of the child it is about; empty for one to the whole family.
+  string child_name = 6;
+  // The answer that holds; missing for none.
+  schulkern.core.v1.ChildValue value = 7;
+  // Somebody has answered it, also with nothing.
+  bool answered = 8;
+}
+
+// The questions.
+message GetListQuestionsResponse {
+  // The questions, those to the family first.
+  repeated ListQuestion questions = 1;
+  // The last day for an answer.
+  schulkern.common.v1.LocalDate answer_until = 2;
+  // The last day has passed.
+  bool over = 3;
+  // The caller can answer: it still runs.
+  bool may_answer = 4;
+}
+
+// An answer.
+message ListAnswer {
+  // The own field of the list (UUID).
+  string field_id = 1;
+  // Whose answer it is (UUID).
+  string unit_id = 2;
+  // The answer; missing for none.
+  schulkern.core.v1.ChildValue value = 3;
+}
+
+// Gives answers.
+message AnswerListQuestionsRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The announcement.
+  string announcement_id = 2;
+  // The answers, at most 200.
+  repeated ListAnswer answers = 3;
+}
+
+// They are kept.
+message AnswerListQuestionsResponse {}

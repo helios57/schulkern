@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import formCss from '../../../styles/family-form.css' with { loader: 'file' };
 import healthCss from '../../../styles/health.css' with { loader: 'file' };
 import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import type { DiagnosisPage } from '../../features/health/diagnosis.page';
@@ -61,7 +62,10 @@ export const listsRoutes: Routes = [
         path: 'own',
         providers: [ChildListsApi],
         canDeactivate: [mayLeave],
-        resolve: { childlists: () => inject(I18n).register('childlists', childListsDictionary) },
+        resolve: {
+          childlists: () => inject(I18n).register('childlists', childListsDictionary),
+          formStyles: () => loadStyles(formCss),
+        },
         loadComponent: () => import('../child-lists/child-list.page').then((m) => m.ChildListPage),
       },
       // The emergency list of the feature health (slice 9B.16), beside the lists it belongs to.

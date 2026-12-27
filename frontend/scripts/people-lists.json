@@ -35,6 +35,9 @@
     "core/family/restrictions.page": {
       "path": "/people/restrictions"
     },
+    "core/child-lists/share-list": {
+      "path": "/lists/own"
+    },
     "core/child-lists/child-list.page": {
       "path": "/lists/own",
       "as": "andrea"

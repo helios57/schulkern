@@ -53,8 +53,8 @@ func TestAPIMarks_readsAreReadsAndNameRealRPCs(t *testing.T) {
 			t.Errorf("%s streams but goes through a key", m)
 		}
 	}
-	if browserOnly != 208 {
-		t.Errorf("%d RPCs stay in the browser, want 208 (the keys, the holidays from a calendar file, the letter with the dates as a file, the children of the next school year, the stream, the own sign-in and passkeys, a recovery, the pushes to this device, sessions, appearance, feedback, the calendar links, those of other people, the catalog import, the answer to an anonymous survey and the file of its results, the lunch import, the shared tablets, the health data with its access log and the emergency list, the telephone list, the class list and the coach list with their files, the phone list of the parents for the staff and as a file, a round of conferences and its file, the notes of the conferences and short talks, the children's logins, their week plans, who is there with its week, the lunch list with its week, the alarms at the assembly point with their log, a child missing after one, the check-in of a half-day with its overview, the form of the families, the documents of the school, the lists the team puts together)", browserOnly)
+	if browserOnly != 216 {
+		t.Errorf("%d RPCs stay in the browser, want 216 (the keys, the holidays from a calendar file, the letter with the dates as a file, the children of the next school year, the stream, the own sign-in and passkeys, a recovery, the pushes to this device, sessions, appearance, feedback, the calendar links, those of other people, the catalog import, the answer to an anonymous survey and the file of its results, the lunch import, the shared tablets, the health data with its access log and the emergency list, the telephone list, the class list and the coach list with their files, the phone list of the parents for the staff and as a file, a round of conferences and its file, the notes of the conferences and short talks, the children's logins, their week plans, who is there with its week, the lunch list with its week, the alarms at the assembly point with their log, a child missing after one, the check-in of a half-day with its overview, the form of the families, the documents of the school, the lists the team puts together)", browserOnly)
 	}
 	for _, m := range []string{"/schulkern.health.v1.HealthService/GetHealthProfile", "/schulkern.payroll.v1.PayrollService/GetPayslip",
 		"/schulkern.account.v1.AccountService/CreateApiKey", "/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey"} {
@@ -124,7 +124,7 @@ func TestDocs_stepUpMarksCoverTheCallers(t *testing.T) {
 	byService := map[string]string{
 		"MasterDataService": "core/people", "AdapterService": "core/adapters", "AccountService": "core/auth",
 		"CatalogImportService": "domain/epochs/importer", "StaffService": "core/staff", "DeviceService": "core/account", "MealImportService": "domain/meals", "HealthService": "domain/health", "EmergencyListService": "domain/health", "DiagnosisService": "domain/health",
-		"LoginsService": "domain/logins", "PickupService": "core/people", "FamilyFormService": "core/familyform", "RollCallService": "domain/safety", "DocumentService": "core/papers", "ChildListService": "core/childlists",
+		"LoginsService": "domain/logins", "PickupService": "core/people", "FamilyFormService": "core/familyform", "RollCallService": "domain/safety", "DocumentService": "core/papers", "ChildListService": "core/childlists", "ListRequestService": "core/childlists",
 	}
 	want := map[string]bool{}
 	for _, m := range authz.StepUpRPCs() {

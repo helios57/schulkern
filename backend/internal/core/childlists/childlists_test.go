@@ -76,7 +76,7 @@ func newSite(t *testing.T) *site {
 	s.dir.Add(childdata.Core(keys, hooks, nil)...)
 	s.dir.Add(childdata.School(hooks)...)
 	s.dir.AddSource(permissions.ChildData)
-	s.svc = childlists.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)), s.dir, &duty.Hooks{})
+	s.svc = childlists.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)), s.dir, &duty.Hooks{}, keys)
 	return s
 }
 

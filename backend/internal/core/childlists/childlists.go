@@ -1,6 +1,7 @@
 // Package childlists is the lists of children that the team puts together itself (Listen; REQ-CUST-GOV-090 to -092; slice 9B.21): which fields, in which order,
 // narrowed, grouped and counted. What a list is made of is kept here and never a value: the columns, their readers and their values are those of the directory
-// of the data of a child (package childdata), asked at every read (table.go), for the page and for paper (sheet.go) alike.
+// of the data of a child (package childdata), asked at every read (table.go), for the page and for paper (sheet.go) alike. The one exception are the own fields of a
+// list, whose answers stand nowhere else (fields.go; REQ-CUST-GOV-093, -094; slice 9B.22).
 package childlists
 
 import (
@@ -29,6 +30,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/lists"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -57,11 +59,15 @@ type Service struct {
 	log   *slog.Logger
 	data  *childdata.Directory
 	duty  *duty.Hooks
+	keys  *crypto.Keys
+	// asking is set once at the start.
+	asking Asking
 }
 
-// NewService returns the service; data is the directory with the fields of core and of the enabled features.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, data *childdata.Directory, hooks *duty.Hooks) *Service {
-	return &Service{pool: pool, clock: c, log: log, data: data, duty: hooks, run: command.Runner{Feature: "childlists", Pool: pool, Clock: c, Log: log}}
+// NewService returns the service; data is the directory with the fields of core and of the enabled features, keys seal the answers
+// to the own fields.
+func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, data *childdata.Directory, hooks *duty.Hooks, keys *crypto.Keys) *Service {
+	return &Service{pool: pool, clock: c, log: log, data: data, duty: hooks, keys: keys, run: command.Runner{Feature: "childlists", Pool: pool, Clock: c, Log: log}}
 }
 
 // logged runs a read that keeps in the log what was seen, so its transaction writes and commits.
@@ -84,6 +90,12 @@ func checked(d *corev1.ChildListDefinition, title bool) (*corev1.ChildListDefini
 	}
 	if int(out.Shows) < 0 || int(out.Shows) >= len(shown) {
 		return nil, command.Invalid("shows")
+	}
+	if out.Note, err = command.Text("note", d.GetNote(), maxNote); err != nil {
+		return nil, err
+	}
+	if out.Fields, err = checkedFields(d.GetFields()); err != nil {
+		return nil, err
 	}
 	out.Shows = max(out.Shows, corev1.ChildListShows_CHILD_LIST_SHOWS_CHILDREN)
 	keys := map[string]bool{childdata.KeyClass: true}
@@ -118,11 +130,18 @@ func checked(d *corev1.ChildListDefinition, title bool) (*corev1.ChildListDefini
 	return out, nil
 }
 
-// stored are the caller's lists and the templates, by title; one of them with an id.
-func stored(ctx context.Context, tx pgx.Tx, user, id string) ([]*corev1.ChildListSummary, error) {
+// visible is the condition on a list l that a person $1 has it: a template, her own, one that is shared with her, and for the office ($2) one whose parents were asked.
+const visible = `(l.owner_id IS NULL OR l.owner_id = $1::uuid OR $2::boolean AND l.asked OR EXISTS (SELECT 1 FROM child_list_shares h WHERE h.list_id = l.list_id AND h.user_id = $1::uuid))`
+
+// stored are the lists that the caller has, by title; one of them with an id.
+func stored(ctx context.Context, tx pgx.Tx, p session.Principal, id string) ([]*corev1.ChildListSummary, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT list_id::text, title, owner_id IS NULL, sort_key, descending, group_key, shows, landscape, row_version FROM child_lists
-		WHERE (owner_id IS NULL OR owner_id = $1::uuid) AND ($2 = '' OR list_id = NULLIF($2, '')::uuid) ORDER BY title COLLATE "und-x-icu", list_id`, user, id)
+		SELECT l.list_id::text, l.title, l.owner_id IS NULL, l.sort_key, l.descending, l.group_key, l.shows, l.landscape, l.row_version, l.note, l.asked,
+		       CASE WHEN l.owner_id IS NULL THEN $2::boolean ELSE l.owner_id = $1::uuid END,
+		       CASE WHEN l.owner_id <> $1::uuid THEN (SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = l.owner_id) ELSE '' END,
+		       ARRAY(SELECT h.user_id::text FROM child_list_shares h WHERE h.list_id = l.list_id AND l.owner_id = $1::uuid ORDER BY 1)
+		FROM child_lists l WHERE `+visible+` AND ($3 = '' OR l.list_id = NULLIF($3, '')::uuid) ORDER BY l.title COLLATE "und-x-icu", l.list_id`,
+		p.UserID, p.Roles&authz.Office != 0, id)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +149,7 @@ func stored(ctx context.Context, tx pgx.Tx, user, id string) ([]*corev1.ChildLis
 	ids := []string{}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.ChildListSummary, error) {
 		x, d, shows := &corev1.ChildListSummary{}, &corev1.ChildListDefinition{}, ""
-		err := r.Scan(&x.Id, &x.Title, &x.Template, &d.SortKey, &d.Descending, &d.GroupKey, &shows, &d.Landscape, &x.RowVersion)
+		err := r.Scan(&x.Id, &x.Title, &x.Template, &d.SortKey, &d.Descending, &d.GroupKey, &shows, &d.Landscape, &x.RowVersion, &d.Note, &x.Asked, &x.MayChange, &x.OwnerName, &x.SharedWith)
 		d.Title, d.Shows, x.Definition = x.Title, showsOf(shows), d
 		of[x.Id], ids = d, append(ids, x.Id)
 		return x, err
@@ -148,17 +167,20 @@ func stored(ctx context.Context, tx pgx.Tx, user, id string) ([]*corev1.ChildLis
 		of[list].Columns = append(of[list].Columns, &corev1.ChildListColumn{Key: field, Heading: heading, Filter: slices.Clone(filter)})
 		return nil
 	})
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	return out, readFields(ctx, tx, ids, func(list string, f *corev1.ChildListOwnField) { of[list].Fields = append(of[list].Fields, f) })
 }
 
 var errMissing = command.Missing("list")
 
 // one is a list the caller finds.
-func one(ctx context.Context, tx pgx.Tx, user, id string) (*corev1.ChildListSummary, error) {
+func one(ctx context.Context, tx pgx.Tx, p session.Principal, id string) (*corev1.ChildListSummary, error) {
 	if id = command.Canonical(id); id == "" {
 		return nil, errMissing
 	}
-	found, err := stored(ctx, tx, user, id)
+	found, err := stored(ctx, tx, p, id)
 	if err != nil {
 		return nil, err
 	}
@@ -177,7 +199,7 @@ func (s *Service) ListChildLists(ctx context.Context, _ *corev1.ListChildListsRe
 	out := &corev1.ListChildListsResponse{MayKeepTemplates: p.Roles&authz.Office != 0}
 	return out, s.run.Read(ctx, "reading the lists of children", func(tx pgx.Tx, now time.Time) error {
 		var err error
-		if out.Lists, err = stored(ctx, tx, p.UserID, ""); err != nil {
+		if out.Lists, err = stored(ctx, tx, p, ""); err != nil {
 			return err
 		}
 		r := lists.Reader{Now: now, Duty: s.duty}
@@ -190,6 +212,9 @@ func (s *Service) ListChildLists(ctx context.Context, _ *corev1.ListChildListsRe
 		}
 		look, err := lists.ReadLook(ctx, tx, now, p.UserID)
 		if err != nil {
+			return err
+		}
+		if out.People, err = staff(ctx, tx, now, p.UserID); err != nil {
 			return err
 		}
 		out.Fields, err = s.offered(ctx, tx, now, p, look.Locale, seen.List)
@@ -252,8 +277,10 @@ func (s *Service) SaveChildList(ctx context.Context, req *corev1.SaveChildListRe
 	out := &corev1.SaveChildListResponse{}
 	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "SaveChildList", out, func(tx pgx.Tx, now time.Time) error {
 		template := req.GetTemplate()
+		var was *corev1.ChildListSummary
 		if req.GetListId() != "" {
-			was, err := locked(ctx, tx, p, req.GetListId(), req.GetRowVersion())
+			var err error
+			was, err = locked(ctx, tx, p, req.GetListId(), req.GetRowVersion())
 			if err != nil {
 				return err
 			}
@@ -262,26 +289,43 @@ func (s *Service) SaveChildList(ctx context.Context, req *corev1.SaveChildListRe
 		if template && p.Roles&authz.Office == 0 {
 			return errTemplate
 		}
-		if err := write(ctx, tx, p, template, d, out); err != nil {
+		if template && len(d.Fields) > 0 {
+			return command.Invalid("fields")
+		}
+		if err := write(ctx, tx, p, template, was, d, out); err != nil {
 			return err
 		}
-		return kept(ctx, tx, now, p, template, d.Title)
+		if template {
+			return kept(ctx, tx, now, p, d.Title)
+		}
+		return Changed(ctx, tx, now, out.ListId)
 	})
 }
 
-var errTemplate = command.Denied("template")
+var (
+	errTemplate = command.Denied("template")
+	errOwner    = command.Denied("owner")
+)
+
+func lock(ctx context.Context, tx pgx.Tx, id string) error {
+	_, err := tx.Exec(ctx, `SELECT 1 FROM child_lists WHERE list_id = NULLIF($1, '')::uuid FOR UPDATE`, command.Canonical(id))
+	return err
+}
 
 // locked is a list she changes, held until the commit.
 func locked(ctx context.Context, tx pgx.Tx, p session.Principal, id string, version int64) (*corev1.ChildListSummary, error) {
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM child_lists WHERE list_id = NULLIF($1, '')::uuid FOR UPDATE`, command.Canonical(id)); err != nil {
+	if err := lock(ctx, tx, id); err != nil {
 		return nil, err
 	}
-	was, err := one(ctx, tx, p.UserID, id)
+	was, err := one(ctx, tx, p, id)
 	if err != nil {
 		return nil, err
 	}
-	if was.Template && p.Roles&authz.Office == 0 {
-		return nil, errTemplate
+	if !was.MayChange {
+		if was.Template {
+			return nil, errTemplate
+		}
+		return nil, errOwner
 	}
 	if was.RowVersion != version {
 		return nil, command.Stale()
@@ -289,7 +333,7 @@ func locked(ctx context.Context, tx pgx.Tx, p session.Principal, id string, vers
 	return was, nil
 }
 
-func write(ctx context.Context, tx pgx.Tx, p session.Principal, template bool, d *corev1.ChildListDefinition, out *corev1.SaveChildListResponse) error {
+func write(ctx context.Context, tx pgx.Tx, p session.Principal, template bool, was *corev1.ChildListSummary, d *corev1.ChildListDefinition, out *corev1.SaveChildListResponse) error {
 	var err error
 	if out.ListId == "" {
 		if !template {
@@ -306,10 +350,10 @@ func write(ctx context.Context, tx pgx.Tx, p session.Principal, template bool, d
 			}
 		}
 		err = tx.QueryRow(ctx, `
-			INSERT INTO child_lists (owner_id, title, sort_key, descending, group_key, shows, landscape) VALUES (CASE WHEN NOT $1 THEN $2::uuid END, $3, $4, $5, $6, $7, $8)
-			RETURNING list_id::text, row_version`, template, p.UserID, d.Title, d.SortKey, d.Descending, d.GroupKey, shown[d.Shows], d.Landscape).Scan(&out.ListId, &out.RowVersion)
-	} else if _, err = tx.Exec(ctx, `UPDATE child_lists SET title = $2, sort_key = $3, descending = $4, group_key = $5, shows = $6, landscape = $7, row_version = $8 WHERE list_id = $1::uuid`,
-		out.ListId, d.Title, d.SortKey, d.Descending, d.GroupKey, shown[d.Shows], d.Landscape, out.RowVersion); err == nil {
+			INSERT INTO child_lists (owner_id, title, sort_key, descending, group_key, shows, landscape, note) VALUES (CASE WHEN NOT $1 THEN $2::uuid END, $3, $4, $5, $6, $7, $8, $9)
+			RETURNING list_id::text, row_version`, template, p.UserID, d.Title, d.SortKey, d.Descending, d.GroupKey, shown[d.Shows], d.Landscape, d.Note).Scan(&out.ListId, &out.RowVersion)
+	} else if _, err = tx.Exec(ctx, `UPDATE child_lists SET title = $2, sort_key = $3, descending = $4, group_key = $5, shows = $6, landscape = $7, row_version = $8, note = $9 WHERE list_id = $1::uuid`,
+		out.ListId, d.Title, d.SortKey, d.Descending, d.GroupKey, shown[d.Shows], d.Landscape, out.RowVersion, d.Note); err == nil {
 		_, err = tx.Exec(ctx, `DELETE FROM child_list_columns WHERE list_id = $1::uuid`, out.ListId)
 	}
 	var pg *pgconn.PgError
@@ -318,6 +362,15 @@ func write(ctx context.Context, tx pgx.Tx, p session.Principal, template bool, d
 	}
 	if err != nil {
 		return err
+	}
+	keys := []string{d.SortKey, d.GroupKey}
+	if err := writeFields(ctx, tx, out.ListId, was, d); err != nil {
+		return err
+	}
+	if keys[0] != d.SortKey || keys[1] != d.GroupKey { // a new field got its key only now
+		if _, err := tx.Exec(ctx, `UPDATE child_lists SET sort_key = $2, group_key = $3 WHERE list_id = $1::uuid`, out.ListId, d.SortKey, d.GroupKey); err != nil {
+			return err
+		}
 	}
 	for place, c := range d.Columns {
 		if _, err := tx.Exec(ctx, `INSERT INTO child_list_columns (list_id, place, field_key, heading, filter) VALUES ($1::uuid, $2, NULLIF($3, ''), CASE WHEN $3 = '' THEN $4 END, $5)`,
@@ -328,16 +381,16 @@ func write(ctx context.Context, tx pgx.Tx, p session.Principal, template bool, d
 	return nil
 }
 
-// kept tells the open pages, and the trail when it is a template; an own list is nobody else's business.
-func kept(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, template bool, title string) error {
-	scopes := []string{events.UserScope(p.UserID)}
-	if template {
-		scopes = []string{events.ScopeOffice, events.ScopeTeachers, events.ScopeCare}
-		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.ChildListTemplate, SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID,
-			Field: "child_list_template", After: title}); err != nil {
-			return err
-		}
+// kept notes in the trail that a template was saved or, without a title, removed, and tells the open pages of the team.
+func kept(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, title string) error {
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.ChildListTemplate, SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID,
+		Field: "child_list_template", After: title}); err != nil {
+		return err
 	}
+	return changed(ctx, tx, now, []string{events.ScopeOffice, events.ScopeTeachers, events.ScopeCare})
+}
+
+func changed(ctx context.Context, tx pgx.Tx, now time.Time, scopes []string) error {
 	b, err := proto.Marshal(&corev1.ChildListsChanged{})
 	if err != nil {
 		return err
@@ -357,10 +410,20 @@ func (s *Service) DeleteChildList(ctx context.Context, req *corev1.DeleteChildLi
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM child_lists WHERE list_id = $1::uuid`, was.Id); err != nil {
+		if was.Asked && s.asking.Removed != nil {
+			if err := s.asking.Removed(ctx, tx, now, p, was.Id); err != nil {
+				return err
+			}
+		}
+		if !was.Template {
+			if err := Changed(ctx, tx, now, was.Id); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM child_lists WHERE list_id = $1::uuid`, was.Id); err != nil || !was.Template {
 			return err
 		}
-		return kept(ctx, tx, now, p, was.Template, "")
+		return kept(ctx, tx, now, p, "")
 	})
 }
 
@@ -369,7 +432,7 @@ func (s *Service) asked(ctx context.Context, tx pgx.Tx, p session.Principal, req
 	if req.GetListId() == "" {
 		return checked(req.GetDefinition(), false)
 	}
-	found, err := one(ctx, tx, p.UserID, req.GetListId())
+	found, err := one(ctx, tx, p, req.GetListId())
 	if err != nil {
 		return nil, err
 	}
@@ -419,10 +482,4 @@ func (s *Service) ReadChildList(req *corev1.ReadChildListRequest, stream grpc.Se
 		piece.Rows, size = append(piece.Rows, r), size+n
 	}
 	return stream.Send(piece)
-}
-
-// Maintain forgets the openings of yesterday.
-func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
-	_, err := pool.Exec(ctx, `DELETE FROM child_list_openings WHERE opened_at < $1`, now.AddDate(0, 0, -1))
-	return err
 }

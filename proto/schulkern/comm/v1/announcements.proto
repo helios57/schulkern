@@ -81,6 +81,8 @@ enum AnnouncementKind {
   ANNOUNCEMENT_KIND_EVENT = 2;
   // A consent form with one question, answered for each child by a guardian with consent authority (ConsentService).
   ANNOUNCEMENT_KIND_CONSENT = 3;
+  // The questions of a list of children to the parents (ListRequestService); it is made there and never here.
+  ANNOUNCEMENT_KIND_REQUEST = 4;
 }
 
 // The state of an announcement.
@@ -354,6 +356,10 @@ message Announcement {
   bool answered = 17;
   // The children of the group of a draft, for whoever may change it; also those who can no longer be chosen.
   repeated AudienceStudent group = 18;
+  // The list whose questions it asks, for whoever manages it; empty for another kind and for a list that is gone.
+  string list_id = 19;
+  // The last day for an answer to the questions of a list; unset for another kind.
+  schulkern.common.v1.LocalDate answer_until = 20;
 }
 
 // An announcement in a list.

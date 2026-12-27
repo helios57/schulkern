@@ -2615,6 +2615,10 @@
             "description": "The deadline of the registration has passed: an answer is a request to the author.",
             "type": "boolean"
           },
+          "answerUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day for an answer to the questions of a list; unset for another kind."
+          },
           "answered": {
             "description": "A family has answered: the questions and the registration are fixed. Only for whoever manages it.",
             "type": "boolean"
@@ -2676,6 +2680,10 @@
           },
           "id": {
             "description": "The ID.",
+            "type": "string"
+          },
+          "listId": {
+            "description": "The list whose questions it asks, for whoever manages it; empty for another kind and for a list that is gone.",
             "type": "string"
           },
           "manages": {
@@ -2764,7 +2772,8 @@
               "ANNOUNCEMENT_KIND_UNSPECIFIED",
               "ANNOUNCEMENT_KIND_LETTER",
               "ANNOUNCEMENT_KIND_EVENT",
-              "ANNOUNCEMENT_KIND_CONSENT"
+              "ANNOUNCEMENT_KIND_CONSENT",
+              "ANNOUNCEMENT_KIND_REQUEST"
             ],
             "type": "string"
           },
@@ -2839,7 +2848,8 @@
               "ANNOUNCEMENT_KIND_UNSPECIFIED",
               "ANNOUNCEMENT_KIND_LETTER",
               "ANNOUNCEMENT_KIND_EVENT",
-              "ANNOUNCEMENT_KIND_CONSENT"
+              "ANNOUNCEMENT_KIND_CONSENT",
+              "ANNOUNCEMENT_KIND_REQUEST"
             ],
             "type": "string"
           },
@@ -2983,6 +2993,32 @@
             "description": "The child on the form; unset for the office."
           }
         },
+        "type": "object"
+      },
+      "schulkern.comm.v1.AnswerListQuestionsRequest": {
+        "description": "Gives answers.",
+        "properties": {
+          "announcementId": {
+            "description": "The announcement.",
+            "type": "string"
+          },
+          "answers": {
+            "description": "The answers, at most 200.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ListAnswer"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.AnswerListQuestionsResponse": {
+        "description": "They are kept.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.comm.v1.Attachment": {
@@ -3376,6 +3412,42 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ChangeListRequestRequest": {
+        "description": "Changes a request.",
+        "properties": {
+          "announcementId": {
+            "description": "The announcement.",
+            "type": "string"
+          },
+          "answerUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day for an answer; one that is new is today at the earliest."
+          },
+          "hintDays": {
+            "description": "How many days before it the owner is reminded, 0 for never, at most 30.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version she saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ChangeListRequestResponse": {
+        "description": "It is changed.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.comm.v1.ChildConsents": {
@@ -4689,6 +4761,38 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ExtendListRequestRequest": {
+        "description": "Extends a request.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "Only this level; empty for all.",
+            "type": "string"
+          },
+          "listId": {
+            "description": "The list.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "Only this site; empty for all.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ExtendListRequestResponse": {
+        "description": "It is extended.",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ListRequest",
+            "description": "How it stands."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.FamilyBooking": {
         "description": "A conference as its guardian sees it.",
         "properties": {
@@ -5287,6 +5391,69 @@
           "userId": {
             "description": "The caller's account.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetListQuestionsRequest": {
+        "description": "Asks for the questions.",
+        "properties": {
+          "announcementId": {
+            "description": "The announcement.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetListQuestionsResponse": {
+        "description": "The questions.",
+        "properties": {
+          "answerUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day for an answer."
+          },
+          "mayAnswer": {
+            "description": "The caller can answer: it still runs.",
+            "type": "boolean"
+          },
+          "over": {
+            "description": "The last day has passed.",
+            "type": "boolean"
+          },
+          "questions": {
+            "description": "The questions, those to the family first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ListQuestion"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetListRequestRequest": {
+        "description": "Asks for the state.",
+        "properties": {
+          "levelId": {
+            "description": "Only this level; empty for all.",
+            "type": "string"
+          },
+          "listId": {
+            "description": "The list.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "Only this site; empty for all.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetListRequestResponse": {
+        "description": "The state.",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ListRequest",
+            "description": "How it stands."
           }
         },
         "type": "object"
@@ -5917,6 +6084,24 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ListAnswer": {
+        "description": "An answer.",
+        "properties": {
+          "fieldId": {
+            "description": "The own field of the list (UUID).",
+            "type": "string"
+          },
+          "unitId": {
+            "description": "Whose answer it is (UUID).",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
+            "description": "The answer; missing for none."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ListConferenceNotesRequest": {
         "description": "Asks for the conferences and talks about a child.",
         "properties": {
@@ -6133,6 +6318,61 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ListQuestion": {
+        "description": "A question to a family.",
+        "properties": {
+          "answered": {
+            "description": "Somebody has answered it, also with nothing.",
+            "type": "boolean"
+          },
+          "childName": {
+            "description": "The first name of the child it is about; empty for one to the whole family.",
+            "type": "string"
+          },
+          "fieldId": {
+            "description": "The own field of the list (UUID).",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The kind.",
+            "enum": [
+              "CHILD_FIELD_KIND_UNSPECIFIED",
+              "CHILD_FIELD_KIND_TEXT",
+              "CHILD_FIELD_KIND_NUMBER",
+              "CHILD_FIELD_KIND_YES_NO",
+              "CHILD_FIELD_KIND_CHOICE",
+              "CHILD_FIELD_KIND_DAY",
+              "CHILD_FIELD_KIND_CODES",
+              "CHILD_FIELD_KIND_CONTACTS",
+              "CHILD_FIELD_KIND_OWN_CONTACT",
+              "CHILD_FIELD_KIND_PHONES",
+              "CHILD_FIELD_KIND_WEEK",
+              "CHILD_FIELD_KIND_LUNCH"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The question.",
+            "type": "string"
+          },
+          "options": {
+            "description": "The options of a choice.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildFieldOption"
+            },
+            "type": "array"
+          },
+          "unitId": {
+            "description": "Whose answer it is (UUID).",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
+            "description": "The answer that holds; missing for none."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ListRegistrationsRequest": {
         "description": "Asks for the registrations.",
         "properties": {
@@ -6167,6 +6407,84 @@
             "description": "One row per child concerned, by name.",
             "items": {
               "$ref": "#/components/schemas/schulkern.comm.v1.RegistrationRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListRequest": {
+        "description": "How the request of a list stands.",
+        "properties": {
+          "announcementId": {
+            "description": "The announcement (UUID); empty while nobody is asked.",
+            "type": "string"
+          },
+          "answerUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day for an answer."
+          },
+          "families": {
+            "description": "How many families it reached, or would reach.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "foreign": {
+            "description": "There are children on the list to whose parents the caller may not write.",
+            "type": "boolean"
+          },
+          "hintDays": {
+            "description": "How many days before it the owner is reminded; 0 for never.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "maySend": {
+            "description": "The caller sends, extends, changes and reminds.",
+            "type": "boolean"
+          },
+          "missing": {
+            "description": "How many of them have not answered every question.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "newChildren": {
+            "description": "The children on the list who were not asked; before it is sent none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "over": {
+            "description": "The last day has passed.",
+            "type": "boolean"
+          },
+          "remindedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the families without an answer were reminded last."
+          },
+          "sentAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was sent."
+          },
+          "version": {
+            "description": "The version, for a change.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "withoutAccess": {
+            "description": "The families where nobody has access to Schulkern, by the names of the parents: the school asks them on paper and enters the answer.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "withoutFamily": {
+            "description": "The children without a guardian who can answer.",
+            "items": {
+              "type": "string"
             },
             "type": "array"
           }
@@ -7754,6 +8072,47 @@
           "talkId": {
             "description": "The talk.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SendListRequestRequest": {
+        "description": "Sends a request.",
+        "properties": {
+          "answerUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day for an answer, today at the earliest."
+          },
+          "hintDays": {
+            "description": "How many days before it the owner is reminded, 0 for never, at most 30.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "Only this level; empty for all.",
+            "type": "string"
+          },
+          "listId": {
+            "description": "The list.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "Only this site; empty for all.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SendListRequestResponse": {
+        "description": "It is sent.",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ListRequest",
+            "description": "How it stands."
           }
         },
         "type": "object"
@@ -9488,6 +9847,13 @@
             "description": "The other way round; a child without a value stays last.",
             "type": "boolean"
           },
+          "fields": {
+            "description": "Its own fields, at most 20; none on a template. Each stands on the list as a column.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildListOwnField"
+            },
+            "type": "array"
+          },
           "groupKey": {
             "description": "The key of the column whose answers are the groups; empty for none.",
             "type": "string"
@@ -9495,6 +9861,10 @@
           "landscape": {
             "description": "The PDF is in landscape.",
             "type": "boolean"
+          },
+          "note": {
+            "description": "What the list is for, at most 2000 characters; the parents read it above the questions.",
+            "type": "string"
           },
           "shows": {
             "description": "The children, the numbers or both.",
@@ -9539,15 +9909,84 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ChildListOwnField": {
+        "description": "A field of the list's own.",
+        "properties": {
+          "id": {
+            "description": "Its ID (UUID); the key of its column is \"own.\" and this ID. A new field gets another one when the list is saved.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The kind: a text, a number, yes or no, a day, or one of the options.",
+            "enum": [
+              "CHILD_FIELD_KIND_UNSPECIFIED",
+              "CHILD_FIELD_KIND_TEXT",
+              "CHILD_FIELD_KIND_NUMBER",
+              "CHILD_FIELD_KIND_YES_NO",
+              "CHILD_FIELD_KIND_CHOICE",
+              "CHILD_FIELD_KIND_DAY",
+              "CHILD_FIELD_KIND_CODES",
+              "CHILD_FIELD_KIND_CONTACTS",
+              "CHILD_FIELD_KIND_OWN_CONTACT",
+              "CHILD_FIELD_KIND_PHONES",
+              "CHILD_FIELD_KIND_WEEK",
+              "CHILD_FIELD_KIND_LUNCH"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The name or the question, at most 120 characters.",
+            "type": "string"
+          },
+          "options": {
+            "description": "The options of a choice: 2 to 20, each at most 60 characters and once.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "perFamily": {
+            "description": "A household answers once for all its children; otherwise there is one answer for each child.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildListPerson": {
+        "description": "Somebody of the team.",
+        "properties": {
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "Her account.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ChildListSummary": {
         "description": "A list in the choice.",
         "properties": {
+          "asked": {
+            "description": "Its parents were asked: its own fields stay as they are.",
+            "type": "boolean"
+          },
           "definition": {
             "$ref": "#/components/schemas/schulkern.core.v1.ChildListDefinition",
             "description": "What it is made of."
           },
           "id": {
             "description": "The ID of the list (UUID).",
+            "type": "string"
+          },
+          "mayChange": {
+            "description": "The caller changes, shares and removes it.",
+            "type": "boolean"
+          },
+          "ownerName": {
+            "description": "The name of the owner of a list that is not the caller's; empty for her own and for a template.",
             "type": "string"
           },
           "rowVersion": {
@@ -9557,6 +9996,13 @@
               "string",
               "integer"
             ]
+          },
+          "sharedWith": {
+            "description": "With whom its owner shares it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "template": {
             "description": "A template for the whole team.",
@@ -12445,6 +12891,41 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.FillChildListRequest": {
+        "description": "Fills in an own field.",
+        "properties": {
+          "fieldId": {
+            "description": "The own field (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "listId": {
+            "description": "The list.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child in whose row it stands.",
+            "type": "string"
+          },
+          "unitId": {
+            "description": "Whose answer it is (ChildListUnit).",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
+            "description": "The answer; missing takes it away."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FillChildListResponse": {
+        "description": "It is filled in.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.FindPickupPersonsRequest": {
         "description": "Asks for the accounts with a similar name.",
         "properties": {
@@ -14395,6 +14876,13 @@
           "mayKeepTemplates": {
             "description": "She saves and removes templates.",
             "type": "boolean"
+          },
+          "people": {
+            "description": "With whom she can share a list, by name; without herself.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildListPerson"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -20164,6 +20652,32 @@
       },
       "schulkern.core.v1.SettleYearPartFeedbackResponse": {
         "description": "The answer to what was settled.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.ShareChildListRequest": {
+        "description": "Shares a list.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "listId": {
+            "description": "The list.",
+            "type": "string"
+          },
+          "userIds": {
+            "description": "Everybody it is shared with from now on, at most 50.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ShareChildListResponse": {
+        "description": "The list is shared.",
         "properties": {},
         "type": "object"
       },
@@ -53621,7 +54135,7 @@
                 "announcementId": "\u003cid from a List... answer\u003e",
                 "version": "\u003cnumber\u003e",
                 "content": {
-                  "kind": "\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT\u003e",
+                  "kind": "\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT, ANNOUNCEMENT_KIND_REQUEST\u003e",
                   "title": "\u003ctitle\u003e",
                   "text": "\u003ctext\u003e",
                   "audience": {
@@ -57529,6 +58043,532 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.comm.v1.ListRequestService/AnswerListQuestions": {
+      "post": {
+        "description": "Gives answers; the last one of a household, or for a child of both parents, holds. NOT_FOUND \"announcement\"; PERMISSION_DENIED \"question\" for one that is not hers; INVALID_ARGUMENT \"value\", \"option\", \"number\", \"text\"; FAILED_PRECONDITION \"cancelled\", \"late\" after the last day.\n\nRights: roles GUARDIAN (row \"Register a child for an event, answer its options\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ListRequestService_AnswerListQuestions",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e",
+                "answers": [
+                  {
+                    "fieldId": "\u003cid from a List... answer\u003e",
+                    "unitId": "\u003cid from a List... answer\u003e",
+                    "value": {
+                      "text": "\u003ctext\u003e"
+                    }
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.AnswerListQuestionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.AnswerListQuestionsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Gives answers; the last one of a household, or for a child of both parents, holds.",
+        "tags": [
+          "ListRequestService"
+        ],
+        "x-schulkern-action": "comm.events.register",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Register a child for an event, answer its options",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "announcement",
+          "question",
+          "value",
+          "option",
+          "number",
+          "text",
+          "cancelled",
+          "late"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ListRequestService/ChangeListRequest": {
+      "post": {
+        "description": "Changes the last day and when the owner is reminded of it. A new last day is told to every family that has not answered, and the others may change their answers until then. NOT_FOUND \"announcement\"; PERMISSION_DENIED \"announcement\"; INVALID_ARGUMENT \"answer_until\", \"hint_days\"; ABORTED \"stale\"; FAILED_PRECONDITION \"cancelled\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ListRequestService_ChangeListRequest",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e",
+                "answerUntil": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "hintDays": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ChangeListRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ChangeListRequestResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes the last day and when the owner is reminded of it.",
+        "tags": [
+          "ListRequestService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "announcement",
+          "answer_until",
+          "hint_days",
+          "stale",
+          "cancelled"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ListRequestService/ExtendListRequest": {
+      "post": {
+        "description": "Asks also the families of the children who came to the list since. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\", \"audience\"; FAILED_PRECONDITION \"not_asked\", \"over\" after the deadline, \"empty\" without a new child.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ListRequestService_ExtendListRequest",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "listId": "\u003cid from a List... answer\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "levelId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ExtendListRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ExtendListRequestResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Asks also the families of the children who came to the list since.",
+        "tags": [
+          "ListRequestService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "list",
+          "audience",
+          "not_asked",
+          "over",
+          "empty"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "filter",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ListRequestService/GetListQuestions": {
+      "post": {
+        "description": "Reads the questions to the caller's family with the answers that hold. NOT_FOUND \"announcement\".\n\nRights: roles GUARDIAN (row \"Register a child for an event, answer its options\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ListRequestService_GetListQuestions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetListQuestionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetListQuestionsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the questions to the caller's family with the answers that hold.",
+        "tags": [
+          "ListRequestService"
+        ],
+        "x-schulkern-action": "comm.events.register",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Register a child for an event, answer its options",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "announcement"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ListRequestService/GetListRequest": {
+      "post": {
+        "description": "Reads how the request of a list stands, or whom it would reach. NOT_FOUND \"list\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ListRequestService_GetListRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "listId": "\u003cid from a List... answer\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "levelId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetListRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetListRequestResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads how the request of a list stands, or whom it would reach.",
+        "tags": [
+          "ListRequestService"
+        ],
+        "x-schulkern-action": "childlists.use",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Lists of children put together",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "list"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "filter",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ListRequestService/SendListRequest": {
+      "post": {
+        "description": "Asks the families of the children on the list. NOT_FOUND \"list\"; PERMISSION_DENIED \"list\" for one that is not hers, \"audience\" for a child she may not write to; INVALID_ARGUMENT \"answer_until\", \"hint_days\"; FAILED_PRECONDITION \"asked\" when they are asked already, \"fields\" without an own field, \"empty\" without a family.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ListRequestService_SendListRequest",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "listId": "\u003cid from a List... answer\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "levelId": "\u003cid from a List... answer\u003e",
+                "answerUntil": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "hintDays": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SendListRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SendListRequestResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Asks the families of the children on the list.",
+        "tags": [
+          "ListRequestService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "list",
+          "audience",
+          "answer_until",
+          "hint_days",
+          "asked",
+          "fields",
+          "empty"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "filter",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.comm.v1.MessageService/GetOutOfOffice": {
       "post": {
         "description": "The caller's absences that run or come, and the teachers who can stand in for her. PERMISSION_DENIED for everyone but teachers.\n\nRights: roles TEACHER (row \"Quiet hours and out-of-office\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
@@ -59167,7 +60207,7 @@
     },
     "/api/v1/schulkern.core.v1.ChildListService/DeleteChildList": {
       "post": {
-        "description": "Removes an own list or a template. NOT_FOUND \"list\"; PERMISSION_DENIED \"template\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Removes an own list with its answers, or a template; a request to the parents that is still open is taken back, and they are told. NOT_FOUND \"list\"; PERMISSION_DENIED \"template\", \"owner\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "ChildListService_DeleteChildList",
         "parameters": [
           {
@@ -59222,7 +60262,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Removes an own list or a template.",
+        "summary": "Removes an own list with its answers, or a template; a request to the parents that is still open is taken back, and they are told.",
         "tags": [
           "ChildListService"
         ],
@@ -59239,7 +60279,106 @@
         "x-schulkern-reasons": [
           "list",
           "template",
+          "owner",
           "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.ChildListService/FillChildList": {
+      "post": {
+        "description": "Enters what holds in an own field for a child or for one of her families; the last answer holds. NOT_FOUND \"list\", \"field\"; PERMISSION_DENIED \"student\" for a child she does not read it of, \"late\" after the deadline of the parents for everybody but the office and whoever asked them; INVALID_ARGUMENT \"unit\", \"value\", \"option\", \"number\", \"text\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "ChildListService_FillChildList",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "listId": "\u003cid from a List... answer\u003e",
+                "fieldId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "unitId": "\u003cid from a List... answer\u003e",
+                "value": {
+                  "text": "\u003ctext\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.FillChildListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.FillChildListResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Enters what holds in an own field for a child or for one of her families; the last answer holds.",
+        "tags": [
+          "ChildListService"
+        ],
+        "x-schulkern-action": "childlists.use",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Lists of children put together",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "list",
+          "field",
+          "student",
+          "late",
+          "unit",
+          "value",
+          "option",
+          "number",
+          "text"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -59318,7 +60457,7 @@
     },
     "/api/v1/schulkern.core.v1.ChildListService/SaveChildList": {
       "post": {
-        "description": "Saves an own list or a template. NOT_FOUND \"list\"; PERMISSION_DENIED \"template\"; ALREADY_EXISTS \"title\" for a second template of the name; FAILED_PRECONDITION \"full\" for more than 100 own lists; ABORTED \"stale\"; INVALID_ARGUMENT as ReadChildList.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Saves an own list or a template. An own field that has answers, or that the parents were asked, is kept when the definition leaves it out; to change its kind, its options or whom it is for then answers FAILED_PRECONDITION \"answered\". NOT_FOUND \"list\"; PERMISSION_DENIED \"template\", \"owner\"; ALREADY_EXISTS \"title\" for a second template of the name; FAILED_PRECONDITION \"full\" for more than 100 own lists; ABORTED \"stale\"; INVALID_ARGUMENT as ReadChildList.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "ChildListService_SaveChildList",
         "parameters": [
           {
@@ -59354,7 +60493,19 @@
                   "descending": "\u003ctrue or false: ask the person\u003e",
                   "groupKey": "\u003cgroup key\u003e",
                   "shows": "\u003cone of: CHILD_LIST_SHOWS_CHILDREN, CHILD_LIST_SHOWS_BOTH, CHILD_LIST_SHOWS_NUMBERS\u003e",
-                  "landscape": "\u003ctrue or false: ask the person\u003e"
+                  "landscape": "\u003ctrue or false: ask the person\u003e",
+                  "note": "\u003cfree text from the person\u003e",
+                  "fields": [
+                    {
+                      "id": "\u003cid from a List... answer\u003e",
+                      "name": "\u003cname\u003e",
+                      "kind": "\u003cone of: CHILD_FIELD_KIND_TEXT, CHILD_FIELD_KIND_NUMBER, CHILD_FIELD_KIND_YES_NO, CHILD_FIELD_KIND_CHOICE, CHILD_FIELD_KIND_DAY, CHILD_FIELD_KIND_CODES, CHILD_FIELD_KIND_CONTACTS, CHILD_FIELD_KIND_OWN_CONTACT, CHILD_FIELD_KIND_PHONES, CHILD_FIELD_KIND_WEEK, CHILD_FIELD_KIND_LUNCH\u003e",
+                      "options": [
+                        "\u003coptions\u003e"
+                      ],
+                      "perFamily": "\u003ctrue or false: ask the person\u003e"
+                    }
+                  ]
                 }
               },
               "schema": {
@@ -59398,10 +60549,10 @@
         "x-schulkern-action": "childlists.use",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
           "NOT_FOUND",
           "PERMISSION_DENIED",
           "ALREADY_EXISTS",
-          "FAILED_PRECONDITION",
           "ABORTED",
           "INVALID_ARGUMENT"
         ],
@@ -59409,11 +60560,102 @@
         "x-schulkern-profiles-row": "Lists of children put together",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
+          "answered",
           "list",
           "template",
+          "owner",
           "title",
           "full",
           "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.ChildListService/ShareChildList": {
+      "post": {
+        "description": "Says who of the team opens an own list beside its owner. NOT_FOUND \"list\"; PERMISSION_DENIED \"owner\"; INVALID_ARGUMENT \"people\" for somebody who has no lists of children, or for a template.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "ChildListService_ShareChildList",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "listId": "\u003cid from a List... answer\u003e",
+                "userIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ShareChildListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ShareChildListResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Says who of the team opens an own list beside its owner.",
+        "tags": [
+          "ChildListService"
+        ],
+        "x-schulkern-action": "childlists.use",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Lists of children put together",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "list",
+          "owner",
+          "people"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -103476,6 +104718,10 @@
     {
       "description": "The RPCs of schulkern.health.v1.HealthService.",
       "name": "HealthService"
+    },
+    {
+      "description": "The RPCs of schulkern.comm.v1.ListRequestService.",
+      "name": "ListRequestService"
     },
     {
       "description": "The RPCs of schulkern.logins.v1.LoginServicesService.",

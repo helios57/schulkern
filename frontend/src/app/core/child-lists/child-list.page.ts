@@ -10,6 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import {
   ChildListCell,
@@ -17,9 +18,11 @@ import {
   ChildListColumn,
   ChildListColumnState,
   ChildListDefinition,
+  ChildListOwnField,
   ChildListRow,
   ChildListShows,
   ChildListSummary,
+  ChildListUnit,
   ListChildListsResponse,
 } from '../../../gen/schulkern/core/v1/child_lists';
 import { Button } from '../../ui/button';
@@ -38,8 +41,15 @@ import { value } from '../people/labels';
 import { saveFile } from '../save-file';
 import { WayBack } from '../way-back';
 import { AskedList, ChildListsApi, WorkedOut } from './child-lists.api';
+import { FillCell } from './fill-cell';
+import { OwnFields } from './own-fields';
+import { problemOf } from './problems';
+import { RequestSlot } from './request-slot';
+import { ShareList } from './share-list';
 
 const CLASS = 'core.class';
+/** The key of the column of an own field is this and its ID. */
+const OWN = 'own.';
 const S = ChildListCellState;
 
 const SAYS: Partial<Record<ChildListCellState, I18nKey>> = {
@@ -52,13 +62,26 @@ const same = (a: ChildListDefinition, b: ChildListDefinition): boolean =>
   JSON.stringify(ChildListDefinition.toJSON(a)) === JSON.stringify(ChildListDefinition.toJSON(b));
 
 /**
- * *Eigene Listen* (boards ChildLists, ChildListsPhone, ChildListsPdf; slice 9B.21; REQ-CUST-GOV-090 to -092; UJ-17.S210, S211, E210 to E212): a list of the
+ * *Eigene Listen* (boards ChildLists, ChildListsPhone, ChildListsPdf, ChildListRequest; slices 9B.21, 9B.22; REQ-CUST-GOV-090 to -094; UJ-17.S210 to S214, E210 to E216): a list of the
  * children from what the school knows, put together from fields, narrowed, ordered, grouped and counted, kept as an own list or, by the office, as a template.
- * The server works every list out, with the rights of who asks; the page shows what comes back while somebody changes it. Live.
+ * An own list can have fields of its own, which the team fills in or the parents answer (RequestSlot). The server works every list out, with the rights of who asks; the page shows what comes back while somebody changes it. Live.
  */
 @Component({
   selector: 'sk-child-list-page',
-  imports: [Button, Field, Icon, Input, LeaveQuestion, PeopleSearch, PeopleTabs, PlaceFilter],
+  imports: [
+    Button,
+    Field,
+    FillCell,
+    Icon,
+    Input,
+    LeaveQuestion,
+    OwnFields,
+    PeopleSearch,
+    PeopleTabs,
+    PlaceFilter,
+    RequestSlot,
+    ShareList,
+  ],
   templateUrl: './child-list.page.html',
   host: { class: 'sk-page' },
   providers: [Leave],
@@ -72,6 +95,7 @@ export class ChildListPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly leave = inject(Leave);
+  private readonly asksFor = inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('list') ?? '';
   protected readonly value = value;
   protected readonly shows = ChildListShows;
   protected readonly states = ChildListColumnState;
@@ -96,10 +120,9 @@ export class ChildListPage {
   protected readonly templates = computed(() => this.all()?.lists.filter((l) => l.template) ?? []);
   protected readonly own = computed(() => this.all()?.lists.filter((l) => !l.template) ?? []);
   protected readonly chosen = computed(() => this.all()?.lists.find((l) => l.id === this.listId()));
-  protected readonly mayChange = computed(() => {
-    const l = this.chosen();
-    return !!l && (!l.template || !!this.all()?.mayKeepTemplates);
-  });
+  protected readonly mayChange = computed(() => !!this.chosen()?.mayChange);
+  /** The cell that is being filled in: the child, the field and whose answer it is. */
+  protected readonly filling = signal('');
   protected readonly dirty = computed(() => !same(this.draft(), this.saved()));
   /** Every level is at every site: the server narrows the list. */
   protected readonly pairs = computed(() => {
@@ -120,7 +143,7 @@ export class ChildListPage {
       return {
         at,
         c,
-        name: c.key ? told?.heading || fields.find((f) => f.key === c.key)?.name || '' : c.heading,
+        name: c.key ? told?.heading || this.nameOf(c.key, fields) : c.heading,
         state: told?.state ?? ChildListColumnState.CHILD_LIST_COLUMN_STATE_SHOWN,
         sensitive: told?.sensitive ?? false,
         answers: (c.key === CLASS ? table?.classes : told?.answers) ?? [],
@@ -134,6 +157,9 @@ export class ChildListPage {
   protected readonly offered = computed(() => {
     const taken = new Set(this.draft().columns.map((c) => c.key));
     const blocks = new Map<string, { key: string; name: string; sensitive: boolean }[]>();
+    const own = this.draft().fields.map((f) => ({ key: OWN + f.id, name: f.name, sensitive: false }));
+    const free = own.filter((f) => !taken.has(f.key));
+    if (free.length > 0) blocks.set(this.i18n.t('childlists.fields'), free);
     for (const f of this.all()?.fields ?? [])
       if (!taken.has(f.key)) blocks.set(f.block, [...(blocks.get(f.block) ?? []), f]);
     return [...blocks].map(([name, list]) => ({ name, list }));
@@ -183,7 +209,9 @@ export class ChildListPage {
       const first = this.all() === null;
       this.all.set(all);
       this.kept.open(all.head?.scope);
-      const l = this.chosen() ?? (first && !this.dirty() ? all.lists[0] : undefined);
+      // A notice leads to its list; afterwards the page stays with what is chosen.
+      const asked = first ? all.lists.find((l) => l.id === this.asksFor) : undefined;
+      const l = asked ?? this.chosen() ?? (first && !this.dirty() ? all.lists[0] : undefined);
       if (l && !this.dirty()) this.show(l);
       else if (!l && this.listId()) this.listId.set(''); // removed elsewhere: what is on the screen can be saved anew
     } catch (error) {
@@ -203,6 +231,11 @@ export class ChildListPage {
       this.api.changes();
       untracked(() => void this.load());
     });
+  }
+
+  private nameOf(key: string, fields: readonly { key: string; name: string }[]): string {
+    const own = key.startsWith(OWN) ? this.draft().fields.find((f) => OWN + f.id === key) : undefined;
+    return own?.name ?? fields.find((f) => f.key === key)?.name ?? '';
   }
 
   mayLeave(): Promise<boolean> | boolean {
@@ -251,6 +284,7 @@ export class ChildListPage {
     this.done.set('');
     this.problem.set('');
     this.removing.set(false);
+    this.filling.set('');
   }
 
   protected async open(select: HTMLSelectElement): Promise<void> {
@@ -289,6 +323,32 @@ export class ChildListPage {
 
   protected addEmpty(): void {
     this.change({ columns: [...this.draft().columns, ChildListColumn.create({})] });
+  }
+
+  /** Takes an own field; a new one stands on the list at once. */
+  protected keepField(f: ChildListOwnField): void {
+    const d = this.draft();
+    const isNew = !d.fields.some((x) => x.id === f.id);
+    this.change({
+      fields: isNew ? [...d.fields, f] : d.fields.map((x) => (x.id === f.id ? f : x)),
+      columns: isNew && !this.full() ? [...d.columns, ChildListColumn.create({ key: OWN + f.id })] : d.columns,
+    });
+  }
+
+  protected removeField(id: string): void {
+    const at = this.draft().columns.findIndex((c) => c.key === OWN + id);
+    if (at >= 0) this.remove(at);
+    this.change({ fields: this.draft().fields.filter((f) => f.id !== id) });
+  }
+
+  /** The own field of a column that can be filled in: the list is saved, and the server gave whose answers they are. */
+  protected fillable(key: string): ChildListOwnField | undefined {
+    if (!key.startsWith(OWN) || !this.chosen() || this.dirty()) return undefined;
+    return this.draft().fields.find((f) => OWN + f.id === key);
+  }
+
+  protected cellId(studentId: string, f: ChildListOwnField, u: ChildListUnit): string {
+    return `${studentId} ${f.id} ${u.id}`;
   }
 
   protected head(at: number, heading: string): void {
@@ -332,13 +392,29 @@ export class ChildListPage {
   protected save(as: 'same' | 'own' | 'template'): Promise<void> {
     return this.command(async () => {
       const l = as === 'same' ? this.chosen() : undefined;
-      const draft = this.draft();
+      const draft = this.savedAs(as);
       const answer = await this.api.save(l?.id ?? '', l?.rowVersion ?? 0n, as === 'template', draft);
+      // The server gave the new fields their IDs: what is stored is read again.
+      this.draft.set(draft);
       this.saved.set(draft);
       this.listId.set(answer.listId);
       this.done.set(this.i18n.t('childlists.saved'));
       await this.load();
     });
+  }
+
+  /** The draft as it is kept: a template has no own fields, because their answers belong to one list. */
+  private savedAs(as: 'same' | 'own' | 'template'): ChildListDefinition {
+    const draft = this.draft();
+    if (as !== 'template' && !(as === 'same' && this.chosen()?.template)) return draft;
+    const mine = (key: string) => key.startsWith(OWN);
+    return {
+      ...draft,
+      fields: [],
+      columns: draft.columns.filter((c) => !mine(c.key)),
+      sortKey: mine(draft.sortKey) ? '' : draft.sortKey,
+      groupKey: mine(draft.groupKey) ? '' : draft.groupKey,
+    };
   }
 
   protected delete(): Promise<void> {
@@ -385,15 +461,4 @@ export class ChildListPage {
     const key = SAYS[cell.state];
     return key ? this.i18n.t(key) : '';
   }
-}
-
-function problemOf(error: unknown): I18nKey {
-  if (!(error instanceof GrpcError)) return 'childlists.failed';
-  if (error.code === GrpcStatus.ABORTED) return 'childlists.stale';
-  if (error.code === GrpcStatus.ALREADY_EXISTS) return 'childlists.taken';
-  if (error.code === GrpcStatus.NOT_FOUND) return 'childlists.gone';
-  if (error.message === 'title') return 'childlists.title.missing';
-  if (error.message === 'full') return 'childlists.full';
-  if (error.message === 'empty') return 'childlists.none';
-  return 'childlists.failed';
 }

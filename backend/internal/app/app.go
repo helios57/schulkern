@@ -480,7 +480,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	childData.Add(childdata.School(peopleHooks)...)
 	childData.AddSource(permissions.ChildData)
 	// The lists the team puts together from it (slice 9B.21).
-	corev1.RegisterChildListServiceServer(rpc, childlists.NewService(a.pool, a.clock, a.log, childData, dutyHooks))
+	childLists := childlists.NewService(a.pool, a.clock, a.log, childData, dutyHooks, cfg.FieldKeys)
+	corev1.RegisterChildListServiceServer(rpc, childLists)
 	forms := familyform.NewService(a.pool, a.clock, a.log, cfg.FieldKeys, childData, peopleHooks, a.jobs.Wake)
 	corev1.RegisterFamilyFormServiceServer(rpc, forms)
 	if err := forms.Start(ctx, a.jobs); err != nil {
@@ -541,7 +542,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	who.SetAttends(presence.ByWeek(halfDays))
 	who.SetMiddays(presence.MiddaysByWeek(halfDays))
 	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Onsite: there, Billing: invoices,
-		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake, ChildData: childData}, rpc, a.jobs); err != nil {
+		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake, ChildData: childData, ChildLists: childLists}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes
