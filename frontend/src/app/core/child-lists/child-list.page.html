@@ -425,7 +425,7 @@
                             <button
                               skButton
                               variant="ghost"
-                              class="sk-btn--icon"
+                              [class.sk-btn--icon]="!u.name"
                               [attr.aria-label]="
                                 i18n.t('childlists.fill', {
                                   field: f.name,
@@ -435,7 +435,7 @@
                               (click)="filling.set(cellId(r.studentId, f, u))"
                               data-e2e="childlists.fill"
                             >
-                              <sk-icon name="edit" />
+                              <sk-icon name="edit" />{{ u.name }}
                             </button>
                           }
                         }
