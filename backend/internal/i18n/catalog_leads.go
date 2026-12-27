@@ -28,6 +28,7 @@ const (
 	NoticeToFormChangesOf      Key = "notice.to.form_changes_of"
 	NoticeToForm               Key = "notice.to.form"
 	NoticeToLetters            Key = "notice.to.letters"
+	NoticeToConfirmations      Key = "notice.to.confirmations"
 	NoticeToPapers             Key = "notice.to.papers"
 	NoticeToPapersOfChild      Key = "notice.to.papers_of_child"
 	NoticeToPapersOf           Key = "notice.to.papers_of"
@@ -108,6 +109,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChangesOf:      "Zu den Änderungen für {student}",
 			NoticeToForm:               "Zum Formular",
 			NoticeToLetters:            "Zu den Briefen",
+			NoticeToConfirmations:      "Zu den Bestätigungen",
 			NoticeToPapers:             "Zu den Dokumenten",
 			NoticeToPapersOfChild:      "Zu den Dokumenten des Kindes",
 			NoticeToPapersOf:           "Zu den Dokumenten von {student}",
@@ -184,6 +186,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChangesOf:      "Vers les changements pour {student}",
 			NoticeToForm:               "Vers le formulaire",
 			NoticeToLetters:            "Vers les lettres",
+			NoticeToConfirmations:      "Vers les attestations",
 			NoticeToPapers:             "Vers les documents",
 			NoticeToPapersOfChild:      "Vers les documents de l'enfant",
 			NoticeToPapersOf:           "Vers les documents de {student}",
@@ -260,6 +263,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChangesOf:      "Vai alle modifiche per {student}",
 			NoticeToForm:               "Vai al modulo",
 			NoticeToLetters:            "Alle lettere",
+			NoticeToConfirmations:      "Alle attestazioni",
 			NoticeToPapers:             "Ai documenti",
 			NoticeToPapersOfChild:      "Ai documenti del bambino",
 			NoticeToPapersOf:           "Ai documenti di {student}",
@@ -336,6 +340,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChangesOf:      "Go to the changes for {student}",
 			NoticeToForm:               "Go to the form",
 			NoticeToLetters:            "To the letters",
+			NoticeToConfirmations:      "To the confirmations",
 			NoticeToPapers:             "Go to the documents",
 			NoticeToPapersOfChild:      "Go to the documents of the child",
 			NoticeToPapersOf:           "Go to the documents of {student}",

@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"math"
+	"strings"
 	"time"
 	"uuid"
 
@@ -29,7 +30,8 @@ import (
 
 // clearLetters takes back what visitors made of the letters: the four start templates of the migration stand again.
 func clearLetters(ctx context.Context, tx pgx.Tx) error {
-	for _, sql := range []string{`DELETE FROM letters`, `DELETE FROM trial_children`, `DELETE FROM letter_signers`, `DELETE FROM letter_signatures`, `UPDATE letter_settings SET trial_months = 6, letter_years = 1, window_left = false, row_version = row_version + 1`,
+	for _, sql := range []string{`DELETE FROM letters`, `DELETE FROM commune_confirmations`, `DELETE FROM commune_sendings`, `DELETE FROM commune_preparations`, `DELETE FROM student_communes`, `DELETE FROM communes`,
+		`UPDATE commune_settings SET prepare_month = NULL, prepare_day = NULL, since = NULL, row_version = row_version + 1`, `DELETE FROM trial_children`, `DELETE FROM letter_signers`, `DELETE FROM letter_signatures`, `UPDATE letter_settings SET trial_months = 6, letter_years = 1, window_left = false, row_version = row_version + 1`,
 		`DELETE FROM letter_templates`, `INSERT INTO letter_templates (name) VALUES ('Schnupperbestätigung'), ('Anmeldebestätigung'), ('Schulbestätigung'), ('Austrittsbestätigung')`,
 		`INSERT INTO letter_template_texts (template_id, locale, title, body) SELECT t.template_id, 'de-CH', x.title, x.body FROM letter_templates t JOIN (VALUES
 		    ('Schnupperbestätigung', 'Bestätigung Schnuppern für {Vorname} {Name}',
@@ -39,7 +41,9 @@ func clearLetters(ctx context.Context, tx pgx.Tx) error {
 		    ('Schulbestätigung', 'Schulbestätigung für {Vorname} {Name}',
 		     E'Wir bestätigen hiermit, dass {Vorname} {Name}, geboren am {Geburtsdatum}, im Schuljahr {Schuljahr} die {Schule} besucht.'),
 		    ('Austrittsbestätigung', 'Austrittsbestätigung für {Vorname} {Name}',
-		     E'Wir bestätigen hiermit, dass {Vorname} {Name}, geboren am {Geburtsdatum}, bis zum {Letzter Schultag} die {Schule} besucht hat.')) AS x (name, title, body) USING (name)`} {
+		     E'Wir bestätigen hiermit, dass {Vorname} {Name}, geboren am {Geburtsdatum}, bis zum {Letzter Schultag} die {Schule} besucht hat.')) AS x (name, title, body) USING (name)`,
+		`UPDATE commune_settings SET school_template_id = (SELECT template_id FROM letter_templates WHERE name = 'Schulbestätigung'),
+		    exit_template_id = (SELECT template_id FROM letter_templates WHERE name = 'Austrittsbestätigung')`} {
 		if _, err := tx.Exec(ctx, sql); err != nil {
 			return err
 		}
@@ -63,6 +67,9 @@ func WriteDemoLetters(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys, no
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO letter_template_texts (template_id, locale, title, body) VALUES ($1::uuid, $2, $3, $4)`, school, string(i18n.FrCH), demoFrench[0], demoFrench[1]); err != nil {
 			return err
+		}
+		if err := demoCommunes(ctx, tx, now); err != nil {
+			return fmt.Errorf("the communes: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO letter_signers (user_id) VALUES ($1::uuid)`, admin); err != nil {
 			return err
@@ -122,6 +129,30 @@ func WriteDemoLetters(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys, no
 			jobs.FeatureCore, notify.JobNoticeEmail, now, letters.KindSent)
 		return err
 	})
+}
+
+// demoCommunes gives the demo two invented communes (slice 9B.50): every child belongs to one of them but the last one of the alphabet, and the confirmations of the school year
+// are prepared, so they wait to be checked. A demo sends none by email.
+func demoCommunes(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	for _, sql := range []string{
+		`INSERT INTO communes (name, email, street, building_number, postal_code, town, country_code) VALUES
+			('Gemeinde Talwil', 'schule@talwil.example.ch', 'Dorfplatz', '1', '9998', 'Talwil', 'CH'), ('Gemeinde Bergwil', '', 'Schulstrasse', '4', '9997', 'Bergwil', 'CH')`,
+		`WITH there AS (SELECT DISTINCT s.student_id, s.last_name, s.first_name FROM students s JOIN student_enrollments e USING (student_id) WHERE upper(e.active_period) IS NULL OR upper(e.active_period) > $1::date),
+			n AS (SELECT student_id, row_number() OVER (ORDER BY last_name DESC, first_name DESC, student_id) AS place FROM there)
+		INSERT INTO student_communes (student_id, commune_id) SELECT n.student_id, c.commune_id FROM n JOIN communes c ON c.name = CASE WHEN n.place % 3 = 0 THEN 'Gemeinde Bergwil' ELSE 'Gemeinde Talwil' END
+		WHERE n.place > 1`,
+		`UPDATE commune_settings SET prepare_month = 9, prepare_day = 1, since = $1::date - 365, row_version = row_version + 1`,
+		`INSERT INTO commune_preparations (academic_year_id, prepared_on) SELECT academic_year_id, $1::date FROM released_years WHERE period @> $1::date`,
+	} {
+		args := []any{command.ISO(command.Today(now))}
+		if strings.HasPrefix(sql, "INSERT INTO communes") {
+			args = nil
+		}
+		if _, err := tx.Exec(ctx, sql, args...); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // demoSignature draws a line that looks written and is nobody's signature.

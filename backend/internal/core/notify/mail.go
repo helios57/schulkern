@@ -13,14 +13,18 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/tls"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"mime"
+	"mime/multipart"
 	"mime/quotedprintable"
 	"net"
 	"net/smtp"
 	"net/textproto"
+	"slices"
 	"strings"
 	"time"
 
@@ -37,6 +41,14 @@ type Message struct {
 	Text    string
 	// Brand adds the text as HTML in the school's design (Branded sets it); nil sends plain text alone.
 	Brand *Brand
+	// Attachments are the files that go with it.
+	Attachments []Attachment
+}
+
+// Attachment is a file of an email.
+type Attachment struct {
+	Name, Type string // the MIME type
+	Data       []byte
 }
 
 // Mailer sends a message. The test build wraps the SMTP mailer to tag every
@@ -137,17 +149,53 @@ func Build(msg Message, now time.Time) ([]byte, error) {
 	fmt.Fprintf(&raw, "Message-ID: <%x@%s>\r\n", id, domain)
 	// A login link or a notice is not what an out-of-office reply should answer.
 	raw.WriteString("Auto-Submitted: auto-generated\r\n")
-	if msg.Brand != nil {
-		if err := brandedBody(&raw, msg); err != nil {
+	raw.WriteString("MIME-Version: 1.0\r\n")
+	if len(msg.Attachments) > 0 {
+		if err := mixedBody(&raw, msg); err != nil {
 			return nil, fmt.Errorf("notify: %w", err)
 		}
 		return raw.Bytes(), nil
 	}
-	raw.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
-	body := quotedprintable.NewWriter(&raw)
-	_, _ = body.Write([]byte(msg.Text)) // a bytes.Buffer never fails
-	_ = body.Close()
+	if err := textBody(&raw, msg); err != nil {
+		return nil, fmt.Errorf("notify: %w", err)
+	}
 	return raw.Bytes(), nil
+}
+
+// textBody writes the type and the body of the text alone.
+func textBody(raw *bytes.Buffer, msg Message) error {
+	if msg.Brand != nil {
+		return brandedBody(raw, msg)
+	}
+	raw.WriteString("Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
+	body := quotedprintable.NewWriter(raw)
+	_, _ = body.Write([]byte(msg.Text)) // a bytes.Buffer never fails
+	return body.Close()
+}
+
+// mixedBody writes the type and the body of a message with files: the text first, then each file.
+func mixedBody(raw *bytes.Buffer, msg Message) error {
+	mixed := multipart.NewWriter(raw)
+	fmt.Fprintf(raw, "Content-Type: multipart/mixed; boundary=%q\r\n\r\n--%s\r\n", mixed.Boundary(), mixed.Boundary())
+	if err := textBody(raw, msg); err != nil {
+		return err
+	}
+	for _, a := range msg.Attachments {
+		// The writer knows of no part before the first file, so the line that ends the text is written here.
+		raw.WriteString("\r\n")
+		fmt.Fprintf(raw, "--%s\r\nContent-Type: %s\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: %s\r\n\r\n",
+			mixed.Boundary(), a.Type, mime.FormatMediaType("attachment", map[string]string{"filename": a.Name}))
+		base64Lines(raw, a.Data)
+	}
+	fmt.Fprintf(raw, "\r\n--%s--\r\n", mixed.Boundary())
+	return nil
+}
+
+// base64Lines writes data in lines of at most 76 characters (RFC 2045).
+func base64Lines(w io.Writer, data []byte) {
+	for line := range slices.Chunk(data, 57) {
+		_, _ = io.WriteString(w, base64.StdEncoding.EncodeToString(line)+"\r\n") // a buffer never fails
+	}
 }
 
 // Send delivers msg. Its I/O is limited by ctx and by SendTimeout: the

@@ -40,6 +40,7 @@ type draft struct {
 	to          []households.Guardian
 	look        lists.Look // of the school, without the logo
 	logo        []byte
+	commune     bool // it goes to a commune
 	answer      *corev1.GetLetterDraftResponse
 }
 
@@ -270,8 +271,19 @@ func signerOf(ctx context.Context, tx pgx.Tx, chosen, site string, leaders []lea
 	return leader{}, nil
 }
 
+// confirming is the confirmation that a letter is about, and the commune it goes to; nil for the copy of a household.
+type confirming struct {
+	about *confirmation
+	to    *commune
+}
+
 // draft puts a letter together.
 func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *corev1.GetLetterDraftRequest) (*draft, error) {
+	return s.compose(ctx, tx, now, p, req, confirming{})
+}
+
+// compose puts a letter together, also that of a confirmation: to a commune it is in German and names no site.
+func (s *Service) compose(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *corev1.GetLetterDraftRequest, c confirming) (*draft, error) {
 	a, err := aboutOf(req.GetStudentId(), req.GetTrialChildId())
 	if err != nil {
 		return nil, err
@@ -280,7 +292,7 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 		return nil, err
 	}
 	out := &corev1.GetLetterDraftResponse{}
-	d := &draft{about: a, answer: out}
+	d := &draft{commune: c.to != nil, about: a, answer: out}
 	if d.first, d.last, err = nameOf(ctx, tx, a); err != nil {
 		return nil, err
 	}
@@ -291,9 +303,13 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 		return nil, err
 	}
 
+	if c.about != nil {
+		f.lastDay = c.about.lastDay
+	}
+
 	// The recipients.
 	var homes []households.Household
-	if a.student != "" {
+	if a.student != "" && c.to == nil {
 		if homes, err = households.Of(ctx, tx, today, a.student); err != nil {
 			return nil, err
 		}
@@ -327,6 +343,11 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	for _, x := range templates {
 		out.Templates = append(out.Templates, &corev1.LetterTemplate{Id: x.Id, Name: x.Name, Version: x.Version})
 	}
+	if c.about != nil {
+		if err := fits(t.Texts, c.about.kind); err != nil {
+			return nil, err
+		}
+	}
 	if d.locale, err = localeOf(req.GetLocale(), d.to, out.Locales); err != nil {
 		return nil, err
 	}
@@ -346,6 +367,8 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	postal := home.Address
 	names := joined(d.locale, d.to)
 	switch {
+	case c.to != nil:
+		postal, names = c.to.address, c.to.name
 	case len(d.to) == 0 && f.guardians == 0:
 		postal, names = f.address, f.parents
 	case len(d.to) > 0 && !f.address.Empty():
@@ -359,7 +382,9 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 			return nil, err
 		}
 	}
-	if out.Place = f.site.Name; req.Place != nil {
+	if out.Place = f.site.Name; c.to != nil {
+		out.Place = ""
+	} else if req.Place != nil {
 		if out.Place, err = command.Text("place", req.GetPlace(), 80); err != nil || strings.ContainsAny(out.Place, "\r\n") {
 			return nil, command.Invalid("place")
 		}
@@ -495,28 +520,7 @@ func (s *Service) WriteLetter(ctx context.Context, req *corev1.WriteLetterReques
 		if slices.ContainsFunc(x.Open, func(s string) bool { return s != "postal" }) {
 			return command.Refused("missing")
 		}
-		if d.look.Logo, err = settings.DecodeLogo(d.logo); err != nil {
-			return err
-		}
-		sheet := paper{address: x.Address, title: x.Title, body: x.Body, dateline: x.Dateline, name: d.signer.name, function: x.SignerFunction, left: x.WindowLeft}
-		if sheet.signature, err = s.signature(ctx, tx, d.signer); err != nil {
-			return err
-		}
-		out.Id = uuid.NewV7().String()
-		stored, err := s.keys.Seal(sheet.print(d.look, d.locale), crypto.AAD(out.Id, "pdf"))
-		if err != nil {
-			return err
-		}
-		addressed, _, _ := strings.Cut(x.Address, "\n")
-		if len(d.to) > 0 {
-			addressed = joined(d.locale, d.to)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO letters (letter_id, student_id, trial_child_id, name, title, addressed_to, dated_on, pdf_sealed, written_by, written_at)
-			VALUES ($1::uuid, nullif($2, '')::uuid, nullif($3, '')::uuid, $4, $5, $6, $7::date, $8, $9::uuid, $10)`,
-			out.Id, d.student, d.trial, d.name, x.Title, addressed, command.ISO(d.dated), stored, p.UserID, now); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO letter_recipients (letter_id, guardian_id) SELECT $1::uuid, unnest($2::uuid[])`, out.Id, x.GuardianIds); err != nil {
+		if out.Id, err = s.store(ctx, tx, now, p, d, ""); err != nil {
 			return err
 		}
 		if err := d.logs(ctx, tx, now, p, "letter_written", d.name); err != nil {
@@ -524,4 +528,41 @@ func (s *Service) WriteLetter(ctx context.Context, req *corev1.WriteLetterReques
 		}
 		return changed(ctx, tx, now)
 	})
+}
+
+// print makes the PDF of a letter.
+func (s *Service) print(ctx context.Context, tx pgx.Tx, d *draft) ([]byte, error) {
+	x, err := d.answer, error(nil)
+	if d.look.Logo, err = settings.DecodeLogo(d.logo); err != nil {
+		return nil, err
+	}
+	sheet := paper{address: x.Address, title: x.Title, body: x.Body, dateline: x.Dateline, name: d.signer.name, function: x.SignerFunction, left: x.WindowLeft}
+	if sheet.signature, err = s.signature(ctx, tx, d.signer); err != nil {
+		return nil, err
+	}
+	return sheet.print(d.look, d.locale), nil
+}
+
+// store keeps a letter as it is now, with the confirmation it belongs to ("" for none), and returns its ID.
+func (s *Service) store(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, d *draft, confirmation string) (string, error) {
+	file, err := s.print(ctx, tx, d)
+	if err != nil {
+		return "", err
+	}
+	x, id := d.answer, uuid.NewV7().String()
+	stored, err := s.keys.Seal(file, crypto.AAD(id, "pdf"))
+	if err != nil {
+		return "", err
+	}
+	addressed, _, _ := strings.Cut(x.Address, "\n")
+	if len(d.to) > 0 {
+		addressed = joined(d.locale, d.to)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO letters (letter_id, student_id, trial_child_id, name, title, addressed_to, dated_on, pdf_sealed, written_by, written_at, confirmation_id, for_commune)
+		VALUES ($1::uuid, nullif($2, '')::uuid, nullif($3, '')::uuid, $4, $5, $6, $7::date, $8, $9::uuid, $10, nullif($11, '')::uuid, $12)`,
+		id, d.student, d.trial, d.name, x.Title, addressed, command.ISO(d.dated), stored, p.UserID, now, confirmation, d.commune); err != nil {
+		return "", err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO letter_recipients (letter_id, guardian_id) SELECT $1::uuid, unnest($2::uuid[])`, id, x.GuardianIds)
+	return id, err
 }

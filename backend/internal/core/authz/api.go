@@ -117,7 +117,7 @@ var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll.", 
 	// What the families allow, with who answered what.
 	"/schulkern.core.v1.PermissionService/", "/schulkern.core.v1.DocumentService/",
 	// Who came for a trial, the addresses of the families, and signatures.
-	"/schulkern.core.v1.LetterService/",
+	"/schulkern.core.v1.LetterService/", "/schulkern.core.v1.CommuneService/",
 	// Whatever the school knows about its children, put together by the reader.
 	"/schulkern.core.v1.ChildListService/", "/schulkern.comm.v1.ListRequestService/"}
 
@@ -454,10 +454,12 @@ func JudgesNamed(fullMethod string) bool {
 // OpenToNamed reports whether a guardian may still use the RPC for a child whom a pickup restriction keeps from her.
 func OpenToNamed(fullMethod string) bool { return openToNamed[fullMethod] != "" }
 
-// readsAndLogs are reads that no key may use and whose name does not say that they are one; they keep in the access log what was opened.
+// readsAndLogs are reads that no key may use and whose name does not say that they are one; they keep in the access log or the audit trail what was opened.
 var readsAndLogs = map[string]bool{
 	"/schulkern.core.v1.ChildListService/ReadChildList":  true,
 	"/schulkern.core.v1.ChildListService/PrintChildList": true,
+	// The PDF of what goes to a commune; a sending with a letter that is not there for her opens for nobody.
+	"/schulkern.core.v1.CommuneService/OpenConfirmations": true,
 }
 
 // Reads reports whether the RPC only reads or writes a file of what it reads (it may record that it ran), so its answer is a list, a page or a file.

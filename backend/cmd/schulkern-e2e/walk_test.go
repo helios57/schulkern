@@ -96,6 +96,7 @@ var noChild = map[string]string{
 	"documents.overdue":                "the day of a letter is over, no child and no document",
 	"documents.ending":                 "documents run out, no child and no document",
 	"documents.team_sent":              "a member of the team sent something, no child and no document",
+	"documents.confirmations_ready":    "the confirmations for the communes wait, no child and no commune",
 	"documents.team_due":               "a letter to the team is due, no child and no document",
 	"documents.team_overdue":           "the day of a letter to the team is over, no child and no document",
 	"documents.team_ending":            "documents of the team run out, no child and no document",
@@ -522,6 +523,13 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	unary(t, karin, letterService+"WriteLetter", &corev1.WriteLetterRequest{IdempotencyKey: key(), Letter: letter, Fingerprint: drafted.Fingerprint}, &written)
 	w.exec(`INSERT INTO letter_recipients (letter_id, guardian_id) SELECT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING`, written.Id, []string{w.sandra, w.retoGuardian})
 	w.exec(`UPDATE letter_recipients SET sent_at = '2026-10-02'`)
+	// Her commune, whose confirmation about her is finished; that about Leo waits.
+	commune := w.text(`INSERT INTO communes (name, email) VALUES ('Gemeinde Talwil', 'schule@talwil.example.ch') RETURNING commune_id::text`)
+	w.exec(`INSERT INTO student_communes (student_id, commune_id) SELECT unnest(ARRAY[$1::uuid, $2::uuid]), $3::uuid`, w.mael, leo, commune)
+	w.exec(`UPDATE commune_settings SET prepare_month = 9, prepare_day = 1, since = '2026-08-01'`)
+	w.exec(`INSERT INTO commune_preparations (academic_year_id, prepared_on) SELECT academic_year_id, '2026-09-01' FROM academic_years WHERE period @> date '2026-11-16'`)
+	w.exec(`INSERT INTO letter_signers (user_id) VALUES ($1::uuid) ON CONFLICT DO NOTHING`, w.userID(seed.Karin))
+	finished := finishConfirmation(w, karin, w.mael, commune)
 	// The form: Sandra asks for a change of her health data and of what the school asks, and one she has not confirmed.
 	form := func() *corev1.GetFamilyFormResponse {
 		var f corev1.GetFamilyFormResponse
@@ -604,7 +612,8 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"absence_id":       one(`SELECT absence_id::text FROM absences WHERE note = 'ZMARKABSENCE'`), "route_id": {line.Route.Id}, "service_id": {service}, "field_id": {field}, "field_ids": {field},
 		"category_id": one(`SELECT category_id::text FROM absence_categories WHERE builtin = 'ILLNESS'`), "list_id": {w.text(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael), ""}, "role_id": one(`SELECT role_id::text FROM contact_roles ORDER BY 1 LIMIT 1`), "thread_id": one(`SELECT thread_id::text FROM threads WHERE topic = 'ZMARKTHREAD'`),
 		"driver_user_id": {w.userID(seed.Beat)}, "co_teacher_id": {""}, "responsible_user_id": {lukasID}, "reader_user_id": {lukasID}, "seen_user_id": {""}, "date_ids": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`), "date_id": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`),
-		"unit_id":        student,
+		"unit_id":    student,
+		"commune_id": {commune, ""}, "seen_commune_id": {commune, ""}, "sending_id": {finished},
 		"trial_child_id": {""}, "template_id": {""}, "signer_user_id": {""}, "letter_id": {written.Id},
 		"print_id":    one(`SELECT print_id::text FROM emergency_list_prints`),
 		"change_id":   one(`SELECT change_id::text FROM family_form_changes WHERE field_key = 'form.skills'`),
@@ -653,7 +662,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"kind_id": w.text(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`), "date_id": w.ids["date_id"][0], "academic_year_id": w.ids["academic_year_id"][0], "delegate_id": w.userID(seed.Lukas),
 		"visit_id": w.ids["visit_id"][0], "category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0],
 		"evacuation_id": w.ids["evacuation_id"][1], "missing_ids": leo, "picture_id": w.ids["picture_id"][0], "plan_id": leosPlan, "plan_ids": leosPlan, "round_id": rounds[0],
-		"signer_user_id": w.userID(seed.Karin), "template_id": w.text(`SELECT template_id::text FROM letter_templates WHERE name = 'Schulbestätigung'`),
+		"commune_id": commune, "seen_commune_id": commune, "signer_user_id": w.userID(seed.Karin), "template_id": w.text(`SELECT template_id::text FROM letter_templates WHERE name = 'Schulbestätigung'`),
 		"series_id": w.text(`SELECT c.series_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid`, leo)}
 	return w
 }
@@ -930,7 +939,7 @@ func (w *walkWorld) requests(input protoreflect.MessageType, roles authz.Role) (
 // hers are the IDs that are about the child or the other parent alone.
 func (w *walkWorld) hers() []string {
 	out := []string{w.mael, w.sandra, w.sandraUser}
-	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id", "case_id", "talk_id", "note_id", "letter_id"} {
+	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id", "case_id", "talk_id", "note_id", "letter_id", "sending_id"} {
 		out = append(out, w.ids[name]...)
 	}
 	return append(out, w.ids["restriction_id"][0], w.ids["announcement_id"][0], w.ids["offering_id"][1], w.ids["plan_id"][0], w.ids["task_id"][0])

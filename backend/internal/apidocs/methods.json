@@ -12807,6 +12807,842 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"assignmentId\":\"\u003cid from a List... answer\u003e\",\"weekStart\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"done\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/SetChoreCheck"
   },
   {
+   "service": "CommuneService",
+   "package": "schulkern.core.v1",
+   "name": "FinishConfirmations",
+   "path": "/api/v1/schulkern.core.v1.CommuneService/FinishConfirmations",
+   "summary": "Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more.",
+   "description": "Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. Where this server sends emails to communes and this one has an address, the email goes out, once. INVALID_ARGUMENT \"items\"; NOT_FOUND \"commune\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when one of them is not due any more or says something else than the caller saw; FAILED_PRECONDITION \"missing\" while the commune or the date of birth is missing, \"signer\" when nobody signs for the site, \"placeholder:\u003cword\u003e\" for a template that says more than a commune gets, \"no_field_keys\", \"unreadable\" when the signature does not open now.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "items",
+    "commune",
+    "student",
+    "stale",
+    "missing",
+    "signer",
+    "placeholder:\u003cword\u003e",
+    "no_field_keys",
+    "unreadable"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "FinishConfirmationsRequest",
+    "fullName": "schulkern.core.v1.FinishConfirmationsRequest",
+    "description": "Finishes confirmations of a commune.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "commune_id",
+      "json": "communeId",
+      "type": "string",
+      "description": "The commune (UUID)."
+     },
+     {
+      "name": "items",
+      "json": "items",
+      "type": "Confirmation[]",
+      "description": "The confirmations as the caller saw them, 1 to 500; student_id, kind, year_id, last_day and fingerprint count."
+     }
+    ]
+   },
+   "response": {
+    "name": "FinishConfirmationsResponse",
+    "fullName": "schulkern.core.v1.FinishConfirmationsResponse",
+    "description": "The confirmations are finished.",
+    "fields": [
+     {
+      "name": "sending_id",
+      "json": "sendingId",
+      "type": "string",
+      "description": "The sending (UUID)."
+     },
+     {
+      "name": "mails",
+      "json": "mails",
+      "type": "bool",
+      "description": "Whether the email is on its way."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "communeId": "\u003cid from a List... answer\u003e",
+    "items": [
+     {
+      "studentId": "\u003cid from a List... answer\u003e",
+      "kind": "\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e",
+      "yearId": "\u003cid from a List... answer\u003e",
+      "lastDay": {
+       "year": "\u003cnumber\u003e",
+       "month": "\u003cnumber\u003e",
+       "day": "\u003cnumber\u003e"
+      },
+      "fingerprint": "\u003cfingerprint\u003e",
+      "childName": "\u003cchild name\u003e",
+      "yearName": "\u003cyear name\u003e",
+      "birthDate": {
+       "year": "\u003cnumber\u003e",
+       "month": "\u003cnumber\u003e",
+       "day": "\u003cnumber\u003e"
+      },
+      "entry": "\u003ctrue or false: ask the person\u003e",
+      "own": "\u003ctrue or false: ask the person\u003e",
+      "communeName": "\u003ccommune name\u003e"
+     }
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"communeId\":\"\u003cid from a List... answer\u003e\",\"items\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"fingerprint\":\"\u003cfingerprint\u003e\",\"childName\":\"\u003cchild name\u003e\",\"yearName\":\"\u003cyear name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"entry\":\"\u003ctrue or false: ask the person\u003e\",\"own\":\"\u003ctrue or false: ask the person\u003e\",\"communeName\":\"\u003ccommune name\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/FinishConfirmations"
+  },
+  {
+   "service": "CommuneService",
+   "package": "schulkern.core.v1",
+   "name": "GetStudentCommune",
+   "path": "/api/v1/schulkern.core.v1.CommuneService/GetStudentCommune",
+   "summary": "Reads the commune of a child.",
+   "description": "Reads the commune of a child. NOT_FOUND \"student\"; PERMISSION_DENIED \"student\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetStudentCommuneRequest",
+    "fullName": "schulkern.core.v1.GetStudentCommuneRequest",
+    "description": "Asks for the commune of a child.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetStudentCommuneResponse",
+    "fullName": "schulkern.core.v1.GetStudentCommuneResponse",
+    "description": "The commune of a child.",
+    "fields": [
+     {
+      "name": "commune_id",
+      "json": "communeId",
+      "type": "string",
+      "description": "Her commune (UUID); empty for none."
+     },
+     {
+      "name": "name",
+      "json": "name",
+      "type": "string",
+      "description": "Its name."
+     },
+     {
+      "name": "communes",
+      "json": "communes",
+      "type": "Commune[]",
+      "description": "The communes of the school, by name, with ID and name."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/GetStudentCommune"
+  },
+  {
+   "service": "CommuneService",
+   "package": "schulkern.core.v1",
+   "name": "ListCommunes",
+   "path": "/api/v1/schulkern.core.v1.CommuneService/ListCommunes",
+   "summary": "Lists the communes with the number of their children, and the rules.",
+   "description": "Lists the communes with the number of their children, and the rules.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListCommunesRequest",
+    "fullName": "schulkern.core.v1.ListCommunesRequest",
+    "description": "Asks for the communes.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListCommunesResponse",
+    "fullName": "schulkern.core.v1.ListCommunesResponse",
+    "description": "The communes and the rules.",
+    "fields": [
+     {
+      "name": "communes",
+      "json": "communes",
+      "type": "Commune[]",
+      "description": "By name."
+     },
+     {
+      "name": "rules",
+      "json": "rules",
+      "type": "CommuneRules",
+      "description": "The rules."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version for SaveCommuneRules."
+     },
+     {
+      "name": "templates",
+      "json": "templates",
+      "type": "CommuneTemplate[]",
+      "description": "The templates of the school."
+     },
+     {
+      "name": "mail_on",
+      "json": "mailOn",
+      "type": "bool",
+      "description": "Whether this server sends emails to communes."
+     },
+     {
+      "name": "last_grade",
+      "json": "lastGrade",
+      "type": "int32",
+      "description": "The last grade of the school (YearSettings): a child who leaves with the end of the school year after it gets no confirmation of leaving."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/ListCommunes"
+  },
+  {
+   "service": "CommuneService",
+   "package": "schulkern.core.v1",
+   "name": "ListConfirmations",
+   "path": "/api/v1/schulkern.core.v1.CommuneService/ListConfirmations",
+   "summary": "Lists what is due, what was finished and what was discarded, by commune.",
+   "description": "Lists what is due, what was finished and what was discarded, by commune. Without a day in the rules nothing is due.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListConfirmationsRequest",
+    "fullName": "schulkern.core.v1.ListConfirmationsRequest",
+    "description": "Asks for the confirmations.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListConfirmationsResponse",
+    "fullName": "schulkern.core.v1.ListConfirmationsResponse",
+    "description": "The confirmations.",
+    "fields": [
+     {
+      "name": "on",
+      "json": "on",
+      "type": "bool",
+      "description": "Whether the school sends confirmations to communes: a day is set."
+     },
+     {
+      "name": "next_day",
+      "json": "nextDay",
+      "type": "LocalDate",
+      "description": "The next day on which confirmations are prepared; absent when none is ahead in a school year that is released."
+     },
+     {
+      "name": "communes",
+      "json": "communes",
+      "type": "CommuneConfirmations[]",
+      "description": "The communes with something due or finished, by name; the children without a commune first."
+     },
+     {
+      "name": "discarded",
+      "json": "discarded",
+      "type": "Confirmation[]",
+      "description": "What was discarded, by name."
+     },
+     {
+      "name": "mail_on",
+      "json": "mailOn",
+      "type": "bool",
+      "description": "Whether this server sends emails to communes."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/ListConfirmations"
+  },
+  {
+   "service": "CommuneService",
+   "package": "schulkern.core.v1",
+   "name": "RemoveCommune",
+   "path": "/api/v1/schulkern.core.v1.CommuneService/RemoveCommune",
+   "summary": "Removes a commune: its children have none then, and their confirmations that are finished but not out wait again.",
+   "description": "Removes a commune: its children have none then, and their confirmations that are finished but not out wait again. With children it removes nothing and answers with their number until confirmed_children names it. NOT_FOUND \"commune\"; ABORTED \"stale\"; FAILED_PRECONDITION \"sending\" while an email is on its way.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "commune",
+    "stale",
+    "sending"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveCommuneRequest",
+    "fullName": "schulkern.core.v1.RemoveCommuneRequest",
+    "description": "Removes a commune.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "The commune (UUID)."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "Its version as the caller saw it."
+     },
+     {
+      "name": "confirmed_children",
+      "json": "confirmedChildren",
+      "type": "int32",
+      "description": "The number of children the caller agreed to leave without a commune."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveCommuneResponse",
+    "fullName": "schulkern.core.v1.RemoveCommuneResponse",
+    "description": "The commune is gone, or waits for a confirmation.",
+    "fields": [
+     {
+      "name": "children",
+      "json": "children",
+      "type": "int32",
+      "description": "How many children belong to it, when nothing was removed because of them; 0 when it is gone."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "id": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e",
+    "confirmedChildren": "\u003cnumber: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"confirmedChildren\":\"\u003cnumber: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/RemoveCommune"
+  },
+  {
+   "service": "CommuneService",
+   "package": "schulkern.core.v1",
+   "name": "SaveCommune",
+   "path": "/api/v1/schulkern.core.v1.CommuneService/SaveCommune",
+   "summary": "Adds or changes a commune.",
+   "description": "Adds or changes a commune. INVALID_ARGUMENT names the field: \"name\", \"email\", \"address\"; ALREADY_EXISTS \"name\"; NOT_FOUND \"commune\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ALREADY_EXISTS",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "name",
+    "email",
+    "address",
+    "commune",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveCommuneRequest",
+    "fullName": "schulkern.core.v1.SaveCommuneRequest",
+    "description": "Adds or changes a commune.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "commune",
+      "json": "commune",
+      "type": "Commune",
+      "description": "The commune as it is to be; an empty ID adds one."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveCommuneResponse",
+    "fullName": "schulkern.core.v1.SaveCommuneResponse",
+    "description": "The commune is saved.",
+    "fields": [
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "Its ID (UUID)."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "commune": {
+     "id": "\u003cid from a List... answer\u003e",
+     "name": "\u003cname\u003e",
+     "email": "\u003cemail address\u003e",
+     "address": {
+      "street": "\u003cstreet\u003e",
+      "buildingNumber": "\u003cbuilding number\u003e",
+      "postalCode": "\u003cpostal code\u003e",
+      "town": "\u003ctown\u003e",
+      "countryCode": "\u003ccountry code\u003e"
+     },
+     "children": "\u003cnumber\u003e",
+     "version": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"commune\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"email\":\"\u003cemail address\u003e\",\"address\":{\"street\":\"\u003cstreet\u003e\",\"buildingNumber\":\"\u003cbuilding number\u003e\",\"postalCode\":\"\u003cpostal code\u003e\",\"town\":\"\u003ctown\u003e\",\"countryCode\":\"\u003ccountry code\u003e\"},\"children\":\"\u003cnumber\u003e\",\"version\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/SaveCommune"
+  },
+  {
+   "service": "CommuneService",
+   "package": "schulkern.core.v1",
+   "name": "SaveCommuneRules",
+   "path": "/api/v1/schulkern.core.v1.CommuneService/SaveCommuneRules",
+   "summary": "Saves the day of the yearly preparation and the templates.",
+   "description": "Saves the day of the yearly preparation and the templates. INVALID_ARGUMENT names the field: \"day\" for one that no year has, \"school_template_id\", \"exit_template_id\"; FAILED_PRECONDITION \"placeholder:\u003cword\u003e\" for a template that says more than a commune gets; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.settings",
+    "row": "Letters of the school",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "day",
+    "school_template_id",
+    "exit_template_id",
+    "placeholder:\u003cword\u003e",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveCommuneRulesRequest",
+    "fullName": "schulkern.core.v1.SaveCommuneRulesRequest",
+    "description": "Saves the rules.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "rules",
+      "json": "rules",
+      "type": "CommuneRules",
+      "description": "The rules as they are to be."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version the form was opened with."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveCommuneRulesResponse",
+    "fullName": "schulkern.core.v1.SaveCommuneRulesResponse",
+    "description": "The rules are saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "rules": {
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e",
+     "schoolTemplateId": "\u003cid from a List... answer\u003e",
+     "exitTemplateId": "\u003cid from a List... answer\u003e"
+    },
+    "version": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"rules\":{\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\",\"schoolTemplateId\":\"\u003cid from a List... answer\u003e\",\"exitTemplateId\":\"\u003cid from a List... answer\u003e\"},\"version\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/SaveCommuneRules"
+  },
+  {
+   "service": "CommuneService",
+   "package": "schulkern.core.v1",
+   "name": "SendConfirmations",
+   "path": "/api/v1/schulkern.core.v1.CommuneService/SendConfirmations",
+   "summary": "Sends what is finished or failed: again by email, or it notes that the office sent it itself.",
+   "description": "Sends what is finished or failed: again by email, or it notes that the office sent it itself. Then the parents get their copies. NOT_FOUND \"sending\"; FAILED_PRECONDITION \"mail_off\" where this server sends no emails to communes, \"no_email\" for a commune without an address, \"out\" for what is out or on its way.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "sending",
+    "mail_off",
+    "no_email",
+    "out"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SendConfirmationsRequest",
+    "fullName": "schulkern.core.v1.SendConfirmationsRequest",
+    "description": "Sends what is finished.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "sending_id",
+      "json": "sendingId",
+      "type": "string",
+      "description": "The sending (UUID)."
+     },
+     {
+      "name": "by_hand",
+      "json": "byHand",
+      "type": "bool",
+      "description": "Whether the office sent it itself; otherwise the email goes."
+     }
+    ]
+   },
+   "response": {
+    "name": "SendConfirmationsResponse",
+    "fullName": "schulkern.core.v1.SendConfirmationsResponse",
+    "description": "It is out, or on its way.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "sendingId": "\u003cid from a List... answer\u003e",
+    "byHand": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"sendingId\":\"\u003cid from a List... answer\u003e\",\"byHand\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/SendConfirmations"
+  },
+  {
+   "service": "CommuneService",
+   "package": "schulkern.core.v1",
+   "name": "SetStudentCommune",
+   "path": "/api/v1/schulkern.core.v1.CommuneService/SetStudentCommune",
+   "summary": "Sets the commune of a child; her confirmations that are finished but not out wait again.",
+   "description": "Sets the commune of a child; her confirmations that are finished but not out wait again. NOT_FOUND \"student\", \"commune\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when she has another one than the caller saw; FAILED_PRECONDITION \"sending\" while an email about her is on its way.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student",
+    "commune",
+    "stale",
+    "sending"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetStudentCommuneRequest",
+    "fullName": "schulkern.core.v1.SetStudentCommuneRequest",
+    "description": "Sets the commune of a child.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child (UUID)."
+     },
+     {
+      "name": "commune_id",
+      "json": "communeId",
+      "type": "string",
+      "description": "The commune (UUID); empty for none."
+     },
+     {
+      "name": "seen_commune_id",
+      "json": "seenCommuneId",
+      "type": "string",
+      "description": "The one the caller saw (UUID); empty for none."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetStudentCommuneResponse",
+    "fullName": "schulkern.core.v1.SetStudentCommuneResponse",
+    "description": "The commune is set.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "communeId": "\u003cid from a List... answer\u003e",
+    "seenCommuneId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"communeId\":\"\u003cid from a List... answer\u003e\",\"seenCommuneId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/SetStudentCommune"
+  },
+  {
+   "service": "CommuneService",
+   "package": "schulkern.core.v1",
+   "name": "SettleConfirmation",
+   "path": "/api/v1/schulkern.core.v1.CommuneService/SettleConfirmation",
+   "summary": "Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out.",
+   "description": "Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED \"student\"; ABORTED \"stale\" when it is not what the caller saw; FAILED_PRECONDITION \"out\" for one that is out or on its way.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "letters.work",
+    "row": "Letters of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student",
+    "stale",
+    "out"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SettleConfirmationRequest",
+    "fullName": "schulkern.core.v1.SettleConfirmationRequest",
+    "description": "Discards a confirmation or takes a decision back.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "item",
+      "json": "item",
+      "type": "Confirmation",
+      "description": "The confirmation; student_id, kind, year_id and last_day count."
+     },
+     {
+      "name": "restore",
+      "json": "restore",
+      "type": "bool",
+      "description": "Whether it is due again; otherwise it is discarded."
+     }
+    ]
+   },
+   "response": {
+    "name": "SettleConfirmationResponse",
+    "fullName": "schulkern.core.v1.SettleConfirmationResponse",
+    "description": "It is settled.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "item": {
+     "studentId": "\u003cid from a List... answer\u003e",
+     "kind": "\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e",
+     "yearId": "\u003cid from a List... answer\u003e",
+     "lastDay": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "fingerprint": "\u003cfingerprint\u003e",
+     "childName": "\u003cchild name\u003e",
+     "yearName": "\u003cyear name\u003e",
+     "birthDate": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "entry": "\u003ctrue or false: ask the person\u003e",
+     "own": "\u003ctrue or false: ask the person\u003e",
+     "communeName": "\u003ccommune name\u003e"
+    },
+    "restore": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"item\":{\"studentId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"fingerprint\":\"\u003cfingerprint\u003e\",\"childName\":\"\u003cchild name\u003e\",\"yearName\":\"\u003cyear name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"entry\":\"\u003ctrue or false: ask the person\u003e\",\"own\":\"\u003ctrue or false: ask the person\u003e\",\"communeName\":\"\u003ccommune name\u003e\"},\"restore\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/SettleConfirmation"
+  },
+  {
    "service": "ContactListService",
    "package": "schulkern.core.v1",
    "name": "ClearContactRole",
@@ -16189,13 +17025,14 @@
        "name": "\u003cname\u003e",
        "kind": "\u003cone of: CHILD_FIELD_KIND_TEXT, CHILD_FIELD_KIND_NUMBER, CHILD_FIELD_KIND_YES_NO, CHILD_FIELD_KIND_CHOICE, CHILD_FIELD_KIND_DAY, CHILD_FIELD_KIND_CODES, CHILD_FIELD_KIND_CONTACTS, CHILD_FIELD_KIND_OWN_CONTACT, CHILD_FIELD_KIND_PHONES, CHILD_FIELD_KIND_WEEK, CHILD_FIELD_KIND_LUNCH\u003e",
        "protection": "\u003cone of: CHILD_FIELD_PROTECTION_PLAIN, CHILD_FIELD_PROTECTION_OFFICE, CHILD_FIELD_PROTECTION_HEALTH\u003e",
-       "dated": "\u003ctrue or false: ask the person\u003e"
+       "dated": "\u003ctrue or false: ask the person\u003e",
+       "note": "\u003cfree text from the person\u003e"
       }
      ],
      "rowVersion": "\u003cnumber\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"block\":{\"id\":\"\u003cid from a List... answer\u003e\",\"builtin\":\"\u003cbuiltin\u003e\",\"title\":\"\u003ctitle\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"readers\":\"\u003cone of: FAMILY_FORM_READERS_OFFICE, FAMILY_FORM_READERS_TEACHERS\u003e\",\"fields\":[{\"key\":\"\u003ckey\u003e\",\"name\":\"\u003cname\u003e\",\"kind\":\"\u003cone of: CHILD_FIELD_KIND_TEXT, CHILD_FIELD_KIND_NUMBER, CHILD_FIELD_KIND_YES_NO, CHILD_FIELD_KIND_CHOICE, CHILD_FIELD_KIND_DAY, CHILD_FIELD_KIND_CODES, CHILD_FIELD_KIND_CONTACTS, CHILD_FIELD_KIND_OWN_CONTACT, CHILD_FIELD_KIND_PHONES, CHILD_FIELD_KIND_WEEK, CHILD_FIELD_KIND_LUNCH\u003e\",\"protection\":\"\u003cone of: CHILD_FIELD_PROTECTION_PLAIN, CHILD_FIELD_PROTECTION_OFFICE, CHILD_FIELD_PROTECTION_HEALTH\u003e\",\"dated\":\"\u003ctrue or false: ask the person\u003e\"}],\"rowVersion\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormBlock"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"block\":{\"id\":\"\u003cid from a List... answer\u003e\",\"builtin\":\"\u003cbuiltin\u003e\",\"title\":\"\u003ctitle\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"readers\":\"\u003cone of: FAMILY_FORM_READERS_OFFICE, FAMILY_FORM_READERS_TEACHERS\u003e\",\"fields\":[{\"key\":\"\u003ckey\u003e\",\"name\":\"\u003cname\u003e\",\"kind\":\"\u003cone of: CHILD_FIELD_KIND_TEXT, CHILD_FIELD_KIND_NUMBER, CHILD_FIELD_KIND_YES_NO, CHILD_FIELD_KIND_CHOICE, CHILD_FIELD_KIND_DAY, CHILD_FIELD_KIND_CODES, CHILD_FIELD_KIND_CONTACTS, CHILD_FIELD_KIND_OWN_CONTACT, CHILD_FIELD_KIND_PHONES, CHILD_FIELD_KIND_WEEK, CHILD_FIELD_KIND_LUNCH\u003e\",\"protection\":\"\u003cone of: CHILD_FIELD_PROTECTION_PLAIN, CHILD_FIELD_PROTECTION_OFFICE, CHILD_FIELD_PROTECTION_HEALTH\u003e\",\"dated\":\"\u003ctrue or false: ask the person\u003e\",\"note\":\"\u003cfree text from the person\u003e\"}],\"rowVersion\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormBlock"
   },
   {
    "service": "FamilyFormService",
@@ -17497,7 +18334,7 @@
    "name": "RemoveLetter",
    "path": "/api/v1/schulkern.core.v1.LetterService/RemoveLetter",
    "summary": "Deletes a letter, also for the parents.",
-   "description": "Deletes a letter, also for the parents. NOT_FOUND \"letter\"; PERMISSION_DENIED \"student\".",
+   "description": "Deletes a letter, also for the parents. NOT_FOUND \"letter\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"commune\" for a confirmation that goes to a commune, which CommuneService takes back.",
    "command": true,
    "template": true,
    "notes": [],
@@ -17516,11 +18353,13 @@
    },
    "codes": [
     "NOT_FOUND",
-    "PERMISSION_DENIED"
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
     "letter",
-    "student"
+    "student",
+    "commune"
    ],
    "warningCodes": [],
    "request": {
@@ -17560,7 +18399,7 @@
    "name": "RemoveLetterTemplate",
    "path": "/api/v1/schulkern.core.v1.LetterService/RemoveLetterTemplate",
    "summary": "Removes a template; letters that were written stay.",
-   "description": "Removes a template; letters that were written stay. NOT_FOUND \"template\"; ABORTED \"stale\".",
+   "description": "Removes a template; letters that were written stay. NOT_FOUND \"template\"; ABORTED \"stale\"; FAILED_PRECONDITION \"in_use\" while the confirmations for the communes use it.",
    "command": true,
    "template": true,
    "notes": [],
@@ -17578,11 +18417,13 @@
    },
    "codes": [
     "NOT_FOUND",
-    "ABORTED"
+    "ABORTED",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
     "template",
-    "stale"
+    "stale",
+    "in_use"
    ],
    "warningCodes": [],
    "request": {
@@ -17824,7 +18665,7 @@
    "name": "SaveLetterTemplate",
    "path": "/api/v1/schulkern.core.v1.LetterService/SaveLetterTemplate",
    "summary": "Adds or changes a template; letters that were written stay as they are.",
-   "description": "Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: \"name\", \"locale\" (also without a German text), \"title\", \"body\", or \"placeholder:\u003cword\u003e\" for one that does not exist; ALREADY_EXISTS \"name\"; NOT_FOUND \"template\"; ABORTED \"stale\".",
+   "description": "Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: \"name\", \"locale\" (also without a German text), \"title\", \"body\", or \"placeholder:\u003cword\u003e\" for one that does not exist; ALREADY_EXISTS \"name\"; NOT_FOUND \"template\"; ABORTED \"stale\"; FAILED_PRECONDITION \"placeholder:\u003cword\u003e\" for one that a commune does not get to read, in a template that is in use for its confirmations.",
    "command": true,
    "template": true,
    "notes": [],
@@ -17844,7 +18685,8 @@
     "INVALID_ARGUMENT",
     "ALREADY_EXISTS",
     "NOT_FOUND",
-    "ABORTED"
+    "ABORTED",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
     "name",

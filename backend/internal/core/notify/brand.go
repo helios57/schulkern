@@ -3,7 +3,6 @@ package notify
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"fmt"
 	"html"
 	"image/png"
@@ -93,11 +92,11 @@ func (b *Branded) logoOf(ctx context.Context, version int64) ([]byte, error) {
 
 const logoCID = "logo@schulkern"
 
-// brandedBody writes the MIME type and the body of a message with a brand: the plain text, and as its alternative the HTML
+// brandedBody writes the type and the body of a message with a brand: the plain text, and as its alternative the HTML
 // with the logo.
 func brandedBody(raw *bytes.Buffer, msg Message) error {
 	alt := multipart.NewWriter(raw)
-	fmt.Fprintf(raw, "MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=%q\r\n\r\n", alt.Boundary())
+	fmt.Fprintf(raw, "Content-Type: multipart/alternative; boundary=%q\r\n\r\n", alt.Boundary())
 	if err := textPart(alt, "text/plain; charset=utf-8", msg.Text); err != nil {
 		return err
 	}
@@ -119,14 +118,7 @@ func brandedBody(raw *bytes.Buffer, msg Message) error {
 	if err != nil {
 		return err
 	}
-	// Lines of at most 76 characters (RFC 2045).
-	for b := base64.StdEncoding.EncodeToString(msg.Brand.Logo); b != ""; {
-		n := min(76, len(b))
-		if _, err := pic.Write([]byte(b[:n] + "\r\n")); err != nil {
-			return err
-		}
-		b = b[n:]
-	}
+	base64Lines(pic, msg.Brand.Logo)
 	if err := rel.Close(); err != nil {
 		return err
 	}

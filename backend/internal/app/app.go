@@ -504,7 +504,15 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 
 	// The letters of the school (slice 9B.49); the documents of a child say how many there are.
 	letterService := letters.NewService(a.pool, a.clock, a.log, cfg.FieldKeys, childData, a.jobs.Wake)
+	// The emails to the communes leave only a server whose operator switched them on, and never a demo.
+	if cfg.CommuneMail && !cfg.Demo {
+		letterService.WithMail(mailer)
+	}
 	corev1.RegisterLetterServiceServer(rpc, letterService)
+	corev1.RegisterCommuneServiceServer(rpc, letterService.Communes())
+	if err := letterService.Start(ctx, a.jobs); err != nil {
+		return nil, fmt.Errorf("app: starting the confirmations for the communes: %w", err)
+	}
 	letters.Register(notices)
 	childData.AddFiles(letterService.Kept)
 

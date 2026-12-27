@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/papers"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -29,14 +30,87 @@ import (
 // how the email comes.
 const KindSent = papers.Category + ".school_letter"
 
+// KindPrepared tells the office that the confirmations for the communes wait to be checked; it belongs to the same topic and names nobody.
+const KindPrepared = papers.Category + ".confirmations_ready"
+
+// The jobs of the confirmations: the look of each morning at the day of the preparation (only while the school has set one), and the email of a sending.
+const (
+	JobCommuneDay  = "letters.commune_day"
+	JobCommuneMail = "letters.commune_mail"
+	morning        = 6
+)
+
 // NewService returns the service; data is the directory of what the school keeps about a child, wake starts the job runner after a commit.
 func NewService(pool command.DB, c clock.Clock, log *slog.Logger, keys *crypto.Keys, data *childdata.Directory, wake func()) *Service {
 	return &Service{clock: c, keys: keys, data: data, run: command.Runner{Feature: "letters", Pool: pool, Clock: c, Log: log, Wake: wake}}
 }
 
-// Register registers the text of the notice; papers.Register has named the topic.
+// WithMail lets the emails to the communes go out through the mailer. Without it, which is what an installation starts with, no call and no job sends one (REQ-CUST-COMM-037).
+func (s *Service) WithMail(m notify.Mailer) *Service {
+	s.mail = m
+	return s
+}
+
+// Communes returns the service of the communes, and puts the commune of a child into the directory of her data.
+func (s *Service) Communes() *Communes {
+	s.data.AddSource(communeField)
+	return &Communes{Service: s}
+}
+
+// Start registers the jobs and plans the next morning.
+func (s *Service) Start(ctx context.Context, r *jobs.Runner) error {
+	r.Register(JobCommuneMail, s.mailJob)
+	r.Register(JobCommuneDay, func(ctx context.Context, _ jobs.Job) error {
+		return jobs.Classify("database", pgx.BeginFunc(ctx, s.run.Pool, func(tx pgx.Tx) error {
+			now := s.clock.Now()
+			rules, err := readRules(ctx, tx, true)
+			if err == nil {
+				err = s.prepare(ctx, tx, now, rules)
+			}
+			if err != nil {
+				return err
+			}
+			return nextMorning(ctx, tx, now, rules)
+		}))
+	})
+	return pgx.BeginFunc(ctx, s.run.Pool, func(tx pgx.Tx) error {
+		rules, err := readRules(ctx, tx, false)
+		if err != nil {
+			return err
+		}
+		return nextMorning(ctx, tx, s.clock.Now(), rules)
+	})
+}
+
+// nextMorning plans the look of the next morning, while the school sends something to communes.
+func nextMorning(ctx context.Context, tx pgx.Tx, now time.Time, r rules) error {
+	if !r.on() {
+		return nil
+	}
+	z := now.In(clock.Zurich)
+	at := time.Date(z.Year(), z.Month(), z.Day(), morning, 0, 0, 0, clock.Zurich)
+	if !at.After(z) {
+		at = time.Date(z.Year(), z.Month(), z.Day()+1, morning, 0, 0, 0, clock.Zurich)
+	}
+	return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobCommuneDay, RunAt: at, IdempotencyKey: JobCommuneDay + ":" + at.Format(time.DateOnly)})
+}
+
+// officeOf are the active accounts of the office.
+func officeOf(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.Office), now)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// Register registers the texts of the notices; papers.Register has named the topic.
 func Register(notices *notify.Registry) {
 	notify.RegisterTopic(KindSent, i18n.NoticeTopicDocuments)
+	notify.RegisterTopic(KindPrepared, i18n.NoticeTopicDocuments)
+	notices.Register(KindPrepared, notify.Renderer{View: authz.Office, Render: func(l i18n.Locale, _ notify.View) notify.Text {
+		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDocuments, nil), What: i18n.T(l, i18n.NoticeConfirmations, nil), Link: "/letters/confirmations"}
+	}})
 	notices.Register(KindSent, notify.Renderer{AboutStudent: true, View: authz.RoleGuardian, Render: func(l i18n.Locale, _ notify.View) notify.Text {
 		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDocuments, nil), What: i18n.T(l, i18n.NoticeLetter, nil), Link: "/letters/mine"}
 	}})
@@ -44,7 +118,7 @@ func Register(notices *notify.Registry) {
 
 // over says of the children who have left (attending.At, the rule of the documents of a child) which letters the school keeps no longer on the day, and which children left
 // longer ago than the years. The years of a letter begin with the later of two days, when she had left and when it was written; and whatever the years say, a letter
-// stays 30 days after it was written or sent, so that the family can open it.
+// stays 30 days after it was written or sent, so that the family can open it. A letter for a commune, and its copies, stay until the commune has it.
 func over(ctx context.Context, tx pgx.Tx, years int, day time.Time) (letters, children []string, err error) {
 	_, left, err := attending.At(ctx, tx, day)
 	if err != nil {
@@ -62,7 +136,8 @@ func over(ctx context.Context, tx pgx.Tx, years int, day time.Time) (letters, ch
 		SELECT l.letter_id::text FROM unnest($1::uuid[], $2::date[]) g (student_id, since) JOIN letters l USING (student_id)
 		CROSS JOIN LATERAL (SELECT (l.written_at AT TIME ZONE 'Europe/Zurich')::date AS written, (max(r.sent_at) AT TIME ZONE 'Europe/Zurich')::date AS sent
 		                    FROM letter_recipients r WHERE r.letter_id = l.letter_id) d
-		WHERE greatest((greatest(g.since, d.written) + make_interval(years => $3))::date, d.written + 30, d.sent + 30) <= $4::date`, ids, since, years, command.ISO(day))
+		WHERE NOT EXISTS (SELECT 1 FROM commune_confirmations c JOIN commune_sendings s USING (sending_id) WHERE c.confirmation_id = l.confirmation_id AND s.state NOT IN ('SENT', 'BY_HAND'))
+		  AND greatest((greatest(g.since, d.written) + make_interval(years => $3))::date, d.written + 30, d.sent + 30) <= $4::date`, ids, since, years, command.ISO(day))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -76,6 +151,13 @@ func over(ctx context.Context, tx pgx.Tx, years int, day time.Time) (letters, ch
 func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		today := command.Today(now)
+		// What the office decided about the confirmations goes after two years: none of them can be due again by then (dueNow).
+		for _, sql := range []string{`DELETE FROM commune_sendings WHERE finished_at < $1 AND state NOT IN ('QUEUED', 'SENDING')`,
+			`DELETE FROM commune_confirmations WHERE sending_id IS NULL AND decided_at < $1`} {
+			if _, err := tx.Exec(ctx, sql, now.AddDate(-2, 0, 0)); err != nil {
+				return err
+			}
+		}
 		var years int
 		if err := tx.QueryRow(ctx, `SELECT letter_years FROM letter_settings`).Scan(&years); err != nil {
 			return err

@@ -4,6 +4,8 @@
 /schulkern.core.v1.ChoreService/ListChoreClasses
 /schulkern.core.v1.ChoreService/ListFamilyChores
 /schulkern.core.v1.FamilyFormService/GetFamilyFormCheck
+/schulkern.core.v1.CommuneService/ListCommunes
+/schulkern.core.v1.CommuneService/ListConfirmations
 /schulkern.core.v1.DocumentService/GetDocumentSettings
 /schulkern.core.v1.DocumentService/ListMyDocuments
 /schulkern.core.v1.FamilyFormService/GetFamilyFormSettings

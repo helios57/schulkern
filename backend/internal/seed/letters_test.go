@@ -34,6 +34,10 @@ func TestWriteDemoLetters(t *testing.T) {
 		FROM letters l LEFT JOIN trial_children t USING (trial_child_id)`); got != "Schnupperbestätigung Eva und Jan Baumann Lina 0, Schulbestätigung Mirjam Keller 1" {
 		t.Errorf("the letters: %s", got)
 	}
+	if got := one[string](t, pool, `SELECT (SELECT count(*) FROM communes) || ' ' || (SELECT count(DISTINCT student_id) FROM student_enrollments WHERE active_period @> $1::date AND student_id NOT IN (SELECT student_id FROM student_communes)) || ' '
+		|| (SELECT count(*) FROM commune_preparations) || ' ' || (SELECT prepare_month FROM commune_settings)`, townsDay); got != "2 1 1 9" {
+		t.Errorf("the communes, the children without one, the prepared years and the month: %s", got)
+	}
 	if got := one[int](t, pool, `SELECT count(*) FROM letter_signatures WHERE signature_sealed IS NOT NULL`); got != 1 {
 		t.Errorf("%d signatures", got)
 	}

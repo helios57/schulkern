@@ -390,13 +390,18 @@ func assemble(w io.Writer, pages []*bytes.Buffer, logos []image.Image, shown [][
 		obj("<< /Title " + utf16(compose(about.Title)) + " >>")
 		info = fmt.Sprintf(" /Info %d 0 R", len(offsets))
 	}
-	xref := out.n
+	xref(out, offsets, info)
+	return out.err
+}
+
+// xref writes the table of the objects and the end of the document.
+func xref(out *counted, offsets []int, info string) {
+	at := out.n
 	fmt.Fprintf(out, "xref\n0 %d\n0000000000 65535 f \n", len(offsets)+1)
 	for _, o := range offsets {
 		fmt.Fprintf(out, "%010d 00000 n \n", o)
 	}
-	fmt.Fprintf(out, "trailer\n<< /Size %d /Root 1 0 R%s >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, info, xref)
-	return out.err
+	fmt.Fprintf(out, "trailer\n<< /Size %d /Root 1 0 R%s >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, info, at)
 }
 
 // escape protects the delimiters of a PDF string.

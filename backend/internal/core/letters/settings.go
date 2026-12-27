@@ -205,6 +205,9 @@ func (s *Service) SaveLetterTemplate(ctx context.Context, req *corev1.SaveLetter
 			if before, err = holdTemplate(ctx, tx, out.Id, req.GetTemplate().GetVersion()); err != nil {
 				return err
 			}
+			if err := usedForCommunes(ctx, tx, out.Id, texts); err != nil {
+				return err
+			}
 			_, err = tx.Exec(ctx, `UPDATE letter_templates SET name = $2, row_version = row_version + 1 WHERE template_id = $1::uuid`, out.Id, name)
 		}
 		var pg *pgconn.PgError
@@ -229,6 +232,23 @@ func (s *Service) SaveLetterTemplate(ctx context.Context, req *corev1.SaveLetter
 	})
 }
 
+// usedForCommunes refuses a text that says more than a commune gets, for a template that is in use for the confirmations.
+func usedForCommunes(ctx context.Context, tx pgx.Tx, id string, texts []*corev1.LetterText) error {
+	r, err := readRules(ctx, tx, true)
+	if err != nil || !r.on() {
+		return err
+	}
+	for _, kind := range []string{kindSchool, kindExit} {
+		if r.template(kind) != id {
+			continue
+		}
+		if err := fits(texts, kind); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // RemoveLetterTemplate removes a template; what was written with it stays.
 func (s *Service) RemoveLetterTemplate(ctx context.Context, req *corev1.RemoveLetterTemplateRequest) (*corev1.RemoveLetterTemplateResponse, error) {
 	out := &corev1.RemoveLetterTemplateResponse{}
@@ -237,6 +257,11 @@ func (s *Service) RemoveLetterTemplate(ctx context.Context, req *corev1.RemoveLe
 		name, err := holdTemplate(ctx, tx, id, req.GetVersion())
 		if err != nil {
 			return err
+		}
+		if r, err := readRules(ctx, tx, true); err != nil {
+			return err
+		} else if r.on() && (id == r.school || id == r.exit) {
+			return command.Refused("in_use")
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM letter_templates WHERE template_id = $1::uuid`, id); err != nil {
 			return err

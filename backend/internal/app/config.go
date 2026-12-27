@@ -50,7 +50,9 @@ type Config struct {
 	// Demo turns the demo mode on (SCHULKERN_DEMO=1, REQ-TECH-QA-012): the demo start page and the demo
 	// sign-in. Refused in production. DemoVideosURL (SCHULKERN_DEMO_VIDEOS_URL, optional, https) is
 	// where the demo start page links the tutorial videos.
-	Demo          bool
+	Demo bool
+	// CommuneMail lets the confirmations of the children go to their communes by email (SCHULKERN_COMMUNE_MAIL=1, REQ-CUST-COMM-037). Off by default, and refused on a demo.
+	CommuneMail   bool
 	DemoVideosURL string
 	// DemoMailDomain (SCHULKERN_DEMO_MAIL_DOMAIN, optional, demo only; ignored without SCHULKERN_DEMO)
 	// is the one domain of every address on the public demo (REQ-TECH-QA-012): the personas sign in
@@ -205,6 +207,17 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		}
 	default:
 		problems = append(problems, "SCHULKERN_DEMO must be 1 or empty")
+	}
+	switch getenv("SCHULKERN_COMMUNE_MAIL") {
+	case "", "0":
+	case "1":
+		if cfg.Demo {
+			problems = append(problems, "SCHULKERN_COMMUNE_MAIL is refused with SCHULKERN_DEMO: a demo sends no commune anything")
+		} else {
+			cfg.CommuneMail = true
+		}
+	default:
+		problems = append(problems, "SCHULKERN_COMMUNE_MAIL must be 1 or empty")
 	}
 	if raw := getenv("SCHULKERN_DEMO_VIDEOS_URL"); raw != "" {
 		if u, err := url.Parse(raw); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {

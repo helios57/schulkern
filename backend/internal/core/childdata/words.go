@@ -18,7 +18,7 @@ type Words struct{ Locale i18n.Locale }
 func (w Words) t(key string) string { return i18n.T(w.Locale, i18n.FormPaper(key), nil) }
 
 // fieldNames are the fields of the program whose name is not that of their block.
-var fieldNames = map[string]string{"core.birth_date": "field.birthDate", "core.ahv_number": "field.ahv", "core.nationalities": "field.nationalities", "core.languages": "field.languages",
+var fieldNames = map[string]string{"core.birth_date": "field.birthDate", "core.ahv_number": "field.ahv", "core.nationalities": "field.nationalities", "core.languages": "field.languages", "core.commune": "field.commune",
 	KeyClass: "field.class", KeyLevel: "field.level", KeySite: "field.site", KeyCoach: "field.coach", "core.grade": "field.grade"}
 
 // Block is the title of the block of a field.

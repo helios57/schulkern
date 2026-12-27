@@ -2251,7 +2251,9 @@ type Letter struct {
 	// Whether SendLetter has somebody to send it to. Only the office reads it.
 	MaySend bool `protobuf:"varint,9,opt,name=may_send,json=maySend,proto3" json:"may_send,omitempty"`
 	// The first name of the child, for the family.
-	ChildName     string `protobuf:"bytes,10,opt,name=child_name,json=childName,proto3" json:"child_name,omitempty"`
+	ChildName string `protobuf:"bytes,10,opt,name=child_name,json=childName,proto3" json:"child_name,omitempty"`
+	// Whether it is the confirmation for a commune (CommuneService), which nobody deletes here. Only the office reads it.
+	ForCommune    bool `protobuf:"varint,11,opt,name=for_commune,json=forCommune,proto3" json:"for_commune,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2354,6 +2356,13 @@ func (x *Letter) GetChildName() string {
 		return x.ChildName
 	}
 	return ""
+}
+
+func (x *Letter) GetForCommune() bool {
+	if x != nil {
+		return x.ForCommune
+	}
+	return false
 }
 
 // Somebody a letter is addressed to.
@@ -3070,7 +3079,7 @@ const file_schulkern_core_v1_letters_proto_rawDesc = "" +
 	"\x06letter\x18\x02 \x01(\v2(.schulkern.core.v1.GetLetterDraftRequestR\x06letter\x12 \n" +
 	"\vfingerprint\x18\x03 \x01(\tR\vfingerprint\"%\n" +
 	"\x13WriteLetterResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xf8\x02\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x99\x03\n" +
 	"\x06Letter\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -3087,7 +3096,9 @@ const file_schulkern_core_v1_letters_proto_rawDesc = "" +
 	"\bmay_send\x18\t \x01(\bR\amaySend\x12\x1d\n" +
 	"\n" +
 	"child_name\x18\n" +
-	" \x01(\tR\tchildName\"s\n" +
+	" \x01(\tR\tchildName\x12\x1f\n" +
+	"\vfor_commune\x18\v \x01(\bR\n" +
+	"forCommune\"s\n" +
 	"\x0fLetterRecipient\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x123\n" +
 	"\asent_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x06sentAt\x12\x17\n" +

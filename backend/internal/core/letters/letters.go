@@ -50,11 +50,13 @@ type Service struct {
 	clock clock.Clock
 	keys  *crypto.Keys
 	data  *childdata.Directory
+	mail  notify.Mailer // to the communes; nil while this server sends them nothing
 }
 
 var (
-	errDenied = command.Denied("student")
-	errKeys   = command.Refused("no_field_keys")
+	errDenied     = command.Denied("student")
+	errKeys       = command.Refused("no_field_keys")
+	errUnreadable = command.Refused("unreadable")
 )
 
 // changed tells the open pages of the office, and those of the people of the scopes; it names nobody.
@@ -123,6 +125,7 @@ type letter struct {
 	name, title, addressed string
 	dated, written         time.Time
 	by                     string
+	commune                bool // the letter of a confirmation to a commune
 	to                     []recipient
 }
 
@@ -136,7 +139,7 @@ type recipient struct {
 func read(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]*letter, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT l.letter_id::text, coalesce(l.student_id::text, ''), coalesce(l.trial_child_id::text, ''), l.name, l.title, l.addressed_to, l.dated_on, l.written_at,
-		       coalesce(u.first_name || ' ' || u.last_name, '')
+		       coalesce(u.first_name || ' ' || u.last_name, ''), l.for_commune
 		FROM letters l LEFT JOIN users u ON u.user_id = l.written_by WHERE `+where+` ORDER BY l.written_at DESC, l.letter_id DESC`, args...)
 	if err != nil {
 		return nil, err
@@ -145,7 +148,7 @@ func read(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]*letter,
 	var ids []string
 	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*letter, error) {
 		l := &letter{}
-		err := r.Scan(&l.id, &l.student, &l.trial, &l.name, &l.title, &l.addressed, &l.dated, &l.written, &l.by)
+		err := r.Scan(&l.id, &l.student, &l.trial, &l.name, &l.title, &l.addressed, &l.dated, &l.written, &l.by, &l.commune)
 		of[l.id], ids = l, append(ids, l.id)
 		return l, err
 	})
@@ -250,7 +253,7 @@ func (s *Service) ListLetters(ctx context.Context, req *corev1.ListLettersReques
 		}
 		for _, l := range list {
 			x := l.proto()
-			x.WrittenBy, x.MaySend = l.by, len(l.open(may[a.student])) > 0
+			x.WrittenBy, x.ForCommune, x.MaySend = l.by, l.commune, len(l.open(may[a.student])) > 0
 			for _, r := range l.to {
 				to := &corev1.LetterRecipient{Name: r.name, ByPost: r.sent.IsZero() && (!r.active || !may[a.student][r.user])}
 				if !r.sent.IsZero() {
@@ -343,7 +346,7 @@ func (s *Service) OpenLetter(req *corev1.OpenLetterRequest, stream grpc.ServerSt
 		if file, err = s.unseal(stored, l.id, "pdf"); err != nil {
 			return err
 		}
-		name = l.fileName()
+		name = fileName(l.name, l.dated)
 		return nil
 	}); err != nil {
 		return err
@@ -353,9 +356,14 @@ func (s *Service) OpenLetter(req *corev1.OpenLetterRequest, stream grpc.ServerSt
 	})
 }
 
-// fileName is the name of the file: the template and the day, without the child.
-func (l *letter) fileName() string {
-	return strings.Join(strings.FieldsFunc(l.name, func(r rune) bool { return strings.ContainsRune(` /\:*?"<>|.`, r) || r < ' ' }), "-") + "-" + command.ISO(l.dated) + ".pdf"
+// fileName is the name of a file: the template and the day, without the child.
+func fileName(name string, dated time.Time) string {
+	return plainName(name) + "-" + command.ISO(dated) + ".pdf"
+}
+
+// plainName is a name without what a file cannot have in its own.
+func plainName(name string) string {
+	return strings.Join(strings.FieldsFunc(name, func(r rune) bool { return strings.ContainsRune(` /\:*?"<>|.`, r) || r < ' ' }), "-")
 }
 
 // unseal opens a sealed value; FAILED_PRECONDITION "unreadable" when it does not open now.
@@ -365,7 +373,7 @@ func (s *Service) unseal(stored []byte, id, field string) ([]byte, error) {
 			return plain, nil
 		}
 	}
-	return nil, command.Refused("unreadable")
+	return nil, errUnreadable
 }
 
 // Kept says on the page with the documents of a child how many letters there are for the reader (childdata.Files): the office all of them, a guardian those that were sent to her.
@@ -412,29 +420,43 @@ func (s *Service) SendLetter(ctx context.Context, req *corev1.SendLetterRequest)
 		if err != nil {
 			return err
 		}
+		n, err := deliver(ctx, tx, now, p, may, l)
+		if err == nil && n == 0 {
+			err = command.Refused("by_post")
+		}
+		out.Sent = n
+		return err
+	})
+}
+
+// deliver gives letters to their recipients who sign in and do not have them yet, with one email for each person, and says to how many; the others get them by post.
+func deliver(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, may map[string]map[string]bool, list ...*letter) (n int32, err error) {
+	batch := notify.NewBatch(p.UserID, now)
+	var told []string
+	for _, l := range list {
 		var guardians, users []string
 		for _, r := range l.open(may[l.student]) {
 			guardians, users = append(guardians, r.guardian), append(users, r.user)
 		}
 		if len(guardians) == 0 {
-			return command.Refused("by_post")
+			continue
 		}
 		if _, err := tx.Exec(ctx, `UPDATE letter_recipients SET sent_at = $3 WHERE letter_id = $1::uuid AND guardian_id = ANY($2::uuid[])`, l.id, guardians, now); err != nil {
-			return err
+			return 0, err
 		}
-		out.Sent = int32(len(guardians))
 		if err := l.logs(ctx, tx, now, p, "letter_sent", l.name); err != nil {
-			return err
+			return 0, err
 		}
-		batch := notify.NewBatch(p.UserID, now)
 		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindSent, SubjectKind: notify.SubjectStudent, SubjectID: l.student}, users...); err != nil {
-			return err
+			return 0, err
 		}
-		if err := batch.Close(ctx, tx); err != nil {
-			return err
-		}
-		return changed(ctx, tx, now, users...)
-	})
+		n, told = n+int32(len(guardians)), append(told, users...)
+	}
+	if err := batch.Close(ctx, tx); err != nil {
+		return 0, err
+	}
+	slices.Sort(told)
+	return n, changed(ctx, tx, now, slices.Compact(told)...)
 }
 
 // RemoveLetter deletes a letter, also for whom it was sent to.
@@ -447,6 +469,9 @@ func (s *Service) RemoveLetter(ctx context.Context, req *corev1.RemoveLetterRequ
 		}
 		if err := keeps(ctx, tx, now, p, l.about); err != nil {
 			return err
+		}
+		if l.commune {
+			return command.Refused("commune")
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM letters WHERE letter_id = $1::uuid`, l.id); err != nil {
 			return err

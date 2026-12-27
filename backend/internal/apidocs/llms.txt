@@ -228,6 +228,19 @@
 - /api/v1/schulkern.core.v1.ChoreService/RemoveChore  [roles TEACHER,SCHOOL_ADMIN]: Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is archived already stays so (archived = true).
 - /api/v1/schulkern.core.v1.ChoreService/SetChoreCheck  [roles TEACHER,SCHOOL_ADMIN]: Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice.
 
+### CommuneService
+
+- /api/v1/schulkern.core.v1.CommuneService/FinishConfirmations  [browser only]: Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more.
+- /api/v1/schulkern.core.v1.CommuneService/GetStudentCommune  [browser only]: Reads the commune of a child.
+- /api/v1/schulkern.core.v1.CommuneService/ListCommunes  [browser only]: Lists the communes with the number of their children, and the rules.
+- /api/v1/schulkern.core.v1.CommuneService/ListConfirmations  [browser only]: Lists what is due, what was finished and what was discarded, by commune.
+- /api/v1/schulkern.core.v1.CommuneService/RemoveCommune  [browser only]: Removes a commune: its children have none then, and their confirmations that are finished but not out wait again.
+- /api/v1/schulkern.core.v1.CommuneService/SaveCommune  [browser only]: Adds or changes a commune.
+- /api/v1/schulkern.core.v1.CommuneService/SaveCommuneRules  [browser only]: Saves the day of the yearly preparation and the templates.
+- /api/v1/schulkern.core.v1.CommuneService/SendConfirmations  [browser only]: Sends what is finished or failed: again by email, or it notes that the office sent it itself.
+- /api/v1/schulkern.core.v1.CommuneService/SetStudentCommune  [browser only]: Sets the commune of a child; her confirmations that are finished but not out wait again.
+- /api/v1/schulkern.core.v1.CommuneService/SettleConfirmation  [browser only]: Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out.
+
 ### ContactListService
 
 - /api/v1/schulkern.core.v1.ContactListService/ClearContactRole  [roles SECRETARY,SCHOOL_ADMIN]: Takes the role away from an emergency contact; the parents choose another one.

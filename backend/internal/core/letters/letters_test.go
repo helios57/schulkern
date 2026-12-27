@@ -57,6 +57,7 @@ type site struct {
 	clock            *clocktest.FakeClock
 	spec             string
 	svc              *letters.Service
+	dir              *childdata.Directory
 	leo, nora, mael  string
 	here             string // the site Spielhausen
 	trial            string // Lina Baumann
@@ -92,6 +93,7 @@ func (s *site) with(pool *pgxpool.Pool, keys *crypto.Keys) {
 	dir := &childdata.Directory{}
 	dir.Add(childdata.Core(keys, hooks, func(context.Context, pgx.Tx, time.Time, string, ...string) error { return nil })...)
 	dir.Add(childdata.School(hooks)...)
+	s.dir = dir
 	s.svc = letters.NewService(pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), keys, dir, func() {})
 }
 

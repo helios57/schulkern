@@ -53,9 +53,10 @@ type LetterServiceClient interface {
 	// Reads the templates, the placeholders, who signs for which site and how long a trial child is kept.
 	GetLetterSettings(ctx context.Context, in *GetLetterSettingsRequest, opts ...grpc.CallOption) (*GetLetterSettingsResponse, error)
 	// Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: "name", "locale" (also without a German text), "title",
-	// "body", or "placeholder:<word>" for one that does not exist; ALREADY_EXISTS "name"; NOT_FOUND "template"; ABORTED "stale".
+	// "body", or "placeholder:<word>" for one that does not exist; ALREADY_EXISTS "name"; NOT_FOUND "template"; ABORTED "stale"; FAILED_PRECONDITION "placeholder:<word>" for one that a commune does not
+	// get to read, in a template that is in use for its confirmations.
 	SaveLetterTemplate(ctx context.Context, in *SaveLetterTemplateRequest, opts ...grpc.CallOption) (*SaveLetterTemplateResponse, error)
-	// Removes a template; letters that were written stay. NOT_FOUND "template"; ABORTED "stale".
+	// Removes a template; letters that were written stay. NOT_FOUND "template"; ABORTED "stale"; FAILED_PRECONDITION "in_use" while the confirmations for the communes use it.
 	RemoveLetterTemplate(ctx context.Context, in *RemoveLetterTemplateRequest, opts ...grpc.CallOption) (*RemoveLetterTemplateResponse, error)
 	// Saves who signs for which site, where the window of the envelopes is, how long a trial child is kept after her last day and the letters of a child after she has
 	// left. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the school leadership, "trial_months", "letter_years"; ABORTED "stale". A shorter
@@ -86,7 +87,8 @@ type LetterServiceClient interface {
 	// Sends a letter to those of its recipients who sign in to Schulkern and do not have it yet: a notice and an email that name neither the child nor the content.
 	// NOT_FOUND "letter"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "by_post" when there is nobody to send it to.
 	SendLetter(ctx context.Context, in *SendLetterRequest, opts ...grpc.CallOption) (*SendLetterResponse, error)
-	// Deletes a letter, also for the parents. NOT_FOUND "letter"; PERMISSION_DENIED "student".
+	// Deletes a letter, also for the parents. NOT_FOUND "letter"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "commune" for a confirmation that goes to a commune, which
+	// CommuneService takes back.
 	RemoveLetter(ctx context.Context, in *RemoveLetterRequest, opts ...grpc.CallOption) (*RemoveLetterResponse, error)
 	// Opens the PDF of a letter, in pieces: the office, and a guardian to whom it was sent. NOT_FOUND "letter"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "unreadable"
 	// when it does not open now.
@@ -285,9 +287,10 @@ type LetterServiceServer interface {
 	// Reads the templates, the placeholders, who signs for which site and how long a trial child is kept.
 	GetLetterSettings(context.Context, *GetLetterSettingsRequest) (*GetLetterSettingsResponse, error)
 	// Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: "name", "locale" (also without a German text), "title",
-	// "body", or "placeholder:<word>" for one that does not exist; ALREADY_EXISTS "name"; NOT_FOUND "template"; ABORTED "stale".
+	// "body", or "placeholder:<word>" for one that does not exist; ALREADY_EXISTS "name"; NOT_FOUND "template"; ABORTED "stale"; FAILED_PRECONDITION "placeholder:<word>" for one that a commune does not
+	// get to read, in a template that is in use for its confirmations.
 	SaveLetterTemplate(context.Context, *SaveLetterTemplateRequest) (*SaveLetterTemplateResponse, error)
-	// Removes a template; letters that were written stay. NOT_FOUND "template"; ABORTED "stale".
+	// Removes a template; letters that were written stay. NOT_FOUND "template"; ABORTED "stale"; FAILED_PRECONDITION "in_use" while the confirmations for the communes use it.
 	RemoveLetterTemplate(context.Context, *RemoveLetterTemplateRequest) (*RemoveLetterTemplateResponse, error)
 	// Saves who signs for which site, where the window of the envelopes is, how long a trial child is kept after her last day and the letters of a child after she has
 	// left. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the school leadership, "trial_months", "letter_years"; ABORTED "stale". A shorter
@@ -318,7 +321,8 @@ type LetterServiceServer interface {
 	// Sends a letter to those of its recipients who sign in to Schulkern and do not have it yet: a notice and an email that name neither the child nor the content.
 	// NOT_FOUND "letter"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "by_post" when there is nobody to send it to.
 	SendLetter(context.Context, *SendLetterRequest) (*SendLetterResponse, error)
-	// Deletes a letter, also for the parents. NOT_FOUND "letter"; PERMISSION_DENIED "student".
+	// Deletes a letter, also for the parents. NOT_FOUND "letter"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "commune" for a confirmation that goes to a commune, which
+	// CommuneService takes back.
 	RemoveLetter(context.Context, *RemoveLetterRequest) (*RemoveLetterResponse, error)
 	// Opens the PDF of a letter, in pieces: the office, and a guardian to whom it was sent. NOT_FOUND "letter"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "unreadable"
 	// when it does not open now.

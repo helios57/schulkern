@@ -426,6 +426,8 @@ export interface Letter {
   maySend: boolean;
   /** The first name of the child, for the family. */
   childName: string;
+  /** Whether it is the confirmation for a commune (CommuneService), which nobody deletes here. Only the office reads it. */
+  forCommune: boolean;
 }
 
 /** Somebody a letter is addressed to. */
@@ -4324,6 +4326,7 @@ function createBaseLetter(): Letter {
     recipients: [],
     maySend: false,
     childName: "",
+    forCommune: false,
   };
 }
 
@@ -4358,6 +4361,9 @@ export const Letter: MessageFns<Letter> = {
     }
     if (message.childName !== "") {
       writer.uint32(82).string(message.childName);
+    }
+    if (message.forCommune !== false) {
+      writer.uint32(88).bool(message.forCommune);
     }
     return writer;
   },
@@ -4455,6 +4461,14 @@ export const Letter: MessageFns<Letter> = {
             message.childName = reader.string();
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.forCommune = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4505,6 +4519,11 @@ export const Letter: MessageFns<Letter> = {
         : isSet(object.child_name)
         ? globalThis.String(object.child_name)
         : "",
+      forCommune: isSet(object.forCommune)
+        ? globalThis.Boolean(object.forCommune)
+        : isSet(object.for_commune)
+        ? globalThis.Boolean(object.for_commune)
+        : false,
     };
   },
 
@@ -4540,6 +4559,9 @@ export const Letter: MessageFns<Letter> = {
     if (message.childName !== "") {
       obj.childName = message.childName;
     }
+    if (message.forCommune !== false) {
+      obj.forCommune = message.forCommune;
+    }
     return obj;
   },
 
@@ -4560,6 +4582,7 @@ export const Letter: MessageFns<Letter> = {
     message.recipients = object.recipients?.map((e) => LetterRecipient.fromPartial(e)) || [];
     message.maySend = object.maySend ?? false;
     message.childName = object.childName ?? "";
+    message.forCommune = object.forCommune ?? false;
     return message;
   },
 };
@@ -5430,7 +5453,8 @@ export const LetterServiceDefinition = {
     },
     /**
      * Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: "name", "locale" (also without a German text), "title",
-     * "body", or "placeholder:<word>" for one that does not exist; ALREADY_EXISTS "name"; NOT_FOUND "template"; ABORTED "stale".
+     * "body", or "placeholder:<word>" for one that does not exist; ALREADY_EXISTS "name"; NOT_FOUND "template"; ABORTED "stale"; FAILED_PRECONDITION "placeholder:<word>" for one that a commune does not
+     * get to read, in a template that is in use for its confirmations.
      */
     saveLetterTemplate: {
       name: "SaveLetterTemplate",
@@ -5440,7 +5464,7 @@ export const LetterServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Removes a template; letters that were written stay. NOT_FOUND "template"; ABORTED "stale". */
+    /** Removes a template; letters that were written stay. NOT_FOUND "template"; ABORTED "stale"; FAILED_PRECONDITION "in_use" while the confirmations for the communes use it. */
     removeLetterTemplate: {
       name: "RemoveLetterTemplate",
       requestType: RemoveLetterTemplateRequest as typeof RemoveLetterTemplateRequest,
@@ -5560,7 +5584,10 @@ export const LetterServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Deletes a letter, also for the parents. NOT_FOUND "letter"; PERMISSION_DENIED "student". */
+    /**
+     * Deletes a letter, also for the parents. NOT_FOUND "letter"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "commune" for a confirmation that goes to a commune, which
+     * CommuneService takes back.
+     */
     removeLetter: {
       name: "RemoveLetter",
       requestType: RemoveLetterRequest as typeof RemoveLetterRequest,

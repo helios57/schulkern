@@ -45,6 +45,9 @@ var coreHidden = []Hidden{
 	{Table: "households", View: `EXISTS (SELECT 1 FROM public.guardians x WHERE x.household_id = {t}.household_id AND x.guardian_id = ANY({guardians}))`},
 	// The report and the files of an import name everybody in it.
 	{Table: "sync_runs", View: `true`},
+	// What goes to a commune at once is about every child in it.
+	{Table: "commune_sendings", View: `NOT EXISTS (SELECT 1 FROM public.commune_confirmations x WHERE x.sending_id = {t}.sending_id AND x.student_id <> ALL({students}))`,
+		Record: `EXISTS (SELECT 1 FROM public.commune_confirmations x WHERE x.sending_id = {t}.sending_id AND x.student_id = ANY({students}))`},
 }
 
 // Keeper keeps the children from whoever a pickup restriction names.

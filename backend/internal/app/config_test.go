@@ -172,11 +172,19 @@ func TestLoadConfig_demo(t *testing.T) {
 	}{
 		{"production", base("production", map[string]string{"SCHULKERN_DEMO": "1"}), "SCHULKERN_DEMO is refused in production"},
 		{"yes", base("test", map[string]string{"SCHULKERN_DEMO": "yes"}), "SCHULKERN_DEMO must be 1 or empty"},
+		{"the communes of a demo", base("test", map[string]string{"SCHULKERN_DEMO": "1", "SCHULKERN_COMMUNE_MAIL": "1"}), "SCHULKERN_COMMUNE_MAIL is refused with SCHULKERN_DEMO"},
+		{"half a word", base("production", map[string]string{"SCHULKERN_COMMUNE_MAIL": "yes"}), "SCHULKERN_COMMUNE_MAIL must be 1 or empty"},
 		{"http videos", base("test", map[string]string{"SCHULKERN_DEMO": "1", "SCHULKERN_DEMO_VIDEOS_URL": "http://videos.example.ch/"}), "SCHULKERN_DEMO_VIDEOS_URL must be an absolute https URL"},
 		{"relative videos", base("test", map[string]string{"SCHULKERN_DEMO": "1", "SCHULKERN_DEMO_VIDEOS_URL": "/videos"}), "SCHULKERN_DEMO_VIDEOS_URL must be an absolute https URL"},
 	} {
 		if _, err := LoadConfig(env(c.vars)); err == nil || !strings.Contains(err.Error(), c.wants) {
 			t.Errorf("%s: %v", c.name, err)
+		}
+	}
+	// No email goes to a commune unless the operator says so (REQ-CUST-COMM-037).
+	for value, want := range map[string]bool{"": false, "0": false, "1": true} {
+		if cfg, err := LoadConfig(env(base("production", map[string]string{"SCHULKERN_COMMUNE_MAIL": value}))); err != nil || cfg.CommuneMail != want {
+			t.Errorf("SCHULKERN_COMMUNE_MAIL=%q: %t, %v", value, cfg.CommuneMail, err)
 		}
 	}
 	// Production never has a gallery, whatever the variable says.

@@ -145,6 +145,8 @@ message ChildField {
   ChildFieldProtection protection = 5;
   // A change holds from a day on, which the office chooses.
   bool dated = 6;
+  // The code of a sentence that stands with the field, empty for none: "COMMUNE_YEARLY" says that the school sends the commune a confirmation every year.
+  string note = 7;
 }
 
 // Several codes.

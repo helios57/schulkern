@@ -205,6 +205,7 @@ var notCarriedOut = map[string]string{
 	"/schulkern.core.v1.FeedbackService/Send":                                       aboutThem,
 	letterService + "SaveLetterTemplate":                                            aSetting,
 	letterService + "SaveLetterRules":                                               aSetting,
+	communeService + "SettleConfirmation":                                           aboutOne,
 	"/schulkern.core.v1.MasterDataService/SetRoles":                                 aboutThem,
 	"/schulkern.core.v1.MasterDataService/UpdateGuardianContact":                    aboutOne,
 	"/schulkern.core.v1.MasterDataService/UpdateStudent":                            aboutOne,
@@ -359,6 +360,15 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	"/schulkern.comm.v1.ListRequestService/ChangeListRequest": func(w *walkWorld, who *testfx.RPC) []proto.Message {
 		_, _, id := freshList(w, who, true)
 		return []proto.Message{&commv1.ChangeListRequestRequest{IdempotencyKey: uuid.New().String(), AnnouncementId: id, Version: 1, AnswerUntil: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 17}, HintDays: 2}}
+	},
+	communeService + "RemoveCommune": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.RemoveCommuneRequest{IdempotencyKey: uuid.New().String(), Version: 1, Id: w.text(`INSERT INTO communes (name) VALUES (gen_random_uuid()::text) RETURNING commune_id::text`)}}
+	},
+	communeService + "FinishConfirmations": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		return []proto.Message{confirmationOf(w, who, w.neutral["student_id"], w.neutral["commune_id"])}
+	},
+	communeService + "SendConfirmations": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.SendConfirmationsRequest{IdempotencyKey: uuid.New().String(), ByHand: true, SendingId: finishConfirmation(w, who, w.neutral["student_id"], w.neutral["commune_id"])}}
 	},
 	// A letter about somebody else's child, with everything typed that the school does not know.
 	letterService + "WriteLetter": func(w *walkWorld, who *testfx.RPC) []proto.Message {
@@ -552,6 +562,36 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 }
 
 const letterService = "/schulkern.core.v1.LetterService/"
+
+const communeService = "/schulkern.core.v1.CommuneService/"
+
+// confirmationOf is the request that finishes what is due about a child, who has nothing finished then.
+func confirmationOf(w *walkWorld, who *testfx.RPC, student, commune string) *corev1.FinishConfirmationsRequest {
+	w.exec(`DELETE FROM commune_sendings WHERE sending_id IN (SELECT sending_id FROM commune_confirmations WHERE student_id = $1::uuid)`, student)
+	w.exec(`DELETE FROM commune_confirmations WHERE student_id = $1::uuid`, student)
+	out := &corev1.FinishConfirmationsRequest{IdempotencyKey: uuid.New().String(), CommuneId: commune}
+	var list corev1.ListConfirmationsResponse
+	if code, _ := who.Unary(communeService+"ListConfirmations", &corev1.ListConfirmationsRequest{}, &list); code != 0 {
+		return out
+	}
+	for _, g := range list.Communes {
+		for _, c := range g.Due {
+			if c.StudentId == student {
+				out.Items = append(out.Items, c)
+			}
+		}
+	}
+	return out
+}
+
+// finishConfirmation finishes it; "" when the caller may not.
+func finishConfirmation(w *walkWorld, who *testfx.RPC, student, commune string) string {
+	var out corev1.FinishConfirmationsResponse
+	if code, msg := who.Unary(communeService+"FinishConfirmations", confirmationOf(w, who, student, commune), &out); code != 0 {
+		w.t.Logf("a confirmation of the walk: %d %s", code, msg)
+	}
+	return out.SendingId
+}
 
 const yearService = "/schulkern.core.v1.SchoolYearService/"
 

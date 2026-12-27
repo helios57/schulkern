@@ -127,6 +127,13 @@ var visitorSettings = [][2]string{
 	{"letter_template_texts", `UPDATE letter_template_texts SET title = 'Titel der Besucher'`},
 	{"letter_signers", `INSERT INTO letter_signers (site_id, user_id) SELECT site_id, user_id FROM sites, demo_personas WHERE persona = 'UP-09'`},
 	{"letter_signatures", `INSERT INTO letter_signatures (user_id, function, set_at) SELECT user_id, 'Besuch', now() FROM demo_personas LIMIT 1`},
+	{"commune_settings", `UPDATE commune_settings SET prepare_month = 5, prepare_day = 5, since = '2026-01-01'`},
+	{"communes", `INSERT INTO communes (name) VALUES ('Gemeinde der Besucher')`},
+	{"student_communes", `INSERT INTO student_communes (student_id, commune_id) SELECT student_id, commune_id FROM students, communes WHERE communes.name = 'Gemeinde der Besucher' LIMIT 1`},
+	{"commune_preparations", `INSERT INTO commune_preparations (academic_year_id, prepared_on) SELECT academic_year_id, '2026-10-05' FROM academic_years LIMIT 1`},
+	{"commune_sendings", `INSERT INTO commune_sendings (commune_name, state, letters, finished_at, changed_at) VALUES ('Gemeinde der Besucher', 'FINISHED', 1, now(), now())`},
+	{"commune_confirmations", `INSERT INTO commune_confirmations (student_id, kind, academic_year_id, sending_id, decided_at) SELECT student_id, 'SCHOOL', academic_year_id, sending_id, now()
+		FROM students, academic_years, commune_sendings WHERE commune_name = 'Gemeinde der Besucher' LIMIT 1`},
 	{"trial_children", `INSERT INTO trial_children (first_name, last_name, first_day, last_day, entered_at) VALUES ('Lina', 'Besuch', '2026-12-01', '2026-12-02', now())`},
 	{"child_lists", `INSERT INTO child_lists (title) VALUES ('Liste der Besucher')`},
 	{"child_list_columns", `INSERT INTO child_list_columns (list_id, place, heading) SELECT list_id, 0, 'Da' FROM child_lists WHERE title = 'Liste der Besucher'`},

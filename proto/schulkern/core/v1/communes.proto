@@ -1,0 +1,351 @@
+// CommuneService: the communes of the children and the confirmations they get (Schulgemeinden; REQ-CUST-COMM-035 to -039; UJ-19.S54 to S57, E53 to E55): which commune a child
+// belongs to, the confirmations of school that wait on the day the school sets, those for a child who enters or leaves during the year, and what went to which commune.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/lists.proto";
+import "schulkern/core/v1/people.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, "Letters of the school"): the secretariat and the school leadership, the rules the leadership alone. Nobody works as staff on a child of
+// her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); its copy for the parents is
+// theirs to open there once the commune has it. Whether emails go to communes at all is decided by whoever runs the server, never by a call. Preparing, finishing, discarding, sending and
+// opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
+// UUID or that another person or another call used.
+service CommuneService {
+  // Lists the communes with the number of their children, and the rules.
+  rpc ListCommunes(ListCommunesRequest) returns (ListCommunesResponse);
+  // Adds or changes a commune. INVALID_ARGUMENT names the field: "name", "email", "address"; ALREADY_EXISTS "name"; NOT_FOUND "commune"; ABORTED "stale".
+  rpc SaveCommune(SaveCommuneRequest) returns (SaveCommuneResponse);
+  // Removes a commune: its children have none then, and their confirmations that are finished but not out wait again. With children it removes nothing and answers with their
+  // number until confirmed_children names it. NOT_FOUND "commune"; ABORTED "stale"; FAILED_PRECONDITION "sending" while an email is on its way.
+  rpc RemoveCommune(RemoveCommuneRequest) returns (RemoveCommuneResponse);
+  // Saves the day of the yearly preparation and the templates. INVALID_ARGUMENT names the field: "day" for one that no year has, "school_template_id",
+  // "exit_template_id"; FAILED_PRECONDITION "placeholder:<word>" for a template that says more than a commune gets; ABORTED "stale".
+  rpc SaveCommuneRules(SaveCommuneRulesRequest) returns (SaveCommuneRulesResponse);
+  // Reads the commune of a child. NOT_FOUND "student"; PERMISSION_DENIED "student".
+  rpc GetStudentCommune(GetStudentCommuneRequest) returns (GetStudentCommuneResponse);
+  // Sets the commune of a child; her confirmations that are finished but not out wait again. NOT_FOUND "student", "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when
+  // she has another one than the caller saw; FAILED_PRECONDITION "sending" while an email about her is on its way.
+  rpc SetStudentCommune(SetStudentCommuneRequest) returns (SetStudentCommuneResponse);
+  // Lists what is due, what was finished and what was discarded, by commune. Without a day in the rules nothing is due.
+  rpc ListConfirmations(ListConfirmationsRequest) returns (ListConfirmationsResponse);
+  // Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. Where this server sends emails to
+  // communes and this one has an address, the email goes out, once. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
+  // due any more or says something else than the caller saw; FAILED_PRECONDITION "missing" while the commune or the date of birth is missing, "signer" when nobody signs for the site,
+  // "placeholder:<word>" for a template that says more than a commune gets, "no_field_keys", "unreadable" when the signature does not open now.
+  rpc FinishConfirmations(FinishConfirmationsRequest) returns (FinishConfirmationsResponse);
+  // Sends what is finished or failed: again by email, or it notes that the office sent it itself. Then the parents get their copies. NOT_FOUND "sending"; FAILED_PRECONDITION "mail_off"
+  // where this server sends no emails to communes, "no_email" for a commune without an address, "out" for what is out or on its way.
+  rpc SendConfirmations(SendConfirmationsRequest) returns (SendConfirmationsResponse);
+  // Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED "student"; ABORTED "stale" when it is not
+  // what the caller saw; FAILED_PRECONDITION "out" for one that is out or on its way.
+  rpc SettleConfirmation(SettleConfirmationRequest) returns (SettleConfirmationResponse);
+  // Opens a PDF, in pieces: every letter of a sending in one file, or a confirmation that is due as it would be finished now. NOT_FOUND "sending"; PERMISSION_DENIED "student";
+  // FAILED_PRECONDITION "incomplete" for a sending of which letters are gone or kept from the caller, and "unreadable"; for one that is due the errors of FinishConfirmations.
+  rpc OpenConfirmations(OpenConfirmationsRequest) returns (stream OpenConfirmationsResponse);
+}
+
+// A commune.
+message Commune {
+  // Its ID (UUID); empty for one to add.
+  string id = 1;
+  // Its name, at most 80 characters.
+  string name = 2;
+  // Its email, or empty.
+  string email = 3;
+  // Its address; absent for none.
+  Address address = 4;
+  // How many children belong to it; only read.
+  int32 children = 5;
+  // The version for SaveCommune and RemoveCommune.
+  int64 version = 6;
+}
+
+// What the school leadership sets.
+message CommuneRules {
+  // The month of the yearly preparation, 1 to 12; 0 when the school sends nothing to communes.
+  int32 month = 1;
+  // The day of the month, 1 to 31; in a shorter month its last one.
+  int32 day = 2;
+  // The template of the confirmation of school (UUID).
+  string school_template_id = 3;
+  // The template of the confirmation of leaving (UUID).
+  string exit_template_id = 4;
+}
+
+// A template that can be chosen.
+message CommuneTemplate {
+  // Its ID (UUID).
+  string id = 1;
+  // Its name.
+  string name = 2;
+  // Whether it says no more than a confirmation of school may.
+  bool fits_school = 3;
+  // Whether it says no more than a confirmation of leaving may.
+  bool fits_exit = 4;
+}
+
+// Asks for the communes.
+message ListCommunesRequest {}
+
+// The communes and the rules.
+message ListCommunesResponse {
+  // By name.
+  repeated Commune communes = 1;
+  // The rules.
+  CommuneRules rules = 2;
+  // The version for SaveCommuneRules.
+  int64 version = 3;
+  // The templates of the school.
+  repeated CommuneTemplate templates = 4;
+  // Whether this server sends emails to communes.
+  bool mail_on = 5;
+  // The last grade of the school (YearSettings): a child who leaves with the end of the school year after it gets no confirmation of leaving.
+  int32 last_grade = 6;
+}
+
+// Adds or changes a commune.
+message SaveCommuneRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The commune as it is to be; an empty ID adds one.
+  Commune commune = 2;
+}
+
+// The commune is saved.
+message SaveCommuneResponse {
+  // Its ID (UUID).
+  string id = 1;
+}
+
+// Removes a commune.
+message RemoveCommuneRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The commune (UUID).
+  string id = 2;
+  // Its version as the caller saw it.
+  int64 version = 3;
+  // The number of children the caller agreed to leave without a commune.
+  int32 confirmed_children = 4;
+}
+
+// The commune is gone, or waits for a confirmation.
+message RemoveCommuneResponse {
+  // How many children belong to it, when nothing was removed because of them; 0 when it is gone.
+  int32 children = 1;
+}
+
+// Saves the rules.
+message SaveCommuneRulesRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The rules as they are to be.
+  CommuneRules rules = 2;
+  // The version the form was opened with.
+  int64 version = 3;
+}
+
+// The rules are saved.
+message SaveCommuneRulesResponse {}
+
+// Asks for the commune of a child.
+message GetStudentCommuneRequest {
+  // The child (UUID).
+  string student_id = 1;
+}
+
+// The commune of a child.
+message GetStudentCommuneResponse {
+  // Her commune (UUID); empty for none.
+  string commune_id = 1;
+  // Its name.
+  string name = 2;
+  // The communes of the school, by name, with ID and name.
+  repeated Commune communes = 3;
+}
+
+// Sets the commune of a child.
+message SetStudentCommuneRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The child (UUID).
+  string student_id = 2;
+  // The commune (UUID); empty for none.
+  string commune_id = 3;
+  // The one the caller saw (UUID); empty for none.
+  string seen_commune_id = 4;
+}
+
+// The commune is set.
+message SetStudentCommuneResponse {}
+
+// What a confirmation says.
+enum ConfirmationKind {
+  // Never sent.
+  CONFIRMATION_KIND_UNSPECIFIED = 0;
+  // She goes to the school in the school year.
+  CONFIRMATION_KIND_SCHOOL = 1;
+  // She went to the school until her last school day.
+  CONFIRMATION_KIND_EXIT = 2;
+}
+
+// A confirmation: which one it is, and what it says of the child now.
+message Confirmation {
+  // The child (UUID).
+  string student_id = 1;
+  // What it says.
+  ConfirmationKind kind = 2;
+  // The school year (UUID).
+  string year_id = 3;
+  // Her last school day; absent for a confirmation of school.
+  schulkern.common.v1.LocalDate last_day = 4;
+  // What it says, as a hash: FinishConfirmations takes it only while it is the same.
+  string fingerprint = 5;
+  // The first and last name of the child; only read.
+  string child_name = 6;
+  // The name of the school year; only read.
+  string year_name = 7;
+  // The date of birth; absent when the school does not have it. Only read.
+  schulkern.common.v1.LocalDate birth_date = 8;
+  // Whether she entered during the school year, after its confirmations were prepared; only read.
+  bool entry = 9;
+  // Whether the caller may not work on it, because it is about a child of her own; only read.
+  bool own = 10;
+  // The name of her commune, empty for none; only read.
+  string commune_name = 11;
+}
+
+// How far a sending is.
+enum SendingState {
+  // Never sent.
+  SENDING_STATE_UNSPECIFIED = 0;
+  // Finished; the office sends it itself.
+  SENDING_STATE_FINISHED = 1;
+  // An email is on its way.
+  SENDING_STATE_QUEUED = 2;
+  // The mail server took the email.
+  SENDING_STATE_SENT = 3;
+  // The email did not go out.
+  SENDING_STATE_FAILED = 4;
+  // The office sent it itself.
+  SENDING_STATE_BY_HAND = 5;
+}
+
+// What was finished for a commune at once.
+message CommuneSending {
+  // Its ID (UUID).
+  string id = 1;
+  // How far it is.
+  SendingState state = 2;
+  // Why it failed: "rejected" when the mail server refused it, "unavailable" when it did not answer, "interrupted" when nobody knows whether it went out, "mail_off" when this server does
+  // not send emails to communes any more, "no_email" when the commune has no address any more, "unreadable" when a letter does not open; empty otherwise.
+  string failure = 3;
+  // Its confirmations, by name.
+  repeated Confirmation confirmations = 4;
+  // When it was finished.
+  google.protobuf.Timestamp finished_at = 5;
+  // Who finished it; empty for somebody who is gone.
+  string finished_by = 6;
+  // When its state changed last.
+  google.protobuf.Timestamp changed_at = 7;
+  // Whether SendConfirmations can send an email now.
+  bool may_mail = 8;
+}
+
+// A commune with its confirmations.
+message CommuneConfirmations {
+  // The commune (UUID); empty for the children without one, and for a commune that is removed.
+  string commune_id = 1;
+  // Its name; empty for the children without one.
+  string name = 2;
+  // Whether finishing sends an email at once.
+  bool mails = 3;
+  // What is due, by name.
+  repeated Confirmation due = 4;
+  // What was finished, the latest first.
+  repeated CommuneSending sendings = 5;
+}
+
+// Asks for the confirmations.
+message ListConfirmationsRequest {}
+
+// The confirmations.
+message ListConfirmationsResponse {
+  // Whether the school sends confirmations to communes: a day is set.
+  bool on = 1;
+  // The next day on which confirmations are prepared; absent when none is ahead in a school year that is released.
+  schulkern.common.v1.LocalDate next_day = 2;
+  // The communes with something due or finished, by name; the children without a commune first.
+  repeated CommuneConfirmations communes = 3;
+  // What was discarded, by name.
+  repeated Confirmation discarded = 4;
+  // Whether this server sends emails to communes.
+  bool mail_on = 5;
+}
+
+// Finishes confirmations of a commune.
+message FinishConfirmationsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The commune (UUID).
+  string commune_id = 2;
+  // The confirmations as the caller saw them, 1 to 500; student_id, kind, year_id, last_day and fingerprint count.
+  repeated Confirmation items = 3;
+}
+
+// The confirmations are finished.
+message FinishConfirmationsResponse {
+  // The sending (UUID).
+  string sending_id = 1;
+  // Whether the email is on its way.
+  bool mails = 2;
+}
+
+// Sends what is finished.
+message SendConfirmationsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The sending (UUID).
+  string sending_id = 2;
+  // Whether the office sent it itself; otherwise the email goes.
+  bool by_hand = 3;
+}
+
+// It is out, or on its way.
+message SendConfirmationsResponse {}
+
+// Discards a confirmation or takes a decision back.
+message SettleConfirmationRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The confirmation; student_id, kind, year_id and last_day count.
+  Confirmation item = 2;
+  // Whether it is due again; otherwise it is discarded.
+  bool restore = 3;
+}
+
+// It is settled.
+message SettleConfirmationResponse {}
+
+// Opens a PDF.
+message OpenConfirmationsRequest {
+  // What to open.
+  oneof what {
+    // A sending (UUID).
+    string sending_id = 1;
+    // A confirmation that is due; student_id, kind, year_id, last_day and fingerprint count.
+    Confirmation due = 2;
+  }
+}
+
+// A piece of the PDF.
+message OpenConfirmationsResponse {
+  // The file; the name stands in the first piece.
+  ListFile file = 1;
+}

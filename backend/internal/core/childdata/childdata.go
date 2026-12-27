@@ -73,6 +73,8 @@ type Field struct {
 	Listed bool
 	// Open: the class list shows it, so a member of the staff reads it also of a child of her own.
 	Open bool
+	// Note is the code of a sentence that stands with the field in the form, "" for none.
+	Note string
 	// Photo: the name is only the audience of a photo ("Klasse"); Words says the rest.
 	Photo bool
 	// ReadBy says whether somebody of the staff reads it of the child; it is never asked about a child of her own. A guardian with custody reads every field.
@@ -97,7 +99,7 @@ type Field struct {
 
 // Proto is the field as the pages get it.
 func (f Field) Proto() *corev1.ChildField {
-	return &corev1.ChildField{Key: f.Key, Name: f.Name, Kind: f.Kind, Options: f.Options, Protection: f.Protection, Dated: f.Dated}
+	return &corev1.ChildField{Key: f.Key, Name: f.Name, Kind: f.Kind, Options: f.Options, Protection: f.Protection, Dated: f.Dated, Note: f.Note}
 }
 
 // Health reports whether the field belongs to the health tier.

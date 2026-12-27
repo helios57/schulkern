@@ -305,7 +305,9 @@ type ChildField struct {
 	// How it is protected.
 	Protection ChildFieldProtection `protobuf:"varint,5,opt,name=protection,proto3,enum=schulkern.core.v1.ChildFieldProtection" json:"protection,omitempty"`
 	// A change holds from a day on, which the office chooses.
-	Dated         bool `protobuf:"varint,6,opt,name=dated,proto3" json:"dated,omitempty"`
+	Dated bool `protobuf:"varint,6,opt,name=dated,proto3" json:"dated,omitempty"`
+	// The code of a sentence that stands with the field, empty for none: "COMMUNE_YEARLY" says that the school sends the commune a confirmation every year.
+	Note          string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -380,6 +382,13 @@ func (x *ChildField) GetDated() bool {
 		return x.Dated
 	}
 	return false
+}
+
+func (x *ChildField) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
 }
 
 // Several codes.
@@ -4207,7 +4216,7 @@ const file_schulkern_core_v1_family_form_proto_rawDesc = "" +
 	"\x10ChildFieldOption\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
-	"\abuiltin\x18\x03 \x01(\tR\abuiltin\"\x87\x02\n" +
+	"\abuiltin\x18\x03 \x01(\tR\abuiltin\"\x9b\x02\n" +
 	"\n" +
 	"ChildField\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x12\n" +
@@ -4217,7 +4226,8 @@ const file_schulkern_core_v1_family_form_proto_rawDesc = "" +
 	"\n" +
 	"protection\x18\x05 \x01(\x0e2'.schulkern.core.v1.ChildFieldProtectionR\n" +
 	"protection\x12\x14\n" +
-	"\x05dated\x18\x06 \x01(\bR\x05dated\"\"\n" +
+	"\x05dated\x18\x06 \x01(\bR\x05dated\x12\x12\n" +
+	"\x04note\x18\a \x01(\tR\x04note\"\"\n" +
 	"\n" +
 	"ChildCodes\x12\x14\n" +
 	"\x05codes\x18\x01 \x03(\tR\x05codes\"y\n" +

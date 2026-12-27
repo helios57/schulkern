@@ -247,6 +247,8 @@ export interface ChildField {
   protection: ChildFieldProtection;
   /** A change holds from a day on, which the office chooses. */
   dated: boolean;
+  /** The code of a sentence that stands with the field, empty for none: "COMMUNE_YEARLY" says that the school sends the commune a confirmation every year. */
+  note: string;
 }
 
 /** Several codes. */
@@ -1020,7 +1022,7 @@ export const ChildFieldOption: MessageFns<ChildFieldOption> = {
 };
 
 function createBaseChildField(): ChildField {
-  return { key: "", name: "", kind: 0, options: [], protection: 0, dated: false };
+  return { key: "", name: "", kind: 0, options: [], protection: 0, dated: false, note: "" };
 }
 
 export const ChildField: MessageFns<ChildField> = {
@@ -1042,6 +1044,9 @@ export const ChildField: MessageFns<ChildField> = {
     }
     if (message.dated !== false) {
       writer.uint32(48).bool(message.dated);
+    }
+    if (message.note !== "") {
+      writer.uint32(58).string(message.note);
     }
     return writer;
   },
@@ -1107,6 +1112,14 @@ export const ChildField: MessageFns<ChildField> = {
             message.dated = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1129,6 +1142,7 @@ export const ChildField: MessageFns<ChildField> = {
         : [],
       protection: isSet(object.protection) ? childFieldProtectionFromJSON(object.protection) : 0,
       dated: isSet(object.dated) ? globalThis.Boolean(object.dated) : false,
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
     };
   },
 
@@ -1152,6 +1166,9 @@ export const ChildField: MessageFns<ChildField> = {
     if (message.dated !== false) {
       obj.dated = message.dated;
     }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
     return obj;
   },
 
@@ -1166,6 +1183,7 @@ export const ChildField: MessageFns<ChildField> = {
     message.options = object.options?.map((e) => ChildFieldOption.fromPartial(e)) || [];
     message.protection = object.protection ?? 0;
     message.dated = object.dated ?? false;
+    message.note = object.note ?? "";
     return message;
   },
 };

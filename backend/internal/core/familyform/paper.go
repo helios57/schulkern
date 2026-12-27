@@ -191,6 +191,9 @@ func (x *sheet) section(sec section, items []item) {
 			x.y -= 4
 			x.text(true, 0, name)
 		}
+		if it.field.Note != "" {
+			x.text(false, 0, x.t("note."+it.field.Note, ""))
+		}
 		x.item(it)
 	}
 }
