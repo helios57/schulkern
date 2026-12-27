@@ -53,6 +53,7 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 24. **A changed example data set is loaded as the demo loads it:** a bundle that changes the example data runs the tests of `cmd/schulkern` (`demo-reset` with testers and with the mail domain) before it reports. The same search covers the data model, the changelog, the comments of the proto files and the head of the migration, whose text is fixed once it is merged.
 25. **"Nothing there" is asserted on a page that has loaded:** `toHaveCount(0)` or `not.toContainText` right after `goto` is green before the list arrives. The test first waits for what the page shows when it has read its data (for the notices `openNotices` in `e2e/fixtures/decide.ts`).
 26. **A stall or a test that dies at its limit is measured before it is explained:** the durations of the last runs show whether it grew, and a recording beside a full run (pressure, blocked processes and what they wait for) shows what stood still. After every merge the orchestrator reads the Go packages of the CI run: one above half of the time limit is made faster in the next bundle.
+27. **The result of a run is read before the next step:** the pull request opens after the last line of the gate run says green, never in the same command that shows it.
 
 ## 4. Rounds
 
