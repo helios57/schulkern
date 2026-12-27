@@ -55,7 +55,7 @@ func ownSignature(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princ
 	if p.Roles.Has(authz.RoleSchoolAdmin) {
 		return true, true, nil
 	}
-	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments se JOIN classes c USING (class_id) JOIN academic_years y USING (academic_year_id)
+	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments se JOIN classes c USING (class_id) JOIN released_years y USING (academic_year_id)
 		WHERE coalesce(se.coach_user_id, c.class_teacher_user_id) = $1::uuid AND (upper(se.active_period) > $2::date OR (upper(se.active_period) >= upper(y.period)
 		      AND NOT EXISTS (SELECT 1 FROM released_years n WHERE lower(n.period) <= $2::date AND lower(n.period) > lower(y.period)))))`,
 		p.UserID, now.Format(time.DateOnly)).Scan(&signs)

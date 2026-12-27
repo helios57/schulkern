@@ -295,7 +295,7 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | 📋 [Board](https://github.com/users/helios57/projects/2) | The order of the work: every slice released for building is a story issue (label `slice`) with its acceptance criteria, tests and definition of done; the topmost *Bereit* card is next |
 | 🇨🇭 [`docs/STAND.md`](docs/STAND.md) | Plain-language status in German for testers and the school: what works today, what comes next |
 | ❓ [Open questions](https://github.com/helios57/schulkern/issues?q=is%3Aissue+is%3Aopen+label%3Afrage) | All open questions as GitHub issues in German (label `frage`), each with a yes-proposal and the default until the answer |
-| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 29 fact-based architecture decisions |
+| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 31 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
 | 📋 [`docs/requirements/`](docs/requirements/README.md) | 361 requirements in 14 areas, conventions, definition of done, non-goals |
