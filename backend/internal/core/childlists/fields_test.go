@@ -132,11 +132,6 @@ func TestFillChildList_kinds(t *testing.T) {
 	if c := s.rowOf(lukas, l.Id, leo).Cells[0]; c.State != open {
 		t.Errorf("taken away: %v", c)
 	}
-	// An answer that does not open is neither empty nor missing.
-	s.exec(`UPDATE child_list_answers SET value_sealed = '\x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c' WHERE student_id = $1::uuid`, mael)
-	if c := s.rowOf(lukas, l.Id, mael).Cells[1]; c.State != unreadable || c.Units[0].Value != nil {
-		t.Errorf("broken: %v", c)
-	}
 	s.want("a word for a number", s.fill(lukas, l, 1, leo, leo, childdata.Text("viel")), "number")
 	s.want("an option that is none", s.fill(lukas, l, 3, leo, leo, childdata.Text("3")), "option")
 }
@@ -194,8 +189,30 @@ func TestFillChildList_families(t *testing.T) {
 	s.want("the child for a family", s.fill(andrea, l, 0, mael, mael, childdata.Text("1")), "unit")
 }
 
+// UJ-17.E216: her own child, a list that is not shared, an answer that does not open, and a child who has left.
+//
+// @UJ-17.E216
+func TestChildLists_ownFieldRights(t *testing.T) {
+	t.Run("her own child", ownChildInAList)
+	t.Run("shared or not", sharedList)
+	t.Run("an answer that does not open", brokenAnswer)
+	t.Run("a year after leaving", answersAfterLeaving)
+}
+
+// An answer that does not open is neither empty nor missing.
+func brokenAnswer(t *testing.T) {
+	s := newSite(t)
+	mael := s.student("Mael Wyss")
+	l := s.save(lukas, with("Lager", ownOf("Franken", number, false)))
+	s.ok(s.fill(lukas, l, 0, mael, mael, childdata.Text("5")))
+	s.exec(`UPDATE child_list_answers SET value_sealed = '\x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c' WHERE student_id = $1::uuid`, mael)
+	if c := s.rowOf(lukas, l.Id, mael).Cells[0]; c.State != unreadable || c.Units[0].Value != nil {
+		t.Errorf("broken: %v", c)
+	}
+}
+
 // Shared with single people: they open, fill in and print the list, each with her rights; only the owner changes, shares and removes it.
-func TestShareChildList(t *testing.T) {
+func sharedList(t *testing.T) {
 	s := newSite(t)
 	leo := s.student("Leo Keller")
 	secret := s.field("test.secret", text, plain)
@@ -248,7 +265,7 @@ func TestShareChildList(t *testing.T) {
 }
 
 // Nobody of the team reads here what was answered about a child of her own.
-func TestFillChildList_ownChild(t *testing.T) {
+func ownChildInAList(t *testing.T) {
 	s := newSite(t)
 	leo := s.student("Leo Keller")
 	l := s.save(andrea, with("Ausflug", ownOf("Bemerkung", text, false)))
@@ -371,7 +388,7 @@ func TestAsk(t *testing.T) {
 }
 
 // The answers about a child go a year after the child has left, those of a family with its last child.
-func TestMaintain_answers(t *testing.T) {
+func answersAfterLeaving(t *testing.T) {
 	s := newSite(t)
 	leo := s.student("Leo Keller")
 	l := s.save(andrea, with("Fest", ownOf("Kuchen", text, false), ownOf("Personen", number, true)))

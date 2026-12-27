@@ -160,21 +160,68 @@ func (p *sentPieces[T]) Send(m *T) error          { p.got = append(p.got, m); re
 
 func (s *site) table(email, list string) *corev1.ChildListTable {
 	s.t.Helper()
+	return s.pieces(email, list)[0].Table
+}
+
+// cell is the first column of a child in the list.
+func (s *site) cell(email, list, student string) string {
+	s.t.Helper()
+	for _, p := range s.pieces(email, list) {
+		for _, r := range p.Rows {
+			if r.StudentId == student {
+				return r.Cells[0].Text
+			}
+		}
+	}
+	s.t.Fatal("the child is not in the list")
+	return ""
+}
+
+func (s *site) pieces(email, list string) []*corev1.ReadChildListResponse {
+	s.t.Helper()
 	out := &sentPieces[corev1.ReadChildListResponse]{ctx: s.as(email)}
 	if err := s.lists.ReadChildList(&corev1.ReadChildListRequest{ListId: list, OpeningId: key()}, out); err != nil {
 		s.t.Fatal(err)
 	}
-	return out.got[0].Table
+	return out.got
+}
+
+// UJ-17.E213: one answer for a household, one for each of two, and a family in several groups.
+//
+// @UJ-17.E213
+func TestListQuestions_families(t *testing.T) {
+	t.Run("households", householdsAnswer)
+	t.Run("both parents at once", bothParentsAtOnce)
+	t.Run("in two groups", familyInTwoGroups)
+}
+
+// UJ-17.E214: the last day, who still enters an answer after it, and the hint to the author.
+//
+// @UJ-17.E214
+func TestListRequest_lastDay(t *testing.T) {
+	t.Run("the last day", lastDay)
+	t.Run("the hint", hintToTheAuthor)
+}
+
+// UJ-17.E215: who asks, who is asked, and a child who joins the list later.
+//
+// @UJ-17.E215
+func TestListRequest_rights(t *testing.T) {
+	t.Run("who asks whom", whoAsksWhom)
+	t.Run("who is not asked", whoIsNotAsked)
+	t.Run("a child who comes later", remindExtendAndRemove)
 }
 
 // Who may ask whom: a teacher the parents of her own class, the office everybody, and nobody else.
-func TestListRequest_whoAsksWhom(t *testing.T) {
+func whoAsksWhom(t *testing.T) {
 	s := newSite(t)
 	school := s.fest(lukas, "")
 	if x := s.request(lukas, school.Id); !x.MaySend || !x.Foreign || x.Families == 0 {
 		t.Errorf("the whole school for a teacher: %v", x)
 	}
-	_, err := s.ask(lukas, school.Id, day(2026, 9, 30))
+	_, err := s.ask(claudia, s.fest(claudia, "").Id, day(2026, 9, 30))
+	s.want("the care staff ask", err, codes.PermissionDenied, "list")
+	_, err = s.ask(lukas, school.Id, day(2026, 9, 30))
 	s.want("a teacher asks the whole school", err, codes.PermissionDenied, "audience")
 	own := s.fest(lukas, thirdFourth)
 	before := s.request(lukas, own.Id)
@@ -221,7 +268,7 @@ func TestListRequest_whoAsksWhom(t *testing.T) {
 }
 
 // A household answers once and both parents see it; separated parents answer each for theirs; a child has one answer for all of them. Nobody reads another's.
-func TestListQuestions_households(t *testing.T) {
+func householdsAnswer(t *testing.T) {
 	s := newSite(t)
 	list := s.fest(lukas, thirdFourth)
 	s.apart()
@@ -237,6 +284,9 @@ func TestListQuestions_households(t *testing.T) {
 	if _, got := s.askedOn(sandra, id); got != "Anzahl Personen: 3 | Macht beim Theater mit Mael: false" {
 		t.Errorf("Sandra reads: %s", got)
 	}
+	if got := s.cell(lukas, list.Id, s.student("Mael", "Wyss")); got != "Reto Wyss: 2\nSandra Wyss: 3" {
+		t.Errorf("two households in the list: %q", got)
+	}
 	n := s.table(lukas, list.Id).Total.Numbers[0]
 	if n.Sum != "5" {
 		t.Errorf("both households count: %v", n)
@@ -246,21 +296,13 @@ func TestListQuestions_households(t *testing.T) {
 	if _, got := s.askedOn(reto, id); got != "Anzahl Personen: 4 | Macht beim Theater mit Mael: true" {
 		t.Errorf("together, Reto reads: %s", got)
 	}
-	// A guardian of another child, a guardian who only reads, and an answer in the name of another family.
-	if _, got := s.askedOn(mirjam, id); got != "Anzahl Personen: ? | Macht beim Theater mit Leo: ?" {
-		t.Errorf("Mirjam: %s", got)
+	if got := s.cell(lukas, list.Id, s.student("Mael", "Wyss")); got != "4" {
+		t.Errorf("one household in the list: %q", got)
 	}
-	s.graf(s.student("Mael", "Wyss"))
-	_, err := s.asks.GetListQuestions(s.as(daniel), &commv1.GetListQuestionsRequest{AnnouncementId: id})
-	s.want("who only reads", err, codes.NotFound, "announcement")
-	q, _ := s.askedOn(sandra, id)
-	_, err = s.asks.AnswerListQuestions(s.as(mirjam), &commv1.AnswerListQuestionsRequest{IdempotencyKey: key(), AnnouncementId: id,
-		Answers: []*commv1.ListAnswer{{FieldId: q.Questions[0].FieldId, UnitId: q.Questions[0].UnitId, Value: text("9")}}})
-	s.want("for another family", err, codes.PermissionDenied, "question")
 }
 
 // A family with children in two groups counts in both and once in total, with the hint.
-func TestListRequest_familyInTwoGroups(t *testing.T) {
+func familyInTwoGroups(t *testing.T) {
 	s := newSite(t)
 	list := s.fest(andrea, "")
 	id := s.mustAsk(andrea, list.Id, day(2026, 9, 30)).AnnouncementId
@@ -278,7 +320,7 @@ func TestListRequest_familyInTwoGroups(t *testing.T) {
 }
 
 // The last day: until then the parents answer, after it only the school does, and a new one opens it again and is told to whoever has not answered.
-func TestListRequest_deadline(t *testing.T) {
+func lastDay(t *testing.T) {
 	s := newSite(t)
 	list := s.fest(lukas, thirdFourth)
 	s.together(sandra, reto)
@@ -341,7 +383,7 @@ func TestListRequest_deadline(t *testing.T) {
 }
 
 // Both parents of a household answer at the same moment: one after the other, both get their answer, and the last one holds whole.
-func TestListQuestions_bothParentsAtOnce(t *testing.T) {
+func bothParentsAtOnce(t *testing.T) {
 	s := newSite(t)
 	list := s.fest(lukas, thirdFourth)
 	s.together(sandra, reto)
@@ -381,7 +423,7 @@ func TestListQuestions_bothParentsAtOnce(t *testing.T) {
 }
 
 // The hint to the owner: on the morning three days before, only when answers are missing, once for each last day, and it moves with it.
-func TestListRequest_hint(t *testing.T) {
+func hintToTheAuthor(t *testing.T) {
 	const hint = "«Schulfest»: Bis %s fehlen noch Antworten (%d)."
 	s := newSite(t)
 	list := s.fest(lukas, thirdFourth)
@@ -445,7 +487,7 @@ func TestListRequest_hint(t *testing.T) {
 
 // A reminder goes only by a click and only to whoever has not answered; a child who comes later is asked only when somebody says so; a list that is deleted takes its
 // request back.
-func TestListRequest_remindExtendAndRemove(t *testing.T) {
+func remindExtendAndRemove(t *testing.T) {
 	const asks, reminds = "Die Schule bittet um deine Antwort: «Schulfest», bis 30.09.2026.", "Erinnerung: Deine Antwort zu «Schulfest» fehlt noch. Bitte antworte bis 30.09.2026."
 	s := newSite(t)
 	leo := s.student("Leo", "Keller")
@@ -511,7 +553,7 @@ func TestListRequest_remindExtendAndRemove(t *testing.T) {
 }
 
 // Whom a pickup restriction keeps from the child is not asked and answers for nobody.
-func TestListRequest_restricted(t *testing.T) {
+func whoIsNotAsked(t *testing.T) {
 	s := newSite(t)
 	s.apart()
 	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at) SELECT $1::uuid, guardian_id, 'KESB 2026-1', '[2026-09-01,)', $3 FROM guardians WHERE user_id = $2::uuid`,
@@ -524,4 +566,19 @@ func TestListRequest_restricted(t *testing.T) {
 		t.Error("Reto reads the questions about Mael")
 	}
 	s.mustAnswerList(sandra, id, "2", true)
+
+	// A guardian of no child of the list, one who only gets information, and an answer in the name of another family.
+	others := s.mustAsk(andrea, s.fest(andrea, "5./6. Klasse").Id, day(2026, 9, 30)).AnnouncementId
+	_, err = s.asks.GetListQuestions(s.as(sandra), &commv1.GetListQuestionsRequest{AnnouncementId: others})
+	s.want("the questions of other families", err, codes.NotFound, "announcement")
+	s.graf(s.student("Mael", "Wyss"))
+	_, err = s.asks.GetListQuestions(s.as(daniel), &commv1.GetListQuestionsRequest{AnnouncementId: id})
+	s.want("who only reads", err, codes.NotFound, "announcement")
+	if _, got := s.askedOn(mirjam, id); got != "Anzahl Personen: ? | Macht beim Theater mit Leo: ?" {
+		t.Errorf("Mirjam: %s", got)
+	}
+	q, _ := s.askedOn(sandra, id)
+	_, err = s.asks.AnswerListQuestions(s.as(mirjam), &commv1.AnswerListQuestionsRequest{IdempotencyKey: key(), AnnouncementId: id,
+		Answers: []*commv1.ListAnswer{{FieldId: q.Questions[0].FieldId, UnitId: q.Questions[0].UnitId, Value: text("9")}}})
+	s.want("for another family", err, codes.PermissionDenied, "question")
 }
