@@ -9033,6 +9033,10 @@
             "description": "Her last name.",
             "type": "string"
           },
+          "guardianTrialAddress": {
+            "description": "The office says that the address of the trial is the guardian's: she gets it when the child is enrolled, unless she has one. False: she gets none.",
+            "type": "boolean"
+          },
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
             "type": "string"
@@ -9046,7 +9050,7 @@
             "type": "string"
           },
           "trialChildId": {
-            "description": "The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and the guardian gets the address of the trial when she is enrolled. NOT_FOUND \"trial_child\" for one who is entered already.",
+            "description": "The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and first_day is required and stays as the day she came to the school. NOT_FOUND \"trial_child\" for one who is entered already.",
             "type": "string"
           },
           "yearId": {
@@ -11194,6 +11198,10 @@
             "description": "Optional: the contact address, and where the student's invitation goes (a login from the login grade on).",
             "type": "string"
           },
+          "enteredOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day the student comes or came to the school (Person.entered_on); required with trial_child_id, otherwise unset for unknown. INVALID_ARGUMENT \"entered_on\", also for a day after the school year of the class."
+          },
           "firstName": {
             "description": "The student's first name; required.",
             "type": "string"
@@ -11223,7 +11231,7 @@
             "type": "string"
           },
           "trialChildId": {
-            "description": "The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student, and a new guardian has the address of the trial. NOT_FOUND \"trial_child\" for one who is enrolled already.",
+            "description": "The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student. NOT_FOUND \"trial_child\" for one who is enrolled already.",
             "type": "string"
           }
         },
@@ -13782,6 +13790,21 @@
             "description": "The title with everything filled in; what is missing still stands in braces.",
             "type": "string"
           },
+          "trialAddress": {
+            "description": "The address of the trial as it would stand on this letter, while no guardian of the child has one; empty otherwise and for a trial child. With one household it stands in the letter, with several the office says for which one it holds. It is only a proposal: nobody has said whose address it is.",
+            "type": "string"
+          },
+          "unprintable": {
+            "description": "The characters of the letter that the font of the PDF does not have, each once: another letter or a question mark is printed in their place.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "windowLeft": {
+            "description": "Whether the address stands on the left (GetLetterSettingsResponse.window_left).",
+            "type": "boolean"
+          },
           "yearId": {
             "description": "The school year of the letter (UUID).",
             "type": "string"
@@ -13810,6 +13833,11 @@
               "$ref": "#/components/schemas/schulkern.core.v1.LetterSigner"
             },
             "type": "array"
+          },
+          "letterYears": {
+            "description": "How many years after a child has left the school her letters are kept, 0 to 50.",
+            "format": "int32",
+            "type": "integer"
           },
           "placeholders": {
             "description": "The words that can stand in braces, without them, in the order of the list the page shows.",
@@ -13851,6 +13879,10 @@
               "string",
               "integer"
             ]
+          },
+          "windowLeft": {
+            "description": "Whether the window of the envelopes is on the left; otherwise it is on the right.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -15028,7 +15060,7 @@
             "type": "array"
           },
           "version": {
-            "description": "The version for SaveLetterTemplate.",
+            "description": "The version for SaveLetterTemplate and RemoveLetterTemplate.",
             "format": "int64",
             "type": [
               "string",
@@ -15189,6 +15221,10 @@
           "studentId": {
             "description": "The ID of the student.",
             "type": "string"
+          },
+          "trialAddress": {
+            "description": "The caller says that the address of the trial (Person.trial_address) is this guardian's; whoever has an address keeps it. False: she gets none.",
+            "type": "boolean"
           },
           "validFrom": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
@@ -16477,6 +16513,10 @@
           "lastName": {
             "description": "The guardian's last name.",
             "type": "string"
+          },
+          "trialAddress": {
+            "description": "The office says that the address of the trial (CreateStudentRequest.trial_child_id) is this guardian's; whoever has an address keeps it. False: she gets none.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -17112,6 +17152,10 @@
           "statistics": {
             "$ref": "#/components/schemas/schulkern.core.v1.StudentStatistics",
             "description": "Students: the data for the official statistics."
+          },
+          "trialAddress": {
+            "$ref": "#/components/schemas/schulkern.core.v1.Address",
+            "description": "A student who came for a trial: the address that was given then, for the school admin alone, who says for which guardian it holds (LinkGuardianRequest.trial_address); unset when there is none."
           }
         },
         "type": "object"
@@ -18029,6 +18073,14 @@
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
             "type": "string"
+          },
+          "version": {
+            "description": "Its version as the caller saw it.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           }
         },
         "type": "object"
@@ -18150,6 +18202,14 @@
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
             "type": "string"
+          },
+          "version": {
+            "description": "Her version as the caller saw it.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           }
         },
         "type": "object"
@@ -19147,13 +19207,23 @@
         "description": "Saves who signs and how long a trial child is kept.",
         "properties": {
           "confirmedDeletions": {
-            "description": "The number of children the caller agreed to delete.",
+            "description": "The number of trial children the caller agreed to delete.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "confirmedLetters": {
+            "description": "The number of letters the caller agreed to delete.",
             "format": "int32",
             "type": "integer"
           },
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
             "type": "string"
+          },
+          "letterYears": {
+            "description": "How many years after a child has left the school her letters are kept, 0 to 50.",
+            "format": "int32",
+            "type": "integer"
           },
           "signers": {
             "description": "Who signs for which site, each site at most once; a site that is missing has nobody of its own.",
@@ -19174,6 +19244,10 @@
               "string",
               "integer"
             ]
+          },
+          "windowLeft": {
+            "description": "Whether the window of the envelopes is on the left.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -19183,6 +19257,11 @@
         "properties": {
           "deletes": {
             "description": "More than 0: nothing was saved, and the next night would delete so many trial children.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "deletesLetters": {
+            "description": "More than 0: nothing was saved, and the next night would delete so many letters of children who have left.",
             "format": "int32",
             "type": "integer"
           }
@@ -22464,7 +22543,7 @@
             "type": "string"
           },
           "version": {
-            "description": "The version for SaveTrialChild.",
+            "description": "The version for SaveTrialChild and RemoveTrialChild.",
             "format": "int64",
             "type": [
               "string",
@@ -66659,7 +66738,7 @@
     },
     "/api/v1/schulkern.core.v1.LetterService/RemoveLetterTemplate": {
       "post": {
-        "description": "Removes a template; letters that were written stay. NOT_FOUND \"template\".\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Removes a template; letters that were written stay. NOT_FOUND \"template\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "LetterService_RemoveLetterTemplate",
         "parameters": [
           {
@@ -66677,7 +66756,8 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "\u003cid from a List... answer\u003e"
+                "id": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.RemoveLetterTemplateRequest"
@@ -66720,13 +66800,15 @@
         "x-schulkern-action": "letters.settings",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
-          "NOT_FOUND"
+          "NOT_FOUND",
+          "ABORTED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-profiles-row": "Letters of the school",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "template"
+          "template",
+          "stale"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -66738,7 +66820,7 @@
     },
     "/api/v1/schulkern.core.v1.LetterService/RemoveTrialChild": {
       "post": {
-        "description": "Deletes one with her letters. NOT_FOUND \"trial_child\", also for one who is enrolled by now.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Deletes one with her letters. NOT_FOUND \"trial_child\", also for one who is enrolled by now; ABORTED \"stale\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "LetterService_RemoveTrialChild",
         "parameters": [
           {
@@ -66756,7 +66838,8 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "\u003cid from a List... answer\u003e"
+                "id": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.RemoveTrialChildRequest"
@@ -66799,13 +66882,15 @@
         "x-schulkern-action": "letters.work",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
-          "NOT_FOUND"
+          "NOT_FOUND",
+          "ABORTED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-profiles-row": "Letters of the school",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "trial_child"
+          "trial_child",
+          "stale"
         ],
         "x-schulkern-roles": [
           "SECRETARY",
@@ -66818,7 +66903,7 @@
     },
     "/api/v1/schulkern.core.v1.LetterService/SaveLetterRules": {
       "post": {
-        "description": "Saves who signs for which site and how long a trial child is kept after her last day. INVALID_ARGUMENT \"site_id\", \"user_id\" for somebody who does not belong to the school leadership, \"trial_months\"; ABORTED \"stale\". A shorter period that lets the next night delete children saves nothing and answers with their number (deletes), until confirmed_deletions names it.\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Saves who signs for which site, where the window of the envelopes is, how long a trial child is kept after her last day and the letters of a child after she has left. INVALID_ARGUMENT \"site_id\", \"user_id\" for somebody who does not belong to the school leadership, \"trial_months\", \"letter_years\"; ABORTED \"stale\". A shorter period that lets the next night delete something saves nothing and answers with the numbers (deletes, deletes_letters), until confirmed_deletions and confirmed_letters name them.\n\nRights: roles SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "LetterService_SaveLetterRules",
         "parameters": [
           {
@@ -66844,7 +66929,10 @@
                 ],
                 "trialMonths": "\u003cnumber\u003e",
                 "version": "\u003cnumber\u003e",
-                "confirmedDeletions": "\u003cnumber: ask the person\u003e"
+                "confirmedDeletions": "\u003cnumber: ask the person\u003e",
+                "letterYears": "\u003cnumber\u003e",
+                "windowLeft": "\u003ctrue or false: ask the person\u003e",
+                "confirmedLetters": "\u003cnumber: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SaveLetterRulesRequest"
@@ -66880,7 +66968,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Saves who signs for which site and how long a trial child is kept after her last day.",
+        "summary": "Saves who signs for which site, where the window of the envelopes is, how long a trial child is kept after her last day and the letters of a child after she has left.",
         "tags": [
           "LetterService"
         ],
@@ -66897,6 +66985,7 @@
           "site_id",
           "user_id",
           "trial_months",
+          "letter_years",
           "stale"
         ],
         "x-schulkern-roles": [
@@ -67701,10 +67790,16 @@
                   {
                     "firstName": "\u003cfirst name\u003e",
                     "lastName": "\u003clast name\u003e",
-                    "email": "\u003cemail address\u003e"
+                    "email": "\u003cemail address\u003e",
+                    "trialAddress": "\u003ctrue or false: ask the person\u003e"
                   }
                 ],
-                "trialChildId": "\u003cid from a List... answer\u003e"
+                "trialChildId": "\u003cid from a List... answer\u003e",
+                "enteredOn": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.CreateStudentRequest"
@@ -68368,7 +68463,8 @@
                   "day": "\u003cnumber\u003e"
                 },
                 "invite": "\u003ctrue or false: ask the person\u003e",
-                "restrictedPersonConfirmed": "\u003ctrue or false: ask the person\u003e"
+                "restrictedPersonConfirmed": "\u003ctrue or false: ask the person\u003e",
+                "trialAddress": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.LinkGuardianRequest"
@@ -73363,7 +73459,8 @@
                 "guardianFirstName": "\u003cguardian first name\u003e",
                 "guardianLastName": "\u003cguardian last name\u003e",
                 "guardianEmail": "\u003cemail address\u003e",
-                "trialChildId": "\u003cid from a List... answer\u003e"
+                "trialChildId": "\u003cid from a List... answer\u003e",
+                "guardianTrialAddress": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.AddYearStudentRequest"

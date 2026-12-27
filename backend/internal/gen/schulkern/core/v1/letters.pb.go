@@ -136,7 +136,7 @@ type LetterTemplate struct {
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Its texts; the German one is always there.
 	Texts []*LetterText `protobuf:"bytes,3,rep,name=texts,proto3" json:"texts,omitempty"`
-	// The version for SaveLetterTemplate.
+	// The version for SaveLetterTemplate and RemoveLetterTemplate.
 	Version       int64 `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -427,7 +427,11 @@ type GetLetterSettingsResponse struct {
 	// How many months after her last day a trial child who is not enrolled is deleted, 1 to 60.
 	TrialMonths int32 `protobuf:"varint,6,opt,name=trial_months,json=trialMonths,proto3" json:"trial_months,omitempty"`
 	// The version for SaveLetterRules.
-	Version       int64 `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
+	Version int64 `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
+	// How many years after a child has left the school her letters are kept, 0 to 50.
+	LetterYears int32 `protobuf:"varint,8,opt,name=letter_years,json=letterYears,proto3" json:"letter_years,omitempty"`
+	// Whether the window of the envelopes is on the left; otherwise it is on the right.
+	WindowLeft    bool `protobuf:"varint,9,opt,name=window_left,json=windowLeft,proto3" json:"window_left,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -509,6 +513,20 @@ func (x *GetLetterSettingsResponse) GetVersion() int64 {
 		return x.Version
 	}
 	return 0
+}
+
+func (x *GetLetterSettingsResponse) GetLetterYears() int32 {
+	if x != nil {
+		return x.LetterYears
+	}
+	return 0
+}
+
+func (x *GetLetterSettingsResponse) GetWindowLeft() bool {
+	if x != nil {
+		return x.WindowLeft
+	}
+	return false
 }
 
 // Adds or changes a template.
@@ -618,7 +636,9 @@ type RemoveLetterTemplateRequest struct {
 	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The template (UUID).
-	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	// Its version as the caller saw it.
+	Version       int64 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -665,6 +685,13 @@ func (x *RemoveLetterTemplateRequest) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+func (x *RemoveLetterTemplateRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
 }
 
 // The template is gone.
@@ -715,10 +742,16 @@ type SaveLetterRulesRequest struct {
 	TrialMonths int32 `protobuf:"varint,3,opt,name=trial_months,json=trialMonths,proto3" json:"trial_months,omitempty"`
 	// The version the form was opened with.
 	Version int64 `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
-	// The number of children the caller agreed to delete.
+	// The number of trial children the caller agreed to delete.
 	ConfirmedDeletions int32 `protobuf:"varint,5,opt,name=confirmed_deletions,json=confirmedDeletions,proto3" json:"confirmed_deletions,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// How many years after a child has left the school her letters are kept, 0 to 50.
+	LetterYears int32 `protobuf:"varint,6,opt,name=letter_years,json=letterYears,proto3" json:"letter_years,omitempty"`
+	// Whether the window of the envelopes is on the left.
+	WindowLeft bool `protobuf:"varint,7,opt,name=window_left,json=windowLeft,proto3" json:"window_left,omitempty"`
+	// The number of letters the caller agreed to delete.
+	ConfirmedLetters int32 `protobuf:"varint,8,opt,name=confirmed_letters,json=confirmedLetters,proto3" json:"confirmed_letters,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *SaveLetterRulesRequest) Reset() {
@@ -786,13 +819,36 @@ func (x *SaveLetterRulesRequest) GetConfirmedDeletions() int32 {
 	return 0
 }
 
+func (x *SaveLetterRulesRequest) GetLetterYears() int32 {
+	if x != nil {
+		return x.LetterYears
+	}
+	return 0
+}
+
+func (x *SaveLetterRulesRequest) GetWindowLeft() bool {
+	if x != nil {
+		return x.WindowLeft
+	}
+	return false
+}
+
+func (x *SaveLetterRulesRequest) GetConfirmedLetters() int32 {
+	if x != nil {
+		return x.ConfirmedLetters
+	}
+	return 0
+}
+
 // The rules are saved, or wait for a confirmation.
 type SaveLetterRulesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// More than 0: nothing was saved, and the next night would delete so many trial children.
-	Deletes       int32 `protobuf:"varint,1,opt,name=deletes,proto3" json:"deletes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Deletes int32 `protobuf:"varint,1,opt,name=deletes,proto3" json:"deletes,omitempty"`
+	// More than 0: nothing was saved, and the next night would delete so many letters of children who have left.
+	DeletesLetters int32 `protobuf:"varint,2,opt,name=deletes_letters,json=deletesLetters,proto3" json:"deletes_letters,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SaveLetterRulesResponse) Reset() {
@@ -828,6 +884,13 @@ func (*SaveLetterRulesResponse) Descriptor() ([]byte, []int) {
 func (x *SaveLetterRulesResponse) GetDeletes() int32 {
 	if x != nil {
 		return x.Deletes
+	}
+	return 0
+}
+
+func (x *SaveLetterRulesResponse) GetDeletesLetters() int32 {
+	if x != nil {
+		return x.DeletesLetters
 	}
 	return 0
 }
@@ -1062,7 +1125,7 @@ type TrialChild struct {
 	Parents string `protobuf:"bytes,7,opt,name=parents,proto3" json:"parents,omitempty"`
 	// Their address; may be missing.
 	Address *Address `protobuf:"bytes,8,opt,name=address,proto3" json:"address,omitempty"`
-	// The version for SaveTrialChild.
+	// The version for SaveTrialChild and RemoveTrialChild.
 	Version int64 `protobuf:"varint,9,opt,name=version,proto3" json:"version,omitempty"`
 	// How many letters she has.
 	Letters int32 `protobuf:"varint,10,opt,name=letters,proto3" json:"letters,omitempty"`
@@ -1387,7 +1450,9 @@ type RemoveTrialChildRequest struct {
 	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The child (UUID).
-	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	// Her version as the caller saw it.
+	Version       int64 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1434,6 +1499,13 @@ func (x *RemoveTrialChildRequest) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+func (x *RemoveTrialChildRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
 }
 
 // The child and her letters are gone.
@@ -1837,7 +1909,14 @@ type GetLetterDraftResponse struct {
 	// What the letter is, for WriteLetter.
 	Fingerprint string `protobuf:"bytes,20,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
 	// The line with the place and the date as it is printed.
-	Dateline      string `protobuf:"bytes,21,opt,name=dateline,proto3" json:"dateline,omitempty"`
+	Dateline string `protobuf:"bytes,21,opt,name=dateline,proto3" json:"dateline,omitempty"`
+	// The address of the trial as it would stand on this letter, while no guardian of the child has one; empty otherwise and for a trial child. With one household it stands
+	// in the letter, with several the office says for which one it holds. It is only a proposal: nobody has said whose address it is.
+	TrialAddress string `protobuf:"bytes,22,opt,name=trial_address,json=trialAddress,proto3" json:"trial_address,omitempty"`
+	// The characters of the letter that the font of the PDF does not have, each once: another letter or a question mark is printed in their place.
+	Unprintable []string `protobuf:"bytes,23,rep,name=unprintable,proto3" json:"unprintable,omitempty"`
+	// Whether the address stands on the left (GetLetterSettingsResponse.window_left).
+	WindowLeft    bool `protobuf:"varint,24,opt,name=window_left,json=windowLeft,proto3" json:"window_left,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2017,6 +2096,27 @@ func (x *GetLetterDraftResponse) GetDateline() string {
 		return x.Dateline
 	}
 	return ""
+}
+
+func (x *GetLetterDraftResponse) GetTrialAddress() string {
+	if x != nil {
+		return x.TrialAddress
+	}
+	return ""
+}
+
+func (x *GetLetterDraftResponse) GetUnprintable() []string {
+	if x != nil {
+		return x.Unprintable
+	}
+	return nil
+}
+
+func (x *GetLetterDraftResponse) GetWindowLeft() bool {
+	if x != nil {
+		return x.WindowLeft
+	}
+	return false
 }
 
 // Writes a letter.
@@ -2825,7 +2925,7 @@ const file_schulkern_core_v1_letters_proto_rawDesc = "" +
 	"\x10LetterSiteSigner\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\"\x1a\n" +
-	"\x18GetLetterSettingsRequest\"\xec\x02\n" +
+	"\x18GetLetterSettingsRequest\"\xb0\x03\n" +
 	"\x19GetLetterSettingsResponse\x12?\n" +
 	"\ttemplates\x18\x01 \x03(\v2!.schulkern.core.v1.LetterTemplateR\ttemplates\x12\"\n" +
 	"\fplaceholders\x18\x02 \x03(\tR\fplaceholders\x123\n" +
@@ -2833,24 +2933,33 @@ const file_schulkern_core_v1_letters_proto_rawDesc = "" +
 	"\aleaders\x18\x04 \x03(\v2\x1f.schulkern.core.v1.LetterSignerR\aleaders\x12=\n" +
 	"\asigners\x18\x05 \x03(\v2#.schulkern.core.v1.LetterSiteSignerR\asigners\x12!\n" +
 	"\ftrial_months\x18\x06 \x01(\x05R\vtrialMonths\x12\x18\n" +
-	"\aversion\x18\a \x01(\x03R\aversion\"\x83\x01\n" +
+	"\aversion\x18\a \x01(\x03R\aversion\x12!\n" +
+	"\fletter_years\x18\b \x01(\x05R\vletterYears\x12\x1f\n" +
+	"\vwindow_left\x18\t \x01(\bR\n" +
+	"windowLeft\"\x83\x01\n" +
 	"\x19SaveLetterTemplateRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12=\n" +
 	"\btemplate\x18\x02 \x01(\v2!.schulkern.core.v1.LetterTemplateR\btemplate\",\n" +
 	"\x1aSaveLetterTemplateResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"V\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"p\n" +
 	"\x1bRemoveLetterTemplateRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\"\x1e\n" +
-	"\x1cRemoveLetterTemplateResponse\"\xee\x01\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\"\x1e\n" +
+	"\x1cRemoveLetterTemplateResponse\"\xdf\x02\n" +
 	"\x16SaveLetterRulesRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12=\n" +
 	"\asigners\x18\x02 \x03(\v2#.schulkern.core.v1.LetterSiteSignerR\asigners\x12!\n" +
 	"\ftrial_months\x18\x03 \x01(\x05R\vtrialMonths\x12\x18\n" +
 	"\aversion\x18\x04 \x01(\x03R\aversion\x12/\n" +
-	"\x13confirmed_deletions\x18\x05 \x01(\x05R\x12confirmedDeletions\"3\n" +
+	"\x13confirmed_deletions\x18\x05 \x01(\x05R\x12confirmedDeletions\x12!\n" +
+	"\fletter_years\x18\x06 \x01(\x05R\vletterYears\x12\x1f\n" +
+	"\vwindow_left\x18\a \x01(\bR\n" +
+	"windowLeft\x12+\n" +
+	"\x11confirmed_letters\x18\b \x01(\x05R\x10confirmedLetters\"\\\n" +
 	"\x17SaveLetterRulesResponse\x12\x18\n" +
-	"\adeletes\x18\x01 \x01(\x05R\adeletes\"\x18\n" +
+	"\adeletes\x18\x01 \x01(\x05R\adeletes\x12'\n" +
+	"\x0fdeletes_letters\x18\x02 \x01(\x05R\x0edeletesLetters\"\x18\n" +
 	"\x16GetOwnSignatureRequest\"o\n" +
 	"\x17GetOwnSignatureResponse\x12\x1a\n" +
 	"\bfunction\x18\x01 \x01(\tR\bfunction\x12\x18\n" +
@@ -2889,10 +2998,11 @@ const file_schulkern_core_v1_letters_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x123\n" +
 	"\x05child\x18\x02 \x01(\v2\x1d.schulkern.core.v1.TrialChildR\x05child\"(\n" +
 	"\x16SaveTrialChildResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"R\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"l\n" +
 	"\x17RemoveTrialChildRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\"\x1a\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\"\x1a\n" +
 	"\x18RemoveTrialChildResponse\"E\n" +
 	"\vLetterValue\x12 \n" +
 	"\vplaceholder\x18\x01 \x01(\tR\vplaceholder\x12\x14\n" +
@@ -2923,7 +3033,7 @@ const file_schulkern_core_v1_letters_proto_rawDesc = "" +
 	"\n" +
 	"LetterYear\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\xa6\x06\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x8e\a\n" +
 	"\x16GetLetterDraftResponse\x12\x1d\n" +
 	"\n" +
 	"child_name\x18\x01 \x01(\tR\tchildName\x12?\n" +
@@ -2950,7 +3060,11 @@ const file_schulkern_core_v1_letters_proto_rawDesc = "" +
 	"\amissing\x18\x12 \x03(\tR\amissing\x12\x12\n" +
 	"\x04open\x18\x13 \x03(\tR\x04open\x12 \n" +
 	"\vfingerprint\x18\x14 \x01(\tR\vfingerprint\x12\x1a\n" +
-	"\bdateline\x18\x15 \x01(\tR\bdateline\"\xa1\x01\n" +
+	"\bdateline\x18\x15 \x01(\tR\bdateline\x12#\n" +
+	"\rtrial_address\x18\x16 \x01(\tR\ftrialAddress\x12 \n" +
+	"\vunprintable\x18\x17 \x03(\tR\vunprintable\x12\x1f\n" +
+	"\vwindow_left\x18\x18 \x01(\bR\n" +
+	"windowLeft\"\xa1\x01\n" +
 	"\x12WriteLetterRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12@\n" +
 	"\x06letter\x18\x02 \x01(\v2(.schulkern.core.v1.GetLetterDraftRequestR\x06letter\x12 \n" +

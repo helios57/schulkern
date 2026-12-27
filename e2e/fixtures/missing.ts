@@ -45,6 +45,7 @@ export async function addFather(office: Page, urs: Page, server: Server, mail: M
           consentAuthority: true,
           infoOnly: false,
         },
+        trialAddress: false,
         validFrom: undefined,
         validUntil: undefined,
         invite: false,

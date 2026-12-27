@@ -26,6 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
 // draft is a letter that is not written yet.
@@ -46,20 +47,26 @@ type facts struct {
 	trialFirst, trialLast time.Time
 	entry, lastDay        time.Time
 	parents               string
-	address               people.Address
-	lone                  bool      // she has no guardian yet, so the parents of the trial stand on the letter
-	day                   time.Time // the school year of the letter is the one of this day
+	address               people.Address // of the trial, as long as no guardian has one
+	lone                  bool           // she has no guardian yet, so the parents of the trial stand on the letter
+	day                   time.Time      // the school year of the letter is the one of this day
 }
 
 // factsOf reads the facts.
 func factsOf(ctx context.Context, tx pgx.Tx, today time.Time, a about) (f facts, err error) {
 	f.day = today
+	var known bool
 	err = tx.QueryRow(ctx, `
-		SELECT coalesce(s.site_id::text, ''), coalesce(s.name, ''), t.first_day, t.last_day, t.parents, t.street, t.building_number, t.postal_code, t.town, t.country_code
-		FROM trial_children t LEFT JOIN sites s USING (site_id) WHERE CASE WHEN $1 = '' THEN t.trial_child_id = nullif($2, '')::uuid ELSE t.student_id = nullif($1, '')::uuid END`, a.student, a.trial).
-		Scan(&f.site.ID, &f.site.Name, &f.trialFirst, &f.trialLast, &f.parents, &f.address.Street, &f.address.BuildingNumber, &f.address.PostalCode, &f.address.Town, &f.address.CountryCode)
+		SELECT coalesce(s.site_id::text, ''), coalesce(s.name, ''), t.first_day, t.last_day, t.parents, t.street, t.building_number, t.postal_code, t.town, t.country_code,
+		       `+people.AddressKnown("t.student_id", "$3")+`
+		FROM trial_children t LEFT JOIN sites s USING (site_id) WHERE CASE WHEN $1 = '' THEN t.trial_child_id = nullif($2, '')::uuid ELSE t.student_id = nullif($1, '')::uuid END`,
+		a.student, a.trial, command.ISO(today)).
+		Scan(&f.site.ID, &f.site.Name, &f.trialFirst, &f.trialLast, &f.parents, &f.address.Street, &f.address.BuildingNumber, &f.address.PostalCode, &f.address.Town, &f.address.CountryCode, &known)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return f, err
+	}
+	if known {
+		f.address = people.Address{}
 	}
 	if a.student == "" {
 		f.lone = true
@@ -72,20 +79,24 @@ func factsOf(ctx context.Context, tx pgx.Tx, today time.Time, a about) (f facts,
 	if site.ID != "" {
 		f.site = site
 	}
-	var entry, ends *time.Time
+	var entry, starts, ends *time.Time
 	if err := tx.QueryRow(ctx, `
 		SELECT NOT EXISTS (SELECT 1 FROM student_guardians g WHERE g.student_id = s.student_id),
-		       coalesce((SELECT w.first_day FROM student_entries w WHERE w.student_id = s.student_id), s.entered_on, (SELECT min(lower(e.active_period)) FROM student_enrollments e WHERE e.student_id = s.student_id)),
+		       coalesce((SELECT w.first_day FROM student_entries w WHERE w.student_id = s.student_id), s.entered_on),
+		       (SELECT min(lower(e.active_period)) FROM student_enrollments e WHERE e.student_id = s.student_id),
 		       (SELECT upper(e.active_period) - 1 FROM student_enrollments e JOIN classes c USING (class_id) JOIN attending_years() y ON y.year = c.academic_year_id
 		        WHERE e.student_id = s.student_id AND upper(e.active_period) < y.until
 		          AND NOT EXISTS (SELECT 1 FROM student_enrollments n WHERE n.student_id = s.student_id AND lower(n.active_period) >= upper(e.active_period)) ORDER BY 1 DESC LIMIT 1)
-		FROM students s WHERE s.student_id = $1::uuid`, a.student).Scan(&f.lone, &entry, &ends); err != nil {
+		FROM students s WHERE s.student_id = $1::uuid`, a.student).Scan(&f.lone, &entry, &starts, &ends); err != nil {
 		return f, err
 	}
+	// The first day is only what somebody entered: her enrolment begins with the school year of her class, whenever she came.
 	if entry != nil {
 		f.entry = *entry
-		if f.entry.After(today) {
-			f.day = f.entry
+	}
+	for _, d := range []*time.Time{starts, entry} {
+		if d != nil && d.After(today) {
+			f.day = *d
 		}
 	}
 	_, left, err := attending.At(ctx, tx, today, a.student)
@@ -292,7 +303,7 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	}
 	d.to, out.GuardianIds = home.Guardians, guardianIDs(home.Guardians)
 	if !f.lone {
-		f.parents, f.address = "", people.Address{}
+		f.parents = ""
 	}
 
 	// The template and its language.
@@ -333,8 +344,14 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	// The address, the place and the date.
 	postal := home.Address
 	names := joined(d.locale, d.to)
-	if len(d.to) == 0 {
+	switch {
+	case len(d.to) == 0 && f.lone:
 		postal, names = f.address, f.parents
+	case len(d.to) > 0 && !f.address.Empty():
+		// Nobody has said whose address it is: with several households the office does.
+		if out.TrialAddress = addressOf(names, f.address); len(homes) == 1 {
+			postal = f.address
+		}
 	}
 	if out.Address = addressOf(names, postal); req.Address != nil {
 		if out.Address, err = cleanAddress(req.GetAddress()); err != nil {
@@ -419,9 +436,13 @@ func (s *Service) draft(ctx context.Context, tx pgx.Tx, now time.Time, p session
 			out.Open = append(out.Open, x.what)
 		}
 	}
+	if err := tx.QueryRow(ctx, `SELECT window_left FROM letter_settings`).Scan(&out.WindowLeft); err != nil {
+		return nil, err
+	}
+	out.Unprintable = pdf.Unprintable(strings.Join([]string{out.Address, out.Dateline, out.Title, out.Body, d.signer.name, out.SignerFunction}, "\n"))
 	h := sha256.New()
 	for _, part := range []string{a.student, a.trial, d.name, string(d.locale), out.Title, out.Body, out.Address, out.Place, command.ISO(d.dated), d.signer.id, d.signer.name, out.SignerFunction,
-		d.signer.set.UTC().Format(time.RFC3339Nano), strings.Join(out.GuardianIds, " ")} {
+		d.signer.set.UTC().Format(time.RFC3339Nano), strings.Join(out.GuardianIds, " "), windowText(out.WindowLeft)} {
 		fmt.Fprintf(h, "%d:%s", len(part), part)
 	}
 	out.Fingerprint = hex.EncodeToString(h.Sum(nil))
@@ -470,7 +491,7 @@ func (s *Service) WriteLetter(ctx context.Context, req *corev1.WriteLetterReques
 		if err != nil {
 			return err
 		}
-		sheet := paper{address: x.Address, title: x.Title, body: x.Body, dateline: x.Dateline, name: d.signer.name, function: x.SignerFunction}
+		sheet := paper{address: x.Address, title: x.Title, body: x.Body, dateline: x.Dateline, name: d.signer.name, function: x.SignerFunction, left: x.WindowLeft}
 		if sheet.signature, err = s.signature(ctx, tx, d.signer); err != nil {
 			return err
 		}

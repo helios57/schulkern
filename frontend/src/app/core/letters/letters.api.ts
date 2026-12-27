@@ -12,6 +12,7 @@ import {
   ListLettersResponse,
   ListTrialChildrenResponse,
   SaveLetterRulesRequest,
+  SaveLetterRulesResponse,
   SaveOwnSignatureRequest,
   TrialChild,
 } from '../../../gen/schulkern/core/v1/letters';
@@ -68,15 +69,19 @@ export class LettersApi {
     await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.saveLetterTemplate, request));
   }
 
-  async removeTemplate(idempotencyKey: string, id: string): Promise<void> {
+  async removeTemplate(idempotencyKey: string, t: LetterTemplate): Promise<void> {
     await firstValueFrom(
-      this.transport.request(this.rpc, this.rpc.methods.removeLetterTemplate, { idempotencyKey, id }),
+      this.transport.request(this.rpc, this.rpc.methods.removeLetterTemplate, {
+        idempotencyKey,
+        id: t.id,
+        version: t.version,
+      }),
     );
   }
 
-  /** 0, or how many trial children the next night would delete: then nothing is saved until that number is confirmed. */
-  async saveRules(request: SaveLetterRulesRequest): Promise<number> {
-    return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.saveLetterRules, request))).deletes;
+  /** How many trial children and letters the next night would delete: then nothing is saved until these numbers are confirmed. */
+  saveRules(request: SaveLetterRulesRequest): Promise<SaveLetterRulesResponse> {
+    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.saveLetterRules, request));
   }
 
   signature(): Promise<GetOwnSignatureResponse> {
@@ -95,8 +100,9 @@ export class LettersApi {
     await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.saveTrialChild, { idempotencyKey, child }));
   }
 
-  async removeTrialChild(idempotencyKey: string, id: string): Promise<void> {
-    await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.removeTrialChild, { idempotencyKey, id }));
+  async removeTrialChild(idempotencyKey: string, { id, version }: TrialChild): Promise<void> {
+    const request = { idempotencyKey, id, version };
+    await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.removeTrialChild, request));
   }
 
   draft(request: GetLetterDraftRequest): Promise<GetLetterDraftResponse> {

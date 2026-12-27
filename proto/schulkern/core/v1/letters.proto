@@ -22,11 +22,12 @@ service LetterService {
   // Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: "name", "locale" (also without a German text), "title",
   // "body", or "placeholder:<word>" for one that does not exist; ALREADY_EXISTS "name"; NOT_FOUND "template"; ABORTED "stale".
   rpc SaveLetterTemplate(SaveLetterTemplateRequest) returns (SaveLetterTemplateResponse);
-  // Removes a template; letters that were written stay. NOT_FOUND "template".
+  // Removes a template; letters that were written stay. NOT_FOUND "template"; ABORTED "stale".
   rpc RemoveLetterTemplate(RemoveLetterTemplateRequest) returns (RemoveLetterTemplateResponse);
-  // Saves who signs for which site and how long a trial child is kept after her last day. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the
-  // school leadership, "trial_months"; ABORTED "stale". A shorter period that lets the next night delete children saves nothing and answers with their number (deletes),
-  // until confirmed_deletions names it.
+  // Saves who signs for which site, where the window of the envelopes is, how long a trial child is kept after her last day and the letters of a child after she has
+  // left. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the school leadership, "trial_months", "letter_years"; ABORTED "stale". A shorter
+  // period that lets the next night delete something saves nothing and answers with the numbers (deletes, deletes_letters), until confirmed_deletions and
+  // confirmed_letters name them.
   rpc SaveLetterRules(SaveLetterRulesRequest) returns (SaveLetterRulesResponse);
   // Reads the caller's own function and signature: nobody reads that of somebody else.
   rpc GetOwnSignature(GetOwnSignatureRequest) returns (GetOwnSignatureResponse);
@@ -39,7 +40,7 @@ service LetterService {
   // Adds or changes one. INVALID_ARGUMENT names the field: "first_name", "last_name", "site_id", "first_day", "last_day", "parents", "address"; NOT_FOUND "trial_child", also
   // for one who is enrolled by now; ABORTED "stale".
   rpc SaveTrialChild(SaveTrialChildRequest) returns (SaveTrialChildResponse);
-  // Deletes one with her letters. NOT_FOUND "trial_child", also for one who is enrolled by now.
+  // Deletes one with her letters. NOT_FOUND "trial_child", also for one who is enrolled by now; ABORTED "stale".
   rpc RemoveTrialChild(RemoveTrialChildRequest) returns (RemoveTrialChildResponse);
 
   // Shows the letter as it would be written: the text with everything filled in, what is missing, and what can be chosen. Nothing is stored. INVALID_ARGUMENT names the
@@ -84,7 +85,7 @@ message LetterTemplate {
   string name = 2;
   // Its texts; the German one is always there.
   repeated LetterText texts = 3;
-  // The version for SaveLetterTemplate.
+  // The version for SaveLetterTemplate and RemoveLetterTemplate.
   int64 version = 4;
 }
 
@@ -133,6 +134,10 @@ message GetLetterSettingsResponse {
   int32 trial_months = 6;
   // The version for SaveLetterRules.
   int64 version = 7;
+  // How many years after a child has left the school her letters are kept, 0 to 50.
+  int32 letter_years = 8;
+  // Whether the window of the envelopes is on the left; otherwise it is on the right.
+  bool window_left = 9;
 }
 
 // Adds or changes a template.
@@ -155,6 +160,8 @@ message RemoveLetterTemplateRequest {
   string idempotency_key = 1;
   // The template (UUID).
   string id = 2;
+  // Its version as the caller saw it.
+  int64 version = 3;
 }
 
 // The template is gone.
@@ -170,14 +177,22 @@ message SaveLetterRulesRequest {
   int32 trial_months = 3;
   // The version the form was opened with.
   int64 version = 4;
-  // The number of children the caller agreed to delete.
+  // The number of trial children the caller agreed to delete.
   int32 confirmed_deletions = 5;
+  // How many years after a child has left the school her letters are kept, 0 to 50.
+  int32 letter_years = 6;
+  // Whether the window of the envelopes is on the left.
+  bool window_left = 7;
+  // The number of letters the caller agreed to delete.
+  int32 confirmed_letters = 8;
 }
 
 // The rules are saved, or wait for a confirmation.
 message SaveLetterRulesResponse {
   // More than 0: nothing was saved, and the next night would delete so many trial children.
   int32 deletes = 1;
+  // More than 0: nothing was saved, and the next night would delete so many letters of children who have left.
+  int32 deletes_letters = 2;
 }
 
 // Asks for the caller's own signature.
@@ -226,7 +241,7 @@ message TrialChild {
   string parents = 7;
   // Their address; may be missing.
   Address address = 8;
-  // The version for SaveTrialChild.
+  // The version for SaveTrialChild and RemoveTrialChild.
   int64 version = 9;
   // How many letters she has.
   int32 letters = 10;
@@ -267,6 +282,8 @@ message RemoveTrialChildRequest {
   string idempotency_key = 1;
   // The child (UUID).
   string id = 2;
+  // Her version as the caller saw it.
+  int64 version = 3;
 }
 
 // The child and her letters are gone.
@@ -371,6 +388,13 @@ message GetLetterDraftResponse {
   string fingerprint = 20;
   // The line with the place and the date as it is printed.
   string dateline = 21;
+  // The address of the trial as it would stand on this letter, while no guardian of the child has one; empty otherwise and for a trial child. With one household it stands
+  // in the letter, with several the office says for which one it holds. It is only a proposal: nobody has said whose address it is.
+  string trial_address = 22;
+  // The characters of the letter that the font of the PDF does not have, each once: another letter or a question mark is printed in their place.
+  repeated string unprintable = 23;
+  // Whether the address stands on the left (GetLetterSettingsResponse.window_left).
+  bool window_left = 24;
 }
 
 // Writes a letter.

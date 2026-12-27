@@ -364,12 +364,20 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	letterService + "WriteLetter": func(w *walkWorld, who *testfx.RPC) []proto.Message {
 		place, address := "Spielwil", "Mirjam Keller"
 		letter := &corev1.GetLetterDraftRequest{StudentId: w.neutral["student_id"], SignerUserId: w.neutral["signer_user_id"], TemplateId: w.neutral["template_id"], Place: &place, Address: &address,
-			Values: []*corev1.LetterValue{{Placeholder: "Geburtsdatum", Value: "1. Mai 2016"}}}
+			Values: []*corev1.LetterValue{{Placeholder: "Geburtsdatum", Value: "1. Mai 2016"}, {Placeholder: "Eintrittsdatum", Value: "17. August 2026"}}}
 		var draft corev1.GetLetterDraftResponse
 		if code, msg := who.Unary(letterService+"GetLetterDraft", letter, &draft); code != 0 {
 			w.t.Logf("a letter of the walk: %d %s", code, msg)
 		}
 		return []proto.Message{&corev1.WriteLetterRequest{IdempotencyKey: uuid.New().String(), Letter: letter, Fingerprint: draft.Fingerprint}}
+	},
+	letterService + "RemoveLetterTemplate": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.RemoveLetterTemplateRequest{IdempotencyKey: uuid.New().String(), Version: 1,
+			Id: w.text(`INSERT INTO letter_templates (name) VALUES (gen_random_uuid()::text) RETURNING template_id::text`)}}
+	},
+	letterService + "RemoveTrialChild": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.RemoveTrialChildRequest{IdempotencyKey: uuid.New().String(), Version: 1,
+			Id: w.text(`INSERT INTO trial_children (first_name, last_name, first_day, last_day, entered_at) VALUES ('Lina', 'Baumann', '2026-12-02', '2026-12-02', '2026-11-16') RETURNING trial_child_id::text`)}}
 	},
 	letterService + "SaveTrialChild": func(_ *walkWorld, _ *testfx.RPC) []proto.Message {
 		day := &commonv1.LocalDate{Year: 2026, Month: 12, Day: 2}

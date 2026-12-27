@@ -27,7 +27,7 @@ import { lettersDictionary } from './letters.i18n';
 import { MyLettersPage } from './my-letters.page';
 import { LetterSettingsPage } from './settings.page';
 import { shown } from './signature-file';
-import { injectTrial } from './trial-prefill';
+import { addressLine, injectTrial } from './trial-prefill';
 import { TrialChildrenPage } from './trial-children.page';
 import { WriteLetterPage } from './write.page';
 
@@ -167,15 +167,23 @@ describe('Schnupperkinder', () => {
   it('deletes only after asking, and says when a list does not load', async () => {
     const removed: string[] = [];
     let load = () => Promise.resolve(trials());
+    let remove = () => Promise.resolve();
     const p = await render(TrialChildrenPage, {
       trialChildren: () => load(),
-      removeTrialChild: (_: string, id: string) => (removed.push(id), Promise.resolve()),
+      removeTrialChild: (_: string, c: { id: string }) => (removed.push(c.id), remove()),
     });
     await p.click('letters.trial.remove');
     expect(p.text('letters.trial.remove.ask')).toEqual(['Lina mit allen Briefen löschen?']);
     expect(removed).toEqual([]);
     await p.click('letters.trial.remove.yes');
     expect(removed).toEqual(['lina']);
+    // Somebody changed her meanwhile: the list shows what she is now.
+    remove = () => refused(GrpcStatus.ABORTED, 'stale') as never;
+    load = () => Promise.resolve(trials({ children: [{ ...lina, firstName: 'Linda' }] }));
+    await p.click('letters.trial.remove');
+    await p.click('letters.trial.remove.yes');
+    expect(p.text('letters.trial.failed')[0]).toContain('jemand anderes');
+    expect(p.text('letters.trial.letters')).toEqual(['Briefe (2): Linda']);
     load = () => refused(GrpcStatus.UNAVAILABLE, 'x') as never;
     p.changed.set(1);
     await p.settle();
@@ -330,6 +338,24 @@ describe('Brief schreiben', () => {
     expect(p.page.mayLeave()).toBe(true);
   });
 
+  it('offers the address of the trial and names what the PDF cannot print', async () => {
+    const asked: GetLetterDraftRequest[] = [];
+    const trialAddress = 'Sandra Wyss\nAhornweg 4\n9998 Lernwil';
+    let answer = drafted({ address: 'Sandra Wyss', trialAddress, unprintable: ['Ђ', '你'], windowLeft: true });
+    const p = await render(WriteLetterPage, {
+      draft: (r: GetLetterDraftRequest) => (asked.push(r), Promise.resolve(answer)),
+    });
+    expect(p.text('letters.trialAddress')[0]).toContain('Bitte prüfe, ob sie für');
+    expect(p.text('letters.unprintable')[0]).toContain('ersetzt sie: Ђ 你');
+    expect(p.all('letters.preview.address')[0]!.classList.contains('sk-lt-right')).toBe(false);
+    answer = drafted({ address: trialAddress, trialAddress });
+    await p.click('letters.trialAddress.use');
+    expect(asked.at(-1)!.address).toBe(trialAddress);
+    expect(p.all('letters.trialAddress.use')).toHaveLength(0);
+    expect(p.all('letters.unprintable')).toHaveLength(0);
+    expect(p.all('letters.preview.address')[0]!.classList.contains('sk-lt-right')).toBe(true);
+  });
+
   it('says what is wrong with an input and shows a letter that changed meanwhile again', async () => {
     let answer = () => Promise.resolve(drafted());
     const p = await render(WriteLetterPage, {
@@ -374,6 +400,7 @@ const settings = GetLetterSettingsResponse.fromPartial({
   leaders: [{ userId: 'karin', name: 'Karin Tobler' }],
   signers: [{ siteId: '', userId: 'karin' }],
   trialMonths: 6,
+  letterYears: 1,
   version: 3n,
 });
 
@@ -416,23 +443,31 @@ describe('Einstellungen der Briefe', () => {
   });
 
   it('asks before a shorter period deletes trial children', async () => {
-    const saves: { trialMonths: number; confirmedDeletions: number; signers: unknown }[] = [];
+    const saves: Record<string, unknown>[] = [];
     const p = await render(LetterSettingsPage, {
       signature,
       settings: () => Promise.resolve(settings),
-      saveRules: (r: never) => (saves.push(r), Promise.resolve(saves.length === 1 ? 2 : 0)),
+      saveRules: (r: never) => (
+        saves.push(r),
+        Promise.resolve(answers[saves.length - 1] ?? { deletes: 0, deletesLetters: 0 })
+      ),
     });
+    const answers = [{ deletes: 2, deletesLetters: 5 }];
     await p.choose('letters.signer.site', 'karin', 1);
+    await p.type('letters.years', '0');
+    await p.choose('letters.window', 'left');
     await p.type('letters.months', '1');
     await p.click('letters.rules.save');
     expect(p.text('letters.months.ask')[0]).toContain('mit ihren Briefen: 2.');
+    expect(p.text('letters.years.ask')[0]).toContain('ausgetretenen Kindern: 5.');
     expect(p.text('letters.rules.saved')).toEqual(['']);
     await p.click('letters.rules.save');
-    expect(saves.map((s) => [s.trialMonths, s.confirmedDeletions])).toEqual([
-      [1, 0],
-      [1, 2],
+    expect(saves.map((s) => [s['trialMonths'], s['confirmedDeletions'], s['confirmedLetters']])).toEqual([
+      [1, 0, 0],
+      [1, 2, 5],
     ]);
-    expect(saves[1]!.signers).toEqual([
+    expect(saves[1]).toMatchObject({ letterYears: 0, windowLeft: true });
+    expect(saves[1]!['signers']).toEqual([
       { siteId: '', userId: 'karin' },
       { siteId: 's1', userId: 'karin' },
     ]);
@@ -499,17 +534,19 @@ describe('LettersApi', () => {
     expect(await api.open('l1')).toMatchObject({ data: new Uint8Array([1, 2, 3]), fileName: 'Brief.pdf' });
     expect(await api.send('k', 'l1')).toBe(2);
     expect(await api.mine()).toHaveLength(1);
-    expect(await api.saveRules({} as never)).toBe(3);
+    expect(await api.saveRules({} as never)).toMatchObject({ deletes: 3 });
     await api.saveTemplate('k', {} as never);
-    await api.removeTemplate('k', 't');
+    await api.removeTemplate('k', { id: 't', version: 2n } as never);
     await api.saveTrialChild('k', {} as never);
-    await api.removeTrialChild('k', 'c');
+    await api.removeTrialChild('k', { id: 'c', version: 4n } as never);
     await api.write('k', {} as never, 'f');
     await api.remove('k', 'l1');
     await api.saveSignature({} as never);
     await Promise.all([api.settings(), api.signature(), api.trialChildren(), api.draft({} as never)]);
     await api.of({ studentId: 's', trialChildId: '' });
     expect(asked).toContainEqual(['WriteLetter', { idempotencyKey: 'k', letter: {}, fingerprint: 'f' }]);
+    expect(asked).toContainEqual(['RemoveLetterTemplate', { idempotencyKey: 'k', id: 't', version: 2n }]);
+    expect(asked).toContainEqual(['RemoveTrialChild', { idempotencyKey: 'k', id: 'c', version: 4n }]);
     expect(asked).toHaveLength(16);
   });
 });
@@ -526,6 +563,8 @@ describe('Briefe im Protokoll', () => {
     );
     expect(say('LETTER_SETTINGS_CHANGED', 'letter_template', '', 'Neu')).toBe('Vorlage für Briefe: – → Neu');
     expect(say('TRIAL_CHILD_CHANGED', 'trial_over')).toBe('Schnupperkind nach der Frist gelöscht');
+    expect(say('LETTER_SETTINGS_CHANGED', 'letter_window', 'right', 'left')).toBe('Fenster des Umschlags: links');
+    expect(say('LETTER_SETTINGS_CHANGED', 'letter_window', 'left', 'right')).toBe('Fenster des Umschlags: rechts');
     expect(say('SETTINGS_CHANGED', 'letter_sent')).toBeUndefined();
   });
 });
@@ -549,21 +588,56 @@ describe('injectTrial', () => {
 
   it('fills the form once and lets go of a child somebody else enrolled', async () => {
     const { trial, names } = await start('lina', () => Promise.resolve({ children }));
-    expect([trial.id(), trial.note(), names]).toEqual(['lina', 'people.new.trial', ['Lina Baumann']]);
+    expect([trial.id(), trial.note(), trial.waits(), names]).toEqual([
+      'lina',
+      'people.new.trial',
+      false,
+      ['Lina Baumann'],
+    ]);
     expect(trial.lost(new Error('offline'))).toBe(false);
     expect(trial.id()).toBe('lina');
     expect(trial.lost(new GrpcError(GrpcStatus.NOT_FOUND, 'trial_child'))).toBe(true);
-    expect([trial.id(), trial.note()]).toEqual(['', undefined]);
+    expect([trial.id(), trial.note(), trial.named('Lina', 'Baumann')]).toEqual(['', undefined, []]);
   });
 
-  it('says when she is gone, and asks nothing without one in the address', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('knows a child who is gone from an answer that did not come, and lets nobody save before', async () => {
     const gone = await start('mia', () => Promise.resolve({ children }));
-    expect([gone.trial.id(), gone.trial.note(), gone.names]).toEqual(['', 'people.new.trialGone', []]);
-    expect(warn).toHaveBeenCalled();
+    expect([gone.trial.id(), gone.trial.note(), gone.trial.waits(), gone.names]).toEqual([
+      '',
+      'people.new.trialGone',
+      false,
+      [],
+    ]);
     TestBed.resetTestingModule();
-    const asked = vi.fn();
-    const { trial } = await start('', asked);
-    expect([trial.id(), trial.note(), asked.mock.calls]).toEqual(['', undefined, []]);
+    let answer = () => refused(GrpcStatus.UNAVAILABLE, 'x') as Promise<unknown>;
+    const { trial, names } = await start('lina', () => answer());
+    expect([trial.note(), trial.waits(), trial.unread(), names]).toEqual(['people.new.trialUnread', true, true, []]);
+    answer = () => Promise.resolve({ children });
+    const again = trial.retry();
+    expect([trial.note(), trial.waits()]).toEqual(['people.new.trialLoading', true]);
+    await again;
+    expect([trial.id(), trial.waits(), names]).toEqual(['lina', false, ['Lina Baumann']]);
   });
+
+  it('names an open trial child with the name that is typed, however it is written', async () => {
+    const { trial, names } = await start('', () =>
+      Promise.resolve({ children: [...children, { id: 'zoe', firstName: 'Zoé', lastName: 'Frei Wyss' }] }),
+    );
+    expect([trial.id(), trial.note(), trial.waits(), names]).toEqual(['', undefined, false, []]);
+    expect([trial.named('Lina', ''), trial.named('Lina', 'Frei')]).toEqual([[], []]);
+    const [zoe] = trial.named(' zoe', 'Frei-Wyss ');
+    expect(zoe!.id).toBe('zoe');
+    trial.take(zoe!);
+    expect([trial.id(), names, trial.named('Zoé', 'Frei Wyss')]).toEqual(['zoe', ['Zoé Frei Wyss'], []]);
+    TestBed.resetTestingModule();
+    const unread = await start('', () => refused(GrpcStatus.UNAVAILABLE, 'x'));
+    expect([unread.trial.note(), unread.trial.waits()]).toEqual([undefined, false]);
+  });
+});
+
+it('writes an address in one line', () => {
+  const address = { street: 'Ahornweg', buildingNumber: '4', postalCode: '9998', town: 'Lernwil', countryCode: 'CH' };
+  expect(addressLine(address)).toBe('Ahornweg 4, 9998 Lernwil');
+  expect(addressLine({ ...address, street: '', buildingNumber: '', countryCode: 'LI' })).toBe('9998 Lernwil, LI');
+  expect(addressLine(undefined)).toBe('');
 });

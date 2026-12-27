@@ -109,6 +109,23 @@
           data-e2e="letters.address"
         ></textarea>
       </sk-field>
+      @if (d.trialAddress; as from) {
+        <div class="sk-vstack sk-lt-missing" data-e2e="letters.trialAddress">
+          <p class="sk-m0">{{ i18n.t('letters.address.trial', { names: toNames() }) }}</p>
+          <p class="sk-m0 sk-pre">{{ from }}</p>
+          @if (d.address !== from) {
+            <button
+              skButton
+              type="button"
+              class="sk-self-start"
+              (click)="ask({ address: from })"
+              data-e2e="letters.trialAddress.use"
+            >
+              {{ i18n.t('letters.address.trialUse') }}
+            </button>
+          }
+        </div>
+      }
       <div class="sk-fieldrow">
         <sk-field [label]="i18n.t('letters.place')">
           <input
@@ -172,10 +189,16 @@
     <section class="sk-vstack" [attr.aria-label]="i18n.t('letters.preview')">
       <h2 class="sk-h2 sk-m0">{{ i18n.t('letters.preview') }}</h2>
       <div class="sk-card sk-lt-paper" data-e2e="letters.preview">
-        <p class="sk-m0 sk-pre" data-e2e="letters.preview.address">{{ d.address }}</p>
+        <div class="sk-cluster">
+          <sk-school-logo />
+          <strong data-e2e="letters.preview.school">{{ school.name() }}</strong>
+        </div>
+        <p class="sk-m0 sk-lt-text" [class.sk-lt-right]="!d.windowLeft" data-e2e="letters.preview.address">
+          {{ d.address }}
+        </p>
         <p class="sk-m0 sk-num" data-e2e="letters.preview.date">{{ d.dateline }}</p>
         <p class="sk-m0 sk-strong" data-e2e="letters.preview.title">{{ d.title }}</p>
-        <p class="sk-m0 sk-pre" data-e2e="letters.preview.body">{{ d.body }}</p>
+        <p class="sk-m0 sk-lt-text" data-e2e="letters.preview.body">{{ d.body }}</p>
         <div data-e2e="letters.preview.signer">
           @if (signer(); as s) {
             <p class="sk-xs sk-muted sk-m0">
@@ -188,6 +211,11 @@
           }
         </div>
       </div>
+      @if (d.unprintable.length > 0) {
+        <p class="sk-m0" role="status" data-e2e="letters.unprintable">
+          <sk-icon name="alert" /> {{ i18n.t('letters.unprintable', { signs: d.unprintable.join(' ') }) }}
+        </p>
+      }
       <p class="sk-sm sk-m0">{{ i18n.t('letters.final') }}</p>
       @if (open().length > 0) {
         <p class="sk-sm sk-m0" data-e2e="letters.stillOpen">

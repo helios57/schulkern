@@ -512,7 +512,8 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	unary(t, karin, "/schulkern.core.v1.DocumentService/SetDocumentMark", &corev1.SetDocumentMarkRequest{IdempotencyKey: key(), StudentId: w.mael, KindId: dentist,
 		Mark: corev1.DocumentMark_DOCUMENT_MARK_NOT_NEEDED, Reason: "ZMARKNOTNEEDED"}, &corev1.SetDocumentMarkResponse{})
 	// A letter about her that both parents have.
-	letter := &corev1.GetLetterDraftRequest{StudentId: w.mael, TemplateId: w.text(`SELECT template_id::text FROM letter_templates WHERE name = 'Anmeldebestätigung'`), SignerUserId: w.userID(seed.Karin)}
+	letter := &corev1.GetLetterDraftRequest{StudentId: w.mael, TemplateId: w.text(`SELECT template_id::text FROM letter_templates WHERE name = 'Anmeldebestätigung'`), SignerUserId: w.userID(seed.Karin),
+		Values: []*corev1.LetterValue{{Placeholder: "Eintrittsdatum", Value: "17. August 2026"}}}
 	place, address := "Spielwil", "Sandra Wyss"
 	letter.Place, letter.Address = &place, &address
 	var drafted corev1.GetLetterDraftResponse

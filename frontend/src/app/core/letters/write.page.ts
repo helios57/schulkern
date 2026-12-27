@@ -22,6 +22,8 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { Leave, LeaveQuestion } from '../leave';
 import { injectOwnNavigation } from '../own-navigation';
 import { numericDate, parseDate, value } from '../people/labels';
+import { School } from '../school';
+import { SchoolLogo } from '../school-logo';
 import { SaveNote } from '../settings/save-note';
 import { whyNot } from './child-letters.page';
 import { LETTER_LANGUAGES, LettersApi, refused } from './letters.api';
@@ -50,7 +52,7 @@ const OPEN: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-write-letter-page',
-  imports: [BackLink, Button, DateDots, Field, Icon, Input, LeaveQuestion, RouterLink, SaveNote],
+  imports: [BackLink, Button, DateDots, Field, Icon, Input, LeaveQuestion, RouterLink, SaveNote, SchoolLogo],
   providers: [Leave],
   templateUrl: './write.page.html',
   host: { class: 'sk-page' },
@@ -58,6 +60,7 @@ const OPEN: Readonly<Record<string, I18nKey>> = {
 })
 export class WriteLetterPage {
   protected readonly i18n = inject(I18n);
+  protected readonly school = inject(School);
   private readonly api = inject(LettersApi);
   private readonly leave = inject(Leave);
   private readonly lead = injectOwnNavigation();
@@ -158,6 +161,9 @@ export class WriteLetterPage {
   protected to(home: LetterHousehold): void {
     this.ask({ guardianIds: home.guardianIds, address: undefined, locale: '' });
   }
+
+  /** Whom the letter goes to, by name. */
+  protected readonly toNames = computed(() => this.draft()?.households.find((h) => this.isTo(h))?.names ?? '');
 
   protected isTo(home: LetterHousehold): boolean {
     return home.guardianIds.join() === this.draft()?.guardianIds.join();

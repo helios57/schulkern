@@ -29,7 +29,7 @@ import (
 
 // clearLetters takes back what visitors made of the letters: the four start templates of the migration stand again.
 func clearLetters(ctx context.Context, tx pgx.Tx) error {
-	for _, sql := range []string{`DELETE FROM letters`, `DELETE FROM trial_children`, `DELETE FROM letter_signers`, `DELETE FROM letter_signatures`, `UPDATE letter_settings SET trial_months = 6, row_version = row_version + 1`,
+	for _, sql := range []string{`DELETE FROM letters`, `DELETE FROM trial_children`, `DELETE FROM letter_signers`, `DELETE FROM letter_signatures`, `UPDATE letter_settings SET trial_months = 6, letter_years = 1, window_left = false, row_version = row_version + 1`,
 		`DELETE FROM letter_templates`, `INSERT INTO letter_templates (name) VALUES ('Schnupperbestätigung'), ('Anmeldebestätigung'), ('Schulbestätigung'), ('Austrittsbestätigung')`,
 		`INSERT INTO letter_template_texts (template_id, locale, title, body) SELECT t.template_id, 'de-CH', x.title, x.body FROM letter_templates t JOIN (VALUES
 		    ('Schnupperbestätigung', 'Bestätigung Schnuppern für {Vorname} {Name}',

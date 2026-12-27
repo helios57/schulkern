@@ -7,8 +7,8 @@
     <div class="sk-sm sk-muted">{{ i18n.t('people.new.lead') }}</div>
   </div>
 </header>
-@if (trial.note(); as key) {
-  <p class="sk-m0 sk-sm" role="status" data-e2e="people.new.trial">{{ i18n.t(key) }}</p>
+@if (mode() === 'student') {
+  <sk-trial-note [trial]="trial" [first]="firstName()" [last]="lastName()" />
 }
 
 @if (admin()) {
@@ -94,6 +94,25 @@
               </select>
             </sk-field>
           </div>
+          @if (mode() === 'student' && trial.id()) {
+            <sk-field
+              [label]="i18n.t('people.report.enteredOn')"
+              [help]="i18n.t('people.new.enteredHelp')"
+              [error]="tried() && errors().entered ? i18n.t(errors().entered!) : undefined"
+            >
+              <input
+                skInput
+                skDate
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('people.new.datePlaceholder')"
+                [value]="entered()"
+                (input)="entered.set(value($event))"
+                data-e2e="people.new.entered"
+              />
+            </sk-field>
+          }
           <sk-field
             [label]="i18n.t(mode() === 'staff' ? 'people.field.email' : 'people.new.studentEmail')"
             [help]="i18n.t(mode() === 'staff' ? 'people.new.staffEmailHelp' : 'people.new.studentEmailHelp')"
@@ -182,6 +201,9 @@
                   </button>
                 </div>
                 <div class="sk-xs sk-muted">{{ i18n.t('people.new.guardianRights') }}</div>
+                @if (g.trialAddress && trial.address()) {
+                  <div class="sk-xs" data-e2e="people.new.guardian.address">{{ trial.address() }}</div>
+                }
               </div>
             }
             <div class="sk-pe-add">
@@ -229,6 +251,18 @@
                   data-e2e="people.new.gEmail"
                 />
               </sk-field>
+              @if (trial.address(); as address) {
+                <label class="sk-check">
+                  <input
+                    type="checkbox"
+                    [checked]="gAddress()"
+                    (change)="gAddress.set(checked($event))"
+                    data-e2e="people.new.gAddress"
+                  />
+                  {{ i18n.t('people.trialAddress', { address }) }}
+                </label>
+                <p class="sk-help sk-m0">{{ i18n.t('people.trialAddress.help') }}</p>
+              }
               <div class="sk-actions">
                 <button skButton (click)="addGuardian()" data-e2e="people.new.gAdd">
                   <sk-icon name="plus" />{{ i18n.t('people.new.add') }}
@@ -300,7 +334,13 @@
     </div>
     <div class="sk-actions">
       <a skButton routerLink="/people">{{ i18n.t('people.new.cancel') }}</a>
-      <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="people.new.save">
+      <button
+        skButton
+        variant="primary"
+        type="submit"
+        [disabled]="saving() || (mode() === 'student' && trial.waits())"
+        data-e2e="people.new.save"
+      >
         {{ i18n.t('people.new.save') }}
       </button>
     </div>

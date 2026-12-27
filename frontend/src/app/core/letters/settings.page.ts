@@ -39,6 +39,8 @@ interface Draft {
 interface Rules {
   readonly signers: Readonly<Record<string, string>>;
   readonly months: string;
+  readonly years: string;
+  readonly left: boolean;
 }
 
 const PROBLEMS: Readonly<Record<string, I18nKey>> = {
@@ -47,11 +49,12 @@ const PROBLEMS: Readonly<Record<string, I18nKey>> = {
   body: 'letters.problem.body',
   locale: 'letters.problem.german',
   trial_months: 'letters.problem.months',
+  letter_years: 'letters.problem.years',
 };
 
 /**
  * *Briefe und Bestätigungen* in the settings (boards LetterSettings, LetterSettingsPhone; slice 9B.49; REQ-CUST-COMM-031, -033; UJ-19.S50): the templates in the languages of
- * the school, who signs for which site, how long a trial child stays, and the own signature.
+ * the school, who signs for which site, where the window of the envelopes is, how long trial children and letters stay, and the own signature.
  */
 @Component({
   selector: 'sk-letter-settings-page',
@@ -88,7 +91,9 @@ export class LetterSettingsPage {
     { id: '', name: this.i18n.t('letters.signers.all') },
     ...(this.data()?.sites ?? []),
   ]);
-  protected readonly deletes = signal(0);
+  /** What a shorter period would delete in the next night, once the server has said so. */
+  protected readonly deletes = signal({ children: 0, letters: 0 });
+  protected readonly asks = computed(() => this.deletes().children + this.deletes().letters > 0);
   protected readonly rulesSaved = signal('');
   protected readonly rulesProblem = signal('');
   protected readonly rulesStale = signal(false);
@@ -233,25 +238,27 @@ export class LetterSettingsPage {
     this.clear();
     this.busy.set(true);
     try {
-      await this.api.removeTemplate(crypto.randomUUID(), t.id);
+      await this.api.removeTemplate(crypto.randomUUID(), t);
       await this.load();
       this.saved.set(this.i18n.t('letters.template.removed'));
     } catch (error) {
       console.warn('the template was not removed', error);
+      if (refused(error, GrpcStatus.ABORTED)) await this.load();
       this.problem.set(this.why(error));
     } finally {
       this.busy.set(false);
     }
   }
 
-  protected rule(change: { signer?: { site: string; user: string }; months?: string }): void {
+  protected rule(change: Partial<Omit<Rules, 'signers'>> & { signer?: { site: string; user: string } }): void {
     const of = this.typedRules()?.of ?? this.data();
     if (!of) return;
     const was = this.rules();
-    const signers = change.signer ? { ...was.signers, [change.signer.site]: change.signer.user } : was.signers;
-    this.typedRules.set({ of, rules: { signers, months: change.months ?? was.months } });
+    const { signer, ...rest } = change;
+    const signers = signer ? { ...was.signers, [signer.site]: signer.user } : was.signers;
+    this.typedRules.set({ of, rules: { ...was, ...rest, signers } });
     this.rulesKey = crypto.randomUUID();
-    this.deletes.set(0);
+    this.deletes.set({ children: 0, letters: 0 });
     this.rulesSaved.set('');
     this.rulesProblem.set('');
   }
@@ -260,7 +267,7 @@ export class LetterSettingsPage {
     this.typedRules.set(undefined);
     this.rulesProblem.set('');
     this.rulesStale.set(false);
-    this.deletes.set(0);
+    this.deletes.set({ children: 0, letters: 0 });
     await this.load();
   }
 
@@ -273,19 +280,22 @@ export class LetterSettingsPage {
     this.rulesProblem.set('');
     this.rulesStale.set(false);
     try {
-      const { signers, months } = this.rules();
-      const deletes = await this.api.saveRules({
+      const { signers, months, years, left } = this.rules();
+      const would = await this.api.saveRules({
         idempotencyKey: this.rulesKey,
         signers: Object.entries(signers)
           .filter(([, userId]) => userId)
           .map(([siteId, userId]) => ({ siteId, userId })),
         trialMonths: /^\d{1,3}$/.test(months.trim()) ? Number(months) : 0,
         version: of.version,
-        confirmedDeletions: this.deletes(),
+        letterYears: /^\d{1,2}$/.test(years.trim()) ? Number(years) : -1,
+        windowLeft: left,
+        confirmedDeletions: this.deletes().children,
+        confirmedLetters: this.deletes().letters,
       });
-      this.deletes.set(deletes);
+      this.deletes.set({ children: would.deletes, letters: would.deletesLetters });
       this.rulesKey = crypto.randomUUID();
-      if (deletes > 0) return;
+      if (this.asks()) return;
       await this.load();
       if (this.typedRules() === typed) this.typedRules.set(undefined);
       this.rulesSaved.set(this.i18n.t('letters.saved'));
@@ -303,5 +313,7 @@ function rulesOf(data: GetLetterSettingsResponse | undefined): Rules {
   return {
     signers: Object.fromEntries((data?.signers ?? []).map((s) => [s.siteId, s.userId])),
     months: String(data?.trialMonths ?? ''),
+    years: String(data?.letterYears ?? ''),
+    left: data?.windowLeft ?? false,
   };
 }

@@ -2718,7 +2718,10 @@ type Person struct {
 	// Staff: her roles with their days, also one that begins later (slice 9B.9; `roles` holds those of today).
 	RoleTerms []*RoleTerm `protobuf:"bytes,45,rep,name=role_terms,json=roleTerms,proto3" json:"role_terms,omitempty"`
 	// Staff: the state of her roles, to send back as SetRolesRequest.seen.
-	RolesState    string `protobuf:"bytes,46,opt,name=roles_state,json=rolesState,proto3" json:"roles_state,omitempty"`
+	RolesState string `protobuf:"bytes,46,opt,name=roles_state,json=rolesState,proto3" json:"roles_state,omitempty"`
+	// A student who came for a trial: the address that was given then, for the school admin alone, who says for which guardian it holds
+	// (LinkGuardianRequest.trial_address); unset when there is none.
+	TrialAddress  *Address `protobuf:"bytes,61,opt,name=trial_address,json=trialAddress,proto3" json:"trial_address,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3038,6 +3041,13 @@ func (x *Person) GetRolesState() string {
 		return x.RolesState
 	}
 	return ""
+}
+
+func (x *Person) GetTrialAddress() *Address {
+	if x != nil {
+		return x.TrialAddress
+	}
+	return nil
 }
 
 // A local correction of an imported field: the value here, the source's value and why.
@@ -5754,9 +5764,12 @@ type CreateStudentRequest struct {
 	CoachUserId string `protobuf:"bytes,9,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
 	// At most 4. New guardians get custody and academic view; a known email is linked with the same rights.
 	Guardians []*NewGuardian `protobuf:"bytes,10,rep,name=guardians,proto3" json:"guardians,omitempty"`
-	// The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student, and a new
-	// guardian has the address of the trial. NOT_FOUND "trial_child" for one who is enrolled already.
-	TrialChildId  *string `protobuf:"bytes,11,opt,name=trial_child_id,json=trialChildId,proto3,oneof" json:"trial_child_id,omitempty"`
+	// The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student.
+	// NOT_FOUND "trial_child" for one who is enrolled already.
+	TrialChildId *string `protobuf:"bytes,11,opt,name=trial_child_id,json=trialChildId,proto3,oneof" json:"trial_child_id,omitempty"`
+	// The day the student comes or came to the school (Person.entered_on); required with trial_child_id, otherwise unset for unknown. INVALID_ARGUMENT "entered_on",
+	// also for a day after the school year of the class.
+	EnteredOn     *v1.LocalDate `protobuf:"bytes,12,opt,name=entered_on,json=enteredOn,proto3" json:"entered_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5868,6 +5881,13 @@ func (x *CreateStudentRequest) GetTrialChildId() string {
 	return ""
 }
 
+func (x *CreateStudentRequest) GetEnteredOn() *v1.LocalDate {
+	if x != nil {
+		return x.EnteredOn
+	}
+	return nil
+}
+
 // A guardian to add together with a new student.
 type NewGuardian struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -5876,7 +5896,9 @@ type NewGuardian struct {
 	// The guardian's last name.
 	LastName string `protobuf:"bytes,2,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	// The guardian's email address; a known address links the existing guardian.
-	Email         string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	Email string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	// The office says that the address of the trial (CreateStudentRequest.trial_child_id) is this guardian's; whoever has an address keeps it. False: she gets none.
+	TrialAddress  bool `protobuf:"varint,4,opt,name=trial_address,json=trialAddress,proto3" json:"trial_address,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5930,6 +5952,13 @@ func (x *NewGuardian) GetEmail() string {
 		return x.Email
 	}
 	return ""
+}
+
+func (x *NewGuardian) GetTrialAddress() bool {
+	if x != nil {
+		return x.TrialAddress
+	}
+	return false
 }
 
 // The student that was created.
@@ -6491,8 +6520,10 @@ type LinkGuardianRequest struct {
 	Invite bool `protobuf:"varint,9,opt,name=invite,proto3" json:"invite,omitempty"`
 	// The caller read that a pickup restriction may name this person, and saves anyway.
 	RestrictedPersonConfirmed bool `protobuf:"varint,10,opt,name=restricted_person_confirmed,json=restrictedPersonConfirmed,proto3" json:"restricted_person_confirmed,omitempty"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	// The caller says that the address of the trial (Person.trial_address) is this guardian's; whoever has an address keeps it. False: she gets none.
+	TrialAddress  bool `protobuf:"varint,11,opt,name=trial_address,json=trialAddress,proto3" json:"trial_address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LinkGuardianRequest) Reset() {
@@ -6591,6 +6622,13 @@ func (x *LinkGuardianRequest) GetInvite() bool {
 func (x *LinkGuardianRequest) GetRestrictedPersonConfirmed() bool {
 	if x != nil {
 		return x.RestrictedPersonConfirmed
+	}
+	return false
+}
+
+func (x *LinkGuardianRequest) GetTrialAddress() bool {
+	if x != nil {
+		return x.TrialAddress
 	}
 	return false
 }
@@ -8472,7 +8510,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\rOfficialGrade\x12\x14\n" +
 	"\x05grade\x18\x01 \x01(\x05R\x05grade\x12\x1d\n" +
 	"\n" +
-	"entry_year\x18\x02 \x01(\x05R\tentryYear\"\xb4\x0e\n" +
+	"entry_year\x18\x02 \x01(\x05R\tentryYear\"\xf5\x0e\n" +
 	"\x06Person\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1d.schulkern.core.v1.PersonKindR\x04kind\x12\x1d\n" +
@@ -8527,7 +8565,8 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\n" +
 	"role_terms\x18- \x03(\v2\x1b.schulkern.core.v1.RoleTermR\troleTerms\x12\x1f\n" +
 	"\vroles_state\x18. \x01(\tR\n" +
-	"rolesState\"\xb8\x01\n" +
+	"rolesState\x12?\n" +
+	"\rtrial_address\x18= \x01(\v2\x1a.schulkern.core.v1.AddressR\ftrialAddress\"\xb8\x01\n" +
 	"\n" +
 	"Correction\x12\x14\n" +
 	"\x05field\x18\x01 \x01(\tR\x05field\x12\x14\n" +
@@ -8735,7 +8774,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x13RestoreClassRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x19\n" +
 	"\bclass_id\x18\x02 \x01(\tR\aclassId\"\x16\n" +
-	"\x14RestoreClassResponse\"\xb9\x03\n" +
+	"\x14RestoreClassResponse\"\xf8\x03\n" +
 	"\x14CreateStudentRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -8750,13 +8789,16 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\rcoach_user_id\x18\t \x01(\tR\vcoachUserId\x12<\n" +
 	"\tguardians\x18\n" +
 	" \x03(\v2\x1e.schulkern.core.v1.NewGuardianR\tguardians\x12)\n" +
-	"\x0etrial_child_id\x18\v \x01(\tH\x00R\ftrialChildId\x88\x01\x01B\x11\n" +
-	"\x0f_trial_child_id\"_\n" +
+	"\x0etrial_child_id\x18\v \x01(\tH\x00R\ftrialChildId\x88\x01\x01\x12=\n" +
+	"\n" +
+	"entered_on\x18\f \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tenteredOnB\x11\n" +
+	"\x0f_trial_child_id\"\x84\x01\n" +
 	"\vNewGuardian\x12\x1d\n" +
 	"\n" +
 	"first_name\x18\x01 \x01(\tR\tfirstName\x12\x1b\n" +
 	"\tlast_name\x18\x02 \x01(\tR\blastName\x12\x14\n" +
-	"\x05email\x18\x03 \x01(\tR\x05email\"'\n" +
+	"\x05email\x18\x03 \x01(\tR\x05email\x12#\n" +
+	"\rtrial_address\x18\x04 \x01(\bR\ftrialAddress\"'\n" +
 	"\x15CreateStudentResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x96\x02\n" +
 	"\x12CreateStaffRequest\x12'\n" +
@@ -8803,7 +8845,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x14\n" +
 	"\x05field\x18\x03 \x01(\tR\x05field\"\x1a\n" +
-	"\x18RemoveCorrectionResponse\"\xbf\x03\n" +
+	"\x18RemoveCorrectionResponse\"\xe4\x03\n" +
 	"\x13LinkGuardianRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -8819,7 +8861,8 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"validUntil\x12\x16\n" +
 	"\x06invite\x18\t \x01(\bR\x06invite\x12>\n" +
 	"\x1brestricted_person_confirmed\x18\n" +
-	" \x01(\bR\x19restrictedPersonConfirmed\"Q\n" +
+	" \x01(\bR\x19restrictedPersonConfirmed\x12#\n" +
+	"\rtrial_address\x18\v \x01(\bR\ftrialAddress\"Q\n" +
 	"\x14LinkGuardianResponse\x12\x1f\n" +
 	"\vguardian_id\x18\x01 \x01(\tR\n" +
 	"guardianId\x12\x18\n" +
@@ -9189,148 +9232,150 @@ var file_schulkern_core_v1_people_proto_depIdxs = []int32{
 	32,  // 57: schulkern.core.v1.Person.official_grade:type_name -> schulkern.core.v1.OfficialGrade
 	49,  // 58: schulkern.core.v1.Person.coach_history:type_name -> schulkern.core.v1.CoachSpan
 	95,  // 59: schulkern.core.v1.Person.role_terms:type_name -> schulkern.core.v1.RoleTerm
-	116, // 60: schulkern.core.v1.Correction.at:type_name -> google.protobuf.Timestamp
-	2,   // 61: schulkern.core.v1.Account.status:type_name -> schulkern.core.v1.PersonStatus
-	116, // 62: schulkern.core.v1.Account.last_sign_in_at:type_name -> google.protobuf.Timestamp
-	116, // 63: schulkern.core.v1.Account.invited_at:type_name -> google.protobuf.Timestamp
-	116, // 64: schulkern.core.v1.Account.accepted_at:type_name -> google.protobuf.Timestamp
-	2,   // 65: schulkern.core.v1.GuardianLink.status:type_name -> schulkern.core.v1.PersonStatus
-	18,  // 66: schulkern.core.v1.GuardianLink.flags:type_name -> schulkern.core.v1.GuardianFlags
-	10,  // 67: schulkern.core.v1.GuardianLink.address:type_name -> schulkern.core.v1.Address
-	11,  // 68: schulkern.core.v1.GuardianLink.phones:type_name -> schulkern.core.v1.Phone
-	112, // 69: schulkern.core.v1.GuardianLink.valid_from:type_name -> schulkern.common.v1.LocalDate
-	112, // 70: schulkern.core.v1.GuardianLink.valid_until:type_name -> schulkern.common.v1.LocalDate
-	18,  // 71: schulkern.core.v1.GuardianLink.planned_flags:type_name -> schulkern.core.v1.GuardianFlags
-	112, // 72: schulkern.core.v1.GuardianLink.planned_from:type_name -> schulkern.common.v1.LocalDate
-	116, // 73: schulkern.core.v1.GuardianLink.changed_at:type_name -> google.protobuf.Timestamp
-	39,  // 74: schulkern.core.v1.ListClassesResponse.classes:type_name -> schulkern.core.v1.SchoolClass
-	41,  // 75: schulkern.core.v1.ListClassesResponse.teachers:type_name -> schulkern.core.v1.StaffRef
-	40,  // 76: schulkern.core.v1.ListClassesResponse.sites:type_name -> schulkern.core.v1.SiteRef
-	39,  // 77: schulkern.core.v1.ListClassesResponse.archived:type_name -> schulkern.core.v1.SchoolClass
-	44,  // 78: schulkern.core.v1.GetCoachingResponse.classes:type_name -> schulkern.core.v1.ClassSummary
-	45,  // 79: schulkern.core.v1.GetCoachingResponse.coaches:type_name -> schulkern.core.v1.CoachSummary
-	47,  // 80: schulkern.core.v1.GetCoachingResponse.coachees:type_name -> schulkern.core.v1.Coachee
-	48,  // 81: schulkern.core.v1.GetCoachingResponse.recent:type_name -> schulkern.core.v1.CoachChange
-	40,  // 82: schulkern.core.v1.GetCoachingResponse.sites:type_name -> schulkern.core.v1.SiteRef
-	46,  // 83: schulkern.core.v1.CoachSummary.deputies:type_name -> schulkern.core.v1.CoachDeputy
-	112, // 84: schulkern.core.v1.CoachDeputy.first_day:type_name -> schulkern.common.v1.LocalDate
-	112, // 85: schulkern.core.v1.CoachDeputy.last_day:type_name -> schulkern.common.v1.LocalDate
-	116, // 86: schulkern.core.v1.CoachChange.at:type_name -> google.protobuf.Timestamp
-	112, // 87: schulkern.core.v1.CoachSpan.from:type_name -> schulkern.common.v1.LocalDate
-	116, // 88: schulkern.core.v1.MoveCoacheesResponse.undo_until:type_name -> google.protobuf.Timestamp
-	112, // 89: schulkern.core.v1.SetCoachDeputyRequest.first_day:type_name -> schulkern.common.v1.LocalDate
-	112, // 90: schulkern.core.v1.SetCoachDeputyRequest.last_day:type_name -> schulkern.common.v1.LocalDate
-	46,  // 91: schulkern.core.v1.SetCoachDeputyResponse.deputy:type_name -> schulkern.core.v1.CoachDeputy
-	46,  // 92: schulkern.core.v1.GetOwnDeputiesResponse.deputies:type_name -> schulkern.core.v1.CoachDeputy
-	61,  // 93: schulkern.core.v1.GetOwnDeputiesResponse.teachers:type_name -> schulkern.core.v1.DeputyChoice
-	61,  // 94: schulkern.core.v1.GetOwnDeputiesResponse.coachees:type_name -> schulkern.core.v1.DeputyChoice
-	39,  // 95: schulkern.core.v1.SaveClassRequest.opened:type_name -> schulkern.core.v1.SchoolClass
-	39,  // 96: schulkern.core.v1.SaveClassResponse.class:type_name -> schulkern.core.v1.SchoolClass
-	116, // 97: schulkern.core.v1.SaveClassResponse.saved_at:type_name -> google.protobuf.Timestamp
-	112, // 98: schulkern.core.v1.CreateStudentRequest.birth_date:type_name -> schulkern.common.v1.LocalDate
-	72,  // 99: schulkern.core.v1.CreateStudentRequest.guardians:type_name -> schulkern.core.v1.NewGuardian
-	118, // 100: schulkern.core.v1.CreateStaffRequest.roles:type_name -> schulkern.core.v1.Role
-	112, // 101: schulkern.core.v1.UpdateStudentRequest.birth_date:type_name -> schulkern.common.v1.LocalDate
-	111, // 102: schulkern.core.v1.UpdateStudentRequest.reasons:type_name -> schulkern.core.v1.UpdateStudentRequest.ReasonsEntry
-	9,   // 103: schulkern.core.v1.UpdateStudentRequest.statistics:type_name -> schulkern.core.v1.StudentStatistics
-	77,  // 104: schulkern.core.v1.UpdateStudentRequest.report_facts:type_name -> schulkern.core.v1.ReportFacts
-	112, // 105: schulkern.core.v1.ReportFacts.entered_on:type_name -> schulkern.common.v1.LocalDate
-	18,  // 106: schulkern.core.v1.LinkGuardianRequest.flags:type_name -> schulkern.core.v1.GuardianFlags
-	112, // 107: schulkern.core.v1.LinkGuardianRequest.valid_from:type_name -> schulkern.common.v1.LocalDate
-	112, // 108: schulkern.core.v1.LinkGuardianRequest.valid_until:type_name -> schulkern.common.v1.LocalDate
-	18,  // 109: schulkern.core.v1.SetGuardianFlagsRequest.flags:type_name -> schulkern.core.v1.GuardianFlags
-	112, // 110: schulkern.core.v1.SetGuardianFlagsRequest.valid_from:type_name -> schulkern.common.v1.LocalDate
-	112, // 111: schulkern.core.v1.SetGuardianFlagsRequest.valid_until:type_name -> schulkern.common.v1.LocalDate
-	18,  // 112: schulkern.core.v1.GetGuardianDefaultsResponse.flags:type_name -> schulkern.core.v1.GuardianFlags
-	18,  // 113: schulkern.core.v1.SaveGuardianDefaultsRequest.flags:type_name -> schulkern.core.v1.GuardianFlags
-	18,  // 114: schulkern.core.v1.SaveGuardianDefaultsRequest.opened:type_name -> schulkern.core.v1.GuardianFlags
-	118, // 115: schulkern.core.v1.RoleTerm.role:type_name -> schulkern.core.v1.Role
-	112, // 116: schulkern.core.v1.RoleTerm.from:type_name -> schulkern.common.v1.LocalDate
-	112, // 117: schulkern.core.v1.RoleTerm.until:type_name -> schulkern.common.v1.LocalDate
-	118, // 118: schulkern.core.v1.SetRolesRequest.roles:type_name -> schulkern.core.v1.Role
-	95,  // 119: schulkern.core.v1.SetRolesRequest.terms:type_name -> schulkern.core.v1.RoleTerm
-	101, // 120: schulkern.core.v1.InvitePeopleResponse.skipped:type_name -> schulkern.core.v1.InviteSkipped
-	104, // 121: schulkern.core.v1.GetInvitationsResponse.waiting:type_name -> schulkern.core.v1.WaitingPerson
-	105, // 122: schulkern.core.v1.GetInvitationsResponse.waves:type_name -> schulkern.core.v1.InvitationWave
-	106, // 123: schulkern.core.v1.GetInvitationsResponse.previews:type_name -> schulkern.core.v1.InvitationPreview
-	4,   // 124: schulkern.core.v1.WaitingPerson.group:type_name -> schulkern.core.v1.InvitationGroup
-	116, // 125: schulkern.core.v1.InvitationWave.sent_at:type_name -> google.protobuf.Timestamp
-	4,   // 126: schulkern.core.v1.InvitationWave.groups:type_name -> schulkern.core.v1.InvitationGroup
-	19,  // 127: schulkern.core.v1.MasterDataService.GetDashboard:input_type -> schulkern.core.v1.GetDashboardRequest
-	26,  // 128: schulkern.core.v1.MasterDataService.ListPeople:input_type -> schulkern.core.v1.ListPeopleRequest
-	30,  // 129: schulkern.core.v1.MasterDataService.GetPerson:input_type -> schulkern.core.v1.GetPersonRequest
-	37,  // 130: schulkern.core.v1.MasterDataService.ListClasses:input_type -> schulkern.core.v1.ListClassesRequest
-	42,  // 131: schulkern.core.v1.MasterDataService.GetCoaching:input_type -> schulkern.core.v1.GetCoachingRequest
-	50,  // 132: schulkern.core.v1.MasterDataService.MoveCoachees:input_type -> schulkern.core.v1.MoveCoacheesRequest
-	52,  // 133: schulkern.core.v1.MasterDataService.UndoCoachMove:input_type -> schulkern.core.v1.UndoCoachMoveRequest
-	54,  // 134: schulkern.core.v1.MasterDataService.SaveCoachSettings:input_type -> schulkern.core.v1.SaveCoachSettingsRequest
-	56,  // 135: schulkern.core.v1.MasterDataService.SetCoachRole:input_type -> schulkern.core.v1.SetCoachRoleRequest
-	58,  // 136: schulkern.core.v1.MasterDataService.SetCoachDeputy:input_type -> schulkern.core.v1.SetCoachDeputyRequest
-	63,  // 137: schulkern.core.v1.MasterDataService.RemoveCoachDeputy:input_type -> schulkern.core.v1.RemoveCoachDeputyRequest
-	60,  // 138: schulkern.core.v1.MasterDataService.GetOwnDeputies:input_type -> schulkern.core.v1.GetOwnDeputiesRequest
-	65,  // 139: schulkern.core.v1.MasterDataService.SaveClass:input_type -> schulkern.core.v1.SaveClassRequest
-	67,  // 140: schulkern.core.v1.MasterDataService.ArchiveClass:input_type -> schulkern.core.v1.ArchiveClassRequest
-	69,  // 141: schulkern.core.v1.MasterDataService.RestoreClass:input_type -> schulkern.core.v1.RestoreClassRequest
-	71,  // 142: schulkern.core.v1.MasterDataService.CreateStudent:input_type -> schulkern.core.v1.CreateStudentRequest
-	74,  // 143: schulkern.core.v1.MasterDataService.CreateStaff:input_type -> schulkern.core.v1.CreateStaffRequest
-	76,  // 144: schulkern.core.v1.MasterDataService.UpdateStudent:input_type -> schulkern.core.v1.UpdateStudentRequest
-	79,  // 145: schulkern.core.v1.MasterDataService.RemoveCorrection:input_type -> schulkern.core.v1.RemoveCorrectionRequest
-	81,  // 146: schulkern.core.v1.MasterDataService.LinkGuardian:input_type -> schulkern.core.v1.LinkGuardianRequest
-	83,  // 147: schulkern.core.v1.MasterDataService.SetGuardianFlags:input_type -> schulkern.core.v1.SetGuardianFlagsRequest
-	85,  // 148: schulkern.core.v1.MasterDataService.GetGuardianDefaults:input_type -> schulkern.core.v1.GetGuardianDefaultsRequest
-	87,  // 149: schulkern.core.v1.MasterDataService.SaveGuardianDefaults:input_type -> schulkern.core.v1.SaveGuardianDefaultsRequest
-	89,  // 150: schulkern.core.v1.MasterDataService.UnlinkGuardian:input_type -> schulkern.core.v1.UnlinkGuardianRequest
-	91,  // 151: schulkern.core.v1.MasterDataService.LockAccount:input_type -> schulkern.core.v1.LockAccountRequest
-	93,  // 152: schulkern.core.v1.MasterDataService.UnlockAccount:input_type -> schulkern.core.v1.UnlockAccountRequest
-	96,  // 153: schulkern.core.v1.MasterDataService.SetRoles:input_type -> schulkern.core.v1.SetRolesRequest
-	99,  // 154: schulkern.core.v1.MasterDataService.InvitePeople:input_type -> schulkern.core.v1.InvitePeopleRequest
-	102, // 155: schulkern.core.v1.MasterDataService.GetInvitations:input_type -> schulkern.core.v1.GetInvitationsRequest
-	107, // 156: schulkern.core.v1.MasterDataService.ResendInvitations:input_type -> schulkern.core.v1.ResendInvitationsRequest
-	109, // 157: schulkern.core.v1.MasterDataService.CorrectEmail:input_type -> schulkern.core.v1.CorrectEmailRequest
-	12,  // 158: schulkern.core.v1.MasterDataService.UpdateGuardianContact:input_type -> schulkern.core.v1.UpdateGuardianContactRequest
-	14,  // 159: schulkern.core.v1.MasterDataService.ExportClassList:input_type -> schulkern.core.v1.ExportClassListRequest
-	7,   // 160: schulkern.core.v1.MasterDataService.SetStudentLevel:input_type -> schulkern.core.v1.SetStudentLevelRequest
-	5,   // 161: schulkern.core.v1.MasterDataService.SetStudentClass:input_type -> schulkern.core.v1.SetStudentClassRequest
-	20,  // 162: schulkern.core.v1.MasterDataService.GetDashboard:output_type -> schulkern.core.v1.GetDashboardResponse
-	27,  // 163: schulkern.core.v1.MasterDataService.ListPeople:output_type -> schulkern.core.v1.ListPeopleResponse
-	31,  // 164: schulkern.core.v1.MasterDataService.GetPerson:output_type -> schulkern.core.v1.GetPersonResponse
-	38,  // 165: schulkern.core.v1.MasterDataService.ListClasses:output_type -> schulkern.core.v1.ListClassesResponse
-	43,  // 166: schulkern.core.v1.MasterDataService.GetCoaching:output_type -> schulkern.core.v1.GetCoachingResponse
-	51,  // 167: schulkern.core.v1.MasterDataService.MoveCoachees:output_type -> schulkern.core.v1.MoveCoacheesResponse
-	53,  // 168: schulkern.core.v1.MasterDataService.UndoCoachMove:output_type -> schulkern.core.v1.UndoCoachMoveResponse
-	55,  // 169: schulkern.core.v1.MasterDataService.SaveCoachSettings:output_type -> schulkern.core.v1.SaveCoachSettingsResponse
-	57,  // 170: schulkern.core.v1.MasterDataService.SetCoachRole:output_type -> schulkern.core.v1.SetCoachRoleResponse
-	59,  // 171: schulkern.core.v1.MasterDataService.SetCoachDeputy:output_type -> schulkern.core.v1.SetCoachDeputyResponse
-	64,  // 172: schulkern.core.v1.MasterDataService.RemoveCoachDeputy:output_type -> schulkern.core.v1.RemoveCoachDeputyResponse
-	62,  // 173: schulkern.core.v1.MasterDataService.GetOwnDeputies:output_type -> schulkern.core.v1.GetOwnDeputiesResponse
-	66,  // 174: schulkern.core.v1.MasterDataService.SaveClass:output_type -> schulkern.core.v1.SaveClassResponse
-	68,  // 175: schulkern.core.v1.MasterDataService.ArchiveClass:output_type -> schulkern.core.v1.ArchiveClassResponse
-	70,  // 176: schulkern.core.v1.MasterDataService.RestoreClass:output_type -> schulkern.core.v1.RestoreClassResponse
-	73,  // 177: schulkern.core.v1.MasterDataService.CreateStudent:output_type -> schulkern.core.v1.CreateStudentResponse
-	75,  // 178: schulkern.core.v1.MasterDataService.CreateStaff:output_type -> schulkern.core.v1.CreateStaffResponse
-	78,  // 179: schulkern.core.v1.MasterDataService.UpdateStudent:output_type -> schulkern.core.v1.UpdateStudentResponse
-	80,  // 180: schulkern.core.v1.MasterDataService.RemoveCorrection:output_type -> schulkern.core.v1.RemoveCorrectionResponse
-	82,  // 181: schulkern.core.v1.MasterDataService.LinkGuardian:output_type -> schulkern.core.v1.LinkGuardianResponse
-	84,  // 182: schulkern.core.v1.MasterDataService.SetGuardianFlags:output_type -> schulkern.core.v1.SetGuardianFlagsResponse
-	86,  // 183: schulkern.core.v1.MasterDataService.GetGuardianDefaults:output_type -> schulkern.core.v1.GetGuardianDefaultsResponse
-	88,  // 184: schulkern.core.v1.MasterDataService.SaveGuardianDefaults:output_type -> schulkern.core.v1.SaveGuardianDefaultsResponse
-	90,  // 185: schulkern.core.v1.MasterDataService.UnlinkGuardian:output_type -> schulkern.core.v1.UnlinkGuardianResponse
-	92,  // 186: schulkern.core.v1.MasterDataService.LockAccount:output_type -> schulkern.core.v1.LockAccountResponse
-	94,  // 187: schulkern.core.v1.MasterDataService.UnlockAccount:output_type -> schulkern.core.v1.UnlockAccountResponse
-	97,  // 188: schulkern.core.v1.MasterDataService.SetRoles:output_type -> schulkern.core.v1.SetRolesResponse
-	100, // 189: schulkern.core.v1.MasterDataService.InvitePeople:output_type -> schulkern.core.v1.InvitePeopleResponse
-	103, // 190: schulkern.core.v1.MasterDataService.GetInvitations:output_type -> schulkern.core.v1.GetInvitationsResponse
-	108, // 191: schulkern.core.v1.MasterDataService.ResendInvitations:output_type -> schulkern.core.v1.ResendInvitationsResponse
-	110, // 192: schulkern.core.v1.MasterDataService.CorrectEmail:output_type -> schulkern.core.v1.CorrectEmailResponse
-	13,  // 193: schulkern.core.v1.MasterDataService.UpdateGuardianContact:output_type -> schulkern.core.v1.UpdateGuardianContactResponse
-	15,  // 194: schulkern.core.v1.MasterDataService.ExportClassList:output_type -> schulkern.core.v1.ExportClassListResponse
-	8,   // 195: schulkern.core.v1.MasterDataService.SetStudentLevel:output_type -> schulkern.core.v1.SetStudentLevelResponse
-	6,   // 196: schulkern.core.v1.MasterDataService.SetStudentClass:output_type -> schulkern.core.v1.SetStudentClassResponse
-	162, // [162:197] is the sub-list for method output_type
-	127, // [127:162] is the sub-list for method input_type
-	127, // [127:127] is the sub-list for extension type_name
-	127, // [127:127] is the sub-list for extension extendee
-	0,   // [0:127] is the sub-list for field type_name
+	10,  // 60: schulkern.core.v1.Person.trial_address:type_name -> schulkern.core.v1.Address
+	116, // 61: schulkern.core.v1.Correction.at:type_name -> google.protobuf.Timestamp
+	2,   // 62: schulkern.core.v1.Account.status:type_name -> schulkern.core.v1.PersonStatus
+	116, // 63: schulkern.core.v1.Account.last_sign_in_at:type_name -> google.protobuf.Timestamp
+	116, // 64: schulkern.core.v1.Account.invited_at:type_name -> google.protobuf.Timestamp
+	116, // 65: schulkern.core.v1.Account.accepted_at:type_name -> google.protobuf.Timestamp
+	2,   // 66: schulkern.core.v1.GuardianLink.status:type_name -> schulkern.core.v1.PersonStatus
+	18,  // 67: schulkern.core.v1.GuardianLink.flags:type_name -> schulkern.core.v1.GuardianFlags
+	10,  // 68: schulkern.core.v1.GuardianLink.address:type_name -> schulkern.core.v1.Address
+	11,  // 69: schulkern.core.v1.GuardianLink.phones:type_name -> schulkern.core.v1.Phone
+	112, // 70: schulkern.core.v1.GuardianLink.valid_from:type_name -> schulkern.common.v1.LocalDate
+	112, // 71: schulkern.core.v1.GuardianLink.valid_until:type_name -> schulkern.common.v1.LocalDate
+	18,  // 72: schulkern.core.v1.GuardianLink.planned_flags:type_name -> schulkern.core.v1.GuardianFlags
+	112, // 73: schulkern.core.v1.GuardianLink.planned_from:type_name -> schulkern.common.v1.LocalDate
+	116, // 74: schulkern.core.v1.GuardianLink.changed_at:type_name -> google.protobuf.Timestamp
+	39,  // 75: schulkern.core.v1.ListClassesResponse.classes:type_name -> schulkern.core.v1.SchoolClass
+	41,  // 76: schulkern.core.v1.ListClassesResponse.teachers:type_name -> schulkern.core.v1.StaffRef
+	40,  // 77: schulkern.core.v1.ListClassesResponse.sites:type_name -> schulkern.core.v1.SiteRef
+	39,  // 78: schulkern.core.v1.ListClassesResponse.archived:type_name -> schulkern.core.v1.SchoolClass
+	44,  // 79: schulkern.core.v1.GetCoachingResponse.classes:type_name -> schulkern.core.v1.ClassSummary
+	45,  // 80: schulkern.core.v1.GetCoachingResponse.coaches:type_name -> schulkern.core.v1.CoachSummary
+	47,  // 81: schulkern.core.v1.GetCoachingResponse.coachees:type_name -> schulkern.core.v1.Coachee
+	48,  // 82: schulkern.core.v1.GetCoachingResponse.recent:type_name -> schulkern.core.v1.CoachChange
+	40,  // 83: schulkern.core.v1.GetCoachingResponse.sites:type_name -> schulkern.core.v1.SiteRef
+	46,  // 84: schulkern.core.v1.CoachSummary.deputies:type_name -> schulkern.core.v1.CoachDeputy
+	112, // 85: schulkern.core.v1.CoachDeputy.first_day:type_name -> schulkern.common.v1.LocalDate
+	112, // 86: schulkern.core.v1.CoachDeputy.last_day:type_name -> schulkern.common.v1.LocalDate
+	116, // 87: schulkern.core.v1.CoachChange.at:type_name -> google.protobuf.Timestamp
+	112, // 88: schulkern.core.v1.CoachSpan.from:type_name -> schulkern.common.v1.LocalDate
+	116, // 89: schulkern.core.v1.MoveCoacheesResponse.undo_until:type_name -> google.protobuf.Timestamp
+	112, // 90: schulkern.core.v1.SetCoachDeputyRequest.first_day:type_name -> schulkern.common.v1.LocalDate
+	112, // 91: schulkern.core.v1.SetCoachDeputyRequest.last_day:type_name -> schulkern.common.v1.LocalDate
+	46,  // 92: schulkern.core.v1.SetCoachDeputyResponse.deputy:type_name -> schulkern.core.v1.CoachDeputy
+	46,  // 93: schulkern.core.v1.GetOwnDeputiesResponse.deputies:type_name -> schulkern.core.v1.CoachDeputy
+	61,  // 94: schulkern.core.v1.GetOwnDeputiesResponse.teachers:type_name -> schulkern.core.v1.DeputyChoice
+	61,  // 95: schulkern.core.v1.GetOwnDeputiesResponse.coachees:type_name -> schulkern.core.v1.DeputyChoice
+	39,  // 96: schulkern.core.v1.SaveClassRequest.opened:type_name -> schulkern.core.v1.SchoolClass
+	39,  // 97: schulkern.core.v1.SaveClassResponse.class:type_name -> schulkern.core.v1.SchoolClass
+	116, // 98: schulkern.core.v1.SaveClassResponse.saved_at:type_name -> google.protobuf.Timestamp
+	112, // 99: schulkern.core.v1.CreateStudentRequest.birth_date:type_name -> schulkern.common.v1.LocalDate
+	72,  // 100: schulkern.core.v1.CreateStudentRequest.guardians:type_name -> schulkern.core.v1.NewGuardian
+	112, // 101: schulkern.core.v1.CreateStudentRequest.entered_on:type_name -> schulkern.common.v1.LocalDate
+	118, // 102: schulkern.core.v1.CreateStaffRequest.roles:type_name -> schulkern.core.v1.Role
+	112, // 103: schulkern.core.v1.UpdateStudentRequest.birth_date:type_name -> schulkern.common.v1.LocalDate
+	111, // 104: schulkern.core.v1.UpdateStudentRequest.reasons:type_name -> schulkern.core.v1.UpdateStudentRequest.ReasonsEntry
+	9,   // 105: schulkern.core.v1.UpdateStudentRequest.statistics:type_name -> schulkern.core.v1.StudentStatistics
+	77,  // 106: schulkern.core.v1.UpdateStudentRequest.report_facts:type_name -> schulkern.core.v1.ReportFacts
+	112, // 107: schulkern.core.v1.ReportFacts.entered_on:type_name -> schulkern.common.v1.LocalDate
+	18,  // 108: schulkern.core.v1.LinkGuardianRequest.flags:type_name -> schulkern.core.v1.GuardianFlags
+	112, // 109: schulkern.core.v1.LinkGuardianRequest.valid_from:type_name -> schulkern.common.v1.LocalDate
+	112, // 110: schulkern.core.v1.LinkGuardianRequest.valid_until:type_name -> schulkern.common.v1.LocalDate
+	18,  // 111: schulkern.core.v1.SetGuardianFlagsRequest.flags:type_name -> schulkern.core.v1.GuardianFlags
+	112, // 112: schulkern.core.v1.SetGuardianFlagsRequest.valid_from:type_name -> schulkern.common.v1.LocalDate
+	112, // 113: schulkern.core.v1.SetGuardianFlagsRequest.valid_until:type_name -> schulkern.common.v1.LocalDate
+	18,  // 114: schulkern.core.v1.GetGuardianDefaultsResponse.flags:type_name -> schulkern.core.v1.GuardianFlags
+	18,  // 115: schulkern.core.v1.SaveGuardianDefaultsRequest.flags:type_name -> schulkern.core.v1.GuardianFlags
+	18,  // 116: schulkern.core.v1.SaveGuardianDefaultsRequest.opened:type_name -> schulkern.core.v1.GuardianFlags
+	118, // 117: schulkern.core.v1.RoleTerm.role:type_name -> schulkern.core.v1.Role
+	112, // 118: schulkern.core.v1.RoleTerm.from:type_name -> schulkern.common.v1.LocalDate
+	112, // 119: schulkern.core.v1.RoleTerm.until:type_name -> schulkern.common.v1.LocalDate
+	118, // 120: schulkern.core.v1.SetRolesRequest.roles:type_name -> schulkern.core.v1.Role
+	95,  // 121: schulkern.core.v1.SetRolesRequest.terms:type_name -> schulkern.core.v1.RoleTerm
+	101, // 122: schulkern.core.v1.InvitePeopleResponse.skipped:type_name -> schulkern.core.v1.InviteSkipped
+	104, // 123: schulkern.core.v1.GetInvitationsResponse.waiting:type_name -> schulkern.core.v1.WaitingPerson
+	105, // 124: schulkern.core.v1.GetInvitationsResponse.waves:type_name -> schulkern.core.v1.InvitationWave
+	106, // 125: schulkern.core.v1.GetInvitationsResponse.previews:type_name -> schulkern.core.v1.InvitationPreview
+	4,   // 126: schulkern.core.v1.WaitingPerson.group:type_name -> schulkern.core.v1.InvitationGroup
+	116, // 127: schulkern.core.v1.InvitationWave.sent_at:type_name -> google.protobuf.Timestamp
+	4,   // 128: schulkern.core.v1.InvitationWave.groups:type_name -> schulkern.core.v1.InvitationGroup
+	19,  // 129: schulkern.core.v1.MasterDataService.GetDashboard:input_type -> schulkern.core.v1.GetDashboardRequest
+	26,  // 130: schulkern.core.v1.MasterDataService.ListPeople:input_type -> schulkern.core.v1.ListPeopleRequest
+	30,  // 131: schulkern.core.v1.MasterDataService.GetPerson:input_type -> schulkern.core.v1.GetPersonRequest
+	37,  // 132: schulkern.core.v1.MasterDataService.ListClasses:input_type -> schulkern.core.v1.ListClassesRequest
+	42,  // 133: schulkern.core.v1.MasterDataService.GetCoaching:input_type -> schulkern.core.v1.GetCoachingRequest
+	50,  // 134: schulkern.core.v1.MasterDataService.MoveCoachees:input_type -> schulkern.core.v1.MoveCoacheesRequest
+	52,  // 135: schulkern.core.v1.MasterDataService.UndoCoachMove:input_type -> schulkern.core.v1.UndoCoachMoveRequest
+	54,  // 136: schulkern.core.v1.MasterDataService.SaveCoachSettings:input_type -> schulkern.core.v1.SaveCoachSettingsRequest
+	56,  // 137: schulkern.core.v1.MasterDataService.SetCoachRole:input_type -> schulkern.core.v1.SetCoachRoleRequest
+	58,  // 138: schulkern.core.v1.MasterDataService.SetCoachDeputy:input_type -> schulkern.core.v1.SetCoachDeputyRequest
+	63,  // 139: schulkern.core.v1.MasterDataService.RemoveCoachDeputy:input_type -> schulkern.core.v1.RemoveCoachDeputyRequest
+	60,  // 140: schulkern.core.v1.MasterDataService.GetOwnDeputies:input_type -> schulkern.core.v1.GetOwnDeputiesRequest
+	65,  // 141: schulkern.core.v1.MasterDataService.SaveClass:input_type -> schulkern.core.v1.SaveClassRequest
+	67,  // 142: schulkern.core.v1.MasterDataService.ArchiveClass:input_type -> schulkern.core.v1.ArchiveClassRequest
+	69,  // 143: schulkern.core.v1.MasterDataService.RestoreClass:input_type -> schulkern.core.v1.RestoreClassRequest
+	71,  // 144: schulkern.core.v1.MasterDataService.CreateStudent:input_type -> schulkern.core.v1.CreateStudentRequest
+	74,  // 145: schulkern.core.v1.MasterDataService.CreateStaff:input_type -> schulkern.core.v1.CreateStaffRequest
+	76,  // 146: schulkern.core.v1.MasterDataService.UpdateStudent:input_type -> schulkern.core.v1.UpdateStudentRequest
+	79,  // 147: schulkern.core.v1.MasterDataService.RemoveCorrection:input_type -> schulkern.core.v1.RemoveCorrectionRequest
+	81,  // 148: schulkern.core.v1.MasterDataService.LinkGuardian:input_type -> schulkern.core.v1.LinkGuardianRequest
+	83,  // 149: schulkern.core.v1.MasterDataService.SetGuardianFlags:input_type -> schulkern.core.v1.SetGuardianFlagsRequest
+	85,  // 150: schulkern.core.v1.MasterDataService.GetGuardianDefaults:input_type -> schulkern.core.v1.GetGuardianDefaultsRequest
+	87,  // 151: schulkern.core.v1.MasterDataService.SaveGuardianDefaults:input_type -> schulkern.core.v1.SaveGuardianDefaultsRequest
+	89,  // 152: schulkern.core.v1.MasterDataService.UnlinkGuardian:input_type -> schulkern.core.v1.UnlinkGuardianRequest
+	91,  // 153: schulkern.core.v1.MasterDataService.LockAccount:input_type -> schulkern.core.v1.LockAccountRequest
+	93,  // 154: schulkern.core.v1.MasterDataService.UnlockAccount:input_type -> schulkern.core.v1.UnlockAccountRequest
+	96,  // 155: schulkern.core.v1.MasterDataService.SetRoles:input_type -> schulkern.core.v1.SetRolesRequest
+	99,  // 156: schulkern.core.v1.MasterDataService.InvitePeople:input_type -> schulkern.core.v1.InvitePeopleRequest
+	102, // 157: schulkern.core.v1.MasterDataService.GetInvitations:input_type -> schulkern.core.v1.GetInvitationsRequest
+	107, // 158: schulkern.core.v1.MasterDataService.ResendInvitations:input_type -> schulkern.core.v1.ResendInvitationsRequest
+	109, // 159: schulkern.core.v1.MasterDataService.CorrectEmail:input_type -> schulkern.core.v1.CorrectEmailRequest
+	12,  // 160: schulkern.core.v1.MasterDataService.UpdateGuardianContact:input_type -> schulkern.core.v1.UpdateGuardianContactRequest
+	14,  // 161: schulkern.core.v1.MasterDataService.ExportClassList:input_type -> schulkern.core.v1.ExportClassListRequest
+	7,   // 162: schulkern.core.v1.MasterDataService.SetStudentLevel:input_type -> schulkern.core.v1.SetStudentLevelRequest
+	5,   // 163: schulkern.core.v1.MasterDataService.SetStudentClass:input_type -> schulkern.core.v1.SetStudentClassRequest
+	20,  // 164: schulkern.core.v1.MasterDataService.GetDashboard:output_type -> schulkern.core.v1.GetDashboardResponse
+	27,  // 165: schulkern.core.v1.MasterDataService.ListPeople:output_type -> schulkern.core.v1.ListPeopleResponse
+	31,  // 166: schulkern.core.v1.MasterDataService.GetPerson:output_type -> schulkern.core.v1.GetPersonResponse
+	38,  // 167: schulkern.core.v1.MasterDataService.ListClasses:output_type -> schulkern.core.v1.ListClassesResponse
+	43,  // 168: schulkern.core.v1.MasterDataService.GetCoaching:output_type -> schulkern.core.v1.GetCoachingResponse
+	51,  // 169: schulkern.core.v1.MasterDataService.MoveCoachees:output_type -> schulkern.core.v1.MoveCoacheesResponse
+	53,  // 170: schulkern.core.v1.MasterDataService.UndoCoachMove:output_type -> schulkern.core.v1.UndoCoachMoveResponse
+	55,  // 171: schulkern.core.v1.MasterDataService.SaveCoachSettings:output_type -> schulkern.core.v1.SaveCoachSettingsResponse
+	57,  // 172: schulkern.core.v1.MasterDataService.SetCoachRole:output_type -> schulkern.core.v1.SetCoachRoleResponse
+	59,  // 173: schulkern.core.v1.MasterDataService.SetCoachDeputy:output_type -> schulkern.core.v1.SetCoachDeputyResponse
+	64,  // 174: schulkern.core.v1.MasterDataService.RemoveCoachDeputy:output_type -> schulkern.core.v1.RemoveCoachDeputyResponse
+	62,  // 175: schulkern.core.v1.MasterDataService.GetOwnDeputies:output_type -> schulkern.core.v1.GetOwnDeputiesResponse
+	66,  // 176: schulkern.core.v1.MasterDataService.SaveClass:output_type -> schulkern.core.v1.SaveClassResponse
+	68,  // 177: schulkern.core.v1.MasterDataService.ArchiveClass:output_type -> schulkern.core.v1.ArchiveClassResponse
+	70,  // 178: schulkern.core.v1.MasterDataService.RestoreClass:output_type -> schulkern.core.v1.RestoreClassResponse
+	73,  // 179: schulkern.core.v1.MasterDataService.CreateStudent:output_type -> schulkern.core.v1.CreateStudentResponse
+	75,  // 180: schulkern.core.v1.MasterDataService.CreateStaff:output_type -> schulkern.core.v1.CreateStaffResponse
+	78,  // 181: schulkern.core.v1.MasterDataService.UpdateStudent:output_type -> schulkern.core.v1.UpdateStudentResponse
+	80,  // 182: schulkern.core.v1.MasterDataService.RemoveCorrection:output_type -> schulkern.core.v1.RemoveCorrectionResponse
+	82,  // 183: schulkern.core.v1.MasterDataService.LinkGuardian:output_type -> schulkern.core.v1.LinkGuardianResponse
+	84,  // 184: schulkern.core.v1.MasterDataService.SetGuardianFlags:output_type -> schulkern.core.v1.SetGuardianFlagsResponse
+	86,  // 185: schulkern.core.v1.MasterDataService.GetGuardianDefaults:output_type -> schulkern.core.v1.GetGuardianDefaultsResponse
+	88,  // 186: schulkern.core.v1.MasterDataService.SaveGuardianDefaults:output_type -> schulkern.core.v1.SaveGuardianDefaultsResponse
+	90,  // 187: schulkern.core.v1.MasterDataService.UnlinkGuardian:output_type -> schulkern.core.v1.UnlinkGuardianResponse
+	92,  // 188: schulkern.core.v1.MasterDataService.LockAccount:output_type -> schulkern.core.v1.LockAccountResponse
+	94,  // 189: schulkern.core.v1.MasterDataService.UnlockAccount:output_type -> schulkern.core.v1.UnlockAccountResponse
+	97,  // 190: schulkern.core.v1.MasterDataService.SetRoles:output_type -> schulkern.core.v1.SetRolesResponse
+	100, // 191: schulkern.core.v1.MasterDataService.InvitePeople:output_type -> schulkern.core.v1.InvitePeopleResponse
+	103, // 192: schulkern.core.v1.MasterDataService.GetInvitations:output_type -> schulkern.core.v1.GetInvitationsResponse
+	108, // 193: schulkern.core.v1.MasterDataService.ResendInvitations:output_type -> schulkern.core.v1.ResendInvitationsResponse
+	110, // 194: schulkern.core.v1.MasterDataService.CorrectEmail:output_type -> schulkern.core.v1.CorrectEmailResponse
+	13,  // 195: schulkern.core.v1.MasterDataService.UpdateGuardianContact:output_type -> schulkern.core.v1.UpdateGuardianContactResponse
+	15,  // 196: schulkern.core.v1.MasterDataService.ExportClassList:output_type -> schulkern.core.v1.ExportClassListResponse
+	8,   // 197: schulkern.core.v1.MasterDataService.SetStudentLevel:output_type -> schulkern.core.v1.SetStudentLevelResponse
+	6,   // 198: schulkern.core.v1.MasterDataService.SetStudentClass:output_type -> schulkern.core.v1.SetStudentClassResponse
+	164, // [164:199] is the sub-list for method output_type
+	129, // [129:164] is the sub-list for method input_type
+	129, // [129:129] is the sub-list for extension type_name
+	129, // [129:129] is the sub-list for extension extendee
+	0,   // [0:129] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_people_proto_init() }

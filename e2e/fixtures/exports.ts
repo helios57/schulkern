@@ -123,6 +123,7 @@ export async function handAdded(server: Server, w: HolzWorld): Promise<string[]>
           firstName: first,
           lastName: last,
           birthDate: undefined,
+          enteredOn: undefined,
           locale: 'de-CH',
           email: '',
           grade: 6,

@@ -23,10 +23,12 @@ describe('PrintButton (slice 2E.5)', () => {
     saved.length = 0;
     URL.createObjectURL = () => 'blob:x';
     URL.revokeObjectURL = () => undefined;
-    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       saved.push(this.download);
-    };
+    });
   });
+  // The files of one worker share the page: a click that stays silent would hold up the next one.
+  afterEach(() => vi.restoreAllMocks());
 
   it('saves the file the server made under its name', async () => {
     const fixture = TestBed.createComponent(Host);

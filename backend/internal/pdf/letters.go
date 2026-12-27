@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -183,6 +184,36 @@ func replacement(r rune) string {
 		}
 	}
 	return "?"
+}
+
+// Unprintable are the characters of a text for which the PDF writes another letter or "?", each once in their order; a space, a hyphen or a joined "fi" that only
+// looks a little different is none.
+func Unprintable(s string) []string {
+	var out []string
+	add := func(x string) {
+		if !slices.Contains(out, x) {
+			out = append(out, x)
+		}
+	}
+	var before string
+	for _, r := range s {
+		if r >= 0x300 && r <= 0x36f {
+			if joined := compose(before + string(r)); joined != before {
+				before = joined
+			} else {
+				add(before + string(r))
+			}
+			continue
+		}
+		before = string(r)
+		_, plain := code(r)
+		_, more := extraCode[r]
+		_, near := nearest[r]
+		if !plain && !more && (!near || unicode.IsLetter(r) && r != 0xfb01 && r != 0xfb02) {
+			add(before)
+		}
+	}
+	return out
 }
 
 // ligatures are the letters of Helvetica that are no other letter with a mark.

@@ -51,12 +51,18 @@ export async function makeInformedOnly(
         firstName: lina.firstName,
         lastName: lina.lastName,
         birthDate: undefined,
+        enteredOn: undefined,
         locale: 'de-CH',
         email: '',
         grade: lina.grade!,
         classId: classes.classes.find((c) => c.name === lina.class)!.id,
         coachUserId: '',
-        guardians: [anna, daniel].map((g) => ({ firstName: g.firstName, lastName: g.lastName, email: g.email! })),
+        guardians: [anna, daniel].map((g) => ({
+          firstName: g.firstName,
+          lastName: g.lastName,
+          email: g.email!,
+          trialAddress: false,
+        })),
       }),
     );
     const person = await firstValueFrom(admin.transport.request(people, people.methods.getPerson, { id: student.id }));
@@ -125,6 +131,7 @@ export async function linkChildren(
             consentAuthority: true,
             infoOnly: false,
           },
+          trialAddress: false,
           validFrom: undefined,
           validUntil: undefined,
           invite: false,

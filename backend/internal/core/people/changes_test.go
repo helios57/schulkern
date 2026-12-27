@@ -888,25 +888,48 @@ func TestCreateStudent_fromATrial(t *testing.T) {
 		VALUES ($1::uuid, $2::uuid, 'Brief', 'Brief', 'Eva Baumann', '2027-01-11', decode(repeat('01', 40), 'hex'), '2027-01-11')`, letter, trial); err != nil {
 		t.Fatal(err)
 	}
-	add := func(n int) (*corev1.CreateStudentResponse, error) {
+	add := func(n int, first *commonv1.LocalDate) (*corev1.CreateStudentResponse, error) {
 		id := trial
-		return s.svc.CreateStudent(s.as("UP-09"), &corev1.CreateStudentRequest{IdempotencyKey: key(n), FirstName: "Lina", LastName: "Baumann", Locale: "de-CH", Grade: 11, ClassId: s.class("OS 8/9"), TrialChildId: &id,
-			Guardians: []*corev1.NewGuardian{{FirstName: "Eva", LastName: "Baumann", Email: "eva.baumann@example.ch"}, {FirstName: "Jan", LastName: "Baumann", Email: "jan.baumann@example.ch"}}})
+		return s.svc.CreateStudent(s.as("UP-09"), &corev1.CreateStudentRequest{IdempotencyKey: key(n), FirstName: "Lina", LastName: "Baumann", Locale: "de-CH", Grade: 11, ClassId: s.class("OS 8/9"), TrialChildId: &id, EnteredOn: first,
+			Guardians: []*corev1.NewGuardian{{FirstName: "Eva", LastName: "Baumann", Email: "eva.baumann@example.ch", TrialAddress: true}, {FirstName: "Jan", LastName: "Baumann", Email: "jan.baumann@example.ch"}}})
 	}
-	lina, err := add(1)
+	for n, first := range []*commonv1.LocalDate{nil, {Year: 1949, Month: 8, Day: 1}, {Year: 2027, Month: 2, Day: 30}, {Year: 2027, Month: 9, Day: 1}} {
+		if _, err := add(10+n, first); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "entered_on" {
+			t.Errorf("the first day %v: %v", first, err)
+		}
+	}
+	march := &commonv1.LocalDate{Year: 2027, Month: 3, Day: 8}
+	lina, err := add(1, march)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if n := s.count(`SELECT count(*) FROM letters WHERE student_id = $1::uuid AND trial_child_id IS NULL`, lina.GetId()); n != 1 {
 		t.Errorf("%d letters of the student", n)
 	}
-	if n := s.count(`SELECT count(*) FROM student_guardians JOIN guardians USING (guardian_id) JOIN households USING (household_id) WHERE student_id = $1::uuid AND street = 'Ahornweg' AND town = 'Spielwil'`, lina.GetId()); n != 2 {
+	if n := s.count(`SELECT count(*) FROM student_guardians JOIN guardians USING (guardian_id) JOIN households USING (household_id) WHERE student_id = $1::uuid AND street = 'Ahornweg' AND town = 'Spielwil'`, lina.GetId()); n != 1 {
 		t.Errorf("%d parents with the address of the trial", n)
 	}
-	if n := s.count(`SELECT count(DISTINCT household_id) FROM student_guardians JOIN guardians USING (guardian_id) WHERE student_id = $1::uuid`, lina.GetId()); n != 1 {
-		t.Errorf("%d households of the parents", n)
+	if n := s.count(`SELECT count(*) FROM student_guardians JOIN guardians USING (guardian_id) JOIN users USING (user_id) WHERE student_id = $1::uuid AND first_name = 'Jan' AND household_id IS NULL`, lina.GetId()); n != 1 {
+		t.Error("the father got an address nobody gave him")
 	}
-	if _, err := add(2); code(err) != codes.NotFound {
+	if n := s.count(`SELECT count(*) FROM students WHERE student_id = $1::uuid AND entered_on = '2027-03-08'`, lina.GetId()); n != 1 {
+		t.Error("her first day is not stored")
+	}
+	// The admin links somebody later and says that the address is his too: one household. A day that comes stays when the form is saved unchanged.
+	if _, err := s.svc.LinkGuardian(s.as("UP-09"), &corev1.LinkGuardianRequest{IdempotencyKey: key(20), StudentId: lina.GetId(), FirstName: "Urs", LastName: "Baumann", Email: "urs.baumann@example.ch",
+		Flags: &corev1.GuardianFlags{Custody: true}, TrialAddress: true}); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(DISTINCT household_id) * 10 + count(household_id) FROM student_guardians JOIN guardians USING (guardian_id) WHERE student_id = $1::uuid`, lina.GetId()); n != 12 {
+		t.Errorf("households and guardians in one: %d", n)
+	}
+	for who, want := range map[string]string{"UP-09": "Ahornweg", "UP-08": ""} {
+		p, err := s.svc.GetPerson(s.as(who), &corev1.GetPersonRequest{Id: lina.GetId()})
+		if err != nil || p.GetPerson().GetTrialAddress().GetStreet() != want {
+			t.Errorf("%s reads the address of the trial: %v, %v", who, p.GetPerson().GetTrialAddress(), err)
+		}
+	}
+	if _, err := add(2, march); code(err) != codes.NotFound {
 		t.Errorf("a second time: %v", err)
 	}
 	if n := s.count(`SELECT count(*) FROM students WHERE last_name = 'Baumann'`); n != 1 {

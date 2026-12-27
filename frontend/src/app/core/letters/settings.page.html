@@ -179,10 +179,28 @@
         data-e2e="letters.months"
       />
     </sk-field>
-    @if (deletes() > 0) {
-      <p class="sk-m0" role="alert" data-e2e="letters.months.ask">
-        {{ i18n.t('letters.months.ask', { n: deletes() }) }}
-      </p>
+    <sk-field [label]="i18n.t('letters.years')" [help]="i18n.t('letters.years.help')">
+      <input
+        skInput
+        inputmode="numeric"
+        maxlength="2"
+        autocomplete="off"
+        [value]="rules().years"
+        (input)="rule({ years: value($event) })"
+        data-e2e="letters.years"
+      />
+    </sk-field>
+    <sk-field [label]="i18n.t('letters.window')" [help]="i18n.t('letters.window.help')">
+      <select skInput (change)="rule({ left: value($event) === 'left' })" data-e2e="letters.window">
+        <option value="right" [selected]="!rules().left">{{ i18n.t('letters.window.right') }}</option>
+        <option value="left" [selected]="rules().left">{{ i18n.t('letters.window.left') }}</option>
+      </select>
+    </sk-field>
+    @if (deletes().children; as n) {
+      <p class="sk-m0" role="alert" data-e2e="letters.months.ask">{{ i18n.t('letters.months.ask', { n }) }}</p>
+    }
+    @if (deletes().letters; as n) {
+      <p class="sk-m0" role="alert" data-e2e="letters.years.ask">{{ i18n.t('letters.years.ask', { n }) }}</p>
     }
     <sk-save-note
       okId="letters.rules.saved"
@@ -200,7 +218,7 @@
       (click)="saveRules()"
       data-e2e="letters.rules.save"
     >
-      {{ i18n.t(deletes() > 0 ? 'letters.months.yes' : 'letters.save') }}
+      {{ i18n.t(asks() ? 'letters.months.yes' : 'letters.save') }}
     </button>
   </section>
   <sk-signature-card />

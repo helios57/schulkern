@@ -200,7 +200,11 @@ func TestAddYearStudent(t *testing.T) {
 	// UJ-19.S52: one who came for a trial is taken over; twice she is not.
 	trial := s.text(`INSERT INTO trial_children (first_name, last_name, first_day, last_day, entered_at) VALUES ('Lina', 'Baumann', '2027-03-03', '2027-03-05', '2027-01-11') RETURNING trial_child_id::text`)
 	lina := func(r *corev1.AddYearStudentRequest) {
-		r.FirstName, r.LastName, r.GuardianEmail, r.TrialChildId = "Lina", "Baumann", "eva.baumann@example.ch", &trial
+		r.FirstName, r.LastName, r.GuardianEmail, r.TrialChildId, r.FirstDay = "Lina", "Baumann", "eva.baumann@example.ch", &trial, &commonv1.LocalDate{Year: 2027, Month: 8, Day: 23}
+		r.GuardianTrialAddress = true
+	}
+	if _, err := s.svc.AddYearStudent(s.ctx, req(func(r *corev1.AddYearStudentRequest) { lina(r); r.FirstDay = nil })); !refused(err, codes.InvalidArgument, "first_day") {
+		t.Errorf("a trial child without a first day: %v", err)
 	}
 	entered, err := s.svc.AddYearStudent(s.ctx, req(lina))
 	if err != nil {
@@ -208,6 +212,9 @@ func TestAddYearStudent(t *testing.T) {
 	}
 	if got := s.text(`SELECT student_id::text FROM trial_children`); got != entered.GetStudentId() {
 		t.Errorf("the trial child became %s", got)
+	}
+	if got := s.text(`SELECT concat_ws(' ', first_day, guardian_trial_address) FROM student_entries WHERE student_id = $1::uuid`, entered.GetStudentId()); got != "2027-08-23 t" {
+		t.Errorf("what the entry keeps: %s", got)
 	}
 	if _, err := s.svc.AddYearStudent(s.ctx, req(lina)); status.Code(err) != codes.NotFound {
 		t.Errorf("a trial child who is enrolled: %v", err)

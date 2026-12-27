@@ -128,7 +128,7 @@ func (s *Service) GetLetterSettings(ctx context.Context, _ *corev1.GetLetterSett
 			out.Signers = append(out.Signers, &corev1.LetterSiteSigner{SiteId: site, UserId: user})
 		}
 		slices.SortFunc(out.Signers, func(a, b *corev1.LetterSiteSigner) int { return strings.Compare(a.SiteId, b.SiteId) })
-		return tx.QueryRow(ctx, `SELECT trial_months, row_version FROM letter_settings`).Scan(&out.TrialMonths, &out.Version)
+		return tx.QueryRow(ctx, `SELECT trial_months, letter_years, window_left, row_version FROM letter_settings`).Scan(&out.TrialMonths, &out.LetterYears, &out.WindowLeft, &out.Version)
 	})
 }
 
@@ -176,6 +176,19 @@ func cleanText(x *corev1.LetterText) (*corev1.LetterText, error) {
 	return &corev1.LetterText{Title: title, Body: body}, err
 }
 
+// holdTemplate locks a template as the caller saw it and returns its name: NOT_FOUND "template" for none, ABORTED "stale" for another version.
+func holdTemplate(ctx context.Context, tx pgx.Tx, id string, seen int64) (name string, err error) {
+	var version int64
+	err = tx.QueryRow(ctx, `SELECT name, row_version FROM letter_templates WHERE template_id = nullif($1, '')::uuid FOR UPDATE`, id).Scan(&name, &version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", command.Missing("template")
+	}
+	if err == nil && version != seen {
+		return "", command.Stale()
+	}
+	return name, err
+}
+
 // SaveLetterTemplate adds or changes a template.
 func (s *Service) SaveLetterTemplate(ctx context.Context, req *corev1.SaveLetterTemplateRequest) (*corev1.SaveLetterTemplateResponse, error) {
 	name, texts, err := cleanTemplate(req.GetTemplate())
@@ -189,16 +202,8 @@ func (s *Service) SaveLetterTemplate(ctx context.Context, req *corev1.SaveLetter
 			err = tx.QueryRow(ctx, `INSERT INTO letter_templates (name) VALUES ($1) RETURNING template_id::text`, name).Scan(&out.Id)
 		} else {
 			out.Id = command.Canonical(given)
-			var version int64
-			err = tx.QueryRow(ctx, `SELECT name, row_version FROM letter_templates WHERE template_id = nullif($1, '')::uuid FOR UPDATE`, out.Id).Scan(&before, &version)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return command.Missing("template")
-			}
-			if err != nil {
+			if before, err = holdTemplate(ctx, tx, out.Id, req.GetTemplate().GetVersion()); err != nil {
 				return err
-			}
-			if version != req.GetTemplate().GetVersion() {
-				return command.Stale()
 			}
 			_, err = tx.Exec(ctx, `UPDATE letter_templates SET name = $2, row_version = row_version + 1 WHERE template_id = $1::uuid`, out.Id, name)
 		}
@@ -228,12 +233,12 @@ func (s *Service) SaveLetterTemplate(ctx context.Context, req *corev1.SaveLetter
 func (s *Service) RemoveLetterTemplate(ctx context.Context, req *corev1.RemoveLetterTemplateRequest) (*corev1.RemoveLetterTemplateResponse, error) {
 	out := &corev1.RemoveLetterTemplateResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "RemoveLetterTemplate", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
-		var name string
-		err := tx.QueryRow(ctx, `DELETE FROM letter_templates WHERE template_id = nullif($1, '')::uuid RETURNING name`, command.Canonical(req.GetId())).Scan(&name)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return command.Missing("template")
-		}
+		id := command.Canonical(req.GetId())
+		name, err := holdTemplate(ctx, tx, id, req.GetVersion())
 		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM letter_templates WHERE template_id = $1::uuid`, id); err != nil {
 			return err
 		}
 		if err := logSetting(ctx, tx, now, p, "letter_template", name, ""); err != nil {
@@ -243,17 +248,22 @@ func (s *Service) RemoveLetterTemplate(ctx context.Context, req *corev1.RemoveLe
 	})
 }
 
-// SaveLetterRules saves who signs and how long a trial child is kept.
+// SaveLetterRules saves who signs, where the window of the envelopes is, and how long a trial child and the letters of a child who has left are kept.
 func (s *Service) SaveLetterRules(ctx context.Context, req *corev1.SaveLetterRulesRequest) (*corev1.SaveLetterRulesResponse, error) {
 	months := req.GetTrialMonths()
 	if months < 1 || months > 60 {
 		return nil, command.Invalid("trial_months")
 	}
+	years := req.GetLetterYears()
+	if years < 0 || years > 50 {
+		return nil, command.Invalid("letter_years")
+	}
 	out := &corev1.SaveLetterRulesResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "SaveLetterRules", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
-		var old int32
+		var old, oldYears int32
+		var wasLeft bool
 		var version int64
-		if err := tx.QueryRow(ctx, `SELECT trial_months, row_version FROM letter_settings FOR UPDATE`).Scan(&old, &version); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT trial_months, letter_years, window_left, row_version FROM letter_settings FOR UPDATE`).Scan(&old, &oldYears, &wasLeft, &version); err != nil {
 			return err
 		}
 		if version != req.GetVersion() {
@@ -283,12 +293,21 @@ func (s *Service) SaveLetterRules(ctx context.Context, req *corev1.SaveLetterRul
 				months, command.ISO(command.Today(now))).Scan(&out.Deletes); err != nil {
 				return err
 			}
-			if out.Deletes > 0 && out.Deletes != req.GetConfirmedDeletions() {
-				return command.ErrNothing
-			}
-			out.Deletes = 0
 		}
-		if _, err := tx.Exec(ctx, `UPDATE letter_settings SET trial_months = $1, row_version = row_version + 1`, months); err != nil {
+		if years < oldYears {
+			gone, err := longGone(ctx, tx, int(years), command.Today(now).AddDate(0, 0, 1))
+			if err != nil {
+				return err
+			}
+			if err := tx.QueryRow(ctx, `SELECT count(*) FROM letters WHERE student_id = ANY($1::uuid[])`, gone).Scan(&out.DeletesLetters); err != nil {
+				return err
+			}
+		}
+		if out.Deletes != 0 && out.Deletes != req.GetConfirmedDeletions() || out.DeletesLetters != 0 && out.DeletesLetters != req.GetConfirmedLetters() {
+			return command.ErrNothing
+		}
+		out.Deletes, out.DeletesLetters = 0, 0
+		if _, err := tx.Exec(ctx, `UPDATE letter_settings SET trial_months = $1, letter_years = $2, window_left = $3, row_version = row_version + 1`, months, years, req.GetWindowLeft()); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM letter_signers`); err != nil {
@@ -302,13 +321,26 @@ func (s *Service) SaveLetterRules(ctx context.Context, req *corev1.SaveLetterRul
 		if err := logSetting(ctx, tx, now, p, "letter_signers", "", strconv.Itoa(len(next))); err != nil {
 			return err
 		}
-		if months != old {
-			if err := logSetting(ctx, tx, now, p, "letter_trial_months", strconv.Itoa(int(old)), strconv.Itoa(int(months))); err != nil {
+		for _, x := range []struct{ field, before, after string }{
+			{"letter_trial_months", strconv.Itoa(int(old)), strconv.Itoa(int(months))}, {"letter_years", strconv.Itoa(int(oldYears)), strconv.Itoa(int(years))},
+			{"letter_window", windowText(wasLeft), windowText(req.GetWindowLeft())},
+		} {
+			if x.before == x.after {
+				continue
+			}
+			if err := logSetting(ctx, tx, now, p, x.field, x.before, x.after); err != nil {
 				return err
 			}
 		}
 		return changed(ctx, tx, now)
 	})
+}
+
+func windowText(left bool) string {
+	if left {
+		return "left"
+	}
+	return "right"
 }
 
 // GetOwnSignature reads what the caller signs with.

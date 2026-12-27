@@ -96,6 +96,18 @@
               data-e2e="people.rights.email"
             />
           </sk-field>
+          @if (trialAddress(); as address) {
+            <label class="sk-check">
+              <input
+                type="checkbox"
+                [checked]="hasTrialAddress()"
+                (change)="hasTrialAddress.set(checked($event))"
+                data-e2e="people.rights.trialAddress"
+              />
+              {{ i18n.t('people.trialAddress', { address }) }}
+            </label>
+            <p class="sk-help sk-m0">{{ i18n.t('people.trialAddress.help') }}</p>
+          }
         }
         <fieldset class="sk-pe-set">
           <legend class="sk-label">{{ i18n.t('people.rights.legend', { child: childName() }) }}</legend>

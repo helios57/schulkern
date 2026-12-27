@@ -85,12 +85,13 @@ async function setUp(fx: { page: Page; server: Server; mail: Mail; newPage: () =
         firstName: 'Timo',
         lastName: 'Brun',
         birthDate: undefined,
+        enteredOn: undefined,
         locale: 'de-CH',
         email: '',
         grade: 3,
         classId: classes.classes.find((c) => c.name === 'Basisstufe')!.id,
         coachUserId: mine.teachers.find((t) => t.name === 'Lukas Meier')!.userId,
-        guardians: [{ firstName: CLAIRE.first, lastName: CLAIRE.last, email: CLAIRE.email }],
+        guardians: [{ firstName: CLAIRE.first, lastName: CLAIRE.last, email: CLAIRE.email, trialAddress: false }],
       }),
     );
     const person = await firstValueFrom(admin.transport.request(people, people.methods.getPerson, { id: created.id }));

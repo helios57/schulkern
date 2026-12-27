@@ -47,6 +47,16 @@
   overflow-wrap: anywhere;
 }
 
+/* The lines of a letter as the PDF sets them: it keeps the breaks and one space between two words. */
+.sk-lt-text {
+  white-space: pre-line;
+}
+
+/* The window of the envelope is on the right. */
+.sk-lt-right {
+  padding-inline-start: 50%;
+}
+
 .sk-lt-words {
   display: flex;
   flex-wrap: wrap;

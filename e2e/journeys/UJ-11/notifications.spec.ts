@@ -219,12 +219,18 @@ test.describe('UJ-11 the notification list', () => {
           firstName: lina.firstName,
           lastName: lina.lastName,
           birthDate: undefined,
+          enteredOn: undefined,
           locale: 'de-CH',
           email: '',
           grade: lina.grade!,
           classId: classes.classes.find((c) => c.name === lina.class)!.id,
           coachUserId: '',
-          guardians: [anna, daniel].map((g) => ({ firstName: g.firstName, lastName: g.lastName, email: g.email! })),
+          guardians: [anna, daniel].map((g) => ({
+            firstName: g.firstName,
+            lastName: g.lastName,
+            email: g.email!,
+            trialAddress: false,
+          })),
         }),
       );
       const person = await firstValueFrom(rpc.transport.request(people, people.methods.getPerson, { id: created.id }));
@@ -387,14 +393,15 @@ test.describe('UJ-11 the notification list', () => {
           firstName: milan.firstName,
           lastName: milan.lastName,
           birthDate: undefined,
+          enteredOn: undefined,
           locale: 'de-CH',
           email: '',
           grade: milan.grade!,
           classId: classes.classes.find((c) => c.name === milan.class)!.id,
           coachUserId: '',
           guardians: [
-            { firstName: jana.firstName, lastName: jana.lastName, email: jana.email! },
-            { firstName: mirjam.firstName, lastName: mirjam.lastName, email: mirjam.email },
+            { firstName: jana.firstName, lastName: jana.lastName, email: jana.email!, trialAddress: false },
+            { firstName: mirjam.firstName, lastName: mirjam.lastName, email: mirjam.email, trialAddress: false },
           ],
         }),
       );

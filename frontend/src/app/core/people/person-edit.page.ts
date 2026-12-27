@@ -336,7 +336,8 @@ export class PersonEditPage {
   private facts = { firstName: false, enteredOn: '' };
   protected readonly enteredProblem = computed(() => {
     const text = this.enteredOn().trim();
-    if (!text) return false;
+    // Who was admitted for a later day has it already.
+    if (!text || text === this.facts.enteredOn) return false;
     const day = parseDate(text);
     const today = this.session.me()?.today;
     return !day || day.year < 1950 || (!!today && iso(day) > iso(today));

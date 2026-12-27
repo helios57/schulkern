@@ -617,6 +617,7 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
         rpc.transport.request(people, people.methods.createStudent, {
           idempotencyKey: crypto.randomUUID(),
           birthDate: undefined,
+          enteredOn: undefined,
           firstName: MILA.first,
           lastName: MILA.last,
           locale: 'de-CH',

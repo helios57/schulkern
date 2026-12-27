@@ -393,6 +393,13 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 	}
 	resp := &corev1.GetPersonResponse{Person: out}
 	if p.Kind == KindStudent {
+		if pr.Roles.Has(authz.RoleSchoolAdmin) && !own[p.ID] {
+			a, err := trialAddress(ctx, s.pool, p.ID)
+			if err != nil {
+				return nil, s.internal("the address of the trial", err)
+			}
+			out.TrialAddress = addressProto(a)
+		}
 		if resp.Plan, err = s.hooks.plan(ctx, s.pool, s.clock.Now(), p.ID); err != nil {
 			return nil, s.internal("the plan standing", err)
 		}
@@ -479,6 +486,15 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 		}
 		birth = &t
 	}
+	// The first day is asked for who came for a trial: a letter names it, and nobody takes it from the school year (REQ-CUST-COMM-033).
+	var entered *time.Time
+	if d := req.GetEnteredOn(); d != nil || req.GetTrialChildId() != "" {
+		t, ok := localDate(d)
+		if !ok || t.Before(firstEntry) {
+			return nil, status.Error(codes.InvalidArgument, FieldEnteredOn)
+		}
+		entered = &t
+	}
 	out := &corev1.CreateStudentResponse{}
 	var linkedUsers []string
 	// The office names a language; only the roster leaves it to the school's default one.
@@ -512,21 +528,24 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 				return err
 			}
 		}
+		if entered != nil {
+			if !entered.Before(class.to) {
+				return invalid(FieldEnteredOn)
+			}
+			if _, err := FillReportFacts(ctx, tx, id, ReportFacts{EnteredOn: entered.Format(time.DateOnly)}, true); err != nil {
+				return err
+			}
+		}
 		for _, g := range req.GetGuardians() {
 			guardianID, created, linked, err := LinkGuardian(ctx, tx, now, today, id, NewGuardian{
 				FirstName: g.GetFirstName(), LastName: g.GetLastName(), Email: g.GetEmail(), Locale: i18n.Locale(req.GetLocale()),
-				Flags: DefaultFlags, CreatedBy: p.UserID,
+				Flags: DefaultFlags, CreatedBy: p.UserID, TrialAddress: g.GetTrialAddress(),
 			})
 			if err != nil {
 				return err
 			}
 			if created {
 				if err := auditCreated(ctx, tx, now, p.UserID, p.Roles, audit.KindGuardian, guardianID, ""); err != nil {
-					return err
-				}
-			}
-			if created && req.GetTrialChildId() != "" {
-				if err := FillTrialAddress(ctx, tx, id, guardianID); err != nil {
 					return err
 				}
 			}

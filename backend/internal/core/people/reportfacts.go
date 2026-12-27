@@ -80,17 +80,18 @@ func writeReportFacts(ctx context.Context, db DB, id string, f ReportFacts) erro
 
 // SetReportFacts stores the fields that are named, one audit row for each that changed; it reports whether anything did.
 func SetReportFacts(ctx context.Context, db DB, now, today time.Time, actor Actor, id string, change ReportFactsChange) (bool, error) {
-	if change.EnteredOn != nil {
-		if err := CheckEntry(*change.EnteredOn, today); err != nil {
-			return false, err
-		}
-	}
 	if !isUUID(id) {
 		return false, ErrNotFound
 	}
 	cur, err := storedReportFacts(ctx, db, id, true)
 	if err != nil {
 		return false, err
+	}
+	// Whoever was admitted for a later day has it already.
+	if change.EnteredOn != nil && *change.EnteredOn != cur.EnteredOn {
+		if err := CheckEntry(*change.EnteredOn, today); err != nil {
+			return false, err
+		}
 	}
 	next := cur
 	if change.FirstName != nil {

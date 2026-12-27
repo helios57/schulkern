@@ -311,7 +311,7 @@
 - /api/v1/schulkern.core.v1.LetterService/RemoveLetter  [browser only]: Deletes a letter, also for the parents.
 - /api/v1/schulkern.core.v1.LetterService/RemoveLetterTemplate  [browser only]: Removes a template; letters that were written stay.
 - /api/v1/schulkern.core.v1.LetterService/RemoveTrialChild  [browser only]: Deletes one with her letters.
-- /api/v1/schulkern.core.v1.LetterService/SaveLetterRules  [browser only]: Saves who signs for which site and how long a trial child is kept after her last day.
+- /api/v1/schulkern.core.v1.LetterService/SaveLetterRules  [browser only]: Saves who signs for which site, where the window of the envelopes is, how long a trial child is kept after her last day and the letters of a child after she has left.
 - /api/v1/schulkern.core.v1.LetterService/SaveLetterTemplate  [browser only]: Adds or changes a template; letters that were written stay as they are.
 - /api/v1/schulkern.core.v1.LetterService/SaveOwnSignature  [browser only]: Saves the caller's own function and signature.
 - /api/v1/schulkern.core.v1.LetterService/SaveTrialChild  [browser only]: Adds or changes one.

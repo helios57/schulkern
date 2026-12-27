@@ -2281,11 +2281,13 @@ type AddYearStudentRequest struct {
 	GuardianLastName string `protobuf:"bytes,12,opt,name=guardian_last_name,json=guardianLastName,proto3" json:"guardian_last_name,omitempty"`
 	// Her email address.
 	GuardianEmail string `protobuf:"bytes,13,opt,name=guardian_email,json=guardianEmail,proto3" json:"guardian_email,omitempty"`
-	// The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and the guardian gets the
-	// address of the trial when she is enrolled. NOT_FOUND "trial_child" for one who is entered already.
-	TrialChildId  *string `protobuf:"bytes,14,opt,name=trial_child_id,json=trialChildId,proto3,oneof" json:"trial_child_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and first_day
+	// is required and stays as the day she came to the school. NOT_FOUND "trial_child" for one who is entered already.
+	TrialChildId *string `protobuf:"bytes,14,opt,name=trial_child_id,json=trialChildId,proto3,oneof" json:"trial_child_id,omitempty"`
+	// The office says that the address of the trial is the guardian's: she gets it when the child is enrolled, unless she has one. False: she gets none.
+	GuardianTrialAddress bool `protobuf:"varint,15,opt,name=guardian_trial_address,json=guardianTrialAddress,proto3" json:"guardian_trial_address,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *AddYearStudentRequest) Reset() {
@@ -2414,6 +2416,13 @@ func (x *AddYearStudentRequest) GetTrialChildId() string {
 		return *x.TrialChildId
 	}
 	return ""
+}
+
+func (x *AddYearStudentRequest) GetGuardianTrialAddress() bool {
+	if x != nil {
+		return x.GuardianTrialAddress
+	}
+	return false
 }
 
 // The child is added.
@@ -3333,7 +3342,7 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\vto_class_id\x18\x05 \x01(\tR\ttoClassId\x12\x18\n" +
 	"\aversion\x18\x06 \x01(\x03R\aversion\"4\n" +
 	"\x18SetYearClassMoveResponse\x12\x18\n" +
-	"\aversion\x18\x01 \x01(\x03R\aversion\"\xc1\x04\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\"\xf7\x04\n" +
 	"\x15AddYearStudentRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x12\x1d\n" +
@@ -3351,7 +3360,8 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\x13guardian_first_name\x18\v \x01(\tR\x11guardianFirstName\x12,\n" +
 	"\x12guardian_last_name\x18\f \x01(\tR\x10guardianLastName\x12%\n" +
 	"\x0eguardian_email\x18\r \x01(\tR\rguardianEmail\x12)\n" +
-	"\x0etrial_child_id\x18\x0e \x01(\tH\x00R\ftrialChildId\x88\x01\x01B\x11\n" +
+	"\x0etrial_child_id\x18\x0e \x01(\tH\x00R\ftrialChildId\x88\x01\x01\x124\n" +
+	"\x16guardian_trial_address\x18\x0f \x01(\bR\x14guardianTrialAddressB\x11\n" +
 	"\x0f_trial_child_id\"7\n" +
 	"\x16AddYearStudentResponse\x12\x1d\n" +
 	"\n" +

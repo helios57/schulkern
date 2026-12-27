@@ -16,6 +16,7 @@ import { restrictionDays } from '../family/restriction-text';
 import { NoFlags, FLAGS, checked, numericDate, parseDate, plausibleEmail, value, zurichDateTime } from './labels';
 import { injectOwnNavigation } from '../own-navigation';
 import { Attempt, contentOf } from '../rpc/attempt';
+import { addressLine } from '../letters/trial-prefill';
 import { PeopleApi } from './people.api';
 
 /**
@@ -66,6 +67,10 @@ export class GuardianRightsPage {
   protected readonly firstName = signal('');
   protected readonly lastName = signal('');
   protected readonly email = signal('');
+
+  /** The address of the child's trial, in words; the admin says whether it is this guardian's. */
+  protected readonly trialAddress = computed(() => addressLine(this.student()?.trialAddress));
+  protected readonly hasTrialAddress = signal(false);
 
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
@@ -219,6 +224,7 @@ export class GuardianRightsPage {
           validUntil: parseDate(this.until()),
           invite: this.invite(),
           restrictedPersonConfirmed: anyway,
+          trialAddress: this.hasTrialAddress(),
         };
         await this.api.linkGuardian({ ...request, idempotencyKey: this.keyFor(request) });
       } else {

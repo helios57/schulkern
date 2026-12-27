@@ -216,7 +216,7 @@ func (s *Service) AddYearStudent(ctx context.Context, req *corev1.AddYearStudent
 		return nil, command.Invalid("birth_date")
 	}
 	first, ok := command.Day(req.GetFirstDay())
-	if req.GetFirstDay() != nil && !ok {
+	if (req.GetFirstDay() != nil || req.GetTrialChildId() != "") && !ok {
 		return nil, command.Invalid("first_day")
 	}
 	if req.GetLocale() == "" {
@@ -252,7 +252,7 @@ func (s *Service) AddYearStudent(ctx context.Context, req *corev1.AddYearStudent
 		// Only words until she is enrolled: no account is made or changed, and nobody has a right (schoolyear.Guardian).
 		var guardian *schoolyear.Guardian
 		if req.GetGuardianEmail() != "" || req.GetGuardianFirstName() != "" || req.GetGuardianLastName() != "" {
-			guardian = &schoolyear.Guardian{FirstName: req.GetGuardianFirstName(), LastName: req.GetGuardianLastName(), Email: req.GetGuardianEmail()}
+			guardian = &schoolyear.Guardian{FirstName: req.GetGuardianFirstName(), LastName: req.GetGuardianLastName(), Email: req.GetGuardianEmail(), TrialAddress: req.GetGuardianTrialAddress()}
 		}
 		_, err = schoolyear.Enter(ctx, tx, now, actor, schoolyear.Entry{StudentID: out.StudentId, FirstDay: first, Grade: int(req.GetGrade()), ClassID: req.GetClassId(),
 			CoachUserID: req.GetCoachUserId(), Guardian: guardian, Source: schoolyear.Office})

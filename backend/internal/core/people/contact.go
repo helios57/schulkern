@@ -557,7 +557,7 @@ func SetGuardianContact(ctx context.Context, db TxDB, guardianID string, next Co
 // with the address into what is empty: the address when she has none (a household another guardian
 // of the same row got with the same address is shared), each number whose kind she lacks. It
 // returns whether anything was filled. The contact must be checked (CheckAddress, CheckPhones).
-func FillGuardianContact(ctx context.Context, db TxDB, email string, c Contact, households map[string]string) (bool, error) {
+func FillGuardianContact(ctx context.Context, db DB, email string, c Contact, households map[string]string) (bool, error) {
 	var guardianID string
 	var household *string
 	err := db.QueryRow(ctx, `

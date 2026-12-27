@@ -26,12 +26,13 @@ export async function lukasHasMia(office: Page, server: Server): Promise<void> {
         firstName: 'Mia',
         lastName: 'Meier',
         birthDate: undefined,
+        enteredOn: undefined,
         locale: 'de-CH',
         email: '',
         grade: 1,
         classId: list.classes.find((c) => c.name === 'Basisstufe')!.id,
         coachUserId: '',
-        guardians: [{ firstName: lukas.firstName, lastName: lukas.lastName, email: lukas.email }],
+        guardians: [{ firstName: lukas.firstName, lastName: lukas.lastName, email: lukas.email, trialAddress: false }],
       }),
     );
   } finally {

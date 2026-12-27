@@ -165,6 +165,8 @@ type NewGuardian struct {
 	Span Span
 	// CreatedBy is who added the guardian by hand ("" for an import and the seed).
 	CreatedBy string
+	// TrialAddress: the office said that the address of the child's trial is this guardian's. Without that word she gets none, and the address stays with the trial.
+	TrialAddress bool
 }
 
 // NewStaff is a staff member to add.
@@ -377,6 +379,11 @@ func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, st
 	}
 	if err := recordLink(ctx, db, now, g.CreatedBy, studentID, guardianID, linkLinked, nil, &f, Span{From: from, Until: g.Span.Until}); err != nil {
 		return "", false, false, err
+	}
+	if g.TrialAddress {
+		if err := takeTrialAddress(ctx, db, studentID, guardianID); err != nil {
+			return "", false, false, err
+		}
 	}
 	return guardianID, created, true, nil
 }

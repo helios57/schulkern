@@ -50,6 +50,19 @@ func logTrial(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal
 	return audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.TrialChildChanged, SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, RelatedID: id, Field: field})
 }
 
+// holdTrial locks a trial child as the caller saw her: NOT_FOUND "trial_child" for one who is gone or enrolled, ABORTED "stale" for another version.
+func holdTrial(ctx context.Context, tx pgx.Tx, id string, seen int64) error {
+	var version int64
+	err := tx.QueryRow(ctx, `SELECT row_version FROM trial_children WHERE trial_child_id = nullif($1, '')::uuid AND student_id IS NULL FOR UPDATE`, id).Scan(&version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return command.Missing("trial_child")
+	}
+	if err == nil && version != seen {
+		return command.Stale()
+	}
+	return err
+}
+
 // SaveTrialChild adds or changes a trial child.
 func (s *Service) SaveTrialChild(ctx context.Context, req *corev1.SaveTrialChildRequest) (*corev1.SaveTrialChildResponse, error) {
 	c := req.GetChild()
@@ -102,16 +115,8 @@ func (s *Service) SaveTrialChild(ctx context.Context, req *corev1.SaveTrialChild
 			}
 		} else {
 			field, out.Id = "trial_changed", command.Canonical(c.GetId())
-			var version int64
-			err := tx.QueryRow(ctx, `SELECT row_version FROM trial_children WHERE trial_child_id = nullif($1, '')::uuid AND student_id IS NULL FOR UPDATE`, out.Id).Scan(&version)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return command.Missing("trial_child")
-			}
-			if err != nil {
+			if err := holdTrial(ctx, tx, out.Id, c.GetVersion()); err != nil {
 				return err
-			}
-			if version != c.GetVersion() {
-				return command.Stale()
 			}
 			if _, err := tx.Exec(ctx, `
 				UPDATE trial_children SET first_name = $1, last_name = $2, site_id = nullif($3, '')::uuid, first_day = $4::date, last_day = $5::date, parents = $6, street = $7, building_number = $8,
@@ -131,12 +136,11 @@ func (s *Service) RemoveTrialChild(ctx context.Context, req *corev1.RemoveTrialC
 	out := &corev1.RemoveTrialChildResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "RemoveTrialChild", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
 		id := command.Canonical(req.GetId())
-		tag, err := tx.Exec(ctx, `DELETE FROM trial_children WHERE trial_child_id = nullif($1, '')::uuid AND student_id IS NULL`, id)
-		if err != nil {
+		if err := holdTrial(ctx, tx, id, req.GetVersion()); err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			return command.Missing("trial_child")
+		if _, err := tx.Exec(ctx, `DELETE FROM trial_children WHERE trial_child_id = $1::uuid`, id); err != nil {
+			return err
 		}
 		if err := logTrial(ctx, tx, now, p, id, "trial_removed"); err != nil {
 			return err

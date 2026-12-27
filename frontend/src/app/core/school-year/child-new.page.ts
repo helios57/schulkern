@@ -10,9 +10,9 @@ import { BackLink } from '../back-link';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { Leave, LeaveQuestion } from '../leave';
 import { injectOwnNavigation } from '../own-navigation';
-import { GRADES, gradePick, offeredLanguages, parseDate, plausibleEmail, value } from '../people/labels';
+import { GRADES, gradePick, offeredLanguages, checked, parseDate, plausibleEmail, value } from '../people/labels';
 import { LettersApi } from '../letters/letters.api';
-import { injectTrial } from '../letters/trial-prefill';
+import { TrialNote, injectTrial } from '../letters/trial-prefill';
 import { School } from '../school';
 import { SchoolYearApi } from './school-year.api';
 
@@ -35,7 +35,7 @@ const SERVER: Readonly<Record<string, FieldName>> = {
  */
 @Component({
   selector: 'sk-year-child-new-page',
-  imports: [DateDots, RouterLink, BackLink, LeaveQuestion, Button, Field, Input, Icon],
+  imports: [DateDots, RouterLink, BackLink, LeaveQuestion, Button, Field, Input, Icon, TrialNote],
   providers: [Leave, LettersApi],
   templateUrl: './child-new.page.html',
   host: { class: 'sk-page' },
@@ -48,6 +48,7 @@ export class YearChildNewPage {
   private readonly lead = injectOwnNavigation();
   private readonly school = inject(School);
   protected readonly value = value;
+  protected readonly checked = checked;
   protected readonly grades = GRADES;
   protected readonly languages = computed(() => offeredLanguages(this.school.locales()));
 
@@ -66,6 +67,8 @@ export class YearChildNewPage {
     gFirst: '',
     gLast: '',
     gEmail: '',
+    /** The office says that the address of the trial is the guardian's. */
+    gAddress: false,
   });
   /** She came for a trial before: her name stands in the form, her letters come along. */
   protected readonly trial = injectTrial((child) =>
@@ -86,6 +89,7 @@ export class YearChildNewPage {
     if (!f.last.trim()) e.last = 'people.error.lastName';
     if (f.birth.trim() && !parseDate(f.birth)) e.birth = 'people.error.date';
     if (f.day.trim() && !parseDate(f.day)) e.day = 'people.error.date';
+    if (this.trial.id() && !f.day.trim()) e.day = 'people.error.entered';
     if (!f.grade) e.grade = 'people.error.gradeMissing';
     if (f.gFirst.trim() || f.gLast.trim() || f.gEmail.trim()) {
       if (!f.gFirst.trim()) e.gFirst = 'people.error.firstName';
@@ -138,7 +142,7 @@ export class YearChildNewPage {
   protected async save(): Promise<void> {
     this.tried.set(true);
     this.problem.set('');
-    if (this.saving() || Object.keys(this.missing()).length > 0) return;
+    if (this.saving() || this.trial.waits() || Object.keys(this.missing()).length > 0) return;
     this.saving.set(true);
     const f = this.form();
     try {
@@ -157,6 +161,7 @@ export class YearChildNewPage {
         guardianLastName: f.gLast.trim(),
         guardianEmail: f.gEmail.trim(),
         trialChildId: this.trial.id(),
+        guardianTrialAddress: !!this.trial.id() && f.gAddress && !!f.gEmail.trim(),
       });
       this.api.undo.set({
         text: this.i18n.t('schoolyear.new.saved', { name: `${f.first.trim()} ${f.last.trim()}` }),

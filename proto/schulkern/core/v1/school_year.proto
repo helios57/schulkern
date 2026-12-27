@@ -478,9 +478,11 @@ message AddYearStudentRequest {
   string guardian_last_name = 12;
   // Her email address.
   string guardian_email = 13;
-  // The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and the guardian gets the
-  // address of the trial when she is enrolled. NOT_FOUND "trial_child" for one who is entered already.
+  // The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and first_day
+  // is required and stays as the day she came to the school. NOT_FOUND "trial_child" for one who is entered already.
   optional string trial_child_id = 14;
+  // The office says that the address of the trial is the guardian's: she gets it when the child is enrolled, unless she has one. False: she gets none.
+  bool guardian_trial_address = 15;
 }
 
 // The child is added.

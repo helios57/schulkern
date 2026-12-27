@@ -59,6 +59,7 @@ export async function newChild(admin: RawRpc, firstName: string, lastName: strin
       firstName,
       lastName,
       birthDate: undefined,
+      enteredOn: undefined,
       locale: 'de-CH',
       email: '',
       grade: 5,

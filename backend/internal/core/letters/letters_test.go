@@ -9,8 +9,10 @@ import (
 	"image/png"
 	"io"
 	"log/slog"
+	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"uuid"
@@ -28,6 +30,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/letters"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -279,14 +282,6 @@ func TestTrialChild_letterAndEnrolment(t *testing.T) {
 	d = s.draft(andrea, &corev1.GetLetterDraftRequest{StudentId: student, TemplateId: s.schnuppern})
 	s.eq("the parents of the trial, until she has guardians", d.Address, "Eva und Jan Baumann\nAhornweg 7\n9999 Spielwil")
 
-	// Both guardians get the address of the trial, in one household; an address the school had already stays.
-	s.exec(`INSERT INTO guardians (user_id, created_at, updated_at) SELECT user_id, $1, $1 FROM users WHERE last_name IN ('Tobler', 'Lang') ON CONFLICT DO NOTHING`, s.clock.Now())
-	s.guardian(karin, student)
-	s.guardian("Petra Lang", student)
-	for _, name := range []string{karin, "Petra Lang", karin} {
-		s.ok("the address", people.FillTrialAddress(ctx, s.pool, student, s.text(`SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid`, s.user(name))))
-	}
-	s.eq("one household", s.text(`SELECT count(DISTINCT household_id)::text || ' ' || min(h.street) FROM guardians g JOIN households h USING (household_id) JOIN users u USING (user_id) WHERE u.last_name IN ('Tobler', 'Lang')`), "1 Ahornweg")
 	s.eq("audit", s.text(`SELECT string_agg(field, ' ' ORDER BY at, field) FROM admin_audit_log WHERE action = 'TRIAL_CHILD_CHANGED'`), "trial_added trial_enrolled")
 }
 
@@ -350,7 +345,9 @@ func TestLetter_aboutAChild(t *testing.T) {
 		t.Error("the signature is not in the letter")
 	}
 	s.eq("the template", s.text(`SELECT title FROM letter_template_texts WHERE template_id = $1::uuid`, s.bill), "Schulbestätigung für {Vorname} {Name}")
-	_, err = s.svc.RemoveLetterTemplate(s.as(karin), &corev1.RemoveLetterTemplateRequest{IdempotencyKey: key(), Id: s.bill})
+	_, err = s.svc.RemoveLetterTemplate(s.as(karin), &corev1.RemoveLetterTemplateRequest{IdempotencyKey: key(), Id: s.bill, Version: 9})
+	s.refused("another version of the template", err, codes.Aborted, "stale")
+	_, err = s.svc.RemoveLetterTemplate(s.as(karin), &corev1.RemoveLetterTemplateRequest{IdempotencyKey: key(), Id: s.bill, Version: 1})
 	s.ok("removing the template", err)
 	_, err = s.svc.SaveOwnSignature(s.as(karin), &corev1.SaveOwnSignatureRequest{IdempotencyKey: key(), RemovePicture: true})
 	s.ok("removing the signature", err)
@@ -360,6 +357,9 @@ func TestLetter_aboutAChild(t *testing.T) {
 	}
 	_, err = s.svc.GetLetterDraft(s.as(andrea), bill)
 	s.refused("the template is gone", err, codes.NotFound, "template")
+
+	// The first day is never taken from the enrolment, which begins with the year of the class.
+	s.eq("no first day", s.draft(andrea, &corev1.GetLetterDraftRequest{StudentId: s.leo, TemplateId: s.template("Anmeldebestätigung")}).Missing, "[Eintrittsdatum]")
 
 	// Values that the database keeps about the child.
 	all := &corev1.LetterText{Title: "x", Body: "{Klasse}|{Standort}|{Eintrittsdatum}|{Datum}|{Funktion}|{Name Schulleitung}|{Letzter Schultag}|{Schnupperdaten}"}
@@ -470,7 +470,7 @@ func TestDraft_choices(t *testing.T) {
 		t.Helper()
 		x, err := s.svc.GetLetterSettings(s.as(karin), &corev1.GetLetterSettingsRequest{})
 		s.ok("reading", err)
-		_, err = s.svc.SaveLetterRules(s.as(karin), &corev1.SaveLetterRulesRequest{IdempotencyKey: key(), Signers: signers, TrialMonths: 6, Version: x.Version})
+		_, err = s.svc.SaveLetterRules(s.as(karin), &corev1.SaveLetterRulesRequest{IdempotencyKey: key(), Signers: signers, TrialMonths: 6, LetterYears: 1, Version: x.Version})
 		s.ok("saving", err)
 	}
 	rules(&corev1.LetterSiteSigner{UserId: s.user(karin)}, &corev1.LetterSiteSigner{SiteId: s.here, UserId: petra})
@@ -487,6 +487,7 @@ func TestDraft_choices(t *testing.T) {
 func TestLetter_forTheParents(t *testing.T) {
 	s := newSite(t)
 	s.home(sandra, "Seeweg")
+	s.exec(`UPDATE students SET entered_on = '2025-08-01' WHERE student_id = $1::uuid`, s.mael)
 	households := s.draft(andrea, &corev1.GetLetterDraftRequest{StudentId: s.mael}).Households
 	of := func(name string) []string {
 		return households[slices.IndexFunc(households, func(h *corev1.LetterHousehold) bool { return h.Names == name })].GuardianIds
@@ -609,7 +610,7 @@ func TestSettings(t *testing.T) {
 	s.ok("the settings", err)
 	s.eq("the settings", fmt.Sprint(len(got.Templates), len(got.Placeholders), got.TrialMonths, got.Leaders[0].Name, got.Leaders[0].HasSignature), "5 14 6"+karin+"false")
 	rules := func(months, confirmed int32, version int64, signers ...*corev1.LetterSiteSigner) (*corev1.SaveLetterRulesResponse, error) {
-		return s.svc.SaveLetterRules(s.as(karin), &corev1.SaveLetterRulesRequest{IdempotencyKey: key(), TrialMonths: months, ConfirmedDeletions: confirmed, Version: version, Signers: signers})
+		return s.svc.SaveLetterRules(s.as(karin), &corev1.SaveLetterRulesRequest{IdempotencyKey: key(), TrialMonths: months, LetterYears: 1, ConfirmedDeletions: confirmed, Version: version, Signers: signers})
 	}
 	lead := &corev1.LetterSiteSigner{SiteId: s.here, UserId: s.user(karin)}
 	for what, x := range map[string]struct {
@@ -639,6 +640,45 @@ func TestSettings(t *testing.T) {
 	got, err = s.svc.GetLetterSettings(s.as(karin), &corev1.GetLetterSettingsRequest{})
 	s.ok("the settings", err)
 	s.eq("saved", fmt.Sprint(got.TrialMonths, len(got.Signers), got.Signers[0].SiteId == s.here), "1 1 true")
+
+	// The letters of a child who has left, and the window: the same question before a shorter period, and the address moves.
+	old := s.write(andrea, &corev1.GetLetterDraftRequest{StudentId: s.leo, Text: &corev1.LetterText{Title: "x", Body: "y"}, Address: new("Familie Keller")})
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-05-01') WHERE student_id = $1::uuid`, s.leo)
+	more := func(years, confirmed int32, left bool) (*corev1.SaveLetterRulesResponse, error) {
+		got, err := s.svc.GetLetterSettings(s.as(karin), &corev1.GetLetterSettingsRequest{})
+		s.ok("the settings", err)
+		return s.svc.SaveLetterRules(s.as(karin), &corev1.SaveLetterRulesRequest{IdempotencyKey: key(), TrialMonths: 1, LetterYears: years, WindowLeft: left, ConfirmedLetters: confirmed, Version: got.Version})
+	}
+	_, err = more(51, 0, false)
+	s.refused("too many years", err, codes.InvalidArgument, "letter_years")
+	out, err = more(0, 0, true)
+	s.ok("no year at all", err)
+	s.eq("asks first", out.DeletesLetters, 1)
+	s.eq("saved nothing", s.text(`SELECT concat_ws(' ', letter_years, window_left) FROM letter_settings`), "1 f")
+	again := &corev1.GetLetterDraftRequest{StudentId: s.nora, Text: &corev1.LetterText{Title: "x", Body: "y"}, Address: new("Familie Keller")}
+	before := s.draft(andrea, again)
+	_, err = more(0, 1, true)
+	s.ok("confirmed", err)
+	_, err = s.svc.WriteLetter(s.as(andrea), &corev1.WriteLetterRequest{IdempotencyKey: key(), Letter: again, Fingerprint: before.Fingerprint})
+	s.refused("the window moved", err, codes.Aborted, "stale")
+	s.eq("the preview", s.draft(andrea, again).WindowLeft, true)
+	x := func(id string) string {
+		for _, l := range strings.Split(string(pdftest.Plain(s.page(id).data)), "\n") {
+			if strings.Contains(l, string(pdf.Literal("Familie Keller"))) {
+				return l
+			}
+		}
+		return ""
+	}
+	if on, off := x(s.write(andrea, again)), x(old); on == off || on == "" {
+		t.Errorf("the address stands at %q with the window on the left, at %q on the right", on, off)
+	}
+	s.eq("the log", s.text(`SELECT string_agg(concat_ws(' ', field, before_value, after_value), ', ' ORDER BY field) FROM admin_audit_log WHERE field IN ('letter_years', 'letter_window')`), "letter_window right left, letter_years 1 0")
+	s.ok("the night", letters.Maintain(context.Background(), s.pool, s.clock.Now()))
+	_, err = s.open(andrea, old)
+	s.refused("the letter of who left", err, codes.NotFound, "letter")
+	s.eq("only hers", s.text(`SELECT string_agg(DISTINCT student_id::text, ' ') FROM letters`), s.nora)
+	s.eq("the log of the night", s.text(`SELECT string_agg(subject_id::text, ' ') FROM admin_audit_log WHERE field = 'letter_over'`), s.leo)
 }
 
 // UJ-19.E52: the signature is sealed, read by nobody else, and moves with the keys; the nightly job deletes what is over.
@@ -693,7 +733,7 @@ func TestSignatureAndRetention(t *testing.T) {
 	s.eq("reads again", len(mine(karin).Picture), len(picture))
 	s.shows(s.page(id), "Bestätigung Schnuppern für Lina Baumann")
 
-	// The night after the period deletes her with her letters; an enrolled child keeps hers.
+	// The night after the period deletes her with her letters; TestTrialChild_states has the children who are admitted.
 	night := func(y, m, d int) {
 		s.ok("the night", letters.Maintain(ctx, s.pool, time.Date(y, time.Month(m), d, 3, 30, 0, 0, clock.Zurich)))
 	}
@@ -741,12 +781,13 @@ func TestTrialChildren_changes(t *testing.T) {
 	if !strings.Contains(d.Body, "Lina Baumann am 3. März 2027") {
 		t.Errorf("one day: %q", d.Body)
 	}
-	remove := func(id string) error {
-		_, err := s.svc.RemoveTrialChild(s.as(andrea), &corev1.RemoveTrialChildRequest{IdempotencyKey: key(), Id: id})
+	remove := func(id string, version int64) error {
+		_, err := s.svc.RemoveTrialChild(s.as(andrea), &corev1.RemoveTrialChildRequest{IdempotencyKey: key(), Id: id, Version: version})
 		return err
 	}
-	s.ok("removing", remove(s.trial))
-	s.refused("removing twice", remove(s.trial), codes.NotFound, "trial_child")
+	s.refused("removing what somebody changed", remove(s.trial, 1), codes.Aborted, "stale")
+	s.ok("removing", remove(s.trial, 2))
+	s.refused("removing twice", remove(s.trial, 2), codes.NotFound, "trial_child")
 	_, err = s.svc.GetLetterDraft(s.as(andrea), &corev1.GetLetterDraftRequest{TrialChildId: s.trial})
 	s.refused("a letter about nobody", err, codes.NotFound, "trial_child")
 }
@@ -800,11 +841,11 @@ func TestFailures_storeNothing(t *testing.T) {
 			return err
 		}},
 		{"RemoveLetterTemplate", func() error {
-			_, err := s.svc.RemoveLetterTemplate(k, &corev1.RemoveLetterTemplateRequest{IdempotencyKey: key(), Id: s.bill})
+			_, err := s.svc.RemoveLetterTemplate(k, &corev1.RemoveLetterTemplateRequest{IdempotencyKey: key(), Id: s.bill, Version: 2})
 			return err
 		}},
 		{"SaveLetterRules", func() error {
-			_, err := s.svc.SaveLetterRules(k, &corev1.SaveLetterRulesRequest{IdempotencyKey: key(), TrialMonths: 3, Version: 1, Signers: []*corev1.LetterSiteSigner{{UserId: s.user(karin)}}})
+			_, err := s.svc.SaveLetterRules(k, &corev1.SaveLetterRulesRequest{IdempotencyKey: key(), TrialMonths: 3, WindowLeft: true, Version: 1, Signers: []*corev1.LetterSiteSigner{{UserId: s.user(karin)}}})
 			return err
 		}},
 		{"SaveOwnSignature", func() error {
@@ -816,7 +857,7 @@ func TestFailures_storeNothing(t *testing.T) {
 			return err
 		}},
 		{"RemoveTrialChild", func() error {
-			_, err := s.svc.RemoveTrialChild(a, &corev1.RemoveTrialChildRequest{IdempotencyKey: key(), Id: added.Id})
+			_, err := s.svc.RemoveTrialChild(a, &corev1.RemoveTrialChildRequest{IdempotencyKey: key(), Id: added.Id, Version: 1})
 			return err
 		}},
 		{"SendLetter", func() error {
@@ -830,5 +871,222 @@ func TestFailures_storeNothing(t *testing.T) {
 		}},
 	} {
 		cut.EveryStatement(t, s.pool, x.what, state, x.do)
+	}
+}
+
+// UJ-19.S52: every state of a trial child: which address stands in the letter, who opens it, and what the night after the period deletes.
+func TestTrialChild_states(t *testing.T) {
+	type parent struct {
+		first string
+		here  bool // the office said that the address of the trial is hers
+	}
+	const kept, deleted = "1 1", "0 1" // the record and the letter of the trial
+	const street = "\nAhornweg 7\n9999 Spielwil"
+	eva, jan := parent{"Eva", false}, parent{"Jan", false}
+	evaHere, janHere := parent{"Eva", true}, parent{"Jan", true}
+	for _, x := range []struct {
+		name    string
+		first   time.Time // the day she comes; zero while she is not admitted
+		waiting *schoolyear.Guardian
+		release bool
+		parents []parent // linked later, as the office or the import does
+		more    func(s *site, student string)
+		homes   string            // the households of the letters
+		address map[string]string // the address in the letter to each of them; "" is a letter to nobody of the family
+		offered string            // the address of the trial that is offered beside
+		night   string
+	}{
+		{name: "open", address: map[string]string{"": "Eva und Jan Baumann" + street}, night: "0 0"},
+		{name: "admitted, no guardian", first: date(2027, 3, 8), address: map[string]string{"": "Eva und Jan Baumann" + street}, night: kept},
+		{name: "one, nothing said", first: date(2027, 3, 8), parents: []parent{eva}, homes: "Eva Baumann", address: map[string]string{"Eva Baumann": "Eva Baumann" + street}, offered: street, night: kept},
+		{name: "one, it is hers", first: date(2027, 3, 8), parents: []parent{evaHere}, homes: "Eva Baumann", address: map[string]string{"Eva Baumann": "Eva Baumann" + street}, night: deleted},
+		{name: "separated, nothing said", first: date(2027, 3, 8), parents: []parent{eva, jan}, homes: "Eva Baumann, Jan Baumann",
+			address: map[string]string{"Eva Baumann": "Eva Baumann", "Jan Baumann": "Jan Baumann"}, offered: street, night: kept},
+		{name: "separated, it is hers", first: date(2027, 3, 8), parents: []parent{evaHere, jan}, homes: "Eva Baumann, Jan Baumann",
+			address: map[string]string{"Eva Baumann": "Eva Baumann" + street, "Jan Baumann": "Jan Baumann"}, night: deleted},
+		{name: "together", first: date(2027, 3, 8), parents: []parent{evaHere, janHere}, homes: "Eva und Jan Baumann", address: map[string]string{"Eva und Jan Baumann": "Eva und Jan Baumann" + street}, night: deleted},
+		{name: "waits for the year", first: date(2027, 8, 16), waiting: &schoolyear.Guardian{FirstName: "Eva", LastName: "Baumann", Email: "eva@example.ch", TrialAddress: true},
+			address: map[string]string{"": "Eva und Jan Baumann" + street}, night: kept},
+		{name: "released, it is hers", first: date(2027, 8, 16), waiting: &schoolyear.Guardian{FirstName: "Eva", LastName: "Baumann", Email: "eva@example.ch", TrialAddress: true}, release: true,
+			homes: "Eva Baumann", address: map[string]string{"Eva Baumann": "Eva Baumann" + street}, night: deleted},
+		{name: "released, nothing said", first: date(2027, 8, 16), waiting: &schoolyear.Guardian{FirstName: "Eva", LastName: "Baumann", Email: "eva@example.ch"}, release: true,
+			homes: "Eva Baumann", address: map[string]string{"Eva Baumann": "Eva Baumann" + street}, offered: street, night: kept},
+		{name: "her entry was taken back", first: date(2027, 8, 16), more: func(s *site, student string) {
+			s.exec(`DELETE FROM student_entries WHERE student_id = $1::uuid`, student)
+		}, address: map[string]string{"": "Eva und Jan Baumann" + street}, night: deleted},
+		{name: "left long ago", first: date(2027, 3, 8), more: func(s *site, student string) {
+			s.exec(`UPDATE letter_settings SET letter_years = 0`)
+			s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-04-01') WHERE student_id = $1::uuid`, student)
+		}, address: map[string]string{"": "Eva und Jan Baumann" + street}, night: "0 0"},
+	} {
+		t.Run(x.name, func(t *testing.T) {
+			s := newSite(t)
+			ctx, now := context.Background(), s.clock.Now()
+			admin := people.Actor{UserID: s.user(karin), Roles: authz.RoleSchoolAdmin}
+			first := s.write(andrea, &corev1.GetLetterDraftRequest{TrialChildId: s.trial, TemplateId: s.schnuppern})
+			about := func() *corev1.GetLetterDraftRequest { return &corev1.GetLetterDraftRequest{TrialChildId: s.trial} }
+			var student string
+			if !x.first.IsZero() {
+				student = s.text(`INSERT INTO students (preferred_locale, first_name, last_name, created_at, updated_at) VALUES ('de-CH', 'Lina', 'Baumann', $1, $1) RETURNING student_id::text`, now)
+				about = func() *corev1.GetLetterDraftRequest { return &corev1.GetLetterDraftRequest{StudentId: student} }
+				year := s.text(`INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-16', '2028-07-08')) RETURNING academic_year_id::text`)
+				class := s.text(`INSERT INTO classes (academic_year_id, name) VALUES ((SELECT academic_year_id FROM academic_years WHERE period @> $1::date), 'Neue') RETURNING class_id::text`, command.ISO(x.first))
+				entry := schoolyear.Entry{StudentID: student, FirstDay: x.first, Grade: 1, ClassID: class, Source: schoolyear.Office, Guardian: x.waiting}
+				enter := func() {
+					s.ok("admitting", pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+						_, err := schoolyear.Enter(ctx, tx, now, schoolyear.Actor{UserID: admin.UserID, Roles: admin.Roles}, entry)
+						return err
+					}))
+				}
+				s.ok("taking over", people.AdoptTrial(ctx, s.pool, now, admin, s.trial, student))
+				enter()
+				if x.release {
+					s.exec(`UPDATE academic_years SET released_at = $2 WHERE academic_year_id = $1::uuid`, year, now)
+					entry.Guardian = nil // as the release does: whoever was named with the entry comes from there
+					enter()
+					s.eq("her first day stays", s.text(`SELECT entered_on::text FROM students WHERE student_id = $1::uuid`, student), command.ISO(x.first))
+				}
+			}
+			for _, p := range x.parents {
+				s.ok("linking "+p.first, pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+					_, _, _, err := people.LinkGuardian(ctx, tx, now, date(2027, 2, 9), student, people.NewGuardian{FirstName: p.first, LastName: "Baumann", Email: strings.ToLower(p.first) + "@example.ch",
+						Locale: "de-CH", Flags: people.DefaultFlags, TrialAddress: p.here})
+					return err
+				}))
+			}
+			s.exec(`UPDATE users SET status = 'ACTIVE' WHERE status <> 'ACTIVE'`)
+			if x.more != nil {
+				x.more(s, student)
+			}
+			if x.waiting != nil || len(x.parents) > 0 {
+				s.clock.Set(time.Date(2027, 8, 20, 9, 0, 0, 0, clock.Zurich))
+			}
+
+			var names []string
+			homes := map[string]*corev1.LetterHousehold{"": {}}
+			for _, h := range s.draft(andrea, about()).Households {
+				names, homes[h.Names] = append(names, h.Names), h
+			}
+			s.eq("households", strings.Join(names, ", "), x.homes)
+			for to, want := range x.address {
+				r := about()
+				r.GuardianIds, r.Text = homes[to].GuardianIds, &corev1.LetterText{Title: "Brief", Body: "Text"}
+				d := s.draft(andrea, r)
+				s.eq("the address for "+to, d.Address, want)
+				offered := ""
+				if x.offered != "" {
+					offered = to + x.offered
+				}
+				s.eq("the address that is offered for "+to, d.TrialAddress, offered)
+				if to == "" {
+					continue
+				}
+				if d.Address == to {
+					r.Address = new(to + "\nSeeweg 1\n9999 Spielwil")
+				}
+				id := s.write(andrea, r)
+				_, err := s.svc.SendLetter(s.as(andrea), &corev1.SendLetterRequest{IdempotencyKey: key(), Id: id})
+				s.ok("sending", err)
+				for _, who := range []string{"Eva", "Jan"} {
+					if s.text(`SELECT count(*)::text FROM users WHERE last_name = 'Baumann' AND first_name = $1`, who) == "0" {
+						continue
+					}
+					if _, err := s.open(who+" Baumann", id); (err == nil) != strings.Contains(to, who) {
+						t.Errorf("%s opens the letter to %s: %v", who, to, err)
+					}
+				}
+			}
+			s.ok("the night", letters.Maintain(ctx, s.pool, time.Date(2027, 9, 6, 3, 30, 0, 0, clock.Zurich)))
+			s.eq("after the night", s.text(`SELECT concat_ws(' ', (SELECT count(*) FROM trial_children), (SELECT count(*) FROM letters WHERE letter_id = $1::uuid))`, first), x.night)
+		})
+	}
+}
+
+func date(y, m, d int) time.Time { return time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC) }
+
+// Whoever is quicker, a trial child is admitted with every letter that was written, or deleted with it, and no letter is left without her.
+func TestTrialChild_atTheSameTime(t *testing.T) {
+	s := newSite(t)
+	ctx, now := context.Background(), s.clock.Now()
+	admin := people.Actor{UserID: s.user(karin), Roles: authz.RoleSchoolAdmin}
+	who := s.as(andrea)
+	for range 12 {
+		added, err := s.svc.SaveTrialChild(who, &corev1.SaveTrialChildRequest{IdempotencyKey: key(), Child: s.lina()})
+		s.ok("adding", err)
+		letter := &corev1.GetLetterDraftRequest{TrialChildId: added.Id, TemplateId: s.schnuppern}
+		seen := s.draft(andrea, letter).Fingerprint
+		var student string
+		var wrote, removed, adopted error
+		var all sync.WaitGroup
+		start := make(chan struct{})
+		for _, do := range []func(){
+			func() {
+				_, wrote = s.svc.WriteLetter(who, &corev1.WriteLetterRequest{IdempotencyKey: key(), Letter: letter, Fingerprint: seen})
+			},
+			func() {
+				_, removed = s.svc.RemoveTrialChild(who, &corev1.RemoveTrialChildRequest{IdempotencyKey: key(), Id: added.Id, Version: 1})
+			},
+			func() {
+				adopted = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+					if err := tx.QueryRow(ctx, `INSERT INTO students (preferred_locale, first_name, last_name, created_at, updated_at) VALUES ('de-CH', 'Lina', 'Baumann', $1, $1) RETURNING student_id::text`, now).Scan(&student); err != nil {
+						return err
+					}
+					return people.AdoptTrial(ctx, tx, now, admin, added.Id, student)
+				})
+			},
+		} {
+			all.Go(func() { <-start; do() })
+		}
+		close(start)
+		all.Wait()
+		if (removed == nil) == (adopted == nil) {
+			t.Fatalf("deleted: %v, admitted: %v", removed, adopted)
+		}
+		for what, err := range map[string]error{"writing": wrote, "deleting": removed, "admitting": adopted} {
+			if err != nil && status.Code(err) != codes.NotFound {
+				t.Errorf("%s: %v", what, err)
+			}
+		}
+		want := "0"
+		if adopted == nil && wrote == nil {
+			want = "1"
+		}
+		s.eq("her letters", s.text(`SELECT count(*)::text FROM letters WHERE trial_child_id = $1::uuid OR student_id = nullif($2, '')::uuid`, added.Id, student), want)
+	}
+}
+
+// REQ-CUST-COMM-032: the PDF says what the preview shows, in every part, however long it is; and the page names what the font does not have.
+func TestLetter_nothingIsCut(t *testing.T) {
+	s := newSite(t)
+	const long = "Sandra Zimmermann-Hugentobler und Marco Baumgartner-Oberholzer"
+	place := "Spielhausen an der langen Strasse beim grossen See hinter den Hügeln"
+	s.exec(`UPDATE users SET last_name = 'Tobler von und zu Oberhugentobler-Baumgartner am See' WHERE user_id = $1::uuid`, s.user(karin))
+	leader := "Karin Tobler von und zu Oberhugentobler-Baumgartner am See"
+	function := strings.TrimSpace(strings.Repeat("Schulleiterin Zyklus ", 2) + "und Stellvertretung")
+	_, err := s.svc.SaveOwnSignature(s.as(leader), &corev1.SaveOwnSignatureRequest{IdempotencyKey: key(), Function: function})
+	s.ok("her function", err)
+	address := long + "\nc/o Familie Wyss-Zimmerli\nObere Bahnhofstrasse 123a\n1. Stock links\n9999 Spielwil\nLiechtenstein"
+	title := strings.TrimSpace(strings.Repeat("Bestätigung über den Besuch der Schule ", 4))
+	body := "Guten Tag\n\n" + strings.Repeat("Ein  langer Satz mit vielen Worten. ", 12) + strings.Repeat("x", 180) + "\n\nFreundliche Grüsse Łukasz Ђ 🙂 🙂"
+	r := &corev1.GetLetterDraftRequest{StudentId: s.leo, Address: &address, Place: &place, Text: &corev1.LetterText{Title: title, Body: body}}
+	d := s.draft(andrea, r)
+	s.eq("what the font does not have", d.Unprintable, "[Ђ 🙂]")
+	doc := string(pdftest.Plain(s.page(s.write(andrea, r)).data))
+	if strings.Contains(doc, string(pdf.Literal("…"))[1:2]) {
+		t.Error("a line is cut")
+	}
+	var printed strings.Builder
+	for _, m := range regexp.MustCompile(`(?s)\(((?:[^()\\]|\\.)*)\) Tj`).FindAllStringSubmatch(doc, -1) {
+		printed.WriteString(m[1])
+	}
+	solid := func(x string) string {
+		lit := string(pdf.Literal(strings.ReplaceAll(strings.ReplaceAll(x, " ", ""), "\n", "")))
+		return lit[1 : len(lit)-1]
+	}
+	all := strings.ReplaceAll(printed.String(), " ", "")
+	for what, part := range map[string]string{"address": d.Address, "dateline": d.Dateline, "title": d.Title, "body": strings.Split(d.Body, "Łukasz")[0], "name": leader, "function": function} {
+		if !strings.Contains(all, solid(part)) {
+			t.Errorf("the %s of the PDF is not that of the preview: %q", what, part)
+		}
 	}
 }

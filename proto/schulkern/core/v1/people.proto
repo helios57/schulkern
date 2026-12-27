@@ -792,6 +792,9 @@ message Person {
   repeated RoleTerm role_terms = 45;
   // Staff: the state of her roles, to send back as SetRolesRequest.seen.
   string roles_state = 46;
+  // A student who came for a trial: the address that was given then, for the school admin alone, who says for which guardian it holds
+  // (LinkGuardianRequest.trial_address); unset when there is none.
+  Address trial_address = 61;
 }
 
 // A local correction of an imported field: the value here, the source's value and why.
@@ -1257,9 +1260,12 @@ message CreateStudentRequest {
   string coach_user_id = 9;
   // At most 4. New guardians get custody and academic view; a known email is linked with the same rights.
   repeated NewGuardian guardians = 10;
-  // The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student, and a new
-  // guardian has the address of the trial. NOT_FOUND "trial_child" for one who is enrolled already.
+  // The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student.
+  // NOT_FOUND "trial_child" for one who is enrolled already.
   optional string trial_child_id = 11;
+  // The day the student comes or came to the school (Person.entered_on); required with trial_child_id, otherwise unset for unknown. INVALID_ARGUMENT "entered_on",
+  // also for a day after the school year of the class.
+  schulkern.common.v1.LocalDate entered_on = 12;
 }
 
 // A guardian to add together with a new student.
@@ -1270,6 +1276,8 @@ message NewGuardian {
   string last_name = 2;
   // The guardian's email address; a known address links the existing guardian.
   string email = 3;
+  // The office says that the address of the trial (CreateStudentRequest.trial_child_id) is this guardian's; whoever has an address keeps it. False: she gets none.
+  bool trial_address = 4;
 }
 
 // The student that was created.
@@ -1382,6 +1390,8 @@ message LinkGuardianRequest {
   bool invite = 9;
   // The caller read that a pickup restriction may name this person, and saves anyway.
   bool restricted_person_confirmed = 10;
+  // The caller says that the address of the trial (Person.trial_address) is this guardian's; whoever has an address keeps it. False: she gets none.
+  bool trial_address = 11;
 }
 
 // The guardian that was linked.

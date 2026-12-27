@@ -275,7 +275,7 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 		flags := flagsOf(req.GetFlags())
 		guardianID, created, linked, err := LinkGuardian(ctx, tx, now, s.today(), req.GetStudentId(), NewGuardian{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), Email: req.GetEmail(), Locale: i18n.Locale(locale),
-			Flags: flags, CreatedBy: p.UserID, Span: span,
+			Flags: flags, CreatedBy: p.UserID, Span: span, TrialAddress: req.GetTrialAddress(),
 		})
 		if err != nil {
 			return err

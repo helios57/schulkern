@@ -14,7 +14,7 @@ import { SessionStore } from '../rpc/session.store';
 import { ROLE_KEYS } from '../shell/shell';
 import { GRADES, offeredLanguages, STAFF_ROLES, checked, gradePick, parseDate, plausibleEmail, value } from './labels';
 import { LettersApi } from '../letters/letters.api';
-import { injectTrial } from '../letters/trial-prefill';
+import { TrialNote, injectTrial } from '../letters/trial-prefill';
 import { StepUpCancelled } from '../auth/step-up';
 import { PeopleApi } from './people.api';
 
@@ -25,6 +25,7 @@ interface FormErrors {
   firstName?: I18nKey;
   lastName?: I18nKey;
   birth?: I18nKey;
+  entered?: I18nKey;
   email?: I18nKey;
   grade?: I18nKey;
   classId?: I18nKey;
@@ -45,7 +46,7 @@ interface GuardianErrors {
  */
 @Component({
   selector: 'sk-person-new-page',
-  imports: [DateDots, RouterLink, Button, Field, Input, Icon, BackLink],
+  imports: [DateDots, RouterLink, Button, Field, Input, Icon, BackLink, TrialNote],
   providers: [LettersApi],
   templateUrl: './person-new.page.html',
   host: { class: 'sk-page' },
@@ -75,6 +76,8 @@ export class PersonNewPage {
   protected readonly firstName = signal('');
   protected readonly lastName = signal('');
   protected readonly birth = signal('');
+  /** The first day at the school: asked for who came for a trial, because no letter may guess it. */
+  protected readonly entered = signal('');
   protected readonly locale = signal<string>(this.school.defaultLocale());
   protected readonly email = signal('');
   protected readonly grade = signal('');
@@ -86,6 +89,8 @@ export class PersonNewPage {
   protected readonly gFirst = signal('');
   protected readonly gLast = signal('');
   protected readonly gEmail = signal('');
+  /** The office says that the address of the trial is this guardian's: nobody gets it without that. */
+  protected readonly gAddress = signal(false);
   protected readonly gTried = signal(false);
 
   protected readonly tried = signal(false);
@@ -111,6 +116,7 @@ export class PersonNewPage {
     } else {
       if (this.birth().trim() && !parseDate(this.birth())) e.birth = 'people.error.date';
       if (this.email().trim() && !plausibleEmail(this.email())) e.email = 'people.error.email';
+      if (this.trial.id() && !parseDate(this.entered())) e.entered = 'people.error.entered';
       if (!this.grade()) e.grade = 'people.error.gradeMissing';
       if (!this.classId()) e.classId = 'people.error.class';
     }
@@ -134,6 +140,7 @@ export class PersonNewPage {
       firstName: 'people.field.firstName',
       lastName: 'people.field.lastName',
       birth: 'people.field.birthDate',
+      entered: 'people.report.enteredOn',
       email: 'people.field.email',
       grade: 'people.field.grade',
       classId: 'people.field.class',
@@ -192,7 +199,7 @@ export class PersonNewPage {
     if (!this.guardians().some((g) => g.email.toLowerCase() === email)) {
       this.guardians.update((list) => [
         ...list,
-        { firstName: this.gFirst().trim(), lastName: this.gLast().trim(), email },
+        { firstName: this.gFirst().trim(), lastName: this.gLast().trim(), email, trialAddress: this.gAddress() },
       ]);
     }
     this.clearGuardian();
@@ -203,6 +210,7 @@ export class PersonNewPage {
     this.gFirst.set('');
     this.gLast.set('');
     this.gEmail.set('');
+    this.gAddress.set(false);
     this.gTried.set(false);
   }
 
@@ -212,7 +220,7 @@ export class PersonNewPage {
 
   /** Saves; anyway: the warning that a pickup restriction may name the person was read. */
   protected async save(anyway = false): Promise<void> {
-    if (this.saving()) return;
+    if (this.saving() || (this.mode() === 'student' && this.trial.waits())) return;
     this.tried.set(true);
     this.serverError.set(null);
     // A guardian typed but not added yet is added with the person.
@@ -243,6 +251,7 @@ export class PersonNewPage {
               coachUserId: this.coach(),
               guardians: [...this.guardians()],
               trialChildId: this.trial.id(),
+              enteredOn: this.trial.id() ? parseDate(this.entered()) : undefined,
             });
       await this.router.navigate(['/people', id], { replaceUrl: true });
     } catch (error) {
@@ -251,6 +260,10 @@ export class PersonNewPage {
       console.warn('saving the person failed', error);
       if (error instanceof GrpcError && error.message === 'restricted_person') {
         this.warned.set(this.typed());
+        return;
+      }
+      if (error instanceof GrpcError && error.message === 'entered_on') {
+        this.serverError.set({ key: 'people.error.enteredYear' });
         return;
       }
       this.serverError.set(this.trial.lost(error) ? { key: 'people.new.trialGone' } : serverErrorOf(error));

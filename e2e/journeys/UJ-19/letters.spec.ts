@@ -67,6 +67,8 @@ test('the leadership writes the templates and stores her own signature @UJ-19.S5
 
   await page.getByLabel(SITE, { exact: true }).selectOption({ label: karin.name });
   await page.getByTestId('letters.months').fill('3');
+  await page.getByTestId('letters.years').fill('2');
+  await page.getByTestId('letters.window').selectOption({ label: 'Links' });
   await page.getByTestId('letters.rules.save').click();
   await expect(page.getByTestId('letters.rules.saved')).toContainText('Gespeichert.');
 
@@ -82,6 +84,8 @@ test('the leadership writes the templates and stores her own signature @UJ-19.S5
   await expect(page.getByTestId('letters.signature')).toBeVisible();
   await expect(page.getByTestId('letters.function')).toHaveValue('Schulleiterin');
   await expect(page.getByTestId('letters.months')).toHaveValue('3');
+  await expect(page.getByTestId('letters.years')).toHaveValue('2');
+  await expect(page.getByTestId('letters.window')).toHaveValue('left');
 });
 
 test('the office writes a letter about a child and fills in what is missing @UJ-19.S51 @phone', async ({
@@ -105,6 +109,9 @@ test('the office writes a letter about a child and fills in what is missing @UJ-
   await expect(page.getByTestId('letters.year').locator('option')).toHaveCount(1);
   await expect(page.getByTestId('letters.preview.signer')).toContainText(karin.name);
   await expect(page.getByTestId('letters.preview.signer')).toContainText('Platz für die Unterschrift von Hand');
+  // The letter as the PDF sets it: the school above, the address where the window of the envelope is, on the right.
+  await expect(page.getByTestId('letters.preview.school')).toHaveText('Spiel-Schule');
+  await expect(page.getByTestId('letters.preview.address')).not.toHaveCSS('padding-left', '0px');
   await page.getByTestId('letters.text.change').click();
   await page.getByTestId('letters.text.title').fill('Austritt von {Vorname}');
   await page.getByTestId('letters.text.title').press('Tab');
@@ -176,15 +183,52 @@ test('a child comes for a trial, gets her confirmation and is enrolled with it @
 
   await page.goto('/letters');
   await page.getByTestId('letters.trial.enrol').click();
-  await expect(page.getByTestId('people.new.trial')).toContainText('Vom Schnuppern übernommen');
+  await expect(page.getByTestId('trial.note')).toContainText('Vom Schnuppern übernommen');
   await expect(page.getByTestId('people.new.firstName')).toHaveValue('Lina');
   await page.getByTestId('people.new.grade').selectOption('5');
   await page.getByTestId('people.new.class').selectOption({ index: 1 });
+  // She comes in March, whatever the school year of her class says: the page asks.
+  await page.getByTestId('people.new.save').click();
+  await expect(page.getByText('Bitte gib den ersten Schultag ein.')).toBeVisible();
+  await page.getByTestId('people.new.entered').fill('08.03.2027');
   await page.getByTestId('people.new.save').click();
   await expect(page.getByTestId('lettersCard.letter')).toContainText('Bestätigung Schnuppern für Lina Baumann');
   await page.getByTestId('lettersCard.write').click();
   await page.getByTestId('letters.template').selectOption({ label: 'Anmeldebestätigung' });
-  await expect(page.getByTestId('letters.preview.body')).toContainText('ab dem 17. August 2026');
+  await expect(page.getByTestId('letters.preview.body')).toContainText('ab dem 8. März 2027');
+  const address = page.getByTestId('letters.preview.address');
+  await expect(address).toHaveText('Sandra und Marco Baumann\nAhornweg 4\n9998 Lernwil');
+
+  // The admin links the parents later. They live apart: the address of the trial is the mother's, and the father gets none.
+  const child = page.url().match(/letters\/of\/([^/]+)/)![1]!;
+  const link = async (first: string, last: string, here: boolean) => {
+    await admin.goto(`/people/${child}/guardians/new`);
+    await admin.getByTestId('people.rights.firstName').fill(first);
+    await admin.getByTestId('people.rights.lastName').fill(last);
+    await admin.getByTestId('people.rights.email').fill(`${first}.${last}@example.ch`.toLowerCase());
+    await admin.getByTestId('people.rights.flag.custody').check();
+    const box = admin.getByLabel('Wohnt hier: Ahornweg 4, 9998 Lernwil');
+    await expect(box).not.toBeChecked();
+    if (here) {
+      await box.check();
+      await shot('UJ-19.S52', 'PersonEdit', admin);
+    }
+    await admin.getByTestId('people.rights.save').click();
+    await expect(admin.getByTestId('people.person.guardian').filter({ hasText: `${first} ${last}` })).toBeVisible();
+  };
+  await link('Marco', 'Baumgartner', false);
+  await page.reload();
+  await page.getByTestId('letters.template').selectOption({ label: 'Anmeldebestätigung' });
+  // Nobody has said whose it is: it stands there with the request to check it.
+  await expect(page.getByTestId('letters.trialAddress')).toContainText('ob sie für Marco Baumgartner stimmt');
+  await link('Sandra', 'Zimmermann', true);
+  await page.reload();
+  await page.getByTestId('letters.template').selectOption({ label: 'Anmeldebestätigung' });
+  await page.getByLabel('Sandra Zimmermann').check();
+  await expect(address).toHaveText('Sandra Zimmermann\nAhornweg 4\n9998 Lernwil');
+  await page.getByLabel('Marco Baumgartner').check();
+  await expect(address).toHaveText('Marco Baumgartner');
+  await expect(page.getByTestId('letters.trialAddress')).toHaveCount(0);
   await page.goto('/letters');
   await expect(page.getByTestId('letters.trial.none')).toBeVisible();
 });

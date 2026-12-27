@@ -42,7 +42,7 @@ export interface LetterTemplate {
   name: string;
   /** Its texts; the German one is always there. */
   texts: LetterText[];
-  /** The version for SaveLetterTemplate. */
+  /** The version for SaveLetterTemplate and RemoveLetterTemplate. */
   version: bigint;
 }
 
@@ -92,6 +92,10 @@ export interface GetLetterSettingsResponse {
   trialMonths: number;
   /** The version for SaveLetterRules. */
   version: bigint;
+  /** How many years after a child has left the school her letters are kept, 0 to 50. */
+  letterYears: number;
+  /** Whether the window of the envelopes is on the left; otherwise it is on the right. */
+  windowLeft: boolean;
 }
 
 /** Adds or changes a template. */
@@ -114,6 +118,8 @@ export interface RemoveLetterTemplateRequest {
   idempotencyKey: string;
   /** The template (UUID). */
   id: string;
+  /** Its version as the caller saw it. */
+  version: bigint;
 }
 
 /** The template is gone. */
@@ -130,14 +136,22 @@ export interface SaveLetterRulesRequest {
   trialMonths: number;
   /** The version the form was opened with. */
   version: bigint;
-  /** The number of children the caller agreed to delete. */
+  /** The number of trial children the caller agreed to delete. */
   confirmedDeletions: number;
+  /** How many years after a child has left the school her letters are kept, 0 to 50. */
+  letterYears: number;
+  /** Whether the window of the envelopes is on the left. */
+  windowLeft: boolean;
+  /** The number of letters the caller agreed to delete. */
+  confirmedLetters: number;
 }
 
 /** The rules are saved, or wait for a confirmation. */
 export interface SaveLetterRulesResponse {
   /** More than 0: nothing was saved, and the next night would delete so many trial children. */
   deletes: number;
+  /** More than 0: nothing was saved, and the next night would delete so many letters of children who have left. */
+  deletesLetters: number;
 }
 
 /** Asks for the caller's own signature. */
@@ -194,7 +208,7 @@ export interface TrialChild {
   address:
     | Address
     | undefined;
-  /** The version for SaveTrialChild. */
+  /** The version for SaveTrialChild and RemoveTrialChild. */
   version: bigint;
   /** How many letters she has. */
   letters: number;
@@ -236,6 +250,8 @@ export interface RemoveTrialChildRequest {
   idempotencyKey: string;
   /** The child (UUID). */
   id: string;
+  /** Her version as the caller saw it. */
+  version: bigint;
 }
 
 /** The child and her letters are gone. */
@@ -355,6 +371,15 @@ export interface GetLetterDraftResponse {
   fingerprint: string;
   /** The line with the place and the date as it is printed. */
   dateline: string;
+  /**
+   * The address of the trial as it would stand on this letter, while no guardian of the child has one; empty otherwise and for a trial child. With one household it stands
+   * in the letter, with several the office says for which one it holds. It is only a proposal: nobody has said whose address it is.
+   */
+  trialAddress: string;
+  /** The characters of the letter that the font of the PDF does not have, each once: another letter or a question mark is printed in their place. */
+  unprintable: string[];
+  /** Whether the address stands on the left (GetLetterSettingsResponse.window_left). */
+  windowLeft: boolean;
 }
 
 /** Writes a letter. */
@@ -1092,7 +1117,17 @@ export const GetLetterSettingsRequest: MessageFns<GetLetterSettingsRequest> = {
 };
 
 function createBaseGetLetterSettingsResponse(): GetLetterSettingsResponse {
-  return { templates: [], placeholders: [], sites: [], leaders: [], signers: [], trialMonths: 0, version: 0n };
+  return {
+    templates: [],
+    placeholders: [],
+    sites: [],
+    leaders: [],
+    signers: [],
+    trialMonths: 0,
+    version: 0n,
+    letterYears: 0,
+    windowLeft: false,
+  };
 }
 
 export const GetLetterSettingsResponse: MessageFns<GetLetterSettingsResponse> = {
@@ -1120,6 +1155,12 @@ export const GetLetterSettingsResponse: MessageFns<GetLetterSettingsResponse> = 
         throw new globalThis.Error("value provided for field message.version of type int64 too large");
       }
       writer.uint32(56).int64(message.version);
+    }
+    if (message.letterYears !== 0) {
+      writer.uint32(64).int32(message.letterYears);
+    }
+    if (message.windowLeft !== false) {
+      writer.uint32(72).bool(message.windowLeft);
     }
     return writer;
   },
@@ -1193,6 +1234,22 @@ export const GetLetterSettingsResponse: MessageFns<GetLetterSettingsResponse> = 
             message.version = reader.int64() as bigint;
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.letterYears = reader.int32();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.windowLeft = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1226,6 +1283,16 @@ export const GetLetterSettingsResponse: MessageFns<GetLetterSettingsResponse> = 
         ? globalThis.Number(object.trial_months)
         : 0,
       version: isSet(object.version) ? BigInt(object.version) : 0n,
+      letterYears: isSet(object.letterYears)
+        ? globalThis.Number(object.letterYears)
+        : isSet(object.letter_years)
+        ? globalThis.Number(object.letter_years)
+        : 0,
+      windowLeft: isSet(object.windowLeft)
+        ? globalThis.Boolean(object.windowLeft)
+        : isSet(object.window_left)
+        ? globalThis.Boolean(object.window_left)
+        : false,
     };
   },
 
@@ -1252,6 +1319,12 @@ export const GetLetterSettingsResponse: MessageFns<GetLetterSettingsResponse> = 
     if (message.version !== 0n) {
       obj.version = message.version.toString();
     }
+    if (message.letterYears !== 0) {
+      obj.letterYears = Math.round(message.letterYears);
+    }
+    if (message.windowLeft !== false) {
+      obj.windowLeft = message.windowLeft;
+    }
     return obj;
   },
 
@@ -1267,6 +1340,8 @@ export const GetLetterSettingsResponse: MessageFns<GetLetterSettingsResponse> = 
     message.signers = object.signers?.map((e) => LetterSiteSigner.fromPartial(e)) || [];
     message.trialMonths = object.trialMonths ?? 0;
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    message.letterYears = object.letterYears ?? 0;
+    message.windowLeft = object.windowLeft ?? false;
     return message;
   },
 };
@@ -1430,7 +1505,7 @@ export const SaveLetterTemplateResponse: MessageFns<SaveLetterTemplateResponse> 
 };
 
 function createBaseRemoveLetterTemplateRequest(): RemoveLetterTemplateRequest {
-  return { idempotencyKey: "", id: "" };
+  return { idempotencyKey: "", id: "", version: 0n };
 }
 
 export const RemoveLetterTemplateRequest: MessageFns<RemoveLetterTemplateRequest> = {
@@ -1440,6 +1515,12 @@ export const RemoveLetterTemplateRequest: MessageFns<RemoveLetterTemplateRequest
     }
     if (message.id !== "") {
       writer.uint32(18).string(message.id);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(24).int64(message.version);
     }
     return writer;
   },
@@ -1473,6 +1554,14 @@ export const RemoveLetterTemplateRequest: MessageFns<RemoveLetterTemplateRequest
             message.id = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1493,6 +1582,7 @@ export const RemoveLetterTemplateRequest: MessageFns<RemoveLetterTemplateRequest
         ? globalThis.String(object.idempotency_key)
         : "",
       id: isSet(object.id) ? globalThis.String(object.id) : "",
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
     };
   },
 
@@ -1504,6 +1594,9 @@ export const RemoveLetterTemplateRequest: MessageFns<RemoveLetterTemplateRequest
     if (message.id !== "") {
       obj.id = message.id;
     }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
     return obj;
   },
 
@@ -1514,6 +1607,7 @@ export const RemoveLetterTemplateRequest: MessageFns<RemoveLetterTemplateRequest
     const message = createBaseRemoveLetterTemplateRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.id = object.id ?? "";
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     return message;
   },
 };
@@ -1571,7 +1665,16 @@ export const RemoveLetterTemplateResponse: MessageFns<RemoveLetterTemplateRespon
 };
 
 function createBaseSaveLetterRulesRequest(): SaveLetterRulesRequest {
-  return { idempotencyKey: "", signers: [], trialMonths: 0, version: 0n, confirmedDeletions: 0 };
+  return {
+    idempotencyKey: "",
+    signers: [],
+    trialMonths: 0,
+    version: 0n,
+    confirmedDeletions: 0,
+    letterYears: 0,
+    windowLeft: false,
+    confirmedLetters: 0,
+  };
 }
 
 export const SaveLetterRulesRequest: MessageFns<SaveLetterRulesRequest> = {
@@ -1593,6 +1696,15 @@ export const SaveLetterRulesRequest: MessageFns<SaveLetterRulesRequest> = {
     }
     if (message.confirmedDeletions !== 0) {
       writer.uint32(40).int32(message.confirmedDeletions);
+    }
+    if (message.letterYears !== 0) {
+      writer.uint32(48).int32(message.letterYears);
+    }
+    if (message.windowLeft !== false) {
+      writer.uint32(56).bool(message.windowLeft);
+    }
+    if (message.confirmedLetters !== 0) {
+      writer.uint32(64).int32(message.confirmedLetters);
     }
     return writer;
   },
@@ -1650,6 +1762,30 @@ export const SaveLetterRulesRequest: MessageFns<SaveLetterRulesRequest> = {
             message.confirmedDeletions = reader.int32();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.letterYears = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.windowLeft = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.confirmedLetters = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1683,6 +1819,21 @@ export const SaveLetterRulesRequest: MessageFns<SaveLetterRulesRequest> = {
         : isSet(object.confirmed_deletions)
         ? globalThis.Number(object.confirmed_deletions)
         : 0,
+      letterYears: isSet(object.letterYears)
+        ? globalThis.Number(object.letterYears)
+        : isSet(object.letter_years)
+        ? globalThis.Number(object.letter_years)
+        : 0,
+      windowLeft: isSet(object.windowLeft)
+        ? globalThis.Boolean(object.windowLeft)
+        : isSet(object.window_left)
+        ? globalThis.Boolean(object.window_left)
+        : false,
+      confirmedLetters: isSet(object.confirmedLetters)
+        ? globalThis.Number(object.confirmedLetters)
+        : isSet(object.confirmed_letters)
+        ? globalThis.Number(object.confirmed_letters)
+        : 0,
     };
   },
 
@@ -1703,6 +1854,15 @@ export const SaveLetterRulesRequest: MessageFns<SaveLetterRulesRequest> = {
     if (message.confirmedDeletions !== 0) {
       obj.confirmedDeletions = Math.round(message.confirmedDeletions);
     }
+    if (message.letterYears !== 0) {
+      obj.letterYears = Math.round(message.letterYears);
+    }
+    if (message.windowLeft !== false) {
+      obj.windowLeft = message.windowLeft;
+    }
+    if (message.confirmedLetters !== 0) {
+      obj.confirmedLetters = Math.round(message.confirmedLetters);
+    }
     return obj;
   },
 
@@ -1716,18 +1876,24 @@ export const SaveLetterRulesRequest: MessageFns<SaveLetterRulesRequest> = {
     message.trialMonths = object.trialMonths ?? 0;
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     message.confirmedDeletions = object.confirmedDeletions ?? 0;
+    message.letterYears = object.letterYears ?? 0;
+    message.windowLeft = object.windowLeft ?? false;
+    message.confirmedLetters = object.confirmedLetters ?? 0;
     return message;
   },
 };
 
 function createBaseSaveLetterRulesResponse(): SaveLetterRulesResponse {
-  return { deletes: 0 };
+  return { deletes: 0, deletesLetters: 0 };
 }
 
 export const SaveLetterRulesResponse: MessageFns<SaveLetterRulesResponse> = {
   encode(message: SaveLetterRulesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.deletes !== 0) {
       writer.uint32(8).int32(message.deletes);
+    }
+    if (message.deletesLetters !== 0) {
+      writer.uint32(16).int32(message.deletesLetters);
     }
     return writer;
   },
@@ -1753,6 +1919,14 @@ export const SaveLetterRulesResponse: MessageFns<SaveLetterRulesResponse> = {
             message.deletes = reader.int32();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.deletesLetters = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1766,13 +1940,23 @@ export const SaveLetterRulesResponse: MessageFns<SaveLetterRulesResponse> = {
   },
 
   fromJSON(object: any): SaveLetterRulesResponse {
-    return { deletes: isSet(object.deletes) ? globalThis.Number(object.deletes) : 0 };
+    return {
+      deletes: isSet(object.deletes) ? globalThis.Number(object.deletes) : 0,
+      deletesLetters: isSet(object.deletesLetters)
+        ? globalThis.Number(object.deletesLetters)
+        : isSet(object.deletes_letters)
+        ? globalThis.Number(object.deletes_letters)
+        : 0,
+    };
   },
 
   toJSON(message: SaveLetterRulesResponse): unknown {
     const obj: any = {};
     if (message.deletes !== 0) {
       obj.deletes = Math.round(message.deletes);
+    }
+    if (message.deletesLetters !== 0) {
+      obj.deletesLetters = Math.round(message.deletesLetters);
     }
     return obj;
   },
@@ -1783,6 +1967,7 @@ export const SaveLetterRulesResponse: MessageFns<SaveLetterRulesResponse> = {
   fromPartial(object: DeepPartial<SaveLetterRulesResponse>): SaveLetterRulesResponse {
     const message = createBaseSaveLetterRulesResponse();
     message.deletes = object.deletes ?? 0;
+    message.deletesLetters = object.deletesLetters ?? 0;
     return message;
   },
 };
@@ -2711,7 +2896,7 @@ export const SaveTrialChildResponse: MessageFns<SaveTrialChildResponse> = {
 };
 
 function createBaseRemoveTrialChildRequest(): RemoveTrialChildRequest {
-  return { idempotencyKey: "", id: "" };
+  return { idempotencyKey: "", id: "", version: 0n };
 }
 
 export const RemoveTrialChildRequest: MessageFns<RemoveTrialChildRequest> = {
@@ -2721,6 +2906,12 @@ export const RemoveTrialChildRequest: MessageFns<RemoveTrialChildRequest> = {
     }
     if (message.id !== "") {
       writer.uint32(18).string(message.id);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(24).int64(message.version);
     }
     return writer;
   },
@@ -2754,6 +2945,14 @@ export const RemoveTrialChildRequest: MessageFns<RemoveTrialChildRequest> = {
             message.id = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2774,6 +2973,7 @@ export const RemoveTrialChildRequest: MessageFns<RemoveTrialChildRequest> = {
         ? globalThis.String(object.idempotency_key)
         : "",
       id: isSet(object.id) ? globalThis.String(object.id) : "",
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
     };
   },
 
@@ -2785,6 +2985,9 @@ export const RemoveTrialChildRequest: MessageFns<RemoveTrialChildRequest> = {
     if (message.id !== "") {
       obj.id = message.id;
     }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
     return obj;
   },
 
@@ -2795,6 +2998,7 @@ export const RemoveTrialChildRequest: MessageFns<RemoveTrialChildRequest> = {
     const message = createBaseRemoveTrialChildRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.id = object.id ?? "";
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     return message;
   },
 };
@@ -3441,6 +3645,9 @@ function createBaseGetLetterDraftResponse(): GetLetterDraftResponse {
     open: [],
     fingerprint: "",
     dateline: "",
+    trialAddress: "",
+    unprintable: [],
+    windowLeft: false,
   };
 }
 
@@ -3508,6 +3715,15 @@ export const GetLetterDraftResponse: MessageFns<GetLetterDraftResponse> = {
     }
     if (message.dateline !== "") {
       writer.uint32(170).string(message.dateline);
+    }
+    if (message.trialAddress !== "") {
+      writer.uint32(178).string(message.trialAddress);
+    }
+    for (const v of message.unprintable) {
+      writer.uint32(186).string(v!);
+    }
+    if (message.windowLeft !== false) {
+      writer.uint32(192).bool(message.windowLeft);
     }
     return writer;
   },
@@ -3693,6 +3909,30 @@ export const GetLetterDraftResponse: MessageFns<GetLetterDraftResponse> = {
             message.dateline = reader.string();
             continue;
           }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.trialAddress = reader.string();
+            continue;
+          }
+          case 23: {
+            if (tag !== 186) {
+              break;
+            }
+
+            message.unprintable.push(reader.string());
+            continue;
+          }
+          case 24: {
+            if (tag !== 192) {
+              break;
+            }
+
+            message.windowLeft = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3768,6 +4008,19 @@ export const GetLetterDraftResponse: MessageFns<GetLetterDraftResponse> = {
         : [],
       fingerprint: isSet(object.fingerprint) ? globalThis.String(object.fingerprint) : "",
       dateline: isSet(object.dateline) ? globalThis.String(object.dateline) : "",
+      trialAddress: isSet(object.trialAddress)
+        ? globalThis.String(object.trialAddress)
+        : isSet(object.trial_address)
+        ? globalThis.String(object.trial_address)
+        : "",
+      unprintable: globalThis.Array.isArray(object?.unprintable)
+        ? object.unprintable.map((e: any) => globalThis.String(e))
+        : [],
+      windowLeft: isSet(object.windowLeft)
+        ? globalThis.Boolean(object.windowLeft)
+        : isSet(object.window_left)
+        ? globalThis.Boolean(object.window_left)
+        : false,
     };
   },
 
@@ -3836,6 +4089,15 @@ export const GetLetterDraftResponse: MessageFns<GetLetterDraftResponse> = {
     if (message.dateline !== "") {
       obj.dateline = message.dateline;
     }
+    if (message.trialAddress !== "") {
+      obj.trialAddress = message.trialAddress;
+    }
+    if (message.unprintable?.length) {
+      obj.unprintable = message.unprintable;
+    }
+    if (message.windowLeft !== false) {
+      obj.windowLeft = message.windowLeft;
+    }
     return obj;
   },
 
@@ -3869,6 +4131,9 @@ export const GetLetterDraftResponse: MessageFns<GetLetterDraftResponse> = {
     message.open = object.open?.map((e) => e) || [];
     message.fingerprint = object.fingerprint ?? "";
     message.dateline = object.dateline ?? "";
+    message.trialAddress = object.trialAddress ?? "";
+    message.unprintable = object.unprintable?.map((e) => e) || [];
+    message.windowLeft = object.windowLeft ?? false;
     return message;
   },
 };
@@ -5175,7 +5440,7 @@ export const LetterServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Removes a template; letters that were written stay. NOT_FOUND "template". */
+    /** Removes a template; letters that were written stay. NOT_FOUND "template"; ABORTED "stale". */
     removeLetterTemplate: {
       name: "RemoveLetterTemplate",
       requestType: RemoveLetterTemplateRequest as typeof RemoveLetterTemplateRequest,
@@ -5185,9 +5450,10 @@ export const LetterServiceDefinition = {
       options: {},
     },
     /**
-     * Saves who signs for which site and how long a trial child is kept after her last day. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the
-     * school leadership, "trial_months"; ABORTED "stale". A shorter period that lets the next night delete children saves nothing and answers with their number (deletes),
-     * until confirmed_deletions names it.
+     * Saves who signs for which site, where the window of the envelopes is, how long a trial child is kept after her last day and the letters of a child after she has
+     * left. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the school leadership, "trial_months", "letter_years"; ABORTED "stale". A shorter
+     * period that lets the next night delete something saves nothing and answers with the numbers (deletes, deletes_letters), until confirmed_deletions and
+     * confirmed_letters name them.
      */
     saveLetterRules: {
       name: "SaveLetterRules",
@@ -5239,7 +5505,7 @@ export const LetterServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Deletes one with her letters. NOT_FOUND "trial_child", also for one who is enrolled by now. */
+    /** Deletes one with her letters. NOT_FOUND "trial_child", also for one who is enrolled by now; ABORTED "stale". */
     removeTrialChild: {
       name: "RemoveTrialChild",
       requestType: RemoveTrialChildRequest as typeof RemoveTrialChildRequest,

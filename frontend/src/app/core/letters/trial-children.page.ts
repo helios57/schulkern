@@ -235,11 +235,12 @@ export class TrialChildrenPage {
     this.clear();
     this.busy.set(true);
     try {
-      await this.api.removeTrialChild(crypto.randomUUID(), c.id);
+      await this.api.removeTrialChild(crypto.randomUUID(), c);
       await this.load();
       this.saved.set(this.i18n.t('letters.trial.removed'));
     } catch (error) {
       this.refuse(error);
+      if (this.stale()) await this.load();
     } finally {
       this.busy.set(false);
     }

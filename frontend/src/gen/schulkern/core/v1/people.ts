@@ -903,6 +903,11 @@ export interface Person {
   roleTerms: RoleTerm[];
   /** Staff: the state of her roles, to send back as SetRolesRequest.seen. */
   rolesState: string;
+  /**
+   * A student who came for a trial: the address that was given then, for the school admin alone, who says for which guardian it holds
+   * (LinkGuardianRequest.trial_address); unset when there is none.
+   */
+  trialAddress: Address | undefined;
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -1428,10 +1433,17 @@ export interface CreateStudentRequest {
   /** At most 4. New guardians get custody and academic view; a known email is linked with the same rights. */
   guardians: NewGuardian[];
   /**
-   * The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student, and a new
-   * guardian has the address of the trial. NOT_FOUND "trial_child" for one who is enrolled already.
+   * The child who came for a trial and is this student now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with the student.
+   * NOT_FOUND "trial_child" for one who is enrolled already.
    */
-  trialChildId?: string | undefined;
+  trialChildId?:
+    | string
+    | undefined;
+  /**
+   * The day the student comes or came to the school (Person.entered_on); required with trial_child_id, otherwise unset for unknown. INVALID_ARGUMENT "entered_on",
+   * also for a day after the school year of the class.
+   */
+  enteredOn: LocalDate | undefined;
 }
 
 /** A guardian to add together with a new student. */
@@ -1442,6 +1454,8 @@ export interface NewGuardian {
   lastName: string;
   /** The guardian's email address; a known address links the existing guardian. */
   email: string;
+  /** The office says that the address of the trial (CreateStudentRequest.trial_child_id) is this guardian's; whoever has an address keeps it. False: she gets none. */
+  trialAddress: boolean;
 }
 
 /** The student that was created. */
@@ -1585,6 +1599,8 @@ export interface LinkGuardianRequest {
   invite: boolean;
   /** The caller read that a pickup restriction may name this person, and saves anyway. */
   restrictedPersonConfirmed: boolean;
+  /** The caller says that the address of the trial (Person.trial_address) is this guardian's; whoever has an address keeps it. False: she gets none. */
+  trialAddress: boolean;
 }
 
 /** The guardian that was linked. */
@@ -6010,6 +6026,7 @@ function createBasePerson(): Person {
     coachHistory: [],
     roleTerms: [],
     rolesState: "",
+    trialAddress: undefined,
   };
 }
 
@@ -6141,6 +6158,9 @@ export const Person: MessageFns<Person> = {
     }
     if (message.rolesState !== "") {
       writer.uint32(370).string(message.rolesState);
+    }
+    if (message.trialAddress !== undefined) {
+      Address.encode(message.trialAddress, writer.uint32(490).fork()).join();
     }
     return writer;
   },
@@ -6496,6 +6516,14 @@ export const Person: MessageFns<Person> = {
             message.rolesState = reader.string();
             continue;
           }
+          case 61: {
+            if (tag !== 490) {
+              break;
+            }
+
+            message.trialAddress = Address.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6657,6 +6685,11 @@ export const Person: MessageFns<Person> = {
         : isSet(object.roles_state)
         ? globalThis.String(object.roles_state)
         : "",
+      trialAddress: isSet(object.trialAddress)
+        ? Address.fromJSON(object.trialAddress)
+        : isSet(object.trial_address)
+        ? Address.fromJSON(object.trial_address)
+        : undefined,
     };
   },
 
@@ -6785,6 +6818,9 @@ export const Person: MessageFns<Person> = {
     if (message.rolesState !== "") {
       obj.rolesState = message.rolesState;
     }
+    if (message.trialAddress !== undefined) {
+      obj.trialAddress = Address.toJSON(message.trialAddress);
+    }
     return obj;
   },
 
@@ -6848,6 +6884,9 @@ export const Person: MessageFns<Person> = {
     message.coachHistory = object.coachHistory?.map((e) => CoachSpan.fromPartial(e)) || [];
     message.roleTerms = object.roleTerms?.map((e) => RoleTerm.fromPartial(e)) || [];
     message.rolesState = object.rolesState ?? "";
+    message.trialAddress = (object.trialAddress !== undefined && object.trialAddress !== null)
+      ? Address.fromPartial(object.trialAddress)
+      : undefined;
     return message;
   },
 };
@@ -11622,6 +11661,7 @@ function createBaseCreateStudentRequest(): CreateStudentRequest {
     coachUserId: "",
     guardians: [],
     trialChildId: undefined,
+    enteredOn: undefined,
   };
 }
 
@@ -11659,6 +11699,9 @@ export const CreateStudentRequest: MessageFns<CreateStudentRequest> = {
     }
     if (message.trialChildId !== undefined) {
       writer.uint32(90).string(message.trialChildId);
+    }
+    if (message.enteredOn !== undefined) {
+      LocalDate.encode(message.enteredOn, writer.uint32(98).fork()).join();
     }
     return writer;
   },
@@ -11764,6 +11807,14 @@ export const CreateStudentRequest: MessageFns<CreateStudentRequest> = {
             message.trialChildId = reader.string();
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.enteredOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -11819,6 +11870,11 @@ export const CreateStudentRequest: MessageFns<CreateStudentRequest> = {
         : isSet(object.trial_child_id)
         ? globalThis.String(object.trial_child_id)
         : undefined,
+      enteredOn: isSet(object.enteredOn)
+        ? LocalDate.fromJSON(object.enteredOn)
+        : isSet(object.entered_on)
+        ? LocalDate.fromJSON(object.entered_on)
+        : undefined,
     };
   },
 
@@ -11857,6 +11913,9 @@ export const CreateStudentRequest: MessageFns<CreateStudentRequest> = {
     if (message.trialChildId !== undefined) {
       obj.trialChildId = message.trialChildId;
     }
+    if (message.enteredOn !== undefined) {
+      obj.enteredOn = LocalDate.toJSON(message.enteredOn);
+    }
     return obj;
   },
 
@@ -11878,12 +11937,15 @@ export const CreateStudentRequest: MessageFns<CreateStudentRequest> = {
     message.coachUserId = object.coachUserId ?? "";
     message.guardians = object.guardians?.map((e) => NewGuardian.fromPartial(e)) || [];
     message.trialChildId = object.trialChildId ?? undefined;
+    message.enteredOn = (object.enteredOn !== undefined && object.enteredOn !== null)
+      ? LocalDate.fromPartial(object.enteredOn)
+      : undefined;
     return message;
   },
 };
 
 function createBaseNewGuardian(): NewGuardian {
-  return { firstName: "", lastName: "", email: "" };
+  return { firstName: "", lastName: "", email: "", trialAddress: false };
 }
 
 export const NewGuardian: MessageFns<NewGuardian> = {
@@ -11896,6 +11958,9 @@ export const NewGuardian: MessageFns<NewGuardian> = {
     }
     if (message.email !== "") {
       writer.uint32(26).string(message.email);
+    }
+    if (message.trialAddress !== false) {
+      writer.uint32(32).bool(message.trialAddress);
     }
     return writer;
   },
@@ -11937,6 +12002,14 @@ export const NewGuardian: MessageFns<NewGuardian> = {
             message.email = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.trialAddress = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -11962,6 +12035,11 @@ export const NewGuardian: MessageFns<NewGuardian> = {
         ? globalThis.String(object.last_name)
         : "",
       email: isSet(object.email) ? globalThis.String(object.email) : "",
+      trialAddress: isSet(object.trialAddress)
+        ? globalThis.Boolean(object.trialAddress)
+        : isSet(object.trial_address)
+        ? globalThis.Boolean(object.trial_address)
+        : false,
     };
   },
 
@@ -11976,6 +12054,9 @@ export const NewGuardian: MessageFns<NewGuardian> = {
     if (message.email !== "") {
       obj.email = message.email;
     }
+    if (message.trialAddress !== false) {
+      obj.trialAddress = message.trialAddress;
+    }
     return obj;
   },
 
@@ -11987,6 +12068,7 @@ export const NewGuardian: MessageFns<NewGuardian> = {
     message.firstName = object.firstName ?? "";
     message.lastName = object.lastName ?? "";
     message.email = object.email ?? "";
+    message.trialAddress = object.trialAddress ?? false;
     return message;
   },
 };
@@ -13046,6 +13128,7 @@ function createBaseLinkGuardianRequest(): LinkGuardianRequest {
     validUntil: undefined,
     invite: false,
     restrictedPersonConfirmed: false,
+    trialAddress: false,
   };
 }
 
@@ -13080,6 +13163,9 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
     }
     if (message.restrictedPersonConfirmed !== false) {
       writer.uint32(80).bool(message.restrictedPersonConfirmed);
+    }
+    if (message.trialAddress !== false) {
+      writer.uint32(88).bool(message.trialAddress);
     }
     return writer;
   },
@@ -13177,6 +13263,14 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
             message.restrictedPersonConfirmed = reader.bool();
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.trialAddress = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -13229,6 +13323,11 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
         : isSet(object.restricted_person_confirmed)
         ? globalThis.Boolean(object.restricted_person_confirmed)
         : false,
+      trialAddress: isSet(object.trialAddress)
+        ? globalThis.Boolean(object.trialAddress)
+        : isSet(object.trial_address)
+        ? globalThis.Boolean(object.trial_address)
+        : false,
     };
   },
 
@@ -13264,6 +13363,9 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
     if (message.restrictedPersonConfirmed !== false) {
       obj.restrictedPersonConfirmed = message.restrictedPersonConfirmed;
     }
+    if (message.trialAddress !== false) {
+      obj.trialAddress = message.trialAddress;
+    }
     return obj;
   },
 
@@ -13288,6 +13390,7 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
       : undefined;
     message.invite = object.invite ?? false;
     message.restrictedPersonConfirmed = object.restrictedPersonConfirmed ?? false;
+    message.trialAddress = object.trialAddress ?? false;
     return message;
   },
 };

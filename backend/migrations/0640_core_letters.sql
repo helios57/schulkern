@@ -1,10 +1,13 @@
 -- 0640_core_letters: the letters and confirmations of the school, who signs them, and the children who only come for a trial (package letters; slice 9B.49;
 -- REQ-CUST-COMM-031 to -034; UJ-19.S50 to S53, E50 to E52; DATA-MODEL §4).
 
--- One row: how long a trial child who does not enrol is kept, counted from her last day. row_version is that of the form with who signs.
+-- One row: how long a trial child who does not enrol is kept, counted from her last day; how many years after a child has left her letters are kept
+-- (attending.At); and whether the window of the envelopes is on the left. row_version is that of the form with who signs.
 CREATE TABLE letter_settings (
     singleton    boolean  PRIMARY KEY DEFAULT true CHECK (singleton),
     trial_months smallint NOT NULL CHECK (trial_months BETWEEN 1 AND 60),
+    letter_years smallint NOT NULL DEFAULT 1 CHECK (letter_years BETWEEN 0 AND 50),
+    window_left  boolean  NOT NULL DEFAULT false,
     row_version  bigint   NOT NULL DEFAULT 1
 );
 COMMENT ON TABLE letter_settings IS 'retention: NONE (a school setting, no personal data)';
@@ -61,7 +64,7 @@ CREATE INDEX letter_signers_user_idx ON letter_signers (user_id);
 COMMENT ON TABLE letter_signers IS 'retention: NONE (a school setting; a row goes with the person)';
 
 -- A child who only comes for a trial: a record of its own, so she stands in no list, count, alarm, kitchen or bus. student_id is the child she became; the
--- row then only keeps what the school had, until it goes with the others.
+-- row then keeps the address of her parents until a guardian has one (core/letters Maintain): nobody gets it without the word of the office.
 CREATE TABLE trial_children (
     trial_child_id  uuid        PRIMARY KEY DEFAULT uuidv7(),
     first_name      text        NOT NULL CHECK (first_name <> '' AND char_length(first_name) <= 80),
@@ -82,7 +85,7 @@ CREATE TABLE trial_children (
 );
 CREATE INDEX trial_children_last_day_idx ON trial_children (last_day);
 CREATE INDEX trial_children_site_idx ON trial_children (site_id);
-COMMENT ON TABLE trial_children IS 'retention: APPLICANT (letter_settings.trial_months after the last trial day)';
+COMMENT ON TABLE trial_children IS 'retention: APPLICANT (letter_settings.trial_months after the last trial day; of a child who is admitted once a guardian has an address, or with her letters)';
 
 -- A written letter: nobody changes it. pdf_sealed is the finished A4 file, sealed because a signature stands in it, with AAD = letter_id ":pdf". It belongs
 -- to a child or to a trial child, whose letters go over to the child she becomes.
@@ -103,7 +106,7 @@ CREATE TABLE letters (
 );
 CREATE INDEX letters_student_idx ON letters (student_id, written_at);
 CREATE INDEX letters_trial_child_idx ON letters (trial_child_id, written_at);
-COMMENT ON TABLE letters IS 'retention: OPERATIONAL (with the child; those of a trial child with her)';
+COMMENT ON TABLE letters IS 'retention: OPERATIONAL (letter_settings.letter_years after the child has left; those of a trial child with her)';
 
 -- The guardians a letter is addressed to; sent_at is when it was sent to her in Schulkern, NULL while she has it only on paper or not yet.
 CREATE TABLE letter_recipients (
@@ -114,3 +117,6 @@ CREATE TABLE letter_recipients (
 );
 CREATE INDEX letter_recipients_guardian_idx ON letter_recipients (guardian_id);
 COMMENT ON TABLE letter_recipients IS 'retention: OPERATIONAL (with the letter)';
+
+-- The office said that the address of the trial is that of the guardian it named with a child who waits (schoolyear.Guardian).
+ALTER TABLE student_entries ADD COLUMN guardian_trial_address boolean NOT NULL DEFAULT false;

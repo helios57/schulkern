@@ -55,11 +55,12 @@ type LetterServiceClient interface {
 	// Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: "name", "locale" (also without a German text), "title",
 	// "body", or "placeholder:<word>" for one that does not exist; ALREADY_EXISTS "name"; NOT_FOUND "template"; ABORTED "stale".
 	SaveLetterTemplate(ctx context.Context, in *SaveLetterTemplateRequest, opts ...grpc.CallOption) (*SaveLetterTemplateResponse, error)
-	// Removes a template; letters that were written stay. NOT_FOUND "template".
+	// Removes a template; letters that were written stay. NOT_FOUND "template"; ABORTED "stale".
 	RemoveLetterTemplate(ctx context.Context, in *RemoveLetterTemplateRequest, opts ...grpc.CallOption) (*RemoveLetterTemplateResponse, error)
-	// Saves who signs for which site and how long a trial child is kept after her last day. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the
-	// school leadership, "trial_months"; ABORTED "stale". A shorter period that lets the next night delete children saves nothing and answers with their number (deletes),
-	// until confirmed_deletions names it.
+	// Saves who signs for which site, where the window of the envelopes is, how long a trial child is kept after her last day and the letters of a child after she has
+	// left. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the school leadership, "trial_months", "letter_years"; ABORTED "stale". A shorter
+	// period that lets the next night delete something saves nothing and answers with the numbers (deletes, deletes_letters), until confirmed_deletions and
+	// confirmed_letters name them.
 	SaveLetterRules(ctx context.Context, in *SaveLetterRulesRequest, opts ...grpc.CallOption) (*SaveLetterRulesResponse, error)
 	// Reads the caller's own function and signature: nobody reads that of somebody else.
 	GetOwnSignature(ctx context.Context, in *GetOwnSignatureRequest, opts ...grpc.CallOption) (*GetOwnSignatureResponse, error)
@@ -71,7 +72,7 @@ type LetterServiceClient interface {
 	// Adds or changes one. INVALID_ARGUMENT names the field: "first_name", "last_name", "site_id", "first_day", "last_day", "parents", "address"; NOT_FOUND "trial_child", also
 	// for one who is enrolled by now; ABORTED "stale".
 	SaveTrialChild(ctx context.Context, in *SaveTrialChildRequest, opts ...grpc.CallOption) (*SaveTrialChildResponse, error)
-	// Deletes one with her letters. NOT_FOUND "trial_child", also for one who is enrolled by now.
+	// Deletes one with her letters. NOT_FOUND "trial_child", also for one who is enrolled by now; ABORTED "stale".
 	RemoveTrialChild(ctx context.Context, in *RemoveTrialChildRequest, opts ...grpc.CallOption) (*RemoveTrialChildResponse, error)
 	// Shows the letter as it would be written: the text with everything filled in, what is missing, and what can be chosen. Nothing is stored. INVALID_ARGUMENT names the
 	// field: "person" without exactly one child, "locale", "title", "body", "address", "place", "values", "placeholder:<word>", "signer_user_id"; NOT_FOUND "student", "trial_child", "template", "year",
@@ -286,11 +287,12 @@ type LetterServiceServer interface {
 	// Adds or changes a template; letters that were written stay as they are. INVALID_ARGUMENT names the field: "name", "locale" (also without a German text), "title",
 	// "body", or "placeholder:<word>" for one that does not exist; ALREADY_EXISTS "name"; NOT_FOUND "template"; ABORTED "stale".
 	SaveLetterTemplate(context.Context, *SaveLetterTemplateRequest) (*SaveLetterTemplateResponse, error)
-	// Removes a template; letters that were written stay. NOT_FOUND "template".
+	// Removes a template; letters that were written stay. NOT_FOUND "template"; ABORTED "stale".
 	RemoveLetterTemplate(context.Context, *RemoveLetterTemplateRequest) (*RemoveLetterTemplateResponse, error)
-	// Saves who signs for which site and how long a trial child is kept after her last day. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the
-	// school leadership, "trial_months"; ABORTED "stale". A shorter period that lets the next night delete children saves nothing and answers with their number (deletes),
-	// until confirmed_deletions names it.
+	// Saves who signs for which site, where the window of the envelopes is, how long a trial child is kept after her last day and the letters of a child after she has
+	// left. INVALID_ARGUMENT "site_id", "user_id" for somebody who does not belong to the school leadership, "trial_months", "letter_years"; ABORTED "stale". A shorter
+	// period that lets the next night delete something saves nothing and answers with the numbers (deletes, deletes_letters), until confirmed_deletions and
+	// confirmed_letters name them.
 	SaveLetterRules(context.Context, *SaveLetterRulesRequest) (*SaveLetterRulesResponse, error)
 	// Reads the caller's own function and signature: nobody reads that of somebody else.
 	GetOwnSignature(context.Context, *GetOwnSignatureRequest) (*GetOwnSignatureResponse, error)
@@ -302,7 +304,7 @@ type LetterServiceServer interface {
 	// Adds or changes one. INVALID_ARGUMENT names the field: "first_name", "last_name", "site_id", "first_day", "last_day", "parents", "address"; NOT_FOUND "trial_child", also
 	// for one who is enrolled by now; ABORTED "stale".
 	SaveTrialChild(context.Context, *SaveTrialChildRequest) (*SaveTrialChildResponse, error)
-	// Deletes one with her letters. NOT_FOUND "trial_child", also for one who is enrolled by now.
+	// Deletes one with her letters. NOT_FOUND "trial_child", also for one who is enrolled by now; ABORTED "stale".
 	RemoveTrialChild(context.Context, *RemoveTrialChildRequest) (*RemoveTrialChildResponse, error)
 	// Shows the letter as it would be written: the text with everything filled in, what is missing, and what can be chosen. Nothing is stored. INVALID_ARGUMENT names the
 	// field: "person" without exactly one child, "locale", "title", "body", "address", "place", "values", "placeholder:<word>", "signer_user_id"; NOT_FOUND "student", "trial_child", "template", "year",

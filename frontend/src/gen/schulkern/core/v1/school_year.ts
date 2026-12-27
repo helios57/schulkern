@@ -669,10 +669,14 @@ export interface AddYearStudentRequest {
   /** Her email address. */
   guardianEmail: string;
   /**
-   * The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and the guardian gets the
-   * address of the trial when she is enrolled. NOT_FOUND "trial_child" for one who is entered already.
+   * The child who came for a trial and is this one now (UUID, LetterService.ListTrialChildren); empty for none. Her letters stay with her, and first_day
+   * is required and stays as the day she came to the school. NOT_FOUND "trial_child" for one who is entered already.
    */
-  trialChildId?: string | undefined;
+  trialChildId?:
+    | string
+    | undefined;
+  /** The office says that the address of the trial is the guardian's: she gets it when the child is enrolled, unless she has one. False: she gets none. */
+  guardianTrialAddress: boolean;
 }
 
 /** The child is added. */
@@ -4358,6 +4362,7 @@ function createBaseAddYearStudentRequest(): AddYearStudentRequest {
     guardianLastName: "",
     guardianEmail: "",
     trialChildId: undefined,
+    guardianTrialAddress: false,
   };
 }
 
@@ -4404,6 +4409,9 @@ export const AddYearStudentRequest: MessageFns<AddYearStudentRequest> = {
     }
     if (message.trialChildId !== undefined) {
       writer.uint32(114).string(message.trialChildId);
+    }
+    if (message.guardianTrialAddress !== false) {
+      writer.uint32(120).bool(message.guardianTrialAddress);
     }
     return writer;
   },
@@ -4533,6 +4541,14 @@ export const AddYearStudentRequest: MessageFns<AddYearStudentRequest> = {
             message.trialChildId = reader.string();
             continue;
           }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.guardianTrialAddress = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4609,6 +4625,11 @@ export const AddYearStudentRequest: MessageFns<AddYearStudentRequest> = {
         : isSet(object.trial_child_id)
         ? globalThis.String(object.trial_child_id)
         : undefined,
+      guardianTrialAddress: isSet(object.guardianTrialAddress)
+        ? globalThis.Boolean(object.guardianTrialAddress)
+        : isSet(object.guardian_trial_address)
+        ? globalThis.Boolean(object.guardian_trial_address)
+        : false,
     };
   },
 
@@ -4656,6 +4677,9 @@ export const AddYearStudentRequest: MessageFns<AddYearStudentRequest> = {
     if (message.trialChildId !== undefined) {
       obj.trialChildId = message.trialChildId;
     }
+    if (message.guardianTrialAddress !== false) {
+      obj.guardianTrialAddress = message.guardianTrialAddress;
+    }
     return obj;
   },
 
@@ -4682,6 +4706,7 @@ export const AddYearStudentRequest: MessageFns<AddYearStudentRequest> = {
     message.guardianLastName = object.guardianLastName ?? "";
     message.guardianEmail = object.guardianEmail ?? "";
     message.trialChildId = object.trialChildId ?? undefined;
+    message.guardianTrialAddress = object.guardianTrialAddress ?? false;
     return message;
   },
 };

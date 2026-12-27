@@ -192,6 +192,8 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
 });
+// The files of one worker share the page: a click that stays silent would hold up the next one.
+afterEach(() => vi.restoreAllMocks());
 
 describe('Eigene Listen', () => {
   it('opens the first list with its groups, and says what has no answer', async () => {
