@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-18.E1`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**355 requirements (320 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1466 steps · 15 personas**
+**360 requirements (325 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1473 steps · 15 personas**
 
 ## Journeys
 
@@ -174,6 +174,11 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-032` | MUST | A letter about a child | `UP-12`, `UP-09` | `UJ-19.S51`, `UJ-19.E50`, `UJ-19.E51` |
 | `REQ-CUST-COMM-033` | MUST | A child who comes for a trial | `UP-12`, `UP-09` | `UJ-19.S52`, `UJ-19.E52` |
 | `REQ-CUST-COMM-034` | MUST | Letters for the parents | `UP-01`, `UP-02`, `UP-12` | `UJ-19.S53`, `UJ-19.E50` |
+| `REQ-CUST-COMM-035` | MUST | The communes of the children | `UP-12`, `UP-09`, `UP-02` | `UJ-19.S54`, `UJ-19.E53` |
+| `REQ-CUST-COMM-036` | MUST | The yearly confirmations for the communes | `UP-12`, `UP-09` | `UJ-19.S55`, `UJ-19.E53`, `UJ-19.E55` |
+| `REQ-CUST-COMM-037` | MUST | Sending to a commune | `UP-12`, `UP-09` | `UJ-19.S55`, `UJ-19.S57`, `UJ-19.E53`, `UJ-19.E54` |
+| `REQ-CUST-COMM-038` | MUST | Who enters or leaves during the year | `UP-12` | `UJ-19.S56`, `UJ-19.E55` |
+| `REQ-CUST-COMM-039` | MUST | The parents get a copy | `UP-02`, `UP-12` | `UJ-19.S57`, `UJ-19.E53` |
 | `REQ-CUST-FIN-001` | MUST | Family finance view | `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.S2`, `UJ-05.S14`, `UJ-05.E4`, `UJ-05.S8`, `UJ-05.S9`, `UJ-05.S11`, `UJ-05.S17`, `UJ-05.S19`, `UJ-05.E11`, `UJ-05.E12`, `UJ-05.E6` |
 | `REQ-CUST-FIN-002` | MUST | Tariffs & split debtors | `UP-08`, `UP-02` | `UJ-05.S1`, `UJ-05.S15`, `UJ-03.S13`, `UJ-05.E6`, `UJ-05.E12`, `UJ-05.E19`, `UJ-05.S4`, `UJ-08.S5` |
 | `REQ-CUST-FIN-003` | MUST | Variable charges | `UP-08` | `UJ-05.S1`, `UJ-05.E8`, `UJ-05.S19`, `UJ-05.E20` |

@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-27: confirmations for the communes (issue 539)
+
+The office keeps the communes and says to which one each child belongs; families name it in their form. On a day that the school sets once, the confirmations of school of all children are ready, listed by commune, with who still lacks a commune or a date of birth. A click finishes those of a commune. Whoever enters later or leaves during the year brings a hint, but nobody at the regular end after the last grade. The parents get a copy among their letters (migration 0641).
+
+The server sends the confirmations by email only when its operator switched that on (`SCHULKERN_COMMUNE_MAIL`), one email for each commune with a PDF for each child. Otherwise the office loads one PDF for each commune and notes that it sent it. The public demo never sends one.
+
 ## 2026-12-27: letters and confirmations (issue 537)
 
 The office writes letters about a child from templates of the school: *Schnupperbestätigung*, *Anmeldebestätigung*, *Schulbestätigung* and *Austrittsbestätigung* are there to begin with, and the school leadership changes them and adds others, in up to four languages. Name, dates, school year, salutation and address are filled in; what is missing is named and typed once. The letter carries the logo, the place and the date, and the signature that the person of the leadership stored herself. A finished letter never changes. It is printed, or sent to the parents of one household, who open it after signing in.

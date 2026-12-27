@@ -17,6 +17,8 @@
 #   SCHULKERN_FIELD_KEYS       v1:<64 hex> (generated once; keep an offline copy)
 #   SMTP_HOST SMTP_PORT SMTP_FROM [SMTP_USER SMTP_PASSWORD]
 #   SCHULKERN_OPERATOR_EMAIL   alerts and restore-test results
+#   [SCHULKERN_COMMUNE_MAIL]   1: the confirmations of the children go to their communes by email
+#                              (optional, off by default; read OPERATIONS-AND-DEPLOYMENT section 4 first)
 #   [GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET]   sign-in with Google (optional, together)
 #   [MICROSOFT_OAUTH_CLIENT_ID MICROSOFT_OAUTH_CLIENT_SECRET MICROSOFT_OAUTH_TENANT_ID]
 #                              sign-in with the school's Microsoft tenant (optional, together)
@@ -104,6 +106,7 @@ services:
       SMTP_FROM: ${SMTP_FROM:?}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SCHULKERN_COMMUNE_MAIL: ${SCHULKERN_COMMUNE_MAIL:-}
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
       MICROSOFT_OAUTH_CLIENT_ID: ${MICROSOFT_OAUTH_CLIENT_ID:-}

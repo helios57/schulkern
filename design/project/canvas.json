@@ -3619,6 +3619,36 @@
       "w": 390,
       "h": 844,
       "title": "Parents: the letters of the school (phone)"
+    },
+    "Communes.dc.html": {
+      "x": 0,
+      "y": 141170,
+      "w": 1280,
+      "h": 1300,
+      "title": "Office: the communes of the children",
+      "expand": "fill"
+    },
+    "CommunesPhone.dc.html": {
+      "x": 1360,
+      "y": 141170,
+      "w": 390,
+      "h": 844,
+      "title": "Office: the communes of the children (phone)"
+    },
+    "Confirmations.dc.html": {
+      "x": 0,
+      "y": 142570,
+      "w": 1280,
+      "h": 1200,
+      "title": "Office: the confirmations for the communes",
+      "expand": "fill"
+    },
+    "ConfirmationsPhone.dc.html": {
+      "x": 1360,
+      "y": 142570,
+      "w": 390,
+      "h": 844,
+      "title": "Office: the confirmations for the communes (phone)"
     }
   },
   "order": [

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schulgemeinden</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{me}}"><span class="sk-avatar" aria-hidden="true">{{init}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{init}}</span><span><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+    <main class="sk-main">
+    <header class="sk-pagehead"><div><h1 class="sk-h1">Schulgemeinden</h1><p class="sk-sm sk-muted" style="margin: 0">Jedes Kind gehört zu einer Schulgemeinde. Du setzt sie auf seiner Seite unter Personen, oder die Eltern geben sie im Formular an.</p></div></header><button class="sk-btn sk-btn--primary">Schulgemeinde erfassen</button><sc-if value="{{form}}" hint-placeholder-val="{{ false }}"><section class="sk-card sk-vstack"><h2 class="sk-h3" style="margin: 0">Schulgemeinde erfassen</h2><label class="sk-field"><span class="sk-label">Name</span><input class="sk-input" value="Gemeinde Talwil"></label><label class="sk-field"><span class="sk-label">E-Mail</span><input class="sk-input" value="schule@talwil.example.ch"></label><label class="sk-field"><span class="sk-label">Strasse</span><input class="sk-input" value="Dorfplatz"></label><label class="sk-field"><span class="sk-label">Ort</span><input class="sk-input" value="Talwil"></label><div class="sk-cluster"><button class="sk-btn sk-btn--secondary">Abbrechen</button><button class="sk-btn sk-btn--primary">Speichern</button></div></section></sc-if><sc-if value="{{list}}" hint-placeholder-val="{{ false }}"><section class="sk-card sk-vstack"><h2 class="sk-h3" style="margin: 0">Gemeinde Bergwil</h2><span class="sk-sm">1 Kind</span><span class="sk-sm sk-muted">Keine E-Mail</span><sc-if value="{{ask}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">1 Kind gehört zu dieser Gemeinde und hat danach keine mehr. Trotzdem entfernen?</p><div class="sk-cluster"><button class="sk-btn sk-btn--secondary">Abbrechen</button><button class="sk-btn sk-btn--danger">Ja, entfernen</button></div></sc-if><sc-if value="{{rest}}" hint-placeholder-val="{{ false }}"><div class="sk-cluster"><button class="sk-btn sk-btn--secondary">Ändern</button><button class="sk-btn sk-btn--secondary">Entfernen</button></div></sc-if></section><section class="sk-card sk-vstack"><h2 class="sk-h3" style="margin: 0">Gemeinde Talwil</h2><span class="sk-sm">2 Kinder</span><span class="sk-sm sk-muted">schule@talwil.example.ch · Dorfplatz 1, 9998 Talwil</span><div class="sk-cluster"><button class="sk-btn sk-btn--secondary">Ändern</button><button class="sk-btn sk-btn--secondary">Entfernen</button></div></section></sc-if><sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">Noch keine Schulgemeinde erfasst.</p></sc-if><section class="sk-card sk-vstack"><h2 class="sk-h2" style="margin: 0">Bestätigungen vorbereiten</h2><p style="margin: 0">An diesem Tag liegen jedes Jahr die Schulbestätigungen aller Kinder bereit, und das Büro bekommt eine Mitteilung. Verschickt wird erst mit einem Klick.</p><label class="sk-field"><span class="sk-label">Monat</span><input class="sk-input" value="September"></label><label class="sk-field"><span class="sk-label">Tag</span><input class="sk-input" value="1"></label><label class="sk-field"><span class="sk-label">Vorlage der Schulbestätigung</span><input class="sk-input" value="Schulbestätigung"></label><label class="sk-field"><span class="sk-label">Vorlage der Austrittsbestätigung</span><input class="sk-input" value="Austrittsbestätigung"></label><p class="sk-help" style="margin: 0">Der Versand per E-Mail an Gemeinden ist ausgeschaltet. Lade das PDF herunter, verschicke es selbst und halte es hier fest.</p><button class="sk-btn sk-btn--primary">Speichern</button></section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","erfassen","entfernen","keine"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const z = this.props.zustand ?? 'Liste';
+    return Object.assign(this.look(), { me: 'Karin Tobler', init: 'KT', role: 'Schulleitung', list: z !== 'keine', form: z === 'erfassen', ask: z === 'entfernen', rest: z !== 'entfernen', none: z === 'keine' });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1300px' };
+  }
+}
+</script>
+</body>
+</html>
