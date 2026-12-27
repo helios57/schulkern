@@ -5,7 +5,7 @@ import { expect, test } from '../../fixtures';
 import { BEN, STEFAN, student } from '../../fixtures/behalf';
 import { withRpc, writeOfferings } from '../../fixtures/catalog';
 import { NORA } from '../../fixtures/coach';
-import { ELIN } from '../../fixtures/decide';
+import { ELIN, openNotices } from '../../fixtures/decide';
 import { askedForRobotik, loginStudents, windowCloses } from '../../fixtures/enrol-admin';
 import { signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
 import type { Mail } from '../../fixtures/mail';
@@ -175,7 +175,7 @@ test.describe('UJ-17 cancel and move', () => {
     expect(await notices(stefan, 'abgesagt')).toEqual([text]);
     expect(await notices(lukas, 'abgesagt')).toEqual([text]);
     expect(await notices(ruth, 'abgesagt')).toEqual(['Das Angebot «Töpfern» ist abgesagt.']);
-    await page.goto('/notifications');
+    await openNotices(page);
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'abgesagt' })).toHaveCount(0);
     await server.quiesce();
     // Each of the three students, a guardian and the coach of each have the neutral email once.
@@ -333,7 +333,7 @@ test.describe('UJ-17 cancel and move', () => {
     expect(await notices(mirjam, 'verschoben')).toEqual([`${NORA.firstName} ist ${moved}`]);
     expect(await notices(lukas, 'verschoben')).toEqual([`${NORA.name} ist ${moved}`]);
     expect(await notices(petra, 'verschoben')).toEqual([`${NORA.name} ist ${moved}`]);
-    await page.goto('/notifications');
+    await openNotices(page);
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'verschoben' })).toHaveCount(0);
     await server.quiesce();
     for (const [i, email] of told.entries()) {

@@ -4,7 +4,7 @@ import { OverrideStatus } from '../../../frontend/src/gen/schulkern/core/v1/over
 import { EnrolmentStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { offerAll } from '../../fixtures/behalf';
-import { noticeTexts } from '../../fixtures/decide';
+import { noticeTexts, openNotices } from '../../fixtures/decide';
 import { askedForRobotik, loginStudents, windowCloses } from '../../fixtures/enrol-admin';
 import type { Server } from '../../fixtures/harness';
 import type { Mail } from '../../fixtures/mail';
@@ -392,7 +392,7 @@ test.describe('UJ-17 the school admin decides requests', () => {
       ).toEqual([promoted]);
     }
     if (coachName !== 'Simon Hunziker' && coachName !== 'Ruth Ammann') {
-      await coachPage.goto('/notifications');
+      await openNotices(coachPage);
       await expect(coachPage.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
     }
   });

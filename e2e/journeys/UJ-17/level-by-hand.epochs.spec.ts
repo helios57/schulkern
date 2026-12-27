@@ -9,6 +9,7 @@ import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epoc
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
+import { openNotices } from '../../fixtures/decide';
 import { setUpGrids } from '../../fixtures/grids';
 import type { Server } from '../../fixtures/harness';
 import { inviteLinkIn } from '../../fixtures/invite';
@@ -215,8 +216,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     expect(await notices(lukas)).toContain(text);
-    await page.goto('/notifications');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await openNotices(page);
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: text })).toHaveCount(0);
     expect(await noticeMails(server, mail, CLAIRE.email)).toBe(claireBefore + 1);
     expect(await noticeMails(server, mail, lukasMail)).toBe(lukasBefore + 1);

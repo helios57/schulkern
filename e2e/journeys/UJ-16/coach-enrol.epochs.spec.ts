@@ -5,7 +5,7 @@ import { EnrolmentAdminServiceDefinition } from '../../../frontend/src/gen/schul
 import { expect, test } from '../../fixtures';
 import { chooseEpoch } from '../../fixtures/module-list';
 import { guardian, offerAll } from '../../fixtures/behalf';
-import { noticeTexts } from '../../fixtures/decide';
+import { noticeTexts, openNotices } from '../../fixtures/decide';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { outcome } from '../../fixtures/requests';
 import { rawRpc } from '../../fixtures/rpc';
@@ -156,7 +156,7 @@ test.describe('UJ-16 a coach enrols several coachees', () => {
     expect(teacher).toHaveLength(1);
     for (const name of ['Ruth Ammann', ...ENROLLED]) expect(teacher[0]).toContain(name);
     for (const who of [ruth, lukas]) {
-      await who.goto('/notifications');
+      await openNotices(who);
       await expect(who.getByTestId('notifications.entry.what').filter({ hasText: 'Singen' })).toHaveCount(0);
     }
   });

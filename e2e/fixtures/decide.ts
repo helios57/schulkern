@@ -105,6 +105,12 @@ export async function waiting(page: Page, server: Server) {
 export const notices = async (mail: Mail, email: string) =>
   (await mail.to(email)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
 
+/** Opens the notification list of the person of the page and waits until it is read: only then does "no such notice" say something. */
+export async function openNotices(page: Page): Promise<void> {
+  await page.goto('/notifications');
+  await expect(page.getByTestId('notifications.list').or(page.getByTestId('notifications.empty'))).toBeVisible();
+}
+
 /** The notice texts of the notification list of the person of the page. */
 export async function noticeTexts(page: Page): Promise<string[]> {
   await page.goto('/notifications');

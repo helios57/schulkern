@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import { BEN, STEFAN, student } from '../../fixtures/behalf';
 import { withRpc, writeOfferings } from '../../fixtures/catalog';
-import { ELIN } from '../../fixtures/decide';
+import { ELIN, openNotices } from '../../fixtures/decide';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY } from '../../fixtures/planner';
 import { seed } from '../../fixtures/seed';
@@ -86,7 +86,7 @@ test.describe('UJ-17 the office changes what is released', () => {
     // Both teachers are told of their own part (neither coaches one of the three); the person who made it gets none.
     expect(await notices(ruth, 'unterrichtest')).toEqual(['Du unterrichtest «Töpfern» nicht mehr.']);
     expect(await notices(petra, 'unterrichtest')).toEqual(['Du unterrichtest jetzt «Töpfern».']);
-    await page.goto('/notifications');
+    await openNotices(page);
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'wurde geändert' })).toHaveCount(0);
     await server.quiesce();
     for (const email of [ELIN.email, STEFAN.email, seed.people.lukas.email]) {

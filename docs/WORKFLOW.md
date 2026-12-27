@@ -51,6 +51,7 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 22. **Nothing new in the first package:** a text goes into the dictionary of the page that shows it, never into `shell.json` unless the frame shows it without a click; a class goes into the sheet of its area, one that only the shell has into `menu.css`; a sheet or dialog comes with `lazyCard`, or with the part that needs it without a network (FRONTEND-AND-UX §1).
 23. **A changed default is a change of the rule:** search the requirements, the journeys, the texts in four languages and the tests for the old number in the same round. A statement about the law says no more than its source.
 24. **A changed example data set is loaded as the demo loads it:** a bundle that changes the example data runs the tests of `cmd/schulkern` (`demo-reset` with testers and with the mail domain) before it reports.
+25. **"Nothing there" is asserted on a page that has loaded:** `toHaveCount(0)` right after `goto` is green before the list arrives. The test first waits for what the page shows when it has read its data (for the notices `openNotices` in `e2e/fixtures/decide.ts`).
 
 ## 4. Rounds
 

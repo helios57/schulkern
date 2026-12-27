@@ -7,7 +7,7 @@ import { expect, test } from '../../fixtures';
 import { chooseEpoch } from '../../fixtures/module-list';
 import { guardian, offerAll, studentAccepts } from '../../fixtures/behalf';
 import { NORA } from '../../fixtures/coach';
-import { card, noticeTexts } from '../../fixtures/decide';
+import { card, noticeTexts, openNotices } from '../../fixtures/decide';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { outcome } from '../../fixtures/requests';
 import { rawRpc } from '../../fixtures/rpc';
@@ -204,7 +204,7 @@ test.describe('UJ-16 teachers enrol several students', () => {
     expect(leoFamily).toHaveLength(1);
     expect(leoFamily[0]).toContain('Lukas Meier hat Leo');
     expect(leoFamily[0]).not.toContain('wartet auf Entscheid');
-    await lukas.goto('/notifications');
+    await openNotices(lukas);
     await expect(lukas.getByTestId('notifications.entry.what').filter({ hasText: 'Zeichnen' })).toHaveCount(0);
 
     // She decides it: nine participants.
@@ -310,8 +310,10 @@ test.describe('UJ-16 teachers enrol several students', () => {
     const family = about(await noticeTexts(ursula), 'Tim');
     expect(family).toHaveLength(1);
     expect(family[0]).toContain('Ruth Ammann hat Tim');
-    await ruth.goto('/notifications');
-    await expect(ruth.getByTestId('notifications.entry.what').filter({ hasText: 'Töpfern' })).toHaveCount(0);
+    await openNotices(ruth);
+    // As the teacher of the offering she was told of the three whom Karin Tobler enrolled, and of none of her own.
+    await expect(ruth.getByTestId('notifications.entry.what').filter({ hasText: 'Töpfern' })).toHaveCount(3);
+    await expect(ruth.getByTestId('notifications.entry.what').filter({ hasText: 'Ruth Ammann hat' })).toHaveCount(0);
   });
 
   test('Lukas Meier is offered only his class; EnrolStudents is PERMISSION_DENIED for a student of another class, another class teacher and a student: nobody is enrolled @UJ-16.E30', async ({
@@ -387,8 +389,7 @@ test.describe('UJ-16 teachers enrol several students', () => {
     await lukas.goto(`/modules/offering/${zeichnenId}`);
     await expect(lukas.getByTestId('tm.participants.none')).toBeVisible();
     for (const who of [lukas, petra, ruth, mirjam]) {
-      await who.goto('/notifications');
-      await expect(who.getByTestId('notifications.list').or(who.getByTestId('notifications.empty'))).toBeVisible();
+      await openNotices(who);
       await expect(who.getByTestId('notifications.entry.what').filter({ hasText: 'eingeschrieben' })).toHaveCount(0);
     }
   });
@@ -444,8 +445,7 @@ test.describe('UJ-16 teachers enrol several students', () => {
     expect(teacher[0]).toContain('angefragt');
     for (const name of ['Leo Keller', 'Mael Wyss', 'Anna Nussbaum']) expect(teacher[0]).toContain(name);
     expect(teacher[0]).not.toContain('eingeschrieben');
-    await lukas.goto('/notifications');
-    await expect(lukas.getByTestId('notifications.list').or(lukas.getByTestId('notifications.empty'))).toBeVisible();
+    await openNotices(lukas);
     await expect(lukas.getByTestId('notifications.entry.what').filter({ hasText: 'Geografie' })).toHaveCount(0);
   });
 

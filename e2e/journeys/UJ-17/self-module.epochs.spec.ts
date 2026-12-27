@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import { NORA, coacheeId } from '../../fixtures/coach';
-import { noticeTexts } from '../../fixtures/decide';
+import { noticeTexts, openNotices } from '../../fixtures/decide';
 import { signIn, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, noraAccepts, noraWithHerPlan, plannerWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
@@ -79,10 +79,7 @@ test.describe('UJ-17 the school admin and a self module', () => {
     await page.getByTestId('review.list').click();
     await expect(page.getByTestId('plan.behalf')).toBeVisible();
     await expect(row.getByTestId('nofixed.chip')).toHaveText(['Angenommen']);
-    await page.goto('/notifications');
-    await expect(
-      page.getByTestId('notifications.entry').or(page.getByTestId('notifications.empty')).first(),
-    ).toBeVisible();
+    await openNotices(page);
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'Kurzfilm' })).toHaveCount(0);
   });
 
@@ -114,10 +111,7 @@ test.describe('UJ-17 the school admin and a self module', () => {
       `Karin Tobler hat für ${NORA.name} das Selbstmodul «Kurzfilm» vorgeschlagen.`,
     ]);
     await shot('UJ-17.E42', 'Notifications', lukas);
-    await page.goto('/notifications');
-    await expect(
-      page.getByTestId('notifications.entry').or(page.getByTestId('notifications.empty')).first(),
-    ).toBeVisible();
+    await openNotices(page);
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'Kurzfilm' })).toHaveCount(0);
 
     // The proposal waits for Lukas.

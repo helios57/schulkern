@@ -2,6 +2,7 @@ import { firstValueFrom } from 'rxjs';
 import { GrpcStatus } from 'nggorpc';
 import { ScheduleServiceDefinition } from '../../../frontend/src/gen/schulkern/schedules/v1/schedules';
 import { expect, test } from '../../fixtures';
+import { openNotices } from '../../fixtures/decide';
 import { HALF, fillChange, flip, journeyEvening, openSchedule } from '../../fixtures/half-days';
 import { signIn, useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
@@ -59,7 +60,7 @@ test.describe('UJ-02 the rules for half-days', () => {
     const audit = karin.getByTestId('audit.row').filter({ hasText: 'Regeln für Halbtage' });
     await expect(audit).toHaveCount(1);
     await expect(audit).toContainText('mindestens 5 → mindestens 4');
-    await page.goto('/notifications');
+    await openNotices(page);
     await expect(page.getByTestId('notifications.entry')).toHaveCount(0);
   });
 

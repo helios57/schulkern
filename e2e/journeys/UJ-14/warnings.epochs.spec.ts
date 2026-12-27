@@ -5,6 +5,7 @@ import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/ep
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
+import { openNotices } from '../../fixtures/decide';
 import { signIn, useSession } from '../../fixtures/login';
 import {
   JOURNEY_DAY,
@@ -401,7 +402,7 @@ test.describe('UJ-14 warnings wait for a decision', () => {
     ]);
     await page.goto('/plan/search?q=sprech');
     await expect(page.getByTestId('browse.card')).toHaveCount(0);
-    await page.goto('/notifications');
+    await openNotices(page);
     await expect(page.getByTestId('notifications.entry.what')).toHaveCount(0);
     // The catalog shows it as persönlich.
     await office.goto('/modules/catalog');

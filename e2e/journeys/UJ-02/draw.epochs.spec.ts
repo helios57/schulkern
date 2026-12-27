@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
+import { openNotices } from '../../fixtures/decide';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, searchWorld } from '../../fixtures/planner';
 import { askFor } from '../../fixtures/places';
@@ -163,7 +164,7 @@ test.describe('UJ-02 the draw', () => {
     );
 
     // No coach is told: nobody is left without a place.
-    await coach.goto('/notifications');
+    await openNotices(coach);
     await expect(coach.getByTestId('notifications.list')).toBeVisible();
     await expect(coach.getByTestId('notifications.entry.what').filter({ hasText: 'Ziehung' })).toHaveCount(0);
   });

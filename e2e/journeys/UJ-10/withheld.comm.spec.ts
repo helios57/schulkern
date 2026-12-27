@@ -8,6 +8,7 @@ import { PhoneListServiceDefinition } from '../../../frontend/src/gen/schulkern/
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import { LEO, MAEL, RETO, SANDRA, call, day, key } from '../../fixtures/comm';
+import { openNotices } from '../../fixtures/decide';
 import { SECRET, restrict, textOf } from '../../fixtures/family';
 import type { Server } from '../../fixtures/harness';
 import { signInByLink, useSession } from '../../fixtures/login';
@@ -94,8 +95,7 @@ test.describe('UJ-10 a pickup restriction in the post', () => {
     await expect(sandra.getByTestId('notifications.entry.what').first()).toContainText('Zirkuswoche');
     await page.reload();
     await expect(rows).toHaveCount(2);
-    await page.goto('/notifications');
-    await expect(page.getByTestId('notifications.empty')).toBeVisible();
+    await openNotices(page);
     await expect(page.getByTestId('notifications.entry')).toHaveCount(0);
     expect(await mail.to(RETO.email)).toHaveLength(mails);
     await shot('UJ-10.S51', 'Notifications');

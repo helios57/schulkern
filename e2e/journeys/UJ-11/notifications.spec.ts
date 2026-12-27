@@ -70,6 +70,7 @@ async function studentId(rpc: RawRpc, firstName: string, lastName: string): Prom
 async function openList(page: Page): Promise<void> {
   await page.getByTestId('shell.bell').click();
   await expect(page).toHaveURL('/notifications');
+  await expect(page.getByTestId('notifications.list').or(page.getByTestId('notifications.empty'))).toBeVisible();
 }
 
 test.describe('UJ-11 the notification list', () => {

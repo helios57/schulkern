@@ -15,7 +15,7 @@ import {
   titles,
   writeDates,
 } from '../../fixtures/dates';
-import { notices, noticeTexts } from '../../fixtures/decide';
+import { notices, noticeTexts, openNotices } from '../../fixtures/decide';
 import { pdfLines } from '../../fixtures/exports';
 import { codeOf, withRpc } from '../../fixtures/health';
 import { PETRA, setUpPlaces } from '../../fixtures/lists';
@@ -93,7 +93,7 @@ test.describe('UJ-17 who of the team is there on a date', () => {
     await expect(there(page)).toContainText(karin.name);
     expect((await noticeTexts(petra))[0]).toBe(`Du bist am Termin nicht mehr dabei: ${WHEN}`);
     // The office entered them itself: the school admin gets no hint.
-    await admin.goto('/notifications');
+    await openNotices(admin);
     await expect(admin.getByTestId('notifications.entry.what').filter({ hasText: 'dabei' })).toHaveCount(0);
   });
 
