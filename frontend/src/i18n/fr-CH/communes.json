@@ -47,7 +47,7 @@
   "card": "Commune scolaire",
   "card.none": "Pas de commune scolaire",
   "confirmations": "Attestations pour les communes",
-  "confirmations.lead": "Ce qui est finalisé ne change plus. Les parents reçoivent une copie dès que l'attestation est envoyée.",
+  "confirmations.lead": "Ce qui est finalisé ne change plus. Les parents reçoivent la même attestation en copie dès qu'elle est envoyée.",
   "off": "L'école n'envoie pas d'attestations aux communes. La direction fixe le jour sous Communes scolaires.",
   "next": "Les prochaines attestations seront prêtes le {day}.",
   "nothing": "Il n'y a rien à contrôler pour le moment.",

@@ -159,7 +159,7 @@
   "card.none": "No letter about this child yet.",
   "card.all": "All letters",
   "toConfirmations": "Confirmations for the communes",
-  "forCommune": "This confirmation goes to the school commune. You can take it back under:",
+  "forCommune": "This confirmation is for the school commune. The parents get the same one as a copy once it is sent. You find it under:",
   "template.inUse": "This template is in use for the confirmations to the communes. Choose another one there first.",
   "template.communeWord": "This template goes to the communes, which must not learn {word}. Please take the placeholder out."
 }

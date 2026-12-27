@@ -1153,7 +1153,7 @@ type CommuneSending struct {
 	FinishedBy string `protobuf:"bytes,4,opt,name=finished_by,json=finishedBy,proto3" json:"finished_by,omitempty"`
 	// How many letters the PDF holds for the caller.
 	Letters int32 `protobuf:"varint,5,opt,name=letters,proto3" json:"letters,omitempty"`
-	// How many letters that belong to it are not in the PDF: about a child of the caller's own, or deleted since. Outdated ones do not count.
+	// How many of its confirmations have no letter in the PDF: about a child of the caller's own, or deleted since. Outdated ones do not count.
 	Missing       int32 `protobuf:"varint,6,opt,name=missing,proto3" json:"missing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

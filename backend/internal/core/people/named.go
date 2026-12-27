@@ -35,7 +35,8 @@ import (
 // {t}; {students} are the children kept from the reader.
 type Hidden struct {
 	Table string
-	// View hides the row from her reads: every child it is about is kept from her. Record is whether a request may not name it: one of them is.
+	// View hides the row from her reads: every child it is about is kept from her. Record is whether a request may not name it: one of them is; without it a command that leaves the
+	// child out itself may.
 	View, Record string
 }
 
@@ -45,9 +46,9 @@ var coreHidden = []Hidden{
 	{Table: "households", View: `EXISTS (SELECT 1 FROM public.guardians x WHERE x.household_id = {t}.household_id AND x.guardian_id = ANY({guardians}))`},
 	// The report and the files of an import name everybody in it.
 	{Table: "sync_runs", View: `true`},
-	// What goes to a commune at once is about every child in it.
-	{Table: "commune_sendings", View: `NOT EXISTS (SELECT 1 FROM public.commune_confirmations x WHERE x.sending_id = {t}.sending_id AND x.student_id <> ALL({students}))`,
-		Record: `EXISTS (SELECT 1 FROM public.commune_confirmations x WHERE x.sending_id = {t}.sending_id AND x.student_id = ANY({students}))`},
+	// What goes to a commune at once is about every child in it. She may name one that holds others too: a refusal would tell her that the child is in it, so the command leaves the child out
+	// itself (letters.MarkConfirmationsSent).
+	{Table: "commune_sendings", View: `NOT EXISTS (SELECT 1 FROM public.commune_confirmations x WHERE x.sending_id = {t}.sending_id AND x.student_id <> ALL({students}))`},
 }
 
 // Keeper keeps the children from whoever a pickup restriction names.

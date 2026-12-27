@@ -13136,7 +13136,7 @@
    "name": "MarkConfirmationsSent",
    "path": "/api/v1/schulkern.core.v1.CommuneService/MarkConfirmationsSent",
    "summary": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune.",
-   "description": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then a copy is written for each household of the child, and the parents get it. All of a sending leaves out a child of the caller's own. NOT_FOUND \"sending\"; PERMISSION_DENIED \"student\" when nothing else is left; ABORTED \"stale\" for a child who is not in it, or whose confirmation is outdated; FAILED_PRECONDITION \"out\" for what is sent already, and \"missing\", \"signer\", \"placeholder:\u003cword\u003e\", \"no_field_keys\", \"unreadable\" as in FinishConfirmations.",
+   "description": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the guardians of every household of the child get the same letter as their copy. All of a sending leaves out a child of the caller's own. NOT_FOUND \"sending\"; PERMISSION_DENIED \"student\" when nothing else is left; ABORTED \"stale\" for a child who is not in it, or whose confirmation is outdated; FAILED_PRECONDITION \"out\" for what is sent already.",
    "command": true,
    "template": true,
    "notes": [],
@@ -13163,12 +13163,7 @@
     "sending",
     "student",
     "stale",
-    "out",
-    "missing",
-    "signer",
-    "placeholder:\u003cword\u003e",
-    "no_field_keys",
-    "unreadable"
+    "out"
    ],
    "warningCodes": [],
    "request": {

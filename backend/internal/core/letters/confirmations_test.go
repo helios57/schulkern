@@ -22,19 +22,20 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
-// What was decided about the confirmations of a child before something happens to her: nothing, because the day of the year was over when the school set it, or each of the four.
+// What was decided about the confirmations of a child before something happens to her: nothing, because the day of the year was over when the school set it, or each of the four; and where two were finished, in which order the office noted them as sent.
 const (
 	stateNone      = "none"
 	stateWaiting   = "waiting"
 	stateFinished  = "finished"
 	stateSent      = "sent"
+	stateExitFirst = "sent, the one of leaving first"
 	stateDiscarded = "discarded"
 )
 
 // The table of the states (WORKFLOW §3.19; REQ-CUST-COMM-036 to -039): what happens to a child in March (or on her first day) against what was decided about her in February. Each cell says what
 // is due afterwards, which letters the PDFs of Talwil hold, and of which confirmations her parents have the copy once everything that can be noted as sent was noted.
 // S is the confirmation of school, X that of leaving; @B is due under Bergwil, everything else under Talwil. The children of the second block had their last school day,
-// 19 February, entered in February already, so that two confirmations were decided.
+// 19 February, entered in February already, so that two confirmations were decided; in which order they were noted as sent changes nothing.
 var states = []struct {
 	child                                    string
 	none, waiting, finished, sent, discarded string
@@ -57,7 +58,7 @@ var states = []struct {
 }
 
 func TestConfirmations_states(t *testing.T) {
-	for _, state := range []string{stateNone, stateWaiting, stateFinished, stateSent, stateDiscarded} {
+	for _, state := range []string{stateNone, stateWaiting, stateFinished, stateSent, stateExitFirst, stateDiscarded} {
 		t.Run(state, func(t *testing.T) {
 			t.Parallel()
 			o := newOffice(t)
@@ -91,20 +92,27 @@ func TestConfirmations_states(t *testing.T) {
 			due := func(kind corev1.ConfirmationKind) []*corev1.Confirmation {
 				return slices.DeleteFunc(o.of(talwil).Due, func(c *corev1.Confirmation) bool { return c.Kind != kind })
 			}
+			var finished []string
 			for _, kind := range []corev1.ConfirmationKind{corev1.ConfirmationKind_CONFIRMATION_KIND_SCHOOL, corev1.ConfirmationKind_CONFIRMATION_KIND_EXIT} {
 				switch state {
 				case stateDiscarded:
 					for _, c := range due(kind) {
 						s.ok("discarding", o.settle(c, false))
 					}
-				case stateFinished, stateSent:
+				case stateFinished, stateSent, stateExitFirst:
 					id, err := o.finish(o.talwil, due(kind)...)
 					s.ok("finishing", err)
-					if state == stateSent {
+					if finished = append(finished, id); state == stateSent {
 						s.ok("sent", o.sent(andrea, id, nil))
 					}
 				}
 				s.clock.Advance(time.Hour)
+			}
+			if state == stateExitFirst {
+				for _, id := range slices.Backward(finished) {
+					s.ok("sent", o.sent(andrea, id, nil))
+					s.clock.Advance(time.Hour)
+				}
 			}
 
 			// March.
@@ -160,7 +168,7 @@ func TestConfirmations_states(t *testing.T) {
 				}
 			}
 			for _, x := range sendings {
-				if err := o.sent(andrea, x.Id, nil); state == stateSent {
+				if err := o.sent(andrea, x.Id, nil); state == stateSent || state == stateExitFirst {
 					s.refused("all of it is sent", err, codes.FailedPrecondition, "out")
 				} else {
 					s.ok("noting what can be noted", err)
@@ -168,9 +176,9 @@ func TestConfirmations_states(t *testing.T) {
 			}
 			for _, x := range states {
 				got[x.child] += "|" + s.text(`SELECT coalesce(string_agg(CASE WHEN l.name = 'Schulbestätigung' THEN 'S' ELSE 'X' END, '' ORDER BY l.name DESC), '') FROM letters l JOIN letter_recipients r USING (letter_id)
-					WHERE l.student_id = $1::uuid AND NOT l.for_commune AND r.sent_at IS NOT NULL`, ids[x.child])
+					WHERE l.student_id = $1::uuid AND r.sent_at IS NOT NULL`, ids[x.child])
 				got[x.child] = strings.Replace(got[x.child], "XS", "SX", 1)
-				want := map[string]string{stateNone: x.none, stateWaiting: x.waiting, stateFinished: x.finished, stateSent: x.sent, stateDiscarded: x.discarded}[state]
+				want := map[string]string{stateNone: x.none, stateWaiting: x.waiting, stateFinished: x.finished, stateSent: x.sent, stateExitFirst: x.sent, stateDiscarded: x.discarded}[state]
 				s.eq(x.child+" (due|in the PDF|copies)", got[x.child], want)
 			}
 		})
@@ -248,9 +256,29 @@ func TestConfirmations_leftAndLeftAgain(t *testing.T) {
 	until("2027-04-10") // the first day was right, and the commune knows the other one
 	all("Leo Keller until 9.4.")
 	all("")
+	until("2027-07-03")
+	all("Leo Keller")
+	until("2027-04-10") // the same day again, after the commune read that he stays
+	all("Leo Keller until 9.4.")
+	all("")
+
+	// He stays while his confirmation of school, older than the one of leaving that went out, still lies there: it does not count any more, and the new one takes its place.
+	until("2027-07-03")
+	school, err := o.finish(o.talwil, o.of(talwil).Due[0])
+	s.ok("finishing", err)
+	until("2027-04-16")
+	s.clock.Advance(time.Minute)
+	exit, err := o.finish(o.talwil, o.of(talwil).Due[0])
+	s.ok("finishing the exit", err)
+	s.ok("the exit first", o.sent(andrea, exit, nil))
+	until("2027-07-03")
+	s.clock.Advance(time.Minute)
+	s.refused("the old one", o.sent(andrea, school, nil), codes.Aborted, "stale")
+	all("Leo Keller")
+	all("")
 }
 
-// UJ-19.S57: the copy is written when the office notes the confirmation as sent, for whoever is a household then, and nobody else can send or delete one before.
+// UJ-19.S57: the parents have the letter of the commune when the office notes it as sent, whoever is a household then, and nobody can send or delete it before.
 func TestConfirmations_copyOnlyWithTheSending(t *testing.T) {
 	o := newOffice(t)
 	s := o.site
@@ -287,8 +315,8 @@ func TestConfirmations_copyOnlyWithTheSending(t *testing.T) {
 	slices.SortFunc(errs, func(a, b error) int { return int(status.Code(a)) - int(status.Code(b)) })
 	s.ok("one of them", errs[0])
 	s.refused("the other", errs[1], codes.FailedPrecondition, "out")
-	s.eq("one copy for each household, with the date of the confirmation", s.text(`SELECT string_agg(addressed_to || ' ' || dated_on, ', ' ORDER BY addressed_to) FROM letters WHERE student_id = $1::uuid AND NOT for_commune`, s.mael),
-		mirjam+" 2027-02-09, "+reto+" 2027-02-09, "+sandra+" 2027-02-09")
+	s.eq("one letter, and each guardian has it once", s.text(`SELECT count(DISTINCT letter_id)::text || ': ' || string_agg(u.first_name, ' ' ORDER BY u.first_name) FROM letters JOIN letter_recipients r USING (letter_id)
+		JOIN guardians USING (guardian_id) JOIN users u USING (user_id) WHERE student_id = $1::uuid AND r.sent_at = $2`, s.mael, s.clock.Now()), "1: Mirjam Reto Sandra")
 	s.eq("one notice for each of them", s.text(`SELECT string_agg(u.first_name, ' ' ORDER BY u.first_name) FROM notifications n JOIN users u USING (user_id) WHERE n.kind = $1`, letters.KindSent), "Mirjam Reto Sandra")
 }
 
@@ -305,7 +333,6 @@ func TestConfirmations_ownChild(t *testing.T) {
 	s.ok("Leo's", err)
 	// Both in one sending.
 	s.exec(`UPDATE commune_confirmations SET sending_id = $1::uuid`, id)
-	s.exec(`UPDATE commune_sendings SET letters = 2 WHERE sending_id = $1::uuid`, id)
 	s.exec(`DELETE FROM commune_sendings WHERE sending_id <> $1::uuid`, id)
 	s.refused("her own child", o.sent(andrea, id, leo), codes.PermissionDenied, "student")
 	p, err := o.file(andrea, sendingFile(id))
@@ -355,7 +382,7 @@ func TestConfirmations_takenBackBySomebodyNamed(t *testing.T) {
 	s.eq("she sees Norah", back.Item.ChildName, "Norah Keller")
 	_, err = com.SettleConfirmation(guard(ctx, rpc+"SettleConfirmation", back), back)
 	s.ok("taking Norah back", err)
-	s.eq("Leo's is there", s.text(`SELECT count(*)::text || ' ' || max(d.letters)::text FROM commune_confirmations c JOIN commune_sendings d USING (sending_id) WHERE c.student_id = $1::uuid`, s.leo), "1 1")
+	s.eq("Leo's is there", s.text(`SELECT count(*)::text FROM commune_confirmations c JOIN commune_sendings d USING (sending_id) WHERE c.student_id = $1::uuid`, s.leo), 1)
 }
 
 // statements keeps what a call sends to the database.

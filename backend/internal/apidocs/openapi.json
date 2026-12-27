@@ -10804,7 +10804,7 @@
             "type": "integer"
           },
           "missing": {
-            "description": "How many letters that belong to it are not in the PDF: about a child of the caller's own, or deleted since. Outdated ones do not count.",
+            "description": "How many of its confirmations have no letter in the PDF: about a child of the caller's own, or deleted since. Outdated ones do not count.",
             "format": "int32",
             "type": "integer"
           }
@@ -15135,7 +15135,7 @@
         "description": "A letter that was written.",
         "properties": {
           "addressedTo": {
-            "description": "To whom it is addressed.",
+            "description": "To whom it is addressed: for a confirmation the commune, also for the parents, who get the same letter.",
             "type": "string"
           },
           "childName": {
@@ -63113,7 +63113,7 @@
     },
     "/api/v1/schulkern.core.v1.CommuneService/MarkConfirmationsSent": {
       "post": {
-        "description": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then a copy is written for each household of the child, and the parents get it. All of a sending leaves out a child of the caller's own. NOT_FOUND \"sending\"; PERMISSION_DENIED \"student\" when nothing else is left; ABORTED \"stale\" for a child who is not in it, or whose confirmation is outdated; FAILED_PRECONDITION \"out\" for what is sent already, and \"missing\", \"signer\", \"placeholder:\u003cword\u003e\", \"no_field_keys\", \"unreadable\" as in FinishConfirmations.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the guardians of every household of the child get the same letter as their copy. All of a sending leaves out a child of the caller's own. NOT_FOUND \"sending\"; PERMISSION_DENIED \"student\" when nothing else is left; ABORTED \"stale\" for a child who is not in it, or whose confirmation is outdated; FAILED_PRECONDITION \"out\" for what is sent already.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "CommuneService_MarkConfirmationsSent",
         "parameters": [
           {
@@ -63210,12 +63210,7 @@
           "sending",
           "student",
           "stale",
-          "out",
-          "missing",
-          "signer",
-          "placeholder:\u003cword\u003e",
-          "no_field_keys",
-          "unreadable"
+          "out"
         ],
         "x-schulkern-roles": [
           "SECRETARY",

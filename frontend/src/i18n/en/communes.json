@@ -47,7 +47,7 @@
   "card": "School commune",
   "card.none": "No school commune",
   "confirmations": "Confirmations for the communes",
-  "confirmations.lead": "What is finished does not change any more. The parents get a copy once the confirmation is sent.",
+  "confirmations.lead": "What is finished does not change any more. The parents get the same confirmation as a copy once it is sent.",
   "off": "The school sends no confirmations to the communes. The school leadership sets the day for it under School communes.",
   "next": "The next confirmations are ready on {day}.",
   "nothing": "There is nothing to check right now.",

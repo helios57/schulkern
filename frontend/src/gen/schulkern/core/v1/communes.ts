@@ -260,7 +260,7 @@ export interface CommuneSending {
   finishedBy: string;
   /** How many letters the PDF holds for the caller. */
   letters: number;
-  /** How many letters that belong to it are not in the PDF: about a child of the caller's own, or deleted since. Outdated ones do not count. */
+  /** How many of its confirmations have no letter in the PDF: about a child of the caller's own, or deleted since. Outdated ones do not count. */
   missing: number;
 }
 
@@ -3306,8 +3306,8 @@ export const OpenConfirmationsResponse: MessageFns<OpenConfirmationsResponse> = 
 
 /**
  * Authorization (PROFILES §3, "Letters of the school"): the secretariat and the school leadership, the rules the leadership alone. Nobody works as staff on a child of
- * her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); its copy for the parents is
- * theirs to open there once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
+ * her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); the parents
+ * open the same letter there as their copy once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
  * sent and opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
  * UUID or that another person or another call used.
  */
@@ -3402,10 +3402,9 @@ export const CommuneServiceDefinition = {
       options: {},
     },
     /**
-     * Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then a copy is written for each household of the child, and the parents
-     * get it. All of a sending leaves out a child of the caller's own. NOT_FOUND "sending"; PERMISSION_DENIED "student" when nothing else is left; ABORTED "stale" for a child who is not
-     * in it, or whose confirmation is outdated; FAILED_PRECONDITION "out" for what is sent already, and "missing", "signer", "placeholder:<word>", "no_field_keys", "unreadable" as in
-     * FinishConfirmations.
+     * Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the guardians of every household of the child get the same letter
+     * as their copy. All of a sending leaves out a child of the caller's own. NOT_FOUND "sending"; PERMISSION_DENIED "student" when nothing else is left; ABORTED "stale" for a child who is not
+     * in it, or whose confirmation is outdated; FAILED_PRECONDITION "out" for what is sent already.
      */
     markConfirmationsSent: {
       name: "MarkConfirmationsSent",

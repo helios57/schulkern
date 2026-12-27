@@ -47,7 +47,7 @@
   "card": "Schulgemeinde",
   "card.none": "Keine Schulgemeinde",
   "confirmations": "Bestätigungen für die Gemeinden",
-  "confirmations.lead": "Was fertig ist, ändert sich nicht mehr. Die Eltern bekommen eine Kopie, sobald die Bestätigung verschickt ist.",
+  "confirmations.lead": "Was fertig ist, ändert sich nicht mehr. Die Eltern bekommen dieselbe Bestätigung als Kopie, sobald sie verschickt ist.",
   "off": "Die Schule schickt den Gemeinden keine Bestätigungen. Die Schulleitung legt unter Schulgemeinden den Tag dafür fest.",
   "next": "Die nächsten Bestätigungen liegen am {day} bereit.",
   "nothing": "Zurzeit gibt es nichts zu prüfen.",

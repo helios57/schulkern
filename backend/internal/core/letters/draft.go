@@ -273,7 +273,7 @@ func signerOf(ctx context.Context, tx pgx.Tx, chosen, site string, leaders []lea
 	return leader{}, nil
 }
 
-// confirming is the confirmation that a letter is about, and the commune it goes to; nil for the copy of a household. logo is what the letters of one call share.
+// confirming is the confirmation that a letter is about, and the commune it goes to; nothing for any other letter. logo is what the letters of one call share.
 type confirming struct {
 	about *confirmation
 	to    *commune

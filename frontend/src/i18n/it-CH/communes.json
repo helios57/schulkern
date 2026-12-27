@@ -47,7 +47,7 @@
   "card": "Comune scolastico",
   "card.none": "Nessun comune scolastico",
   "confirmations": "Attestazioni per i comuni",
-  "confirmations.lead": "Ciò che è completato non cambia più. I genitori ricevono una copia appena l'attestazione è inviata.",
+  "confirmations.lead": "Ciò che è completato non cambia più. I genitori ricevono la stessa attestazione in copia appena è inviata.",
   "off": "La scuola non invia attestazioni ai comuni. La direzione stabilisce il giorno in Comuni scolastici.",
   "next": "Le prossime attestazioni saranno pronte il {day}.",
   "nothing": "Al momento non c'è nulla da controllare.",

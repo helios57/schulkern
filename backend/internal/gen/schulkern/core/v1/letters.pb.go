@@ -2238,7 +2238,7 @@ type Letter struct {
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Its title.
 	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	// To whom it is addressed.
+	// To whom it is addressed: for a confirmation the commune, also for the parents, who get the same letter.
 	AddressedTo string `protobuf:"bytes,4,opt,name=addressed_to,json=addressedTo,proto3" json:"addressed_to,omitempty"`
 	// Its date.
 	DatedOn *v1.LocalDate `protobuf:"bytes,5,opt,name=dated_on,json=datedOn,proto3" json:"dated_on,omitempty"`

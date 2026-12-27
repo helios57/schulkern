@@ -143,7 +143,7 @@ These steps run on the seed of the harness (today is `2027-01-11`, sites *Lernwi
 
 ### `UJ-19.S57` — The Copy for the Parents
 1. **Action:** `UP-12` finishes the confirmation of Bergwil (Mael) with a double click and later notes *Selbst verschickt*. Sandra Wyss opens *Briefe* (screens: `Confirmations`, `LetterList`, `MyLetters`).
-2. **Expected:** It is finished once. Until it is sent only the letter for the commune stands among Mael's letters, and it can be neither sent nor deleted there. Sandra hears nothing of it until it is noted as sent; then she has one email without the child's name, and opens her copy. No email goes to a commune. On Mael's page the letter for the commune stands beside the copies and cannot be deleted there.
+2. **Expected:** It is finished once. Until it is sent it stands among Mael's letters without a recipient, and can be neither sent nor deleted there. Sandra hears nothing of it until it is noted as sent; then she has one email without the child's name, and opens her copy: the same letter, to *Gemeinde Bergwil*, without a name or an address of a parent. No email goes to a commune. On Mael's page it is still one letter, now with Sandra and Reto as recipients, and cannot be deleted there.
 
 ## Edge Cases
 

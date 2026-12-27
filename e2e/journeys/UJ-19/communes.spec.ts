@@ -285,13 +285,14 @@ test('the parents get their copy once the office notes that the confirmation is 
   await expect(bergwil.getByTestId('confirmations.sending')).toHaveCount(1);
   await server.quiesce();
   expect(await news()).toEqual([]);
-  // Until then there is no copy that somebody could send or delete.
+  // Until then it is the letter of the commune alone: nobody can send or delete it.
   const mael = await idOf(page, server, MAEL.name);
   const list = await newPage();
   await useSession(list, 'andrea');
   await list.goto(`/letters/of/${mael}`);
   await expect(list.getByTestId('letters.forCommune')).toHaveCount(1);
   await expect(list.getByTestId('letters.letter')).toHaveCount(1);
+  await expect(list.getByTestId('letters.recipient')).toHaveCount(0);
   await expect(list.getByTestId('letters.send').or(list.getByTestId('letters.remove'))).toHaveCount(0);
   await shot('UJ-19.S57', 'Confirmations');
   await bergwil.getByTestId('confirmations.markSent').click();
@@ -309,11 +310,17 @@ test('the parents get their copy once the office notes that the confirmation is 
   await expect(mother.getByTestId('letters.mine.letter')).toContainText('Schulbestätigung für Mael Wyss');
   await shot('UJ-19.S57', 'MyLetters', mother);
   const copy = await downloadOf(mother, () => mother.getByTestId('letters.open').click());
-  expect(pdfText(await bytesOf(copy))).toContain('Mael Wyss');
+  // It is the letter that the commune got, and says nothing about a parent.
+  const text = pdfText(await bytesOf(copy));
+  for (const word of [MAEL.name, BERGWIL.name]) expect(text).toContain(word);
+  for (const word of ['Sandra', 'Reto']) expect(text).not.toContain(word);
 
-  // Among his letters the office sees both, and deletes neither here.
+  // Among his letters the office sees that one letter with whoever has it, and does not delete it here.
   await page.goto(`/letters/of/${await idOf(page, server, MAEL.name)}`);
   await expect(page.getByTestId('letters.forCommune')).toHaveCount(1);
+  await expect(page.getByTestId('letters.letter')).toHaveCount(1);
+  await expect(page.getByTestId('letters.remove')).toHaveCount(0);
+  await expect(page.getByTestId('letters.recipient').filter({ hasText: 'Sandra Wyss' })).toContainText('Gesendet');
   await expect(page.getByTestId('letters.recipient').filter({ hasText: 'Reto Wyss' })).toContainText('Nur per Post');
   await shot('UJ-19.S57', 'LetterList');
 });

@@ -48,12 +48,11 @@ CREATE TABLE commune_preparations (
 );
 COMMENT ON TABLE commune_preparations IS 'retention: NONE (no personal data)';
 
--- What was finished for a commune at once and goes to it as one file. letters is how many letters belonged to it, so the page can say how many are not in the file.
+-- What was finished for a commune at once and goes to it as one file.
 CREATE TABLE commune_sendings (
     sending_id   uuid        PRIMARY KEY DEFAULT uuidv7(),
     commune_id   uuid        REFERENCES communes (commune_id) ON DELETE SET NULL,
     commune_name text        NOT NULL,
-    letters      integer     NOT NULL CHECK (letters > 0),
     finished_at  timestamptz NOT NULL,
     finished_by  uuid        REFERENCES users (user_id) ON DELETE SET NULL
 );
@@ -87,8 +86,7 @@ CREATE INDEX commune_confirmations_decided_by_idx ON commune_confirmations (deci
 CREATE INDEX commune_confirmations_sent_by_idx ON commune_confirmations (sent_by);
 COMMENT ON TABLE commune_confirmations IS 'retention: OPERATIONAL (two years after the decision)';
 
--- The letters of a confirmation: the one to the commune (for_commune) and, once it is sent, the copies for the households of the child.
+-- The letter of a confirmation to the commune (for_commune). It has no recipients (letter_recipients) until it is sent: then the guardians of the child get the same letter as their copy.
 ALTER TABLE letters ADD COLUMN confirmation_id uuid REFERENCES commune_confirmations (confirmation_id) ON DELETE SET NULL,
                     ADD COLUMN for_commune boolean NOT NULL DEFAULT false;
-CREATE UNIQUE INDEX letters_confirmation_key ON letters (confirmation_id) WHERE for_commune;
-CREATE INDEX letters_confirmation_idx ON letters (confirmation_id);
+CREATE UNIQUE INDEX letters_confirmation_key ON letters (confirmation_id);

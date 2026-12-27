@@ -408,7 +408,7 @@ export interface Letter {
   name: string;
   /** Its title. */
   title: string;
-  /** To whom it is addressed. */
+  /** To whom it is addressed: for a confirmation the commune, also for the parents, who get the same letter. */
   addressedTo: string;
   /** Its date. */
   datedOn:

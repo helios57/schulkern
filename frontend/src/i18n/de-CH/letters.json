@@ -159,7 +159,7 @@
   "card.none": "Noch kein Brief über dieses Kind.",
   "card.all": "Alle Briefe",
   "toConfirmations": "Bestätigungen für die Gemeinden",
-  "forCommune": "Diese Bestätigung geht an die Schulgemeinde. Zurücknehmen kannst du sie unter:",
+  "forCommune": "Diese Bestätigung ist für die Schulgemeinde. Die Eltern bekommen dieselbe als Kopie, sobald sie verschickt ist. Du findest sie unter:",
   "template.inUse": "Diese Vorlage gilt für die Bestätigungen an die Gemeinden. Wähle dort zuerst eine andere.",
   "template.communeWord": "Diese Vorlage geht an die Gemeinden, und die dürfen {word} nicht erfahren. Bitte nimm den Platzhalter heraus."
 }

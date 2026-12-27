@@ -423,7 +423,7 @@ message Letter {
   string name = 2;
   // Its title.
   string title = 3;
-  // To whom it is addressed.
+  // To whom it is addressed: for a confirmation the commune, also for the parents, who get the same letter.
   string addressed_to = 4;
   // Its date.
   schulkern.common.v1.LocalDate dated_on = 5;

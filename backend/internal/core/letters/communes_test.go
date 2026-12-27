@@ -341,7 +341,7 @@ func TestConfirmations_theYear(t *testing.T) {
 		"confirmation_finished confirmation_opened confirmation_sent confirmations_opened confirmations_prepared")
 }
 
-// UJ-19.S57: the parents get the copy in their household, once the commune has it.
+// UJ-19.S57: the parents get the very letter of the commune, once that has it.
 func TestConfirmations_copies(t *testing.T) {
 	o := newOffice(t)
 	s := o.site
@@ -356,31 +356,32 @@ func TestConfirmations_copies(t *testing.T) {
 		return out
 	}
 	s.eq("not before", len(mine(sandra).Letters), 0)
+	if _, err := s.open(sandra, s.text(`SELECT letter_id::text FROM letters WHERE student_id = $1::uuid`, s.mael)); err == nil {
+		t.Error("a mother opened it before it was sent")
+	}
+	// What the school changes in between changes nothing of what was finished.
+	s.exec(`UPDATE letter_template_texts SET body = '{Briefanrede}'`)
 	s.ok("sent", o.sent(andrea, id, nil))
-	s.eq("a copy for each household", s.text(`SELECT string_agg(addressed_to, ', ' ORDER BY addressed_to) FROM letters WHERE student_id = $1::uuid AND NOT for_commune`, s.mael), reto+", "+sandra)
 	got := mine(sandra).Letters
 	s.eq("Sandra has hers", len(got), 1)
 	p, err := s.open(sandra, got[0].Id)
 	s.ok("opening it", err)
-	s.shows(p, sandra, "Seeweg 1")
-	if shows(p, reto) || shows(p, "Bergweg 1") {
-		t.Error("the copy of Sandra names Reto's household")
-	}
-	forCommune := s.text(`SELECT letter_id::text FROM letters WHERE student_id = $1::uuid AND for_commune`, s.mael)
-	if _, err := s.open(sandra, forCommune); err == nil {
-		t.Error("a mother opened the letter to the commune")
+	theirs, err := o.file(andrea, sendingFile(id))
+	s.ok("the file of the commune", err)
+	s.shows(p, bergwil, "Dorfplatz 1", "Schulbestätigung für Mael Wyss")
+	for _, x := range []*pieces{p, theirs} {
+		for _, word := range []string{"Sandra", "Reto", "Seeweg", "Bergweg"} { // neither family learns of the other, and the commune of none
+			if shows(x, word) {
+				t.Errorf("the letter says %q", word)
+			}
+		}
 	}
 	s.eq("a neutral notice for each of them", s.text(`SELECT string_agg(u.first_name, ' ' ORDER BY u.first_name) FROM notifications n JOIN users u USING (user_id) WHERE n.kind = $1`, letters.KindSent), "Reto Sandra")
 	list, err := s.svc.ListLetters(s.as(andrea), &corev1.ListLettersRequest{StudentId: s.mael})
 	s.ok("the office's list", err)
-	n := 0
-	for _, l := range list.Letters {
-		if l.ForCommune {
-			n++
-			s.eq("addressed to", l.AddressedTo, bergwil)
-		}
-	}
-	s.eq("one of three is for the commune", fmt.Sprint(n, len(list.Letters)), "1 3")
+	s.eq("it is the letter of the commune, and both have it", fmt.Sprint(len(list.Letters), list.Letters[0].Id == got[0].Id, list.Letters[0].ForCommune, list.Letters[0].AddressedTo, len(list.Letters[0].Recipients)), "1 true true"+bergwil+"2")
+	_, err = s.svc.RemoveLetter(s.as(andrea), &corev1.RemoveLetterRequest{IdempotencyKey: key(), Id: got[0].Id})
+	s.refused("deleting it", err, codes.FailedPrecondition, "commune")
 }
 
 // UJ-19.S54: the commune in the directory of a child's data: the form and the lists have it from there, and what a family wrote takes effect when the office takes it over.
@@ -458,10 +459,30 @@ func TestCommunes_forSomebodyNamed(t *testing.T) {
 	}
 	at = slices.IndexFunc(all.Communes, func(g *corev1.CommuneConfirmations) bool { return g.Name == talwil })
 	x := all.Communes[at].Sendings[0]
-	s.eq("a letter is not in the file", fmt.Sprint(names(x.Confirmations), x.Letters, x.Missing), "Norah Keller1 1")
+	s.eq("the sending is complete for her", fmt.Sprint(names(x.Confirmations), x.Letters, x.Missing), "Norah Keller1 0")
 	file := &confirmed{pieces: pieces{ctx: guard(ctx, rpc+"OpenConfirmations", sendingFile(id))}}
 	s.ok("the file", com.OpenConfirmations(sendingFile(id), file))
 	s.eq("without Leo", fmt.Sprint(shows(&file.pieces, "Schulbestätigung für Norah Keller"), shows(&file.pieces, "Schulbestätigung für Leo Keller")), "true false")
+
+	// She notes the sending as sent: hers is complete then, a second click says so, and Leo's waits for somebody else.
+	mark := func() error {
+		req := &corev1.MarkConfirmationsSentRequest{IdempotencyKey: key(), SendingId: id}
+		_, err := com.MarkConfirmationsSent(guard(ctx, rpc+"MarkConfirmationsSent", req), req)
+		return err
+	}
+	s.ok("noting it", mark())
+	s.refused("again", mark(), codes.FailedPrecondition, "out")
+	s.eq("Leo's is not sent", s.text(`SELECT string_agg(s.first_name, ' ') FROM commune_confirmations JOIN students s USING (student_id) WHERE sent_at IS NULL`), "Leo")
+
+	// A sending with Leo alone is not there for her.
+	s.exec(`DELETE FROM commune_confirmations WHERE sent_at IS NOT NULL`)
+	all, err = com.ListConfirmations(guard(ctx, rpc+"ListConfirmations", due), due)
+	s.ok("the confirmations", err)
+	if at := slices.IndexFunc(all.Communes, func(g *corev1.CommuneConfirmations) bool { return g.Name == talwil }); at >= 0 && len(all.Communes[at].Sendings) > 0 {
+		t.Errorf("she sees the sending of Leo: %v", all.Communes[at])
+	}
+	s.refused("noting it", mark(), codes.NotFound, "sending")
+	s.refused("its file", com.OpenConfirmations(sendingFile(id), &confirmed{pieces: pieces{ctx: guard(ctx, rpc+"OpenConfirmations", &corev1.OpenConfirmationsRequest{})}}), codes.NotFound, "sending")
 }
 
 // UJ-19.E54: the office notes what it sent, for one child or for all of them, once; what is with the commune is not taken back.
@@ -681,6 +702,9 @@ func TestConfirmations_limits(t *testing.T) {
 	s.refused("noting that of her own child", o.sent(andrea, id, nil), codes.PermissionDenied, "student")
 	s.ok("sent, after the school year too", o.sent(karin, id, nil))
 	leave("2027-02-10")
+	s.ok("the night", letters.Maintain(context.Background(), s.pool, s.clock.Now()))
+	s.eq("the parents can open it for a month", s.text(`SELECT count(*)::text FROM letters WHERE student_id = $1::uuid AND for_commune`, s.leo), 1)
+	s.clock.Set(time.Date(2028, 7, 2, 3, 30, 0, 0, clock.Zurich))
 	s.ok("the night", letters.Maintain(context.Background(), s.pool, s.clock.Now()))
 	s.eq("then it goes", s.text(`SELECT count(*)::text FROM letters WHERE student_id = $1::uuid AND for_commune`, s.leo), 0)
 	s.clock.Set(time.Date(2029, 3, 1, 3, 30, 0, 0, clock.Zurich))

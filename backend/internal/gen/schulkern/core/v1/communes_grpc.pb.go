@@ -40,8 +40,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization (PROFILES §3, "Letters of the school"): the secretariat and the school leadership, the rules the leadership alone. Nobody works as staff on a child of
-// her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); its copy for the parents is
-// theirs to open there once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
+// her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); the parents
+// open the same letter there as their copy once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
 // sent and opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
 // UUID or that another person or another call used.
 type CommuneServiceClient interface {
@@ -66,10 +66,9 @@ type CommuneServiceClient interface {
 	// due any more or says something else than the caller saw; FAILED_PRECONDITION "missing" while the commune or the date of birth is missing, "signer" when nobody signs for the site,
 	// "placeholder:<word>" for a template that says more than a commune gets, "no_field_keys", "unreadable" when the signature does not open now.
 	FinishConfirmations(ctx context.Context, in *FinishConfirmationsRequest, opts ...grpc.CallOption) (*FinishConfirmationsResponse, error)
-	// Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then a copy is written for each household of the child, and the parents
-	// get it. All of a sending leaves out a child of the caller's own. NOT_FOUND "sending"; PERMISSION_DENIED "student" when nothing else is left; ABORTED "stale" for a child who is not
-	// in it, or whose confirmation is outdated; FAILED_PRECONDITION "out" for what is sent already, and "missing", "signer", "placeholder:<word>", "no_field_keys", "unreadable" as in
-	// FinishConfirmations.
+	// Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the guardians of every household of the child get the same letter
+	// as their copy. All of a sending leaves out a child of the caller's own. NOT_FOUND "sending"; PERMISSION_DENIED "student" when nothing else is left; ABORTED "stale" for a child who is not
+	// in it, or whose confirmation is outdated; FAILED_PRECONDITION "out" for what is sent already.
 	MarkConfirmationsSent(ctx context.Context, in *MarkConfirmationsSentRequest, opts ...grpc.CallOption) (*MarkConfirmationsSentResponse, error)
 	// Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED "student"; ABORTED "stale" when it is not
 	// what the caller saw; FAILED_PRECONDITION "out" for one that is out.
@@ -211,8 +210,8 @@ type CommuneService_OpenConfirmationsClient = grpc.ServerStreamingClient[OpenCon
 // for forward compatibility.
 //
 // Authorization (PROFILES §3, "Letters of the school"): the secretariat and the school leadership, the rules the leadership alone. Nobody works as staff on a child of
-// her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); its copy for the parents is
-// theirs to open there once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
+// her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); the parents
+// open the same letter there as their copy once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
 // sent and opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
 // UUID or that another person or another call used.
 type CommuneServiceServer interface {
@@ -237,10 +236,9 @@ type CommuneServiceServer interface {
 	// due any more or says something else than the caller saw; FAILED_PRECONDITION "missing" while the commune or the date of birth is missing, "signer" when nobody signs for the site,
 	// "placeholder:<word>" for a template that says more than a commune gets, "no_field_keys", "unreadable" when the signature does not open now.
 	FinishConfirmations(context.Context, *FinishConfirmationsRequest) (*FinishConfirmationsResponse, error)
-	// Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then a copy is written for each household of the child, and the parents
-	// get it. All of a sending leaves out a child of the caller's own. NOT_FOUND "sending"; PERMISSION_DENIED "student" when nothing else is left; ABORTED "stale" for a child who is not
-	// in it, or whose confirmation is outdated; FAILED_PRECONDITION "out" for what is sent already, and "missing", "signer", "placeholder:<word>", "no_field_keys", "unreadable" as in
-	// FinishConfirmations.
+	// Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the guardians of every household of the child get the same letter
+	// as their copy. All of a sending leaves out a child of the caller's own. NOT_FOUND "sending"; PERMISSION_DENIED "student" when nothing else is left; ABORTED "stale" for a child who is not
+	// in it, or whose confirmation is outdated; FAILED_PRECONDITION "out" for what is sent already.
 	MarkConfirmationsSent(context.Context, *MarkConfirmationsSentRequest) (*MarkConfirmationsSentResponse, error)
 	// Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED "student"; ABORTED "stale" when it is not
 	// what the caller saw; FAILED_PRECONDITION "out" for one that is out.

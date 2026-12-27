@@ -98,9 +98,11 @@ import { LettersApi, refused } from './letters.api';
                 }
               </div>
             } @empty {
-              <div class="sk-cluster" data-e2e="letters.recipient">
-                <span skChip><sk-icon name="mail" />{{ i18n.t('letters.byPost') }}</span>
-              </div>
+              @if (!l.forCommune) {
+                <div class="sk-cluster" data-e2e="letters.recipient">
+                  <span skChip><sk-icon name="mail" />{{ i18n.t('letters.byPost') }}</span>
+                </div>
+              }
             }
             @if (removing() === l.id) {
               <p class="sk-m0">{{ i18n.t('letters.remove.ask') }}</p>
