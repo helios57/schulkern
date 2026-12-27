@@ -104,10 +104,14 @@ jobs:
           path: ${{ runner.temp }}/schulkern-cache
           key: ${{ steps.toolchain.outputs.cache-key }}
       - name: Keep the go test report of this part
+        # A red part keeps its report too: it holds what a package wrote that died. The job "gates" judges nothing while a part is red,
+        # and a repeated part replaces its own report.
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: go-test-report-${{ matrix.part }}
           path: ci/.out/go-test-${{ matrix.part }}.json
+          overwrite: true
           if-no-files-found: error
           retention-days: 7
 

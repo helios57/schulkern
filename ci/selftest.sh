@@ -679,6 +679,26 @@ printf '%s\n' \
   "{\"Action\":\"skip\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestB\"}" \
   "{\"Action\":\"pass\",\"Package\":\"$MODULE/internal/x\"}" > "$TMP/go-test.json"
 must_fail "a skipped Go test in the JSON report (the package passed)" 'go test: SKIPPED: .*internal/x TestB' node "$T/ci/go-test-report.mjs" "$TMP/go-test.json"
+# A package that dies at the time limit names no failed test: the log says why and what ran, without the 200 lines of its goroutines.
+{
+  printf '%s\n' \
+    "{\"Action\":\"output\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestA\",\"Output\":\"=== RUN   TestA\\n\"}" \
+    "{\"Action\":\"output\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestA\",\"Output\":\"panic: test timed out after 10m0s\\n\"}" \
+    "{\"Action\":\"output\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestA\",\"Output\":\"\\trunning tests:\\n\"}" \
+    "{\"Action\":\"output\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestA\",\"Output\":\"\\t\\tTestA (9m59s)\\n\"}"
+  i=0
+  while [ $i -lt 200 ]; do
+    printf '%s\n' "{\"Action\":\"output\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestA\",\"Output\":\"goroutine $i [running]:\\n\"}"
+    i=$((i + 1))
+  done
+  printf '%s\n' "{\"Action\":\"fail\",\"Package\":\"$MODULE/internal/x\"}"
+} > "$TMP/go-test.json"
+must_fail "a Go package that dies at the time limit" 'panic: test timed out after 10m0s' node "$T/ci/go-test-report.mjs" "$TMP/go-test.json"
+must_fail "the test that ran at the time limit" 'TestA \(9m59s\)' node "$T/ci/go-test-report.mjs" "$TMP/go-test.json"
+if [ "$(wc -l < "$TMP/out.txt")" -gt 65 ]; then
+  echo "selftest: BROKEN: the report of a package that died has $(wc -l < "$TMP/out.txt") lines"
+  bad=1
+fi
 : > "$TMP/go-test.json"
 must_fail "an empty go test report" 'not measured' node "$T/ci/go-test-report.mjs" "$TMP/go-test.json"
 
