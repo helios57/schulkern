@@ -207,9 +207,20 @@ const overview = (more: object = {}) =>
           child('Nils Jost', { ...exit }),
         ],
         sendings: [
-          { id: 's1', confirmations: [child('Zoe Hug'), child('Mia Roth', { sentAt: SENT, sentBy: 'Karin Tobler' })] },
-          { id: 's2', confirmations: [child('Max Lauber', { sentAt: SENT })] },
-          { id: 's3', confirmations: [child('Lea Pfister', { own: true })] },
+          {
+            id: 's1',
+            letters: 2,
+            missing: 1,
+            confirmations: [
+              child('Zoe Hug'),
+              child('Mia Roth', { sentAt: SENT, sentBy: 'Karin Tobler' }),
+              child('Lea Pfister', { own: true }),
+              child('Nils Jost', { outdated: true }),
+            ],
+          },
+          { id: 's2', letters: 1, confirmations: [child('Max Lauber', { sentAt: SENT })] },
+          { id: 's3', missing: 2, confirmations: [child('Lea Pfister', { own: true })] },
+          { id: 's4', confirmations: [child('Max Lauber', { outdated: true })] },
         ],
       },
     ],
@@ -235,10 +246,18 @@ describe('Bestätigungen für die Gemeinden', () => {
     expect(p.text('confirmations.commune.name')).toEqual(['Ohne Schulgemeinde', 'Gemeinde Talwil']);
     expect(p.text('confirmations.noMail')[0]).toContain('schickt den Gemeinden noch keine E-Mails');
     expect(p.text('confirmations.state')).toEqual([
-      '1 von 2 verschickt',
+      '1 von 3 verschickt',
       'Verschickt',
       'Geprüft, noch nicht verschickt',
+      'Gilt nicht mehr',
     ]);
+    // What is not in the file is said, and without a letter there is none to load.
+    expect(p.text('confirmations.missing').map((t) => t.split(' PDF')[0])).toEqual([
+      '1 Brief ist nicht im',
+      '2 Briefe sind nicht im',
+    ]);
+    expect(p.all('confirmations.download')).toHaveLength(2);
+    expect(p.text('confirmations.outdated')).toHaveLength(2);
     expect(p.text('confirmations.sent')[0]).toContain('09:00, festgehalten von Karin Tobler');
     expect(p.text('confirmations.finish')).toEqual(['1 Bestätigung abschliessen: Gemeinde Talwil']);
     expect(p.text('confirmations.hint.text')).toEqual([
@@ -255,9 +274,12 @@ describe('Bestätigungen für die Gemeinden', () => {
     expect(p.all('confirmations.markSent')).toHaveLength(1);
     await p.click('confirmations.markSent');
     await p.click('confirmations.markSentOne');
-    // What is out cannot be taken back.
-    expect(p.all('confirmations.restore')).toHaveLength(2);
+    // Only what is true, not out and not about the reader's own child is noted; what is out cannot be taken back, and what is not true any more is taken away.
+    expect(p.all('confirmations.markSentOne')).toHaveLength(1);
+    expect(p.text('confirmations.restore')).toEqual(['Zurücknehmen', 'Entfernen', 'Entfernen', 'Zurücknehmen']);
     await p.click('confirmations.restore', 1);
+    expect(p.text('confirmations.done')[0]).toContain('Die alte Bestätigung für Nils Jost ist entfernt.');
+    await p.click('confirmations.restore', 3);
     expect(did).toEqual([
       ['c1', ['Leo Keller']],
       ['c1', ['Nils Jost']],
@@ -265,10 +287,11 @@ describe('Bestätigungen für die Gemeinden', () => {
       ['Mia Roth', false],
       ['s1', undefined],
       ['s1', 'Zoe Hug'],
+      ['Nils Jost', true],
       ['Ella Mathys', true],
     ]);
     await p.click('confirmations.download');
-    expect(p.text('confirmations.failed')[0]).toContain('Nicht alle Briefe dieser Gemeinde');
+    expect(p.text('confirmations.failed')[0]).toContain('keinen Brief mehr, der gilt');
     (p.page as unknown as { search: { text: { set(t: string): void } } }).search.text.set('jost');
     await p.settle();
     expect(p.all('confirmations.finish')).toHaveLength(0);

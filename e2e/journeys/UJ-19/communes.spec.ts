@@ -209,6 +209,28 @@ test('a child who comes or leaves during the year is asked about, once @UJ-19.S5
   await expect(open).toHaveCount(0);
   await expect(group(office, TALWIL.name).getByTestId('confirmations.sending')).toContainText('1 Bestätigung');
 
+  // Timo moves before it is sent: the old confirmation is in no PDF any more, and the new commune is asked about.
+  await office.goto(`/people/${await idOf(office, server, TIMO)}`);
+  await office.getByTestId('communeCard.edit').click();
+  await office.getByTestId('communeCard.pick').selectOption({ label: BERGWIL.name });
+  await office.getByTestId('communeCard.save').click();
+  await expect(office.getByTestId('communeCard.name')).toHaveText(BERGWIL.name);
+  await office.goto('/letters/confirmations');
+  await expect(open.getByTestId('confirmations.hint.text')).toHaveText(
+    `Schulbestätigung für ${TIMO} an die ${BERGWIL.name} schicken?`,
+  );
+  const old = group(office, TALWIL.name);
+  await expect(old.getByTestId('confirmations.state')).toHaveText('Gilt nicht mehr');
+  await expect(old.getByTestId('confirmations.download')).toHaveCount(0);
+  await expect(old.getByTestId('confirmations.markSent')).toHaveCount(0);
+  await old.getByTestId('confirmations.children').locator('summary').click();
+  await expect(old.getByTestId('confirmations.outdated')).toContainText('Bitte nicht verschicken.');
+  await shot('UJ-19.S56', 'Confirmations', office);
+  await old.getByTestId('confirmations.restore').click();
+  await expect(old).toHaveCount(0);
+  await open.getByTestId('confirmations.finishOne').click();
+  await expect(group(office, BERGWIL.name).getByTestId('confirmations.sending')).toHaveCount(1);
+
   // Leo is missing on the list of the next school year: he has left with its beginning.
   await createNextYear(page, server);
   await onDay(server, '2027-08-17T09:00:00+02:00');
@@ -263,6 +285,14 @@ test('the parents get their copy once the office notes that the confirmation is 
   await expect(bergwil.getByTestId('confirmations.sending')).toHaveCount(1);
   await server.quiesce();
   expect(await news()).toEqual([]);
+  // Until then there is no copy that somebody could send or delete.
+  const mael = await idOf(page, server, MAEL.name);
+  const list = await newPage();
+  await useSession(list, 'andrea');
+  await list.goto(`/letters/of/${mael}`);
+  await expect(list.getByTestId('letters.forCommune')).toHaveCount(1);
+  await expect(list.getByTestId('letters.letter')).toHaveCount(1);
+  await expect(list.getByTestId('letters.send').or(list.getByTestId('letters.remove'))).toHaveCount(0);
   await shot('UJ-19.S57', 'Confirmations');
   await bergwil.getByTestId('confirmations.markSent').click();
   await expect(page.getByTestId('confirmations.done')).toContainText('Die Eltern bekommen jetzt ihre Kopie.');

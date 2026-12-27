@@ -76,11 +76,15 @@
   "state.checked": "Geprüft, noch nicht verschickt",
   "state.some": "{n} von {of} verschickt",
   "state.sent": "Verschickt",
+  "state.outdated": "Gilt nicht mehr",
   "finishedBy": "Abgeschlossen am {at} von {name}",
   "sentBy": "Verschickt am {at}, festgehalten von {name}",
   "somebody": "jemand, der nicht mehr da ist",
   "download": "PDF herunterladen",
   "markSent": "Selbst verschickt",
+  "outdated": "Gilt nicht mehr, weil sich seither etwas geändert hat. Bitte nicht verschicken. Braucht es eine neue Bestätigung, wartet sie oben oder bei der neuen Gemeinde.",
+  "notInFile.one": "1 Brief ist nicht im PDF: Er ist gelöscht, oder jemand anderes ist dafür zuständig.",
+  "notInFile.other": "{n} Briefe sind nicht im PDF: Sie sind gelöscht, oder jemand anderes ist dafür zuständig.",
   "showChildren": "Kinder anzeigen",
   "restore": "Zurücknehmen",
   "discarded": "Nicht geschickt ({n})",
@@ -88,6 +92,7 @@
   "done.sent": "Festgehalten. Die Eltern bekommen jetzt ihre Kopie.",
   "done.discarded": "Für {name} geht keine Bestätigung hinaus.",
   "done.restored": "Die Bestätigung für {name} ist wieder offen.",
+  "done.removed": "Die alte Bestätigung für {name} ist entfernt.",
   "todo.hints": "Eintritte und Austritte: {n} Bestätigungen für die Gemeinden prüfen",
   "todo.due.one": "1 Schulbestätigung für die Gemeinden ist bereit zum Prüfen",
   "todo.due.other": "{n} Schulbestätigungen für die Gemeinden sind bereit zum Prüfen",
@@ -105,5 +110,5 @@
   "problem.signer": "Für den Standort ist niemand festgelegt, der unterschreibt. Das geht unter Einstellungen, Briefe und Bestätigungen.",
   "problem.unreadable": "Ein Brief lässt sich nicht öffnen.",
   "problem.out": "Die Bestätigung ist schon verschickt.",
-  "problem.incomplete": "Nicht alle Briefe dieser Gemeinde stehen dir offen. Bitte jemand anderen aus dem Büro darum."
+  "problem.incomplete": "Von diesen Bestätigungen gibt es keinen Brief mehr, der gilt."
 }

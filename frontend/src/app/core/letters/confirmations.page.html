@@ -83,8 +83,8 @@
       @for (s of g.sendings; track s.id) {
         <div class="sk-lt-item sk-vstack" data-e2e="confirmations.sending">
           <div class="sk-cluster">
-            <span skChip [tone]="open(s).length > 0 ? 'warn' : 'ok'" data-e2e="confirmations.state"
-              ><sk-icon [name]="open(s).length > 0 ? 'clock' : 'check'" />{{ stateOf(s) }}</span
+            <span skChip [tone]="allSent(s) ? 'ok' : 'warn'" data-e2e="confirmations.state"
+              ><sk-icon [name]="allSent(s) ? 'check' : 'clock'" />{{ stateOf(s) }}</span
             >
             <span class="sk-sm sk-num">{{
               i18n.t(s.confirmations.length === 1 ? 'communes.count.one' : 'communes.count.other', {
@@ -98,16 +98,23 @@
               name: s.finishedBy || i18n.t('communes.somebody'),
             })
           }}</span>
+          @if (s.missing > 0) {
+            <span class="sk-sm" data-e2e="confirmations.missing">{{
+              i18n.t(s.missing === 1 ? 'communes.notInFile.one' : 'communes.notInFile.other', { n: s.missing })
+            }}</span>
+          }
           <div class="sk-actions">
-            <button
-              skButton
-              [disabled]="busy()"
-              [attr.aria-label]="[i18n.t('communes.download'), g.name].join(': ')"
-              (click)="download(s)"
-              data-e2e="confirmations.download"
-            >
-              <sk-icon name="download" />{{ i18n.t('communes.download') }}
-            </button>
+            @if (s.letters > 0) {
+              <button
+                skButton
+                [disabled]="busy()"
+                [attr.aria-label]="[i18n.t('communes.download'), g.name].join(': ')"
+                (click)="download(s)"
+                data-e2e="confirmations.download"
+              >
+                <sk-icon name="download" />{{ i18n.t('communes.download') }}
+              </button>
+            }
             @if (mayMarkAll(s)) {
               <button
                 skButton
@@ -135,27 +142,36 @@
                         name: c.sentBy || i18n.t('communes.somebody'),
                       })
                     }}</span>
-                  } @else if (!c.own) {
-                    <div class="sk-actions">
-                      <button
-                        skButton
-                        [disabled]="busy()"
-                        [attr.aria-label]="[i18n.t('communes.markSent'), c.childName].join(': ')"
-                        (click)="markSent(s, c)"
-                        data-e2e="confirmations.markSentOne"
-                      >
-                        {{ i18n.t('communes.markSent') }}
-                      </button>
-                      <button
-                        skButton
-                        [disabled]="busy()"
-                        [attr.aria-label]="[i18n.t('communes.restore'), c.childName].join(': ')"
-                        (click)="settle(c, true)"
-                        data-e2e="confirmations.restore"
-                      >
-                        {{ i18n.t('communes.restore') }}
-                      </button>
-                    </div>
+                  } @else {
+                    @if (c.outdated) {
+                      <span class="sk-sm" data-e2e="confirmations.outdated">{{ i18n.t('communes.outdated') }}</span>
+                    }
+                    @if (c.own) {
+                      <span skChip>{{ i18n.t('communes.own') }}</span>
+                    } @else {
+                      <div class="sk-actions">
+                        @if (!c.outdated) {
+                          <button
+                            skButton
+                            [disabled]="busy()"
+                            [attr.aria-label]="[i18n.t('communes.markSent'), c.childName].join(': ')"
+                            (click)="markSent(s, c)"
+                            data-e2e="confirmations.markSentOne"
+                          >
+                            {{ i18n.t('communes.markSent') }}
+                          </button>
+                        }
+                        <button
+                          skButton
+                          [disabled]="busy()"
+                          [attr.aria-label]="[takeBack(c), c.childName].join(': ')"
+                          (click)="settle(c, true)"
+                          data-e2e="confirmations.restore"
+                        >
+                          {{ takeBack(c) }}
+                        </button>
+                      </div>
+                    }
                   }
                 </li>
               }

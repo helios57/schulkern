@@ -12811,8 +12811,8 @@
    "package": "schulkern.core.v1",
    "name": "FinishConfirmations",
    "path": "/api/v1/schulkern.core.v1.CommuneService/FinishConfirmations",
-   "summary": "Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more.",
-   "description": "Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. INVALID_ARGUMENT \"items\"; NOT_FOUND \"commune\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when one of them is not due any more or says something else than the caller saw; FAILED_PRECONDITION \"missing\" while the commune or the date of birth is missing, \"signer\" when nobody signs for the site, \"placeholder:\u003cword\u003e\" for a template that says more than a commune gets, \"no_field_keys\", \"unreadable\" when the signature does not open now.",
+   "summary": "Finishes confirmations of one commune: a letter for the commune, which nothing changes any more.",
+   "description": "Finishes confirmations of one commune: a letter for the commune, which nothing changes any more. INVALID_ARGUMENT \"items\"; NOT_FOUND \"commune\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when one of them is not due any more or says something else than the caller saw; FAILED_PRECONDITION \"missing\" while the commune or the date of birth is missing, \"signer\" when nobody signs for the site, \"placeholder:\u003cword\u003e\" for a template that says more than a commune gets, \"no_field_keys\", \"unreadable\" when the signature does not open now.",
    "command": true,
    "template": true,
    "notes": [],
@@ -12911,11 +12911,12 @@
       "own": "\u003ctrue or false: ask the person\u003e",
       "communeName": "\u003ccommune name\u003e",
       "sentAt": "\u003ctime, RFC 3339\u003e",
-      "sentBy": "\u003csent by\u003e"
+      "sentBy": "\u003csent by\u003e",
+      "outdated": "\u003ctrue or false: ask the person\u003e"
      }
     ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"communeId\":\"\u003cid from a List... answer\u003e\",\"items\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"fingerprint\":\"\u003cfingerprint\u003e\",\"childName\":\"\u003cchild name\u003e\",\"yearName\":\"\u003cyear name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"entry\":\"\u003ctrue or false: ask the person\u003e\",\"own\":\"\u003ctrue or false: ask the person\u003e\",\"communeName\":\"\u003ccommune name\u003e\",\"sentAt\":\"\u003ctime, RFC 3339\u003e\",\"sentBy\":\"\u003csent by\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/FinishConfirmations"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"communeId\":\"\u003cid from a List... answer\u003e\",\"items\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"fingerprint\":\"\u003cfingerprint\u003e\",\"childName\":\"\u003cchild name\u003e\",\"yearName\":\"\u003cyear name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"entry\":\"\u003ctrue or false: ask the person\u003e\",\"own\":\"\u003ctrue or false: ask the person\u003e\",\"communeName\":\"\u003ccommune name\u003e\",\"sentAt\":\"\u003ctime, RFC 3339\u003e\",\"sentBy\":\"\u003csent by\u003e\",\"outdated\":\"\u003ctrue or false: ask the person\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/FinishConfirmations"
   },
   {
    "service": "CommuneService",
@@ -13135,7 +13136,7 @@
    "name": "MarkConfirmationsSent",
    "path": "/api/v1/schulkern.core.v1.CommuneService/MarkConfirmationsSent",
    "summary": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune.",
-   "description": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the parents get their copies. NOT_FOUND \"sending\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" for a child who is not in it; FAILED_PRECONDITION \"out\" for what is sent already.",
+   "description": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then a copy is written for each household of the child, and the parents get it. All of a sending leaves out a child of the caller's own. NOT_FOUND \"sending\"; PERMISSION_DENIED \"student\" when nothing else is left; ABORTED \"stale\" for a child who is not in it, or whose confirmation is outdated; FAILED_PRECONDITION \"out\" for what is sent already, and \"missing\", \"signer\", \"placeholder:\u003cword\u003e\", \"no_field_keys\", \"unreadable\" as in FinishConfirmations.",
    "command": true,
    "template": true,
    "notes": [],
@@ -13162,7 +13163,12 @@
     "sending",
     "student",
     "stale",
-    "out"
+    "out",
+    "missing",
+    "signer",
+    "placeholder:\u003cword\u003e",
+    "no_field_keys",
+    "unreadable"
    ],
    "warningCodes": [],
    "request": {
@@ -13220,10 +13226,11 @@
      "own": "\u003ctrue or false: ask the person\u003e",
      "communeName": "\u003ccommune name\u003e",
      "sentAt": "\u003ctime, RFC 3339\u003e",
-     "sentBy": "\u003csent by\u003e"
+     "sentBy": "\u003csent by\u003e",
+     "outdated": "\u003ctrue or false: ask the person\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"sendingId\":\"\u003cid from a List... answer\u003e\",\"item\":{\"studentId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"fingerprint\":\"\u003cfingerprint\u003e\",\"childName\":\"\u003cchild name\u003e\",\"yearName\":\"\u003cyear name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"entry\":\"\u003ctrue or false: ask the person\u003e\",\"own\":\"\u003ctrue or false: ask the person\u003e\",\"communeName\":\"\u003ccommune name\u003e\",\"sentAt\":\"\u003ctime, RFC 3339\u003e\",\"sentBy\":\"\u003csent by\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/MarkConfirmationsSent"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"sendingId\":\"\u003cid from a List... answer\u003e\",\"item\":{\"studentId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"fingerprint\":\"\u003cfingerprint\u003e\",\"childName\":\"\u003cchild name\u003e\",\"yearName\":\"\u003cyear name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"entry\":\"\u003ctrue or false: ask the person\u003e\",\"own\":\"\u003ctrue or false: ask the person\u003e\",\"communeName\":\"\u003ccommune name\u003e\",\"sentAt\":\"\u003ctime, RFC 3339\u003e\",\"sentBy\":\"\u003csent by\u003e\",\"outdated\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/MarkConfirmationsSent"
   },
   {
    "service": "CommuneService",
@@ -13642,11 +13649,12 @@
      "own": "\u003ctrue or false: ask the person\u003e",
      "communeName": "\u003ccommune name\u003e",
      "sentAt": "\u003ctime, RFC 3339\u003e",
-     "sentBy": "\u003csent by\u003e"
+     "sentBy": "\u003csent by\u003e",
+     "outdated": "\u003ctrue or false: ask the person\u003e"
     },
     "restore": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"item\":{\"studentId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"fingerprint\":\"\u003cfingerprint\u003e\",\"childName\":\"\u003cchild name\u003e\",\"yearName\":\"\u003cyear name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"entry\":\"\u003ctrue or false: ask the person\u003e\",\"own\":\"\u003ctrue or false: ask the person\u003e\",\"communeName\":\"\u003ccommune name\u003e\",\"sentAt\":\"\u003ctime, RFC 3339\u003e\",\"sentBy\":\"\u003csent by\u003e\"},\"restore\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/SettleConfirmation"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"item\":{\"studentId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: CONFIRMATION_KIND_SCHOOL, CONFIRMATION_KIND_EXIT\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"fingerprint\":\"\u003cfingerprint\u003e\",\"childName\":\"\u003cchild name\u003e\",\"yearName\":\"\u003cyear name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"entry\":\"\u003ctrue or false: ask the person\u003e\",\"own\":\"\u003ctrue or false: ask the person\u003e\",\"communeName\":\"\u003ccommune name\u003e\",\"sentAt\":\"\u003ctime, RFC 3339\u003e\",\"sentBy\":\"\u003csent by\u003e\",\"outdated\":\"\u003ctrue or false: ask the person\u003e\"},\"restore\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.CommuneService/SettleConfirmation"
   },
   {
    "service": "ContactListService",

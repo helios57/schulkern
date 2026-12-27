@@ -10797,6 +10797,16 @@
           "id": {
             "description": "Its ID (UUID).",
             "type": "string"
+          },
+          "letters": {
+            "description": "How many letters the PDF holds for the caller.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "missing": {
+            "description": "How many letters that belong to it are not in the PDF: about a child of the caller's own, or deleted since. Outdated ones do not count.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -11016,6 +11026,10 @@
           "lastDay": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "Her last school day; absent for a confirmation of school."
+          },
+          "outdated": {
+            "description": "Whether it is finished and not true any more, because the last school day, the commune, the name or the date of birth changed or the child does not come: it is in no PDF and cannot be noted as sent. Only read.",
+            "type": "boolean"
           },
           "own": {
             "description": "Whether the caller may not work on it, because it is about a child of her own; only read.",
@@ -62788,7 +62802,7 @@
     },
     "/api/v1/schulkern.core.v1.CommuneService/FinishConfirmations": {
       "post": {
-        "description": "Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. INVALID_ARGUMENT \"items\"; NOT_FOUND \"commune\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when one of them is not due any more or says something else than the caller saw; FAILED_PRECONDITION \"missing\" while the commune or the date of birth is missing, \"signer\" when nobody signs for the site, \"placeholder:\u003cword\u003e\" for a template that says more than a commune gets, \"no_field_keys\", \"unreadable\" when the signature does not open now.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Finishes confirmations of one commune: a letter for the commune, which nothing changes any more. INVALID_ARGUMENT \"items\"; NOT_FOUND \"commune\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when one of them is not due any more or says something else than the caller saw; FAILED_PRECONDITION \"missing\" while the commune or the date of birth is missing, \"signer\" when nobody signs for the site, \"placeholder:\u003cword\u003e\" for a template that says more than a commune gets, \"no_field_keys\", \"unreadable\" when the signature does not open now.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "CommuneService_FinishConfirmations",
         "parameters": [
           {
@@ -62829,7 +62843,8 @@
                     "own": "\u003ctrue or false: ask the person\u003e",
                     "communeName": "\u003ccommune name\u003e",
                     "sentAt": "\u003ctime, RFC 3339\u003e",
-                    "sentBy": "\u003csent by\u003e"
+                    "sentBy": "\u003csent by\u003e",
+                    "outdated": "\u003ctrue or false: ask the person\u003e"
                   }
                 ]
               },
@@ -62867,7 +62882,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more.",
+        "summary": "Finishes confirmations of one commune: a letter for the commune, which nothing changes any more.",
         "tags": [
           "CommuneService"
         ],
@@ -63098,7 +63113,7 @@
     },
     "/api/v1/schulkern.core.v1.CommuneService/MarkConfirmationsSent": {
       "post": {
-        "description": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the parents get their copies. NOT_FOUND \"sending\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" for a child who is not in it; FAILED_PRECONDITION \"out\" for what is sent already.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then a copy is written for each household of the child, and the parents get it. All of a sending leaves out a child of the caller's own. NOT_FOUND \"sending\"; PERMISSION_DENIED \"student\" when nothing else is left; ABORTED \"stale\" for a child who is not in it, or whose confirmation is outdated; FAILED_PRECONDITION \"out\" for what is sent already, and \"missing\", \"signer\", \"placeholder:\u003cword\u003e\", \"no_field_keys\", \"unreadable\" as in FinishConfirmations.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Letters of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "CommuneService_MarkConfirmationsSent",
         "parameters": [
           {
@@ -63138,7 +63153,8 @@
                   "own": "\u003ctrue or false: ask the person\u003e",
                   "communeName": "\u003ccommune name\u003e",
                   "sentAt": "\u003ctime, RFC 3339\u003e",
-                  "sentBy": "\u003csent by\u003e"
+                  "sentBy": "\u003csent by\u003e",
+                  "outdated": "\u003ctrue or false: ask the person\u003e"
                 }
               },
               "schema": {
@@ -63194,7 +63210,12 @@
           "sending",
           "student",
           "stale",
-          "out"
+          "out",
+          "missing",
+          "signer",
+          "placeholder:\u003cword\u003e",
+          "no_field_keys",
+          "unreadable"
         ],
         "x-schulkern-roles": [
           "SECRETARY",
@@ -63607,7 +63628,8 @@
                   "own": "\u003ctrue or false: ask the person\u003e",
                   "communeName": "\u003ccommune name\u003e",
                   "sentAt": "\u003ctime, RFC 3339\u003e",
-                  "sentBy": "\u003csent by\u003e"
+                  "sentBy": "\u003csent by\u003e",
+                  "outdated": "\u003ctrue or false: ask the person\u003e"
                 },
                 "restore": "\u003ctrue or false: ask the person\u003e"
               },

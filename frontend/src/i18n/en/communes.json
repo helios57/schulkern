@@ -76,11 +76,15 @@
   "state.checked": "Checked, not sent yet",
   "state.some": "{n} of {of} sent",
   "state.sent": "Sent",
+  "state.outdated": "No longer valid",
   "finishedBy": "Finished on {at} by {name}",
   "sentBy": "Sent on {at}, noted by {name}",
   "somebody": "somebody who is gone",
   "download": "Download the PDF",
   "markSent": "I sent it myself",
+  "outdated": "No longer valid because something has changed since. Please do not send it. If a new confirmation is needed, it waits above or with the new commune.",
+  "notInFile.one": "1 letter is not in the PDF: it was deleted, or somebody else takes care of it.",
+  "notInFile.other": "{n} letters are not in the PDF: they were deleted, or somebody else takes care of them.",
   "showChildren": "Show the children",
   "restore": "Take back",
   "discarded": "Not sent ({n})",
@@ -88,6 +92,7 @@
   "done.sent": "Noted. The parents now get their copy.",
   "done.discarded": "No confirmation goes out for {name}.",
   "done.restored": "The confirmation for {name} is open again.",
+  "done.removed": "The old confirmation for {name} is removed.",
   "todo.hints": "Children who came or left: check {n} confirmations for the communes",
   "todo.due.one": "1 confirmation of school for the communes is ready to be checked",
   "todo.due.other": "{n} confirmations of school for the communes are ready to be checked",
@@ -105,5 +110,5 @@
   "problem.signer": "Nobody is set to sign for the site. The settings of the letters are the place for it.",
   "problem.unreadable": "A letter does not open.",
   "problem.out": "The confirmation is already sent.",
-  "problem.incomplete": "Not all letters of this commune are open to you. Please ask somebody else from the office."
+  "problem.incomplete": "No valid letter is left of these confirmations."
 }

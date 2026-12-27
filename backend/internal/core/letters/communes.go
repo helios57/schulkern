@@ -244,7 +244,7 @@ func (s *Communes) SetStudentCommune(ctx context.Context, req *corev1.SetStudent
 }
 
 // setCommune gives a child a commune, "" for none: the one way, for the office and for what a family changes in the form. seen is the one the caller saw, nil when that was checked.
-// Her confirmations that are not out wait again, so none goes to the commune she does not live in.
+// What is finished for the old one and not sent is not true any more (stand), so none goes to a commune she does not live in.
 func setCommune(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student, id string, seen *string) error {
 	if _, err := readRules(ctx, tx, true); err != nil {
 		return err
@@ -271,9 +271,6 @@ func setCommune(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princip
 		_, err = tx.Exec(ctx, `INSERT INTO student_communes (student_id, commune_id) VALUES ($1::uuid, $2::uuid) ON CONFLICT (student_id) DO UPDATE SET commune_id = $2::uuid`, student, id)
 	}
 	if err != nil {
-		return err
-	}
-	if err := takeBack(ctx, tx, `c.student_id = $1::uuid`, student); err != nil {
 		return err
 	}
 	if err := logConfirmation(ctx, tx, now, p, student, "child_commune", before, after); err != nil {

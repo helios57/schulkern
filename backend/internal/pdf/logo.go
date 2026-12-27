@@ -7,6 +7,8 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"strings"
+	"sync"
 )
 
 // markSide is the side of the square before the title: the school's initials on the theme colour, or its logo.
@@ -47,9 +49,30 @@ func SmallLogo(logo image.Image) []byte {
 	}
 }
 
+// PackLogo is a logo that goes into many documents: what each of them holds of it is made once. nil stays nil.
+func PackLogo(logo image.Image) image.Image {
+	if logo == nil {
+		return nil
+	}
+	return &packedLogo{Image: logo}
+}
+
+type packedLogo struct {
+	image.Image
+	once          sync.Once
+	picture, mask string
+}
+
+// ofMask is how a picture names its transparency.
+func ofMask(object int) string { return fmt.Sprintf(" /SMask %d 0 R", object) }
+
 // logoObjects are the two objects of the logo: the picture in RGB, which names the object of its transparency as its soft
 // mask, and that mask. The logo gets smaller until both fit into maxLogoPDF.
 func logoObjects(logo image.Image, maskObject int) (picture, mask string) {
+	if p, ok := logo.(*packedLogo); ok {
+		p.once.Do(func() { p.picture, p.mask = logoObjects(p.Image, 0) })
+		return strings.Replace(p.picture, ofMask(0), ofMask(maskObject), 1), p.mask
+	}
 	for side := logoSide; ; side = side * 3 / 4 {
 		small := shrink(logo, side)
 		b := small.Bounds()
@@ -59,7 +82,7 @@ func logoObjects(logo image.Image, maskObject int) (picture, mask string) {
 			rgb.Pix[i+3] = 255
 			alpha.Pix[i/4] = small.Pix[i+3]
 		}
-		picture = xImage("DeviceRGB", 3, fmt.Sprintf(" /SMask %d 0 R", maskObject), rgb)
+		picture = xImage("DeviceRGB", 3, ofMask(maskObject), rgb)
 		mask = xImage("DeviceGray", 1, "", alpha)
 		if len(picture)+len(mask) <= maxLogoPDF {
 			return picture, mask

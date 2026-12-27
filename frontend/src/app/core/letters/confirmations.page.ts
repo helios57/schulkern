@@ -120,17 +120,26 @@ export class ConfirmationsPage {
 
   /** Its confirmations that are not with the commune yet. */
   protected open(s: CommuneSending): Confirmation[] {
-    return s.confirmations.filter((c) => !c.sentAt);
+    return s.confirmations.filter((c) => !c.sentAt && !c.outdated);
   }
 
-  /** All of it can be noted at once: a child of the reader's own is for somebody else of the office. */
+  /** The reader can note something of it: a child of her own is left out, somebody else of the office notes that one. */
   protected mayMarkAll(s: CommuneSending): boolean {
-    const open = this.open(s);
-    return open.length > 0 && !open.some((c) => c.own);
+    return this.open(s).some((c) => !c.own);
+  }
+
+  protected allSent(s: CommuneSending): boolean {
+    return s.confirmations.some((c) => c.sentAt) && this.open(s).length === 0;
+  }
+
+  /** What is not true any more is only taken away; the rest waits again. */
+  protected takeBack(c: Confirmation): string {
+    return this.i18n.t(c.outdated ? 'communes.remove' : 'communes.restore');
   }
 
   protected stateOf(s: CommuneSending): string {
-    const [open, of] = [this.open(s).length, s.confirmations.length];
+    const [open, of] = [this.open(s).length, s.confirmations.filter((c) => !c.outdated).length];
+    if (of === 0) return this.i18n.t('communes.state.outdated');
     if (open === 0) return this.i18n.t('communes.state.sent');
     return open === of
       ? this.i18n.t('communes.state.checked')
@@ -184,9 +193,10 @@ export class ConfirmationsPage {
   }
 
   protected settle(c: Confirmation, restore: boolean): Promise<void> {
+    const done = restore ? 'communes.done.restored' : 'communes.done.discarded';
     return this.run(async () => {
       await this.api.settle(crypto.randomUUID(), c, restore);
-      return this.i18n.t(restore ? 'communes.done.restored' : 'communes.done.discarded', { name: c.childName });
+      return this.i18n.t(c.outdated ? 'communes.done.removed' : done, { name: c.childName });
     });
   }
 

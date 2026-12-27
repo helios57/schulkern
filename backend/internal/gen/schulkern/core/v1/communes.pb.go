@@ -1004,7 +1004,10 @@ type Confirmation struct {
 	// When it was sent to the commune; absent while it is not. Only read.
 	SentAt *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
 	// Who noted that it was sent; empty for somebody who is gone. Only read.
-	SentBy        string `protobuf:"bytes,13,opt,name=sent_by,json=sentBy,proto3" json:"sent_by,omitempty"`
+	SentBy string `protobuf:"bytes,13,opt,name=sent_by,json=sentBy,proto3" json:"sent_by,omitempty"`
+	// Whether it is finished and not true any more, because the last school day, the commune, the name or the date of birth changed or the child does not come: it is in no PDF and cannot
+	// be noted as sent. Only read.
+	Outdated      bool `protobuf:"varint,14,opt,name=outdated,proto3" json:"outdated,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1130,6 +1133,13 @@ func (x *Confirmation) GetSentBy() string {
 	return ""
 }
 
+func (x *Confirmation) GetOutdated() bool {
+	if x != nil {
+		return x.Outdated
+	}
+	return false
+}
+
 // What was finished for a commune at once.
 type CommuneSending struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1140,7 +1150,11 @@ type CommuneSending struct {
 	// When it was finished.
 	FinishedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
 	// Who finished it; empty for somebody who is gone.
-	FinishedBy    string `protobuf:"bytes,4,opt,name=finished_by,json=finishedBy,proto3" json:"finished_by,omitempty"`
+	FinishedBy string `protobuf:"bytes,4,opt,name=finished_by,json=finishedBy,proto3" json:"finished_by,omitempty"`
+	// How many letters the PDF holds for the caller.
+	Letters int32 `protobuf:"varint,5,opt,name=letters,proto3" json:"letters,omitempty"`
+	// How many letters that belong to it are not in the PDF: about a child of the caller's own, or deleted since. Outdated ones do not count.
+	Missing       int32 `protobuf:"varint,6,opt,name=missing,proto3" json:"missing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1201,6 +1215,20 @@ func (x *CommuneSending) GetFinishedBy() string {
 		return x.FinishedBy
 	}
 	return ""
+}
+
+func (x *CommuneSending) GetLetters() int32 {
+	if x != nil {
+		return x.Letters
+	}
+	return 0
+}
+
+func (x *CommuneSending) GetMissing() int32 {
+	if x != nil {
+		return x.Missing
+	}
+	return 0
 }
 
 // A commune with its confirmations.
@@ -1894,7 +1922,7 @@ const file_schulkern_core_v1_communes_proto_rawDesc = "" +
 	"\n" +
 	"commune_id\x18\x03 \x01(\tR\tcommuneId\x12&\n" +
 	"\x0fseen_commune_id\x18\x04 \x01(\tR\rseenCommuneId\"\x1b\n" +
-	"\x19SetStudentCommuneResponse\"\xf0\x03\n" +
+	"\x19SetStudentCommuneResponse\"\x8c\x04\n" +
 	"\fConfirmation\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x127\n" +
@@ -1912,14 +1940,17 @@ const file_schulkern_core_v1_communes_proto_rawDesc = "" +
 	" \x01(\bR\x03own\x12!\n" +
 	"\fcommune_name\x18\v \x01(\tR\vcommuneName\x123\n" +
 	"\asent_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\x06sentAt\x12\x17\n" +
-	"\asent_by\x18\r \x01(\tR\x06sentBy\"\xc5\x01\n" +
+	"\asent_by\x18\r \x01(\tR\x06sentBy\x12\x1a\n" +
+	"\boutdated\x18\x0e \x01(\bR\boutdated\"\xf9\x01\n" +
 	"\x0eCommuneSending\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12E\n" +
 	"\rconfirmations\x18\x02 \x03(\v2\x1f.schulkern.core.v1.ConfirmationR\rconfirmations\x12;\n" +
 	"\vfinished_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"finishedAt\x12\x1f\n" +
 	"\vfinished_by\x18\x04 \x01(\tR\n" +
-	"finishedBy\"\xbb\x01\n" +
+	"finishedBy\x12\x18\n" +
+	"\aletters\x18\x05 \x01(\x05R\aletters\x12\x18\n" +
+	"\amissing\x18\x06 \x01(\x05R\amissing\"\xbb\x01\n" +
 	"\x14CommuneConfirmations\x12\x1d\n" +
 	"\n" +
 	"commune_id\x18\x01 \x01(\tR\tcommuneId\x12\x12\n" +

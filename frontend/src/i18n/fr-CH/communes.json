@@ -76,11 +76,15 @@
   "state.checked": "Contrôlé, pas encore envoyé",
   "state.some": "{n} sur {of} envoyées",
   "state.sent": "Envoyé",
+  "state.outdated": "N'est plus valable",
   "finishedBy": "Finalisé le {at} par {name}",
   "sentBy": "Envoyé le {at}, noté par {name}",
   "somebody": "quelqu'un qui n'est plus là",
   "download": "Télécharger le PDF",
   "markSent": "Envoyé moi-même",
+  "outdated": "N'est plus valable, car quelque chose a changé depuis. Merci de ne pas l'envoyer. S'il faut une nouvelle attestation, elle attend plus haut ou auprès de la nouvelle commune.",
+  "notInFile.one": "1 lettre n'est pas dans le PDF : elle est supprimée, ou quelqu'un d'autre s'en occupe.",
+  "notInFile.other": "{n} lettres ne sont pas dans le PDF : elles sont supprimées, ou quelqu'un d'autre s'en occupe.",
   "showChildren": "Afficher les enfants",
   "restore": "Reprendre",
   "discarded": "Non envoyées ({n})",
@@ -88,6 +92,7 @@
   "done.sent": "C'est noté. Les parents reçoivent maintenant leur copie.",
   "done.discarded": "Aucune attestation ne part pour {name}.",
   "done.restored": "L'attestation pour {name} est de nouveau ouverte.",
+  "done.removed": "L'ancienne attestation pour {name} est supprimée.",
   "todo.hints": "Arrivées et départs : contrôler {n} attestations pour les communes",
   "todo.due.one": "1 attestation de scolarité pour les communes est prête à être contrôlée",
   "todo.due.other": "{n} attestations de scolarité pour les communes sont prêtes à être contrôlées",
@@ -105,5 +110,5 @@
   "problem.signer": "Personne n'est désigné pour signer pour ce site. Cela se règle sous Réglages, Lettres et attestations.",
   "problem.unreadable": "Une lettre ne s'ouvre pas.",
   "problem.out": "L'attestation est déjà envoyée.",
-  "problem.incomplete": "Toutes les lettres de cette commune ne te sont pas ouvertes. Demande à quelqu'un d'autre du bureau."
+  "problem.incomplete": "Il ne reste aucune lettre valable de ces attestations."
 }

@@ -239,6 +239,11 @@ export interface Confirmation {
     | undefined;
   /** Who noted that it was sent; empty for somebody who is gone. Only read. */
   sentBy: string;
+  /**
+   * Whether it is finished and not true any more, because the last school day, the commune, the name or the date of birth changed or the child does not come: it is in no PDF and cannot
+   * be noted as sent. Only read.
+   */
+  outdated: boolean;
 }
 
 /** What was finished for a commune at once. */
@@ -253,6 +258,10 @@ export interface CommuneSending {
     | undefined;
   /** Who finished it; empty for somebody who is gone. */
   finishedBy: string;
+  /** How many letters the PDF holds for the caller. */
+  letters: number;
+  /** How many letters that belong to it are not in the PDF: about a child of the caller's own, or deleted since. Outdated ones do not count. */
+  missing: number;
 }
 
 /** A commune with its confirmations. */
@@ -1843,6 +1852,7 @@ function createBaseConfirmation(): Confirmation {
     communeName: "",
     sentAt: undefined,
     sentBy: "",
+    outdated: false,
   };
 }
 
@@ -1886,6 +1896,9 @@ export const Confirmation: MessageFns<Confirmation> = {
     }
     if (message.sentBy !== "") {
       writer.uint32(106).string(message.sentBy);
+    }
+    if (message.outdated !== false) {
+      writer.uint32(112).bool(message.outdated);
     }
     return writer;
   },
@@ -2007,6 +2020,14 @@ export const Confirmation: MessageFns<Confirmation> = {
             message.sentBy = reader.string();
             continue;
           }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.outdated = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2070,6 +2091,7 @@ export const Confirmation: MessageFns<Confirmation> = {
         : isSet(object.sent_by)
         ? globalThis.String(object.sent_by)
         : "",
+      outdated: isSet(object.outdated) ? globalThis.Boolean(object.outdated) : false,
     };
   },
 
@@ -2114,6 +2136,9 @@ export const Confirmation: MessageFns<Confirmation> = {
     if (message.sentBy !== "") {
       obj.sentBy = message.sentBy;
     }
+    if (message.outdated !== false) {
+      obj.outdated = message.outdated;
+    }
     return obj;
   },
 
@@ -2139,12 +2164,13 @@ export const Confirmation: MessageFns<Confirmation> = {
     message.communeName = object.communeName ?? "";
     message.sentAt = object.sentAt ?? undefined;
     message.sentBy = object.sentBy ?? "";
+    message.outdated = object.outdated ?? false;
     return message;
   },
 };
 
 function createBaseCommuneSending(): CommuneSending {
-  return { id: "", confirmations: [], finishedAt: undefined, finishedBy: "" };
+  return { id: "", confirmations: [], finishedAt: undefined, finishedBy: "", letters: 0, missing: 0 };
 }
 
 export const CommuneSending: MessageFns<CommuneSending> = {
@@ -2160,6 +2186,12 @@ export const CommuneSending: MessageFns<CommuneSending> = {
     }
     if (message.finishedBy !== "") {
       writer.uint32(34).string(message.finishedBy);
+    }
+    if (message.letters !== 0) {
+      writer.uint32(40).int32(message.letters);
+    }
+    if (message.missing !== 0) {
+      writer.uint32(48).int32(message.missing);
     }
     return writer;
   },
@@ -2209,6 +2241,22 @@ export const CommuneSending: MessageFns<CommuneSending> = {
             message.finishedBy = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.letters = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.missing = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2237,6 +2285,8 @@ export const CommuneSending: MessageFns<CommuneSending> = {
         : isSet(object.finished_by)
         ? globalThis.String(object.finished_by)
         : "",
+      letters: isSet(object.letters) ? globalThis.Number(object.letters) : 0,
+      missing: isSet(object.missing) ? globalThis.Number(object.missing) : 0,
     };
   },
 
@@ -2254,6 +2304,12 @@ export const CommuneSending: MessageFns<CommuneSending> = {
     if (message.finishedBy !== "") {
       obj.finishedBy = message.finishedBy;
     }
+    if (message.letters !== 0) {
+      obj.letters = Math.round(message.letters);
+    }
+    if (message.missing !== 0) {
+      obj.missing = Math.round(message.missing);
+    }
     return obj;
   },
 
@@ -2266,6 +2322,8 @@ export const CommuneSending: MessageFns<CommuneSending> = {
     message.confirmations = object.confirmations?.map((e) => Confirmation.fromPartial(e)) || [];
     message.finishedAt = object.finishedAt ?? undefined;
     message.finishedBy = object.finishedBy ?? "";
+    message.letters = object.letters ?? 0;
+    message.missing = object.missing ?? 0;
     return message;
   },
 };
@@ -3331,7 +3389,7 @@ export const CommuneServiceDefinition = {
       options: {},
     },
     /**
-     * Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
+     * Finishes confirmations of one commune: a letter for the commune, which nothing changes any more. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
      * due any more or says something else than the caller saw; FAILED_PRECONDITION "missing" while the commune or the date of birth is missing, "signer" when nobody signs for the site,
      * "placeholder:<word>" for a template that says more than a commune gets, "no_field_keys", "unreadable" when the signature does not open now.
      */
@@ -3344,8 +3402,10 @@ export const CommuneServiceDefinition = {
       options: {},
     },
     /**
-     * Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the parents get their copies. NOT_FOUND "sending";
-     * PERMISSION_DENIED "student"; ABORTED "stale" for a child who is not in it; FAILED_PRECONDITION "out" for what is sent already.
+     * Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then a copy is written for each household of the child, and the parents
+     * get it. All of a sending leaves out a child of the caller's own. NOT_FOUND "sending"; PERMISSION_DENIED "student" when nothing else is left; ABORTED "stale" for a child who is not
+     * in it, or whose confirmation is outdated; FAILED_PRECONDITION "out" for what is sent already, and "missing", "signer", "placeholder:<word>", "no_field_keys", "unreadable" as in
+     * FinishConfirmations.
      */
     markConfirmationsSent: {
       name: "MarkConfirmationsSent",
@@ -3368,8 +3428,8 @@ export const CommuneServiceDefinition = {
       options: {},
     },
     /**
-     * Opens a PDF, in pieces: every letter of a sending in one file, or a confirmation that is due as it would be finished now. NOT_FOUND "sending"; PERMISSION_DENIED "student";
-     * FAILED_PRECONDITION "incomplete" for a sending of which letters are gone or kept from the caller, and "unreadable"; for one that is due the errors of FinishConfirmations.
+     * Opens a PDF, in pieces: the letters of a sending in one file (CommuneSending.letters and missing), or a confirmation that is due as it would be finished now. NOT_FOUND "sending"; PERMISSION_DENIED "student";
+     * FAILED_PRECONDITION "incomplete" for a sending of which no letter is left for the caller, and "unreadable"; for one that is due the errors of FinishConfirmations.
      */
     openConfirmations: {
       name: "OpenConfirmations",

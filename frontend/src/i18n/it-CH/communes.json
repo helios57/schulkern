@@ -76,11 +76,15 @@
   "state.checked": "Controllato, non ancora inviato",
   "state.some": "{n} di {of} inviate",
   "state.sent": "Inviato",
+  "state.outdated": "Non è più valida",
   "finishedBy": "Completato il {at} da {name}",
   "sentBy": "Inviato il {at}, annotato da {name}",
   "somebody": "qualcuno che non c'è più",
   "download": "Scarica il PDF",
   "markSent": "Inviato da me",
+  "outdated": "Non è più valida, perché da allora qualcosa è cambiato. Per favore non inviarla. Se serve una nuova conferma, attende più in alto o presso il nuovo comune.",
+  "notInFile.one": "1 lettera non è nel PDF: è stata eliminata, oppure se ne occupa qualcun altro.",
+  "notInFile.other": "{n} lettere non sono nel PDF: sono state eliminate, oppure se ne occupa qualcun altro.",
   "showChildren": "Mostra i bambini",
   "restore": "Riprendi",
   "discarded": "Non inviate ({n})",
@@ -88,6 +92,7 @@
   "done.sent": "Annotato. I genitori ricevono ora la loro copia.",
   "done.discarded": "Per {name} non parte nessuna attestazione.",
   "done.restored": "L'attestazione per {name} è di nuovo aperta.",
+  "done.removed": "La vecchia conferma per {name} è stata eliminata.",
   "todo.hints": "Entrate e uscite: controllare {n} attestazioni per i comuni",
   "todo.due.one": "1 attestazione di frequenza per i comuni è pronta per il controllo",
   "todo.due.other": "{n} attestazioni di frequenza per i comuni sono pronte per il controllo",
@@ -105,5 +110,5 @@
   "problem.signer": "Per la sede non è stabilito chi firma. Si imposta in Impostazioni, Lettere e attestazioni.",
   "problem.unreadable": "Una lettera non si apre.",
   "problem.out": "L'attestazione è già inviata.",
-  "problem.incomplete": "Non tutte le lettere di questo comune ti sono accessibili. Chiedi a qualcun altro dell'ufficio."
+  "problem.incomplete": "Di queste conferme non resta alcuna lettera valida."
 }

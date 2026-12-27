@@ -110,7 +110,7 @@ func Register(notices *notify.Registry) {
 
 // over says of the children who have left (attending.At, the rule of the documents of a child) which letters the school keeps no longer on the day, and which children left
 // longer ago than the years. The years of a letter begin with the later of two days, when she had left and when it was written; and whatever the years say, a letter
-// stays 30 days after it was written or sent, so that the family can open it. A letter for a commune, and its copies, stay until the commune has it.
+// stays 30 days after it was written or sent, so that the family can open it. A letter for a commune stays until the commune has it.
 func over(ctx context.Context, tx pgx.Tx, years int, day time.Time) (letters, children []string, err error) {
 	_, left, err := attending.At(ctx, tx, day)
 	if err != nil {
@@ -143,7 +143,7 @@ func over(ctx context.Context, tx pgx.Tx, years int, day time.Time) (letters, ch
 func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		today := command.Today(now)
-		// What the office decided about the confirmations goes after two years: none of them can be due again by then (dueNow).
+		// What the office decided about the confirmations goes after two years: none of them can be due again by then (stand).
 		for _, sql := range []string{`DELETE FROM commune_sendings WHERE finished_at < $1`,
 			`DELETE FROM commune_confirmations WHERE sending_id IS NULL AND decided_at < $1`} {
 			if _, err := tx.Exec(ctx, sql, now.AddDate(-2, 0, 0)); err != nil {

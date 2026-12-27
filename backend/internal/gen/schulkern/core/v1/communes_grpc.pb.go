@@ -62,18 +62,20 @@ type CommuneServiceClient interface {
 	SetStudentCommune(ctx context.Context, in *SetStudentCommuneRequest, opts ...grpc.CallOption) (*SetStudentCommuneResponse, error)
 	// Lists what is due, what was finished and what was discarded, by commune. Without a day in the rules nothing is due.
 	ListConfirmations(ctx context.Context, in *ListConfirmationsRequest, opts ...grpc.CallOption) (*ListConfirmationsResponse, error)
-	// Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
+	// Finishes confirmations of one commune: a letter for the commune, which nothing changes any more. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
 	// due any more or says something else than the caller saw; FAILED_PRECONDITION "missing" while the commune or the date of birth is missing, "signer" when nobody signs for the site,
 	// "placeholder:<word>" for a template that says more than a commune gets, "no_field_keys", "unreadable" when the signature does not open now.
 	FinishConfirmations(ctx context.Context, in *FinishConfirmationsRequest, opts ...grpc.CallOption) (*FinishConfirmationsResponse, error)
-	// Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the parents get their copies. NOT_FOUND "sending";
-	// PERMISSION_DENIED "student"; ABORTED "stale" for a child who is not in it; FAILED_PRECONDITION "out" for what is sent already.
+	// Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then a copy is written for each household of the child, and the parents
+	// get it. All of a sending leaves out a child of the caller's own. NOT_FOUND "sending"; PERMISSION_DENIED "student" when nothing else is left; ABORTED "stale" for a child who is not
+	// in it, or whose confirmation is outdated; FAILED_PRECONDITION "out" for what is sent already, and "missing", "signer", "placeholder:<word>", "no_field_keys", "unreadable" as in
+	// FinishConfirmations.
 	MarkConfirmationsSent(ctx context.Context, in *MarkConfirmationsSentRequest, opts ...grpc.CallOption) (*MarkConfirmationsSentResponse, error)
 	// Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED "student"; ABORTED "stale" when it is not
 	// what the caller saw; FAILED_PRECONDITION "out" for one that is out.
 	SettleConfirmation(ctx context.Context, in *SettleConfirmationRequest, opts ...grpc.CallOption) (*SettleConfirmationResponse, error)
-	// Opens a PDF, in pieces: every letter of a sending in one file, or a confirmation that is due as it would be finished now. NOT_FOUND "sending"; PERMISSION_DENIED "student";
-	// FAILED_PRECONDITION "incomplete" for a sending of which letters are gone or kept from the caller, and "unreadable"; for one that is due the errors of FinishConfirmations.
+	// Opens a PDF, in pieces: the letters of a sending in one file (CommuneSending.letters and missing), or a confirmation that is due as it would be finished now. NOT_FOUND "sending"; PERMISSION_DENIED "student";
+	// FAILED_PRECONDITION "incomplete" for a sending of which no letter is left for the caller, and "unreadable"; for one that is due the errors of FinishConfirmations.
 	OpenConfirmations(ctx context.Context, in *OpenConfirmationsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[OpenConfirmationsResponse], error)
 }
 
@@ -231,18 +233,20 @@ type CommuneServiceServer interface {
 	SetStudentCommune(context.Context, *SetStudentCommuneRequest) (*SetStudentCommuneResponse, error)
 	// Lists what is due, what was finished and what was discarded, by commune. Without a day in the rules nothing is due.
 	ListConfirmations(context.Context, *ListConfirmationsRequest) (*ListConfirmationsResponse, error)
-	// Finishes confirmations of one commune: a letter for the commune and a copy for each household of the child, which nothing changes any more. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
+	// Finishes confirmations of one commune: a letter for the commune, which nothing changes any more. INVALID_ARGUMENT "items"; NOT_FOUND "commune"; PERMISSION_DENIED "student"; ABORTED "stale" when one of them is not
 	// due any more or says something else than the caller saw; FAILED_PRECONDITION "missing" while the commune or the date of birth is missing, "signer" when nobody signs for the site,
 	// "placeholder:<word>" for a template that says more than a commune gets, "no_field_keys", "unreadable" when the signature does not open now.
 	FinishConfirmations(context.Context, *FinishConfirmationsRequest) (*FinishConfirmationsResponse, error)
-	// Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then the parents get their copies. NOT_FOUND "sending";
-	// PERMISSION_DENIED "student"; ABORTED "stale" for a child who is not in it; FAILED_PRECONDITION "out" for what is sent already.
+	// Notes that the office sent the confirmations of a sending, or that of one child; it sends nothing to the commune. Then a copy is written for each household of the child, and the parents
+	// get it. All of a sending leaves out a child of the caller's own. NOT_FOUND "sending"; PERMISSION_DENIED "student" when nothing else is left; ABORTED "stale" for a child who is not
+	// in it, or whose confirmation is outdated; FAILED_PRECONDITION "out" for what is sent already, and "missing", "signer", "placeholder:<word>", "no_field_keys", "unreadable" as in
+	// FinishConfirmations.
 	MarkConfirmationsSent(context.Context, *MarkConfirmationsSentRequest) (*MarkConfirmationsSentResponse, error)
 	// Discards a confirmation that is due, or takes back that it was discarded or finished as long as it is not out. PERMISSION_DENIED "student"; ABORTED "stale" when it is not
 	// what the caller saw; FAILED_PRECONDITION "out" for one that is out.
 	SettleConfirmation(context.Context, *SettleConfirmationRequest) (*SettleConfirmationResponse, error)
-	// Opens a PDF, in pieces: every letter of a sending in one file, or a confirmation that is due as it would be finished now. NOT_FOUND "sending"; PERMISSION_DENIED "student";
-	// FAILED_PRECONDITION "incomplete" for a sending of which letters are gone or kept from the caller, and "unreadable"; for one that is due the errors of FinishConfirmations.
+	// Opens a PDF, in pieces: the letters of a sending in one file (CommuneSending.letters and missing), or a confirmation that is due as it would be finished now. NOT_FOUND "sending"; PERMISSION_DENIED "student";
+	// FAILED_PRECONDITION "incomplete" for a sending of which no letter is left for the caller, and "unreadable"; for one that is due the errors of FinishConfirmations.
 	OpenConfirmations(*OpenConfirmationsRequest, grpc.ServerStreamingServer[OpenConfirmationsResponse]) error
 	mustEmbedUnimplementedCommuneServiceServer()
 }

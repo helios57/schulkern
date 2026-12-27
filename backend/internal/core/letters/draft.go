@@ -1,12 +1,14 @@
 package letters
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"image"
 	"slices"
 	"strings"
 	"time"
@@ -39,7 +41,7 @@ type draft struct {
 	dated       time.Time
 	to          []households.Guardian
 	look        lists.Look // of the school, without the logo
-	logo        []byte
+	logo        *logo
 	commune     bool // it goes to a commune
 	answer      *corev1.GetLetterDraftResponse
 }
@@ -271,10 +273,30 @@ func signerOf(ctx context.Context, tx pgx.Tx, chosen, site string, leaders []lea
 	return leader{}, nil
 }
 
-// confirming is the confirmation that a letter is about, and the commune it goes to; nil for the copy of a household.
+// confirming is the confirmation that a letter is about, and the commune it goes to; nil for the copy of a household. logo is what the letters of one call share.
 type confirming struct {
 	about *confirmation
 	to    *commune
+	logo  *logo
+}
+
+// logo is the one of the school, decoded and packed once for all letters of a call.
+type logo struct {
+	file    []byte
+	picture image.Image
+}
+
+// read keeps the file, and decodes it when it is another one.
+func (l *logo) read(ctx context.Context, tx pgx.Tx) error {
+	file, err := settings.ReadLogo(ctx, tx)
+	if err != nil || l.picture != nil && bytes.Equal(file, l.file) {
+		return err
+	}
+	picture, err := settings.DecodeLogo(file)
+	if err == nil {
+		l.file, l.picture = file, pdf.PackLogo(picture)
+	}
+	return err
 }
 
 // draft puts a letter together.
@@ -430,7 +452,10 @@ func (s *Service) compose(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	if d.look.ThemeCSS, err = settings.ThemeCSS(ctx, tx); err != nil {
 		return nil, err
 	}
-	if d.logo, err = settings.ReadLogo(ctx, tx); err != nil {
+	if d.logo = c.logo; d.logo == nil {
+		d.logo = &logo{}
+	}
+	if err := d.logo.read(ctx, tx); err != nil {
 		return nil, err
 	}
 	values, err := s.values(ctx, tx, now, p, d, f, d.look.School.Name, year.Name)
@@ -475,7 +500,7 @@ func (s *Service) compose(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	h := sha256.New()
 	for _, part := range []string{a.student, a.trial, d.name, string(d.locale), out.Title, out.Body, out.Address, out.Place, command.ISO(d.dated), d.signer.id, d.signer.name, out.SignerFunction,
 		d.signer.set.UTC().Format(time.RFC3339Nano), strings.Join(out.GuardianIds, " "), windowText(out.WindowLeft),
-		d.look.School.Name, d.look.School.ShortName, d.look.ThemeCSS, string(d.logo)} {
+		d.look.School.Name, d.look.School.ShortName, d.look.ThemeCSS, string(d.logo.file)} {
 		fmt.Fprintf(h, "%d:%s", len(part), part)
 	}
 	out.Fingerprint = hex.EncodeToString(h.Sum(nil))
@@ -533,9 +558,7 @@ func (s *Service) WriteLetter(ctx context.Context, req *corev1.WriteLetterReques
 // print makes the PDF of a letter.
 func (s *Service) print(ctx context.Context, tx pgx.Tx, d *draft) ([]byte, error) {
 	x, err := d.answer, error(nil)
-	if d.look.Logo, err = settings.DecodeLogo(d.logo); err != nil {
-		return nil, err
-	}
+	d.look.Logo = d.logo.picture
 	sheet := paper{address: x.Address, title: x.Title, body: x.Body, dateline: x.Dateline, name: d.signer.name, function: x.SignerFunction, left: x.WindowLeft}
 	if sheet.signature, err = s.signature(ctx, tx, d.signer); err != nil {
 		return nil, err

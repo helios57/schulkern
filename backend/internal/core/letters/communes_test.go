@@ -130,6 +130,9 @@ func names(list []*corev1.Confirmation) string {
 		if c.Entry {
 			text += " (entry)"
 		}
+		if c.Outdated {
+			text += " (outdated)"
+		}
 		if c.LastDay != nil {
 			text += fmt.Sprintf(" until %d.%d.", c.LastDay.Day, c.LastDay.Month)
 		}
@@ -254,7 +257,7 @@ func TestCommunes(t *testing.T) {
 		"commune:"+talwil+">"+talwil+" commune:"+talwil+">")
 }
 
-// UJ-19.S55: on the day everything of the school year is ready with one notice, however often the job runs; nothing goes out while the mail is off.
+// UJ-19.S55: on the day everything of the school year is ready with one notice, however often the job runs, and nothing goes out before the office notes it.
 func TestConfirmations_theYear(t *testing.T) {
 	o := newOffice(t)
 	s := o.site
@@ -347,7 +350,6 @@ func TestConfirmations_copies(t *testing.T) {
 	o.day(2, 9)
 	id, err := o.finish(o.bergwil, o.of(bergwil).Due...)
 	s.ok("finishing", err)
-	s.eq("a copy for each household", s.text(`SELECT string_agg(addressed_to, ', ' ORDER BY addressed_to) FROM letters WHERE student_id = $1::uuid AND NOT for_commune`, s.mael), reto+", "+sandra)
 	mine := func(who string) *corev1.ListMyLettersResponse {
 		out, err := s.svc.ListMyLetters(s.as(who), &corev1.ListMyLettersRequest{})
 		s.ok("her letters", err)
@@ -355,6 +357,7 @@ func TestConfirmations_copies(t *testing.T) {
 	}
 	s.eq("not before", len(mine(sandra).Letters), 0)
 	s.ok("sent", o.sent(andrea, id, nil))
+	s.eq("a copy for each household", s.text(`SELECT string_agg(addressed_to, ', ' ORDER BY addressed_to) FROM letters WHERE student_id = $1::uuid AND NOT for_commune`, s.mael), reto+", "+sandra)
 	got := mine(sandra).Letters
 	s.eq("Sandra has hers", len(got), 1)
 	p, err := s.open(sandra, got[0].Id)
@@ -453,8 +456,12 @@ func TestCommunes_forSomebodyNamed(t *testing.T) {
 	if strings.Contains(fmt.Sprint(all), "Leo Keller") {
 		t.Errorf("the list names Leo: %v", all)
 	}
-	err = com.OpenConfirmations(sendingFile(id), &confirmed{pieces: pieces{ctx: guard(ctx, rpc+"OpenConfirmations", sendingFile(id))}})
-	s.refused("a file from which Leo would be missing", err, codes.FailedPrecondition, "incomplete")
+	at = slices.IndexFunc(all.Communes, func(g *corev1.CommuneConfirmations) bool { return g.Name == talwil })
+	x := all.Communes[at].Sendings[0]
+	s.eq("a letter is not in the file", fmt.Sprint(names(x.Confirmations), x.Letters, x.Missing), "Norah Keller1 1")
+	file := &confirmed{pieces: pieces{ctx: guard(ctx, rpc+"OpenConfirmations", sendingFile(id))}}
+	s.ok("the file", com.OpenConfirmations(sendingFile(id), file))
+	s.eq("without Leo", fmt.Sprint(shows(&file.pieces, "Schulbestätigung für Norah Keller"), shows(&file.pieces, "Schulbestätigung für Leo Keller")), "true false")
 }
 
 // UJ-19.E54: the office notes what it sent, for one child or for all of them, once; what is with the commune is not taken back.
@@ -487,25 +494,28 @@ func TestConfirmations_sent(t *testing.T) {
 	s.refused("Leo again", o.sent(andrea, id, leo), codes.FailedPrecondition, "out")
 	s.refused("taking Leo back", o.settle(leo, true), codes.FailedPrecondition, "out")
 
-	// Leo moves: his confirmation stays where it went. That about Norah, which is not out, is due again under her new commune.
+	// Both move: Leo's confirmation stays where it went, and Norah's, which is not out, is not true any more. Both are due under the new commune, which has none.
 	o.belongs(o.leo, o.talwil, o.bergwil)
 	o.belongs(o.nora, o.talwil, o.bergwil)
-	s.eq("Talwil keeps Leo", names(list()), "Leo Keller")
-	s.eq("Norah waits under Bergwil", o.due(bergwil), "Norah Keller, Mael Wyss")
-	_, err = o.file(andrea, sendingFile(id))
-	s.ok("the file of the rest is complete", err)
-	s.refused("nothing is left", o.sent(andrea, id, nil), codes.FailedPrecondition, "out")
-	s.refused("Norah is not in it any more", o.sent(andrea, id, nora), codes.Aborted, "stale")
+	s.eq("Talwil", names(list()), "Leo Keller, Norah Keller (outdated)")
+	s.eq("both wait under Bergwil", o.due(bergwil), "Leo Keller, Norah Keller, Mael Wyss")
+	p, err := o.file(andrea, sendingFile(id))
+	s.ok("the file of the rest", err)
+	s.eq("Leo's letter alone", fmt.Sprint(shows(p, "Schulbestätigung für Leo Keller"), shows(p, "Schulbestätigung für Norah Keller"), o.of(talwil).Sendings[0].Letters, o.of(talwil).Sendings[0].Missing), "true false 1 0")
+	s.refused("nothing true is left", o.sent(andrea, id, nil), codes.Aborted, "stale")
+	s.refused("Norah's", o.sent(andrea, id, nora), codes.Aborted, "stale")
 
 	// All that is not sent yet at once, by somebody else.
 	other, err := o.finish(o.bergwil, o.of(bergwil).Due...)
 	s.ok("Bergwil", err)
+	s.eq("hers took the place of the old one", names(list()), "Leo Keller")
+	s.refused("nothing is left", o.sent(andrea, id, nil), codes.FailedPrecondition, "out")
 	s.ok("one of them", o.sent(andrea, other, nora))
 	s.clock.Advance(time.Hour)
 	s.ok("the rest", o.sent(karin, other, nil))
 	x := o.of(bergwil).Sendings[0].Confirmations
-	s.eq("each with who noted it", fmt.Sprint(x[0].SentBy, x[1].SentBy, x[1].SentAt.AsTime().Sub(x[0].SentAt.AsTime())), andrea+karin+"1h0m0s")
-	s.eq("one entry each", s.text(`SELECT count(*)::text FROM admin_audit_log WHERE field = 'confirmation_sent'`), 3)
+	s.eq("each with who noted it", fmt.Sprint(x[1].SentBy, x[2].SentBy, x[2].SentAt.AsTime().Sub(x[1].SentAt.AsTime())), andrea+karin+"1h0m0s")
+	s.eq("one entry each", s.text(`SELECT count(*)::text FROM admin_audit_log WHERE field = 'confirmation_sent'`), 4)
 
 	s.exec(`UPDATE letters SET pdf_sealed = '\x01020304050607080910111213141516171819202122232425262728293031323334' WHERE student_id = $1::uuid AND for_commune`, s.leo)
 	_, err = o.file(andrea, sendingFile(id))
@@ -569,7 +579,10 @@ func TestConfirmations_enterAndLeave(t *testing.T) {
 
 	// The child moves: what is not out waits again, under the new commune.
 	o.belongs(timo, o.talwil, o.bergwil)
-	s.eq("under Bergwil", fmt.Sprint(o.due(bergwil), s.text(`SELECT count(*)::text FROM letters WHERE student_id = $1::uuid`, timo)), "Timo Brunner (entry)0")
+	s.eq("under Bergwil", fmt.Sprint(o.due(bergwil), names(o.of(talwil).Sendings[0].Confirmations)), "Timo Brunner (entry)Timo Brunner (outdated)")
+	_, err = o.file(andrea, sendingFile(id))
+	s.refused("nothing of the old file is true", err, codes.FailedPrecondition, "incomplete")
+	s.ok("taking the old one away", o.settle(hint, true))
 	_, err = o.file(andrea, sendingFile(id))
 	s.refused("the old file is gone", err, codes.NotFound, "sending")
 
@@ -595,6 +608,15 @@ func TestConfirmations_theEndOfTheYear(t *testing.T) {
 	s.eq("nobody can tell yet", o.due(talwil), "")
 	s.clock.Set(time.Date(2027, 9, 20, 9, 0, 0, 0, clock.Zurich))
 	s.eq("Leo did not come back, Norah finished school", o.due(talwil), "Leo Keller until 2.7.")
+	// Whoever leaves the last grade in the last month of the school year ends school too, also a week before the others; earlier she leaves.
+	until := func(day string) {
+		s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date + 1) WHERE student_id = $1::uuid`, s.nora, day)
+	}
+	until("2027-06-25")
+	s.eq("a week before", o.due(talwil), "Leo Keller until 2.7.")
+	until("2027-06-02")
+	s.eq("more than a month before", o.due(talwil), "Leo Keller until 2.7., Norah Keller until 2.6.")
+	until("2027-07-02")
 	o.run()
 	s.eq("the new year is prepared", fmt.Sprint(o.notices(letters.KindPrepared) != "0", o.due(bergwil)), "trueMael Wyss")
 }
@@ -622,8 +644,8 @@ func TestConfirmations_limits(t *testing.T) {
 	o.guardian(andrea, s.leo)
 	own := o.of(talwil).Sendings[0].Confirmations[0]
 	s.eq("her own child", fmt.Sprint(own.ChildName, own.Own), "Leo Kellertrue")
-	_, err = o.file(andrea, sendingFile(id))
-	s.refused("the file with her own child", err, codes.PermissionDenied, "student")
+	x := o.of(talwil).Sendings[0]
+	s.eq("the file is without her own child", fmt.Sprint(x.Letters, x.Missing), "1 1")
 	s.refused("taking back that of her own child", o.settle(own, true), codes.PermissionDenied, "student")
 	_, err = o.file(karin, sendingFile(id))
 	s.ok("the other one may", err)
@@ -634,21 +656,31 @@ func TestConfirmations_limits(t *testing.T) {
 	_, err = o.file(andrea, dueFile(due[0]))
 	s.refused("the preview of her own child", err, codes.PermissionDenied, "student")
 
-	// A letter that is gone makes no file that looks complete.
+	// The page says that a letter is gone; without any there is no file, and one with only her own child is not hers.
 	s.exec(`DELETE FROM letters WHERE student_id = $1::uuid`, s.nora)
-	_, err = o.file(karin, sendingFile(id))
-	s.refused("incomplete", err, codes.FailedPrecondition, "incomplete")
+	x = o.of(talwil).Sendings[0]
+	s.eq("one is gone, one is about her own child", fmt.Sprint(x.Letters, x.Missing), "0 2")
+	_, err = o.file(andrea, sendingFile(id))
+	s.refused("nothing is left for her", err, codes.FailedPrecondition, "incomplete")
+	o.guardian(andrea, s.nora)
+	_, err = o.file(andrea, sendingFile(id))
+	s.refused("only her own children", err, codes.PermissionDenied, "student")
 	_, err = o.file(karin, sendingFile(key()))
 	s.refused("no such file", err, codes.NotFound, "sending")
 
 	// The night deletes nothing that is not out, and after two years what was decided.
 	s.exec(`UPDATE letter_settings SET letter_years = 0`)
-	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-02-10') WHERE student_id = $1::uuid`, s.leo)
+	leave := func(day string) {
+		s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`, s.leo, day)
+	}
+	leave("2027-02-10")
 	s.clock.Set(time.Date(2028, 6, 1, 3, 30, 0, 0, clock.Zurich))
 	s.ok("the night", letters.Maintain(context.Background(), s.pool, s.clock.Now()))
 	s.eq("the letter for the commune stays", s.text(`SELECT count(*)::text FROM letters WHERE student_id = $1::uuid AND for_commune`, s.leo), 1)
+	leave("2027-07-03")
 	s.refused("noting that of her own child", o.sent(andrea, id, nil), codes.PermissionDenied, "student")
-	s.ok("sent", o.sent(karin, id, nil))
+	s.ok("sent, after the school year too", o.sent(karin, id, nil))
+	leave("2027-02-10")
 	s.ok("the night", letters.Maintain(context.Background(), s.pool, s.clock.Now()))
 	s.eq("then it goes", s.text(`SELECT count(*)::text FROM letters WHERE student_id = $1::uuid AND for_commune`, s.leo), 0)
 	s.clock.Set(time.Date(2029, 3, 1, 3, 30, 0, 0, clock.Zurich))

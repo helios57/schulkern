@@ -48,7 +48,7 @@ CREATE TABLE commune_preparations (
 );
 COMMENT ON TABLE commune_preparations IS 'retention: NONE (no personal data)';
 
--- What was finished for a commune at once and goes to it as one file. letters is how many letters belong to it: whoever does not see all of them gets no file that looks complete.
+-- What was finished for a commune at once and goes to it as one file. letters is how many letters belonged to it, so the page can say how many are not in the file.
 CREATE TABLE commune_sendings (
     sending_id   uuid        PRIMARY KEY DEFAULT uuidv7(),
     commune_id   uuid        REFERENCES communes (commune_id) ON DELETE SET NULL,
@@ -62,7 +62,8 @@ CREATE INDEX commune_sendings_finished_by_idx ON commune_sendings (finished_by);
 COMMENT ON TABLE commune_sendings IS 'retention: OPERATIONAL (two years after it was finished)';
 
 -- What the office decided about a confirmation that was due: it belongs to a sending, or it was discarded. What is due is computed at every read and stands nowhere;
--- a last school day that is corrected makes another one due. sent_at and sent_by: when it went to the commune, and who noted it. A school year with a row here is not removed (schoolyear.Remove).
+-- a last school day that is corrected makes another one due. commune_id is the one it was decided for, and says is a hash of what it said: while it is not sent it holds only as long as the
+-- same is true (letters.stand). Of what is not sent there is one for each child, kind, year and last day; what was sent stays when the same is confirmed again. sent_at and sent_by: when it went to the commune, and who noted it. A school year with a row here is not removed (schoolyear.Remove).
 CREATE TABLE commune_confirmations (
     confirmation_id  uuid        PRIMARY KEY DEFAULT uuidv7(),
     student_id       uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
@@ -70,19 +71,23 @@ CREATE TABLE commune_confirmations (
     academic_year_id uuid        NOT NULL REFERENCES academic_years (academic_year_id),
     last_day         date        CHECK ((kind = 'EXIT') = (last_day IS NOT NULL)),
     sending_id       uuid        REFERENCES commune_sendings (sending_id) ON DELETE CASCADE,
+    commune_id       uuid        REFERENCES communes (commune_id) ON DELETE SET NULL,
+    says             text        NOT NULL,
     decided_at       timestamptz NOT NULL,
     decided_by       uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     sent_at          timestamptz CHECK (sent_at IS NULL OR sending_id IS NOT NULL),
-    sent_by          uuid        REFERENCES users (user_id) ON DELETE SET NULL,
-    UNIQUE NULLS NOT DISTINCT (student_id, kind, academic_year_id, last_day)
+    sent_by          uuid        REFERENCES users (user_id) ON DELETE SET NULL
 );
+CREATE UNIQUE INDEX commune_confirmations_open_key ON commune_confirmations (student_id, kind, academic_year_id, last_day) NULLS NOT DISTINCT WHERE sent_at IS NULL;
+CREATE INDEX commune_confirmations_student_idx ON commune_confirmations (student_id);
+CREATE INDEX commune_confirmations_commune_idx ON commune_confirmations (commune_id);
 CREATE INDEX commune_confirmations_sending_idx ON commune_confirmations (sending_id);
 CREATE INDEX commune_confirmations_year_idx ON commune_confirmations (academic_year_id);
 CREATE INDEX commune_confirmations_decided_by_idx ON commune_confirmations (decided_by);
 CREATE INDEX commune_confirmations_sent_by_idx ON commune_confirmations (sent_by);
 COMMENT ON TABLE commune_confirmations IS 'retention: OPERATIONAL (two years after the decision)';
 
--- The letters of a confirmation: the one to the commune (for_commune) and the copies for the households of the child.
+-- The letters of a confirmation: the one to the commune (for_commune) and, once it is sent, the copies for the households of the child.
 ALTER TABLE letters ADD COLUMN confirmation_id uuid REFERENCES commune_confirmations (confirmation_id) ON DELETE SET NULL,
                     ADD COLUMN for_commune boolean NOT NULL DEFAULT false;
 CREATE UNIQUE INDEX letters_confirmation_key ON letters (confirmation_id) WHERE for_commune;
