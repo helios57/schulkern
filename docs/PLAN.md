@@ -273,6 +273,7 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | B | Checks and pass kinds, lists of the office | #203, #204, #206, #196, #202 | rounds over a class and lists after the list builder |
 | B | Admission | #301, #305, #308, #311, #314, #316, #292 | the application of a child, and who stays |
 | B | Release, volunteer shifts | #200, #201, #284, #300, #303, #291 | accounts, full import and operations |
+| B | The end of the year reports | #548, #549 | the template of the reports, and the signature that the letters keep |
 | C | Epochs: copy and prepare | #540, #541 | the offerings of a module by epoch, and who prepares an epoch |
 | C | Special days and weeks | #542 | days of an epoch with their own time grid, offerings and enrolment |
 | C | Letters | #197, #198, #199 with #296, on the letters of 9B.49 and the communes of 9B.50 | one way for every letter, to families and communes |
