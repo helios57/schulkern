@@ -473,7 +473,36 @@ describe('Eigene Listen', () => {
     );
     expect(p.text('childlists.cell')[0]).toContain('lässt sich nicht öffnen');
     expect(p.every('childlists.fill')).toHaveLength(1);
-    // While something is not saved, nobody fills in.
+    // The answer of her own household is not hers to enter.
+    TestBed.resetTestingModule();
+    const hers = await render(
+      {
+        read: () => {
+          const out = worked(all.lists[0]!.definition!);
+          out.rows[0]!.cells[0]!.units[0]!.state = ChildListCellState.CHILD_LIST_CELL_STATE_NO_RIGHT;
+          return Promise.resolve(out);
+        },
+      },
+      withField(),
+    );
+    expect(hers.every('childlists.fill')).toHaveLength(1);
+  });
+
+  it('says what deleting a list takes along', async () => {
+    for (const [asked, follows] of [
+      [false, 'Die Antworten auf der Liste gehen verloren.'],
+      [true, 'erfahren sie, dass die Fragen zurückgezogen sind.'],
+    ] as const) {
+      TestBed.resetTestingModule();
+      const p = await render({}, withField({ asked }));
+      await p.click('childlists.edit');
+      await p.click('childlists.delete');
+      expect(p.text('childlists.delete.follows')[0]).toContain(follows);
+    }
+  });
+
+  it('fills in nothing while something is not saved', async () => {
+    const p = await render({}, withField());
     await p.click('childlists.edit');
     await p.type('childlists.name', 'Sommerfest');
     expect(p.every('childlists.fill')).toHaveLength(0);

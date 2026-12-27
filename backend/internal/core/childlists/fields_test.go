@@ -177,7 +177,7 @@ func TestFillChildList_families(t *testing.T) {
 			in++
 		}
 	}
-	if in != 1 && in != 2 || table.Total.Numbers[0].Sum != "6" || !table.FamiliesOverlap || !table.Columns[0].PerFamily {
+	if in != 1 || table.Total.Numbers[0].Sum != "6" || !table.FamiliesOverlap || !table.Columns[0].PerFamily {
 		t.Errorf("%d groups with the family, in total %v", in, table.Total.Numbers[0])
 	}
 	// The care staff read whose answer it is not.
@@ -204,6 +204,8 @@ func TestChildLists_ownFieldRights(t *testing.T) {
 	t.Run("shared or not", sharedList)
 	t.Run("shared with somebody who has left", sharedWithSomebodyGone)
 	t.Run("narrowed by a field that is gone", narrowedByAFieldGone)
+	t.Run("narrowed by a sensitive field before", narrowedBefore)
+	t.Run("her own household", ownHouseholdInAList)
 	t.Run("an answer that does not open", brokenAnswer)
 	t.Run("a year after leaving", answersAfterLeaving)
 }
@@ -310,6 +312,67 @@ func narrowedByAFieldGone(t *testing.T) {
 		t.Errorf("the owner reads: %v", c)
 	}
 	s.ok(s.fill(andrea, l, 0, leo, leo, childdata.Text("neu")))
+}
+
+// The answers tell who passed a filter that is gone: they and whatever is told of the question ask for the second factor of the field, and its log keeps it.
+func narrowedBefore(t *testing.T) {
+	s := newSite(t)
+	leo, mael := s.student("Leo Keller"), s.student("Mael Wyss")
+	sick := s.field("test.sick", text, health)
+	sick.of[leo] = childdata.Text("Nussallergie")
+	l := s.save(andrea, with("Lager", ownOf("Bemerkung", text, false)))
+	s.ok(s.fill(andrea, l, 0, leo, leo, childdata.Text("Büro")))
+	ctx := s.as(andrea)
+	p, _ := session.PrincipalFrom(ctx)
+	tells := func(opening string) (x childlists.Sight, err error) {
+		return x, pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			x, err = s.svc.Tells(ctx, tx, s.clock.Now(), p, l.Id, opening, []string{leo, mael})
+			return err
+		})
+	}
+	if _, err := tells(key()); err != nil || len(sick.seen) != 0 {
+		t.Errorf("without a filter: %v, %v", err, sick.seen)
+	}
+	s.exec(`UPDATE child_lists SET narrowed = '{test.sick}' WHERE list_id = $1::uuid`, l.Id)
+	opening := key()
+	for range 2 {
+		_, _, err := s.read(ctx, &corev1.ReadChildListRequest{ListId: l.Id, OpeningId: opening})
+		s.ok(err)
+		x, err := tells(opening)
+		s.ok(err)
+		if !x.Sees(leo) {
+			t.Error("the office does not see Leo")
+		}
+	}
+	// The list tells of Leo, who has an answer; the question also of Mael.
+	if !slices.Equal(sick.seen, []string{"CHILD_LIST 1", "CHILD_LIST 1"}) {
+		t.Errorf("the log: %v", sick.seen)
+	}
+	s.clock.Advance(11 * time.Minute)
+	_, err := tells(key())
+	want(t, "the question with an old second factor", err, codes.FailedPrecondition, "STEP_UP_REQUIRED")
+	_, _, err = s.read(ctx, &corev1.ReadChildListRequest{ListId: l.Id})
+	want(t, "the list with an old second factor", err, codes.FailedPrecondition, "STEP_UP_REQUIRED")
+}
+
+// The answer of her own household is not hers to read or to enter, also in the row of a child who is not linked to her.
+func ownHouseholdInAList(t *testing.T) {
+	s := newSite(t)
+	leo := s.student("Leo Keller")
+	s.exec(`WITH h AS (INSERT INTO households (street, postal_code, town, country_code) VALUES ('Dorfweg', '3000', 'Hofmatt', 'CH') RETURNING household_id)
+		UPDATE guardians SET household_id = h.household_id FROM h WHERE user_id = $1::uuid`, s.user("Mirjam Keller"))
+	l := s.save(andrea, with("Schulfest", ownOf("Anzahl Personen", number, true)))
+	s.ok(s.share(andrea, l.Id, petra))
+	home := s.rowOf(petra, l.Id, leo).Cells[0].Units[0].Id
+	s.ok(s.fill(petra, l, 0, leo, home, childdata.Text("4")))
+	s.exec(`INSERT INTO guardians (user_id, household_id, created_at, updated_at) VALUES ($1::uuid, $2::uuid, '2026-08-01', '2026-08-01')`, s.user(petra), home)
+	if c := s.rowOf(petra, l.Id, leo).Cells[0]; c.State != noRight || c.Text != "" {
+		t.Errorf("she reads: %v", c)
+	}
+	want(t, "she fills in", s.fill(petra, l, 0, leo, home, childdata.Text("5")), codes.PermissionDenied, "student")
+	if c := s.rowOf(andrea, l.Id, leo).Cells[0]; c.Text != "4" {
+		t.Errorf("the office reads: %v", c)
+	}
 }
 
 // Nobody of the team reads here what was answered about a child of her own.

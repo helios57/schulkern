@@ -2162,7 +2162,7 @@ export const ListRequestServiceDefinition = {
     /**
      * Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child
      * is neither counted nor named, and once it was sent nor is her own. NOT_FOUND "list"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "STEP_UP_REQUIRED" when a field
-     * of the health tier narrows the list, whose log keeps the reading, once for an opening, as of the two calls below.
+     * of the health tier narrows the list, or narrowed it before its parents were asked; its log keeps the reading, once for an opening, as of the two calls below.
      */
     getListRequest: {
       name: "GetListRequest",

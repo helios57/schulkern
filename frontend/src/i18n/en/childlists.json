@@ -64,6 +64,8 @@
   "saved": "The list is saved.",
   "delete": "Delete",
   "delete.yes": "Yes, delete the list",
+  "delete.answers": "The answers on the list will be lost.",
+  "delete.asked": "The answers on the list will be lost. If the parents' deadline has not passed yet, they are told that the questions are withdrawn.",
   "removed": "The list is deleted.",
   "cancel": "Cancel",
   "numbers": "Evaluation",

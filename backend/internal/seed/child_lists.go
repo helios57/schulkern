@@ -2,6 +2,7 @@ package seed
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"time"
@@ -36,6 +37,11 @@ func WriteDemoChildLists(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys,
 		if err := clearChildLists(ctx, tx); err != nil {
 			return err
 		}
+		// By the persona: with testers or a domain of the demo she has another address (Reset).
+		var teacher string
+		if err := tx.QueryRow(ctx, `SELECT user_id::text FROM demo_personas WHERE persona = $1`, Lukas.Persona).Scan(&teacher); err != nil {
+			return fmt.Errorf("%s: %w", Lukas.Persona, err)
+		}
 		for _, l := range []struct {
 			title, owner, group, shows string
 			columns                    string // the fields as rows (place, field_key, heading, filter)
@@ -44,27 +50,27 @@ func WriteDemoChildLists(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys,
 				SELECT 0, 'permissions.' || topic_id, NULL, '{=1,=2}'::text[] FROM permission_topics WHERE name = 'Dorf am Mittag' UNION ALL VALUES (1, 'core.coach', NULL, '{}'::text[])`},
 			{"Handy oder Laptop einziehen", "", "", "BOTH", `
 				SELECT CASE name WHEN 'Handy einziehen' THEN 0 ELSE 1 END, 'permissions.' || topic_id, NULL, '{}'::text[] FROM permission_topics WHERE name IN ('Handy einziehen', 'Laptop einziehen')`},
-			{"Ausflug am Mittwoch", Lukas.Email, "", "BOTH", `
+			{"Ausflug am Mittwoch", teacher, "", "BOTH", `
 				SELECT 1, 'form.' || field_id, NULL, '{}'::text[] FROM family_form_fields WHERE name = 'Kann schwimmen' UNION ALL
 				VALUES (0, 'schedules.week', NULL, '{half:2}'::text[]), (2, NULL, 'Fahrkarte abgegeben', '{}'::text[])`},
 		} {
 			if _, err := tx.Exec(ctx, `
-				WITH l AS (INSERT INTO child_lists (title, owner_id, group_key, shows) SELECT $1, (SELECT user_id FROM users WHERE email = NULLIF($2, '')), $3, $4 RETURNING list_id)
+				WITH l AS (INSERT INTO child_lists (title, owner_id, group_key, shows) SELECT $1, NULLIF($2, '')::uuid, $3, $4 RETURNING list_id)
 				INSERT INTO child_list_columns (list_id, place, field_key, heading, filter) SELECT l.list_id, c.* FROM l, (`+l.columns+`) c`, l.title, l.owner, l.group, l.shows); err != nil {
 				return err
 			}
 		}
-		return demoFest(ctx, tx, keys, now)
+		return demoFest(ctx, tx, keys, teacher, now)
 	})
 }
 
 // demoFest is the list *Schulfest* of the teacher: how many come from each family, what they bring, and who plays. The parents were asked four days ago and have ten
 // days; the first families have answered, the others not.
-func demoFest(ctx context.Context, tx pgx.Tx, keys *crypto.Keys, now time.Time) error {
+func demoFest(ctx context.Context, tx pgx.Tx, keys *crypto.Keys, owner string, now time.Time) error {
 	const note = "Am Samstag feiern wir zusammen auf dem Schulhof. Bitte sagt uns, wie viele ihr seid, damit genug Tische und Suppe da sind."
-	var list, owner string
-	if err := tx.QueryRow(ctx, `INSERT INTO child_lists (title, owner_id, shows, note, asked) SELECT 'Schulfest', user_id, 'BOTH', $2, true FROM users WHERE email = $1 RETURNING list_id::text, owner_id::text`,
-		Lukas.Email, note).Scan(&list, &owner); err != nil {
+	var list string
+	if err := tx.QueryRow(ctx, `INSERT INTO child_lists (title, owner_id, shows, note, asked) VALUES ('Schulfest', $1::uuid, 'BOTH', $2, true) RETURNING list_id::text`,
+		owner, note).Scan(&list); err != nil {
 		return err
 	}
 	fields := []*corev1.ChildListOwnField{

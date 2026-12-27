@@ -7415,7 +7415,7 @@ export const AnnouncementServiceDefinition = {
     },
     /**
      * The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED "announcement" for
-     * everyone else, NOT_FOUND "announcement".
+     * everyone else, NOT_FOUND "announcement", also for the questions of a list, whose state ListRequestService tells.
      */
     listRegistrations: {
       name: "ListRegistrations",
@@ -7448,7 +7448,7 @@ export const AnnouncementServiceDefinition = {
     },
     /**
      * Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED "announcement" for everyone
-     * else, NOT_FOUND "announcement".
+     * else, NOT_FOUND "announcement", also for the questions of a list, whose state ListRequestService tells.
      */
     getReadReceipts: {
       name: "GetReadReceipts",
@@ -7461,7 +7461,8 @@ export const AnnouncementServiceDefinition = {
     /**
      * Reminds the households that have not opened it, nobody else. PERMISSION_DENIED "announcement", NOT_FOUND "announcement",
      * FAILED_PRECONDITION "all_read" when there is none, "not_published" for a draft and a cancelled event, or "over" for one that has
-     * passed.
+     * passed. For the questions of a list the receipts name no household, and FAILED_PRECONDITION "STEP_UP_REQUIRED" as for
+     * ListRequestService.GetListRequest.
      */
     remindUnread: {
       name: "RemindUnread",

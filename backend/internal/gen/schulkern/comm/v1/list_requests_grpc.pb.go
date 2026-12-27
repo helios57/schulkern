@@ -42,7 +42,7 @@ const (
 type ListRequestServiceClient interface {
 	// Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child
 	// is neither counted nor named, and once it was sent nor is her own. NOT_FOUND "list"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "STEP_UP_REQUIRED" when a field
-	// of the health tier narrows the list, whose log keeps the reading, once for an opening, as of the two calls below.
+	// of the health tier narrows the list, or narrowed it before its parents were asked; its log keeps the reading, once for an opening, as of the two calls below.
 	GetListRequest(ctx context.Context, in *GetListRequestRequest, opts ...grpc.CallOption) (*GetListRequestResponse, error)
 	// Asks the families of the children on the list. NOT_FOUND "list"; PERMISSION_DENIED "list" for one that is not hers, "audience" for a child she may not write to;
 	// INVALID_ARGUMENT "answer_until", "hint_days", "opening_id"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.
@@ -140,7 +140,7 @@ func (c *listRequestServiceClient) AnswerListQuestions(ctx context.Context, in *
 type ListRequestServiceServer interface {
 	// Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child
 	// is neither counted nor named, and once it was sent nor is her own. NOT_FOUND "list"; INVALID_ARGUMENT "opening_id"; FAILED_PRECONDITION "STEP_UP_REQUIRED" when a field
-	// of the health tier narrows the list, whose log keeps the reading, once for an opening, as of the two calls below.
+	// of the health tier narrows the list, or narrowed it before its parents were asked; its log keeps the reading, once for an opening, as of the two calls below.
 	GetListRequest(context.Context, *GetListRequestRequest) (*GetListRequestResponse, error)
 	// Asks the families of the children on the list. NOT_FOUND "list"; PERMISSION_DENIED "list" for one that is not hers, "audience" for a child she may not write to;
 	// INVALID_ARGUMENT "answer_until", "hint_days", "opening_id"; FAILED_PRECONDITION "asked" when they are asked already, "fields" without an own field, "empty" without a family.

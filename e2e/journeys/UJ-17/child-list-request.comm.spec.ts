@@ -82,4 +82,17 @@ test('Lukas asks the parents of his list, moves the last day and reminds; Mirjam
   await expect(page.getByTestId('comm.request.over')).toBeVisible();
   await enter(page, 'Mael Wyss', 1, (form) => form.getByTestId('form.edit.no').click());
   await expect(rowOf(page, 'Mael Wyss').getByTestId('childlists.cell').nth(1)).toContainText('Nein');
+
+  // Nobody can answer any more, so the parents do not hear that the list is gone.
+  await server.quiesce();
+  const heard = (await mail.to(mirjam.email)).length;
+  await page.getByTestId('childlists.edit').click();
+  await page.getByTestId('childlists.delete').click();
+  await expect(page.getByTestId('childlists.delete.follows')).toHaveText(
+    'Die Antworten auf der Liste gehen verloren. Läuft die Frist für die Eltern noch, erfahren sie, dass die Fragen zurückgezogen sind.',
+  );
+  await page.getByTestId('childlists.delete.yes').click();
+  await expect(page.getByTestId('childlists.done')).toHaveText('Die Liste ist gelöscht.');
+  await server.quiesce();
+  expect(await mail.to(mirjam.email)).toHaveLength(heard);
 });

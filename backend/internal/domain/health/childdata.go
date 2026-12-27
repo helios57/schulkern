@@ -84,6 +84,14 @@ func (s *EmergencyList) ChildData() childdata.Field {
 		st, err := s.standingOf(ctx, tx, now, p, student)
 		return st.role != "", err
 	}
+	f.ReadByEach = func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, students []string) (map[string]bool, error) {
+		all, err := importantinfo.StaffReadsEach(ctx, tx, now, p.UserID, p.Roles, students...)
+		out := map[string]bool{}
+		for id, as := range all {
+			out[id] = as != 0
+		}
+		return out, err
+	}
 	f.Read = func(ctx context.Context, tx pgx.Tx, _ time.Time, _, student string) (*corev1.ChildValue, error) {
 		x, err := importantinfo.Of(ctx, tx, s.keys, student)
 		if err != nil {
@@ -125,21 +133,33 @@ func (s *EmergencyList) ChildData() childdata.Field {
 func (s *Diagnoses) ChildData() childdata.Field {
 	f := healthField("health.diagnoses", "DIAGNOSES")
 	f.Seen, f.Check = seenOf(s.log, FieldDiagnosis), upTo(MaxDiagnosis)
-	f.ReadBy = func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
-		if p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) == 0 {
-			// Nobody whose team would count: whether the child has left is all that sightsOf needs, so a list of many children is cheap.
-			_, left, err := attending.At(ctx, tx, command.Today(now), student)
-			if err != nil {
-				return false, err
+	f.ReadByEach = func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, students []string) (map[string]bool, error) {
+		var c school
+		var err error
+		if p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) != 0 {
+			c, err = schoolOf(ctx, tx, now, students)
+		} else {
+			// Nobody whose team would count: whether a child has left is all that sightsOf needs.
+			var left map[string]attending.Left
+			_, left, err = attending.At(ctx, tx, command.Today(now), students...)
+			c.pupils = map[string]pupil{}
+			for _, id := range students {
+				c.pupils[id] = pupil{ListedStudent: people.ListedStudent{ID: id}, left: left[id].Last}
 			}
-			all, err := s.sightsOf(ctx, tx, now, p, school{pupils: map[string]pupil{student: {ListedStudent: people.ListedStudent{ID: student}, left: left[student].Last}}})
-			return all[student].role != "", err
 		}
-		_, _, err := s.sightOf(ctx, tx, now, p, student)
-		if errors.Is(err, errDenied) {
-			return false, nil
+		if err != nil {
+			return nil, err
 		}
-		return err == nil, err
+		all, err := s.sightsOf(ctx, tx, now, p, c)
+		out := map[string]bool{}
+		for id, x := range all {
+			out[id] = x.role != ""
+		}
+		return out, err
+	}
+	f.ReadBy = func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
+		may, err := f.ReadByEach(ctx, tx, now, p, []string{student})
+		return may[student], err
 	}
 	f.Read = func(ctx context.Context, tx pgx.Tx, _ time.Time, _, student string) (*corev1.ChildValue, error) {
 		all, err := s.readDiagnoses(ctx, tx, []string{student})

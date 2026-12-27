@@ -303,6 +303,11 @@
         }
         @if (mayChange()) {
           @if (removing()) {
+            @if (chosen()?.definition?.fields?.length) {
+              <p class="sk-muted sk-m0" role="status" data-e2e="childlists.delete.follows">
+                {{ i18n.t(chosen()!.asked ? 'childlists.delete.asked' : 'childlists.delete.answers') }}
+              </p>
+            }
             <button skButton [disabled]="busy()" (click)="removing.set(false)">
               {{ i18n.t('childlists.cancel') }}
             </button>
@@ -426,7 +431,7 @@
                               [unit]="u"
                               (closed)="filling.set('')"
                             />
-                          } @else if (u.state !== cellStates.CHILD_LIST_CELL_STATE_UNREADABLE) {
+                          } @else if (mayFill(u)) {
                             <button
                               skButton
                               variant="ghost"

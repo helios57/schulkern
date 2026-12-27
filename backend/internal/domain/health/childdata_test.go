@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
@@ -129,5 +130,57 @@ func TestChildData_afterTheLastDay(t *testing.T) {
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-11-18') WHERE student_id = $1::uuid`, s.leo)
 	if got := reads(); got != "Karin Tobler." {
 		t.Errorf("after his last day: %s", got)
+	}
+}
+
+// Who reads a field is asked for all children of a list at once: as many statements for the whole school as for one child, and the same answer as one after the other.
+func TestChildData_readersAtOnce(t *testing.T) {
+	ctx := context.Background()
+	s := newSite(t)
+	s.exec(`INSERT INTO consents (student_id, purpose, given_at) SELECT student_id, 'DIAGNOSIS_TEAM', '2026-09-01' FROM students WHERE student_id <> $1::uuid ON CONFLICT DO NOTHING`, s.nora)
+	rows, err := s.pool.Query(ctx, `SELECT student_id::text FROM students ORDER BY 1`)
+	s.ok(err)
+	students, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	s.ok(err)
+	sent := &trip{}
+	cfg := s.pool.Config().Copy()
+	cfg.ConnConfig.Tracer = sent
+	traced, err := pgxpool.NewWithConfig(ctx, cfg)
+	s.ok(err)
+	defer traced.Close()
+	for _, f := range []childdata.Field{s.svc.EmergencyList().ChildData(), s.svc.Diagnoses(&people.Hooks{}, nil, nil).ChildData()} {
+		readers := 0
+		for _, who := range []string{"Andrea Brunner", "Karin Tobler", "Lukas Meier", "Miriam Hofer", "Claudia Schmid"} {
+			p, _ := session.PrincipalFrom(s.as(who))
+			ask := func(ids []string) (may map[string]bool, n int64) {
+				before := sent.calls.Load()
+				s.ok(pgx.BeginFunc(ctx, traced, func(tx pgx.Tx) (err error) {
+					may, err = f.ReadableOf(ctx, tx, s.clock.Now(), p, ids)
+					return err
+				}))
+				return may, sent.calls.Load() - before
+			}
+			all, many := ask(students)
+			_, one := ask(students[:1])
+			t.Logf("%s, %s: %d statements for %d children, %d for one", f.Key, who, many, len(students), one)
+			if many > one+2 {
+				t.Errorf("%s, %s: %d statements for %d children, %d for one", f.Key, who, many, len(students), one)
+			}
+			for _, id := range students {
+				s.ok(pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+					may, err := f.ReadBy(ctx, tx, s.clock.Now(), p, id)
+					if may != all[id] {
+						t.Errorf("%s, %s: %v at once, %v alone", f.Key, who, all[id], may)
+					}
+					if may {
+						readers++
+					}
+					return err
+				}))
+			}
+		}
+		if readers == 0 || readers == 5*len(students) {
+			t.Errorf("%s: %d readers", f.Key, readers)
+		}
 	}
 }

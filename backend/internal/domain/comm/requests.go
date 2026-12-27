@@ -37,7 +37,7 @@ const (
 	KindRequestDeadline = "comm.request_deadline"
 	// KindRequestFilled: the school entered an answer for a family (Subject the title, Before the kind).
 	KindRequestFilled = "comm.request_filled"
-	// KindRequestHint is told to the owner of the list, or to the office once she has left the team; the list is the related record: answers are missing (Subject the title, After how many families, From the last day).
+	// KindRequestHint is told to the owner of the list, or to the office once she has left the team; the list is the related record: answers are missing (Subject the title, From the last day).
 	KindRequestHint = "comm.request_hint"
 
 	// JobRequestHint looks whether the owner is to be reminded; its payload is the ID of the announcement as a protobuf StringValue.
@@ -67,7 +67,7 @@ func requestRenderers() map[string]notify.Renderer {
 		KindRequestFilled:   {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text { return requestText(l, v, i18n.NoticeRequestFilled) }},
 		KindRequestHint: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicRequestHint, nil), Link: "/lists/own?list=" + v.RelatedID,
-				What: i18n.T(l, i18n.NoticeRequestHint, map[string]string{"title": v.Params.Subject, "until": readDay(v.Params.From), "n": v.Params.After})}
+				What: i18n.T(l, i18n.NoticeRequestHint, map[string]string{"title": v.Params.Subject, "until": readDay(v.Params.From)})}
 		}},
 	}
 }
@@ -95,6 +95,18 @@ func (s *Service) sight(ctx context.Context, tx pgx.Tx, p session.Principal, now
 		return childlists.Sight{}, nil
 	}
 	return s.ChildLists.Sight(ctx, tx, now, p, a.list)
+}
+
+// tells is sight for whoever is told how the request stands: it asks for the second factor and keeps in the log what a field that chose the children asks for.
+func (s *Service) tells(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, a record, opening string) (childlists.Sight, error) {
+	if a.list == "" || s.ChildLists == nil {
+		return childlists.Sight{}, nil
+	}
+	students, err := askedStudents(ctx, tx, a.id)
+	if err != nil {
+		return childlists.Sight{}, err
+	}
+	return s.ChildLists.Tells(ctx, tx, now, p, a.list, opening, students)
 }
 
 // missingFamilies are those that have not answered every question; sees as for askedFamilies.
@@ -245,7 +257,7 @@ func openRequest(ctx context.Context, tx pgx.Tx, list, lock string) (record, boo
 	if err != nil || len(id) == 0 {
 		return record{}, false, err
 	}
-	a, err := load(ctx, tx, id[0], lock)
+	a, err := loadAny(ctx, tx, id[0], lock)
 	return a, err == nil && a.state == published, err
 }
 
@@ -279,6 +291,9 @@ func (s *Service) reached(ctx context.Context, tx pgx.Tx, p session.Principal, n
 	}
 	r.fresh = r.Students
 	if r.open {
+		if r.Sight, err = s.tells(ctx, tx, p, now, r.a, canonical(req.GetOpeningId())); err != nil {
+			return r, err
+		}
 		had, err := askedStudents(ctx, tx, r.a.id)
 		if err != nil {
 			return r, err
@@ -319,8 +334,8 @@ func (s *Service) looked(ctx context.Context, req asking) error {
 	})
 }
 
-// state is how the request stands for whoever has the list. Every number and every name goes by her sight, once it was sent also without her own children, because it
-// tells who has answered.
+// state is how the request stands for whoever has the list. Every number and every name goes by her sight, once it was sent also without her own children and her own
+// household, because it tells who has answered.
 func (s *Service) state(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, req asking) (*commv1.ListRequest, error) {
 	r, err := s.reached(ctx, tx, p, now, req, "")
 	if err != nil {
@@ -341,7 +356,7 @@ func (s *Service) state(ctx context.Context, tx pgx.Tx, p session.Principal, now
 		if err != nil {
 			return nil, err
 		}
-		out.Missing = int32(len(left))
+		out.Missing = int32(len(slices.DeleteFunc(left, r.Sight.Hers)))
 		var last *time.Time
 		if err := tx.QueryRow(ctx, `SELECT max(created_at) FROM comm_sendings WHERE related_id = $1::uuid AND kind = $2`, a.id, KindReminder).Scan(&last); err != nil {
 			return nil, err
@@ -354,10 +369,15 @@ func (s *Service) state(ctx context.Context, tx pgx.Tx, p session.Principal, now
 	if err != nil {
 		return nil, err
 	}
-	out.Families = int32(len(families))
 	alone := slices.Clone(students)
 	for _, u := range families {
 		alone = slices.DeleteFunc(alone, func(id string) bool { return slices.Contains(u.Students, id) })
+	}
+	if r.open {
+		families = slices.DeleteFunc(families, r.Sight.Hers)
+	}
+	out.Families = int32(len(families))
+	for _, u := range families {
 		if len(reachable([]*childlists.Unit{u})) == 0 && p.Roles&(authz.Office|authz.RoleTeacher) != 0 {
 			out.WithoutAccess = append(out.WithoutAccess, u.Name())
 		}
@@ -447,7 +467,7 @@ func (s *Service) ask(ctx context.Context, tx pgx.Tx, p session.Principal, now t
 		ON CONFLICT (announcement_id, student_id) DO UPDATE SET left_on = NULL`, id, students); err != nil {
 		return err
 	}
-	a, err := load(ctx, tx, id, "")
+	a, err := loadAny(ctx, tx, id, "")
 	if err != nil {
 		return err
 	}
@@ -511,7 +531,7 @@ func (s RequestService) ExtendListRequest(ctx context.Context, req *commv1.Exten
 func (s RequestService) ChangeListRequest(ctx context.Context, req *commv1.ChangeListRequestRequest) (*commv1.ChangeListRequestResponse, error) {
 	out := &commv1.ChangeListRequestResponse{}
 	return out, s.command(ctx, req.GetIdempotencyKey(), "ChangeListRequest", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		a, err := manage(ctx, tx, p, req.GetAnnouncementId(), req.GetVersion())
+		a, err := manageAny(ctx, tx, p, req.GetAnnouncementId(), req.GetVersion())
 		if err != nil {
 			return err
 		}
@@ -598,7 +618,7 @@ func (s *Service) askedOf(ctx context.Context, tx pgx.Tx, p session.Principal, n
 	if err != nil {
 		return r, record{}, err
 	}
-	a, err := r.readable(ctx, tx, id, lock)
+	a, err := r.readableAny(ctx, tx, id, lock)
 	if err == nil && a.kind != request {
 		err = missing("announcement")
 	}
@@ -729,7 +749,7 @@ func hinted(ctx context.Context, tx pgx.Tx, now time.Time, a record) ([]session.
 }
 
 // requestHintJob reminds the owner of a list, or the office once she has left the team, that families have not answered: once for each last day, and not before the time
-// she set. Each reads the number that the list shows her.
+// she set. How many stands on the list alone, behind the second factor where the list asks for it.
 func (s *Service) requestHintJob(ctx context.Context, job jobs.Job) error {
 	id := &wrapperspb.StringValue{}
 	if err := proto.Unmarshal(job.Payload, id); err != nil || !isUUID(id.GetValue()) {
@@ -767,12 +787,12 @@ func (s *Service) requestHintJob(ctx context.Context, job jobs.Job) error {
 			if err != nil {
 				return err
 			}
-			if len(left) == 0 {
+			if len(slices.DeleteFunc(left, sight.Hers)) == 0 {
 				continue
 			}
 			told = true
 			if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindRequestHint, SubjectKind: notify.SubjectAccount, SubjectID: p.UserID, RelatedID: a.list,
-				Params: notify.Params{Subject: a.title, After: strconv.Itoa(len(left)), From: dayText(a.answerUntil)}}, p.UserID); err != nil {
+				Params: notify.Params{Subject: a.title, From: dayText(a.answerUntil)}}, p.UserID); err != nil {
 				return err
 			}
 		}

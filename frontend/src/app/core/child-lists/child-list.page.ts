@@ -99,7 +99,6 @@ export class ChildListPage {
   protected readonly value = value;
   protected readonly shows = ChildListShows;
   protected readonly states = ChildListColumnState;
-  protected readonly cellStates = S;
   protected readonly openingId = this.api.openingId;
 
   protected readonly all = signal<ListChildListsResponse | null>(null);
@@ -350,6 +349,11 @@ export class ChildListPage {
   protected fillable(key: string): ChildListOwnField | undefined {
     if (!key.startsWith(OWN) || !this.chosen() || this.dirty()) return undefined;
     return this.draft().fields.find((f) => OWN + f.id === key);
+  }
+
+  /** An answer that does not open stays, and that of her own household is not hers to enter. */
+  protected mayFill(u: ChildListUnit): boolean {
+    return u.state !== S.CHILD_LIST_CELL_STATE_UNREADABLE && u.state !== S.CHILD_LIST_CELL_STATE_NO_RIGHT;
   }
 
   protected cellId(studentId: string, f: ChildListOwnField, u: ChildListUnit): string {

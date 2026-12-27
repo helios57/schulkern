@@ -50,6 +50,7 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 21. **After a crash of the computer** the compose projects are removed (`ci/clean.sh`; the test databases run without fsync), and the first run installs the frontend packages again.
 22. **Nothing new in the first package:** a text goes into the dictionary of the page that shows it, never into `shell.json` unless the frame shows it without a click; a class goes into the sheet of its area, one that only the shell has into `menu.css`; a sheet or dialog comes with `lazyCard`, or with the part that needs it without a network (FRONTEND-AND-UX §1).
 23. **A changed default is a change of the rule:** search the requirements, the journeys, the texts in four languages and the tests for the old number in the same round. A statement about the law says no more than its source.
+24. **A changed example data set is loaded as the demo loads it:** a bundle that changes the example data runs the tests of `cmd/schulkern` (`demo-reset` with testers and with the mail domain) before it reports.
 
 ## 4. Rounds
 

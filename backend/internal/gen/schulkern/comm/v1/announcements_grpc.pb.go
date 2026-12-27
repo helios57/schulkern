@@ -87,7 +87,7 @@ type AnnouncementServiceClient interface {
 	// "announcement"; PERMISSION_DENIED "student".
 	WithdrawRequest(ctx context.Context, in *WithdrawRequestRequest, opts ...grpc.CallOption) (*WithdrawRequestResponse, error)
 	// The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED "announcement" for
-	// everyone else, NOT_FOUND "announcement".
+	// everyone else, NOT_FOUND "announcement", also for the questions of a list, whose state ListRequestService tells.
 	ListRegistrations(ctx context.Context, in *ListRegistrationsRequest, opts ...grpc.CallOption) (*ListRegistrationsResponse, error)
 	// The registrations as a CSV file, with the rights and errors of ListRegistrations (PERMISSION_DENIED "announcement").
 	ExportRegistrations(ctx context.Context, in *ExportRegistrationsRequest, opts ...grpc.CallOption) (*ExportRegistrationsResponse, error)
@@ -95,11 +95,12 @@ type AnnouncementServiceClient interface {
 	// "announcement" for one the caller may not read; INVALID_ARGUMENT "announcement_id".
 	MarkAnnouncementRead(ctx context.Context, in *MarkAnnouncementReadRequest, opts ...grpc.CallOption) (*MarkAnnouncementReadResponse, error)
 	// Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED "announcement" for everyone
-	// else, NOT_FOUND "announcement".
+	// else, NOT_FOUND "announcement", also for the questions of a list, whose state ListRequestService tells.
 	GetReadReceipts(ctx context.Context, in *GetReadReceiptsRequest, opts ...grpc.CallOption) (*GetReadReceiptsResponse, error)
 	// Reminds the households that have not opened it, nobody else. PERMISSION_DENIED "announcement", NOT_FOUND "announcement",
 	// FAILED_PRECONDITION "all_read" when there is none, "not_published" for a draft and a cancelled event, or "over" for one that has
-	// passed.
+	// passed. For the questions of a list the receipts name no household, and FAILED_PRECONDITION "STEP_UP_REQUIRED" as for
+	// ListRequestService.GetListRequest.
 	RemindUnread(ctx context.Context, in *RemindUnreadRequest, opts ...grpc.CallOption) (*RemindUnreadResponse, error)
 }
 
@@ -298,7 +299,7 @@ type AnnouncementServiceServer interface {
 	// "announcement"; PERMISSION_DENIED "student".
 	WithdrawRequest(context.Context, *WithdrawRequestRequest) (*WithdrawRequestResponse, error)
 	// The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED "announcement" for
-	// everyone else, NOT_FOUND "announcement".
+	// everyone else, NOT_FOUND "announcement", also for the questions of a list, whose state ListRequestService tells.
 	ListRegistrations(context.Context, *ListRegistrationsRequest) (*ListRegistrationsResponse, error)
 	// The registrations as a CSV file, with the rights and errors of ListRegistrations (PERMISSION_DENIED "announcement").
 	ExportRegistrations(context.Context, *ExportRegistrationsRequest) (*ExportRegistrationsResponse, error)
@@ -306,11 +307,12 @@ type AnnouncementServiceServer interface {
 	// "announcement" for one the caller may not read; INVALID_ARGUMENT "announcement_id".
 	MarkAnnouncementRead(context.Context, *MarkAnnouncementReadRequest) (*MarkAnnouncementReadResponse, error)
 	// Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED "announcement" for everyone
-	// else, NOT_FOUND "announcement".
+	// else, NOT_FOUND "announcement", also for the questions of a list, whose state ListRequestService tells.
 	GetReadReceipts(context.Context, *GetReadReceiptsRequest) (*GetReadReceiptsResponse, error)
 	// Reminds the households that have not opened it, nobody else. PERMISSION_DENIED "announcement", NOT_FOUND "announcement",
 	// FAILED_PRECONDITION "all_read" when there is none, "not_published" for a draft and a cancelled event, or "over" for one that has
-	// passed.
+	// passed. For the questions of a list the receipts name no household, and FAILED_PRECONDITION "STEP_UP_REQUIRED" as for
+	// ListRequestService.GetListRequest.
 	RemindUnread(context.Context, *RemindUnreadRequest) (*RemindUnreadResponse, error)
 	mustEmbedUnimplementedAnnouncementServiceServer()
 }

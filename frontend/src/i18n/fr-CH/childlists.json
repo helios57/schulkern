@@ -64,6 +64,8 @@
   "saved": "La liste est enregistrée.",
   "delete": "Supprimer",
   "delete.yes": "Oui, supprimer la liste",
+  "delete.answers": "Les réponses de la liste seront perdues.",
+  "delete.asked": "Les réponses de la liste seront perdues. Si le délai pour les parents court encore, ils apprennent que les questions sont retirées.",
   "removed": "La liste est supprimée.",
   "cancel": "Annuler",
   "numbers": "Évaluation",

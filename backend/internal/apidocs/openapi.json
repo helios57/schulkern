@@ -53657,7 +53657,7 @@
     },
     "/api/v1/schulkern.comm.v1.AnnouncementService/GetReadReceipts": {
       "post": {
-        "description": "Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\", also for the questions of a list, whose state ListRequestService tells.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "AnnouncementService_GetReadReceipts",
         "requestBody": {
           "content": {
@@ -53699,7 +53699,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".",
+        "summary": "Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\", also for the questions of a list, whose state ListRequestService tells.",
         "tags": [
           "AnnouncementService"
         ],
@@ -53798,7 +53798,7 @@
     },
     "/api/v1/schulkern.comm.v1.AnnouncementService/ListRegistrations": {
       "post": {
-        "description": "The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\", also for the questions of a list, whose state ListRequestService tells.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "AnnouncementService_ListRegistrations",
         "requestBody": {
           "content": {
@@ -53840,7 +53840,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".",
+        "summary": "The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\", also for the questions of a list, whose state ListRequestService tells.",
         "tags": [
           "AnnouncementService"
         ],
@@ -54043,7 +54043,7 @@
     },
     "/api/v1/schulkern.comm.v1.AnnouncementService/RemindUnread": {
       "post": {
-        "description": "Reminds the households that have not opened it, nobody else. PERMISSION_DENIED \"announcement\", NOT_FOUND \"announcement\", FAILED_PRECONDITION \"all_read\" when there is none, \"not_published\" for a draft and a cancelled event, or \"over\" for one that has passed.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Reminds the households that have not opened it, nobody else. PERMISSION_DENIED \"announcement\", NOT_FOUND \"announcement\", FAILED_PRECONDITION \"all_read\" when there is none, \"not_published\" for a draft and a cancelled event, or \"over\" for one that has passed. For the questions of a list the receipts name no household, and FAILED_PRECONDITION \"STEP_UP_REQUIRED\" as for ListRequestService.GetListRequest.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "AnnouncementService_RemindUnread",
         "parameters": [
           {
@@ -54116,7 +54116,8 @@
           "announcement",
           "all_read",
           "not_published",
-          "over"
+          "over",
+          "step_up_required"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -58419,7 +58420,7 @@
     },
     "/api/v1/schulkern.comm.v1.ListRequestService/GetListRequest": {
       "post": {
-        "description": "Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child is neither counted nor named, and once it was sent nor is her own. NOT_FOUND \"list\"; INVALID_ARGUMENT \"opening_id\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" when a field of the health tier narrows the list, whose log keeps the reading, once for an opening, as of the two calls below.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Reads how the request of a list stands, or whom it would reach, as the caller may know it: a child who was narrowed to by a field that she does not read of the child is neither counted nor named, and once it was sent nor is her own. NOT_FOUND \"list\"; INVALID_ARGUMENT \"opening_id\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" when a field of the health tier narrows the list, or narrowed it before its parents were asked; its log keeps the reading, once for an opening, as of the two calls below.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Lists of children put together\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ListRequestService_GetListRequest",
         "requestBody": {
           "content": {

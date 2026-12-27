@@ -64,6 +64,8 @@
   "saved": "L'elenco è salvato.",
   "delete": "Elimina",
   "delete.yes": "Sì, elimina l'elenco",
+  "delete.answers": "Le risposte dell'elenco andranno perse.",
+  "delete.asked": "Le risposte dell'elenco andranno perse. Se il termine per i genitori non è ancora scaduto, vengono informati che le domande sono state ritirate.",
   "removed": "L'elenco è eliminato.",
   "cancel": "Annulla",
   "numbers": "Valutazione",

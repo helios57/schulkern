@@ -264,6 +264,15 @@ func unsaved(ctx context.Context, tx pgx.Tx, p session.Principal, id string) (fr
 // manage loads an announcement for a change by the caller and locks it: hers or, for the school admin, any, at the version she read.
 func manage(ctx context.Context, tx pgx.Tx, p session.Principal, id string, version int64) (record, error) {
 	a, err := load(ctx, tx, id, " FOR UPDATE OF a")
+	return managedAt(a, err, p, version)
+}
+
+func manageAny(ctx context.Context, tx pgx.Tx, p session.Principal, id string, version int64) (record, error) {
+	a, err := loadAny(ctx, tx, id, " FOR UPDATE OF a")
+	return managedAt(a, err, p, version)
+}
+
+func managedAt(a record, err error, p session.Principal, version int64) (record, error) {
 	if err != nil {
 		return a, err
 	}
@@ -282,7 +291,7 @@ func (s *Service) show(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 	if err != nil {
 		return nil, err
 	}
-	a, err := load(ctx, tx, id, "")
+	a, err := loadAny(ctx, tx, id, "")
 	if err != nil {
 		return nil, err
 	}
@@ -598,7 +607,7 @@ func (s AnnouncementService) CancelAnnouncement(ctx context.Context, req *commv1
 		if err != nil {
 			return err
 		}
-		a, err := manage(ctx, tx, p, req.GetAnnouncementId(), req.GetVersion())
+		a, err := manageAny(ctx, tx, p, req.GetAnnouncementId(), req.GetVersion())
 		if err != nil {
 			return err
 		}
@@ -619,13 +628,16 @@ func (s AnnouncementService) CancelAnnouncement(ctx context.Context, req *commv1
 	})
 }
 
-// cancel takes an event, a consent form or a request back and tells everybody it is about.
+// cancel takes an event, a consent form or a request back and tells everybody it is about. After the last day of a request there is nothing to answer any more, so
+// nobody hears that it is closed.
 func (s *Service) cancel(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, a record, text string) error {
 	if err := s.follow(ctx, tx, now, a, false); err != nil {
 		return err
 	}
 	to, err := concerned(ctx, tx, dayOf(now), a, false)
-	if a.kind == request {
+	if a.kind == request && a.answerUntil.Before(dayOf(now)) {
+		to = nil
+	} else if a.kind == request {
 		var all []*childlists.Unit
 		if all, err = askedFamilies(ctx, tx, now, a.id, nil); err == nil {
 			to = reachable(all)

@@ -551,4 +551,22 @@ describe('the page of an announcement with hidden photos', () => {
     // The one that is shown keeps its number.
     expect(all(f, 'comm.photo.image').map((e) => e.getAttribute('alt'))).toEqual(['Foto 4']);
   });
+
+  it('names no household on the questions of a list, whose list knows how they stand', async () => {
+    const item = Announcement.fromPartial({
+      id: 'a',
+      manages: true,
+      state: AnnouncementState.ANNOUNCEMENT_STATE_PUBLISHED,
+      listId: 'fest',
+      content: { kind: AnnouncementKind.ANNOUNCEMENT_KIND_REQUEST, title: 'Schulfest', audience: {} },
+    });
+    let asked = 0;
+    const receipts = () => Promise.resolve(ReadReceipts.fromPartial({ reachable: ++asked }));
+    await setUp({ get: () => Promise.resolve(item), read: () => Promise.resolve(), receipts }, 'a');
+    const f = TestBed.createComponent(AnnouncementPage);
+    await settle(f);
+    expect(words(f.nativeElement as HTMLElement)).toContain('Schulfest');
+    expect(asked).toBe(0);
+    expect(el(f, 'comm.read.count')).toBeNull();
+  });
 });

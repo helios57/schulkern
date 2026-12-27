@@ -180,6 +180,7 @@ type ownField struct {
 	id                string
 	perFamily, stored bool
 	list              source
+	asks              []childdata.Field // that chose whom the list asked (source.known)
 }
 
 // source is the list an own field belongs to, for one reader; without an ID nobody has kept the field yet. narrowed are the fields that narrow it, or did when somebody
@@ -202,9 +203,9 @@ func narrowed(ctx context.Context, tx pgx.Tx, list string) error {
 }
 
 // known are the children of whom p may learn whether they were asked: she reads every field that narrowed the list. One that the school does not have any more is read
-// by the owner alone, who chose it.
-func (l source) known(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, fields []childdata.Field, children []people.ListedStudent, own map[string]bool) (map[string]bool, error) {
-	out := map[string]bool{}
+// by the owner alone, who chose it. asks are those of the fields that ask for more than the right: an answer tells of a child that she passed them (told).
+func (l source) known(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, fields []childdata.Field, children []people.ListedStudent, own map[string]bool) (out map[string]bool, asks []childdata.Field, err error) {
+	out = map[string]bool{}
 	for _, c := range children {
 		out[c.ID] = true
 	}
@@ -214,17 +215,30 @@ func (l source) known(ctx context.Context, tx pgx.Tx, now time.Time, p session.P
 			if l.owned {
 				continue
 			}
-			return map[string]bool{}, nil
+			return map[string]bool{}, nil, nil
+		}
+		if sensitive(fields[i]) {
+			asks = append(asks, fields[i])
 		}
 		ids, err := readable(ctx, tx, now, p, fields[i], children, own)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for id := range out {
 			out[id] = out[id] && slices.Contains(ids, id)
 		}
 	}
-	return out, nil
+	return out, asks, nil
+}
+
+// askFor asks for the second factor before anything is told that a field of the health tier has chosen; nobody is asked who learns nothing.
+func askFor(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, asks []childdata.Field, known map[string]bool) error {
+	for _, may := range known {
+		if may && slices.ContainsFunc(asks, childdata.Field.Health) {
+			return stepUp(ctx, tx, now, p)
+		}
+	}
+	return nil
 }
 
 func sources(ctx context.Context, tx pgx.Tx, p session.Principal, cond string, args ...any) ([]source, error) {
@@ -239,7 +253,10 @@ func sources(ctx context.Context, tx pgx.Tx, p session.Principal, cond string, a
 type Sight struct {
 	children []people.ListedStudent // by last name
 	own      map[string]bool
+	home     map[string]bool // the units that are her own household
 	initials bool
+	known    map[string]bool
+	asks     []childdata.Field
 }
 
 // sightOf reads for whom p may know that they are on a list or were asked. No value is opened.
@@ -256,9 +273,12 @@ func (s *Service) sightOf(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	if err != nil {
 		return x, err
 	}
-	known, err := l.known(ctx, tx, now, p, fields, seen.List, x.own)
+	if x.home, err = homeOf(ctx, tx, p.UserID); err != nil {
+		return x, err
+	}
+	x.known, x.asks, err = l.known(ctx, tx, now, p, fields, seen.List, x.own)
 	for _, c := range seen.List {
-		if known[c.ID] {
+		if x.known[c.ID] {
 			x.children = append(x.children, c)
 		}
 	}
@@ -276,6 +296,48 @@ func (s *Service) Sight(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	}
 	return s.sightOf(ctx, tx, now, p, found[0])
 }
+
+// homeOf are the IDs of the units (Families) that somebody of the team belongs to herself.
+func homeOf(ctx context.Context, tx pgx.Tx, user string) (map[string]bool, error) {
+	rows, err := tx.Query(ctx, `SELECT unnest(ARRAY[guardian_id, household_id])::text FROM guardians WHERE user_id = $1::uuid`, user)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[*string])
+	out := map[string]bool{}
+	for _, id := range ids {
+		if id != nil {
+			out[*id] = true
+		}
+	}
+	return out, err
+}
+
+// Tells is Sight for whoever is told how the questions to these children stand. A field that narrowed the list asks for the second factor as when its value is read, and
+// its log says of whom she learns it, once for an opening, so the transaction must commit.
+func (s *Service) Tells(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, list, opening string, students []string) (Sight, error) {
+	x, err := s.Sight(ctx, tx, now, p, list)
+	if err != nil {
+		return x, err
+	}
+	if err := askFor(ctx, tx, now, p, x.asks, x.known); err != nil {
+		return x, err
+	}
+	var all []told
+	for _, f := range x.asks {
+		of := map[string]bool{}
+		for _, id := range students {
+			if x.Sees(id) {
+				of[id] = true
+			}
+		}
+		all = append(all, told{f, of})
+	}
+	return x, s.record(ctx, tx, now, p, all, opening)
+}
+
+// Hers says that the unit is her own household: what it answers she reads as a guardian, and never on a list, whoever's row it stands in.
+func (x Sight) Hers(u *Unit) bool { return x.home[u.ID] }
 
 // Sees says that she may know of the child that it is on the list or was asked.
 func (x Sight) Sees(student string) bool {
@@ -493,8 +555,8 @@ func (s *Service) Store(ctx context.Context, tx pgx.Tx, now time.Time, actor str
 }
 
 // fillOwn reads an own field for the children: a child has one answer, or one of each of her families. Nobody reads that of a child of her own here, nor of one of
-// whom she may not know whether it was asked.
-func (s *Service) fillOwn(ctx context.Context, tx pgx.Tx, now time.Time, t *table, x *column, children []people.ListedStudent, own, known map[string]bool) error {
+// whom she may not know whether it was asked, nor that of her own household (home) in the row of another child.
+func (s *Service) fillOwn(ctx context.Context, tx pgx.Tx, now time.Time, t *table, x *column, children []people.ListedStudent, own, known, home map[string]bool) error {
 	var ids []string
 	for _, c := range children {
 		if !own[c.ID] && known[c.ID] {
@@ -533,7 +595,7 @@ func (s *Service) fillOwn(ctx context.Context, tx pgx.Tx, now time.Time, t *tabl
 		got = all[x.own.id]
 	}
 	for _, id := range ids {
-		c := cell{state: stateEmpty}
+		c, read := cell{state: stateEmpty}, 0
 		for i, u := range of[id] {
 			one := unit{id: u.ID, cell: cell{state: stateOpen}}
 			if len(of[id]) > 1 {
@@ -542,7 +604,9 @@ func (s *Service) fillOwn(ctx context.Context, tx pgx.Tx, now time.Time, t *tabl
 					one.name = i18n.T(t.words.Locale, i18n.ChildListFamily, map[string]string{"n": strconv.Itoa(i + 1)})
 				}
 			}
-			if g, ok := got[u.ID]; ok {
+			if home[u.ID] {
+				one.state = stateNoRight
+			} else if g, ok := got[u.ID]; ok {
 				switch one.state = stateEmpty; {
 				case g.Unreadable:
 					one.state = stateUnreadable
@@ -554,15 +618,23 @@ func (s *Service) fillOwn(ctx context.Context, tx pgx.Tx, now time.Time, t *tabl
 				one.answers = []string{answerOf[one.state]}
 			}
 			c.units = append(c.units, one)
+			if one.state == stateNoRight {
+				continue
+			}
+			read++
 			for _, a := range one.answers {
 				if !slices.Contains(c.answers, a) {
 					c.answers = append(c.answers, a)
 				}
 			}
 			// The first answer orders the child; without one the cell says that an answer is missing. The units say it of each family.
-			if len(c.units) == 1 || one.state == stateValue && c.state != stateValue || one.state == stateOpen && c.state == stateEmpty {
+			if read == 1 || one.state == stateValue && c.state != stateValue || one.state == stateOpen && c.state == stateEmpty {
 				c.state, c.value = one.state, one.value
 			}
+		}
+		if read == 0 && len(c.units) > 0 {
+			x.partly = true
+			continue // her own household alone
 		}
 		if len(c.answers) == 0 {
 			c.answers = []string{answerEmpty} // nobody can be asked
@@ -610,7 +682,9 @@ func (s *Service) FillChildList(ctx context.Context, req *corev1.FillChildListRe
 			if i < 0 {
 				return command.Invalid("unit")
 			}
-			u = *families[i]
+			if u = *families[i]; sight.Hers(&u) {
+				return command.Denied("student")
+			}
 		} else if command.Canonical(req.GetUnitId()) != student {
 			return command.Invalid("unit")
 		}

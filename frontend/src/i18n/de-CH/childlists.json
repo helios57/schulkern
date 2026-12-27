@@ -64,6 +64,8 @@
   "saved": "Die Liste ist gespeichert.",
   "delete": "Löschen",
   "delete.yes": "Ja, Liste löschen",
+  "delete.answers": "Die Antworten auf der Liste gehen verloren.",
+  "delete.asked": "Die Antworten auf der Liste gehen verloren. Läuft die Frist für die Eltern noch, erfahren sie, dass die Fragen zurückgezogen sind.",
   "removed": "Die Liste ist gelöscht.",
   "cancel": "Abbrechen",
   "numbers": "Auswertung",

@@ -429,7 +429,7 @@ Every change, decision, cancellation or override that affects other people write
 | Consent form published, or a child joins its audience before the last day; reminder | *Einwilligung nötig* only to the guardians who may consent, the plain notice to the others of the family; the reminder to those who may consent for a child without an answer, also when they read it. Taken back: every family it reached |
 | Questions of a list to the parents sent, or a family added (`REQ-CUST-GOV-094`); reminder | The guardians with custody of the children on the list who hear of the child, in Schulkern and by email, without a child, a question or an answer; the reminder only the families without an answer |
 | Their last day moved | The families without an answer, with the new last day |
-| The questions taken back, or their list deleted | Every family it reached |
+| The questions taken back, or their list deleted, while the last day for an answer has not passed (nobody after it) | Every family it reached |
 | The school enters or changes an answer of a family after it was asked | The guardians whose answer it is, once a day at most, without the answer; an answer of the parents: live on the list |
 | Answers still missing some days before the last day | The owner of the list, the office when she has left the team; once for each last day |
 | Registration after the deadline: asked / decided | The event's author: to-do list live and a notice / the guardians of the child with `custody`, with the reason |

@@ -144,7 +144,9 @@ export class AnnouncementPage {
       const lists = item.content?.event?.registration || item.content?.consent;
       const list = item.manages && lists ? await this.api.registrations(id) : undefined;
       const draft = item.state === AnnouncementState.ANNOUNCEMENT_STATE_DRAFT;
-      const receipts = item.manages && !draft ? await this.api.receipts(id) : undefined;
+      // Whom the questions of a list reached stands on the list, as she may know of it.
+      const asks = item.content?.kind === AnnouncementKind.ANNOUNCEMENT_KIND_REQUEST;
+      const receipts = item.manages && !draft && !asks ? await this.api.receipts(id) : undefined;
       if (!current()) return;
       this.item.set(item);
       this.list.set(list);

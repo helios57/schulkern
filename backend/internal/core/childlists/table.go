@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -140,7 +141,11 @@ func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	if err != nil {
 		return nil, err
 	}
-	knows := map[string]map[string]bool{} // by list
+	home, err := homeOf(ctx, tx, p.UserID)
+	if err != nil {
+		return nil, err
+	}
+	knows, asks := map[string]map[string]bool{}, map[string][]childdata.Field{} // by list
 	for _, c := range d.Columns {
 		x := &column{ChildListColumn: c, state: corev1.ChildListColumnState_CHILD_LIST_COLUMN_STATE_SHOWN}
 		if c.Key != "" {
@@ -148,11 +153,16 @@ func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 			if k := slices.IndexFunc(mine, func(f ownField) bool { return f.Key == c.Key }); k >= 0 {
 				x.own, x.field = &mine[k], mine[k].Field
 				if known := knows[x.own.list.id]; known == nil {
-					if knows[x.own.list.id], err = x.own.list.known(ctx, tx, now, p, fields, children, own); err != nil {
+					if known, x.own.asks, err = x.own.list.known(ctx, tx, now, p, fields, children, own); err != nil {
 						return nil, err
 					}
+					if err := askFor(ctx, tx, now, p, x.own.asks, known); err != nil {
+						return nil, err
+					}
+					knows[x.own.list.id], asks[x.own.list.id] = known, x.own.asks
 				}
-				if err := s.fillOwn(ctx, tx, now, t, x, children, own, knows[x.own.list.id]); err != nil {
+				x.own.asks = asks[x.own.list.id]
+				if err := s.fillOwn(ctx, tx, now, t, x, children, own, knows[x.own.list.id], home); err != nil {
 					return nil, err
 				}
 				x.answers = t.offers(x, children)
@@ -724,36 +734,76 @@ const (
 // saw keeps in the log which sensitive values the table told: of the health tier each child in the access log, of what only the office reads one entry of the trail with
 // the fields and how many children. An opening of the page is kept once, a print ("" for the opening) every time. workOut calls it last.
 func (s *Service) saw(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, t *table, opening string) error {
-	var office []string
-	names := childdata.Words{Locale: i18n.DeCH} // the trail has one language
-	children := map[string]bool{}
-	seen := map[*column]map[string]bool{}
+	var all []told
 	for _, c := range t.columns {
-		if c.Key == "" || !c.shown() || !sensitive(c.field) {
+		if c.Key == "" || !c.shown() {
 			continue
 		}
-		opened := map[string]bool{}
+		opened, answered := map[string]bool{}, map[string]bool{}
 		for _, id := range t.sees[c.Key] {
-			if x := c.at(id); x.state == stateValue || x.state == stateUnreadable {
+			x := c.at(id)
+			if x.state == stateValue || x.state == stateUnreadable {
 				opened[id] = x.state == stateValue
 			}
+			if slices.ContainsFunc(x.units, func(u unit) bool { return u.state != stateOpen && u.state != stateNoRight }) {
+				answered[id] = true
+			}
 		}
-		if opening != "" && len(opened) > 0 {
-			fresh, err := s.first(ctx, tx, now, p, c.Key, opening, opened)
+		if sensitive(c.field) {
+			all = append(all, told{c.field, opened})
+		}
+		if c.own != nil {
+			// An answer tells that the child was asked, and so that she passed the fields that chose whom to ask.
+			for _, f := range c.own.asks {
+				all = append(all, told{f, answered})
+			}
+		}
+	}
+	return s.record(ctx, tx, now, p, all, opening)
+}
+
+// told is what somebody learns of a sensitive field: of which children, false for a value that does not open.
+type told struct {
+	field childdata.Field
+	of    map[string]bool
+}
+
+// record keeps in the log of each field what was told of it, in one entry however many columns tell it.
+func (s *Service) record(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, all []told, opening string) error {
+	var list []told
+	for _, x := range all {
+		i := slices.IndexFunc(list, func(y told) bool { return y.field.Key == x.field.Key })
+		if i < 0 {
+			list = append(list, told{x.field, maps.Clone(x.of)})
+			continue
+		}
+		for id, ok := range x.of {
+			if _, there := list[i].of[id]; !there {
+				list[i].of[id] = ok
+			}
+		}
+	}
+	var office []string
+	var seen []told
+	names := childdata.Words{Locale: i18n.DeCH} // the trail has one language
+	children := map[string]bool{}
+	for _, x := range list {
+		if opening != "" && len(x.of) > 0 {
+			fresh, err := s.first(ctx, tx, now, p, x.field.Key, opening, x.of)
 			if err != nil {
 				return err
 			}
-			opened = fresh
+			x.of = fresh
 		}
-		if len(opened) == 0 {
+		if len(x.of) == 0 {
 			continue
 		}
-		if c.field.Seen != nil {
-			seen[c] = opened
+		if x.field.Seen != nil {
+			seen = append(seen, x)
 			continue
 		}
-		office = append(office, names.Heading(c.field))
-		for id := range opened {
+		office = append(office, names.Heading(x.field))
+		for id := range x.of {
 			children[id] = true
 		}
 	}
@@ -767,11 +817,9 @@ func (s *Service) saw(ctx context.Context, tx pgx.Tx, now time.Time, p session.P
 			return err
 		}
 	}
-	for _, c := range t.columns {
-		if opened := seen[c]; opened != nil {
-			if err := c.field.Seen(ctx, tx, now, p, purpose, opened); err != nil {
-				return err
-			}
+	for _, x := range seen {
+		if err := x.field.Seen(ctx, tx, now, p, purpose, x.of); err != nil {
+			return err
 		}
 	}
 	return nil

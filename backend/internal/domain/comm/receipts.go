@@ -30,7 +30,7 @@ func (s AnnouncementService) MarkAnnouncementRead(ctx context.Context, req *comm
 		if err != nil {
 			return err
 		}
-		a, err := r.readable(ctx, tx, req.GetAnnouncementId(), "")
+		a, err := r.readableAny(ctx, tx, req.GetAnnouncementId(), "")
 		if err != nil || a.state == draft {
 			return err
 		}
@@ -65,8 +65,8 @@ func counted(list []*home) (read, of int32) {
 }
 
 // households reads the households the announcements reached, by announcement and in each by the first child's name, with the moment the
-// first of their guardians opened it. sees leaves out children of whom the reader may not know; nil for none.
-func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string, sees func(student string) bool) (map[string][]*home, error) {
+// first of their guardians opened it.
+func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string) (map[string][]*home, error) {
 	reached := map[string]map[string]bool{} // the students, by announcement
 	names := map[string]string{}
 	rows, err := tx.Query(ctx, `
@@ -77,9 +77,6 @@ func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string, s
 	}
 	var id, student, name, user string
 	if _, err := pgx.ForEachRow(rows, []any{&id, &student, &name}, func() error {
-		if sees != nil && !sees(student) {
-			return nil
-		}
 		if reached[id] == nil {
 			reached[id] = map[string]bool{}
 		}
@@ -136,18 +133,14 @@ func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string, s
 }
 
 // receipts is the counter of whoever manages an announcement: which households have opened it, and the last reminder. Of the questions of a list she reads what the list
-// lets her know.
-func (s *Service) receipts(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, a record) (*commv1.ReadReceipts, []*home, error) {
+// shows her, and here no household.
+func receipts(ctx context.Context, tx pgx.Tx, now time.Time, a record) (*commv1.ReadReceipts, []*home, error) {
 	id := a.id
-	var sees func(string) bool
-	if a.kind == request {
-		sight, err := s.sight(ctx, tx, p, now, a)
-		if err != nil {
-			return nil, nil, err
-		}
-		sees = sight.Sees
+	var reached []string
+	if a.kind != request {
+		reached = []string{id}
 	}
-	all, err := households(ctx, tx, dayOf(now), []string{id}, sees)
+	all, err := households(ctx, tx, dayOf(now), reached)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -196,7 +189,7 @@ func (s AnnouncementService) GetReadReceipts(ctx context.Context, req *commv1.Ge
 		if !a.managedBy(p) {
 			return denied("announcement")
 		}
-		out.Receipts, _, err = s.receipts(ctx, tx, p, now, a)
+		out.Receipts, _, err = receipts(ctx, tx, now, a)
 		return err
 	})
 }
@@ -204,8 +197,20 @@ func (s AnnouncementService) GetReadReceipts(ctx context.Context, req *commv1.Ge
 // RemindUnread reminds the households that have not opened the announcement, every guardian who is told once.
 func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.RemindUnreadRequest) (*commv1.RemindUnreadResponse, error) {
 	out := &commv1.RemindUnreadResponse{}
+	// How many have not answered the questions of a list tells who was asked: the log keeps it also when the reminder is refused, once for the click.
+	click := canonical(req.GetIdempotencyKey())
+	if err := s.opened(ctx, "reading whom a reminder reaches", func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		a, err := loadAny(ctx, tx, req.GetAnnouncementId(), "")
+		if err != nil || a.kind != request || !a.managedBy(p) || click == "" {
+			return nil // the command says what is wrong
+		}
+		_, err = s.tells(ctx, tx, p, now, a, click)
+		return err
+	}); err != nil {
+		return nil, err
+	}
 	return out, s.command(ctx, req.GetIdempotencyKey(), "RemindUnread", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		a, err := load(ctx, tx, req.GetAnnouncementId(), " FOR UPDATE OF a")
+		a, err := loadAny(ctx, tx, req.GetAnnouncementId(), " FOR UPDATE OF a")
 		if err != nil {
 			return err
 		}
@@ -231,7 +236,7 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 			if a.answerUntil.Before(dayOf(now)) {
 				return refused("over")
 			}
-			sight, err := s.sight(ctx, tx, p, now, a)
+			sight, err := s.tells(ctx, tx, p, now, a, click)
 			if err != nil {
 				return err
 			}
@@ -240,15 +245,15 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 				return err
 			}
 			for _, u := range families {
-				if len(reachable([]*childlists.Unit{u})) > 0 && slices.ContainsFunc(u.Students, sight.ReadsAnswers) {
+				if len(reachable([]*childlists.Unit{u})) > 0 && !sight.Hers(u) && slices.ContainsFunc(u.Students, sight.ReadsAnswers) {
 					out.Reminded++
 				}
 			}
-			if out.Reminded > 0 { // else a click would tell that only the family of her own child is missing
+			if out.Reminded > 0 { // else a click would tell that only her own family is missing
 				to = reachable(families)
 			}
 		} else {
-			_, list, err := s.receipts(ctx, tx, p, now, a)
+			_, list, err := receipts(ctx, tx, now, a)
 			if err != nil {
 				return err
 			}
@@ -272,19 +277,19 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 		if err := s.follow(ctx, tx, now, a, true); err != nil {
 			return err
 		}
-		if out.Receipts, _, err = s.receipts(ctx, tx, p, now, a); err != nil {
+		if out.Receipts, _, err = receipts(ctx, tx, now, a); err != nil {
 			return err
 		}
 		return announce(ctx, tx, now, a.id, &commv1.AnnouncementChanged{AnnouncementId: a.id}, []string{a.manager}, scopeOffice)
 	}, func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
-		a, err := load(ctx, tx, req.GetAnnouncementId(), "")
+		a, err := loadAny(ctx, tx, req.GetAnnouncementId(), "")
 		if err != nil {
 			return err
 		}
 		if !a.managedBy(p) {
 			return denied("announcement")
 		}
-		out.Receipts, _, err = s.receipts(ctx, tx, p, now, a)
+		out.Receipts, _, err = receipts(ctx, tx, now, a)
 		return err
 	})
 }

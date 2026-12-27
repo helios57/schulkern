@@ -115,37 +115,60 @@ func Of(ctx context.Context, db people.Querier, keys *crypto.Keys, studentID str
 // her days (head of the partner school, 2026-12-25; PROFILES §3). Between two school years the coach of the child's last day counts. Whoever is a guardian of
 // the child, or is kept from her by a restriction, is nothing more than that, whatever she is at the school (people.OwnChildren).
 func StaffReads(ctx context.Context, db people.Querier, now time.Time, userID string, as authz.Role, studentID string) (authz.Role, error) {
+	all, err := StaffReadsEach(ctx, db, now, userID, as, studentID)
+	return all[studentID], err
+}
+
+// StaffReadsEach is StaffReads for several children at once, by child; one she does not read is missing.
+func StaffReadsEach(ctx context.Context, db people.Querier, now time.Time, userID string, as authz.Role, students ...string) (map[string]authz.Role, error) {
+	out := map[string]authz.Role{}
+	if len(students) == 0 || as&(authz.Office|authz.RoleTeacher) == 0 {
+		return out, nil
+	}
 	today := duty.DayOf(now)
 	own, err := people.OwnChildren(ctx, db, today, userID)
-	if err != nil || own[studentID] {
-		return 0, err
+	if err != nil {
+		return nil, err
 	}
 	if office := as & authz.Office; office != 0 {
-		var there bool
-		if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid)`, studentID).Scan(&there); err != nil || !there {
-			return 0, err
-		}
+		role := authz.RoleSecretary
 		if office.Has(authz.RoleSchoolAdmin) {
-			return authz.RoleSchoolAdmin, nil
+			role = authz.RoleSchoolAdmin
 		}
-		return authz.RoleSecretary, nil
+		rows, err := db.Query(ctx, `SELECT student_id::text FROM students WHERE student_id = ANY($1::uuid[])`, students)
+		if err != nil {
+			return nil, err
+		}
+		there, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		for _, id := range there {
+			if !own[id] {
+				out[id] = role
+			}
+		}
+		return out, err
 	}
-	if !as.Has(authz.RoleTeacher) {
-		return 0, nil
-	}
-	here, _, err := attending.At(ctx, db, today, studentID)
+	here, _, err := attending.At(ctx, db, today, students...)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	day, ok := here[studentID]
-	if !ok {
-		return 0, nil
+	on := map[time.Time][]string{}
+	for id, day := range here {
+		if !own[id] {
+			on[day] = append(on[day], id)
+		}
 	}
-	r, err := people.ResponsibleFor(ctx, db, day, today, studentID)
-	if err != nil || !r.ActsAsCoach(userID) {
-		return 0, err
+	for day, ids := range on {
+		rel, err := people.CoachRelationsAt(ctx, db, day, today, userID, ids...)
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range ids {
+			if rel.Coachees[id] {
+				out[id] = authz.RoleTeacher
+			}
+		}
 	}
-	return authz.RoleTeacher, nil
+	return out, nil
 }
 
 // Record appends to the access log what was read of the texts, by child: one entry of e for each that opened, and one for each that did not, with the

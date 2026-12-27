@@ -116,8 +116,20 @@ func scanRecord(r pgx.CollectableRow) (a record, err error) {
 	return a, err
 }
 
-// load reads one announcement; lock is "", " FOR SHARE OF a" or " FOR UPDATE OF a". An unknown one is NOT_FOUND.
+// load reads one announcement; lock is "", " FOR SHARE OF a" or " FOR UPDATE OF a". An unknown one is NOT_FOUND, and so are the questions of a list: whom they reached
+// is told by the list alone, as each may know of it (childlists.Sight). A call that knows them asks loadAny, manageAny or readableAny, and TestListRequest_rights names it.
 func load(ctx context.Context, tx pgx.Tx, id, lock string) (record, error) {
+	return closed(loadAny(ctx, tx, id, lock))
+}
+
+func closed(a record, err error) (record, error) {
+	if err == nil && a.kind == request {
+		return record{}, missing("announcement")
+	}
+	return a, err
+}
+
+func loadAny(ctx context.Context, tx pgx.Tx, id, lock string) (record, error) {
 	if !isUUID(id) {
 		return record{}, invalid("announcement_id")
 	}
@@ -247,9 +259,13 @@ func (r reader) withheld() []string {
 	return out
 }
 
-// readable loads an announcement the reader may read or manages; any other answers like an unknown one.
+// readable loads an announcement the reader may read or manages; any other answers like an unknown one, and the questions of a list as for load.
 func (r reader) readable(ctx context.Context, tx pgx.Tx, id, lock string) (record, error) {
-	a, err := load(ctx, tx, id, lock)
+	return closed(r.readableAny(ctx, tx, id, lock))
+}
+
+func (r reader) readableAny(ctx context.Context, tx pgx.Tx, id, lock string) (record, error) {
+	a, err := loadAny(ctx, tx, id, lock)
 	if err != nil || a.managedBy(r.p) {
 		return a, err
 	}
@@ -535,7 +551,7 @@ func managed(ctx context.Context, tx pgx.Tx, today time.Time, list []record) ([]
 			letters = append(letters, a.id)
 		}
 	}
-	reached, err := households(ctx, tx, today, letters, nil)
+	reached, err := households(ctx, tx, today, letters)
 	if err != nil {
 		return nil, err
 	}
@@ -558,7 +574,7 @@ func (s AnnouncementService) GetAnnouncement(ctx context.Context, req *commv1.Ge
 		if err != nil {
 			return err
 		}
-		a, err := r.readable(ctx, tx, req.GetAnnouncementId(), "")
+		a, err := r.readableAny(ctx, tx, req.GetAnnouncementId(), "")
 		if err != nil {
 			return err
 		}

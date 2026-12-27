@@ -202,6 +202,7 @@ func TestListQuestions_families(t *testing.T) {
 func TestListRequest_lastDay(t *testing.T) {
 	t.Run("the last day", lastDay)
 	t.Run("the hint", hintToTheOwner)
+	t.Run("a list deleted after the last day", oldListGoesQuietly)
 	t.Run("the owner keeps it", ownerKeepsTheRequest)
 }
 
@@ -214,6 +215,9 @@ func TestListRequest_rights(t *testing.T) {
 	t.Run("a child who comes later", remindExtendAndRemove)
 	t.Run("the names of the children", namesAsOnTheList)
 	t.Run("who was asked stays hidden", whoWasAskedStaysHidden)
+	t.Run("no other call knows the questions", questionsAreClosed)
+	t.Run("asked by a filter that is gone", formerFilterIsLogged)
+	t.Run("the household of her own", ownHousehold)
 	t.Run("the family of her own child", ownChildInTheNumbers)
 	t.Run("the opening is logged", openingIsLogged)
 }
@@ -430,7 +434,7 @@ func bothParentsAtOnce(t *testing.T) {
 
 // The hint to the owner: on the morning three days before, only when answers are missing, once for each last day, and it moves with it.
 func hintToTheOwner(t *testing.T) {
-	const hint = "«Schulfest»: Bis %s fehlen noch Antworten (%d)."
+	const hint = "«Schulfest»: Bis %s fehlen noch Antworten."
 	s := newSite(t)
 	list := s.fest(lukas, thirdFourth)
 	x := s.mustAsk(lukas, list.Id, day(2026, 9, 30))
@@ -449,7 +453,7 @@ func hintToTheOwner(t *testing.T) {
 	at(27, 6, time.September)
 	s.wantHeard(lukas)
 	at(5, 6, time.October)
-	first := fmt.Sprintf(hint, "08.10.2026", x.Families-1)
+	first := fmt.Sprintf(hint, "08.10.2026")
 	s.wantHeard(lukas, first)
 	at(6, 6, time.October)
 	s.wantHeard(lukas, first)
@@ -462,7 +466,7 @@ func hintToTheOwner(t *testing.T) {
 	}
 	at(7, 6, time.October)
 	at(8, 6, time.October)
-	s.wantHeard(lukas, first, fmt.Sprintf(hint, "09.10.2026", x.Families-1))
+	s.wantHeard(lukas, first, fmt.Sprintf(hint, "09.10.2026"))
 	s.run()
 	if got := s.told(andrea); slices.ContainsFunc(got, func(n string) bool { return strings.Contains(n, "Schulfest") }) {
 		t.Errorf("the office was told: %q", got)

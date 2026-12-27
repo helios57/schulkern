@@ -154,7 +154,7 @@ export class ListRequestCard {
 
   protected remind(): Promise<void> {
     return this.run(async () => {
-      const { reminded } = await this.api.remind(this.request()!);
+      const { reminded } = await this.stepUp.run(() => this.api.remind(this.request()!), 'comm.request');
       await this.load();
       this.done.set(this.i18n.t('comm.request.reminded', { n: reminded }));
     });

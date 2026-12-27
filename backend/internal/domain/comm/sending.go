@@ -187,7 +187,7 @@ func stillTold(ctx context.Context, tx pgx.Tx, now time.Time, kind, related stri
 	}
 	var read []recipient
 	if kind == KindReminder {
-		all, err := households(ctx, tx, dayOf(now), []string{related}, nil)
+		all, err := households(ctx, tx, dayOf(now), []string{related})
 		if err != nil {
 			return nil, err
 		}

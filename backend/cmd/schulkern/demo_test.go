@@ -18,10 +18,12 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // The test instance and the demo instance of slice K10 (REQ-TECH-QA-011, REQ-TECH-QA-012) on the
@@ -525,6 +527,22 @@ func TestDemo_signInGivesOnlyAPersonaAndExactlyItsRoles(t *testing.T) {
 	}
 }
 
+// demoListsOfLukas: whatever address his account has, the lists of the teacher are his own and never templates for all, and his Schulfest has its question to the
+// parents with answers (seed.WriteDemoChildLists).
+func demoListsOfLukas(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	var got string
+	if err := pool.QueryRow(context.Background(), `
+		SELECT string_agg(l.title || ' ' || coalesce(d.persona, 'template') || ' ' || (SELECT count(*) FROM announcements a WHERE a.list_id = l.list_id AND a.kind = 'REQUEST' AND a.author_user_id = l.owner_id)
+			|| ' ' || EXISTS (SELECT 1 FROM child_list_answers x JOIN child_list_fields f USING (field_id) WHERE f.list_id = l.list_id), ', ' ORDER BY l.title)
+		FROM child_lists l LEFT JOIN demo_personas d ON d.user_id = l.owner_id WHERE l.title IN ('Ausflug am Mittwoch', 'Schulfest')`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if want := "Ausflug am Mittwoch UP-04 0 false, Schulfest UP-04 1 true"; got != want {
+		t.Errorf("the lists of the teacher: %s, want %s", got, want)
+	}
+}
+
 // The public demo (SCHULKERN_DEMO_MAIL_DOMAIN, REQ-TECH-QA-012): after a reset every persona has its
 // role address on the demo's domain and the roster's addresses are there too, so a visitor reading
 // the office's pages never sees a tester's mailbox, also when testers were bound before. Testers and
@@ -542,9 +560,12 @@ func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
 	for _, p := range []seed.Person{seed.Karin, seed.Lukas, seed.Mirjam, seed.Nora} {
 		bindings = append(bindings, tagged("tester."+strings.ToLower(p.FirstName)+"@demo.schulkern.test", mine)+":"+p.Persona)
 	}
-	if r := schulkern(t, bin, resetEnv(db, strings.Join(bindings, ","), blobs), "demo-reset"); r.code != 0 {
+	bound := resetEnv(db, strings.Join(bindings, ","), blobs)
+	bound["SCHULKERN_FIELD_KEYS"] = crypto.NewKeySpec()
+	if r := schulkern(t, bin, bound, "demo-reset"); r.code != 0 {
 		t.Fatalf("demo-reset with testers: %d\n%s", r.code, r.output())
 	}
+	demoListsOfLukas(t, pool)
 	// Testers and the domain together are refused, and nothing changes.
 	both := resetEnv(db, strings.Join(bindings, ","), blobs)
 	both["SCHULKERN_DEMO_MAIL_DOMAIN"] = domain
@@ -553,10 +574,11 @@ func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
 		t.Fatalf("demo-reset with testers and a domain: %d\n%s", r.code, r.output())
 	}
 	public := resetEnv(db, "", blobs)
-	public["SCHULKERN_DEMO_MAIL_DOMAIN"] = domain
+	public["SCHULKERN_DEMO_MAIL_DOMAIN"], public["SCHULKERN_FIELD_KEYS"] = domain, bound["SCHULKERN_FIELD_KEYS"]
 	if r := schulkern(t, bin, public, "demo-reset"); r.code != 0 {
 		t.Fatalf("demo-reset with the domain: %d\n%s", r.code, r.output())
 	}
+	demoListsOfLukas(t, pool)
 	// The personas carry their role addresses, and no account has an address of another domain.
 	var personas string
 	if err := pool.QueryRow(context.Background(), `
@@ -576,7 +598,7 @@ func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
 		t.Fatalf("%d student addresses outside the demo's domain", n)
 	}
 
-	s := demoServer(t, bin, db, "betrieb@"+domain, map[string]string{"SCHULKERN_DEMO_MAIL_DOMAIN": domain})
+	s := demoServer(t, bin, db, "betrieb@"+domain, map[string]string{"SCHULKERN_DEMO_MAIL_DOMAIN": domain, "SCHULKERN_FIELD_KEYS": bound["SCHULKERN_FIELD_KEYS"]})
 	visitor := demoSignIn(t, s, seed.Andrea.Persona, nil)
 	if visitor.StatusCode != http.StatusOK {
 		t.Fatalf("demo sign-in as the secretary: %d", visitor.StatusCode)

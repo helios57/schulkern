@@ -55,7 +55,7 @@ service AnnouncementService {
   // "announcement"; PERMISSION_DENIED "student".
   rpc WithdrawRequest(WithdrawRequestRequest) returns (WithdrawRequestResponse);
   // The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED "announcement" for
-  // everyone else, NOT_FOUND "announcement".
+  // everyone else, NOT_FOUND "announcement", also for the questions of a list, whose state ListRequestService tells.
   rpc ListRegistrations(ListRegistrationsRequest) returns (ListRegistrationsResponse);
   // The registrations as a CSV file, with the rights and errors of ListRegistrations (PERMISSION_DENIED "announcement").
   rpc ExportRegistrations(ExportRegistrationsRequest) returns (ExportRegistrationsResponse);
@@ -63,11 +63,12 @@ service AnnouncementService {
   // "announcement" for one the caller may not read; INVALID_ARGUMENT "announcement_id".
   rpc MarkAnnouncementRead(MarkAnnouncementReadRequest) returns (MarkAnnouncementReadResponse);
   // Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED "announcement" for everyone
-  // else, NOT_FOUND "announcement".
+  // else, NOT_FOUND "announcement", also for the questions of a list, whose state ListRequestService tells.
   rpc GetReadReceipts(GetReadReceiptsRequest) returns (GetReadReceiptsResponse);
   // Reminds the households that have not opened it, nobody else. PERMISSION_DENIED "announcement", NOT_FOUND "announcement",
   // FAILED_PRECONDITION "all_read" when there is none, "not_published" for a draft and a cancelled event, or "over" for one that has
-  // passed.
+  // passed. For the questions of a list the receipts name no household, and FAILED_PRECONDITION "STEP_UP_REQUIRED" as for
+  // ListRequestService.GetListRequest.
   rpc RemindUnread(RemindUnreadRequest) returns (RemindUnreadResponse);
 }
 
