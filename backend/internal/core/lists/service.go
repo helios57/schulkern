@@ -41,11 +41,6 @@ type Service struct {
 	duty  *duty.Hooks
 }
 
-// NewService returns the service. hooks may be nil.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, hooks *duty.Hooks) *Service {
-	return &Service{pool: pool, clock: c, log: log, duty: hooks}
-}
-
 // The pieces of a stream: a message of wsgrpc holds 256 KiB.
 const (
 	childrenPerPiece = 100

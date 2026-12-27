@@ -9,12 +9,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // The two reminders of the coach (slice 2F.8; REQ-CUST-ACAD-021, REQ-CUST-ACAD-012; UJ-16.S47, S49; PROFILES §3, "Changes and
@@ -77,16 +75,6 @@ func (s *Service) reminderJob(ctx context.Context, job jobs.Job, kind string, at
 		return run(ctx, tx, now, e)
 	})
 	if err != nil {
-		return jobs.Classify("database", err)
-	}
-	return nil
-}
-
-// RemindersBackfillJob is the handler of catalog.JobRemindersBackfill: it queues the two reminders of every epoch of every school
-// year, as saving the epoch does (once per epoch and instant, so a rerun adds nothing).
-func (s *Service) RemindersBackfillJob(ctx context.Context, _ jobs.Job) error {
-	now := s.clock.Now()
-	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return catalog.ScheduleAllReminders(ctx, tx, now) }); err != nil {
 		return jobs.Classify("database", err)
 	}
 	return nil
@@ -260,42 +248,4 @@ func (s *Service) planReminder(ctx context.Context, tx pgx.Tx, now time.Time, e 
 		}
 		return notify.Params{Before: fmt.Sprint(e.Number) + "|" + date, After: strings.Join(names, ", "), Message: fmt.Sprint(len(list)), Subject: e.ID}
 	})
-}
-
-// registerReminderTopics names the topic of the neutral email of the two notices.
-func registerReminderTopics() {
-	notify.RegisterTopic(KindTrialUndecided, i18n.NoticeTopicPlanReminder)
-	notify.RegisterTopic(KindPlansUnconfirmed, i18n.NoticeTopicPlanReminder)
-}
-
-// CoachReminderRenderers are the texts of the two notices of the coach reminders in the notification list.
-func CoachReminderRenderers() map[string]notify.Renderer {
-	link := func(v notify.View) string {
-		if v.Reader.Roles&authz.Office != 0 && !v.Reader.Roles.Has(authz.RoleTeacher) {
-			if v.RelatedID != "" {
-				return "/plan?student=" + v.RelatedID
-			}
-			return "/modules/enrolments?epoch=" + v.Params.Subject
-		}
-		l := "/coachees?epoch=" + v.Params.Subject
-		if v.RelatedID != "" {
-			l += "&student=" + v.RelatedID
-		}
-		return l
-	}
-	return map[string]notify.Renderer{
-		KindTrialUndecided: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanReminder, nil), Link: link(v),
-				What: i18n.T(l, i18n.NoticeTrialUndecided, map[string]string{"epoch": v.Params.Before, "list": v.Params.After})}
-		}},
-		KindPlansUnconfirmed: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			number, date, _ := strings.Cut(v.Params.Before, "|")
-			key := i18n.NoticePlansUnconfirmed
-			if v.Params.Message == "1" {
-				key = i18n.NoticePlansUnconfirmedOne
-			}
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanReminder, nil), Link: link(v),
-				What: i18n.T(l, key, map[string]string{"epoch": number, "date": date, "n": v.Params.Message, "list": v.Params.After})}
-		}},
-	}
 }

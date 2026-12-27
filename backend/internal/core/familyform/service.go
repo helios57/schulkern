@@ -9,8 +9,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"log/slog"
-	"slices"
 	"time"
 	"uuid"
 
@@ -53,13 +51,6 @@ type Service struct {
 	keys  *crypto.Keys
 	data  *childdata.Directory
 	hooks *people.Hooks
-}
-
-// NewService returns the service and registers the fields of the school in the directory; wake starts the job runner after a commit.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, keys *crypto.Keys, data *childdata.Directory, hooks *people.Hooks, wake func()) *Service {
-	s := &Service{pool: pool, clock: c, keys: keys, data: data, hooks: hooks, run: command.Runner{Feature: "familyform", Pool: pool, Clock: c, Log: log, Wake: wake}}
-	data.AddSource(s.ownFields)
-	return s
 }
 
 var errDenied = command.Denied("student")
@@ -300,57 +291,4 @@ func closeLeft(ctx context.Context, tx pgx.Tx, now time.Time, student string) er
 		return err
 	}
 	return announce(ctx, tx, now, student)
-}
-
-// Maintain closes what waits for children who have left, and deletes what is over (DATA-MODEL §5): an answer nobody touched for a year, a change a year after its
-// decision, and everything about a child a year after she left.
-func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
-	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		_, left, err := attending.At(ctx, tx, command.Today(now))
-		if err != nil {
-			return err
-		}
-		ids := make([]string, 0, len(left))
-		for id := range left {
-			ids = append(ids, id)
-		}
-		rows, err := tx.Query(ctx, `SELECT DISTINCT student_id::text FROM family_form_changes WHERE state = 'WAITING' AND student_id = ANY($1::uuid[])`, ids)
-		if err != nil {
-			return err
-		}
-		waiting, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return err
-		}
-		// Whoever comes back is new: her family is asked again (askNew).
-		if _, err := tx.Exec(ctx, `DELETE FROM family_form_asks WHERE student_id = ANY($1::uuid[])`, ids); err != nil {
-			return err
-		}
-		gone := []string{}
-		for id, l := range left {
-			if !l.Since.AddDate(1, 0, 0).After(command.Today(now)) {
-				gone = append(gone, id)
-			}
-		}
-		if err := people.LockStudents(ctx, tx, slices.Concat(gone, waiting)); err != nil {
-			return err
-		}
-		slices.Sort(waiting)
-		for _, id := range waiting {
-			if err := closeLeft(ctx, tx, now, id); err != nil {
-				return err
-			}
-		}
-		for _, sql := range []string{
-			`DELETE FROM family_form_answers WHERE saved_at < $1 OR student_id = ANY($2::uuid[])`,
-			`DELETE FROM family_form_changes WHERE decided_at < $1 OR student_id = ANY($2::uuid[])`,
-			`DELETE FROM child_field_values WHERE $1::timestamptz IS NOT NULL AND student_id = ANY($2::uuid[])`,
-			`DELETE FROM family_form_confirmations WHERE $1::timestamptz IS NOT NULL AND student_id = ANY($2::uuid[])`,
-		} {
-			if _, err := tx.Exec(ctx, sql, now.AddDate(-1, 0, 0), gone); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
 }

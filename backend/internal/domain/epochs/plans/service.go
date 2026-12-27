@@ -21,7 +21,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -80,17 +79,6 @@ type Service struct {
 	halfDays *halfdays.Hooks
 }
 
-// OnFactsChanged sets what a change of what a student sees tells the live streams of her family (slice 2D.13).
-func (s *Service) OnFactsChanged(f func(ctx context.Context, userIDs []string)) *Service {
-	s.factsChanged = f
-	return s
-}
-
-// NewService returns the service.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
-	return NewServiceOn(pool, c, log)
-}
-
 // Conn is what the service needs from the database: a pool, or the transaction of a caller that runs
 // the service inside it (the demo seed, whose reset is one transaction); a transaction nests as a
 // savepoint.
@@ -99,12 +87,6 @@ type Conn interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}
-
-// NewServiceOn returns the service on a pool or a transaction.
-func NewServiceOn(db Conn, c clock.Clock, log *slog.Logger) *Service {
-	s := &Service{pool: db, clock: c, log: log}
-	return s.UseOverrides(override.NewRegistry())
 }
 
 func principal(ctx context.Context) (session.Principal, error) {

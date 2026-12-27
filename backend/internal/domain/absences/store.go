@@ -321,9 +321,6 @@ func one(ctx context.Context, db command.Querier, day time.Time, id string) (abs
 // source tells core who is away because of an absence (presence.Source).
 type source struct{}
 
-// Source is the feature's presence.Source.
-func Source() presence.Source { return source{} }
-
 // Away are the absences of the day.
 func (source) Away(ctx context.Context, db presence.Querier, first, last time.Time, students []string) ([]presence.Span, error) {
 	rows, err := db.Query(ctx, `

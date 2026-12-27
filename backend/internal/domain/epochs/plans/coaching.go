@@ -26,9 +26,6 @@ type CoachingService struct {
 	s *Service
 }
 
-// NewCoachingService returns the service.
-func NewCoachingService(s *Service) *CoachingService { return &CoachingService{s: s} }
-
 // The stored repetitions (coaching_appointments.repeat).
 const (
 	repeatWeekly   = "WEEKLY"

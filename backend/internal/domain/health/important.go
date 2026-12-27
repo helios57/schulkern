@@ -37,9 +37,6 @@ type EmergencyList struct {
 	*Service
 }
 
-// EmergencyList returns the service of the emergency list; the refusals of both services are counted together.
-func (s *Service) EmergencyList() *EmergencyList { return &EmergencyList{Service: s} }
-
 // EventImportant is the type of the live event of a changed text, report or consent.
 var EventImportant = string((&healthv1.ImportantInfoChanged{}).ProtoReflect().Descriptor().FullName())
 

@@ -51,9 +51,6 @@ type FamilyChanges struct {
 	people *Service
 }
 
-// FamilyChanges returns the FamilyChangeService of the same installation.
-func (s *Service) FamilyChanges() *FamilyChanges { return &FamilyChanges{people: s} }
-
 // ListFamilyChanges lists the contracts to check and those checked of late.
 func (x *FamilyChanges) ListFamilyChanges(ctx context.Context, _ *corev1.ListFamilyChangesRequest) (*corev1.ListFamilyChangesResponse, error) {
 	if _, err := principal(ctx); err != nil {

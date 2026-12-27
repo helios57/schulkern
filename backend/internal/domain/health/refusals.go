@@ -45,8 +45,6 @@ type refusals struct {
 	writing sync.Mutex
 }
 
-func newRefusals() *refusals { return &refusals{open: map[refusal]*repeats{}} }
-
 // again counts a refusal that was written within the last minute; false for one that has to be written now. It is remembered at once, so of several
 // at the same moment one is written and the others are counted.
 func (r *refusals) again(x refusal, now time.Time) bool {

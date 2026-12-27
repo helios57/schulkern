@@ -92,14 +92,6 @@ type Service struct {
 	denials *refusals
 }
 
-// NewService returns the service. hooks may be nil: nobody is absent, nobody stands in for anyone.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, keys *crypto.Keys, hooks *duty.Hooks) *Service {
-	if keys == nil {
-		keys = &crypto.Keys{}
-	}
-	return &Service{pool: pool, clock: c, log: log, keys: keys, duty: hooks, denials: newRefusals()}
-}
-
 func principal(ctx context.Context) (session.Principal, error) {
 	p, ok := session.PrincipalFrom(ctx)
 	if !ok {

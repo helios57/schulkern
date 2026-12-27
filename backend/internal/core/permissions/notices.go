@@ -44,40 +44,6 @@ const (
 	open  = "open" // nobody has answered, or somebody still has to
 )
 
-// Register names the topic of the notices and registers their texts.
-func Register(notices *notify.Registry, topics *notify.Topics) {
-	topics.Register(Category, i18n.NoticeTopicPermissions)
-	for _, x := range []struct {
-		kind string
-		key  i18n.Key
-		view authz.Role
-		link string
-	}{
-		{KindAsked, i18n.NoticePermissionAsked, authz.Office, "/lists/allowed"},
-		{KindWithdrawal, i18n.NoticePermissionWithdrawal, authz.Office, "/lists/allowed"},
-		{KindOther, i18n.NoticePermissionOther, authz.RoleGuardian, "/permissions"},
-		{KindTeam, i18n.NoticePermissionTeam, authz.Office | authz.RoleTeacher, "/lists/allowed"},
-		{KindHolds, i18n.NoticePermissionHolds, authz.RoleGuardian, "/permissions"},
-		{KindOwn, i18n.NoticePermissionOwn, authz.RoleStudentOS, "/permissions"},
-		{KindAgain, i18n.NoticePermissionAgain, authz.RoleGuardian, "/permissions"},
-		{KindChild, i18n.NoticePermissionChild, authz.RoleGuardian, "/permissions"},
-		{KindMissing, i18n.NoticePermissionMissing, authz.RoleStudentOS, "/permissions"},
-	} {
-		notify.RegisterTopic(x.kind, i18n.NoticeTopicPermissions)
-		notices.Register(x.kind, notify.Renderer{AboutStudent: true, AfterLeaving: x.kind == KindTeam, MessageInText: true, View: x.view, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			name := v.Params.Subject
-			if v.Params.Before == photo {
-				name = i18n.T(l, i18n.PermissionPhotos, map[string]string{"audience": name})
-			}
-			text := i18n.T(l, x.key, map[string]string{"student": v.Student.Name(), "topic": name, "answer": word(l, v.Params.After), "name": v.Params.Message})
-			if x.kind == KindTeam && v.Params.Before == photo && v.Params.After != "given" {
-				text += " " + i18n.T(l, i18n.NoticePermissionPhotosOut, nil)
-			}
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPermissions, nil), What: text, Link: x.link}
-		}})
-	}
-}
-
 // word is a stored answer in the language of the reader: those of the photos in words of the program, those of the school as it calls them.
 func word(l i18n.Locale, stored string) string {
 	switch stored {

@@ -24,7 +24,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // KindGridUnlock is the notice that another level's offerings became visible for a student or stopped being so (subject
@@ -291,36 +290,6 @@ func (s *Service) told(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 		}
 	}
 	return family, nil
-}
-
-// GridUnlockRenderers is the text of the notice in the notification list: «Für Leo sind jetzt auch die Angebote von «Oberstufe
-// Spielhausen» sichtbar, bis Ende Schuljahr 2026/27.» The child is named by her first name; the student reads «Für dich».
-func GridUnlockRenderers() map[string]notify.Renderer {
-	return map[string]notify.Renderer{
-		// Told to a coach once for a whole run of several students (slice 2D.18).
-		KindGridUnlocks: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicUnlock, nil), Link: "/coachees",
-				What: i18n.T(l, i18n.NoticeUnlocks, map[string]string{"students": v.Params.Before, "grid": v.Params.After, "year": v.Params.Subject})}
-		}},
-		KindGridUnlock: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicUnlock, nil), Link: "/plan"}
-			if v.Student == nil {
-				return t
-			}
-			own := v.Student.Sight.Own
-			key := i18n.NoticeUnlock
-			switch {
-			case v.Params.Before == outcomeRemoved && own:
-				key = i18n.NoticeUnlockRemovedOwn
-			case v.Params.Before == outcomeRemoved:
-				key = i18n.NoticeUnlockRemoved
-			case own:
-				key = i18n.NoticeUnlockOwn
-			}
-			t.What = i18n.T(l, key, map[string]string{"student": v.Student.FirstName, "grid": v.Params.After, "year": v.Params.Subject})
-			return t
-		}},
-	}
 }
 
 // UnlockedGrids is the grid source of the live streams (events.GridSource; REALTIME-AND-TRANSPORT §2): for a student and for

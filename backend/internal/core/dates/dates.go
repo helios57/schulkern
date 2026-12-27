@@ -12,16 +12,13 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"log/slog"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
@@ -47,11 +44,6 @@ type Service struct {
 	corev1.UnimplementedSchoolDatesServiceServer
 	run      command.Runner
 	calendar Calendar
-}
-
-// NewService returns the service. wake is the job runner's Wake, for the neutral emails of the notices.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, calendar Calendar, wake func()) *Service {
-	return &Service{run: command.Runner{Feature: Category, Pool: pool, Clock: c, Log: log, Wake: wake}, calendar: calendar}
 }
 
 // Place is a site, a level, or a level at a site; an empty ID is every one. Gone is the name of one the school removed, at a date of a year that is over: it

@@ -54,9 +54,6 @@ type CoachService struct {
 	s *Service
 }
 
-// NewCoachService returns the service; it shares the planner's database, clock and command store.
-func NewCoachService(s *Service) *CoachService { return &CoachService{s: s} }
-
 // coachee checks that the caller may act for the student: her coachee, or the caller is the school
 // admin. It returns the student's name and class. day is the day of her enrolment: today, or see readingDay.
 func (c *CoachService) coachee(ctx context.Context, db people.Querier, p session.Principal, day, now time.Time, student string) (name, class string, err error) {
@@ -733,44 +730,4 @@ func bandText(l i18n.Locale, stored string) string {
 		return text(a)
 	}
 	return text(a) + "–" + text(b)
-}
-
-// CoachRenderers are the texts of the coach's three notices in the notification list: about a student,
-// listed only while the reader may see her. A family reads the child's first name.
-func CoachRenderers() map[string]notify.Renderer {
-	text := func(key i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlan, nil), Link: "/"}
-			if v.Student == nil {
-				return t
-			}
-			name := v.Student.Name()
-			if v.Student.Sight.Own || v.Student.Sight.Guardian {
-				name = v.Student.FirstName
-			}
-			if key == i18n.NoticePlanConfirmed {
-				// The plan it is about: the epoch, and for a guardian the child.
-				t.Link = "/?epoch=" + v.Params.Before
-				if !v.Student.Sight.Own {
-					t.Link += "&student=" + v.Student.ID
-				}
-			}
-			if v.Params.From != "" {
-				name = i18n.T(l, i18n.NoticePlanBandFrom, map[string]string{"student": name, "epoch": v.Params.From})
-			}
-			k := key
-			if k == i18n.NoticePlanConfirmed && v.Params.Message != "" {
-				k = i18n.NoticePlanConfirmedNote
-			}
-			t.What = i18n.T(l, k, map[string]string{"student": name, "epoch": v.Params.Before, "note": v.Params.Message,
-				"before": bandText(l, v.Params.Before), "after": bandText(l, v.Params.After)})
-			return t
-		}}
-	}
-	return map[string]notify.Renderer{
-		KindPlanConfirmed: text(i18n.NoticePlanConfirmed),
-		KindPlanReturned:  text(i18n.NoticePlanReturned),
-		KindPlanBand:      text(i18n.NoticePlanBand),
-		KindPlanBandOwn:   text(i18n.NoticePlanBandOwn),
-	}
 }

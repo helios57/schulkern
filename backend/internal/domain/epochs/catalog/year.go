@@ -22,7 +22,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // The year planning (slice 2D.21; REQ-CUST-ACAD-045; ADR-27): the date from which every epoch of a school year whose
@@ -310,11 +309,4 @@ func (s *Service) YearOpenJob(ctx context.Context, job jobs.Job) error {
 		return jobs.Classify("database", err)
 	}
 	return nil
-}
-
-// YearRenderer is the text of the notice in the notification list: it links to the planner.
-func YearRenderer() notify.Renderer {
-	return notify.Renderer{Render: func(l i18n.Locale, _ notify.View) notify.Text {
-		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicYearPlanning, nil), What: i18n.T(l, i18n.NoticeYearPlanningOpen, nil), Link: "/plan"}
-	}}
 }

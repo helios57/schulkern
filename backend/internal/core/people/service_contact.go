@@ -12,19 +12,11 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
-	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
 // The RPCs of slice 1A.10: a family's address and phone numbers and the class list (UJ-17.S59,
 // S60, E30); the statistics travel with UpdateStudent (UJ-17.S58).
-
-// WithFieldKeys gives the service the field keys that seal the students' AHV numbers
-// (SCHULKERN_FIELD_KEYS). Without them no AHV number can be stored or shown.
-func (s *Service) WithFieldKeys(keys *crypto.Keys) *Service {
-	s.keys = keys
-	return s
-}
 
 // changedPerson announces a change of a person to the office's pages (changed, for code where a
 // local variable has that name).

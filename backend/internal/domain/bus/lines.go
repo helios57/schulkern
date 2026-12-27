@@ -39,9 +39,6 @@ type Service struct {
 	run command.Runner
 }
 
-// NewService returns the service.
-func NewService(run command.Runner) *Service { return &Service{run: run} }
-
 // period is a stretch of days [From, To); To zero: it goes on.
 type period struct{ From, To time.Time }
 

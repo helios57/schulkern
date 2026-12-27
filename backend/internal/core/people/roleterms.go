@@ -30,12 +30,6 @@ const MaxRoleAhead = 5 * 366 * 24 * time.Hour
 // ErrAdminRole: a role that only a school admin gives, takes or dates.
 var ErrAdminRole = errors.New("people: only a school admin gives, takes or dates this role")
 
-// dayOf is the day of the school at an instant (UTC midnight).
-func dayOf(at time.Time) time.Time {
-	d := at.In(clock.Zurich)
-	return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC)
-}
-
 // startOf is the first instant of a day of the school.
 func startOf(day time.Time) time.Time {
 	return time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, clock.Zurich)
@@ -349,13 +343,6 @@ func tellRoles(ctx context.Context, tx pgx.Tx, batch *notify.Batch, c *RoleChang
 	return err
 }
 
-// OnLastRole sets what ends the access of a person whose last role has ended, in the transaction of the end: the exit of package staff, which leaves only
-// the handover to its own job. givenBy is who set the day, lastDay the last day of the role; it returns the ended sessions.
-func (s *Service) OnLastRole(end func(ctx context.Context, tx pgx.Tx, now time.Time, userID, givenBy string, lastDay time.Time) ([]string, error)) *Service {
-	s.lastRole = end
-	return s
-}
-
 // runRoleTerms is the handler of JobRoleTerms.
 func (s *Service) runRoleTerms(ctx context.Context, _ jobs.Job) error {
 	return jobs.Classify("database", s.ApplyRoleTerms(ctx))
@@ -363,40 +350,6 @@ func (s *Service) runRoleTerms(ctx context.Context, _ jobs.Job) error {
 
 // dueTerm is the condition on the rows of role_terms whose day has come on the day $1.
 const dueTerm = `(valid_from <= $1::date OR valid_until < $1::date)`
-
-// ApplyRoleTerms carries out every day that has come: one transaction per person, so one that fails holds up nobody else. A second run finds nothing. The
-// job of the day calls it, and the nightly maintenance for what a job left behind. The school admins are told once of a person for whom it failed.
-func (s *Service) ApplyRoleTerms(ctx context.Context) error {
-	now := s.clock.Now()
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT user_id::text FROM role_terms WHERE `+dueTerm+` ORDER BY 1`, dayOf(now).Format(time.DateOnly))
-	if err != nil {
-		return fmt.Errorf("people: reading the days of roles: %w", err)
-	}
-	due, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return fmt.Errorf("people: reading the days of roles: %w", err)
-	}
-	var failed error
-	for _, id := range due {
-		var change *RoleChange
-		if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
-			change, err = s.applyTerms(ctx, tx, now, id)
-			return err
-		}); err != nil {
-			failed = err
-			if told := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return tellTermsFailed(ctx, tx, now, id) }); told != nil {
-				s.log.Error("people: a day of a role that failed was not told", "class", "database")
-			}
-			continue
-		}
-		if change != nil {
-			s.endSessions(change.Sessions)
-			s.facts(append(change.Coaches, change.UserID)...)
-		}
-	}
-	s.wake()
-	return failed
-}
 
 // tellTermsFailed tells every school admin, once, that a role of a person did not begin or end on its day. What has ended opens nothing all the same
 // (roles_at); what should have begun does not hold yet.

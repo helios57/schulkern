@@ -9,10 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // The notices of the feature (PROFILES §3, *Changes and who is informed*): none of them says anything about the health of a child, and their
@@ -158,73 +156,4 @@ func toldOf(ctx context.Context, tx pgx.Tx, key string) (guardians map[string]bo
 		guardians[id] = true
 	}
 	return guardians, admins, err
-}
-
-// Renderers are the texts in the notification list.
-func Renderers() map[string]notify.Renderer {
-	about := func(topic, what i18n.Key, link func(id string) string) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, topic, nil), Link: "/"}
-			if v.Student != nil {
-				t.Link = link(v.Student.ID)
-				t.What = i18n.T(l, what, map[string]string{"student": v.Student.Name(), "first_name": v.Student.FirstName, "time": v.Params.Subject})
-			}
-			return t
-		}}
-	}
-	own := func(id string) string { return "/health?student=" + id }
-	mine := func(string) string { return "/health" }
-	// keeper is the page where the reader keeps the information: that of her own child, the child's page in the office, or the one a coach reads.
-	keeper := func(what i18n.Key, office authz.Role) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, View: office, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicHealth, nil), Link: "/"}
-			if v.Student == nil {
-				return t
-			}
-			t.What = i18n.T(l, what, map[string]string{"student": v.Student.Name(), "first_name": v.Student.FirstName})
-			switch {
-			case v.Student.Keeps && office == 0:
-				t.Link = own(v.Student.ID)
-			case v.Reader.Roles&authz.Office != 0:
-				t.Link = "/people/" + v.Student.ID
-			default:
-				t.Link = "/student/" + v.Student.ID
-			}
-			return t
-		}}
-	}
-	// officeAbout is a task of the office about a child.
-	officeAbout := func(what i18n.Key, link func(id string) string) notify.Renderer {
-		r := about(i18n.NoticeTopicHealth, what, link)
-		r.View = authz.Office
-		return r
-	}
-	return map[string]notify.Renderer{
-		KindFlagOpened:        about(i18n.NoticeTopicImportant, i18n.NoticeFlagOpened, func(string) string { return "/health/flags" }),
-		KindFlagClosed:        about(i18n.NoticeTopicHealth, i18n.NoticeFlagClosed, own),
-		KindEmergencyFamily:   about(i18n.NoticeTopicImportant, i18n.NoticeEmergencyFamily, own),
-		KindConsentGiven:      about(i18n.NoticeTopicHealth, i18n.NoticeConsentGiven, mine),
-		KindConsentRevoked:    about(i18n.NoticeTopicHealth, i18n.NoticeConsentRevoked, mine),
-		KindConsentAsked:      about(i18n.NoticeTopicHealth, i18n.NoticeConsentAsked, mine),
-		KindStudentDecides:    about(i18n.NoticeTopicHealth, i18n.NoticeStudentDecides, own),
-		KindParentsDecide:     about(i18n.NoticeTopicHealth, i18n.NoticeParentsDecide, own),
-		KindImportantChanged:  keeper(i18n.NoticeImportantChanged, 0),
-		KindImportantReported: keeper(i18n.NoticeImportantReported, authz.Office),
-		KindImportantDeclined: about(i18n.NoticeTopicHealth, i18n.NoticeImportantDeclined, own),
-		KindDiagnosisChanged:  about(i18n.NoticeTopicHealth, i18n.NoticeDiagnosisChanged, own),
-		KindDocumentRemoved:   about(i18n.NoticeTopicHealth, i18n.NoticeDocumentRemoved, own),
-		KindDocumentSent:      officeAbout(i18n.NoticeDocumentSent, func(id string) string { return "/lists/diagnoses/" + id }),
-		KindEmergency: {Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicImportant, nil), Link: "/overview",
-				What: i18n.T(l, i18n.NoticeEmergency, map[string]string{"time": v.Params.Subject})}
-		}},
-	}
-}
-
-// RegisterTopics names the topic of the neutral emails: that the school has something important to say, nothing more.
-func RegisterTopics() {
-	for _, kind := range []string{KindFlagOpened, KindFlagClosed, KindEmergency, KindEmergencyFamily, KindConsentGiven, KindConsentRevoked, KindConsentAsked, KindStudentDecides, KindParentsDecide,
-		KindImportantChanged, KindImportantReported, KindImportantDeclined, KindDiagnosisChanged, KindDocumentSent, KindDocumentRemoved} {
-		notify.RegisterTopic(kind, i18n.NoticeTopicImportant)
-	}
 }

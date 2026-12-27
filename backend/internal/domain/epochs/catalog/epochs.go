@@ -424,39 +424,9 @@ const selectEpoch = `
 	    SELECT (count(*) FILTER (WHERE o.status <> 'CANCELLED'))::integer AS offerings, (count(*) FILTER (WHERE o.status = 'RELEASED'))::integer AS released
 	    FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id) counted`
 
-func scanEpoch(row pgx.Row) (Epoch, error) {
-	var e Epoch
-	var opens, closes time.Time
-	var planning *time.Time
-	err := row.Scan(&e.ID, &e.YearID, &e.Number, &e.First, &e.Last, &opens, &closes, &e.ClosingFirst, &e.ClosingLast,
-		&e.DrawSeed, &e.Overridden, &e.Offerings, &e.Released, &planning, &e.YearReleased)
-	if err != nil {
-		return Epoch{}, err
-	}
-	if planning != nil {
-		e.YearPlanningFrom = *planning
-	}
-	e.EnrolFirst, e.EnrolLast = Day(opens), Day(closes)
-	e.ClosesAt = closes.In(clock.Zurich).Format("15:04")
-	return e, nil
-}
-
 // List returns the epochs of a school year by number.
 func List(ctx context.Context, db DB, yearID string) ([]Epoch, error) {
 	rows, err := db.Query(ctx, selectEpoch+` WHERE academic_year_id = $1::uuid ORDER BY number`, yearID)
-	if err != nil {
-		return nil, fmt.Errorf("epochs: listing: %w", err)
-	}
-	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Epoch, error) { return scanEpoch(row) })
-	if err != nil {
-		return nil, fmt.Errorf("epochs: listing: %w", err)
-	}
-	return out, nil
-}
-
-// everyEpoch reads the epochs of every school year in the order of their first days.
-func everyEpoch(ctx context.Context, db DB) ([]Epoch, error) {
-	rows, err := db.Query(ctx, selectEpoch+` ORDER BY lower(active_period), number`)
 	if err != nil {
 		return nil, fmt.Errorf("epochs: listing: %w", err)
 	}
@@ -595,60 +565,9 @@ const (
 	JobPlanReminder  = "epochs.plan_reminder"
 )
 
-// TrialReminderAt is the start (Europe/Zurich) of the eighth day of the epoch: the day after its first week.
-func TrialReminderAt(d Dates) time.Time {
-	return time.Date(d.First.Year(), d.First.Month(), d.First.Day()+7, 0, 0, 0, 0, clock.Zurich)
-}
-
-// PlanReminderAt is the start (Europe/Zurich) of the seventh day before the first day of the epoch.
-func PlanReminderAt(d Dates) time.Time {
-	return time.Date(d.First.Year(), d.First.Month(), d.First.Day()-7, 0, 0, 0, 0, clock.Zurich)
-}
-
 // JobRemindersBackfill is the job that queues the two reminders of every epoch that existed before they did (slice 2F.8): it
 // runs once and does what saving each epoch again would do.
 const JobRemindersBackfill = "epochs.reminders_backfill"
-
-// EnqueueRemindersBackfill queues the backfill once (a start of the feature asks for it each time, the key makes it one job).
-func EnqueueRemindersBackfill(ctx context.Context, db jobs.DB, now time.Time) error {
-	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: JobRemindersBackfill, IdempotencyKey: JobRemindersBackfill + ":v1"})
-}
-
-// ScheduleReminders queues the two reminders of the coach for the dates of the epoch, each due at its instant, once per epoch and
-// instant (a handler reminds once per epoch besides). An instant that has passed needs none. Saving an epoch again with other
-// dates queues them for the new instants; the earlier jobs find their instant moved and do nothing.
-func ScheduleReminders(ctx context.Context, db jobs.DB, now time.Time, epochID string, d Dates) error {
-	for _, r := range []struct {
-		kind string
-		at   time.Time
-	}{{JobTrialReminder, TrialReminderAt(d)}, {JobPlanReminder, PlanReminderAt(d)}} {
-		if !r.at.After(now) {
-			continue
-		}
-		payload := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), epochID)
-		payload = protowire.AppendVarint(protowire.AppendTag(payload, 2, protowire.VarintType), uint64(r.at.Unix()))
-		if err := jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: r.kind, Payload: payload, RunAt: r.at,
-			IdempotencyKey: r.kind + ":" + epochID + ":" + strconv.FormatInt(r.at.Unix(), 10)}); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// ScheduleAllReminders queues the reminders of every epoch: for the epochs that existed before the reminders did (the backfill), and for
-// those the demo writes without saving each.
-func ScheduleAllReminders(ctx context.Context, db DB, now time.Time) error {
-	list, err := everyEpoch(ctx, db)
-	if err != nil {
-		return err
-	}
-	for _, e := range list {
-		if err := ScheduleReminders(ctx, db, now, e.ID, e.Dates); err != nil {
-			return err
-		}
-	}
-	return nil
-}
 
 // JobDraw is the job that runs the draw of an epoch when its enrolment window closes (slice 2B.5,
 // UJ-15.S10, UJ-02.S16). Its payload is that of JobEnrolmentOpen: the epoch ID and the closing instant,

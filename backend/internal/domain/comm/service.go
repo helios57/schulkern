@@ -15,7 +15,6 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -32,11 +31,6 @@ type Service struct {
 	permissions *permissions.Service
 	// tx is the one transaction everything runs in, for the seed of the demo; nil otherwise.
 	tx pgx.Tx
-}
-
-// NewService returns the shared part of the feature's services.
-func NewService(d feature.Deps) *Service {
-	return &Service{Deps: d, permissions: permissions.NewService(d.Pool, d.Clock, d.Log, d.People, d.Wake)}
 }
 
 // NewRoundsIn returns the rounds of conferences for a writer that holds a transaction of its own (the seed of the demo).
@@ -235,14 +229,6 @@ func bare(m protoreflect.Message) {
 	})
 }
 
-// dayOf is the date of an instant in Zurich, as UTC midnight.
-func dayOf(now time.Time) time.Time {
-	z := now.In(clock.Zurich)
-	return time.Date(z.Year(), z.Month(), z.Day(), 0, 0, 0, 0, time.UTC)
-}
-
-func iso(d time.Time) string { return d.Format(time.DateOnly) }
-
 func wireDay(d *time.Time) *commonv1.LocalDate {
 	if d == nil {
 		return nil
@@ -328,14 +314,6 @@ func keys[V any](m map[string]V) []string {
 	}
 	slices.Sort(out)
 	return out
-}
-
-func column(ctx context.Context, db querier, sql string, args ...any) ([]string, error) {
-	rows, err := db.Query(ctx, sql, args...)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // announce appends a live event about a record of the feature to the accounts and the further scopes; its payload holds IDs only.

@@ -365,23 +365,3 @@ func TimeText(l i18n.Locale, v string) string {
 	}
 	return fmt.Sprintf("%s %s–%s", names[day-1], a, b)
 }
-
-// changeRenderer is the text of the notice in the notification list; it links to the reader's start page,
-// where the family's and the teacher's week show the new time and room.
-func changeRenderer() notify.Renderer {
-	return notify.Renderer{Whereabouts: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-		var parts []string
-		for _, line := range strings.Split(v.Params.After, "\n") {
-			if t := changeText(l, line); t != "" {
-				parts = append(parts, t)
-			}
-		}
-		note := ""
-		if v.Params.Message != "" {
-			note = " «" + v.Params.Message + "»"
-		}
-		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanChanged, nil),
-			What: i18n.T(l, i18n.NoticeOfferingChanged, map[string]string{"module": v.Params.Before, "changes": strings.Join(parts, "; "), "note": note}),
-			Link: "/"}
-	}}
-}

@@ -13,7 +13,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // Category is the topic of the notices, for which a person chooses how the email comes.
@@ -44,35 +43,6 @@ const (
 
 // hasLeft stands in Params.After of a notice about a child who had left when it was written: her form does not open any more, so it leads to the start page.
 const hasLeft = "left"
-
-// Register names the topic of the notices and registers their texts.
-func Register(notices *notify.Registry, topics *notify.Topics) {
-	topics.Register(Category, i18n.NoticeTopicFamilyForm)
-	for kind, key := range map[string]i18n.Key{KindAsked: i18n.NoticeFamilyFormAsked, KindPassedOn: i18n.NoticeFamilyFormPassedOn, KindOther: i18n.NoticeFamilyFormOther, KindTaken: i18n.NoticeFamilyFormTaken, KindClosed: i18n.NoticeFamilyFormClosed,
-		KindDeclined: i18n.NoticeFamilyFormDeclined, KindEntered: i18n.NoticeFamilyFormEntered, KindDue: i18n.NoticeFamilyFormDue, KindEntry: i18n.NoticeFamilyFormEntry,
-		KindReminder: i18n.NoticeFamilyFormReminder} {
-		notify.RegisterTopic(kind, i18n.NoticeTopicFamilyForm)
-		var view authz.Role
-		desk := kind == KindAsked || kind == KindPassedOn
-		if desk {
-			view = authz.Office
-		}
-		notices.Register(kind, notify.Renderer{AboutStudent: true, MessageInText: true, View: view, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			text := i18n.T(l, key, map[string]string{"student": v.Student.Name(), "date": v.Params.Until})
-			if v.Params.Message != "" {
-				text += " " + i18n.T(l, i18n.NoticeFamilyFormReason, map[string]string{"reason": v.Params.Message})
-			}
-			link := "/family-form/" + v.SubjectID
-			switch {
-			case v.Params.After == hasLeft:
-				link = "/"
-			case desk:
-				link = "/family-form/changes/" + v.SubjectID
-			}
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicFamilyForm, nil), What: text, Link: link}
-		}})
-	}
-}
 
 // tell sends a notice about a child and returns who got it.
 func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, student, kind string, params notify.Params, who ...string) ([]string, error) {

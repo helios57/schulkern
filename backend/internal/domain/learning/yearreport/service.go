@@ -68,12 +68,6 @@ type (
 	}
 )
 
-// NewTemplates returns the service of the templates.
-func NewTemplates(d Deps) *Templates { return &Templates{base: base{d}} }
-
-// NewReports returns the service of the reports.
-func NewReports(d Deps) *Reports { return &Reports{base: base{d}} }
-
 // dayOf is the school's date in Zurich of an instant.
 func dayOf(t time.Time) time.Time {
 	t = t.In(clock.Zurich)

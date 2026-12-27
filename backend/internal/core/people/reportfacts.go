@@ -189,9 +189,6 @@ func ReportTexts(ctx context.Context, db Querier, ids ...string) (map[string]Rep
 // students whose name or form is another one, days those of whom only the day of birth or of entry is.
 type ReportFollower func(ctx context.Context, tx pgx.Tx, now time.Time, form, days []string) error
 
-// AddReportFollower registers a feature's ReportFollower.
-func (h *Hooks) AddReportFollower(f ReportFollower) { h.reports = append(h.reports, f) }
-
 // ReportTextsChanged tells the followers which of the students of before (ReportTexts, read before the writes of the transaction)
 // changed. A student that is new since then has no text yet.
 func (h *Hooks) ReportTextsChanged(ctx context.Context, tx pgx.Tx, now time.Time, before map[string]ReportText) error {

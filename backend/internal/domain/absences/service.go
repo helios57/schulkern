@@ -50,9 +50,6 @@ type Options struct {
 	Duty *duty.Hooks
 }
 
-// NewService returns the service.
-func NewService(run command.Runner, o Options) *Service { return &Service{run: run, Options: o} }
-
 // reporter is who acts on a child's absences.
 type reporter struct {
 	session.Principal

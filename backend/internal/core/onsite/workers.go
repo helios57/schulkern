@@ -83,9 +83,6 @@ type Moved struct {
 // Follower does in the transaction of the change what a feature keeps by it.
 type Follower func(ctx context.Context, tx pgx.Tx, now time.Time, m Moved) error
 
-// AddFollower registers a feature that follows the absences of the staff and the visits.
-func (h *Hooks) AddFollower(f Follower) { h.followers = append(h.followers, f) }
-
 // follow tells the features; without hooks nobody follows.
 func (h *Hooks) follow(ctx context.Context, tx pgx.Tx, now time.Time, m Moved) error {
 	if h == nil {

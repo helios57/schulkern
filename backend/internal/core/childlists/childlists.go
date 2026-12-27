@@ -64,12 +64,6 @@ type Service struct {
 	asking Asking
 }
 
-// NewService returns the service; data is the directory with the fields of core and of the enabled features, keys seal the answers
-// to the own fields.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, data *childdata.Directory, hooks *duty.Hooks, keys *crypto.Keys) *Service {
-	return &Service{pool: pool, clock: c, log: log, data: data, duty: hooks, keys: keys, run: command.Runner{Feature: "childlists", Pool: pool, Clock: c, Log: log}}
-}
-
 // logged runs a read that keeps in the log what was seen, so its transaction writes and commits.
 func (s *Service) logged(ctx context.Context, what string, do func(tx pgx.Tx, now time.Time) error) error {
 	return s.run.Done(what, pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, func(tx pgx.Tx) error { return do(tx, s.clock.Now()) })))

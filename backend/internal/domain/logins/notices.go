@@ -7,7 +7,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // KindChanged goes to a child with an account and to her guardians with custody when a stored login changed or was emptied (PROFILES §3, *Changes
@@ -22,17 +21,3 @@ func tellChanged(ctx context.Context, tx pgx.Tx, now time.Time, actor, studentID
 	}
 	return batch.Close(ctx, tx)
 }
-
-// Renderers are the texts in the notification list.
-func Renderers() map[string]notify.Renderer {
-	return map[string]notify.Renderer{KindChanged: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-		t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicLogins, nil), Link: "/logins/children"}
-		if v.Student != nil {
-			t.What = i18n.T(l, i18n.NoticeLoginChanged, map[string]string{"first_name": v.Student.FirstName, "service": v.Params.Subject})
-		}
-		return t
-	}}}
-}
-
-// RegisterTopics names the topic of the neutral email.
-func RegisterTopics() { notify.RegisterTopic(KindChanged, i18n.NoticeTopicLogins) }

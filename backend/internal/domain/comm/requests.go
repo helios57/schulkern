@@ -61,21 +61,6 @@ func requestText(l i18n.Locale, v notify.View, key i18n.Key) notify.Text {
 	return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicAnnouncement, nil), Link: announcementPath(v.RelatedID), What: i18n.T(l, key, map[string]string{"title": v.Params.Subject, "until": readDay(v.Params.From)})}
 }
 
-func requestRenderers() map[string]notify.Renderer {
-	return map[string]notify.Renderer{
-		KindRequestDeadline: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text { return requestText(l, v, i18n.NoticeRequestDeadline) }},
-		KindRequestFilled:   {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text { return requestText(l, v, i18n.NoticeRequestFilled) }},
-		KindRequestHint: {Render: func(l i18n.Locale, v notify.View) notify.Text {
-			text := i18n.NoticeRequestHint
-			if v.Params.After == "" {
-				text = i18n.NoticeRequestHintPlain
-			}
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicRequestHint, nil), Link: "/lists/own?list=" + v.RelatedID,
-				What: i18n.T(l, text, map[string]string{"title": v.Params.Subject, "until": readDay(v.Params.From), "n": v.Params.After})}
-		}},
-	}
-}
-
 // askedStudents are the children a request is about.
 func askedStudents(ctx context.Context, tx pgx.Tx, id string) ([]string, error) {
 	return column(ctx, tx, `SELECT student_id::text FROM announcement_students WHERE announcement_id = $1::uuid AND left_on IS NULL ORDER BY 1`, id)

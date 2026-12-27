@@ -22,7 +22,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/people"
-	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
@@ -53,21 +52,10 @@ type beginner interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
-// NewService returns the service.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
-	return &Service{pool: pool, commands: pool, clock: c, log: log}
-}
-
 // NewServiceOn returns a service for the commands only, inside a transaction of the caller (the demo seed, whose reset is one
 // transaction): each runs as a savepoint of it.
 func NewServiceOn(tx pgx.Tx, c clock.Clock, log *slog.Logger) *Service {
 	return &Service{commands: tx, clock: c, log: log}
-}
-
-// WithPresence sets who is expected at the school (feature.Deps.Presence).
-func (s *Service) WithPresence(p *presence.Hooks) *Service {
-	s.absences = Absences{Presence: p}
-	return s
 }
 
 type querier interface {

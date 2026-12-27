@@ -2,7 +2,6 @@ package schedules
 
 import (
 	"context"
-	"strconv"
 	"strings"
 	"time"
 
@@ -167,53 +166,4 @@ func changeText(l i18n.Locale, before, after week, midday bool) string {
 		return i18n.T(l, i18n.HalfDaysUnchanged, nil)
 	}
 	return strings.Join(parts, "; ")
-}
-
-// Renderers are the texts of the notices in the notification list, listed only while the reader may see the student. A family
-// reads the child's first name.
-func Renderers() map[string]notify.Renderer {
-	text := func(topic, what i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, topic, nil), Link: "/"}
-			if v.Student == nil {
-				return t
-			}
-			family := v.Student.Sight.Own || v.Student.Sight.Guardian
-			name := v.Student.Name()
-			switch {
-			case family:
-				name = v.Student.FirstName
-				t.Link = pathSchedule + "?student=" + v.Student.ID
-			case v.Reader.Roles.Has(authz.RoleSchoolAdmin):
-				t.Link = pathRequests
-			case v.Reader.Roles.Has(authz.RoleTeacher):
-				t.Link = "/student/" + v.Student.ID
-			}
-			before, _ := parseNoted(v.Params.Before)
-			after, midday := parseNoted(v.Params.After)
-			change := changeText(l, before, after, midday)
-			if strings.HasSuffix(v.Params.After, middayGone) {
-				change = i18n.T(l, i18n.HalfDaysNoMidday, nil)
-			}
-			date := v.Params.Subject
-			if d, err := time.Parse(time.DateOnly, date); err == nil {
-				date = d.Format("02.01.2006")
-			}
-			t.What = i18n.T(l, what, map[string]string{"student": name, "before": strconv.Itoa(before.mask.Len()), "after": strconv.Itoa(after.mask.Len()),
-				"date": date, "change": change})
-			return t
-		}}
-	}
-	return map[string]notify.Renderer{
-		KindRequested: text(i18n.NoticeTopicScheduleRequest, i18n.NoticeScheduleRequested),
-		KindApproved:  text(i18n.NoticeTopicSchedule, i18n.NoticeScheduleApproved),
-		KindRejected:  text(i18n.NoticeTopicSchedule, i18n.NoticeScheduleRejected),
-	}
-}
-
-// RegisterTopics names the topics of the neutral emails: a topic, never which child.
-func RegisterTopics() {
-	notify.RegisterTopic(KindRequested, i18n.NoticeTopicScheduleRequest)
-	notify.RegisterTopic(KindApproved, i18n.NoticeTopicSchedule)
-	notify.RegisterTopic(KindRejected, i18n.NoticeTopicSchedule)
 }

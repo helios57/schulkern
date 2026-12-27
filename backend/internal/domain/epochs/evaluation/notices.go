@@ -24,32 +24,12 @@ const (
 	KindSelfCompletionOpen = "epochs.self_completion_open"
 )
 
-// RegisterTopics names the topic of the neutral email of the notices.
-func RegisterTopics() {
-	notify.RegisterTopic(KindCompletionsDone, i18n.NoticeTopicCompletion)
-	notify.RegisterTopic(KindCompletionsOpen, i18n.NoticeTopicCompletionReminder)
-	notify.RegisterTopic(KindFeedbackOpen, i18n.NoticeTopicFeedbackReminder)
-	notify.RegisterTopic(KindYearSummaryChanged, i18n.NoticeTopicYearSummary)
-	notify.RegisterTopic(KindSelfCompletionOpen, i18n.NoticeTopicCompletionReminder)
-}
-
 // counted picks the text for one or for several of n (a number as text).
 func counted(n string, one, more i18n.Key) i18n.Key {
 	if n == "1" {
 		return one
 	}
 	return more
-}
-
-// Renderers are the texts of the notices in the notification list.
-func Renderers() map[string]notify.Renderer {
-	return map[string]notify.Renderer{
-		KindCompletionsDone:    {AboutStudent: true, Render: renderDone},
-		KindCompletionsOpen:    {Render: renderOpen},
-		KindFeedbackOpen:       {Render: renderFeedbackOpen},
-		KindYearSummaryChanged: {AboutStudent: true, Render: renderSummaryChanged},
-		KindSelfCompletionOpen: {AboutStudent: true, Render: renderSelfOpen},
-	}
 }
 
 // renderDone reads for the student as "Die Abschlüsse der Epoche 2 …", for her guardians with the first name, and for the coach with the

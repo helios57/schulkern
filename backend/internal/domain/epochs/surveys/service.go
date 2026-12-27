@@ -38,11 +38,6 @@ type Service struct {
 	log   *slog.Logger
 }
 
-// NewService returns the service.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
-	return &Service{pool: pool, clock: c, log: log}
-}
-
 // caller is the signed-in person when her roles allow the action.
 func caller(ctx context.Context, action authz.Action) (session.Principal, error) {
 	p, ok := session.PrincipalFrom(ctx)

@@ -51,25 +51,6 @@ type Service struct {
 	wake func()
 }
 
-// NewService returns the service.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
-	return &Service{pool: pool, db: pool, clock: c, log: log, presence: &presence.Hooks{}}
-}
-
-// WithPresence sets who knows the absences.
-func (s *Service) WithPresence(h *presence.Hooks) *Service {
-	if h != nil {
-		s.presence = h
-	}
-	return s
-}
-
-// WithWake sets what starts the job runner.
-func (s *Service) WithWake(wake func()) *Service {
-	s.wake = wake
-	return s
-}
-
 func principal(ctx context.Context) (session.Principal, error) {
 	p, ok := session.PrincipalFrom(ctx)
 	if !ok {

@@ -54,9 +54,6 @@ func Feature() feature.Feature {
 // usage tells the settings what uses a site: the lines that run or are still to come.
 type usage struct{}
 
-// Usage is the feature's settings.Usage.
-func Usage() settings.Usage { return usage{} }
-
 // ListUses counts the lines of each site.
 func (usage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (settings.Uses, error) {
 	rows, err := db.Query(ctx, `

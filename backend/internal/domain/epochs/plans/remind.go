@@ -17,7 +17,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // The admin's reminder of the plans that are missing (slice 2C.5; REQ-CUST-ACAD-012; UJ-02.S5; PROFILES §3,
@@ -249,30 +248,4 @@ func lastReminder(ctx context.Context, db interface {
 	r.SentOn = &commonv1.LocalDate{Year: int32(z.Year()), Month: int32(z.Month()), Day: int32(z.Day())}
 	r.SentAt = z.Format("15:04")
 	return &r, nil
-}
-
-// ReminderRenderers are the texts of the two notices of the reminder in the notification list: the family's
-// is about a student (the student herself reads "Dein Plan", a guardian the child's first name), the coach's
-// about her own account.
-func ReminderRenderers() map[string]notify.Renderer {
-	return map[string]notify.Renderer{
-		KindPlanReminder: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanReminder, nil), Link: "/plan"}
-			if v.Student == nil {
-				return t
-			}
-			key, name := i18n.NoticePlanReminder, v.Student.Name()
-			if v.Student.Sight.Own {
-				key = i18n.NoticePlanReminderOwn
-			} else if v.Student.Sight.Guardian {
-				name = v.Student.FirstName
-			}
-			t.What = i18n.T(l, key, map[string]string{"student": name, "epoch": v.Params.Before})
-			return t
-		}},
-		KindPlansWaiting: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanReminder, nil), Link: "/coachees",
-				What: i18n.T(l, i18n.NoticePlansWaiting, map[string]string{"n": v.Params.After, "epoch": v.Params.Before})}
-		}},
-	}
 }

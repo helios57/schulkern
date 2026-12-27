@@ -46,23 +46,6 @@ var ErrInvitationInvalid = errors.New("auth: the invitation is not valid")
 // internal/core/people announces the change to the office's open pages.
 type Accepted func(ctx context.Context, db jobs.DB, now time.Time, userID string) error
 
-// OnInvitationAccepted sets what runs in the transaction of an accepted invitation. Set it before
-// the first request; nil does nothing.
-func (s *Service) OnInvitationAccepted(fn Accepted) {
-	s.endMu.Lock()
-	defer s.endMu.Unlock()
-	s.onAccepted = fn
-}
-
-// OnInvitationUndeliverable sets what runs in the transaction that records a hard bounce of an
-// invitation (UJ-17.S16): internal/core/people announces it to the office's open pages. Set it before
-// the first request; nil does nothing.
-func (s *Service) OnInvitationUndeliverable(fn Accepted) {
-	s.endMu.Lock()
-	defer s.endMu.Unlock()
-	s.onUndeliverable = fn
-}
-
 // EnqueueInvitation queues the job that mails userID's invitation, in db's transaction (the caller
 // has set the account to INVITED). invitedBy is the account that sends it ("" for none).
 func EnqueueInvitation(ctx context.Context, db jobs.DB, now time.Time, userID, invitedBy string) error {

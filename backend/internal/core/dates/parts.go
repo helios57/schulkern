@@ -18,9 +18,6 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
-// EarlyPart is the dates as a part of the next school year that the team reads before its release (REQ-CUST-GOV-079, -080).
-func (s *Service) EarlyPart() yearparts.Content { return early{s} }
-
 type early struct{ s *Service }
 
 func (early) Category() string { return Category }

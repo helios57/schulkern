@@ -21,19 +21,6 @@ import (
 // no child and no module.
 const KindWindowChanged = "epochs.window_changed"
 
-// RegisterTopics names the topic of the neutral email of the notice (*Plan geändert*).
-func RegisterTopics() {
-	for _, kind := range []string{KindTeacherAdded, KindTeacherRemoved, KindTeacherLead, KindTeacherSecond, KindOfferingCancelled, KindPersonalOffering, KindOfferingsCreated,
-		KindOfferingsCopied, KindOfferingsImported} {
-		notify.RegisterTopic(kind, i18n.NoticeTopicOfferings)
-	}
-	notify.RegisterTopic(KindWindowChanged, i18n.NoticeTopicPlanChanged)
-	notify.RegisterTopic(KindOfferingChanged, i18n.NoticeTopicPlanChanged)
-	notify.RegisterTopic(KindCancelRequested, i18n.NoticeTopicRequest)
-	notify.RegisterTopic(KindCancelDecided, i18n.NoticeTopicRequest)
-	notify.RegisterTopic(KindOfferingCancelledPlan, i18n.NoticeTopicPlanChanged)
-}
-
 // Effects is what the feature does when a time window in use changes (slice 2C.4; UJ-17.S27, ADR-24): it
 // counts what takes the window and tells the families of the enrolled students, their coaches and the
 // teachers of the offerings, in the transaction of the save. The times of the planner and of *Meine
@@ -212,12 +199,4 @@ func windowsText(l i18n.Locale, params string) string {
 		}
 	}
 	return strings.Join(out, "; ")
-}
-
-// WindowRenderers is the text of the notice in the notification list; it links to the week.
-func WindowRenderers() map[string]notify.Renderer {
-	return map[string]notify.Renderer{KindWindowChanged: {Render: func(l i18n.Locale, v notify.View) notify.Text {
-		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanChanged, nil),
-			What: i18n.T(l, i18n.NoticeWindowChanged, map[string]string{"changes": windowsText(l, v.Params.Before)}), Link: "/"}
-	}}}
 }

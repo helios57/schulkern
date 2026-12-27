@@ -69,9 +69,6 @@ type ContactObserver interface {
 	PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, ids ...string) error
 }
 
-// AddContacts registers a feature's ContactObserver.
-func (h *Hooks) AddContacts(x ContactObserver) { h.contacts = append(h.contacts, x) }
-
 func (h *Hooks) phonesChanged(ctx context.Context, tx pgx.Tx, now time.Time, guardianID string) error {
 	if h == nil {
 		return nil
@@ -106,9 +103,6 @@ type FamilyObserver interface {
 	// days are the days on which the restriction holds, from today on.
 	PickupRestricted(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, studentID, userID string, days Days) error
 }
-
-// AddFamilies registers a feature's FamilyObserver.
-func (h *Hooks) AddFamilies(x FamilyObserver) { h.families = append(h.families, x) }
 
 func (h *Hooks) rightsChanged(ctx context.Context, tx pgx.Tx, now time.Time, c RightsChange) error {
 	if h == nil {
@@ -180,9 +174,6 @@ type TaughtGroup struct {
 	Students []string
 }
 
-// AddTaught registers a feature's TaughtGroups.
-func (h *Hooks) AddTaught(x TaughtGroups) { h.taught = append(h.taught, x) }
-
 // AddDuties registers a feature's Duties.
 func (h *Hooks) AddDuties(x Duties) { h.duties = append(h.duties, x) }
 
@@ -233,9 +224,6 @@ func (h *Hooks) Taught(ctx context.Context, db Querier, day time.Time, teacher s
 	}
 	return out, nil
 }
-
-// AddPlans registers a feature's PlanFacts.
-func (h *Hooks) AddPlans(x PlanFacts) { h.plans = append(h.plans, x) }
 
 // enrolment is the first card a registered feature gives.
 func (h *Hooks) enrolment(ctx context.Context, db Querier, now time.Time) (*corev1.EnrolmentStanding, error) {
@@ -433,17 +421,6 @@ func eachCoaches(coaches map[string][]string, call func(students, coaches []stri
 		if err := call(students[key], strings.Fields(key)); err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-// LockStudents locks the students' rows in the order of their IDs, before their enrolments and anything a feature keeps of them:
-// the lock order of every change of a student's coach. It is the lock a coaching appointment is saved under, so the coach a save
-// checked stays the coach until it commits. FOR NO KEY UPDATE, like every lock of a student: a row that only refers to the student
-// (a level, an unlocked grid) is written without waiting.
-func LockStudents(ctx context.Context, db Querier, ids []string) error {
-	if err := lockRows(ctx, db, `SELECT 1 FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY student_id FOR NO KEY UPDATE`, ids); err != nil {
-		return fmt.Errorf("people: locking the students: %w", err)
 	}
 	return nil
 }

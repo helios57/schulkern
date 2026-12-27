@@ -55,15 +55,6 @@ type Missing struct {
 	presence *presence.Hooks
 }
 
-// NewMissing returns the service.
-func NewMissing(run command.Runner) *Missing { return &Missing{run: run, presence: &presence.Hooks{}} }
-
-// WithPresence says of whom to ask who is absent.
-func (s *Missing) WithPresence(h *presence.Hooks) *Missing {
-	s.presence = h
-	return s
-}
-
 // asleep reports whether a case of a day before asks nobody today: there is no school, or the child is reported absent at this moment. The staff still sees it.
 func (s *Missing) asleep(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase) (bool, error) {
 	today := command.Today(now)

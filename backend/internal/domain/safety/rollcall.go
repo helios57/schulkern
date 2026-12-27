@@ -35,11 +35,6 @@ type RollCalls struct {
 	keys   *crypto.Keys
 }
 
-// NewRollCalls returns the service; keys open the important information of a child.
-func NewRollCalls(run command.Runner, o *onsite.Hooks, d *duty.Hooks, keys *crypto.Keys) *RollCalls {
-	return &RollCalls{run: run, onsite: o, duty: d, keys: keys}
-}
-
 func caller(ctx context.Context, action authz.Action, what string) (session.Principal, error) {
 	p, err := command.Principal(ctx)
 	if err == nil && !authz.Allow(command.Subject(p), action) {
@@ -228,13 +223,6 @@ func known(ctx context.Context, tx pgx.Tx, day time.Time, marks []*safetyv1.Roll
 	if err == nil && !all {
 		err = command.Invalid("replaces")
 	}
-	return err
-}
-
-// oneByOne lets everything that writes a statement about a child, a case or a look at a list come one after the other: replay reads the whole day of a child, on the
-// lists of both half-days and of every site, and her cases of the days before. Whoever writes takes it before he reads what he decides from.
-func oneByOne(ctx context.Context, tx pgx.Tx) error {
-	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('safety.roll_calls'))`)
 	return err
 }
 

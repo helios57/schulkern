@@ -3,17 +3,14 @@ package onsite
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -39,26 +36,6 @@ type Service struct {
 	corev1.UnimplementedStaffPlanServiceServer
 	run   command.Runner
 	hooks *Hooks
-}
-
-// WithHooks lets the features follow what changes (Hooks.AddFollower).
-func (s *Service) WithHooks(h *Hooks) *Service {
-	s.hooks = h
-	return s
-}
-
-// NewService returns the service. wake is the job runner's Wake (nil for none).
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, wake func()) *Service {
-	return NewServiceOn(command.Runner{Feature: "onsite", Pool: pool, Clock: c, Log: log, Wake: wake})
-}
-
-// NewServiceOn runs the commands with a runner of the caller: the demo writes its examples in one transaction.
-func NewServiceOn(run command.Runner) *Service { return &Service{run: run} }
-
-// today is the school's date of an instant.
-func today(now time.Time) time.Time {
-	t := now.In(clock.Zurich)
-	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 func dateOf(t time.Time) *commonv1.LocalDate {

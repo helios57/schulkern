@@ -87,9 +87,6 @@ type CalendarEffects interface {
 	CalendarChanged(ctx context.Context, tx pgx.Tx, c CalendarChange, now time.Time) error
 }
 
-// AddCalendar registers a feature's CalendarEffects (feature.Registrar, while the installation starts).
-func (u *Usages) AddCalendar(x CalendarEffects) { u.calendar = append(u.calendar, x) }
-
 // LockCalendar takes the locks of the features before a save that may move school days.
 func (u *Usages) LockCalendar(ctx context.Context, tx pgx.Tx) error {
 	if u == nil {
@@ -153,9 +150,6 @@ func (u *Usages) KeepPast(ctx context.Context, tx Querier, before, after []TimeW
 	return nil
 }
 
-// AddEffects registers a feature's WindowEffects (feature.Registrar, while the installation starts).
-func (u *Usages) AddEffects(x WindowEffects) { u.effects = append(u.effects, x) }
-
 // Impact sums what the registered features say takes each changed window.
 func (u *Usages) Impact(ctx context.Context, db Querier, changes []WindowChange, now time.Time) ([]WindowImpact, error) {
 	out := make([]WindowImpact, len(changes))
@@ -206,9 +200,6 @@ func WindowChanges(before, after []TimeWindow, uses Uses) []WindowChange {
 	}
 	return out
 }
-
-// Add registers a feature's Usage (feature.Registrar, while the installation starts).
-func (u *Usages) Add(x Usage) { u.list = append(u.list, x) }
 
 // Count sums the uses of every registered Usage.
 func (u *Usages) Count(ctx context.Context, db Querier, now time.Time) (Uses, error) {

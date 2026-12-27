@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -38,16 +37,6 @@ type Service struct {
 	log     *slog.Logger
 	planFor PlanMaker
 	people  *people.Hooks
-}
-
-// NewService returns the service.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, planFor PlanMaker, hooks *people.Hooks) *Service {
-	return NewServiceOn(pool, c, log, planFor, hooks)
-}
-
-// NewServiceOn returns the service on a pool or inside the transaction of a caller (the demo seed, whose reset is one transaction).
-func NewServiceOn(db catalog.Conn, c clock.Clock, log *slog.Logger, planFor PlanMaker, hooks *people.Hooks) *Service {
-	return &Service{pool: db, clock: c, log: log, planFor: planFor, people: hooks}
 }
 
 func principal(ctx context.Context) (session.Principal, error) {

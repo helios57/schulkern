@@ -8,7 +8,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
-	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
@@ -32,9 +31,6 @@ var (
 	team     = &side{about: "TEAM", store: documents.Team, people: "users", marks: "staff_document_marks", warnings: "staff_document_warnings"}
 	sides    = []*side{children, team}
 )
-
-// id is the column that names the person.
-func (sd *side) id() string { return sd.store.Sealed.ID }
 
 // who is somebody whose documents are asked for.
 type who struct {
@@ -127,36 +123,6 @@ func readTeam(ctx context.Context, tx pgx.Tx, now time.Time, ids []string) (map[
 		return x.ID, nil
 	})
 	return out, err
-}
-
-// gone are the people who have left, with the first day on which they were not there any more (attending.At, people.TeamAt).
-func (sd *side) gone(ctx context.Context, tx pgx.Tx, now time.Time) (map[string]time.Time, error) {
-	out := map[string]time.Time{}
-	if sd == children {
-		_, left, err := attending.At(ctx, tx, command.Today(now))
-		for id, x := range left {
-			out[id] = x.Since
-		}
-		return out, err
-	}
-	all, err := people.TeamAt(ctx, tx, now)
-	for id, m := range all {
-		if !m.Since.IsZero() {
-			out[id] = m.Since
-		}
-	}
-	return out, err
-}
-
-// over are the people who left so long ago that the school keeps what is kept for that many years no longer on the day.
-func over(left map[string]time.Time, years int, day time.Time) []string {
-	out := []string{}
-	for id, since := range left {
-		if !since.AddDate(years, 0, 0).After(day) {
-			out = append(out, id)
-		}
-	}
-	return out
 }
 
 // everybody are the IDs of the people who are there, always in the same order.

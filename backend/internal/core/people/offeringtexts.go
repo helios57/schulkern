@@ -113,10 +113,6 @@ type YearReportFields interface {
 	Writes(ctx context.Context, db Querier, now time.Time, userID string, teacher bool) (bool, error)
 }
 
-// SetOfferingTexts and SetYearReportFields register the parts of the enabled features.
-func (h *Hooks) SetOfferingTexts(x OfferingTexts)       { h.texts = x }
-func (h *Hooks) SetYearReportFields(x YearReportFields) { h.fields = x }
-
 // OfferingTexts is nil while epochs is off: there are no modules then.
 func (h *Hooks) OfferingTexts() OfferingTexts {
 	if h == nil {

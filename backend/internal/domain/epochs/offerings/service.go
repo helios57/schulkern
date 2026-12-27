@@ -29,7 +29,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -49,7 +48,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/series"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // EventType is the type of the live event of an offering.
@@ -149,11 +147,6 @@ type Places interface {
 	Hours(ctx context.Context, tx pgx.Tx, now time.Time, offeringID string) ([]PlanHours, error)
 }
 
-// NewService returns the service.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
-	return NewServiceOn(pool, c, log)
-}
-
 // Conn is what the service needs from the database: a pool, or the transaction of a caller that runs
 // the service inside it (the demo seed, whose reset is one transaction); a transaction nests as a
 // savepoint.
@@ -162,11 +155,6 @@ type Conn interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}
-
-// NewServiceOn returns the service on a pool or a transaction.
-func NewServiceOn(db Conn, c clock.Clock, log *slog.Logger) *Service {
-	return (&Service{pool: db, clock: c, log: log}).UseOverrides(override.NewRegistry())
 }
 
 func principal(ctx context.Context) (session.Principal, error) {
@@ -1729,59 +1717,6 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 		return nil, s.done("copying the offerings of an epoch", err)
 	}
 	return out, nil
-}
-
-// Renderers are the texts of the notices of an offering in the notification list: the topic
-// *Module*, what happened to the module and the teacher's module page.
-func Renderers() map[string]notify.Renderer {
-	text := func(key i18n.Key) notify.Renderer {
-		return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
-			k := key
-			if key == i18n.NoticeTeacherAdded && v.Params.Before == SoleTeacher {
-				k = i18n.NoticeTeacherAddedSole
-			}
-			what := i18n.T(l, k, map[string]string{"module": v.Params.After})
-			if key == i18n.NoticeOfferingCancelled && v.Params.Message != "" {
-				what += " «" + v.Params.Message + "»"
-			}
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil), What: what, Link: "/modules"}
-		}}
-	}
-	// The offerings someone else made for the reader: one text for one, another for several.
-	count := func(one, many i18n.Key) notify.Renderer {
-		return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
-			key := many
-			if v.Params.After == "1" {
-				key = one
-			}
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),
-				What: i18n.T(l, key, map[string]string{"n": v.Params.After, "epoch": v.Params.Before}), Link: "/modules"}
-		}}
-	}
-	return map[string]notify.Renderer{
-		KindTeacherAdded:      text(i18n.NoticeTeacherAdded),
-		KindTeacherRemoved:    text(i18n.NoticeTeacherRemoved),
-		KindTeacherLead:       text(i18n.NoticeTeacherLead),
-		KindTeacherSecond:     text(i18n.NoticeTeacherSecond),
-		KindOfferingCancelled: text(i18n.NoticeOfferingCancelled),
-		KindOfferingCancelledPlan: {Whereabouts: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			note := ""
-			if v.Params.Message != "" {
-				note = " «" + v.Params.Message + "»"
-			}
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanChanged, nil),
-				What: i18n.T(l, i18n.NoticeOfferingCancelledPlan, map[string]string{"module": v.Params.Before, "time": timeText(l, v.Params.After), "note": note}),
-				Link: "/"}
-		}},
-		KindPersonalOffering: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),
-				What: i18n.T(l, i18n.NoticePersonalOffering, map[string]string{"module": v.Params.After}), Link: "/plan"}
-		}},
-		KindOfferingChanged:   changeRenderer(),
-		KindOfferingsCreated:  count(i18n.NoticeOfferingCreated, i18n.NoticeOfferingsCreated),
-		KindOfferingsCopied:   count(i18n.NoticeOfferingCopied, i18n.NoticeOfferingsCopied),
-		KindOfferingsImported: count(i18n.NoticeOfferingImported, i18n.NoticeOfferingsImported),
-	}
 }
 
 // CircleOf lists the accounts of a student's circle (catalog.CircleOf).

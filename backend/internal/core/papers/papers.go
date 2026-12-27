@@ -67,17 +67,6 @@ type Service struct {
 	refused refusals
 }
 
-// NewService returns the service; data knows the documents that a feature keeps itself, wake starts the job runner after a commit.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, keys *crypto.Keys, blobs *blob.Store, data *childdata.Directory, wake func()) *Service {
-	return &Service{pool: pool, clock: c, log: log, keys: keys, blobs: blobs, data: data, run: command.Runner{Feature: "papers", Pool: pool, Clock: c, Log: log, Wake: wake}}
-}
-
-// WithPerson says who sends an upload.
-func (s *Service) WithPerson(person func(r *http.Request) (session.Principal, bool)) *Service {
-	s.person = person
-	return s
-}
-
 var (
 	errDenied     = command.Denied("student")
 	errNoDocument = command.Missing("document")

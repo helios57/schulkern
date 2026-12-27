@@ -21,7 +21,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // SelfModuleService (slice 2D.1; REQ-CUST-ACAD-010; UJ-02.S3, UJ-15.S21, S23, E10, UJ-16.E5; DATA-MODEL §4,
@@ -35,9 +34,6 @@ type SelfModuleService struct {
 	epochsv1.UnimplementedSelfModuleServiceServer
 	s *Service
 }
-
-// NewSelfModuleService returns the service; it shares the planner's database, clock and command store.
-func NewSelfModuleService(s *Service) *SelfModuleService { return &SelfModuleService{s: s} }
 
 // The notices of a self module (subject the student, related the self module; Params.Before the title,
 // After the epoch's number, Message the comment).
@@ -705,43 +701,4 @@ func pendingSelfModules(ctx context.Context, db catalog.DB, p session.Principal,
 		out = append(out, x)
 	}
 	return out, nil
-}
-
-// SelfRenderers are the texts of the four notices of a self module in the notification list: about a student,
-// listed only while the reader may see her. The family reads the child's first name and opens the self module
-// in the plan, the coach and the office on the coach screen.
-func SelfRenderers() map[string]notify.Renderer {
-	staff := map[i18n.Key]i18n.Key{i18n.NoticeSelfProposed: i18n.NoticeSelfProposedStaff, i18n.NoticeSelfResubmitted: i18n.NoticeSelfResubmittedStaff}
-	text := func(key i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicSelfModule, nil), Link: "/plan/self-module/" + v.RelatedID}
-			if v.Student == nil {
-				return t
-			}
-			name := v.Student.Name()
-			if v.Student.Sight.Own || v.Student.Sight.Guardian {
-				name = v.Student.FirstName
-			} else {
-				t.Link = "/coachees/self-modules/" + v.RelatedID
-			}
-			note := ""
-			if v.Params.Message != "" {
-				note = " «" + v.Params.Message + "»"
-			}
-			// A proposal or resubmission by staff carries the staff member's name instead of a comment. The key
-			// is this notice's own: the renderer is shared by every list that is read at the same time.
-			k := key
-			if staff[k] != "" && v.Params.Message != "" {
-				k, note = staff[k], ""
-			}
-			t.What = i18n.T(l, k, map[string]string{"student": name, "module": v.Params.Before, "note": note, "actor": v.Params.Message})
-			return t
-		}}
-	}
-	return map[string]notify.Renderer{
-		KindSelfProposed:    text(i18n.NoticeSelfProposed),
-		KindSelfResubmitted: text(i18n.NoticeSelfResubmitted),
-		KindSelfApproved:    text(i18n.NoticeSelfApproved),
-		KindSelfRevision:    text(i18n.NoticeSelfRevision),
-	}
 }

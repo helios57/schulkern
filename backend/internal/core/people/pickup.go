@@ -106,9 +106,6 @@ type Pickup struct {
 	people *Service
 }
 
-// Pickup returns the PickupService of the same installation.
-func (s *Service) Pickup() *Pickup { return &Pickup{people: s} }
-
 // ListPickupRestrictions lists the restrictions of the school or of one child.
 func (x *Pickup) ListPickupRestrictions(ctx context.Context, req *corev1.ListPickupRestrictionsRequest) (*corev1.ListPickupRestrictionsResponse, error) {
 	p, err := principal(ctx)

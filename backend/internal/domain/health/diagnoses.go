@@ -43,11 +43,6 @@ type Diagnoses struct {
 	person func(r *http.Request) (session.Principal, bool)
 }
 
-// Diagnoses returns the service of the diagnoses; the refusals of all services are counted together.
-func (s *Service) Diagnoses(hooks *people.Hooks, blobs *blob.Store, person func(r *http.Request) (session.Principal, bool)) *Diagnoses {
-	return &Diagnoses{Service: s, people: hooks, blobs: blobs, person: person}
-}
-
 // EventDiagnosis is the type of the live event of a changed text, document or consent.
 var EventDiagnosis = string((&healthv1.DiagnosisChanged{}).ProtoReflect().Descriptor().FullName())
 

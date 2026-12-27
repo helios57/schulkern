@@ -4,15 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/command"
@@ -35,11 +32,6 @@ type Service struct {
 	// printing lets one file be made and sent at a time; sendWithin is how long its reader has for a piece.
 	printing   chan struct{}
 	sendWithin time.Duration
-}
-
-// NewService returns the service. hooks may be nil: no child has a goal then.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, keys *crypto.Keys, hooks *people.Hooks, blobs *blob.Store) *Service {
-	return &Service{run: command.Runner{Feature: Name, Pool: pool, Clock: c, Log: log}, keys: keys, people: hooks, blobs: blobs, printing: make(chan struct{}, 1), sendWithin: sendWithin}
 }
 
 // aad binds a look back to its child and its plan.

@@ -17,7 +17,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // A teacher who is away (slice 8A.4; REQ-CUST-COMM-014): from her first to her last day a colleague of her choice reads and answers what
@@ -124,36 +123,6 @@ const (
 	// KindWaits is told to a teacher who is away, once in an absence: a message waits for her, because her stand-in cannot read it.
 	KindWaits = "comm.message_waits"
 )
-
-// absenceRenderers are the texts of the notices about absences.
-func absenceRenderers() map[string]notify.Renderer {
-	render := func(key func(p notify.Params) i18n.Key, link string) notify.Renderer {
-		return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
-			from, to := notify.DeputyDays(v.Params.After)
-			before, until := notify.DeputyDays(v.Params.Before)
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicAbsence, nil), Link: link, What: i18n.T(l, key(v.Params), map[string]string{
-				"name": v.Params.Subject, "from": from, "to": to, "before": before, "until": until})}
-		}}
-	}
-	always := func(k i18n.Key) func(notify.Params) i18n.Key { return func(notify.Params) i18n.Key { return k } }
-	return map[string]notify.Renderer{
-		KindStandIn: render(func(p notify.Params) i18n.Key {
-			switch {
-			case p.After == "":
-				return i18n.NoticeStandInRemoved
-			case p.Before == "":
-				return i18n.NoticeStandIn
-			}
-			return i18n.NoticeStandInChanged
-		}, "/post/messages"),
-		KindStandInOver:        render(always(i18n.NoticeStandInOver), "/post/messages"),
-		KindBack:               render(always(i18n.NoticeBack), "/post/messages"),
-		KindDelegateAway:       render(always(i18n.NoticeDelegateAway), "/account"),
-		KindDelegateGone:       render(always(i18n.NoticeDelegateGone), "/account"),
-		KindDelegateGoneOffice: render(always(i18n.NoticeDelegateGoneOffice), "/"),
-		KindWaits:              render(always(i18n.NoticeWaits), "/account"),
-	}
-}
 
 // tellOne writes a notice about the person's own account.
 func tellOne(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind, user string, params notify.Params) error {

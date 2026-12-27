@@ -7,7 +7,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
@@ -440,34 +439,6 @@ func reported(ctx context.Context, tx pgx.Tx, hooks *presence.Hooks, f presence.
 			return err
 		}
 		if err := changedCase(ctx, tx, f.At, c); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// closeLeft closes the cases of children who are not at the school any more: nobody looks for them here.
-func closeLeft(ctx context.Context, tx pgx.Tx, now time.Time) error {
-	if err := oneByOne(ctx, tx); err != nil {
-		return err
-	}
-	list, err := readCases(ctx, tx, `WHERE m.closed_at IS NULL ORDER BY m.opened_at, m.case_id FOR UPDATE OF m`)
-	if err != nil || len(list) == 0 {
-		return err
-	}
-	ids := make([]string, len(list))
-	for i, c := range list {
-		ids[i] = c.student
-	}
-	_, left, err := attending.At(ctx, tx, command.Today(now), ids...)
-	if err != nil {
-		return err
-	}
-	for _, c := range list {
-		if _, ok := left[c.student]; !ok || c.policeKnows() {
-			continue
-		}
-		if err := endQuietly(ctx, tx, now, c, outcomeLeft); err != nil {
 			return err
 		}
 	}

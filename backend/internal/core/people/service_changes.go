@@ -669,9 +669,6 @@ type Family struct {
 	people *Service
 }
 
-// Family returns the FamilyService of the same installation.
-func (s *Service) Family() *Family { return &Family{people: s} }
-
 // ListMyChildren lists the caller's children of today; empty for anyone who is no guardian.
 func (f *Family) ListMyChildren(ctx context.Context, _ *corev1.ListMyChildrenRequest) (*corev1.ListMyChildrenResponse, error) {
 	p, err := principal(ctx)

@@ -90,52 +90,12 @@ func (k kind) fits(x person) bool {
 		x.ClassName != "" && slices.Contains(k.classes, x.ClassName)
 }
 
-func day(t *time.Time) time.Time {
-	if t == nil {
-		return time.Time{}
-	}
-	return *t
-}
-
 // none is NULL for the zero time.
 func none(t time.Time) *time.Time {
 	if t.IsZero() {
 		return nil
 	}
 	return &t
-}
-
-// readKinds reads the kinds by name: of whom, "" for both, and one of them, "" for all.
-func readKinds(ctx context.Context, tx pgx.Tx, about, id string) ([]kind, error) {
-	rows, err := tx.Query(ctx, `
-		SELECT k.about, k.kind_id::text, k.name, k.required, k.paper_ok, k.archive, k.bin, k.internal, k.coach_reads, k.team_reads, k.only_people, k.stopped, k.frequency, k.office,
-		       coalesce(k.every_years, 0), k.warn_days, k.kept_years, k.notice_text, k.notice_name, k.notice_type, coalesce(k.notice_sha256, ''), k.send_on, k.due_on, coalesce(k.remind_days, 0),
-		       k.hinted_on, k.sent_at, k.reminded_on, k.overdue_on, k.row_version, 
-		       (SELECT count(*) FROM student_documents d WHERE d.kind_id = k.kind_id) + (SELECT count(*) FROM staff_documents d WHERE d.kind_id = k.kind_id),
-		       ARRAY(SELECT s.site_id::text FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.site_id IS NOT NULL ORDER BY 1),
-		       ARRAY(SELECT s.level_id::text FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.level_id IS NOT NULL ORDER BY 1),
-		       ARRAY(SELECT s.grade::integer FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.grade IS NOT NULL ORDER BY 1),
-		       ARRAY(SELECT s.class_name FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.class_name IS NOT NULL ORDER BY 1),
-		       ARRAY(SELECT s.student_id::text FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.student_id IS NOT NULL ORDER BY 1),
-		       coalesce((SELECT bit_or(s.role) FROM document_kind_scopes s WHERE s.kind_id = k.kind_id), 0),
-		       ARRAY(SELECT s.user_id::text FROM document_kind_scopes s WHERE s.kind_id = k.kind_id AND s.user_id IS NOT NULL ORDER BY 1)
-		FROM document_kinds k WHERE ($1 = '' OR k.about = $1) AND ($2 = '' OR k.kind_id::text = $2) ORDER BY lower(k.name), k.kind_id`, about, id)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (k kind, err error) {
-		var send, due, hinted, sent, reminded, overdue *time.Time
-		var roles int32
-		l := &k.letter
-		err = r.Scan(&about, &k.id, &k.name, &k.required, &k.paper, &k.archive, &k.bin, &k.internal, &k.coachReads, &k.teamReads, &k.onlyPeople, &k.stopped, &k.frequency, &k.office,
-			&k.years, &k.warnDays, &k.kept, &l.text, &l.name, &l.kind, &l.file, &send, &due, &l.remindDays, &hinted, &sent, &reminded, &overdue, &k.version, &k.documents,
-			&k.sites, &k.levels, &k.grades, &k.classes, &k.students, &roles, &k.users)
-		l.sendOn, l.dueOn, l.hintedOn, l.sentAt, l.remindedOn, l.overdueOn = day(send), day(due), day(hinted), day(sent), day(reminded), day(overdue)
-		if k.roles, k.side = authz.Role(roles), children; about == team.about {
-			k.side = team
-		}
-		return k, err
-	})
 }
 
 func stampOf(t time.Time) *timestamppb.Timestamp {

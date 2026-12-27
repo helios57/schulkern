@@ -39,9 +39,6 @@ type EnrolmentRuleService struct {
 	s *Service
 }
 
-// NewEnrolmentRuleService returns the service.
-func NewEnrolmentRuleService(s *Service) *EnrolmentRuleService { return &EnrolmentRuleService{s: s} }
-
 var enrolledBy = map[string]epochsv1.EnrolledBy{
 	"STUDENT": epochsv1.EnrolledBy_ENROLLED_BY_STUDENT, "GUARDIAN": epochsv1.EnrolledBy_ENROLLED_BY_GUARDIAN,
 	"COACH": epochsv1.EnrolledBy_ENROLLED_BY_COACH,

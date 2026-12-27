@@ -50,7 +50,7 @@ There is no allocation solver ([ADR-27](../DECISIONS.md)): students enrol direct
 
 | Resource | Budget | How |
 | :--- | :--- | :--- |
-| Go RSS | `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB` | No ORM; streaming I/O; disabled features not started; send and receive queues `512 << 10` each per socket (≤ 150 MiB if all 150 sockets stall in both directions), frames ≤ `256 << 10` |
+| Go RSS | `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB` | No ORM; streaming I/O; disabled features not started; what a start runs of a larger package (constructors, `With…`/`On…`, topics and renderers, the maintenance of the night) stands together in its `assembly.go`, because the linker keeps the functions in the order of the files and the kernel maps the program in pieces of 64 KB: in one file they cost one piece, spread over the package one each; send and receive queues `512 << 10` each per socket (≤ 150 MiB if all 150 sockets stall in both directions), frames ≤ `256 << 10` |
 | PostgreSQL | 256–512 MB (`shared_buffers = 256MB`) | Compact schema, `uuidv7()` keys |
 | TLS in front | outside the budget on the cluster (shared ingress); ≈ 40 MB for Caddy on an own VM | The app serves plain HTTP on one port |
 | Binary | `< 60 MB` (owner, 2026-12-26) | No cloud SDKs; `wsgrpc` links `google.golang.org/grpc` |

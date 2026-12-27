@@ -20,12 +20,6 @@ import (
 // them, and a block of the plan outside them is a hint, never a stop. The other way round, a change of the half-days names the modules
 // that lie outside the new ones, and the epochs tell on which day one starts. Without a feature that keeps half-days there is no hint.
 
-// UseHalfDays sets what the installation knows about half-days.
-func (s *Service) UseHalfDays(h *halfdays.Hooks) *Service {
-	s.halfDays = h
-	return s
-}
-
 // block is something of a plan with a fixed time.
 type block struct {
 	title, starts, ends string

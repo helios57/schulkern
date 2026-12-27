@@ -32,38 +32,6 @@ const (
 	NameHeader = "X-File-Name"
 )
 
-// Routes mounts the uploads.
-func (s *Service) Routes(handle func(pattern string, h http.Handler)) {
-	own := http.NewCrossOriginProtection()
-	handle("POST "+Path, own.Handler(s.upload(func(r *http.Request, p session.Principal, name string, body io.Reader) (who, error) {
-		q := r.URL.Query()
-		id, err := named(q.Get("student"), q.Get("user"))
-		if err != nil {
-			return who{}, err
-		}
-		f := sent{who: id, name: name}
-		if f.kind, err = canonical(q.Get("kind"), "kind"); err != nil {
-			return id, err
-		}
-		for key, to := range map[string]*time.Time{"until": &f.until, "day": &f.day} {
-			if q.Get(key) == "" {
-				continue
-			}
-			if *to, err = time.Parse(time.DateOnly, q.Get(key)); err != nil {
-				return id, errDay
-			}
-		}
-		return id, s.take(r.Context(), p, f, body)
-	})))
-	handle("POST "+LetterPath, own.Handler(s.upload(func(r *http.Request, p session.Principal, name string, body io.Reader) (who, error) {
-		id, err := canonical(r.URL.Query().Get("kind"), "kind")
-		if err != nil {
-			return who{}, err
-		}
-		return who{}, s.takeLetter(r.Context(), p, id, name, body)
-	})))
-}
-
 // problem answers with a code the page knows: {"error":"type"}.
 func problem(w http.ResponseWriter, code int, what string) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")

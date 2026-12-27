@@ -36,9 +36,6 @@ type Services struct {
 	run command.Runner
 }
 
-// Services returns the service for the school admin.
-func (s *Service) Services() *Services { return &Services{run: s.run} }
-
 // ListLoginServices lists the services for the school admin.
 func (s *Services) ListLoginServices(ctx context.Context, _ *loginsv1.ListLoginServicesRequest) (*loginsv1.ListLoginServicesResponse, error) {
 	out := &loginsv1.ListLoginServicesResponse{}

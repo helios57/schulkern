@@ -105,13 +105,6 @@ func laterDay(a, b time.Time) time.Time {
 	return a
 }
 
-// RegisterCoachingTopics names the coaching notices in the neutral email: the topic of the epoch plan.
-func RegisterCoachingTopics() {
-	for _, k := range []string{KindCoachingNew, KindCoachingChanged, KindCoachingRemoved} {
-		notify.RegisterTopic(k, i18n.NoticeTopicPlan)
-	}
-}
-
 // whenText writes "Dienstag 11:00–12:00" and the first day "20.10.2026" of an encoded time.
 func whenText(l i18n.Locale, enc string) (when, from string) {
 	f := strings.Split(enc, "|")
@@ -125,20 +118,4 @@ func whenText(l i18n.Locale, enc string) (when, from string) {
 		}
 	}
 	return when, from
-}
-
-// CoachingRenderers are the texts of the three notices in the notification list: about a student, listed only while the reader may
-// see her.
-func CoachingRenderers() map[string]notify.Renderer {
-	text := func(key i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			when, from := whenText(l, v.Params.After)
-			old, _ := whenText(l, v.Params.Before)
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlan, nil), Link: "/",
-				What: i18n.T(l, key, map[string]string{"when": when, "from": from, "coach": v.Params.Subject, "old": old})}
-		}}
-	}
-	return map[string]notify.Renderer{
-		KindCoachingNew: text(i18n.NoticeCoachingNew), KindCoachingChanged: text(i18n.NoticeCoachingChanged), KindCoachingRemoved: text(i18n.NoticeCoachingRemoved),
-	}
 }

@@ -48,9 +48,6 @@ type PlanOverviewService struct {
 	s *Service
 }
 
-// NewPlanOverviewService returns the service.
-func NewPlanOverviewService(s *Service) *PlanOverviewService { return &PlanOverviewService{s: s} }
-
 // currentEpoch is the epoch with the ID, without one the epoch that runs today, else the one being planned.
 func (o *PlanOverviewService) currentEpoch(ctx context.Context, now time.Time, id string) (catalog.Epoch, error) {
 	e, err := epochByID(ctx, o.s.pool, now, id)

@@ -19,7 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // The check-in of a module (REQ-CUST-SAFE-016, UJ-09.S100): whoever teaches it, or the office, ticks its children and finishes it. Who is missing then is told
@@ -28,25 +27,6 @@ import (
 // KindModuleMissing is the notice about a child who is missing in a module, or has arrived after it was finished (Params.After "here"): subject the child,
 // Params.Subject the module, Before the time.
 const KindModuleMissing = "epochs.module_missing"
-
-// RegisterTopic names the topic of the neutral email.
-func RegisterTopic() { notify.RegisterTopic(KindModuleMissing, i18n.NoticeTopicModuleMissing) }
-
-// Renderer renders the notice.
-func Renderer() notify.Renderer {
-	return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-		t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicModuleMissing, nil), Link: "/modules/daysheet"}
-		if v.Student == nil {
-			return t
-		}
-		key := i18n.NoticeModuleMissing
-		if v.Params.After == "here" {
-			key = i18n.NoticeModuleArrived
-		}
-		t.What = i18n.T(l, key, map[string]string{"name": v.Student.Name(), "module": v.Params.Subject, "time": v.Params.Before})
-		return t
-	}}
-}
 
 // participant is a child of a module on a day with what was ticked.
 type participant struct {

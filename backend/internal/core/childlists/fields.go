@@ -52,9 +52,6 @@ type Asking struct {
 	Removed func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, list string) error
 }
 
-// SetAsking registers the feature that asks; only at the start.
-func (s *Service) SetAsking(a Asking) { s.asking = a }
-
 const kindPrefix = "CHILD_FIELD_KIND_"
 
 var ownKinds = []corev1.ChildFieldKind{corev1.ChildFieldKind_CHILD_FIELD_KIND_TEXT, corev1.ChildFieldKind_CHILD_FIELD_KIND_NUMBER, corev1.ChildFieldKind_CHILD_FIELD_KIND_YES_NO,

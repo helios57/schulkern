@@ -12,7 +12,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // Category is the topic of the notices, for which a person chooses how the email comes.
@@ -47,43 +46,6 @@ const (
 	listPage = "/papers/list"
 	teamPage = "/papers/team"
 )
-
-// Register names the topic of the notices and registers their texts.
-func Register(notices *notify.Registry, topics *notify.Topics) {
-	topics.Register(Category, i18n.NoticeTopicDocuments)
-	add := func(kind string, r notify.Renderer, key i18n.Key, link func(v notify.View) string) {
-		notify.RegisterTopic(kind, i18n.NoticeTopicDocuments)
-		r.Render = func(l i18n.Locale, v notify.View) notify.Text {
-			with := map[string]string{}
-			if r.AboutStudent {
-				with["student"] = v.Student.Name()
-			}
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDocuments, nil), What: i18n.T(l, key, with), Link: link(v)}
-		}
-		notices.Register(kind, r)
-	}
-	to := func(page string) func(notify.View) string { return func(notify.View) string { return page } }
-	add(KindSent, notify.Renderer{AboutStudent: true, View: authz.Office}, i18n.NoticeSchoolDocumentSent, func(v notify.View) string { return "/papers/of/" + v.SubjectID })
-	add(ofTeam(KindSent), notify.Renderer{View: authz.Office}, i18n.NoticeTeamDocumentSent, to(teamPage+"?waiting=1"))
-	for kind, keys := range map[string][2]i18n.Key{
-		KindReturned: {i18n.NoticeSchoolDocumentReturned, i18n.NoticeTeamDocumentReturned},
-		KindRemoved:  {i18n.NoticeSchoolDocumentRemoved, i18n.NoticeTeamDocumentRemoved},
-		KindLetter:   {i18n.NoticeSchoolDocumentLetter, i18n.NoticeTeamDocumentLetter},
-		KindReminder: {i18n.NoticeSchoolDocumentReminder, i18n.NoticeTeamDocumentReminder},
-		KindExpires:  {i18n.NoticeSchoolDocumentExpires, i18n.NoticeTeamDocumentExpires},
-	} {
-		add(kind, notify.Renderer{AboutStudent: true}, keys[0], to(ownPage))
-		add(ofTeam(kind), notify.Renderer{View: authz.StaffRoles}, keys[1], to(ownPage))
-	}
-	for kind, keys := range map[string][2]i18n.Key{
-		KindDue:     {i18n.NoticeSchoolDocumentDue, i18n.NoticeTeamDocumentDue},
-		KindOverdue: {i18n.NoticeSchoolDocumentOverdue, i18n.NoticeTeamDocumentOverdue},
-		KindEnding:  {i18n.NoticeSchoolDocumentEnding, i18n.NoticeTeamDocumentEnding},
-	} {
-		add(kind, notify.Renderer{View: authz.Office}, keys[0], to(listPage))
-		add(ofTeam(kind), notify.Renderer{View: authz.Office}, keys[1], to(teamPage))
-	}
-}
 
 // tell sends a notice about a child; without one, or about a member of the team, one that names nobody.
 func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor string, w who, kind string, to ...string) error {

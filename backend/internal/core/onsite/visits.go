@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"slices"
 	"strconv"
 	"strings"
@@ -12,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
@@ -46,12 +44,6 @@ type Visits struct {
 	hooks *Hooks
 }
 
-// WithHooks lets the features follow what changes (Hooks.AddFollower).
-func (s *Visits) WithHooks(h *Hooks) *Visits {
-	s.hooks = h
-	return s
-}
-
 // follow tells the features of the day of a visitor who eats along.
 func (s *Visits) follow(ctx context.Context, tx pgx.Tx, now time.Time, visits ...*visit) error {
 	for _, v := range visits {
@@ -64,14 +56,6 @@ func (s *Visits) follow(ctx context.Context, tx pgx.Tx, now time.Time, visits ..
 	}
 	return nil
 }
-
-// NewVisits returns the service. wake is the job runner's Wake (nil for none).
-func NewVisits(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, wake func()) *Visits {
-	return NewVisitsOn(command.Runner{Feature: "visits", Pool: pool, Clock: c, Log: log, Wake: wake})
-}
-
-// NewVisitsOn is NewServiceOn for the visits.
-func NewVisitsOn(run command.Runner) *Visits { return &Visits{run: run} }
 
 func visitor(ctx context.Context, action authz.Action) (session.Principal, error) {
 	p, err := command.Principal(ctx)
@@ -431,14 +415,6 @@ func (s *Visits) Remind(ctx context.Context, job jobs.Job) error {
 		}
 		return remind(ctx, tx, "", now, list[0], true)
 	}))
-}
-
-// ForgetVisits deletes the visits of the days that are over.
-func ForgetVisits(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
-	if _, err := pool.Exec(ctx, `DELETE FROM visits WHERE day < $1::date`, today(now)); err != nil {
-		return fmt.Errorf("onsite: deleting the visits that are over: %w", err)
-	}
-	return nil
 }
 
 type team struct {

@@ -14,47 +14,11 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
-	"github.com/helios57/schulkern/backend/internal/core/people"
-	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
 // formReason is the reason of a request that comes from the form of the families: there nobody is asked for one.
 const formReason = "Formular der Familie"
-
-// ChildData is the week of a child in the directory of core (REQ-CUST-GOV-074). A change is a request of the guardian that the office approves at once, so it
-// follows the same rules, tells the same people and stands among the requests of the child.
-func (s *Service) ChildData(hooks *people.Hooks) childdata.Field {
-	return childdata.Field{Key: "schedules.week", Block: "HALF_DAYS", Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_WEEK, Protection: corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_PLAIN,
-		Dated: true, ReadBy: childdata.Teachers(hooks), ReadByEach: childdata.TeachersEach(hooks),
-		Read: func(ctx context.Context, tx pgx.Tx, now time.Time, _, student string) (*corev1.ChildValue, error) {
-			t, err := loadTimetable(ctx, tx, student)
-			if err != nil {
-				return nil, err
-			}
-			parts, err := settings.ReadParts(ctx, tx)
-			if err != nil {
-				return nil, err
-			}
-			day, err := childdata.AsOf(ctx, tx, dayOf(now), student)
-			if err != nil {
-				return nil, err
-			}
-			return weekValue(t.latest(day), parts.HasMidday()), nil
-		},
-		Check: func(ctx context.Context, tx pgx.Tx, _ time.Time, _ string, v *corev1.ChildValue) (*corev1.ChildValue, error) {
-			parts, err := settings.ReadParts(ctx, tx)
-			if err != nil {
-				return nil, err
-			}
-			w, err := weekOf(v)
-			if err != nil {
-				return nil, err
-			}
-			return weekValue(w, parts.HasMidday()), nil
-		},
-		Take: s.takeWeek}
-}
 
 // latest is the week that holds last from the day on, also in a coming school year: a half-day nobody has decided about is one she attends. A day after her
 // last enrolment has none, and she attends every half-day.

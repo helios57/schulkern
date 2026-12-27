@@ -20,13 +20,6 @@ import (
 // without the link's secret (auth.Service.InvitationPreview).
 type Preview func(ctx context.Context, l i18n.Locale, firstName string) (subject, text string, err error)
 
-// OnInvitationPreview sets what renders the email preview of the invitations page. Set it before the
-// first request; without it the page shows no preview.
-func (s *Service) OnInvitationPreview(fn Preview) *Service {
-	s.preview = fn
-	return s
-}
-
 var groupProto = map[Group]corev1.InvitationGroup{
 	GroupStudents:  corev1.InvitationGroup_INVITATION_GROUP_STUDENTS,
 	GroupGuardians: corev1.InvitationGroup_INVITATION_GROUP_GUARDIANS,

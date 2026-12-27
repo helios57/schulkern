@@ -26,34 +26,6 @@ const (
 	KeyCoach = "core.coach"
 )
 
-// School returns what stands on the class list and the coach list, and the grade: fields for a list of children, with the class, level, coach and grade of the
-// day that counts (attending.At).
-func School(hooks *people.Hooks) []Field {
-	fact := func(key string, choices func(ctx context.Context, tx pgx.Tx) ([]*corev1.ChildFieldOption, error), of func(s people.ListedStudent) string) Field {
-		return Field{Key: key, Block: BlockSchool, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_CHOICE, Protection: corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_PLAIN,
-			Listed: true, Open: true, Choices: choices, ReadBy: team,
-			ReadEach: func(ctx context.Context, tx pgx.Tx, now time.Time, students []string) (map[string]Got, error) {
-				list, err := listed(ctx, tx, now, students)
-				out := map[string]Got{}
-				for _, s := range list {
-					if v := Text(of(s)); v != nil {
-						out[s.ID] = Got{Value: v}
-					}
-				}
-				return out, err
-			}}
-	}
-	return []Field{
-		// The name and not the ID: the class of the next school year is another one with the same name, and a filter on it goes on.
-		fact(KeyClass, nil, func(s people.ListedStudent) string { return s.ClassName }),
-		fact(KeyLevel, levelNames, func(s people.ListedStudent) string { return s.LevelID }),
-		fact(KeySite, siteNames, func(s people.ListedStudent) string { return s.SiteID }),
-		fact(KeyCoach, coachNames, func(s people.ListedStudent) string { return s.CoachID }),
-		{Key: "core.grade", Block: BlockSchool, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_CHOICE, Protection: corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_PLAIN, Listed: true,
-			Choices: gradeNames, ReadBy: Teachers(hooks), ReadByEach: TeachersEach(hooks), ReadEach: readGrades},
-	}
-}
-
 func team(_ context.Context, _ pgx.Tx, _ time.Time, p principal, _ string) (bool, error) {
 	return p.Roles&(authz.Office|authz.RoleTeacher|authz.RoleCareStaff) != 0, nil
 }

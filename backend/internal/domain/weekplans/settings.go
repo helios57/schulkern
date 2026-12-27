@@ -26,9 +26,6 @@ type Settings struct {
 	run command.Runner
 }
 
-// Settings returns the service of the settings.
-func (s *Service) Settings() *Settings { return &Settings{run: s.run} }
-
 // readLevels is every level in the order of its grades with its setting.
 func readLevels(ctx context.Context, tx pgx.Tx) ([]*weekplansv1.WeekPlanLevel, error) {
 	levels, err := settings.ReadLevels(ctx, tx)

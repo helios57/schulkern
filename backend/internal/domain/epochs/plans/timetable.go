@@ -40,9 +40,6 @@ type TimetableService struct {
 	s *Service
 }
 
-// NewTimetableService returns the service.
-func NewTimetableService(s *Service) *TimetableService { return &TimetableService{s: s} }
-
 // familiesSeeTimetable reads the setting; without a row they see it.
 func familiesSeeTimetable(ctx context.Context, db interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row

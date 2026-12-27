@@ -24,7 +24,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
-	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -77,78 +76,9 @@ type Service struct {
 	lastRole func(ctx context.Context, tx pgx.Tx, now time.Time, userID, givenBy string, lastDay time.Time) ([]string, error)
 }
 
-// WithHandovers sets the reader of the open handovers every school admin sees on her dashboard (slice 5C.3, UJ-11.S4).
-func (s *Service) WithHandovers(f func(ctx context.Context, db Querier) ([]*corev1.StaffHandover, error)) *Service {
-	s.handovers = f
-	return s
-}
-
-// WithInvoices sets what tells whether a feature turns the billable lines into invoices (billing.Sink, ADR-24): only then finance has
-// something to check when a family changes (slice 9B.2).
-func (s *Service) WithInvoices(f func() bool) *Service {
-	s.invoiced = f
-	return s
-}
-
 // WeekAttendance knows on which half-days of a day a child is at school by her week (core halfdays, which knows this package).
 type WeekAttendance interface {
 	AtSchool(ctx context.Context, db Querier, studentID string, day time.Time) (morning, afternoon bool, err error)
-}
-
-// WithHalfDays sets the hooks of the half-days, for the person who collects a child (slice 9B.2); they are filled while the features start.
-func (s *Service) WithHalfDays(h WeekAttendance) *Service {
-	s.halfDays = h
-	return s
-}
-
-// WithRecoveries sets the reader of the recoveries the school admin can approve (slice 5C.2, UJ-11.S3).
-func (s *Service) WithRecoveries(f func(ctx context.Context, db Querier, adminID string) ([]*corev1.StaffRecovery, error)) *Service {
-	s.recoveries = f
-	return s
-}
-
-// WithRequests sets the reader of the open requests the dashboard names (slice 2D.4, UJ-17.S45).
-func (s *Service) WithRequests(f func(ctx context.Context, db Querier, now time.Time, owner string) (int, *corev1.OldestRequest, error)) *Service {
-	s.requests = f
-	return s
-}
-
-// WithHooks sets what the enabled features add (the plan standing of the dashboard and the person page,
-// the follow-up of a coach move); the registry is filled while the installation starts.
-func (s *Service) WithHooks(h *Hooks) *Service {
-	s.hooks = h
-	return s
-}
-
-// OnFactsChanged sets what runs after a change of roles, a lock or a guardian's link or rights
-// committed: the live streams of these accounts revise their scopes (events.Service.FactsChanged).
-func (s *Service) OnFactsChanged(fn func(userIDs []string)) *Service {
-	if fn != nil {
-		s.factsChanged = fn
-	}
-	return s
-}
-
-// NewService returns the service. domain is the public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN;
-// "" allows every address).
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain) *Service {
-	return &Service{pool: pool, clock: c, log: log, domain: domain, wake: func() {}, endSessions: func([]string) {}, factsChanged: func([]string) {}, invoiced: func() bool { return false }}
-}
-
-// Attach gives the service what account locks need: the mailer and the job runner of the neutral
-// emails (JobAccountNotice is registered with it), and what closes the sockets of the sessions a
-// lock ended. Call it before the first request.
-func (s *Service) Attach(mailer notify.Mailer, runner *jobs.Runner, endSessions func(sessionIDs []string)) *Service {
-	s.mailer, s.wake = mailer, runner.Wake
-	if endSessions != nil {
-		s.endSessions = endSessions
-	}
-	runner.Register(JobAccountNotice, s.sendNotice)
-	runner.Register(JobRolesNotice, s.sendRolesNotice)
-	runner.Register(JobRoleTerms, s.runRoleTerms)
-	runner.Register(JobCoachNotices, s.sendCoachNotices)
-	runner.Register(JobRecoveryNotice, s.sendRecoveryNotice)
-	return s
 }
 
 // checkDomain refuses an address outside the demo's mail domain (REQ-TECH-QA-012): FAILED_PRECONDITION

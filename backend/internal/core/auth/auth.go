@@ -28,7 +28,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 )
@@ -145,28 +144,6 @@ type Options struct {
 	OAuth []oidc.Provider
 }
 
-// New returns the session engine. Call Register with the job runner before the first request.
-func New(o Options) *Service {
-	wake := o.Wake
-	if wake == nil {
-		wake = func() {}
-	}
-	s := &Service{pool: o.Pool, clock: o.Clock, log: o.Log, mailer: o.Mailer, baseURL: strings.TrimSuffix(o.BaseURL, "/"), wake: wake, keys: o.FieldKeys, demo: o.Demo,
-		oauth: map[string]*oidc.Client{}, webauthn: newWebAuthn(o.BaseURL)}
-	for _, p := range o.OAuth {
-		s.oauth[p.Name] = oidc.NewClient(p, nil, o.Clock)
-	}
-	return s
-}
-
-// OnSessionEnd sets what runs after a session ended (sign-out): internal/httpapi closes the
-// session's sockets with 1008. Set before the first request; nil does nothing.
-func (s *Service) OnSessionEnd(fn func(sessionID string)) {
-	s.endMu.Lock()
-	defer s.endMu.Unlock()
-	s.onEnd = fn
-}
-
 func (s *Service) sessionEnded(sessionID string) {
 	s.endMu.Lock()
 	fn := s.onEnd
@@ -174,23 +151,6 @@ func (s *Service) sessionEnded(sessionID string) {
 	if fn != nil {
 		fn(sessionID)
 	}
-}
-
-// Register adds the package's job handlers to the runner.
-func (s *Service) Register(r *jobs.Runner) {
-	r.Register(JobMagicLink, s.sendLink)
-	r.Register(JobInvitation, s.sendInvitation)
-	r.Register(JobPasswordNotice, s.sendPasswordNotice)
-	r.Register(JobProviderNotice, s.sendProviderNotice)
-	r.Register(JobProviderOff, s.sendProviderOff)
-	r.Register(JobFactorNotice, s.sendFactorNotice)
-	r.Register(JobPasskeyAdded, s.sendPasskeyAdded)
-	r.Register(JobPasskeyRemoved, s.sendPasskeyRemoved)
-	r.Register(JobSessionEnded, s.sendSessionEnded)
-	r.Register(JobRecoveryLink, s.sendRecoveryLink)
-	r.Register(JobAdminRecovered, s.sendAdminRecovered)
-	r.Register(JobAPIKeyCreated, s.sendAPIKeyCreated)
-	r.Register(JobAPIKeyRevoked, s.sendAPIKeyRevoked)
 }
 
 // newToken returns a new 256-bit secret as URL-safe text.

@@ -111,18 +111,6 @@ func Sorted(name string) string { return plainLetters.Replace(strings.ToLower(na
 
 var plainLetters = strings.NewReplacer(foldings()...)
 
-// foldings are the letters that are written in more than one way.
-func foldings() []string {
-	out := []string{"ä", "ae", "ö", "oe", "ü", "ue", "ß", "ss", "æ", "ae", "œ", "oe", "ø", "o", "ł", "l", "đ", "d", "'", "", "’", ""}
-	for to, from := range map[string]string{"a": "àáâãåăą", "c": "çčćĉ", "d": "ď", "e": "èéêëěęė", "g": "ğ", "i": "ìíîïıį", "l": "ľĺ", "n": "ñńň",
-		"o": "òóôõő", "r": "řŕ", "s": "śšşș", "t": "ťțţ", "u": "ùúûůűū", "y": "ýÿ", "z": "žźż"} {
-		for _, r := range from {
-			out = append(out, string(r), to)
-		}
-	}
-	return out
-}
-
 func nameWords(name string) []string {
 	words := strings.FieldsFunc(plainLetters.Replace(strings.ToLower(name)), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 	slices.Sort(words)

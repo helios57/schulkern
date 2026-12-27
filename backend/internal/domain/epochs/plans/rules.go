@@ -54,9 +54,6 @@ const MaxGridRules = 60
 // RuleService implements the rules RPCs of CatalogService (the school admin alone lists and saves them).
 type RuleService struct{ s *Service }
 
-// NewRuleService returns the service on the plan service.
-func NewRuleService(s *Service) *RuleService { return &RuleService{s: s} }
-
 // gridRulesAudit is a grid's rules as an audit row shows them: the grid and its rules as "6" or "6 · Spielhausen".
 type gridRulesAudit struct {
 	Grid  string   `json:"grid"`
@@ -446,32 +443,6 @@ func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal,
 	}
 	slices.Sort(accounts)
 	return slices.Compact(accounts), nil
-}
-
-// GridRuleRenderers is the text of the notice in the notification list: «Für Mael sind jetzt auch die Angebote von «Oberstufe
-// Spielhausen» sichtbar (Regel der Schule für die 4. Klasse).» or, when the rule ended, the text of a removed unlock.
-func GridRuleRenderers() map[string]notify.Renderer {
-	return map[string]notify.Renderer{
-		KindGridRule: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicUnlock, nil), Link: "/plan"}
-			if v.Student == nil {
-				return t
-			}
-			own := v.Student.Sight.Own
-			params := map[string]string{"student": v.Student.FirstName, "grid": v.Params.After, "grade": gradeName(l, v.Params.Subject)}
-			key := i18n.NoticeGridRule
-			switch {
-			case v.Params.Before == outcomeRuleHidden && own:
-				key = i18n.NoticeUnlockRemovedOwn
-			case v.Params.Before == outcomeRuleHidden:
-				key = i18n.NoticeUnlockRemoved
-			case own:
-				key = i18n.NoticeGridRuleOwn
-			}
-			t.What = i18n.T(l, key, params)
-			return t
-		}},
-	}
 }
 
 // gradeName is the grade of a notice's subject ("6" or "6:own label") in the reader's language.

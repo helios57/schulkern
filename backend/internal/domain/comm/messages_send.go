@@ -11,7 +11,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 const (
@@ -30,56 +29,6 @@ const CategoryMessages = Name + ".messages"
 
 // messagePath is the page of a conversation.
 func messagePath(thread string) string { return "/post/messages/" + thread }
-
-// messageRenderers are the texts of the notices about messages: who wrote stands beside them, never the topic or the text.
-func messageRenderers() map[string]notify.Renderer {
-	about := func(key, plain i18n.Key) func(l i18n.Locale, v notify.View) notify.Text {
-		return func(l i18n.Locale, v notify.View) notify.Text {
-			key, plain := key, plain
-			if v.Params.After != "" {
-				key, plain = i18n.NoticeMessageTaken, i18n.NoticeMessageTakenOwn
-			}
-			text := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicMessage, nil), Link: messagePath(v.RelatedID)}
-			if v.Student == nil || v.Student.Sight.Own {
-				text.What = i18n.T(l, plain, map[string]string{"teacher": v.Params.Subject, "names": v.Params.After})
-				return text
-			}
-			text.What = i18n.T(l, key, map[string]string{"teacher": v.Params.Subject, "student": v.Student.FirstName, "names": v.Params.After})
-			return text
-		}
-	}
-	return map[string]notify.Renderer{
-		KindMessage: {Render: about(i18n.NoticeMessageAbout, i18n.NoticeMessage)},
-		KindUrgent:  {Render: about(i18n.NoticeMessageUrgent, i18n.NoticeMessageUrgent)},
-		KindMessageFor: {Render: func(l i18n.Locale, v notify.View) notify.Text {
-			text := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicMessage, nil), Link: "/post/messages"}
-			if v.Student != nil {
-				text.What = i18n.T(l, i18n.NoticeMessageFor, map[string]string{"teacher": v.Params.Subject, "student": v.Student.FirstName})
-			}
-			return text
-		}},
-		KindUndelivered: {AboutStudent: true, Render: about(i18n.NoticeMessageUndelivered, i18n.NoticeMessageUndeliveredOwn)},
-		KindQuietHours: {Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicQuietHours, nil), Link: "/account",
-				What: i18n.T(l, i18n.NoticeQuietHours, map[string]string{"before": readQuiet(l, v.Params.Before), "after": readQuiet(l, v.Params.After)})}
-		}},
-	}
-}
-
-// registerMessageTopics puts the messages under a topic of their own, beside that of the announcements.
-func registerMessageTopics() {
-	for kind, topic := range map[string]i18n.Key{KindMessage: i18n.NoticeTopicMessage, KindUndelivered: i18n.NoticeTopicMessage, KindMessageFor: i18n.NoticeTopicMessage, KindQuietHours: i18n.NoticeTopicQuietHours} {
-		notify.RegisterTopic(kind, topic)
-		notify.RegisterCategory(kind, CategoryMessages)
-	}
-	for kind := range absenceRenderers() {
-		notify.RegisterTopic(kind, i18n.NoticeTopicAbsence)
-		notify.RegisterCategory(kind, CategoryMessages)
-	}
-	// Whoever is on duty is told at once, whatever she chose.
-	notify.RegisterTopic(KindUrgent, i18n.NoticeTopicUrgent)
-	notify.RegisterCategory(KindUrgent, notify.CategoryPeople)
-}
 
 // StartThread begins a conversation with its first message.
 func (s MessageService) StartThread(ctx context.Context, req *commv1.StartThreadRequest) (*commv1.StartThreadResponse, error) {

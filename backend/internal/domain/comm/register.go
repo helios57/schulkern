@@ -13,12 +13,10 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
-	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -209,60 +207,6 @@ func (s AnnouncementService) WithdrawRequest(ctx context.Context, req *commv1.Wi
 		out.Child, err = s.childAgain(ctx, tx, p, now, req.GetAnnouncementId(), req.GetStudentId())
 		return err
 	})
-}
-
-// lateKind is the request after the deadline: the author owns the rule, whoever she is, a teacher or the office.
-func (s *Service) lateKind() override.Kind {
-	return override.Kind{
-		Name: KindLate, Apart: true, Owner: corev1.OwnerRole_OWNER_ROLE_AUTHOR, Requested: KindLateAsked, Decided: KindLateDecided,
-		Owners: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) ([]string, error) {
-			// An author who left or no longer sends announcements decides nothing; the school admin always does.
-			return column(ctx, db, `
-				SELECT u.user_id::text FROM announcements a JOIN users u ON u.user_id = a.author_user_id
-				WHERE a.announcement_id = $1::uuid AND u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $3) & $2 <> 0`, r.TargetID, int32(authz.RoleTeacher|authz.Office), now)
-		},
-		Describe: func(ctx context.Context, db override.Querier, _ time.Time, r override.Request) (d override.Detail, err error) {
-			asked, err := asked(r)
-			if err != nil {
-				return d, err
-			}
-			var coming bool
-			var questions []string
-			var given []bool
-			err = db.QueryRow(ctx, `
-				SELECT a.title, (SELECT count(*) FROM announcement_responses x WHERE x.announcement_id = a.announcement_id AND x.coming), a.questions,
-				       coalesce(x.coming, false), coalesce(x.answers, '{}')
-				FROM announcements a LEFT JOIN announcement_responses x ON x.announcement_id = a.announcement_id AND x.student_id = $2::uuid
-				WHERE a.announcement_id = $1::uuid`, r.TargetID, r.StudentID).Scan(&d.Subject, &d.Before, &questions, &coming, &given)
-			d.After = d.Before
-			// What the family answered and what it asks for, question by question.
-			at := func(list []bool, i int) *bool {
-				if i < len(list) {
-					return &list[i]
-				}
-				return nil
-			}
-			for i, q := range questions {
-				d.Answers = append(d.Answers, override.Answer{Question: q, Before: at(given, i), After: at(asked.GetAnswers(), i)})
-			}
-			switch {
-			case asked.GetComing() && !coming:
-				d.After++
-			case !asked.GetComing() && coming:
-				d.After--
-			}
-			return d, err
-		},
-		// The locks of RegisterChild, in its order: the event, then the child.
-		Lock: func(ctx context.Context, tx pgx.Tx, _ time.Time, r override.Request) error {
-			if _, err := load(ctx, tx, r.TargetID, " FOR SHARE OF a"); err != nil {
-				return err
-			}
-			return lockChild(ctx, tx, r.TargetID, r.StudentID)
-		},
-		Replay:  s.acceptLate,
-		Settled: s.lateSettled,
-	}
 }
 
 func asked(r override.Request) (*commv1.RegisterChildRequest, error) {

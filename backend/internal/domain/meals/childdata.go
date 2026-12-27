@@ -11,50 +11,9 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
-
-// ChildData is the lunch of a child in the directory of core (REQ-CUST-GOV-074): the weekdays and the menu of the subscription that was made last. A change is
-// one of the commands that the office uses itself, so it is billed, told and kept in the trail like any other.
-func (s *Service) ChildData() childdata.Field {
-	return childdata.Field{Key: "meals.lunch", Block: "LUNCH", Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_LUNCH, Protection: corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_PLAIN, Dated: true,
-		ReadBy: func(_ context.Context, _ pgx.Tx, _ time.Time, p session.Principal, _ string) (bool, error) {
-			return authz.Allow(subject(p), authz.ActionMealsOverview), nil
-		},
-		Read: func(ctx context.Context, tx pgx.Tx, now time.Time, _, student string) (*corev1.ChildValue, error) {
-			r, err := readRules(ctx, tx, false)
-			if err != nil {
-				return nil, err
-			}
-			st, err := readState(ctx, tx, student, r, dayOf(now))
-			if err != nil {
-				return nil, err
-			}
-			day, err := childdata.AsOf(ctx, tx, st.today, student)
-			if err != nil {
-				return nil, err
-			}
-			list := st.coming(day)
-			// One that somebody has ended is no lunch any more.
-			if n := len(list); n > 0 && list[n-1].End == nil {
-				return lunchValue(list[n-1].Weekdays.List(), list[n-1].Menu), nil
-			}
-			return nil, nil
-		},
-		Check: func(_ context.Context, _ pgx.Tx, _ time.Time, _ string, v *corev1.ChildValue) (*corev1.ChildValue, error) {
-			days, ok := ParseWeekdays(v.GetLunch().GetWeekdays())
-			if !ok {
-				return nil, invalid("weekdays")
-			}
-			if index(menuNames, v.GetLunch().GetMenu()) < 1 {
-				return nil, invalid("menu")
-			}
-			return lunchValue(days.List(), v.GetLunch().GetMenu()), nil
-		},
-		Take: s.takeLunch}
-}
 
 func lunchValue(days []int32, menu string) *corev1.ChildValue {
 	return &corev1.ChildValue{Value: &corev1.ChildValue_Lunch{Lunch: &corev1.ChildLunch{Weekdays: days, Menu: menu}}}

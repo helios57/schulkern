@@ -13,10 +13,6 @@ import (
 
 type effects struct{}
 
-// Effects is what the bus says about an absence before it is reported (presence.Effects): the child has a ride on one of these half-days, and
-// nobody tells the driver by himself, so whoever reports the child absent does.
-func Effects() presence.Effects { return effects{} }
-
 // AbsenceEffects names the lines that she would ride, each on the half-day to which its trip belongs (bus_afternoon).
 func (effects) AbsenceEffects(ctx context.Context, db presence.Querier, _ time.Time, p presence.AbsencePlan) ([]presence.Effect, error) {
 	days, out, home := make([]time.Time, 0, len(p.Days)), make([]bool, 0, len(p.Days)), make([]bool, 0, len(p.Days))

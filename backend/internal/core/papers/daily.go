@@ -5,34 +5,13 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
-	"github.com/helios57/schulkern/backend/internal/core/accesslog"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
-	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
 // JobDaily is the job of each morning: the letters that are due, the reminders, and what runs out.
 const JobDaily = "documents.daily"
-
-// RegisterJobs registers the job and queues it for the next morning.
-func (s *Service) RegisterJobs(ctx context.Context, r *jobs.Runner) error {
-	r.Register(JobDaily, s.daily)
-	return s.tomorrow(ctx, s.pool)
-}
-
-// tomorrow queues the job for seven o'clock, today's if that is still to come.
-func (s *Service) tomorrow(ctx context.Context, db jobs.DB) error {
-	now := s.clock.Now()
-	z := now.In(clock.Zurich)
-	at := time.Date(z.Year(), z.Month(), z.Day(), 7, 0, 0, 0, clock.Zurich)
-	if !at.After(now) {
-		at = time.Date(z.Year(), z.Month(), z.Day()+1, 7, 0, 0, 0, clock.Zurich)
-	}
-	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobDaily, RunAt: at, IdempotencyKey: JobDaily + ":" + at.Format(time.DateOnly)})
-}
 
 func (s *Service) daily(ctx context.Context, _ jobs.Job) error {
 	return jobs.Classify("database", pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -163,65 +142,4 @@ func (s *Service) ending(ctx context.Context, tx pgx.Tx, c school, k kind) error
 		return nil
 	}
 	return tellDesk(ctx, tx, c.now, "", who{side: c.side}, k, KindEnding)
-}
-
-// Maintain deletes for good what was in the bin for BinDays, in the night after the day that stood there, and what the school keeps no longer of whoever has left (DATA-MODEL §5).
-func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
-	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		for _, sd := range sides {
-			if err := sd.maintain(ctx, tx, now); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-}
-
-func (sd *side) maintain(ctx context.Context, tx pgx.Tx, now time.Time) error {
-	today := command.Today(now)
-	if err := sd.store.Empty(ctx, tx, now, today.AddDate(0, 0, -BinDays-1)); err != nil {
-		return err
-	}
-	kinds, err := readKinds(ctx, tx, sd.about, "")
-	if err != nil {
-		return err
-	}
-	left, err := sd.gone(ctx, tx, now)
-	if err != nil {
-		return err
-	}
-	for _, k := range kinds {
-		if k.kept == nil {
-			continue
-		}
-		// Only whom there is something of is locked and written about.
-		rows, err := tx.Query(ctx, `
-			SELECT `+sd.id()+`::text FROM `+sd.store.Sealed.Table+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[])
-			UNION SELECT `+sd.id()+`::text FROM `+sd.marks+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[]) ORDER BY 1`, k.id, over(left, *k.kept, today))
-		if err != nil {
-			return err
-		}
-		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return err
-		}
-		if len(ids) == 0 {
-			continue
-		}
-		if err := sd.lock(ctx, tx, ids...); err != nil {
-			return err
-		}
-		if err := sd.store.ClearKind(ctx, tx, now, k.id, ids); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `DELETE FROM `+sd.marks+` WHERE kind_id = $1::uuid AND `+sd.id()+` = ANY($2::uuid[])`, k.id, ids); err != nil {
-			return err
-		}
-		for _, id := range ids {
-			if err := logs(ctx, tx, now, session.Principal{}, sight{role: "SYSTEM"}, who{sd, id}, accesslog.Delete, purposeRetention, ""); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }

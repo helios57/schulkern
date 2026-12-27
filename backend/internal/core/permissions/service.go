@@ -6,14 +6,12 @@ package permissions
 
 import (
 	"context"
-	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/command"
@@ -32,11 +30,6 @@ type Service struct {
 	pool  *pgxpool.Pool
 	run   command.Runner
 	hooks *people.Hooks
-}
-
-// NewService returns the service; wake starts the job runner after a commit.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, hooks *people.Hooks, wake func()) *Service {
-	return &Service{pool: pool, hooks: hooks, run: command.Runner{Feature: "permissions", Pool: pool, Clock: c, Log: log, Wake: wake}}
 }
 
 var errDenied = command.Denied("student")

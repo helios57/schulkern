@@ -35,11 +35,6 @@ type Service struct {
 	hooks *halfdays.Hooks
 }
 
-// NewService returns the service.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, hooks *halfdays.Hooks) *Service {
-	return &Service{pool: pool, clock: c, log: log, hooks: hooks}
-}
-
 // Querier reads in a transaction or the pool.
 type Querier = halfdays.Querier
 

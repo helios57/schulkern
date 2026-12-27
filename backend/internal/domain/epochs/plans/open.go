@@ -22,14 +22,6 @@ import (
 // time as "09.10.2026, 18:00". It names no child and no module.
 const KindEnrolmentOpen = "epochs.enrolment_open"
 
-// Renderer is the text of the notice in the notification list: it links to the planner.
-func Renderer() notify.Renderer {
-	return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
-		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicEnrolmentOpen, nil),
-			What: i18n.T(l, i18n.NoticeEnrolmentOpen, map[string]string{"epoch": v.Params.Before, "until": v.Params.After}), Link: openLink(v.Reader.Roles)}
-	}}
-}
-
 // openLink is where the opening of a window leads: the family to the planner, a coach to her coachees, the office to the enrolments.
 func openLink(roles authz.Role) string {
 	switch {
@@ -52,43 +44,6 @@ func planLink(v notify.View) string {
 		return "/plan?student=" + v.Student.ID
 	}
 	return "/plan"
-}
-
-// RegisterTopic names the topic of the neutral email of the notice.
-func RegisterTopic() {
-	notify.RegisterTopic(KindCoachRemark, i18n.NoticeTopicReport)
-	notify.RegisterTopic(KindCoachRemarkGone, i18n.NoticeTopicReport)
-	notify.RegisterTopic(KindEnrolmentOpen, i18n.NoticeTopicEnrolmentOpen)
-	for _, kind := range []string{KindEnrolmentAccepted, KindEnrolmentWaitlisted, KindEnrolmentRejected} {
-		notify.RegisterTopic(kind, i18n.NoticeTopicEnrolmentDecision)
-	}
-	notify.RegisterTopic(KindDrawResult, i18n.NoticeTopicDraw)
-	notify.RegisterTopic(KindDrawUnplaced, i18n.NoticeTopicDraw)
-	notify.RegisterTopic(KindStaffEnrolment, i18n.NoticeTopicStaffEnrolment)
-	notify.RegisterTopic(KindPromoted, i18n.NoticeTopicDraw)
-	notify.RegisterTopic(KindMoved, i18n.NoticeTopicStaffEnrolment)
-	notify.RegisterTopic(KindSeriesRemoved, i18n.NoticeTopicStaffEnrolment)
-	notify.RegisterTopic(KindSeriesEpochRemoved, i18n.NoticeTopicStaffEnrolment)
-	notify.RegisterTopic(KindSeriesAdded, i18n.NoticeTopicStaffEnrolment)
-	notify.RegisterTopic(KindSeriesLoosened, i18n.NoticeTopicStaffEnrolment)
-	notify.RegisterTopic(KindSeriesLoosenedStaff, i18n.NoticeTopicStaffEnrolment)
-	notify.RegisterTopic(KindStaffEnrolments, i18n.NoticeTopicStaffEnrolment)
-	notify.RegisterTopic(KindPlanSubmitted, i18n.NoticeTopicPlan)
-	notify.RegisterTopic(KindPlanReopened, i18n.NoticeTopicPlan)
-	notify.RegisterTopic(KindPlanConfirmed, i18n.NoticeTopicPlan)
-	notify.RegisterTopic(KindPlanReturned, i18n.NoticeTopicPlan)
-	notify.RegisterTopic(KindPlanBand, i18n.NoticeTopicPlan)
-	notify.RegisterTopic(KindPlanBandOwn, i18n.NoticeTopicPlan)
-	RegisterCoachingTopics()
-	for _, kind := range []string{KindSelfProposed, KindSelfResubmitted, KindSelfApproved, KindSelfRevision} {
-		notify.RegisterTopic(kind, i18n.NoticeTopicSelfModule)
-	}
-	notify.RegisterTopic(KindGridRule, i18n.NoticeTopicUnlock)
-	notify.RegisterTopic(KindGridUnlock, i18n.NoticeTopicUnlock)
-	notify.RegisterTopic(KindGridUnlocks, i18n.NoticeTopicUnlock)
-	notify.RegisterTopic(KindPlanReminder, i18n.NoticeTopicPlanReminder)
-	notify.RegisterTopic(KindPlansWaiting, i18n.NoticeTopicPlanReminder)
-	registerReminderTopics()
 }
 
 // OpenJob is the handler of catalog.JobEnrolmentOpen: when the enrolment window of an epoch has
@@ -155,141 +110,6 @@ func (s *Service) OpenJob(ctx context.Context, job jobs.Job) error {
 		return jobs.Classify("database", err)
 	}
 	return nil
-}
-
-// DrawRenderers are the texts of the notices of the draw in the notification list: the result for the
-// student herself ("Du …") and for her guardians (the child's first name), and the note to the coach.
-// Both are about a student and listed only while the reader may see her.
-func DrawRenderers() map[string]notify.Renderer {
-	pick := func(own, other i18n.Key) func(l i18n.Locale, v notify.View) (string, bool) {
-		return func(l i18n.Locale, v notify.View) (string, bool) {
-			if v.Student == nil {
-				return "", false
-			}
-			key, name := other, v.Student.Name()
-			if v.Student.Sight.Own {
-				key = own
-			} else if v.Student.Sight.Guardian {
-				name = v.Student.FirstName
-			}
-			return i18n.T(l, key, map[string]string{"student": name, "module": v.Params.After, "alt": v.Params.Message, "actor": v.Params.Message, "epoch": v.Params.After, "other": v.Params.Subject}), true
-		}
-	}
-	result := map[string]func(l i18n.Locale, v notify.View) (string, bool){
-		outcomeConfirmed:  pick(i18n.NoticeDrawConfirmedOwn, i18n.NoticeDrawConfirmed),
-		outcomeWaitlisted: pick(i18n.NoticeDrawWaitlistedOwn, i18n.NoticeDrawWaitlisted),
-		outcomeMoved:      pick(i18n.NoticeDrawMovedOwn, i18n.NoticeDrawMoved),
-	}
-	staff := map[string][2]i18n.Key{
-		outcomeOver:     {i18n.NoticeStaffOverOwn, i18n.NoticeStaffOver},
-		outcomeWaitlist: {i18n.NoticeStaffWaitlistOwn, i18n.NoticeStaffWaitlist},
-
-		outcomeBehalf:               {i18n.NoticeStaffBehalfOwn, i18n.NoticeStaffBehalf},
-		outcomeBehalfPending:        {i18n.NoticeStaffBehalfWaitOwn, i18n.NoticeStaffBehalfWait},
-		outcomeBehalfRequested:      {i18n.NoticeStaffBehalfRequestedOwn, i18n.NoticeStaffBehalfRequested},
-		outcomeBehalfRequestedClash: {i18n.NoticeStaffBehalfRequestedClashOwn, i18n.NoticeStaffBehalfRequestedClash},
-		outcomeBehalfRemoved:        {i18n.NoticeStaffRemovedOwn, i18n.NoticeStaffRemoved},
-		outcomeBehalfSubmitted:      {i18n.NoticeStaffSubmittedOwn, i18n.NoticeStaffSubmitted},
-		outcomeTrialEnrolled:        {i18n.NoticeTrialEnrolledOwn, i18n.NoticeTrialEnrolled},
-		outcomeTrialRemoved:         {i18n.NoticeTrialRemovedOwn, i18n.NoticeTrialRemoved},
-		outcomeTrialBack:            {i18n.NoticeTrialBackOwn, i18n.NoticeTrialBack},
-		outcomeBehalfClash:          {i18n.NoticeStaffBehalfClashOwn, i18n.NoticeStaffBehalfClash},
-		outcomeBehalfSwapped:        {i18n.NoticeStaffSwappedOwn, i18n.NoticeStaffSwapped},
-		outcomeBehalfSwappedPending: {i18n.NoticeStaffSwappedWaitOwn, i18n.NoticeStaffSwappedWait},
-	}
-	return map[string]notify.Renderer{
-		KindStaffEnrolment: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
-			if keys, ok := staff[v.Params.Before]; ok {
-				t.What, _ = pick(keys[0], keys[1])(l, v)
-			}
-			return t
-		}},
-		// Told to a teacher of the offering once for a whole run of several students (slice 2D.5).
-		KindStaffEnrolments: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/",
-				What: staffEnrolments(l, v)}
-		}},
-		KindMoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
-			if v.Student == nil {
-				return t
-			}
-			key, name := i18n.NoticeMoved, v.Student.Name()
-			if v.Student.Sight.Own {
-				key = i18n.NoticeMovedOwn
-			} else if v.Student.Sight.Guardian {
-				name = v.Student.FirstName
-			}
-			note := ""
-			if v.Params.Message != "" {
-				note = " «" + v.Params.Message + "»"
-			}
-			t.What = i18n.T(l, key, map[string]string{"student": name, "module": v.Params.Before, "alt": v.Params.After, "note": note})
-			return t
-		}},
-		KindSeriesRemoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
-			if v.Student != nil {
-				t.What = i18n.T(l, i18n.NoticeSeriesRemoved, map[string]string{"actor": v.Params.Message, "student": v.Student.FirstName,
-					"epoch": v.Params.Before, "module": v.Params.After, "reason": v.Params.Subject})
-			}
-			return t
-		}},
-		KindSeriesEpochRemoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
-			if v.Student != nil {
-				t.What = i18n.T(l, i18n.NoticeSeriesEpochRemoved, map[string]string{"actor": v.Params.Message, "student": v.Student.FirstName,
-					"epoch": v.Params.Before, "module": v.Params.After, "reason": v.Params.Subject})
-			}
-			return t
-		}},
-		KindSeriesAdded: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
-			if v.Student != nil {
-				t.What = i18n.T(l, i18n.NoticeSeriesAdded, map[string]string{"module": v.Params.Before, "student": v.Student.FirstName,
-					"epoch": v.Params.After, "time": offerings.TimeText(l, v.Params.Subject)})
-			}
-			return t
-		}},
-		KindSeriesLoosened: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
-			if v.Student != nil {
-				key := i18n.NoticeSeriesLoosened
-				if v.Params.Subject == subjectLeft {
-					key = i18n.NoticeSeriesLeft
-				}
-				t.What = i18n.T(l, key, map[string]string{"module": v.Params.Before, "student": v.Student.FirstName, "epochs": v.Params.After})
-			}
-			return t
-		}},
-		KindSeriesLoosenedStaff: {Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/",
-				What: i18n.T(l, i18n.NoticeSeriesLoosenedStaff, map[string]string{"module": v.Params.Before, "n": v.Params.After})}
-		}},
-		KindPromoted: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: "/plan"}
-			t.What, _ = pick(i18n.NoticePromotedOwn, i18n.NoticePromoted)(l, v)
-			return t
-		}},
-		KindDrawResult: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: planLink(v)}
-			if f := result[v.Params.Before]; f != nil {
-				t.What, _ = f(l, v)
-			}
-			if v.Params.Subject != "" && t.What != "" {
-				t.What = behindPriority(l, v, t.What)
-			}
-			return t
-		}},
-		KindDrawUnplaced: {AboutStudent: true, View: authz.RoleTeacher, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: "/"}
-			if v.Student != nil {
-				t.What = i18n.T(l, i18n.NoticeDrawUnplaced, map[string]string{"student": v.Student.Name(), "module": v.Params.After})
-			}
-			return t
-		}},
-	}
 }
 
 // behindPriority is the result of a draw for a student on the waitlist whose places went to grades with priority first (Params.Subject;

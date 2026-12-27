@@ -30,9 +30,6 @@ type TeacherService struct {
 	s *Service
 }
 
-// NewTeacherService returns the service; it shares the planner's database and clock.
-func NewTeacherService(s *Service) *TeacherService { return &TeacherService{s: s} }
-
 // teacherOfferingsSQL reads released offerings of an epoch: $1 the epoch, $2 the teacher ("" for every
 // teacher), $3 one offering ("" for every).
 var teacherOfferingsSQL = `

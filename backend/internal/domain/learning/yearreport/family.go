@@ -19,7 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // What the family reads of a finished report, and when it is told (YEAR-REPORT §6, §7; slice 6B.3; UJ-02.S94, E87, E88).
@@ -423,42 +422,3 @@ func (s *Reports) fileOf(ctx context.Context, tx pgx.Tx, p session.Principal, no
 
 // The page a notice opens: the report itself for the family.
 const pathFamily = "/documents/year-reports/"
-
-// Renderers are the texts of the notices, listed only while the reader may see the child.
-func Renderers() map[string]notify.Renderer {
-	text := func(what, own i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicYearReport, nil), Link: "/"}
-			if v.Student == nil {
-				return t
-			}
-			t.Link = pathFamily + v.Student.ID + "/" + v.RelatedID
-			key := what
-			if v.Student.Sight.Own {
-				key = own
-			}
-			t.What = i18n.T(l, key, map[string]string{"student": v.Student.FirstName, "year": v.Params.Subject})
-			return t
-		}}
-	}
-	return map[string]notify.Renderer{
-		KindReady:      text(i18n.NoticeYearReportReady, i18n.NoticeYearReportReadyOwn),
-		KindCorrected:  text(i18n.NoticeYearReportCorrected, i18n.NoticeYearReportCorrectedOwn),
-		KindOpens:      ownWork(pathOpen, i18n.NoticeYearReportOpensOne, i18n.NoticeYearReportOpens),
-		KindDue:        ownWork(pathOpen, i18n.NoticeYearReportDueOne, i18n.NoticeYearReportDue),
-		KindDueReading: ownWork("/year-reports", i18n.NoticeYearReportDueReadingOne, i18n.NoticeYearReportDueReading),
-		KindDueFinish:  ownWork(pathOpen, i18n.NoticeYearReportDueFinishOne, i18n.NoticeYearReportDueFinish),
-		KindHandedOn:   aboutReport(i18n.NoticeYearReportHandedOnOne, i18n.NoticeYearReportHandedOnOne, i18n.NoticeYearReportHandedOn),
-		KindRead:       aboutReport(i18n.NoticeYearReportReadNone, i18n.NoticeYearReportReadOne, i18n.NoticeYearReportRead),
-		KindReminded:   ownWork(pathOpen, i18n.NoticeYearReportReminded, i18n.NoticeYearReportReminded),
-	}
-}
-
-// RegisterTopics names the topic of the neutral emails: never which child, never a text.
-func RegisterTopics() {
-	notify.RegisterTopic(KindReady, i18n.NoticeTopicYearReport)
-	notify.RegisterTopic(KindCorrected, i18n.NoticeTopicYearReport)
-	for _, kind := range []string{KindReminded, KindOpens, KindDue, KindDueReading, KindDueFinish, KindHandedOn, KindRead} {
-		notify.RegisterTopic(kind, i18n.NoticeTopicYearReport)
-	}
-}

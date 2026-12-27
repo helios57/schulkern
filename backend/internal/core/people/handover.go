@@ -110,9 +110,6 @@ type Lifecycle interface {
 	HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h Handover, u HandoverUnit, batch *notify.Batch) error
 }
 
-// AddLifecycle registers a feature's Lifecycle.
-func (h *Hooks) AddLifecycle(x Lifecycle) { h.lifecycles = append(h.lifecycles, x) }
-
 // goesOn is whether an enrolment e holds on the last day $2 or later.
 const goesOn = `upper(e.active_period) > $2::date`
 

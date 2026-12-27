@@ -20,7 +20,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -173,9 +172,6 @@ type Kept struct {
 // Files says which documents a feature keeps about a child, as far as the reader may see there that they exist.
 type Files func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (Kept, error)
 
-// AddFiles registers the documents that a feature keeps itself; the page with the documents of a child names them (package papers).
-func (d *Directory) AddFiles(f Files) { d.files = append(d.files, f) }
-
 // FilesOf are the documents about a child that lie elsewhere.
 func (d *Directory) FilesOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) ([]Kept, error) {
 	var out []Kept
@@ -190,12 +186,6 @@ func (d *Directory) FilesOf(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 	}
 	return out, nil
 }
-
-// Add registers fields.
-func (d *Directory) Add(fields ...Field) { d.fields = append(d.fields, fields...) }
-
-// AddSource registers a source of fields.
-func (d *Directory) AddSource(s Source) { d.sources = append(d.sources, s) }
 
 // Fields returns every field.
 func (d *Directory) Fields(ctx context.Context, tx pgx.Tx) ([]Field, error) {
@@ -337,61 +327,6 @@ func number(text string) (*corev1.ChildValue, error) {
 // ByOffice lets the office alone read a field.
 func ByOffice(_ context.Context, _ pgx.Tx, _ time.Time, p session.Principal, _ string) (bool, error) {
 	return p.Roles&authz.Office != 0, nil
-}
-
-// Teachers lets the office, the coach and her deputy, the class teacher and the teachers of the child read a field. Between two school years those of her
-// last day count (attending.At).
-func Teachers(hooks *people.Hooks) func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
-	each := TeachersEach(hooks)
-	return func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
-		may, err := each(ctx, tx, now, p, []string{student})
-		return may[student], err
-	}
-}
-
-// TeachersEach is Teachers for several children at once.
-func TeachersEach(hooks *people.Hooks) func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, students []string) (map[string]bool, error) {
-	return func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, students []string) (map[string]bool, error) {
-		out := map[string]bool{}
-		if p.Roles&authz.Office != 0 {
-			for _, id := range students {
-				out[id] = true
-			}
-			return out, nil
-		}
-		if !p.Roles.Has(authz.RoleTeacher) || len(students) == 0 {
-			return out, nil
-		}
-		today := command.Today(now)
-		here, _, err := attending.At(ctx, tx, today, students...)
-		if err != nil {
-			return nil, err
-		}
-		on := map[time.Time][]string{}
-		for _, id := range students {
-			if day, ok := here[id]; ok {
-				on[day] = append(on[day], id)
-			}
-		}
-		for day, ids := range on {
-			rel, err := people.CoachRelationsAt(ctx, tx, day, today, p.UserID, ids...)
-			if err != nil {
-				return nil, err
-			}
-			one := ""
-			if len(ids) == 1 {
-				one = ids[0]
-			}
-			taught, err := hooks.Teaching(ctx, tx, day, p.UserID, one)
-			if err != nil {
-				return nil, err
-			}
-			for _, id := range ids {
-				out[id] = rel.Coachees[id] || rel.ClassMembers[id] || slices.ContainsFunc(taught, func(t people.Teaches) bool { return t.Student == id })
-			}
-		}
-		return out, nil
-	}
 }
 
 // AsOf is the day whose half-days and lunch are those of a child: today, and once her last school year is over the last day of it, until an enrolment for a later

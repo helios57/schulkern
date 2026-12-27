@@ -33,11 +33,6 @@ type Attendance struct {
 	duty   *duty.Hooks
 }
 
-// NewAttendance returns the service.
-func NewAttendance(run command.Runner, o *onsite.Hooks, d *duty.Hooks) *Attendance {
-	return &Attendance{run: run, onsite: o, duty: d}
-}
-
 func reader(ctx context.Context) (session.Principal, error) {
 	p, err := command.Principal(ctx)
 	if err == nil && !authz.Allow(command.Subject(p), authz.ActionAttendance) {

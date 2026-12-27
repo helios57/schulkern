@@ -4,18 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/alerts"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -40,11 +37,6 @@ type Service struct {
 	run  command.Runner
 	keys *crypto.Keys
 	duty *duty.Hooks
-}
-
-// NewService returns the service. hooks may be nil: nobody teaches anybody. wake may be nil.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, keys *crypto.Keys, hooks *duty.Hooks, wake func()) *Service {
-	return &Service{run: command.Runner{Feature: Name, Pool: pool, Clock: c, Log: log, Wake: wake}, keys: keys, duty: hooks}
 }
 
 // uncover runs what opens secret values in a transaction that commits with its entries of the log: no entry, no answer.

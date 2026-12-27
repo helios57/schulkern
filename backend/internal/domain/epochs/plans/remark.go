@@ -18,7 +18,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // The coach's remark on the report of an epoch (slice 2G.3; REQ-CUST-ACAD-019; UJ-16.S16, S76, E9; PROFILES §3, *Epoch and year reports* and
@@ -177,28 +176,4 @@ func RemarksOf(ctx context.Context, db catalog.DB, students []string, epoch stri
 		return nil
 	})
 	return out, err
-}
-
-// RemarkRenderers are the texts of the two notices; they lead to the report.
-func RemarkRenderers() map[string]notify.Renderer {
-	render := func(own, child i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicReport, nil), Link: "/plan/report?epoch=" + v.RelatedID}
-			if v.Student == nil {
-				return t
-			}
-			key := child
-			if v.Student.Sight.Own {
-				key = own
-			} else {
-				t.Link = "/plan/report?student=" + v.Student.ID + "&epoch=" + v.RelatedID
-			}
-			t.What = i18n.T(l, key, map[string]string{"student": v.Student.FirstName, "epoch": v.Params.Before})
-			return t
-		}}
-	}
-	return map[string]notify.Renderer{
-		KindCoachRemark:     render(i18n.NoticeCoachRemark, i18n.NoticeCoachRemarkChild),
-		KindCoachRemarkGone: render(i18n.NoticeCoachRemarkGone, i18n.NoticeCoachRemarkGoneChild),
-	}
 }

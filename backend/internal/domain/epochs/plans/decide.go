@@ -19,7 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // Deciding a pending enrolment (slice 2C.2; REQ-CUST-ACAD-008; UJ-16.S1, S7, S8, E1, E2, E3; DATA-MODEL §4,
@@ -487,38 +486,6 @@ func (s *Service) tellDecision(ctx context.Context, tx pgx.Tx, p session.Princip
 		}
 	}
 	return planChanged(ctx, tx, now, scopes, student)
-}
-
-// DecisionRenderers are the texts of the three notices of a decision in the notification list: about a
-// student, listed only while the reader may see her. The student and her guardians read the first name.
-func DecisionRenderers() map[string]notify.Renderer {
-	text := func(key i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicEnrolmentDecision, nil), Link: "/plan"}
-			if v.Student == nil {
-				return t
-			}
-			// The coach (or the office) reads it on the coach screen, the family on the plan.
-			if !v.Student.Sight.Own && !v.Student.Sight.Guardian {
-				t.Link = "/coachees?student=" + v.Student.ID
-			}
-			name := v.Student.Name()
-			if v.Student.Sight.Own || v.Student.Sight.Guardian {
-				name = v.Student.FirstName
-			}
-			note := ""
-			if v.Params.Message != "" {
-				note = " «" + v.Params.Message + "»"
-			}
-			t.What = i18n.T(l, key, map[string]string{"student": name, "module": v.Params.Before, "note": note})
-			return t
-		}}
-	}
-	return map[string]notify.Renderer{
-		KindEnrolmentAccepted:   text(i18n.NoticeEnrolmentAccepted),
-		KindEnrolmentWaitlisted: text(i18n.NoticeEnrolmentWaitlisted),
-		KindEnrolmentRejected:   text(i18n.NoticeEnrolmentRejected),
-	}
 }
 
 // endLaterInSeries ends the later held epochs of a whole-year series when the PENDING enrolment of one epoch is rejected, as

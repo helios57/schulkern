@@ -13,11 +13,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -37,34 +35,6 @@ const (
 	maxRemind = 1000
 	dayShown  = "02.01.2006"
 )
-
-// Start registers the job of the morning and plans the next one.
-func (s *Service) Start(ctx context.Context, r *jobs.Runner) error {
-	r.Register(JobDaily, func(ctx context.Context, _ jobs.Job) error {
-		return jobs.Classify("database", s.daily(ctx))
-	})
-	return NextMorning(ctx, s.pool, s.clock.Now())
-}
-
-// NextMorning plans the job of the next morning, once there has been a check: before the first one nobody is asked anything.
-func NextMorning(ctx context.Context, db interface {
-	jobs.DB
-	people.Querier
-}, now time.Time) error {
-	rows, err := db.Query(ctx, `SELECT EXISTS (SELECT 1 FROM family_form_checks)`)
-	if err != nil {
-		return err
-	}
-	if any, err := pgx.CollectExactlyOneRow(rows, pgx.RowTo[bool]); err != nil || !any {
-		return err
-	}
-	z := now.In(clock.Zurich)
-	at := time.Date(z.Year(), z.Month(), z.Day(), dailyHour, 0, 0, 0, clock.Zurich)
-	if !at.After(z) {
-		at = time.Date(z.Year(), z.Month(), z.Day()+1, dailyHour, 0, 0, 0, clock.Zurich)
-	}
-	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobDaily, RunAt: at, IdempotencyKey: JobDaily + ":" + at.Format(time.DateOnly)})
-}
 
 // check is the yearly check that runs, else the last one.
 type check struct {

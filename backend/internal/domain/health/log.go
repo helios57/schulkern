@@ -31,11 +31,6 @@ type Log struct {
 	denials *refusals
 }
 
-// Log returns the access log that this service writes.
-func (s *Service) Log() *Log {
-	return &Log{pool: s.pool, clock: s.clock, log: s.log, denials: s.denials}
-}
-
 var actions = map[healthv1.HealthAccessAction]accesslog.Action{
 	healthv1.HealthAccessAction_HEALTH_ACCESS_ACTION_CREATE: accesslog.Create,
 	healthv1.HealthAccessAction_HEALTH_ACCESS_ACTION_UPDATE: accesslog.Update,

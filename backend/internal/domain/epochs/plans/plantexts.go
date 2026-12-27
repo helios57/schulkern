@@ -38,9 +38,6 @@ type PlanTextService struct {
 	s *Service
 }
 
-// NewPlanTextService returns the service.
-func NewPlanTextService(s *Service) *PlanTextService { return &PlanTextService{s: s} }
-
 // planText is the text field of one enrolment: the text of every week, and those of single weeks by their Monday (2006-01-02).
 type planText struct {
 	enrolment, text string

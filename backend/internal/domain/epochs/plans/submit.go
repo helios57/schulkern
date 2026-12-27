@@ -11,13 +11,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // Submitting a plan (slice 2B.7; REQ-CUST-ACAD-008; UJ-15.E5, UJ-13.S2; DATA-MODEL §4, "Epoch plan"): the
@@ -228,22 +226,4 @@ func coachNameOf(ctx context.Context, db interface {
 		return "", nil
 	}
 	return name, err
-}
-
-// PlanRenderers are the texts of the two notices to the coach in the notification list: about a student,
-// listed only while the reader may see her.
-func PlanRenderers() map[string]notify.Renderer {
-	text := func(key i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, View: authz.RoleTeacher, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlan, nil), Link: "/"}
-			if v.Student != nil {
-				t.What = i18n.T(l, key, map[string]string{"student": v.Student.Name(), "epoch": v.Params.Before})
-			}
-			return t
-		}}
-	}
-	return map[string]notify.Renderer{
-		KindPlanSubmitted: text(i18n.NoticePlanSubmitted),
-		KindPlanReopened:  text(i18n.NoticePlanReopened),
-	}
 }

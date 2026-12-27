@@ -106,9 +106,6 @@ type Templates struct {
 	run command.Runner
 }
 
-// NewTemplates returns the service.
-func NewTemplates(run command.Runner) *Templates { return &Templates{run: run} }
-
 // read reads the templates by name; an ID narrows it to one.
 func read(ctx context.Context, db command.Querier, id string) ([]*safetyv1.BroadcastTemplate, error) {
 	rows, err := db.Query(ctx, `

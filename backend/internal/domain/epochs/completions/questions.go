@@ -59,9 +59,6 @@ type QuestionService struct {
 	s *Service
 }
 
-// NewQuestionService returns the service.
-func NewQuestionService(s *Service) *QuestionService { return &QuestionService{s: s} }
-
 // version is one version of the questions; id "" is the built-in set of a school that has no version yet.
 type version struct {
 	id  string

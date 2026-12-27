@@ -360,16 +360,6 @@ func checkClassName(ctx context.Context, db Querier, yearID, classID, name strin
 	return nil
 }
 
-// lockRows runs a locking SELECT on a Querier (which has no Exec) and discards its rows.
-func lockRows(ctx context.Context, db Querier, sql string, args ...any) error {
-	rows, err := db.Query(ctx, sql, args...)
-	if err != nil {
-		return err
-	}
-	rows.Close()
-	return rows.Err()
-}
-
 type coachee struct{ id, name, userID string }
 
 // coacheesOfClass returns the students of the class (now or from a later day on) without an own coach: the class teacher is theirs.

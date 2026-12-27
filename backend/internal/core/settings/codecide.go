@@ -43,6 +43,3 @@ type CoDecideGradeChanged struct {
 	At, Today     time.Time
 	Before, After int
 }
-
-// FactName implements feature.Fact.
-func (CoDecideGradeChanged) FactName() string { return "CoDecideGradeChanged" }

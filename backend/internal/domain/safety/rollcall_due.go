@@ -16,7 +16,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
-	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -79,76 +78,6 @@ func (x rollDue) queue(ctx context.Context, db jobs.DB, now, at time.Time) error
 		return err
 	}
 	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: Name, Kind: JobRollDue, Payload: payload, RunAt: at, IdempotencyKey: JobRollDue + ":" + string(payload)})
-}
-
-// planDues queues the deadlines of today that are not over long ago: each time of day once, whichever levels have it.
-func planDues(ctx context.Context, tx pgx.Tx, now time.Time, r rollRules) error {
-	today := command.Today(now)
-	open, err := presence.SchoolDays(ctx, tx, today, today)
-	if err != nil || len(open) == 0 {
-		return err
-	}
-	// The afternoon takes over what the morning left, on every list.
-	times, err := settings.ReadDay(ctx, tx)
-	if err != nil {
-		return err
-	}
-	begins, _ := times.Window(settings.Afternoon)
-	noon, err := atClock(today, shift(begins, grace))
-	if err != nil {
-		return err
-	}
-	if now.Sub(noon) <= time.Hour {
-		if err := (rollDue{Day: command.ISO(today), Half: settings.Afternoon, What: dueDoubt}).queue(ctx, tx, now, noon); err != nil {
-			return err
-		}
-	}
-	rules := []rollRule{r.school}
-	for _, x := range r.own {
-		rules = append(rules, x)
-	}
-	for _, x := range rules {
-		for _, half := range []settings.Part{settings.Morning, settings.Afternoon} {
-			if x.due(half) == "" {
-				continue
-			}
-			at, err := atClock(today, x.due(half))
-			if err != nil {
-				return err
-			}
-			// After a stop of the server a deadline of the last hour still counts.
-			if now.Sub(at) > time.Hour {
-				continue
-			}
-			if err := (rollDue{Day: command.ISO(today), Half: half, Due: x.due(half), What: dueFirst}).queue(ctx, tx, now, at); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-func rollDay(ctx context.Context, db jobs.DB, now, day time.Time) error {
-	at := time.Date(day.Year(), day.Month(), day.Day(), 0, 5, 0, 0, clock.Zurich)
-	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: Name, Kind: JobRollDay, RunAt: at, IdempotencyKey: JobRollDay + ":" + command.ISO(day)})
-}
-
-// PlanDay is the job of a new day.
-func (s *RollCalls) PlanDay(ctx context.Context, _ jobs.Job) error {
-	return jobs.Classify("database", pgx.BeginFunc(ctx, s.run.Pool, func(tx pgx.Tx) error {
-		now := s.run.Clock.Now()
-		if err := rollDay(ctx, tx, now, command.Today(now).AddDate(0, 0, 1)); err != nil {
-			return err
-		}
-		if err := closeLeft(ctx, tx, now); err != nil {
-			return err
-		}
-		r, err := readRollRules(ctx, tx, "")
-		if err != nil {
-			return err
-		}
-		return planDues(ctx, tx, now, r)
-	}))
 }
 
 // lookAt queues the next look at a list, instead of the one that was planned; the last one is at the end of the school day.

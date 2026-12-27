@@ -58,9 +58,6 @@ type AdminService struct {
 	s *Service
 }
 
-// NewAdminService returns the service; it shares the planner's database, clock and command store.
-func NewAdminService(s *Service) *AdminService { return &AdminService{s: s} }
-
 func forOffice(p session.Principal) error {
 	if p.Roles&authz.Office == 0 {
 		return status.Error(codes.PermissionDenied, "office")

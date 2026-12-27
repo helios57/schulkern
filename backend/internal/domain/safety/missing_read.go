@@ -84,20 +84,6 @@ const cases = `
 		ORDER BY lower(n.active_period) DESC LIMIT 1) e ON true LEFT JOIN classes k ON k.class_id = e.class_id
 	LEFT JOIN users h ON h.user_id = coalesce(e.coach_user_id, k.class_teacher_user_id) `
 
-func readCases(ctx context.Context, db command.Querier, where string, args ...any) ([]*missingCase, error) {
-	rows, err := db.Query(ctx, cases+where, args...)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*missingCase, error) {
-		c := &missingCase{}
-		return c, r.Scan(&c.id, &c.student, &c.first, &c.last, &c.class, &c.event, &c.site, &c.drill, &c.opened, &c.openedBy, &c.openedByName, &c.told, &c.office, &c.waitSince,
-			&c.parentsTold, &c.parentsToldBy, &c.parentsTried, &c.parentsMissed, &c.police, &c.policeOff, &c.policeBy, &c.seenState, &c.seenBy, &c.seenAt, &c.seenReceived, &c.closed, &c.closedBy, &c.outcome, &c.outcomeName,
-			&c.version, &c.coachID, &c.coachName, &c.source, &c.roll, &c.level, &c.lastSeen, &c.half, &c.windowEnds, &c.escalated, &c.taken, &c.takenBy, &c.outcomeNote, &c.policeByID,
-			&c.since, &c.found, &c.outcomeUser, &c.seenHere)
-	})
-}
-
 func caseByID(ctx context.Context, tx pgx.Tx, id string) (*missingCase, error) {
 	if !command.IsUUID(id) {
 		return nil, command.Missing("case")
