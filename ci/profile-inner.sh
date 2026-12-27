@@ -23,8 +23,7 @@ sh ci/release-build.sh "$OUT"
 echo "profile: running the journey tests with profiling on (one worker, no race detector)"
 (cd backend && go run ./tools/sqlprofile reset)
 status=0
-# A binary of its own: the gates in the same working copy build theirs, with the race detector, at
-# e2e/.bin/schulkern-e2e.
+# A binary of its own: the one of the gates has the race detector (e2e/fixtures/harness.ts).
 binary="$ROOT/e2e/.bin/schulkern-e2e-profile"
 (cd e2e && SCHULKERN_PROFILE_DIR="$OUT" SCHULKERN_E2E_RACE=0 SCHULKERN_E2E_BINARY="$binary" PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/playwright.json" \
   npx playwright test --project=core-only --workers=1 --reporter=list,json "$@") || status=$?
