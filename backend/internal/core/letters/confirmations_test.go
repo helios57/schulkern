@@ -278,6 +278,45 @@ func TestConfirmations_leftAndLeftAgain(t *testing.T) {
 	all("")
 }
 
+// What the commune heard counts for that commune alone, and beyond the end of the school year.
+func TestConfirmations_removedAndNextYear(t *testing.T) {
+	o := newOffice(t)
+	s := o.site
+	o.day(2, 9)
+	finish := func() {
+		id, err := o.finish(o.talwil, o.of(talwil).Due...)
+		s.ok("finishing", err)
+		s.clock.Advance(time.Minute)
+		s.ok("sent", o.sent(andrea, id, nil))
+		s.clock.Advance(time.Minute)
+	}
+	finish()
+	s.eq("nothing is open", o.due(talwil), "")
+	before := o.due("")
+	list := o.communes().Communes
+	at := slices.IndexFunc(list, func(c *corev1.Commune) bool { return c.Id == o.talwil })
+	_, err := o.com.RemoveCommune(o.as(andrea), &corev1.RemoveCommuneRequest{IdempotencyKey: key(), Id: o.talwil, Version: list[at].Version, ConfirmedChildren: 2})
+	s.ok("removing the commune", err)
+	s.eq("its children stood nowhere", strings.Contains(before, "Leo Keller"), false)
+	s.eq("Leo and Norah have no commune now", fmt.Sprint(strings.Contains(o.due(""), "Leo Keller"), strings.Contains(o.due(""), "Norah Keller")), "true true")
+
+	// He leaves at the end of the year, and comes in September after all. The new year is not prepared yet, and would only ask for him later.
+	o.talwil = o.commune(talwil, "")
+	o.belongs(s.leo, "", o.talwil)
+	finish()
+	o.day(10, 15)
+	s.exec(`WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-01)', '2027-06-01') RETURNING academic_year_id),
+		c AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Alle' FROM y RETURNING class_id)
+		INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT e.student_id, '[2027-08-16,2028-07-01)', 5, c.class_id FROM student_enrollments e, c WHERE e.student_id <> $1::uuid`, s.leo)
+	s.clock.Set(time.Date(2027, 9, 20, 9, 0, 0, 0, clock.Zurich))
+	s.eq("he did not come back", o.due(talwil), "Leo Keller until 2.7.")
+	finish()
+	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-09-20,2028-07-01)', 5, class_id FROM classes WHERE name = 'Alle'`, s.leo)
+	s.eq("he goes to the school", o.due(talwil), "Leo Keller (entry)")
+	finish()
+	s.eq("the commune knows", o.due(talwil), "")
+}
+
 // UJ-19.S57: the parents have the letter of the commune when the office notes it as sent, whoever is a household then, and nobody can send or delete it before.
 func TestConfirmations_copyOnlyWithTheSending(t *testing.T) {
 	o := newOffice(t)

@@ -44,7 +44,8 @@ type confirmation struct {
 	lastDay, birth       time.Time // zero without one
 	commune, communeName string
 	entry, own           bool
-	wanted               bool // the school asks for it; of one that is true now
+	wanted               bool // the school asks for it when the commune heard nothing; of one that is true now
+	runs                 bool // the school sends confirmations, and the school year is not over; of one of school that is true now
 
 	// Of one that was decided.
 	finished bool       // it belongs to a sending; otherwise it was discarded
@@ -142,15 +143,15 @@ type standing struct {
 	done map[string][]*confirmation
 }
 
-// stand is the one answer to what holds now. It works out what is true of every child (schoolTrue, exitTrue) and compares what was decided with it: what is finished, not sent and
-// not true any more is outdated, and what is true, wanted and not settled is due. Nothing of it is stored (REQ-CUST-COMM-036, -038).
+// stand is the one answer to what holds now. It works out what is true of every child (schoolTrue, exitTrue) and compares it with what the commune heard last (heard): what differs is
+// due, unless it is finished and waits, or was discarded. What is finished, not sent and not true any more is outdated. Nothing of it is stored (REQ-CUST-COMM-036, -038).
 func stand(ctx context.Context, tx pgx.Tx, today time.Time, r rules) (*standing, error) {
 	done, err := decided(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
 	of := map[string][]*confirmation{} // by child
-	years, leaving := map[string]bool{}, []string{}
+	years, leaving, told := map[string]bool{}, []string{}, map[string]heard{}
 	for _, list := range done {
 		for _, c := range list {
 			of[c.student] = append(of[c.student], c)
@@ -161,6 +162,11 @@ func stand(ctx context.Context, tx pgx.Tx, today time.Time, r rules) (*standing,
 					years[c.year.ID] = true
 				}
 			}
+		}
+	}
+	for id, list := range of {
+		if told[id] = lastHeard(list); r.on() && told[id].leaves() {
+			leaving = append(leaving, id)
 		}
 	}
 	out := &standing{done: done}
@@ -195,12 +201,12 @@ func stand(ctx context.Context, tx pgx.Tx, today time.Time, r rules) (*standing,
 	}
 	for _, list := range done {
 		for _, c := range list {
-			c.outdated = c.finished && c.sent == nil && (!said[c.says] || c.over(of[c.student], leaves[c.student]))
+			c.outdated = c.finished && c.sent == nil && (!said[c.says] || c.over(told[c.student], leaves[c.student]))
 		}
 	}
 	var ids []string
 	for _, c := range holds {
-		if c.wanted && !c.settled(of[c.student], leaves[c.student]) {
+		if r.on() && c.news(told[c.student], leaves[c.student], today) && !c.settled(of[c.student], told[c.student], leaves[c.student]) {
 			out.due, ids = append(out.due, c), append(ids, c.student)
 		}
 	}
@@ -220,35 +226,67 @@ func stand(ctx context.Context, tx pgx.Tx, today time.Time, r rules) (*standing,
 	return out, nil
 }
 
-// settled reports whether a confirmation that is true needs nothing more, by what was decided about the child: the same is finished, or it was sent or discarded and still counts. One of
-// school counts only for the commune it was meant for.
-func (c *confirmation) settled(list []*confirmation, leaves bool) bool {
+// heard is what the commune heard last about a child, by what went out: nothing, that she leaves (left without schools), or that she goes to the school (schools).
+type heard struct {
+	left    *confirmation   // the last one of leaving
+	schools []*confirmation // those of school that were decided after it went out, or all without one
+}
+
+// leaves reports whether the last thing is that she leaves.
+func (h heard) leaves() bool { return h.left != nil && len(h.schools) == 0 }
+
+// lastHeard goes by when a confirmation of school was decided, not by the order in which the office noted what it sent: one that is older than the one of leaving says nothing new.
+func lastHeard(list []*confirmation) heard {
+	var h heard
+	for _, x := range list {
+		if x.kind == kindExit && x.sent != nil && (h.left == nil || x.sent.After(*h.left.sent) || x.sent.Equal(*h.left.sent) && x.at.After(h.left.at)) {
+			h.left = x
+		}
+	}
+	for _, x := range list {
+		if x.kind == kindSchool && x.sent != nil && (h.left == nil || x.at.After(*h.left.sent)) {
+			h.schools = append(h.schools, x)
+		}
+	}
+	return h
+}
+
+// news reports whether a confirmation that is true says something else than the commune heard last. Whether the school asks for it at all (wanted) counts only where the commune heard
+// nothing it could differ from: nothing about this school year, or of leaving nothing yet.
+func (c *confirmation) news(h heard, leaves bool, today time.Time) bool {
+	if c.kind == kindExit {
+		return h.leaves() && !h.left.lastDay.Equal(c.lastDay) || !h.leaves() && c.wanted
+	}
+	if h.leaves() && !leaves && c.runs && !c.year.First.After(today) {
+		return true
+	}
+	if h.leaves() && h.left.year.ID == c.year.ID {
+		return false
+	}
+	of := slices.DeleteFunc(slices.Clone(h.schools), func(x *confirmation) bool { return x.year.ID != c.year.ID })
+	if len(of) == 0 {
+		return c.wanted
+	}
+	// The commune that heard it is no commune of the child any more, or was removed (to is empty then).
+	return c.runs && !slices.ContainsFunc(of, func(x *confirmation) bool { return x.to != "" && x.to == c.commune })
+}
+
+// settled reports whether the office decided about a confirmation that is news already: the same is finished and waits, or it was discarded and that still counts, one of school only for
+// the commune it was meant for.
+func (c *confirmation) settled(list []*confirmation, h heard, leaves bool) bool {
 	return slices.ContainsFunc(list, func(x *confirmation) bool {
-		return x.name() == c.name() && !x.outdated && (c.kind == kindExit || x.to == c.commune) && !x.over(list, leaves)
+		return x.sent == nil && x.name() == c.name() && !x.outdated && (c.kind == kindExit || x.to == c.commune) && !x.over(h, leaves)
 	})
 }
 
-// over reports whether what was decided about a child does not count any more, because the commune heard something else since. The rule is the same in both directions and goes by when a
-// confirmation was decided, not by the order in which the office noted what it sent: one of school counts only if it was decided after the last one of leaving went out, unless the child
-// leaves now (leaves). One of leaving counts until one of school that was decided after it went out, or one with another last day, was sent.
-func (c *confirmation) over(list []*confirmation, leaves bool) bool {
-	out := c.at
-	if c.kind == kindExit && c.sent != nil {
-		out = *c.sent
+// over reports whether what was finished or discarded, and did not go out, does not count any more, because the commune heard something else since: one of school when one of leaving
+// went out, unless the child leaves now (leaves); one of leaving that was discarded when one of school that is newer went out, or one with another last day.
+func (c *confirmation) over(h heard, leaves bool) bool {
+	since := h.left != nil && h.left.sent.After(c.at)
+	if c.kind == kindSchool {
+		return since && !leaves
 	}
-	return slices.ContainsFunc(list, func(y *confirmation) bool {
-		switch {
-		case y.sent == nil:
-			return false
-		case c.kind == kindSchool:
-			return y.kind == kindExit && !leaves && y.sent.After(out)
-		case c.finished && c.sent == nil: // it is still to go out
-			return false
-		case y.kind == kindSchool:
-			return y.at.After(out)
-		}
-		return !y.lastDay.Equal(c.lastDay) && y.sent.After(out)
-	})
+	return !c.finished && (since && !h.left.lastDay.Equal(c.lastDay) || slices.ContainsFunc(h.schools, func(x *confirmation) bool { return x.at.After(c.at) }))
 }
 
 // schoolTrue are the confirmations of school of a year that are true on the day: of every child who goes to the school then, or went to it on the last day of a year that is over.
@@ -289,7 +327,7 @@ func schoolTrue(ctx context.Context, tx pgx.Tx, today time.Time, r rules, y scho
 			return nil
 		}
 		x := c
-		x.kind, x.year = kindSchool, y.Year
+		x.kind, x.year, x.runs = kindSchool, y.Year, r.on() && runs(y, today)
 		if birth != nil {
 			x.birth = *birth
 		}
@@ -303,9 +341,9 @@ func schoolTrue(ctx context.Context, tx pgx.Tx, today time.Time, r rules, y scho
 
 // exitTrue are the confirmations of leaving that are true on the day: of a child with a last school day that somebody entered, and of one who did not come back after the end of a
 // school year. A child with a later enrolment, in another class or still ahead, is not leaving: only the latest one counts. None is wanted for who leaves the last grade within the
-// last month of the school year, which is its regular end, nor for a last day before the school sent anything to communes, or longer than a year ago. finished are the
-// children with one that is finished and not sent, however long ago she left.
-func exitTrue(ctx context.Context, tx pgx.Tx, today time.Time, r rules, finished []string) ([]*confirmation, error) {
+// last month of the school year, which is its regular end, nor for a last day before the school sent anything to communes, or longer than a year ago. known are the
+// children with one that is finished and not sent, or whose commune heard last that she leaves, however long ago she left.
+func exitTrue(ctx context.Context, tx pgx.Tx, today time.Time, r rules, known []string) ([]*confirmation, error) {
 	_, left, err := attending.At(ctx, tx, today)
 	if err != nil {
 		return nil, err
@@ -331,7 +369,7 @@ func exitTrue(ctx context.Context, tx pgx.Tx, today time.Time, r rules, finished
 		FROM latest l JOIN attending_years() y ON y.year = l.year JOIN released_years a ON a.academic_year_id = l.year JOIN students s ON s.student_id = l.student_id
 		LEFT JOIN student_communes k ON k.student_id = s.student_id LEFT JOIN communes m ON m.commune_id = k.commune_id
 		WHERE l.since <= $1::date AND (l.until < y.until OR l.student_id = ANY($2::uuid[])) AND (l.until > $4::date OR l.student_id = ANY($5::uuid[]))`,
-		command.ISO(today), gone, school.LastGrade, command.ISO(from), finished)
+		command.ISO(today), gone, school.LastGrade, command.ISO(from), known)
 	if err != nil {
 		return nil, err
 	}

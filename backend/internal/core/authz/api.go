@@ -458,7 +458,7 @@ func OpenToNamed(fullMethod string) bool { return openToNamed[fullMethod] != "" 
 var readsAndLogs = map[string]bool{
 	"/schulkern.core.v1.ChildListService/ReadChildList":  true,
 	"/schulkern.core.v1.ChildListService/PrintChildList": true,
-	// The PDF of what goes to a commune; a sending with a letter that is not there for her opens for nobody.
+	// The PDF of what goes to a commune; a child whom a pickup restriction keeps from the caller is not in it, and a sending with nobody else is not there.
 	"/schulkern.core.v1.CommuneService/OpenConfirmations": true,
 }
 
