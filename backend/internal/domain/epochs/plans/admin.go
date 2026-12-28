@@ -614,7 +614,7 @@ func (a *AdminService) enrolOver(ctx context.Context, tx pgx.Tx, p session.Princ
 	} else {
 		_, err = tx.Exec(ctx, `
 			UPDATE enrolments SET status = 'CONFIRMED', warnings = $2, trial = false, student_note = NULL, alternative_offering_id = NULL,
-			       draw_position = NULL, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
+			       draw_position = NULL, quiet = `+stillQuiet+`, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
 			       decision_comment = NULL, entered_by = $3::uuid, override_reason = $4,
 			       override_by = $3::uuid, override_at = $5, updated_at = $5, row_version = row_version + 1
 			WHERE enrolment_id = $1::uuid`, enrolment, warnings, p.UserID, reason, now)
@@ -712,7 +712,7 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 		} else {
 			_, err = tx.Exec(ctx, `
 				UPDATE enrolments SET status = 'WAITLISTED', warnings = '{}', trial = false, student_note = NULL, alternative_offering_id = NULL,
-				       draw_position = $2, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
+				       draw_position = $2, quiet = `+stillQuiet+`, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
 				       decision_comment = NULL, override_reason = NULL, override_by = NULL, override_at = NULL,
 				       entered_by = $3::uuid, updated_at = $4, draw_run_id = NULL,
 				       row_version = row_version + 1

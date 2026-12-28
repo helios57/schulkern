@@ -44,7 +44,7 @@ func planModules(ctx context.Context, db catalog.DB, student, epoch string) ([]*
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN subjects sb ON sb.subject_id = m.subject_id
 		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND NOT en.trial
-		  AND NOT en.quiet AND (en.status = 'CONFIRMED' OR en.cancel_reason = 'WITHDRAWN')
+		  AND (en.status = 'CONFIRMED' OR en.cancel_reason = 'WITHDRAWN')
 		ORDER BY o.weekday NULLS LAST, o.first_window, m.title COLLATE "und-x-icu", o.group_label, en.enrolment_id`, student, epoch)
 	if err != nil {
 		return nil, 0, err
@@ -74,7 +74,7 @@ func planModules(ctx context.Context, db catalog.DB, student, epoch string) ([]*
 		SELECT coalesce((SELECT sum((o.workload_ws * 10)::integer) FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id
 		                 JOIN module_offerings o ON o.offering_id = en.offering_id
 		                 JOIN modules m ON m.module_id = o.module_id AND NOT m.excluded_from_evaluation
-		                 WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status IN ('REQUESTED', 'CONFIRMED') AND NOT en.trial AND NOT en.quiet), 0)::integer
+		                 WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status IN ('REQUESTED', 'CONFIRMED') AND NOT en.trial), 0)::integer
 		     + coalesce((SELECT sum((workload_ws * 10)::integer) FROM self_modules
 		                 WHERE student_id = $1::uuid AND epoch_id = $2::uuid AND state = 'APPROVED'), 0)::integer`, student, epoch).Scan(&total)
 	return append(out, selves...), total, err

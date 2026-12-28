@@ -20,7 +20,9 @@ import (
 // Who is asked and who answers for whom (UJ-19.S14, S15, E13).
 
 // ratedSQL is the condition that an enrolment en in an offering o of a module m is rated in the survey of the epoch: confirmed, no
-// trial, released, and neither study time nor a self module.
+// trial, released, and neither study time nor a self module. One that came with a copy is not asked about before the coach confirms the plan: the
+// invitation, the reminder and the form go to the family, which does not know of it yet, and this runs in a job and in the statistics too, where no
+// reader's connection leaves it out (REQ-CUST-ACAD-104).
 const ratedSQL = `(en.status = 'CONFIRMED' AND NOT en.trial AND NOT en.quiet AND o.status = 'RELEASED' AND ` + modules.LivedKind + ` NOT IN ('STUDY_TIME', 'SELF'))`
 
 // askedStudent is a student the survey asks, or who has answered it.

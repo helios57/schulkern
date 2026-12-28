@@ -42,10 +42,14 @@ a{color:inherit}
         <h1 class="sk-h1">Epochen</h1>
       </div>
       <div class="sk-actions">
-        <button type="button" class="sk-btn" onClick="{{add}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Epoche hinzufügen</button>
+        <sc-if value="{{may}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" onClick="{{add}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Epoche hinzufügen</button></sc-if>
       </div>
     </div>
 
+    <!-- Somebody whom the school admin does not name, and whose link is old (REQ-CUST-ACAD-105). -->
+    <sc-if value="{{denied}}" hint-placeholder-val="{{ false }}">
+      <p class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Epochen bereitet die Schulleitung vor, zusammen mit den Personen, die sie dafür nennt.</span></p>
+    </sc-if>
     <sc-if value="{{ahead}}" hint-placeholder-val="{{ false }}">
       <div class="sk-field"><span class="sk-label" id="ep-year">Schuljahr</span><div class="sk-seg" role="group" aria-labelledby="ep-year" style="display: flex; flex-wrap: wrap"><button type="button" aria-pressed="false">2026/27</button><button type="button" aria-pressed="true">2027/28 · In Vorbereitung</button></div></div>
       <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span style="flex: 1; min-width: 0">Epochen und Angebote 2027/28 sehen erst nur die Mitarbeitenden. Die Einschreibung öffnet, wenn das Schuljahr freigegeben ist, auch wenn ihr Fenster früher beginnt.</span></div>
@@ -240,7 +244,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"edit","options":["edit","overlap","year in preparation"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"edit","options":["edit","overlap","year in preparation","not for her"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -330,7 +334,8 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1440px',
-      count: st.eps.length, ahead: this.props.view === 'year in preparation', current: this.props.view !== 'year in preparation',
+      count: st.eps.length, ahead: this.props.view === 'year in preparation', current: this.props.view === 'edit' || this.props.view === 'overlap' || !this.props.view,
+      denied: this.props.view === 'not for her', may: this.props.view !== 'not for her',
       over: this.props.view === 'year in preparation' ? 'Schuljahr 2027/28 · 1 Epoche' : 'Schuljahr 2026/27 · ' + st.eps.length + ' Epochen',
       epochs: st.eps.map((e) => {
         const s = stateOf(e);

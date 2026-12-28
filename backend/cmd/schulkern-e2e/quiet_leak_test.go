@@ -11,13 +11,15 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/dynamicpb"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
 // The leak test of the enrolments that came with a copy (UJ-17.E223, REQ-CUST-ACAD-104): two schools that differ in nothing but them, and a mother, her
-// daughter and a teacher who is their father call every RPC there is in both, the reads and the commands, in the same order. Every answer is the same.
+// daughter and a teacher who is their father call every RPC there is in both, in the same order: she and her daughter the reads and the commands, he the
+// reads. Every answer is the same; also when the staff submitted the plan that holds nothing else, but for him, whom it waits for as her coach.
 
 var uuids = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
 
@@ -36,7 +38,8 @@ type quietSchool struct {
 	names map[string]string
 }
 
-func newQuietSchool(t *testing.T, copied bool) *quietSchool {
+// newQuietSchool makes one: state is that of Nora's plan with the three copied enrolments, "" for the school without them.
+func newQuietSchool(t *testing.T, state string) *quietSchool {
 	t.Helper()
 	h := apiHarness(t, walkFeatures)
 	h.setClock(quietAt)
@@ -59,10 +62,11 @@ func newQuietSchool(t *testing.T, copied bool) *quietSchool {
 	h.exec(`UPDATE users SET status = 'ACTIVE' WHERE email = $1`, seed.Nora.Email)
 	// Every plan of a Keller child in Epoch 3 is as if nobody had begun it.
 	h.exec(`DELETE FROM epoch_plans WHERE epoch_id = (SELECT epoch_id FROM epochs WHERE number = 3) AND student_id IN (SELECT student_id FROM students WHERE last_name = 'Keller')`)
-	if copied {
+	if state != "" {
 		// Nora alone: how many take part in an offering says no name, and her brother's place counts for her like anybody's.
-		h.exec(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
-			SELECT st.student_id, e.epoch_id, 16, 18, $1, $1 FROM students st, epochs e WHERE st.user_id IS NOT NULL AND st.last_name = 'Keller' AND e.number = 3`, quietAt)
+		h.exec(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, state, submitted_at, created_at, updated_at)
+			SELECT st.student_id, e.epoch_id, 16, 18, $2, CASE WHEN $2 = 'SUBMITTED' THEN $1::timestamptz END, $1, $1 FROM students st, epochs e
+			WHERE st.user_id IS NOT NULL AND st.last_name = 'Keller' AND e.number = 3`, quietAt, state)
 		h.exec(`INSERT INTO enrolments (plan_id, offering_id, status, quiet, entered_by, created_at, updated_at)
 			SELECT pl.plan_id, o.offering_id, 'CONFIRMED', true, (SELECT user_id FROM users WHERE email = $1), $2, $2 FROM epoch_plans pl JOIN epochs e USING (epoch_id) JOIN students st USING (student_id)
 			JOIN LATERAL (SELECT offering_id FROM module_offerings o WHERE o.epoch_id = e.epoch_id AND o.status = 'RELEASED' ORDER BY offering_id LIMIT 3) o ON true
@@ -153,37 +157,56 @@ func (q *quietSchool) everything(t *testing.T) []string {
 // @UJ-17.E223
 func TestQuiet_theFamilyGetsTheSameAnswersToEveryCall(t *testing.T) {
 	t.Parallel()
-	without, with := newQuietSchool(t, false), newQuietSchool(t, true)
-	want, got := without.everything(t), with.everything(t)
-	if len(want) != len(got) || len(want) < 500 {
-		t.Fatalf("%d answers without, %d with", len(want), len(got))
+	without := newQuietSchool(t, "")
+	want := without.everything(t)
+	if len(want) < 500 || !slices.ContainsFunc(want, func(a string) bool {
+		return strings.Contains(a, "PlanService/Enrol ") && strings.Contains(a, `"enrolment"`)
+	}) {
+		t.Fatalf("%d answers, or nobody picked an offering: the walk says nothing about the choices", len(want))
 	}
-	enrolled, n := 0, 0
-	for i := range want {
-		if strings.Contains(want[i], "PlanService/Enrol ") && strings.Contains(want[i], `"enrolment"`) {
-			enrolled++
+	for _, state := range []string{"DRAFT", "SUBMITTED"} {
+		with := newQuietSchool(t, state)
+		three := with.known["offering_id"][:3]
+		if n := with.text(`SELECT count(*)::text FROM enrolments WHERE quiet AND status = 'CONFIRMED'`); n != "3" {
+			t.Fatalf("%s: %s enrolments came with the copy, want 3", state, n)
 		}
-		if want[i] == got[i] {
-			continue
+		got := with.everything(t)
+		if len(want) != len(got) {
+			t.Fatalf("%s: %d answers without, %d with", state, len(want), len(got))
 		}
-		if n++; n > 10 {
-			continue
+		n := 0
+		for i := range want {
+			// As her coach the father hears that the staff submitted her plan: it waits for him.
+			if want[i] == got[i] || state == "SUBMITTED" && strings.HasPrefix(want[i], "the coach ") {
+				continue
+			}
+			if n++; n > 10 {
+				continue
+			}
+			at := 0
+			for at < min(len(want[i]), len(got[i])) && want[i][at] == got[i][at] {
+				at++
+			}
+			from := max(0, at-150)
+			t.Errorf("%s: %.120s\n without … %.500s\n with    … %.500s", state, want[i], want[i][from:], got[i][from:])
 		}
-		at := 0
-		for at < min(len(want[i]), len(got[i])) && want[i][at] == got[i][at] {
-			at++
+		if n > 10 {
+			t.Errorf("%s: %d calls answer differently", state, n)
 		}
-		from := max(0, at-150)
-		t.Errorf("%.120s\n without … %.500s\n with    … %.500s", want[i], want[i][from:], got[i][from:])
-	}
-	if n > 10 {
-		t.Errorf("%d calls answer differently", n)
-	}
-	if enrolled == 0 {
-		t.Error("nobody picked an offering: the walk says nothing about the choices")
-	}
-	// The other school really holds them, and no choice of the family removed one.
-	if n := with.text(`SELECT count(*)::text FROM enrolments WHERE quiet AND status = 'CONFIRMED'`); n == "0" {
-		t.Error("nothing came with a copy")
+		// For her coach who is not of the family they are there, by the same call: the walk left something out, and it is not lost.
+		with.exec(`DELETE FROM student_guardians WHERE guardian_id = '00000000-0000-4000-8000-0000000000a1'`)
+		with.exec(`UPDATE users SET roles = roles & ~1 WHERE email = $1`, seed.Lukas.Email)
+		with.setClock(quietAt.Add(2 * time.Minute)) // a new sign-in needs a new code
+		m := "/schulkern.epochs.v1.PlanService/GetPlan"
+		d := methodDesc(t, m)
+		req := dynamicpb.NewMessage(d.Input())
+		req.Set(d.Input().Fields().ByName("student_id"), protoreflect.ValueOfString(with.text(`SELECT student_id::text FROM students WHERE user_id = (SELECT user_id FROM users WHERE email = $1)`, seed.Nora.Email)))
+		req.Set(d.Input().Fields().ByName("epoch_id"), protoreflect.ValueOfString(with.text(`SELECT epoch_id::text FROM epochs WHERE number = 3`)))
+		plan := answerTo(with.reader(seed.Lukas)(), d, m, req)
+		for _, id := range three {
+			if !strings.Contains(plan, id) {
+				t.Errorf("%s: the coach does not read the copied offering %s: %.500s", state, id, plan)
+			}
+		}
 	}
 }

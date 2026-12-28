@@ -347,7 +347,8 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 
 // moveToAlternative enrols the waitlisted student in the alternative she named when it is a released
 // offering of the epoch she is not active in and has a free place (no maximum, or fewer confirmed than
-// the maximum). The enrolment on the waitlist stays. It reports the alternative's title.
+// the maximum). The enrolment on the waitlist stays, and the one in the alternative takes its place for the family too: hers when she chose it, unseen when
+// it came with a copy (REQ-CUST-ACAD-104), whatever a cancelled row of the alternative was. It reports the alternative's title.
 func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Time, w waitlisted) (bool, string, error) {
 	if w.alternative == "" {
 		return false, "", nil
@@ -377,12 +378,12 @@ func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Tim
 		return false, "", nil
 	}
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO enrolments (plan_id, offering_id, status, warnings, draw_run_id, created_at, updated_at)
-		VALUES ($1::uuid, $2::uuid, 'CONFIRMED', '{}', $3::uuid, $4, $4)
+		INSERT INTO enrolments (plan_id, offering_id, status, warnings, draw_run_id, created_at, updated_at, quiet)
+		SELECT $1::uuid, $2::uuid, 'CONFIRMED', '{}', $3::uuid, $4, $4, en.quiet FROM enrolments en WHERE en.enrolment_id = $5::uuid
 		ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = 'CONFIRMED', warnings = '{}', student_note = NULL, trial = false,
-		       cancelled_at = NULL, cancel_reason = NULL, draw_run_id = EXCLUDED.draw_run_id,
+		       quiet = EXCLUDED.quiet, cancelled_at = NULL, cancel_reason = NULL, draw_run_id = EXCLUDED.draw_run_id,
 		       draw_position = NULL, alternative_offering_id = NULL, updated_at = EXCLUDED.updated_at,
-		       row_version = enrolments.row_version + 1`, plan, w.alternative, w.run, now); err != nil {
+		       row_version = enrolments.row_version + 1`, plan, w.alternative, w.run, now, w.enrolment); err != nil {
 		return false, "", err
 	}
 	return true, title, nil

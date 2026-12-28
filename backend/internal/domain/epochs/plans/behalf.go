@@ -169,11 +169,11 @@ func (s *Service) onBehalfSubmitted(ctx context.Context, tx pgx.Tx, p session.Pr
 		SubjectKind: audit.KindStudent, SubjectID: student, Field: "epoch", After: epoch}); err != nil {
 		return err
 	}
-	// A plan with enrolments that came with a copy is not the family's to see yet (REQ-CUST-ACAD-104): they hear of it when it is confirmed.
+	// A plan with nothing but what came with a copy is empty for the family (REQ-CUST-ACAD-104): they hear of it when it is confirmed.
 	var unseen []string
-	if copied, err := hasQuiet(ctx, tx, planID); err != nil {
+	if empty, err := catalog.PlanUnseen(ctx, tx, planID); err != nil {
 		return err
-	} else if copied {
+	} else if empty {
 		if unseen, err = s.family(ctx, tx, now, student); err != nil {
 			return err
 		}

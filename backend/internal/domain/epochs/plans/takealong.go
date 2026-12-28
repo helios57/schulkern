@@ -506,11 +506,10 @@ func isQuiet(ctx context.Context, tx pgx.Tx, student, offering string) (quiet bo
 	return quiet, err
 }
 
-// hasQuiet is whether a plan holds enrolments that came with a copy and that the family does not see yet.
-func hasQuiet(ctx context.Context, tx pgx.Tx, planID string) (quiet bool, err error) {
-	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM enrolments WHERE plan_id = $1::uuid AND quiet AND status NOT IN ('CANCELLED', 'REJECTED'))`, planID).Scan(&quiet)
-	return quiet, err
-}
+// stillQuiet is what becomes of quiet when a statement on enrolments enrols a student in an offering she has a row for: a row that is cancelled or was
+// rejected is taken up for a new enrolment, which her family sees; one that still runs stays what it was. The undo of a removal puts the row back as it
+// was and does not ask.
+const stillQuiet = `(enrolments.quiet AND enrolments.status NOT IN ('CANCELLED', 'REJECTED'))`
 
 // acceptClashes keeps what the coach accepts by confirming a plan although something in it is at the time of an enrolment that came with a copy: the
 // warning, as with any clash she accepts, and that it was she.

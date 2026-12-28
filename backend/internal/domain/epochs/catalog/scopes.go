@@ -76,12 +76,10 @@ func EnrolledCircle(ctx context.Context, db Querier, today time.Time, studentID,
 	return slices.DeleteFunc(circle, func(u string) bool { return u != coach[0] }), nil
 }
 
-// PlanUnseen tells whether everything in a plan came with a copy and the coach has not confirmed it: for the family there is nothing, so nobody of it
-// hears of the plan. A self module is never hidden.
+// PlanUnseen tells whether everything in a plan came with a copy and the coach has not confirmed it (the SQL function plan_unseen, the one rule for the
+// notices and the planner): for the family there is nothing, so nobody of it hears of the plan. A self module is never hidden.
 func PlanUnseen(ctx context.Context, db Querier, planID string) (bool, error) {
-	rows, err := db.Query(ctx, `
-		SELECT 1 FROM epoch_plans pl WHERE pl.plan_id = $1::uuid AND plan_unseen(pl.plan_id)
-		  AND NOT EXISTS (SELECT 1 FROM self_modules sm WHERE sm.student_id = pl.student_id AND sm.epoch_id = pl.epoch_id)`, planID)
+	rows, err := db.Query(ctx, `SELECT 1 WHERE plan_unseen($1::uuid)`, planID)
 	if err != nil {
 		return false, err
 	}

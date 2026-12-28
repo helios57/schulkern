@@ -275,13 +275,14 @@ A copy *mit Einschreibungen* writes no enrolment: the children stand in `taken_a
 | *kommt mit* | the copy, or somebody adds the child to the draft | `LISTED` | none | the school admin, the named persons, the teachers of the offering, the child's coach |
 | *herausgenommen* | one of them takes the child out (she can be added again: `LISTED`) | `REMOVED` | none | the same |
 | *nicht übernommen* | a check at the copy or at the release fails | `DROPPED` with `reason` (and the half-day) | none | the same; the coach gets one notice per copy and per release |
-| *eingeschrieben* | the release of the draft | `ENROLLED` | `CONFIRMED`, `quiet`, in a plan that keeps its state | the staff who see any enrolment; the family sees and hears nothing |
+| *eingeschrieben* | the release of the draft | `ENROLLED` | `CONFIRMED`, `quiet`, in a plan that keeps its state | the staff who see any enrolment, and who teaches her is her teacher; the family sees and hears nothing |
+| *neu eingeschrieben* | somebody of the staff enrols her again after the enrolment was cancelled (`stillQuiet`; the undo of the removal keeps `quiet`) | `ENROLLED` | the same row, `quiet` ends | everybody, as any enrolment |
 | *Plan bestätigt* | the coach confirms the plan | `ENROLLED` | `quiet` ends in the same transaction | everybody, as any enrolment |
 | *Kopie zurückgenommen* | the undo, only while nothing of the copy was ever released | the row goes with the draft | none | nobody |
 
 `reason` is a closed list: `LEFT` (not at the school on that day), `OTHER_GRID` (she does not see the offering), `HALF_DAY` (not there at that half-day), `GRADE` (a rule on the grade is not met), `CLASH` (another module or another copied one at that time), `LEVEL` (the level she is in copies no enrolments), `SERIES` (the offering belongs to a series that is enrolled as a whole) and `PLAN_CONFIRMED` (at the copy and at the release: a confirmed plan is never changed). Children of a whole-year series who already have an offering of it in the target epoch are left out without a row. A plan that is confirmed before the release and one confirmed after it are the two ways out of a copy; a family that picks the same offering while the enrolment is quiet makes it her own (`enrolment_picked`), judged as a fresh pick, and it is quiet no more.
 
-What the family cannot see still takes its place: the SQL functions `places_taken` and `waitlist_end` count for every reader alike, and `plan_unseen` says whether a plan holds nothing else, so that it is empty for her and no notice about it reaches her. The rows go with the child: `taken_along` with `students` (`ON DELETE CASCADE`), its retention is that of the enrolments (ACADEMIC); who leaves is dropped at the release (`LEFT`).
+What the family cannot see still takes its place: the SQL functions `places_taken` and `waitlist_end` count for every reader alike, and `plan_unseen` says whether a plan holds nothing else, also no self module, so that it is empty for her and no notice about it reaches her. The rows go with the child: `taken_along` with `students` (`ON DELETE CASCADE`), its retention is that of the enrolments (ACADEMIC); who leaves is dropped at the release (`LEFT`).
 
 | State of the target epoch | `epoch_copies` | *Kopieren* | *Rückgängig* |
 | :--- | :--- | :--- | :--- |

@@ -474,7 +474,7 @@ func (s *Service) JoinSeries(ctx context.Context, tx pgx.Tx, now time.Time, p se
 			VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, 0), $6::uuid, $7, $7)
 			ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = false,
 			       student_note = NULL, alternative_offering_id = NULL, draw_position = EXCLUDED.draw_position, draw_run_id = NULL,
-			       cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL, decision_comment = NULL,
+			       quiet = `+stillQuiet+`, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL, decision_comment = NULL,
 			       entered_by = EXCLUDED.entered_by, updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
 			planID, offeringID, state, append([]string{}, warnings...), position, p.UserID, now); err != nil {
 			return err

@@ -101,9 +101,11 @@ CREATE FUNCTION waitlist_end(p_offering uuid, p_but uuid) RETURNS integer LANGUA
     WHERE en.offering_id = p_offering AND en.status = 'WAITLISTED' AND pl.student_id IS DISTINCT FROM p_but
 $$;
 
--- Whether a plan holds nothing but enrolments its family does not see yet: for the family it is empty, whatever the staff did with it.
+-- Whether a plan holds nothing but enrolments its family does not see yet, and no self module, which is never hidden: for the family it is empty, whatever the staff did with it.
 CREATE FUNCTION plan_unseen(p_plan uuid) RETURNS boolean LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
-    SELECT coalesce(bool_and(quiet), false) FROM enrolments WHERE plan_id = p_plan AND status <> 'CANCELLED'
+    SELECT coalesce(bool_and(quiet), false) AND NOT EXISTS (
+        SELECT 1 FROM epoch_plans pl JOIN self_modules sm ON sm.student_id = pl.student_id AND sm.epoch_id = pl.epoch_id WHERE pl.plan_id = p_plan)
+    FROM enrolments WHERE plan_id = p_plan AND status <> 'CANCELLED'
 $$;
 
 -- The family picks the very offering herself: the enrolment it does not see is hers from now on.

@@ -118,7 +118,7 @@ func textsOf(ctx context.Context, db catalog.DB, p session.Principal, students [
 	}
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, coalesce(to_char(t.week_start, 'YYYY-MM-DD'), ''), coalesce(t.text, '')
-		FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED') AND NOT en.quiet
+		FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED')
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN plan_texts t ON t.enrolment_id = en.enrolment_id
 		WHERE pl.student_id = ANY($1::uuid[]) AND pl.epoch_id = $2::uuid AND `+kinds.OwnText+`

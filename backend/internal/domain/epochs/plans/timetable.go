@@ -185,7 +185,7 @@ func markEnrolments(ctx context.Context, db catalog.DB, out *epochsv1.GetTimetab
 	}
 	rows, err := db.Query(ctx, `
 		SELECT en.offering_id::text, en.status, en.trial FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-		WHERE pl.student_id = $1::uuid AND en.offering_id = ANY ($2::uuid[]) AND en.status IN ('PENDING', 'REQUESTED', 'WAITLISTED', 'CONFIRMED') AND NOT en.quiet
+		WHERE pl.student_id = $1::uuid AND en.offering_id = ANY ($2::uuid[]) AND en.status IN ('PENDING', 'REQUESTED', 'WAITLISTED', 'CONFIRMED')
 		ORDER BY en.offering_id`, student, shown)
 	if err != nil {
 		return err

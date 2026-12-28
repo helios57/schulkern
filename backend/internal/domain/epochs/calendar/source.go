@@ -48,7 +48,7 @@ const studentSQL = `
 	     LEFT JOIN rooms r ON r.room_id = o.room_id
 	     LEFT JOIN time_windows w1 ON w1.grid_id = o.grid_id AND w1.weekday = o.weekday AND w1.position = o.first_window
 	     LEFT JOIN time_windows w2 ON w2.grid_id = o.grid_id AND w2.weekday = o.weekday AND w2.position = o.last_window
-	WHERE pl.student_id = $1::uuid AND en.status = 'CONFIRMED' AND NOT en.quiet AND o.status = 'RELEASED' AND o.weekday IS NOT NULL
+	WHERE pl.student_id = $1::uuid AND en.status = 'CONFIRMED' AND o.status = 'RELEASED' AND o.weekday IS NOT NULL
 	  AND upper(e.active_period) > $2::date
 	UNION ALL
 	SELECT s.self_module_id::text, s.title, '', s.weekday,
