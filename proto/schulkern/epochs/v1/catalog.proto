@@ -914,6 +914,8 @@ message Epoch {
   // The first day the epoch takes enrolments while its window has not opened: the opening of its window, or the
   // date of the year planning when that is earlier; unset once the window has opened or closed.
   schulkern.common.v1.LocalDate enrolment_from = 11;
+  // A released special day lies in the epoch (REQ-CUST-ACAD-113): a week then asks for those of its reader (SpecialDayService).
+  bool special_days = 12;
 }
 
 // Asks for the epochs of a school year.

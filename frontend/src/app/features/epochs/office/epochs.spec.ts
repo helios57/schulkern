@@ -23,6 +23,7 @@ const epoch4: Epoch = {
   offeringCount: 0,
   releasedCount: 0,
   yearPlanningOpen: false,
+  specialDays: false,
   enrolmentFrom: undefined,
 };
 

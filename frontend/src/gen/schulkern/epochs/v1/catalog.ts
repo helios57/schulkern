@@ -810,7 +810,11 @@ export interface Epoch {
    * The first day the epoch takes enrolments while its window has not opened: the opening of its window, or the
    * date of the year planning when that is earlier; unset once the window has opened or closed.
    */
-  enrolmentFrom: LocalDate | undefined;
+  enrolmentFrom:
+    | LocalDate
+    | undefined;
+  /** A released special day lies in the epoch (REQ-CUST-ACAD-113): a week then asks for those of its reader (SpecialDayService). */
+  specialDays: boolean;
 }
 
 /** Asks for the epochs of a school year. */
@@ -7181,6 +7185,7 @@ function createBaseEpoch(): Epoch {
     releasedCount: 0,
     yearPlanningOpen: false,
     enrolmentFrom: undefined,
+    specialDays: false,
   };
 }
 
@@ -7218,6 +7223,9 @@ export const Epoch: MessageFns<Epoch> = {
     }
     if (message.enrolmentFrom !== undefined) {
       LocalDate.encode(message.enrolmentFrom, writer.uint32(90).fork()).join();
+    }
+    if (message.specialDays !== false) {
+      writer.uint32(96).bool(message.specialDays);
     }
     return writer;
   },
@@ -7323,6 +7331,14 @@ export const Epoch: MessageFns<Epoch> = {
             message.enrolmentFrom = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.specialDays = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7372,6 +7388,11 @@ export const Epoch: MessageFns<Epoch> = {
         : isSet(object.enrolment_from)
         ? LocalDate.fromJSON(object.enrolment_from)
         : undefined,
+      specialDays: isSet(object.specialDays)
+        ? globalThis.Boolean(object.specialDays)
+        : isSet(object.special_days)
+        ? globalThis.Boolean(object.special_days)
+        : false,
     };
   },
 
@@ -7410,6 +7431,9 @@ export const Epoch: MessageFns<Epoch> = {
     if (message.enrolmentFrom !== undefined) {
       obj.enrolmentFrom = LocalDate.toJSON(message.enrolmentFrom);
     }
+    if (message.specialDays !== false) {
+      obj.specialDays = message.specialDays;
+    }
     return obj;
   },
 
@@ -7433,6 +7457,7 @@ export const Epoch: MessageFns<Epoch> = {
     message.enrolmentFrom = (object.enrolmentFrom !== undefined && object.enrolmentFrom !== null)
       ? LocalDate.fromPartial(object.enrolmentFrom)
       : undefined;
+    message.specialDays = object.specialDays ?? false;
     return message;
   },
 };

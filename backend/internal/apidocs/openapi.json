@@ -26781,6 +26781,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "specialDays": {
+            "description": "A released special day lies in the epoch: a week then asks for those of its reader (SpecialDayService).",
+            "type": "boolean"
+          },
           "state": {
             "description": "The state that follows from the dates and the server clock.",
             "enum": [

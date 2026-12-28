@@ -110,7 +110,7 @@ func scanEpoch(row pgx.Row) (Epoch, error) {
 	var opens, closes time.Time
 	var planning *time.Time
 	err := row.Scan(&e.ID, &e.YearID, &e.Number, &e.First, &e.Last, &opens, &closes, &e.ClosingFirst, &e.ClosingLast,
-		&e.DrawSeed, &e.Overridden, &e.Offerings, &e.Released, &planning, &e.YearReleased)
+		&e.DrawSeed, &e.Overridden, &e.Offerings, &e.Released, &planning, &e.YearReleased, &e.SpecialDays)
 	if err != nil {
 		return Epoch{}, err
 	}

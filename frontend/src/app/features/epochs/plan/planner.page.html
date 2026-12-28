@@ -190,7 +190,11 @@
     <span><sk-icon name="alert" />{{ i18n.t('plan.legend.rule') }}</span>
   </div>
 
-  <sk-special-slot [epochId]="m.grid.epoch?.id ?? ''" [studentId]="api.behalf() || api.child()" />
+  <sk-special-slot
+    [epochId]="m.grid.epoch?.id ?? ''"
+    [there]="!!m.grid.epoch?.specialDays"
+    [studentId]="api.behalf() || api.child()"
+  />
   @if (!special.shown()) {
     <sk-nofixed-block
       [model]="m"

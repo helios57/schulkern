@@ -60,6 +60,8 @@ type Epoch struct {
 	YearPlanningFrom time.Time
 	// YearReleased: the school year is in preparation no more (slice 11A.2a); until then only staff find the epoch (Find, Get).
 	YearReleased bool
+	// SpecialDays: a released special day lies in the epoch (issue 562), so the weeks ask for it.
+	SpecialDays bool
 }
 
 // State is the state of an epoch, from its dates and the clock alone.
@@ -419,7 +421,8 @@ const selectEpoch = `
 	SELECT epoch_id::text, academic_year_id::text, number, lower(active_period), upper(active_period) - 1,
 	       lower(enrolment_window), upper(enrolment_window), lower(closing_week), upper(closing_week) - 1,
 	       draw_seed, override_reason IS NOT NULL, counted.offerings, counted.released,
-	       (SELECT y.year_planning_from FROM epoch_year_settings y WHERE y.academic_year_id = epochs.academic_year_id), year_released(academic_year_id)
+	       (SELECT y.year_planning_from FROM epoch_year_settings y WHERE y.academic_year_id = epochs.academic_year_id), year_released(academic_year_id),
+	       EXISTS (SELECT 1 FROM special_days d WHERE d.epoch_id = epochs.epoch_id AND d.released_at IS NOT NULL)
 	FROM epochs CROSS JOIN LATERAL (
 	    SELECT (count(*) FILTER (WHERE o.status <> 'CANCELLED'))::integer AS offerings, (count(*) FILTER (WHERE o.status = 'RELEASED'))::integer AS released
 	    FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id) counted`

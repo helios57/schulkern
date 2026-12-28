@@ -187,6 +187,9 @@ var noChild = map[string]string{
 	"epochs.offerings_created":         "an offering by its title, no child",
 	"epochs.offerings_imported":        "an offering by its title, no child",
 	"epochs.series_loosened_staff":     "an offering by its title, no child",
+	"epochs.special_cover":             "an offering by its title, no child",
+	"epochs.special_teacher":           "an offering by its title, no child",
+	"epochs.special_teacher_day":       "a special day by its name, no child",
 	"epochs.survey_moved":              "the epochs and surveys of the school",
 	"epochs.survey_open":               "the epochs and surveys of the school",
 	"epochs.survey_reminder":           "the epochs and surveys of the school",
@@ -222,6 +225,8 @@ var openAnswers = map[string]map[string]string{
 	"/schulkern.epochs.v1.ModuleService/ListAllModules":                {markModule: "the catalog", markPersonal: "the catalog"},
 	"/schulkern.epochs.v1.ModuleService/ListMyModules":                 {markModule: "the catalog", markPersonal: "the catalog"},
 	"/schulkern.epochs.v1.ModuleService/GetModule":                     {markModule: "the catalog"},
+	"/schulkern.epochs.v1.SpecialDayService/GetSpecialDay":             {markSpecial: "the offering itself, without her", markRoom: "the rooms of the school"},
+	"/schulkern.epochs.v1.SpecialDayService/SetOfferingCover":          {markModule: "the offering of the epoch itself, without her"},
 	"/schulkern.epochs.v1.ModuleService/ArchiveModule":                 {markModule: "the catalog"},
 	"/schulkern.epochs.v1.ModuleService/RestoreModule":                 {markModule: "the catalog"},
 	"/schulkern.epochs.v1.ModuleService/SetModuleRules":                {markModule: "the catalog"},
@@ -667,6 +672,12 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"evacuation_id": w.ids["evacuation_id"][1], "missing_ids": leo, "picture_id": w.ids["picture_id"][0], "plan_id": leosPlan, "plan_ids": leosPlan, "round_id": rounds[0],
 		"commune_id": commune, "seen_commune_id": commune, "signer_user_id": w.userID(seed.Karin), "template_id": w.text(`SELECT template_id::text FROM letter_templates WHERE name = 'Schulbestätigung'`),
 		"series_id": w.text(`SELECT c.series_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid`, leo)}
+	// A special day that names her, on a Friday beside what the other requests look at, and her offering in it.
+	special, only := w.special("2026-11-27", markSpecial, lukasID, true)
+	w.exec(`DELETE FROM special_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid`, only, w.reto)
+	w.exec(`DELETE FROM special_enrolments WHERE offering_id = $1::uuid AND student_id <> $2::uuid`, only, w.mael)
+	w.exec(`DELETE FROM special_day_students WHERE special_day_id = $1::uuid AND student_id <> $2::uuid`, special, w.mael)
+	w.ids["special_day_id"], w.ids["substitute_id"] = []string{special}, []string{"", lukasID}
 	return w
 }
 
@@ -1178,7 +1189,7 @@ func scanAll(answers []proto.Message, marks []string) (hits []string) {
 // marks are what nothing may hold that somebody with the roles gets back.
 func (w *walkWorld) marks(roles authz.Role) []string {
 	// The first day of the new half-days, as an answer or a text writes it, stands for the days.
-	out := []string{markPlace, "2026-12-02", "02.12.2026", "2. Dezember", markRoom, markModule, markPersonal, markRestriction, markParent, markMail, markPhone, markStreet, markInfo, "sandra@example.ch"}
+	out := []string{markPlace, "2026-12-02", "02.12.2026", "2. Dezember", markRoom, markModule, markPersonal, markSpecial, markRestriction, markParent, markMail, markPhone, markStreet, markInfo, "sandra@example.ch"}
 	if !roles.Has(authz.RoleGuardian) {
 		out = append(out, markChild, w.mael)
 	}
@@ -1345,6 +1356,16 @@ func walkSavingAListLosesNobody(t *testing.T, schools *walkSchools) {
 			Repeat: epochsv1.CoachingRepeat_COACHING_REPEAT_WEEKLY, FirstDay: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 13}, StudentIds: []string{leo}}},
 		&epochsv1.SaveCoachingAppointmentResponse{}); code != codePermissionDenied || msg != "student" {
 		t.Errorf("he saves the appointment: %d %q", code, msg)
+	}
+	// A special day that names her too is saved as he saw it, and still names her.
+	saves := realRequests[specialService+"SaveSpecialDay"](w, him)[0].(*epochsv1.SaveSpecialDayRequest)
+	var saved epochsv1.SaveSpecialDayResponse
+	unary(t, him, specialService+"SaveSpecialDay", saves, &saved)
+	if f := saved.Day.GetFields(); !slices.Equal(f.GetStudentIds(), []string{leo}) || saved.Day.Children != 1 || len(saved.Day.Audience) != 1 {
+		t.Errorf("he is told of the special day: %v", saved.Day)
+	}
+	if n := w.text(`SELECT count(*)::text FROM special_day_students WHERE special_day_id = $1::uuid AND student_id = $2::uuid`, saves.SpecialDayId, w.mael); n != "1" {
+		t.Error("the special day lost the child")
 	}
 	for table, id := range map[string]string{"announcement_audiences": w.ids["announcement_id"][1], "coaching_appointment_students": w.ids["appointment_id"][0]} {
 		column := map[string]string{"announcement_audiences": "announcement_id", "coaching_appointment_students": "appointment_id"}[table]

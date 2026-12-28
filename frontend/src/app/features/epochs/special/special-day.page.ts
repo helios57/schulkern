@@ -15,6 +15,7 @@ import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
+import { SavedChoice } from '../../../ui/saved-choice';
 import {
   WEEKDAY_KEYS,
   audienceText,
@@ -39,7 +40,17 @@ import { SpecialOfferingForm } from './special-offering.form';
  */
 @Component({
   selector: 'sk-special-day-page',
-  imports: [BackLink, Button, Chip, Icon, RouterLink, SpecialChildren, SpecialDayForm, SpecialOfferingForm],
+  imports: [
+    BackLink,
+    Button,
+    Chip,
+    Icon,
+    RouterLink,
+    SavedChoice,
+    SpecialChildren,
+    SpecialDayForm,
+    SpecialOfferingForm,
+  ],
   templateUrl: './special-day.page.html',
   host: { class: 'sk-page' },
   providers: [SpecialDaysApi],

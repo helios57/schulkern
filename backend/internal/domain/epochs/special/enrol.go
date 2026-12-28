@@ -13,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -86,6 +87,10 @@ func (s *Service) SetSpecialEnrolment(ctx context.Context, req *epochsv1.SetSpec
 			if !d.released || !o.released {
 				return command.Missing("offering")
 			}
+		} else if own, err := people.OwnChildren(ctx, tx, command.Today(now), p.UserID); err != nil {
+			return err
+		} else if own[student] {
+			return command.Denied("student") // for her own child she is the mother, in her view as one
 		}
 		if command.Today(now).After(o.days[len(o.days)-1]) {
 			return command.Refused("over")

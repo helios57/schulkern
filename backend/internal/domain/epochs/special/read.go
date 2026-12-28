@@ -3,6 +3,7 @@ package special
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -55,6 +57,18 @@ func ids(ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]string, err
 // one after the other. NOT_FOUND "special_day".
 func lockDay(ctx context.Context, tx pgx.Tx, id string) (day, error) {
 	return findDay(ctx, tx, id, " FOR UPDATE OF d")
+}
+
+// seen reads what a command answers with once more for somebody a pickup restriction names: a command sees every child, its answer must not (people.Again).
+func (s *Service) seen(ctx context.Context, err error, read func(tx pgx.Tx, now time.Time) error) error {
+	if err != nil {
+		return err
+	}
+	kept, named := people.Again(ctx)
+	if !named {
+		return nil
+	}
+	return s.run.Read(kept, "reading a special day again", read)
 }
 
 func findDay(ctx context.Context, tx pgx.Tx, id, lock string) (day, error) {
@@ -467,6 +481,12 @@ func (s *Service) ListSpecialParticipants(ctx context.Context, req *epochsv1.Lis
 			WHERE o.offering_id = $1::uuid AND (en.status IS NOT NULL OR special_day_rank(o.special_day_id, st.student_id, d.first) IS NOT NULL)
 			ORDER BY en.status IS NULL, c.name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.student_id`,
 			o.id, p.UserID, command.ISO(command.Today(now)))
+		if err != nil {
+			return err
+		}
+		// Of her own child she reads what a guardian reads.
+		own, err := people.OwnChildren(ctx, tx, command.Today(now), p.UserID)
+		out.Children = slices.DeleteFunc(out.Children, func(c *epochsv1.SpecialParticipant) bool { return own[c.StudentId] })
 		return err
 	})
 	if err != nil {

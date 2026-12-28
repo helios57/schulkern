@@ -17,9 +17,7 @@ import {
   SpecialWeek,
 } from '../../../../gen/schulkern/epochs/v1/special_days';
 import { EventStream } from '../../../core/rpc/events';
-
-/** The live event of every change of a special day, its offerings and enrolments. */
-export const SPECIAL_EVENT = 'schulkern.epochs.v1.SpecialDaysChanged';
+import { SPECIAL_EVENT } from './special-slot';
 
 /** What a command changes: a record and the version it was read with. */
 export interface Versioned {

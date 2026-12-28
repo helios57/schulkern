@@ -101,14 +101,16 @@
               <select
                 class="sk-input sk-sp-choice"
                 [attr.aria-label]="i18n.t('special.clash.choose', { title: c.title })"
+                [skSaved]="c.dropped ? 'dropped' : c.substituteId"
+                #choice="skSaved"
                 [disabled]="busy()"
-                (change)="cover(c, value($event))"
+                (change)="choice.until(cover(c, value($event)))"
                 data-e2e="special.clash.choice"
               >
-                <option value="" [selected]="!c.dropped && !c.substituteId">{{ i18n.t('special.clash.none') }}</option>
-                <option value="dropped" [selected]="c.dropped">{{ i18n.t('special.clash.dropped') }}</option>
+                <option value="">{{ i18n.t('special.clash.none') }}</option>
+                <option value="dropped">{{ i18n.t('special.clash.dropped') }}</option>
                 @for (t of page()!.teachers; track t.id) {
-                  <option [value]="t.id" [selected]="t.id === c.substituteId">
+                  <option [value]="t.id">
                     {{ i18n.t('special.clash.by', { name: t.name }) }}
                   </option>
                 }

@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   GetSpecialDayResponse,
@@ -12,11 +12,12 @@ import {
   SpecialWeek,
 } from '../../../../gen/schulkern/epochs/v1/special_days';
 import { I18n } from '../../../core/i18n/i18n';
+import { EventStream } from '../../../core/rpc/events';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { SpecialDayPage } from './special-day.page';
 import { SpecialDaysApi } from './special-days.api';
 import { SpecialDaysPage } from './special-days.page';
-import { SpecialChoice } from './special-slot';
+import { SpecialChoice, SpecialSlot } from './special-slot';
 import { SpecialWeekCard } from './special-week';
 
 const t = (k: string, p?: Record<string, string | number>) => (p ? `${k} ${JSON.stringify(p)}` : k);
@@ -159,6 +160,10 @@ describe('the pages of the special days', () => {
       await p.fill('special.clash.choice', choice);
       expect(calls.cover).toHaveBeenLastCalledWith('d', expect.objectContaining({ offeringId: 'u' }), dropped, by);
     }
+    // One that was refused does not stay on the screen as if it held.
+    calls.cover.mockRejectedValueOnce(new GrpcError(GrpcStatus.ABORTED, 'stale'));
+    await p.fill('special.clash.choice', 'dropped');
+    expect((p.all('special.clash.choice')[0] as HTMLSelectElement).value).toBe('');
   });
 
   it('deletes only after a second click, and says why it was refused', async () => {
@@ -253,5 +258,24 @@ describe('the pages of the special days', () => {
     calls.weeks.mockResolvedValue([week(1)]);
     await open(SpecialWeekCard, 'e3');
     expect([choice.shown(), choice.today()]).toEqual(['d', true]);
+  });
+
+  it('loads the special days of a week only while the epoch has one, or when one is released', async () => {
+    calls.weeks.mockResolvedValue([]);
+    const events = new Subject<unknown>();
+    TestBed.overrideProvider(EventStream, { useValue: { of: () => events, snapshots: new Subject() } });
+    const fixture = TestBed.createComponent(SpecialSlot);
+    fixture.componentRef.setInput('epochId', 'e3');
+    fixture.componentRef.setInput('there', false);
+    const card = () => (fixture.nativeElement as HTMLElement).querySelector('sk-special-week');
+    await fixture.whenStable();
+    expect(card()).toBeNull();
+    expect(calls.weeks).not.toHaveBeenCalled();
+    events.next({});
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(card()).not.toBeNull();
+    });
+    expect(calls.weeks).toHaveBeenCalledWith('e3', '');
   });
 });

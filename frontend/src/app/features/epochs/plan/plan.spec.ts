@@ -39,6 +39,7 @@ const epochOf = (state: EpochState, extra: Partial<Epoch> = {}): Epoch => ({
   offeringCount: 0,
   releasedCount: 0,
   yearPlanningOpen: false,
+  specialDays: false,
   dates: undefined,
   enrolmentFrom: undefined,
   ...extra,

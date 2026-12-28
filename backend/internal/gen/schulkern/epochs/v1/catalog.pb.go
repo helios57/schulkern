@@ -3759,6 +3759,8 @@ type Epoch struct {
 	// The first day the epoch takes enrolments while its window has not opened: the opening of its window, or the
 	// date of the year planning when that is earlier; unset once the window has opened or closed.
 	EnrolmentFrom *v1.LocalDate `protobuf:"bytes,11,opt,name=enrolment_from,json=enrolmentFrom,proto3" json:"enrolment_from,omitempty"`
+	// A released special day lies in the epoch (REQ-CUST-ACAD-113): a week then asks for those of its reader (SpecialDayService).
+	SpecialDays   bool `protobuf:"varint,12,opt,name=special_days,json=specialDays,proto3" json:"special_days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3868,6 +3870,13 @@ func (x *Epoch) GetEnrolmentFrom() *v1.LocalDate {
 		return x.EnrolmentFrom
 	}
 	return nil
+}
+
+func (x *Epoch) GetSpecialDays() bool {
+	if x != nil {
+		return x.SpecialDays
+	}
+	return false
 }
 
 // Asks for the epochs of a school year.
@@ -5141,7 +5150,7 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\x12enrolment_last_day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x10enrolmentLastDay\x12.\n" +
 	"\x13enrolment_closes_at\x18\x05 \x01(\tR\x11enrolmentClosesAt\x12J\n" +
 	"\x11closing_first_day\x18\x06 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x0fclosingFirstDay\x12H\n" +
-	"\x10closing_last_day\x18\a \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x0eclosingLastDay\"\xd5\x03\n" +
+	"\x10closing_last_day\x18\a \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x0eclosingLastDay\"\xf8\x03\n" +
 	"\x05Epoch\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\x05R\x06number\x125\n" +
@@ -5156,7 +5165,8 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\x0ereleased_count\x18\t \x01(\x05R\rreleasedCount\x12,\n" +
 	"\x12year_planning_open\x18\n" +
 	" \x01(\bR\x10yearPlanningOpen\x12E\n" +
-	"\x0eenrolment_from\x18\v \x01(\v2\x1e.schulkern.common.v1.LocalDateR\renrolmentFrom\",\n" +
+	"\x0eenrolment_from\x18\v \x01(\v2\x1e.schulkern.common.v1.LocalDateR\renrolmentFrom\x12!\n" +
+	"\fspecial_days\x18\f \x01(\bR\vspecialDays\",\n" +
 	"\x11ListEpochsRequest\x12\x17\n" +
 	"\ayear_id\x18\x01 \x01(\tR\x06yearId\"\xa7\x01\n" +
 	"\tEpochYear\x12\x0e\n" +

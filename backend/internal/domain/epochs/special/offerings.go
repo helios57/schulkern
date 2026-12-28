@@ -119,7 +119,7 @@ func (s *Service) SaveSpecialOffering(ctx context.Context, req *epochsv1.SaveSpe
 		return nil, err
 	}
 	out := &epochsv1.SaveSpecialOfferingResponse{}
-	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "SaveSpecialOffering", out, func(tx pgx.Tx, now time.Time) error {
+	err = s.run.Change(ctx, p, req.GetIdempotencyKey(), "SaveSpecialOffering", out, func(tx pgx.Tx, now time.Time) error {
 		d, err := lockDay(ctx, tx, req.GetSpecialDayId())
 		if err != nil {
 			return err
@@ -183,6 +183,14 @@ func (s *Service) SaveSpecialOffering(ctx context.Context, req *epochsv1.SaveSpe
 			return err
 		}
 		return changed(ctx, tx, now, d)
+	})
+	return out, s.seen(ctx, err, func(tx pgx.Tx, now time.Time) error {
+		o, err := findOffering(ctx, tx, out.GetOffering().GetId())
+		if err != nil {
+			return err
+		}
+		out.Offering = o.wire(p)
+		return nil
 	})
 }
 
@@ -306,7 +314,7 @@ func (s *Service) ReleaseSpecialOffering(ctx context.Context, req *epochsv1.Rele
 		return nil, err
 	}
 	out := &epochsv1.ReleaseSpecialOfferingResponse{}
-	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "ReleaseSpecialOffering", out, func(tx pgx.Tx, now time.Time) error {
+	err = s.run.Change(ctx, p, req.GetIdempotencyKey(), "ReleaseSpecialOffering", out, func(tx pgx.Tx, now time.Time) error {
 		o, d, err := mayChange(ctx, tx, p, req.GetOfferingId(), req.GetRowVersion())
 		if err != nil {
 			return err
@@ -337,6 +345,14 @@ func (s *Service) ReleaseSpecialOffering(ctx context.Context, req *epochsv1.Rele
 		}
 		out.Offering = o.wire(p)
 		return changed(ctx, tx, now, d)
+	})
+	return out, s.seen(ctx, err, func(tx pgx.Tx, now time.Time) error {
+		o, err := findOffering(ctx, tx, out.GetOffering().GetId())
+		if err != nil {
+			return err
+		}
+		out.Offering = o.wire(p)
+		return nil
 	})
 }
 

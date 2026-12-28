@@ -25,6 +25,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/calendar"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/daysheet"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -273,11 +274,20 @@ func TestSpecialDay_takesThePlaceOfThePlan(t *testing.T) {
 	if got := s.titles(emma, "", 9); got != title {
 		t.Errorf("before the release: %q", got)
 	}
+	asks := func() bool {
+		return must[catalog.Epoch](t)(catalog.Find(context.Background(), s.pool, s.epoch)).SpecialDays
+	}
+	if asks() {
+		t.Error("the weeks ask for a draft")
+	}
 	refused[epochsv1.SpecialEnrolmentState](t, "a family enrols in a draft", codes.NotFound, "offering")(s.enrol(s.as(mother), hut.Id, emma, true))
 
 	d = must[*epochsv1.SpecialDay](t)(s.release(admin, d))
 	if got := s.told(mother); got != "released" {
 		t.Errorf("at the release she heard: %q", got)
+	}
+	if !asks() {
+		t.Error("the weeks do not ask for a released special day")
 	}
 	if got := s.told(leos); got != "" {
 		t.Errorf("the mother of another class heard: %q", got)
@@ -456,6 +466,24 @@ func TestSpecialDay_rights(t *testing.T) {
 			t.Errorf("the list of %s: %d days, %d epochs, %v, %d children", who, len(l.Days), len(l.Epochs), l.CanEdit, len(l.Students))
 		}
 	}
+	// Of her own child she reads and does as staff nothing: the mother of Emma gives the offering.
+	children := func(ctx context.Context) []string {
+		var got []string
+		for _, c := range must[*epochsv1.ListSpecialParticipantsResponse](t)(s.svc.ListSpecialParticipants(ctx, &epochsv1.ListSpecialParticipantsRequest{OfferingId: draft.Id})).Children {
+			got = append(got, c.StudentId)
+		}
+		return got
+	}
+	emma := s.student("Emma Vogel")
+	if !slices.Contains(children(ruth), emma) {
+		t.Error("Emma is not on the list")
+	}
+	s.exec(`WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, '2026-08-01', '2026-08-01') RETURNING guardian_id)
+		INSERT INTO student_guardians SELECT $2::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-01,)' FROM g`, s.user("Ruth Ammann"), emma)
+	if slices.Contains(children(ruth), emma) {
+		t.Error("a teacher finds her own child")
+	}
+	refused[epochsv1.SpecialEnrolmentState](t, "a teacher enrols her own child as staff", codes.PermissionDenied, "student")(s.enrol(ruth, draft.Id, emma, true))
 	// The days move only when no offering would be left outside, and an offering goes with its notice to nobody while it is a draft.
 	f = s.week(middle)
 	f.FirstDay = date(11, 10)

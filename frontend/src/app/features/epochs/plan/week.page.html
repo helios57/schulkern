@@ -189,7 +189,7 @@
     </section>
   }
 
-  <sk-special-slot [epochId]="epoch()?.id ?? ''" [studentId]="api.child()" />
+  <sk-special-slot [epochId]="epoch()?.id ?? ''" [there]="!!epoch()?.specialDays" [studentId]="api.child()" />
   @if (!special.shown()) {
     <sk-text-week />
     <sk-nofixed-block [model]="m" />

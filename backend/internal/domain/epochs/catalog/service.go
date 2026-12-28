@@ -450,6 +450,7 @@ func epochProto(e Epoch, now time.Time) *epochsv1.Epoch {
 		Id: e.ID, Number: int32(e.Number), Dates: datesProto(e.Dates), State: states[st.State],
 		ClosingWeekNow: st.ClosingWeekNow, EnrolmentClosed: st.EnrolmentClosed, Overridden: e.Overridden,
 		OfferingCount: int32(e.Offerings), ReleasedCount: int32(e.Released), YearPlanningOpen: e.YearPlanningOpen(now),
+		SpecialDays: e.SpecialDays,
 	}
 	if from, ok := e.EnrolFrom(now); ok {
 		out.EnrolmentFrom = dateProto(from)

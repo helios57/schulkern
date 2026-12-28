@@ -15,6 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -105,7 +106,12 @@ func audienceKey(ctx context.Context, tx pgx.Tx, id string) (string, error) {
 }
 
 // name stores whom a special day holds for and its times. An unknown one is INVALID_ARGUMENT "audience".
+// A child who is kept from the caller was not in the form she was shown: she stays named.
 func name(ctx context.Context, tx pgx.Tx, id string, f *epochsv1.SpecialDayFields) error {
+	unseen, err := ids(ctx, tx, `SELECT student_id::text FROM special_day_students WHERE special_day_id = $1::uuid AND student_id::text = ANY($2::text[])`, id, append([]string{}, people.KeptBack(ctx)...))
+	if err != nil {
+		return err
+	}
 	for _, table := range []string{"special_day_places", "special_day_classes", "special_day_students", "special_day_times"} {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+table+` WHERE special_day_id = $1::uuid`, id); err != nil {
 			return err
@@ -119,7 +125,7 @@ func name(ctx context.Context, tx pgx.Tx, id string, f *epochsv1.SpecialDayField
 			sites, levels = append(sites, orNull(p.GetSiteId())), append(levels, orNull(p.GetLevelId()))
 		}
 	}
-	classes, students := unique(f.GetClassIds()), unique(f.GetStudentIds())
+	classes, students := unique(f.GetClassIds()), unique(append(unseen, f.GetStudentIds()...))
 	for _, x := range []struct {
 		sql  string
 		args []any
@@ -185,7 +191,7 @@ func (s *Service) SaveSpecialDay(ctx context.Context, req *epochsv1.SaveSpecialD
 		return nil, err
 	}
 	out := &epochsv1.SaveSpecialDayResponse{}
-	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "SaveSpecialDay", out, func(tx pgx.Tx, now time.Time) error {
+	err = s.run.Change(ctx, p, req.GetIdempotencyKey(), "SaveSpecialDay", out, func(tx pgx.Tx, now time.Time) error {
 		if _, err := catalog.Prepares(ctx, tx, p); err != nil {
 			return err
 		}
@@ -263,6 +269,14 @@ func (s *Service) SaveSpecialDay(ctx context.Context, req *epochsv1.SaveSpecialD
 			}
 		}
 		return s.answer(ctx, tx, now, d.id, &out.Day)
+	})
+	return out, s.seen(ctx, err, func(tx pgx.Tx, now time.Time) error {
+		d, err := findDay(ctx, tx, out.GetDay().GetId(), "")
+		if err != nil {
+			return err
+		}
+		out.Day, err = wireDay(ctx, tx, now, d)
+		return err
 	})
 }
 
@@ -427,7 +441,7 @@ func (s *Service) ReleaseSpecialDay(ctx context.Context, req *epochsv1.ReleaseSp
 		return nil, err
 	}
 	out := &epochsv1.ReleaseSpecialDayResponse{}
-	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "ReleaseSpecialDay", out, func(tx pgx.Tx, now time.Time) error {
+	err = s.run.Change(ctx, p, req.GetIdempotencyKey(), "ReleaseSpecialDay", out, func(tx pgx.Tx, now time.Time) error {
 		if _, err := catalog.Prepares(ctx, tx, p); err != nil {
 			return err
 		}
@@ -461,6 +475,14 @@ func (s *Service) ReleaseSpecialDay(ctx context.Context, req *epochsv1.ReleaseSp
 			return err
 		}
 		return s.answer(ctx, tx, now, d.id, &out.Day)
+	})
+	return out, s.seen(ctx, err, func(tx pgx.Tx, now time.Time) error {
+		d, err := findDay(ctx, tx, out.GetDay().GetId(), "")
+		if err != nil {
+			return err
+		}
+		out.Day, err = wireDay(ctx, tx, now, d)
+		return err
 	})
 }
 

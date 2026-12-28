@@ -170,6 +170,7 @@ test.describe('UJ-17 special days', () => {
 
   test('the school admin decides what happens to the usual offering whose teacher is away @UJ-17.S233 @phone', async ({
     page,
+    newTab,
     server,
     shot,
   }) => {
@@ -185,9 +186,12 @@ test.describe('UJ-17 special days', () => {
     await clash.getByTestId('special.clash.choice').selectOption({ label: 'Vertretung: Ruth Ammann' });
     await expect(clash.getByTestId('special.clash.open')).toHaveCount(0);
     await clash.getByTestId('special.clash.choice').selectOption({ label: 'Fällt aus' });
-    await page.reload();
+    // It is saved: another tab of hers shows it.
+    const beside = await newTab();
+    await beside.goto(`/modules/special/${world.id}`);
+    await expect(beside.getByTestId('special.clash.choice')).toHaveValue('dropped');
+    await expect(beside.getByTestId('special.clash.open')).toHaveCount(0);
     await expect(clash.getByTestId('special.clash.choice')).toHaveValue('dropped');
-    await expect(clash.getByTestId('special.clash.open')).toHaveCount(0);
   });
 
   test('Petra enrols a child in her offering and finds the special week in her own timetable @UJ-17.S234 @phone', async ({
