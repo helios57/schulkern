@@ -92,7 +92,7 @@ func init() {
 	add("SetOfferingCover", func(w *walkWorld) proto.Message { // the usual offering of her teacher goes on for Leo, whom the special day does not name
 		leo, usual := w.neutral["student_id"], w.neutral["offering_id"]
 		w.again(seed.Karin).Unary(planService+"Enrol", &epochsv1.EnrolRequest{IdempotencyKey: walkKey(), StudentId: leo, OfferingId: usual}, &epochsv1.EnrolResponse{})
-		w.exec(`UPDATE enrolments SET status = 'CONFIRMED' WHERE offering_id = $1::uuid AND plan_id IN (SELECT plan_id FROM epoch_plans WHERE student_id = $2::uuid)`, usual, leo)
+		w.exec(`UPDATE enrolments SET status = 'CONFIRMED', cancelled_at = NULL, cancel_reason = NULL WHERE offering_id = $1::uuid AND plan_id IN (SELECT plan_id FROM epoch_plans WHERE student_id = $2::uuid)`, usual, leo)
 		id, offering := made(w, true)
 		w.exec(`DELETE FROM special_enrolments WHERE offering_id = $1::uuid AND student_id = $2::uuid`, offering, leo)
 		w.exec(`DELETE FROM special_day_students WHERE special_day_id = $1::uuid AND student_id = $2::uuid`, id, leo)

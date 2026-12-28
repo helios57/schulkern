@@ -31,6 +31,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/health"
@@ -199,6 +200,26 @@ type ready struct {
 var measured *struct {
 	school testfx.DerivedTemplate
 	tracer pgx.QueryTracer
+}
+
+// standsIn is the one substitution of a test (SCHULKERN_E2E_STANDS_IN, "<account> <student>"): the account stands in at every instant for whoever is
+// responsible for the student (REQ-CUST-SAFE-012).
+type standsIn struct{ user, student string }
+
+func standsInFor(env string) duty.Substitutions {
+	user, student, ok := strings.Cut(env, " ")
+	if !ok {
+		return nil
+	}
+	return standsIn{user, student}
+}
+
+// StandsInFor implements duty.Substitutions.
+func (x standsIn) StandsInFor(_ context.Context, _ duty.Querier, _ time.Time, userID string) ([]string, error) {
+	if userID != x.user {
+		return nil, nil
+	}
+	return []string{x.student}, nil
 }
 
 func run(ctx context.Context, getenv func(string) string, stdout io.Writer) error {
@@ -411,7 +432,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	}
 	defer func() { _ = idp.Close(context.Background()) }()
 	a, err := app.Start(ctx, cfg, app.Options{Clock: fake, Listener: listener, DB: db, Mailer: mailer, OAuth: []oidc.Provider{idp.Microsoft(), idp.Google()},
-		PushAllowed: func(u *url.URL) bool { return u.Hostname() == "127.0.0.1" }})
+		PushAllowed: func(u *url.URL) bool { return u.Hostname() == "127.0.0.1" }, Substitutions: standsInFor(getenv("SCHULKERN_E2E_STANDS_IN"))})
 	if err != nil {
 		return err
 	}

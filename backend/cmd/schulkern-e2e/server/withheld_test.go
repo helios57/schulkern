@@ -28,16 +28,6 @@ import (
 // tells when and where Mael is, over the socket and by link, as a father who keeps custody and as a member of the staff. The same calls for Leo,
 // whose guardian he is too for these tests, prove that the denial is about the restriction.
 
-const (
-	emergencyService = "/schulkern.health.v1.EmergencyListService/"
-	weekPlanService  = "/schulkern.weekplans.v1.WeekPlanService/"
-	pickupService    = "/schulkern.core.v1.PickupService/"
-	scheduleService  = "/schulkern.schedules.v1.ScheduleService/"
-	postService      = "/schulkern.comm.v1.AnnouncementService/"
-)
-
-var reto = seed.Person{Email: "reto@example.ch", FirstName: "Reto", LastName: "Wyss", Roles: authz.RoleGuardian}
-
 // restrictedHarness starts the test build with the features that tell where a child is; Reto keeps custody of Mael and has Leo as well.
 func restrictedHarness(t *testing.T) (h *harness, karin *testfx.RPC, mael, leo, restriction string) {
 	t.Helper()

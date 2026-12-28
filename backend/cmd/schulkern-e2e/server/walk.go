@@ -273,6 +273,25 @@ var notWalked = map[string]string{
 	"/schulkern.events.v1.EventService/Subscribe":         "the live stream; its scopes are tested in core/events",
 }
 
+const (
+	emergencyService = "/schulkern.health.v1.EmergencyListService/"
+	weekPlanService  = "/schulkern.weekplans.v1.WeekPlanService/"
+	pickupService    = "/schulkern.core.v1.PickupService/"
+	scheduleService  = "/schulkern.schedules.v1.ScheduleService/"
+	postService      = "/schulkern.comm.v1.AnnouncementService/"
+	catalogService   = "/schulkern.epochs.v1.CatalogService/"
+	planService      = "/schulkern.epochs.v1.PlanService/"
+)
+
+// Status codes of the answers.
+const (
+	codePermissionDenied = 7
+	codeInternal         = 13
+	codeUnauthenticated  = 16
+)
+
+var reto = seed.Person{Email: "reto@example.ch", FirstName: "Reto", LastName: "Wyss", Roles: authz.RoleGuardian}
+
 // walkWorld is a school in which everything there is about Mael exists.
 type walkWorld struct {
 	*harness
@@ -305,11 +324,18 @@ type walkSchools struct {
 // server starts one at the instant, on a clone of a template ("" for the fixture template), and saves the clone at its end when save is given.
 func (s *walkSchools) server(t *testing.T, at time.Time, template, save string) *harness {
 	t.Helper()
+	return s.serverWith(t, at, template, save, nil)
+}
+
+// serverWith is server with more of the environment.
+func (s *walkSchools) serverWith(t *testing.T, at time.Time, template, save string, more map[string]string) *harness {
+	t.Helper()
 	env := map[string]string{"SCHULKERN_TEST_SMTP_ADDR": os.Getenv(testfx.EnvSMTPAddr), "SCHULKERN_FEATURES": walkFeatures, "SCHULKERN_E2E_SAVE_AS": save,
 		"SCHULKERN_E2E_NOW": at.Format(time.RFC3339)}
 	if template != "" {
 		env["SCHULKERN_E2E_TEMPLATE"], env["SCHULKERN_E2E_BUILT"] = template, "1"
 	}
+	maps.Copy(env, more)
 	return startHarness(t, env)
 }
 
@@ -517,11 +543,11 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	unary(t, karin, "/schulkern.health.v1.DiagnosisService/SaveDiagnosis", &healthv1.SaveDiagnosisRequest{IdempotencyKey: key(), StudentId: w.mael, Text: markInfo}, &healthv1.SaveDiagnosisResponse{})
 	unary(t, sandra, "/schulkern.health.v1.DiagnosisService/SetDiagnosisConsent", &healthv1.SetDiagnosisConsentRequest{IdempotencyKey: key(), StudentId: w.mael, Agree: true}, &healthv1.SetDiagnosisConsentResponse{})
 	w.exec(`INSERT INTO student_documents (document_id, student_id, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_by, uploaded_at)
-		VALUES (uuidv7(), $1::uuid, 'DIAGNOSES', decode(repeat('01', 40), 'hex'), repeat('0', 64), 'application/pdf', 1, true, $2::uuid, '2026-10-01')`, w.mael, w.sandraUser)
+		VALUES (gen_random_uuid(), $1::uuid, 'DIAGNOSES', decode(repeat('01', 40), 'hex'), repeat('0', 64), 'application/pdf', 1, true, $2::uuid, '2026-10-01')`, w.mael, w.sandraUser)
 	// A document of the school's kinds about her, and one she does not need.
 	contract, dentist := w.text(`SELECT kind_id::text FROM document_kinds WHERE name = 'Vertrag'`), w.text(`SELECT kind_id::text FROM document_kinds WHERE name = 'Zahnarztbestätigung'`)
 	w.exec(`INSERT INTO student_documents (document_id, student_id, shelf, kind_id, dated_on, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_by, uploaded_at)
-		VALUES (uuidv7(), $1::uuid, 'SCHOOL', $3::uuid, '2026-10-01', decode(repeat('02', 40), 'hex'), repeat('1', 64), 'application/pdf', 1, true, $2::uuid, '2026-10-01')`, w.mael, w.sandraUser, contract)
+		VALUES (gen_random_uuid(), $1::uuid, 'SCHOOL', $3::uuid, '2026-10-01', decode(repeat('02', 40), 'hex'), repeat('1', 64), 'application/pdf', 1, true, $2::uuid, '2026-10-01')`, w.mael, w.sandraUser, contract)
 	unary(t, karin, "/schulkern.core.v1.DocumentService/SetDocumentMark", &corev1.SetDocumentMarkRequest{IdempotencyKey: key(), StudentId: w.mael, KindId: dentist,
 		Mark: corev1.DocumentMark_DOCUMENT_MARK_NOT_NEEDED, Reason: "ZMARKNOTNEEDED"}, &corev1.SetDocumentMarkResponse{})
 	// A letter about her that both parents have.
@@ -1001,6 +1027,7 @@ var walkedRoles = map[string]authz.Role{
 
 // notAsTwin are the RPCs whose answer differs from the twin's for a reason that is no error of the program, with the reason.
 var notAsTwin = map[string]string{
+	"/schulkern.core.v1.MasterDataService/ArchiveClass":        "the refusal counts the children he sees in the class, without her, as the page does",
 	"/schulkern.core.v1.SchoolDatesService/ListSchoolDates":    "whoever works at the school too asks as a guardian alone, who knows of no year in preparation",
 	"/schulkern.core.v1.YearPartService/GetYearPart":           "whoever works at the school too asks as a guardian alone, who knows of no year in preparation",
 	"/schulkern.core.v1.YearPartService/ConfirmYearPart":       "whoever works at the school too asks as a guardian alone, who knows of no year in preparation",
@@ -1016,8 +1043,8 @@ var notAsTwin = map[string]string{
 	"/schulkern.epochs.v1.CatalogService/GetWeekProgramme":     "a guardian reads the offerings of the grids of the children she has here",
 }
 
-// @UJ-10.E50
-func TestWalk(t *testing.T) {
+// walkNamed is the walk (TestWalk).
+func walkNamed(t *testing.T) {
 	t.Parallel()
 	schools := newWalkSchools(t)
 	for name, part := range map[string]func(*testing.T, *walkSchools){

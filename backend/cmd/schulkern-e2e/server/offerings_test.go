@@ -16,8 +16,7 @@ import (
 // its own clone.
 
 const (
-	catalogService = "/schulkern.epochs.v1.CatalogService/"
-	codeNotFound   = 5
+	codeNotFound = 5
 )
 
 // @UJ-14.E7

@@ -97,6 +97,8 @@ type Options struct {
 	OAuth []oidc.Provider
 	// PushAllowed decides which push services are called; nil: those of the browsers (push.KnownService). The test build passes its local one.
 	PushAllowed func(*url.URL) bool
+	// Substitutions says who stands in for whom now; nil: nobody, as long as no feature knows it. The test build passes the one its test names.
+	Substitutions duty.Substitutions
 }
 
 // App is a running installation.
@@ -475,7 +477,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}).WithFieldKeys(cfg.FieldKeys).Attach(a.jobs))
 
 	// Whom the school calls about a student (slice 6A.1), and who is on duty and at school today: the enabled features say who is absent.
-	dutyHooks := &duty.Hooks{}
+	dutyHooks := &duty.Hooks{Substitutions: opts.Substitutions}
 	corev1.RegisterEmergencyContactServiceServer(rpc, contacts.NewService(a.pool, a.clock, a.log, dutyHooks))
 	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner; the settings keep the sites and levels a list names.
 	choreService = chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake).WithHooks(halfDays, who, there, dutyHooks)

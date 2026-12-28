@@ -57,6 +57,9 @@ var allowed = map[string]struct {
 	"cmd/schulkern-e2e/server/fresh.go":                {1, "the years of the fixture"},
 	"cmd/schulkern-e2e/server/harness.go":              {1, "a test asks for the year it has planned"},
 	"cmd/schulkern-e2e/server/quiet_leak.go":           {1, "a leak test asks with the years of the fixture"},
+	"cmd/schulkern-e2e/server/kept_leak.go":            {2, "a leak test asks with the years of the fixture"},
+	"cmd/schulkern-e2e/server/walk.go":                 {6, "a leak test asks with the years of the fixture"},
+	"cmd/schulkern-e2e/server/walk_commands.go":        {1, "a leak test asks with the years of the fixture"},
 	"cmd/schulkern-e2e/server/schoolyear_leak.go":      {1, "a leak test asks with the years of the fixture"},
 }
 

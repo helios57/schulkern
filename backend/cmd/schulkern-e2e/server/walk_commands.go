@@ -416,8 +416,8 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	},
 	// The rules of a grid answer with the names of the children who see it by them.
 	"/schulkern.epochs.v1.CatalogService/SaveGridGradeRules": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
-		grid := w.text(`WITH s AS (INSERT INTO sites (name) VALUES ('Rundgang Ost') RETURNING site_id) INSERT INTO time_grids (name, site_id) SELECT 'Rundgang Ost', site_id FROM s RETURNING time_grid_id::text`)
-		grade := w.text(`SELECT grade::text FROM student_enrollments WHERE student_id = $1::uuid ORDER BY active_period LIMIT 1`, w.mael)
+		grid := w.text(`WITH s AS (INSERT INTO sites (name) SELECT 'Rundgang Ost ' || count(*) FROM sites RETURNING site_id, name) INSERT INTO time_grids (name, site_id) SELECT name, site_id FROM s RETURNING time_grid_id::text`)
+		grade := w.text(`SELECT grade::text FROM student_enrollments WHERE student_id = $1::uuid ORDER BY active_period LIMIT 1`, w.neutral["student_id"])
 		n, _ := strconv.Atoi(grade)
 		return []proto.Message{&epochsv1.SaveGridGradeRulesRequest{IdempotencyKey: uuid.New().String(), GridId: grid, Rules: []*epochsv1.GridGradeRule{{Grade: int32(n)}}}}
 	},
@@ -456,8 +456,8 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 			First: "17:00", Count: 4, Minutes: 15, SeparateParents: true}}
 	},
 	"/schulkern.comm.v1.ConferenceRoundService/SaveConferenceRound": func(w *walkWorld, _ *testfx.RPC) []proto.Message { return []proto.Message{walkRound(w)} },
-	"/schulkern.comm.v1.ConferenceRoundService/SaveConferencePlan": func(*walkWorld, *testfx.RPC) []proto.Message {
-		return []proto.Message{&commv1.SaveConferencePlanRequest{IdempotencyKey: uuid.New().String(), Plan: &commv1.ConferencePlan{Name: "Rundgang " + uuid.New().String()[:8], Groups: []*commv1.ConferenceSettings{walkSettings()}}}}
+	"/schulkern.comm.v1.ConferenceRoundService/SaveConferencePlan": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&commv1.SaveConferencePlanRequest{IdempotencyKey: uuid.New().String(), Plan: &commv1.ConferencePlan{Name: "Rundgang " + w.text(`SELECT count(*)::text FROM conference_plans`), Groups: []*commv1.ConferenceSettings{walkSettings()}}}}
 	},
 	"/schulkern.comm.v1.ConferenceRoundService/RemoveConferencePlan": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&commv1.RemoveConferencePlanRequest{IdempotencyKey: uuid.New().String(), Version: 1, PlanId: w.text(`INSERT INTO conference_plans (name) VALUES (gen_random_uuid()::text) RETURNING plan_id::text`)}}
@@ -624,7 +624,7 @@ func walkSettings() *commv1.ConferenceSettings {
 
 // walkRound is a round of conferences for the whole school.
 func walkRound(w *walkWorld) *commv1.SaveConferenceRoundRequest {
-	return &commv1.SaveConferenceRoundRequest{IdempotencyKey: uuid.New().String(), Round: &commv1.ConferenceRound{Name: "Rundgang", Groups: []*commv1.ConferenceGroup{{Settings: walkSettings(),
+	return &commv1.SaveConferenceRoundRequest{IdempotencyKey: uuid.New().String(), Round: &commv1.ConferenceRound{Name: "Rundgang " + w.text(`SELECT count(*)::text FROM conference_rounds`), Groups: []*commv1.ConferenceGroup{{Settings: walkSettings(),
 		DateId: w.text(`SELECT date_id::text FROM school_dates WHERE first_day = '2027-01-20' LIMIT 1`), Deadline: &commonv1.LocalDate{Year: 2027, Month: 1, Day: 13}}}}}
 }
 
@@ -640,7 +640,7 @@ func freshRound(w *walkWorld, who *testfx.RPC) string {
 // walkTalk is a short talk about Leo with a guardian of his.
 func walkTalk(w *walkWorld) *commv1.SaveShortTalkRequest {
 	return &commv1.SaveShortTalkRequest{IdempotencyKey: uuid.New().String(), TalkId: uuid.New().String(), StudentId: w.neutral["student_id"], Kind: commv1.ShortTalkKind_SHORT_TALK_KIND_PHONE, Day: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 2},
-		StartsAt: "10:00", GuardianId: w.neutral["guardian_id"], Text: "Rundgang"}
+		StartsAt: w.text(`SELECT to_char(time '10:00' + count(*) * interval '1 minute', 'HH24:MI') FROM conference_talks`), GuardianId: w.neutral["guardian_id"], Text: "Rundgang"}
 }
 
 // freshTalk writes one down as the caller and shares it when asked; empty when she may not.

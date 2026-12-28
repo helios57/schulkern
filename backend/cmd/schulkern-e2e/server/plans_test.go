@@ -11,8 +11,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
-const planService = "/schulkern.epochs.v1.PlanService/"
-
 // @UJ-14.E22
 func TestPlans_aDraftCannotBeEnrolled(t *testing.T) {
 	t.Parallel()
