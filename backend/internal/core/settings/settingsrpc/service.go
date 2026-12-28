@@ -33,6 +33,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -220,7 +221,7 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 			if err := settings.LockWindows(ctx, tx, req.GetGridId()); err != nil {
 				return nil, err
 			}
-			uses, err := s.usages.Count(ctx, tx, now)
+			uses, err := s.uses(ctx, tx, now)
 			if err != nil {
 				return nil, err
 			}
@@ -242,7 +243,8 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 				change.Field += ":" + name // the windows of another grid than the default one
 			}
 			// A new start or end of a window in use is a warning: without a reason nothing is written.
-			if moved := settings.WindowChanges(before, after, uses); len(moved) > 0 {
+			moved := settings.WindowChanges(before, after, uses)
+			if len(moved) > 0 {
 				if reason == "" {
 					impacts, err := s.usages.Impact(ctx, tx, moved, now)
 					if err != nil {
@@ -250,10 +252,15 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 					}
 					return nil, &windowWarning{impacts}
 				}
+				change.Reason, change.Override = reason, true
+			}
+			if uses.All { // the family of a child whom the caller does not read of is told all the same
+				moved = settings.MovedWindows(before, after)
+			}
+			if len(moved) > 0 {
 				if err := s.usages.Changed(ctx, tx, moved, p.UserID, reason, now); err != nil {
 					return nil, err
 				}
-				change.Reason, change.Override = reason, true
 			}
 			return []settings.Change{change}, nil
 		}, out,
@@ -273,6 +280,13 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 		return nil, err
 	}
 	return out, nil
+}
+
+// uses counts what uses the entries of the lists in a command; whoever a pickup restriction names removes none of them (settings.ErrSomeoneElse).
+func (s *Service) uses(ctx context.Context, tx pgx.Tx, now time.Time) (settings.Uses, error) {
+	uses, err := s.usages.Count(ctx, tx, now)
+	uses.All = len(people.KeptBack(ctx)) > 0
+	return uses, err
 }
 
 // gridName is the name of a grid other than the default one ("" for the default grid).
@@ -325,7 +339,7 @@ func (s *Service) DeleteTimeGrid(ctx context.Context, req *corev1.DeleteTimeGrid
 	out := &corev1.DeleteTimeGridResponse{}
 	err := s.commit(ctx, p, req.GetIdempotencyKey(), "DeleteTimeGrid", req.GetExpectedVersion(),
 		func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			uses, err := s.usages.Count(ctx, tx, s.clock.Now())
+			uses, err := s.uses(ctx, tx, s.clock.Now())
 			if err != nil {
 				return nil, err
 			}
@@ -510,6 +524,8 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 		return warn
 	case errors.Is(err, settings.ErrInvalid):
 		return invalidArgument(err)
+	case errors.Is(err, settings.ErrSomeoneElse):
+		return status.Error(codes.FailedPrecondition, "someone_else")
 	case errors.Is(err, settings.ErrStale):
 		return status.Error(codes.Aborted, "stale")
 	case errors.Is(err, errKeyReused):
@@ -815,7 +831,7 @@ func (s *Service) section(p session.Principal, req *corev1.SaveSchoolSettingsReq
 			return nil, invalidArgument(err)
 		}
 		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			uses, err := s.usages.Count(ctx, tx, s.clock.Now())
+			uses, err := s.uses(ctx, tx, s.clock.Now())
 			if err != nil {
 				return nil, err
 			}
@@ -833,7 +849,7 @@ func (s *Service) section(p session.Principal, req *corev1.SaveSchoolSettingsReq
 			return nil, invalidArgument(err)
 		}
 		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			uses, err := s.usages.Count(ctx, tx, s.clock.Now())
+			uses, err := s.uses(ctx, tx, s.clock.Now())
 			if err != nil {
 				return nil, err
 			}
@@ -928,7 +944,7 @@ func (s *Service) section(p session.Principal, req *corev1.SaveSchoolSettingsReq
 			if err := s.usages.KeepLevels(ctx, tx, clean, s.clock.Now()); err != nil {
 				return nil, err
 			}
-			changes, err := settings.SaveLevels(ctx, tx, today, clean)
+			changes, err := settings.SaveLevels(ctx, tx, today, clean, people.KeptBack(ctx)...)
 			if err != nil {
 				return nil, err
 			}
@@ -937,7 +953,7 @@ func (s *Service) section(p session.Principal, req *corev1.SaveSchoolSettingsReq
 				return nil, err
 			}
 			// Grades no level holds are a warning, never a refusal.
-			open, err := settings.GradesWithoutLevel(ctx, tx, today, clean)
+			open, err := settings.GradesWithoutLevel(ctx, tx, today, clean, people.KeptBack(ctx)...)
 			if err != nil {
 				return nil, err
 			}

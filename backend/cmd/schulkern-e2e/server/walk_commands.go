@@ -493,15 +493,27 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	// The windows as they are, one of them at another time: whom it touches is asked before it is saved.
 	"/schulkern.core.v1.SettingsService/SaveTimeWindows": func(w *walkWorld, who *testfx.RPC) []proto.Message {
 		var out []proto.Message
+		more := int64(0) // what is saved before these
+		// In the grid where only the child of the walk of the commands has something: the window goes, and it gets another time without a reason.
+		for _, windows := range [][]*corev1.TimeWindow{nil, {{Id: w.text(`SELECT coalesce((SELECT time_window_id::text FROM time_windows JOIN time_grids g ON g.time_grid_id = grid_id WHERE g.name = 'Nur hier'), '')`),
+			Weekday: 1, Position: 1, StartsAt: "08:05", EndsAt: "09:00", Kind: corev1.TimeWindowKind_TIME_WINDOW_KIND_MODULE}}} {
+			if grid := w.text(`SELECT coalesce((SELECT time_grid_id::text FROM time_grids WHERE name = 'Nur hier'), '')`); grid != "" {
+				version, _ := strconv.ParseInt(w.text(`SELECT version::text FROM school_settings`), 10, 64)
+				out, more = append(out, &corev1.SaveTimeWindowsRequest{IdempotencyKey: uuid.New().String(), ExpectedVersion: version, GridId: grid, TimeWindows: windows}), 1
+			}
+		}
 		for _, reason := range []string{"", "Rundgang"} {
 			var now corev1.GetSchoolSettingsResponse
 			if code, _ := who.Unary(settingsService+"GetSchoolSettings", &corev1.GetSchoolSettingsRequest{}, &now); code != 0 {
 				return nil
 			}
-			req := &corev1.SaveTimeWindowsRequest{IdempotencyKey: uuid.New().String(), ExpectedVersion: now.Settings.Version, OverrideReason: reason}
+			req := &corev1.SaveTimeWindowsRequest{IdempotencyKey: uuid.New().String(), ExpectedVersion: now.Settings.Version + more, OverrideReason: reason}
 			for _, x := range now.Settings.TimeWindows {
 				if x.GridId == "" || x.GridId == w.neutral["grid_id"] {
-					if x.Weekday == 1 && x.Position == 1 {
+					switch {
+					case x.StartsAt == "13:30":
+						x.StartsAt = "13:35"
+					case x.Position == 1 && x.StartsAt > "07:55":
 						x.StartsAt = "07:55"
 					}
 					req.TimeWindows = append(req.TimeWindows, x)

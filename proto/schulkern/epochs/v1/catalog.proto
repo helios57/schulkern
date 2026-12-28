@@ -143,7 +143,8 @@ service CatalogService {
   // email, with the optional message). When it holds enrolments and its epoch has started, the soft rule
   // EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit
   // row is an override. One audit row (slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the
-  // warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.
+  // warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any. `held` in the
+  // answer, not the count, says which way the cancel goes.
   rpc CancelOffering(CancelOfferingRequest) returns (CancelOfferingResponse);
   // Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*),
   // or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is
@@ -855,6 +856,9 @@ message CancelOfferingResponse {
   bool requested = 4;
   // The ID of the request to the school admin (UUID); empty unless requested.
   string request_id = 5;
+  // The cancel goes the way of an offering with enrolments: a teacher's is a request, and `only_if_empty` holds it back. It says so of every
+  // offering to a caller whom a pickup restriction names, also with enrolments = 0 (REQ-CUST-SAFE-012).
+  bool held = 6;
 }
 
 // The state of an epoch: it follows from the dates and the server's clock alone.

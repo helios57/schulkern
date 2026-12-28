@@ -101,6 +101,7 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			return err
 		}
 	}
+	out.Held = held
 	// The plain confirmation of an offering nobody held when the page opened: enrolments that came in since
 	// hold it back and are counted, for everyone who asks.
 	if req.GetOnlyIfEmpty() && held {

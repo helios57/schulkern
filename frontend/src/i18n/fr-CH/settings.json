@@ -198,6 +198,7 @@
   "loadNew": "Charger le nouvel état",
   "error.entry": "Pas enregistré: plus haut, une saisie n’est pas encore correcte.",
   "toEntry": "Aller à la saisie",
+  "error.someoneElse": "Tu ne peux rien supprimer ni réorganiser ici. Demande-le à une autre personne de la direction.",
   "error.save": "Pas enregistré: le serveur n’a pas répondu. Merci d’enregistrer à nouveau.",
   "error.load": "Les paramètres n’ont pas pu être chargés.",
   "more": "Autres réglages",

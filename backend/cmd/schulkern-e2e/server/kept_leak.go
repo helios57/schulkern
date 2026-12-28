@@ -29,8 +29,10 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -149,6 +151,24 @@ func (s *keptSchools) furnish(w *walkWorld) {
 			EXCEPTION WHEN integrity_constraint_violation OR raise_exception OR generated_always THEN NULL;
 			END; END LOOP; END $do$`)
 	}
+	// What she alone has in the windows of a grid, and what somebody named may not remove: a self module in a grid of its own, her coaching appointment
+	// in a window, a class and an Art without anybody. And a draft and a request that somebody decides.
+	w.exec(`WITH s AS (INSERT INTO sites (name) VALUES ('Nur hier'), ('Nur dort'), ('Gitter') RETURNING site_id, name),
+			g AS (INSERT INTO time_grids (name, site_id) SELECT name, site_id FROM s WHERE name <> 'Gitter' RETURNING time_grid_id)
+		INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) SELECT time_grid_id, 1, 1, '08:00', '09:00', 'MODULE' FROM g`)
+	w.exec(`INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, weekday, window_position, grid_id, submitted_at, created_at, updated_at)
+		SELECT $1::uuid, epoch_id, 'Vogel', 1, 1, 1, (SELECT time_grid_id FROM time_grids WHERE name = 'Nur hier'), created_at, created_at, updated_at FROM epoch_plans
+		WHERE plan_id = (SELECT plan_id FROM enrolments WHERE enrolment_id = $2::uuid)`, w.mael, w.ids["enrolment_id"][0])
+	w.exec(`UPDATE coaching_appointments SET starts_at = NULL, ends_at = NULL, window_id = (SELECT time_window_id FROM time_windows WHERE grid_id = coaching_appointments.grid_id AND weekday = 2 AND position = 1)
+		WHERE appointment_id = $1::uuid`, w.ids["appointment_id"][0])
+	w.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Leer' FROM classes WHERE class_id = $1::uuid`, w.neutral["class_id"])
+	w.exec(`INSERT INTO offering_types (grid_id, label, kind, position) SELECT time_grid_id, 'Unbenutzt', 'TASKS', 99 FROM time_grids WHERE is_default`)
+	unary(w.t, w.again(seed.Lukas), postService+"SaveAnnouncement", func() *commv1.SaveAnnouncementRequest {
+		draft := letterToTheClass(w)
+		draft.Publish = false
+		return draft
+	}(), &commv1.SaveAnnouncementResponse{})
+	unary(w.t, w.again(seed.Lukas), catalogService+"CancelOffering", &epochsv1.CancelOfferingRequest{IdempotencyKey: uuid.New().String(), OfferingId: w.ids["offering_id"][0], OverrideReason: "x"}, &epochsv1.CancelOfferingResponse{})
 	unary(w.t, w.again(seed.Karin), "/schulkern.account.v1.AccountService/GetPush", &accountv1.GetPushRequest{}, &accountv1.GetPushResponse{}) // the key of the installation
 	w.exec(`CREATE SCHEMA walk`)
 	w.exec(`CREATE TABLE walk.log (seq bigint GENERATED ALWAYS AS IDENTITY, tbl text, op text, before jsonb, after jsonb)`)
@@ -172,8 +192,12 @@ func (s *keptSchools) move(w *walkWorld, class bool) {
 	w.exec(`UPDATE enrolments SET offering_id = (SELECT offering_id FROM module_offerings WHERE group_label = 'Woanders' ORDER BY offering_id LIMIT 1) WHERE enrolment_id = $1::uuid`, w.ids["enrolment_id"][0])
 	w.exec(`UPDATE absences SET first_day = first_day + 7, last_day = last_day + 7, sent_first_day = sent_first_day + 7, sent_last_day = sent_last_day + 7 WHERE student_id = $1::uuid`, w.mael)
 	w.exec(`UPDATE bus_subscriptions SET weekday = 3 WHERE student_id = $1::uuid`, w.mael)
-	if n := w.count(`SELECT count(*) FROM walk.log WHERE op = 'UPDATE' AND before <> after AND tbl IN ('enrolments', 'absences', 'bus_subscriptions')`); n < 3 {
-		w.t.Fatalf("only %d things of hers moved", n)
+	w.exec(`UPDATE self_modules SET grid_id = (SELECT time_grid_id FROM time_grids WHERE name = 'Nur dort') WHERE student_id = $1::uuid AND title = 'Vogel'`, w.mael)
+	w.exec(`UPDATE coaching_appointments SET weekday = 4, first_day = first_day + 2, window_id = (SELECT time_window_id FROM time_windows WHERE grid_id = coaching_appointments.grid_id AND weekday = 4 AND position = 1)
+		WHERE appointment_id = $1::uuid`, w.ids["appointment_id"][0])
+	w.exec(`UPDATE module_offerings SET weekday = 5 WHERE personal_for_student_id = $1::uuid`, w.mael)
+	if n := w.count(`SELECT count(DISTINCT tbl) FROM walk.log WHERE op = 'UPDATE' AND before <> after AND tbl IN ('enrolments', 'absences', 'bus_subscriptions', 'self_modules', 'coaching_appointments', 'module_offerings')`); n < 6 {
+		w.t.Fatalf("only %d kinds of things of hers moved", n)
 	}
 	w.exec(`TRUNCATE walk.log`)
 }
@@ -542,7 +566,8 @@ func (w *keptWorld) changes() []change {
 	if err := w.onClone(func(ctx context.Context, conn *pgx.Conn) error {
 		rows, err := conn.Query(ctx, `
 			SELECT seq, tbl, op, coalesce(ARRAY(SELECT n.key FROM jsonb_each_text(before) o JOIN jsonb_each_text(after) n ON n.key = o.key AND n.value IS DISTINCT FROM o.value ORDER BY 1), '{}'),
-			       EXISTS (SELECT 1 FROM unnest($2::text[]) h WHERE strpos(before::text, h) > 0)
+			       EXISTS (SELECT 1 FROM unnest($2::text[]) h WHERE strpos(coalesce(before, after)::text, h) > 0)
+			       AND NOT (op = 'INSERT' AND EXISTS (SELECT 1 FROM walk.log l WHERE l.seq < log.seq AND l.tbl = log.tbl AND l.op = 'DELETE' AND l.before = log.after))
 			       AND NOT (op = 'DELETE' AND EXISTS (SELECT 1 FROM walk.log l WHERE l.seq > log.seq AND l.tbl = log.tbl AND l.op = 'INSERT' AND l.after = log.before)), -- a list that is written anew with her
 			       CASE WHEN tbl = 'notifications' AND op = 'INSERT' AND after ->> 'user_id' = $3 THEN (after - 'notification_id' - 'created_at')::text ELSE '' END
 			FROM walk.log WHERE seq > $1 ORDER BY seq`, w.since, w.schools.hers, w.reto)
@@ -821,7 +846,8 @@ func (k *keptWalk) send(name string, req [2]proto.Message, command bool) (int, s
 	for _, list := range changed {
 		for _, c := range list {
 			method := name[strings.LastIndex(name, "/")+1:]
-			if what := c.table + " " + c.op; c.hers && (c.op == "DELETE" || len(c.fields) > 0) && hersMayChange[c.table] == "" && hersMayChange[method+" "+c.table] == "" {
+			if what := c.table + " " + c.op; c.hers && (c.op != "UPDATE" || len(c.fields) > 0) && hersMayChange[c.table] == "" && hersMayChange[method+" "+c.table] == "" &&
+				(c.op != "INSERT" || hersMayCome[c.table] == "" && hersMayCome[method+" "+c.table] == "") {
 				k.find("%s: %s of hers %v", name, what, c.fields)
 			}
 		}
@@ -1087,6 +1113,23 @@ var hersMayChange = map[string]string{
 	"RemoveConferenceRound conference_round_team":        "the round goes as a whole, for everybody",
 }
 
+// hersMayCome is what a command of his may add about her, by the table alone or after the name of the command, with the reason: what goes to everybody
+// goes to her and her family too, and his answer does not say it.
+var hersMayCome = map[string]string{
+	"notifications":                                 "whoever is concerned is told as usual; what he is told himself is compared",
+	"announcement_students":                         "a letter to a whole class or a whole list is one to her family too",
+	"evacuation_people":                             "an evacuation counts everybody, also her",
+	"conference_round_students":                     "a round is for a whole class, also for her",
+	"conference_round_team":                         "a round is for a whole class, also for her",
+	"conference_series":                             "a round is for a whole class, also for her",
+	"conference_series_students":                    "a round is for a whole class, also for her",
+	"GiveHealthConsent consents":                    "his own consent as her guardian",
+	"SaveClass admin_audit_log":                     "another class teacher is another coach of every child of the class",
+	"CopyEpochOfferings module_offerings":           "an epoch is copied as a whole",
+	"SaveMealSettings billable_lines":               "a setting of the site, for everybody who eats there",
+	"SaveTimeWindows coaching_appointment_students": "the days of her appointment that are over keep the time they had",
+}
+
 // written reads a request of keptRequests about a place: {student} is the ID the requests of the place take for student_id, {{SELECT …}} what a query answers
 // for that child.
 func (w *keptWorld) written(text string, at *walkWorld, input protoreflect.MessageType) proto.Message {
@@ -1181,8 +1224,15 @@ var keptRequests = map[string][]string{
 	"SetNotificationPreference": {`{"topic":"absences","choice":1}`, `{"topic":"news","choice":1}`},
 	"SaveEpochPreparers":        {`{"user_ids":["{coach_user}"]}`},
 	"ChangeDateTeam":            {`{"date_id":"{date}","add_user_ids":["{coach_user}"]}`},
-	"SaveTimeGrid":              {`{"expected_version":"{{SELECT version FROM school_settings}}","name":"Gitter {{SELECT count(*) FROM time_grids}}"}`},
-	"DeleteTimeGrid":            {`{"expected_version":"{{SELECT version FROM school_settings}}","grid_id":"{{SELECT time_grid_id FROM time_grids WHERE name LIKE 'Gitter %' ORDER BY name DESC LIMIT 1}}"}`},
+	"SaveTimeGrid":              {`{"expected_version":"{{SELECT version FROM school_settings}}","name":"Gitter","site_id":"{{SELECT site_id FROM sites WHERE name = 'Gitter'}}"}`},
+	"DeleteTimeGrid":            {`{"expected_version":"{{SELECT version FROM school_settings}}","grid_id":"{{SELECT time_grid_id FROM time_grids WHERE name = 'Nur hier'}}"}`},
+	"ArchiveClass":              {`{"class_id":"{class}"}`, `{"class_id":"{{SELECT class_id FROM classes WHERE name = 'Leer'}}"}`},
+	"CreateOffering":            {`{"module_id":"{module}","fields":{"epoch_id":"{epoch}","grid_id":"{grid}","weekday":4,"first_window":1,"last_window":1}}`},
+	"DeleteOfferingType":        {`{"id":"{{SELECT type_id FROM offering_types WHERE label = 'Unbenutzt'}}"}`},
+	"MoveYearReportPart":        {`{"template_id":"{{SELECT template_id FROM year_report_templates ORDER BY 1 LIMIT 1}}","part":1,"id":"{{SELECT section_id FROM year_report_sections WHERE template_id = (SELECT template_id FROM year_report_templates ORDER BY 1 LIMIT 1) ORDER BY position LIMIT 1}}","order_version":"{{SELECT order_version FROM year_report_templates ORDER BY template_id LIMIT 1}}"}`},
+	"SaveYearReportTeam":        {`{"template_id":"{{SELECT template_id FROM year_report_templates ORDER BY 1 LIMIT 1}}","row_version":"{{SELECT row_version FROM year_report_templates ORDER BY template_id LIMIT 1}}","teachers":true,"care":true}`},
+	"DeleteAnnouncement":        {`{"announcement_id":"{{SELECT announcement_id FROM announcements WHERE published_at IS NULL ORDER BY 1 LIMIT 1}}","version":"{{SELECT row_version FROM announcements WHERE published_at IS NULL ORDER BY announcement_id LIMIT 1}}"}`},
+	"DecideOverrideRequest":     {`{"request_id":"{{SELECT request_id FROM override_requests WHERE status = 'PENDING' ORDER BY 1 LIMIT 1}}","approve":false,"reason":"x"}`},
 	"SetCoachRole":              {`{"id":"{coach_user}","coach":true}`},
 	"RemoveSchoolDate":          {`{"id":"{date}","row_version":"{{SELECT row_version FROM school_dates ORDER BY first_day DESC LIMIT 1}}"}`},
 	"SetIndividualGoals":        {`{"enrolment_id":"{{SELECT en.enrolment_id FROM enrolments en JOIN epoch_plans p USING (plan_id) WHERE p.student_id = $1::uuid AND en.status = 'CONFIRMED' LIMIT 1}}","goals":["Lesen"]}`},
@@ -1215,7 +1265,6 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.bus.v1.BusRouteService/RemoveBusRoute":                              aClosedList,
 	"/schulkern.bus.v1.BusRouteService/SaveBusRoute":                                aClosedList,
 	"/schulkern.bus.v1.BusRouteService/SetStudentRides":                             aClosedList,
-	"/schulkern.comm.v1.AnnouncementService/DeleteAnnouncement":                     aboutOne,
 	"/schulkern.comm.v1.AnnouncementService/RegisterChild":                          aboutOne,
 	"/schulkern.comm.v1.AnnouncementService/WithdrawRequest":                        aboutOne,
 	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings":                       aSetting,
@@ -1260,7 +1309,7 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.core.v1.FamilyFormService/SaveFamilyFormCheck":                      aState,
 	"/schulkern.core.v1.FeedbackService/Send":                                       aboutThem,
 	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey":                       aboutThem,
-	"/schulkern.core.v1.MasterDataService/ArchiveClass":                             aState,
+	"/schulkern.core.v1.MasterDataService/ArchiveClass":                             nothingGoes,
 	"/schulkern.core.v1.MasterDataService/CorrectEmail":                             aboutOne,
 	"/schulkern.core.v1.MasterDataService/LockAccount":                              aboutOne,
 	"/schulkern.core.v1.MasterDataService/RemoveCorrection":                         aboutOne,
@@ -1271,7 +1320,6 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.core.v1.MasterDataService/UnlockAccount":                            aboutOne,
 	"/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed":             aboutOne,
 	"/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed":              aboutOne,
-	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":                      aboutOne,
 	"/schulkern.core.v1.PermissionService/AnswerPermission":                         aboutOne,
 	"/schulkern.core.v1.PermissionService/TakeOverPermissions":                      aState,
 	"/schulkern.core.v1.SchoolDatesService/RemoveDateKind":                          aState,
@@ -1279,8 +1327,7 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.core.v1.SchoolYearService/RemoveYearClass":                          aYear,
 	"/schulkern.core.v1.SchoolYearService/ResetYearPreparation":                     aYear,
 	"/schulkern.core.v1.SchoolYearService/SaveYearSettings":                         aYear,
-	"/schulkern.core.v1.SettingsService/DeleteTimeGrid":                             aSetting,
-	"/schulkern.core.v1.SettingsService/SaveTimeGrid":                               aSetting,
+	"/schulkern.core.v1.SettingsService/DeleteTimeGrid":                             nothingGoes,
 	"/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence":                        aboutOne,
 	"/schulkern.core.v1.StaffPlanService/SaveStaffMember":                           aState,
 	"/schulkern.core.v1.StaffService/ApproveStaffRecovery":                          aboutThem,
@@ -1293,7 +1340,6 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.core.v1.YearPartService/WithdrawYearPart":                           aYear,
 	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":                  aFile,
 	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport":                 aFile,
-	"/schulkern.epochs.v1.CatalogService/DeleteOfferingType":                        aboutOne,
 	"/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries":                    aState,
 	"/schulkern.epochs.v1.CatalogService/SaveOfferingSeries":                        aState,
 	"/schulkern.epochs.v1.CoachService/ConfirmPlan":                                 aboutOne,
@@ -1353,14 +1399,12 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate":             aboutOne,
 	"/schulkern.learning.v1.YearReportService/TickYearReportNote":                   aboutOne,
 	"/schulkern.learning.v1.YearReportTemplateService/AddYearReportSentences":       aSetting,
-	"/schulkern.learning.v1.YearReportTemplateService/ArchiveYearReportPart":        aboutOne,
+	"/schulkern.learning.v1.YearReportTemplateService/ArchiveYearReportPart":        aSetting,
 	"/schulkern.learning.v1.YearReportTemplateService/DeleteYearReportTemplate":     aSetting,
-	"/schulkern.learning.v1.YearReportTemplateService/MoveYearReportPart":           aboutOne,
-	"/schulkern.learning.v1.YearReportTemplateService/RestoreYearReportPart":        aboutOne,
+	"/schulkern.learning.v1.YearReportTemplateService/RestoreYearReportPart":        aSetting,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportBlock":          aSetting,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportReader":         aSetting,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSection":        aSetting,
-	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam":           aboutOne,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate":       aSetting,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTextSuggestion": aSetting,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTimeline":       aSetting,
@@ -1390,6 +1434,7 @@ var neverCarriedOut = map[string]string{
 const (
 	noAllClear  = "it is not sent: nobody gets an all-clear for the site of a child kept from her, so the answer differs there by design (REQ-CUST-SAFE-012)"
 	theOffice   = "only the office ends an alarm at a site where somebody kept from the caller may be, so it is refused to every role here"
+	nothingGoes = "whoever a restriction names removes no entry he reads no use of, the same for every one (settings.ErrSomeoneElse)"
 	aClosedList = "it is closed to whoever a restriction names, for every child (authz.JudgesEverybody)"
 	aFile       = "it takes a file or a run of an import, which this school has none of"
 	aYear       = "it prepares or takes back a school year that is not released, in a state this school does not have"

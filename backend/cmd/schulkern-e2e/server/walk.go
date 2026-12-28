@@ -1027,7 +1027,8 @@ var walkedRoles = map[string]authz.Role{
 
 // notAsTwin are the RPCs whose answer differs from the twin's for a reason that is no error of the program, with the reason.
 var notAsTwin = map[string]string{
-	"/schulkern.core.v1.MasterDataService/ArchiveClass":        "the refusal counts the children he sees in the class, without her, as the page does",
+	"/schulkern.core.v1.MasterDataService/ArchiveClass":        "the refusal counts the children he sees in the class, and without one it says that somebody else of the office archives it, whether she is in it or nobody",
+	"/schulkern.core.v1.SettingsService/SaveTimeWindows":       "a new time that touches her alone is saved without asking him for a reason: he would learn of her",
 	"/schulkern.core.v1.SchoolDatesService/ListSchoolDates":    "whoever works at the school too asks as a guardian alone, who knows of no year in preparation",
 	"/schulkern.core.v1.YearPartService/GetYearPart":           "whoever works at the school too asks as a guardian alone, who knows of no year in preparation",
 	"/schulkern.core.v1.YearPartService/ConfirmYearPart":       "whoever works at the school too asks as a guardian alone, who knows of no year in preparation",

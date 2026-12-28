@@ -217,7 +217,7 @@ type querier interface {
 // office: the secretary and the school admin see every offering, drafts included.
 func office(p session.Principal) bool { return p.Roles&authz.Office != 0 }
 
-// selectOfferings reads offerings as the caller ($1) sees them on the day {today}; a condition adds $2, ….
+// selectOfferings reads offerings as the caller ($1) sees them on the day {today}, their numbers without the children {kept} from her; a condition adds $2, ….
 var selectOfferings = `
 	SELECT o.offering_id::text, o.module_id::text, m.title, m.code, o.epoch_id::text, e.number,
 	       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
@@ -229,7 +229,7 @@ var selectOfferings = `
 	                 WHERE t.offering_id = o.offering_id), '{}'),
 	       EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $1::uuid),
 	       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(o.pass_percent, 0),
-	       ` + OverriddenSQL("o") + `,
+	       ` + OverriddenSQL("o", "{kept}") + `,
 	       coalesce((SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND NOT t.lead), ''),
 	       coalesce(s.name, ''), ` + modules.LivedKind + `, coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), ''),
 	       coalesce(o.personal_for_student_id::text, ''), coalesce(ps.first_name || ' ' || ps.last_name, ''),
@@ -241,7 +241,7 @@ var selectOfferings = `
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND sg.valid_period @> {today}
 	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)),
 	       o.series_id IS NOT NULL, NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.lead),
-	       grid_copies_enrolments(o.grid_id), CASE WHEN o.status = 'DRAFT' THEN (SELECT count(*)::integer FROM taken_along ta WHERE ta.offering_id = o.offering_id AND ta.state = 'LISTED'
+	       grid_copies_enrolments(o.grid_id), CASE WHEN o.status = 'DRAFT' THEN (SELECT count(*)::integer FROM taken_along ta WHERE ta.offering_id = o.offering_id AND ta.state = 'LISTED' AND ta.student_id <> ALL({kept})
 	         -- as many as the list shows her, which leaves out her own children
 	         AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE sg.student_id = ta.student_id AND g.user_id = $1::uuid AND sg.valid_period @> {today})) ELSE 0 END
 	FROM module_offerings o
@@ -277,8 +277,9 @@ func (r row) visible(p session.Principal) bool {
 
 // read reads offerings as the caller sees them, without their series and without what they show for their Art.
 func read(ctx context.Context, db querier, p session.Principal, now time.Time, where string, args ...any) ([]row, error) {
-	args = append(append([]any{p.UserID}, args...), catalog.Day(now).Format(time.DateOnly))
-	rows, err := db.Query(ctx, strings.ReplaceAll(selectOfferings+` `+where, "{today}", "$"+strconv.Itoa(len(args))+"::date"), args...)
+	args = append(append([]any{p.UserID}, args...), catalog.Day(now).Format(time.DateOnly), append([]string{}, people.KeptBack(ctx)...))
+	rows, err := db.Query(ctx, strings.NewReplacer("{today}", "$"+strconv.Itoa(len(args)-1)+"::date", "{kept}", "$"+strconv.Itoa(len(args))+"::uuid[]").
+		Replace(selectOfferings+` `+where), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -1070,6 +1071,11 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		}
 		// A maximum lowered below the confirmed students: nobody loses a place, the change needs a reason.
 		capacity := released && f.max > 0 && f.max < confirmed && int32(f.max) != before.Fields.MaxParticipants
+		// Whoever a pickup restriction names is asked for a reason for every lower maximum: the numbers she reads do not say whether it is below the
+		// confirmed students, and the office reads the exception where it is (REQ-CUST-SAFE-012).
+		if was := int(before.Fields.MaxParticipants); released && len(kept) > 0 && f.max > 0 && (was == 0 || f.max < was) {
+			capacity = true
+		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
 			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1,

@@ -185,7 +185,8 @@ type CatalogServiceClient interface {
 	// email, with the optional message). When it holds enrolments and its epoch has started, the soft rule
 	// EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit
 	// row is an override. One audit row (slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the
-	// warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.
+	// warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any. `held` in the
+	// answer, not the count, says which way the cancel goes.
 	CancelOffering(ctx context.Context, in *CancelOfferingRequest, opts ...grpc.CallOption) (*CancelOfferingResponse, error)
 	// Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*),
 	// or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is
@@ -724,7 +725,8 @@ type CatalogServiceServer interface {
 	// email, with the optional message). When it holds enrolments and its epoch has started, the soft rule
 	// EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit
 	// row is an override. One audit row (slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the
-	// warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.
+	// warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any. `held` in the
+	// answer, not the count, says which way the cancel goes.
 	CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error)
 	// Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*),
 	// or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is

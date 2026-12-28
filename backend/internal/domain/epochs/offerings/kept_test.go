@@ -32,7 +32,7 @@ func TestCancelOffering_neverSaysWhetherAKeptChildIsInIt(t *testing.T) {
 				}
 				continue
 			}
-			if err != nil || got.Enrolments != 0 || got.Requested != (req.OverrideReason != "") || got.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
+			if err != nil || got.Enrolments != 0 || !got.Held || got.Requested != (req.OverrideReason != "") || got.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
 				t.Errorf("%s: %v: %v %v", name, req, got, err)
 			}
 		}
@@ -73,11 +73,25 @@ func TestUpdateOffering_countsNoKeptChild(t *testing.T) {
 		req.Fields.MaxParticipants = most
 		ctx := guard(admin, "/schulkern.epochs.v1.CatalogService/UpdateOffering", req)
 		out, err := s.svc.UpdateOffering(ctx, req)
-		if err != nil || out.Effect.Enrolments != 1 || out.Effect.Confirmed != 1 || len(out.Warnings) != 0 {
+		// Every lower maximum asks for a reason, whether it is below the real number or not.
+		if err != nil || out.Effect.Enrolments != 1 || out.Effect.Confirmed != 1 || len(out.Warnings) != int(most) {
 			t.Errorf("a maximum of %d: %v %v", most, out, err)
 		}
 		if n := uses(ctx); all == 0 || n >= all {
 			t.Errorf("the settings count %d enrolments, of %d", n, all)
 		}
+	}
+	// With it the offering is below its confirmed students: nobody loses the place, her answer does not say it, and the office reads the exception.
+	req := &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: id, Fields: got.Offering.Fields, OverrideReason: "Kleiner Raum"}
+	req.Fields.MaxParticipants = 1
+	out, err := s.svc.UpdateOffering(guard(admin, "/schulkern.epochs.v1.CatalogService/UpdateOffering", req), req)
+	if err != nil || out.Offering.Overridden || out.Offering.Fields.MaxParticipants != 1 {
+		t.Errorf("saved: %v %v", out, err)
+	}
+	if got, err = s.svc.GetOffering(admin, &epochsv1.GetOfferingRequest{OfferingId: id}); err != nil || !got.Offering.Overridden {
+		t.Errorf("the office reads %v %v", got, err)
+	}
+	if n := s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, id); n != 2 {
+		t.Errorf("%d confirmed", n)
 	}
 }

@@ -266,7 +266,7 @@ export class ClassesCard {
                   n: r.students,
                 },
               )
-            : this.i18n.t('settings.error.save'),
+            : this.i18n.t(r.kind === 'someoneElse' ? 'settings.error.someoneElse' : 'settings.error.save'),
       });
     }
   }

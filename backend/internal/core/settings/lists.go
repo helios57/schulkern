@@ -240,6 +240,9 @@ func SaveRooms(ctx context.Context, tx Querier, rooms []Room, uses Uses) ([]Chan
 		if uses.Rooms[id] > 0 {
 			return nil, invalid("room_in_use:" + saved[id])
 		}
+		if uses.All {
+			return nil, ErrSomeoneElse
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM rooms WHERE room_id = $1::uuid`, id); err != nil {
 			return nil, fmt.Errorf("settings: removing a room: %w", err)
 		}
@@ -724,8 +727,13 @@ func SaveWindows(ctx context.Context, tx Querier, gridID string, windows []TimeW
 	}
 	for _, w := range before {
 		now, kept := keep[w.ID]
-		if uses.Windows[w.ID] > 0 && (!kept || now.Weekday != w.Weekday || now.Position != w.Position || now.Kind != w.Kind) {
-			return nil, nil, windowInUse(w)
+		if !kept || now.Weekday != w.Weekday || now.Position != w.Position || now.Kind != w.Kind {
+			if uses.Windows[w.ID] > 0 {
+				return nil, nil, windowInUse(w)
+			}
+			if uses.All {
+				return nil, nil, ErrSomeoneElse
+			}
 		}
 		if kept {
 			continue

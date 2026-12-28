@@ -55,6 +55,8 @@ export class CancelPanel {
 
   protected readonly open = signal(false);
   protected readonly enrolments = signal(0);
+  /** The server's word that the cancel goes the way of an offering with enrolments; the count may be 0 then (REQ-CUST-SAFE-012). */
+  private readonly held = signal(false);
   protected readonly started = signal(false);
   protected readonly reason = signal('');
   protected readonly reasonMissing = signal(false);
@@ -85,8 +87,8 @@ export class CancelPanel {
     ),
   );
 
-  /** A request needs a reason as soon as the offering has enrolments. */
-  protected readonly asking = computed(() => this.request() && this.enrolments() > 0);
+  /** A request needs a reason. */
+  protected readonly asking = computed(() => this.request() && this.held());
 
   /** Opens the confirmation with the server's preview, or closes it: *Nicht absagen* leaves everything as it is. */
   protected async toggle(): Promise<void> {
@@ -102,6 +104,7 @@ export class CancelPanel {
     try {
       const preview = await this.api.cancelWith(crypto.randomUUID(), this.offering().id, { preview: true });
       this.enrolments.set(preview.enrolments);
+      this.held.set(preview.held);
       this.started.set(preview.warnings.includes(EPOCH_STARTED));
       this.open.set(true);
     } catch (error) {

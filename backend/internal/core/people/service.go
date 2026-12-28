@@ -761,6 +761,8 @@ func (s *Service) commandError(err error, what string) error {
 	switch {
 	case errors.As(err, &inUse):
 		return status.Error(codes.FailedPrecondition, fmt.Sprintf("class_in_use:%d", inUse.Students))
+	case errors.Is(err, settings.ErrSomeoneElse):
+		return status.Error(codes.FailedPrecondition, "someone_else")
 	case errors.As(err, &noCoach):
 		// The names are joined by "|": one that holds it shows a "/" instead, so the list never breaks.
 		names := make([]string, len(noCoach.Names))

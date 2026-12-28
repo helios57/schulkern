@@ -907,6 +907,7 @@ const FIELD_ERRORS: Readonly<Record<string, ServerError>> = {
 
 /** The field the server named, the demo's domain, or that it did not answer. */
 export function serverErrorOf(error: unknown): ServerError {
+  if (error instanceof GrpcError && error.message === 'someone_else') return { key: 'settings.error.someoneElse' };
   if (error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT) {
     return FIELD_ERRORS[error.message] ?? { key: 'settings.error.save' };
   }

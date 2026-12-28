@@ -198,6 +198,7 @@
   "loadNew": "Load the new state",
   "error.entry": "Not saved: an entry further up is not right yet.",
   "toEntry": "Go to the entry",
+  "error.someoneElse": "You cannot remove or rearrange anything here. Please ask another person of the school management.",
   "error.save": "Not saved: the server did not answer. Please save again.",
   "error.load": "The settings could not be loaded.",
   "more": "More settings",

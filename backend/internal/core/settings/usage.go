@@ -32,6 +32,8 @@ type Uses struct {
 	// cancelled, in an epoch that is not over; WindowEnrolments the students enrolled in them (slice 2C.4).
 	// Windows is the integrity count (every offering); the banner and the notices use these two.
 	WindowOpen, WindowEnrolments map[string]int
+	// All: the counts leave out a child kept from the caller, so every entry counts as in use (ErrSomeoneElse).
+	All bool
 }
 
 // Usage is what a feature reports about the lists, read in the caller's transaction or pool.
@@ -42,6 +44,7 @@ type Usage interface {
 // WindowChange is a time window in use whose start or end changes (slice 2C.4; UJ-17.S27): it keeps its
 // weekday and position (the offerings name it by them).
 type WindowChange struct {
+	id                string
 	GridID            string
 	Weekday, Position int
 	OldStart, OldEnd  string
@@ -188,14 +191,19 @@ func (u *Usages) Changed(ctx context.Context, tx Querier, changes []WindowChange
 // WindowChanges lists the windows of before whose start or end differ in after and whose time concerns
 // someone (uses.WindowOpen: an offering that is not cancelled, in an epoch that is not over), in the order of before.
 func WindowChanges(before, after []TimeWindow, uses Uses) []WindowChange {
+	return slices.DeleteFunc(MovedWindows(before, after), func(c WindowChange) bool { return uses.WindowOpen[c.id] == 0 })
+}
+
+// MovedWindows lists the windows of before whose start or end differ in after, in the order of before.
+func MovedWindows(before, after []TimeWindow) []WindowChange {
 	now := map[string]TimeWindow{}
 	for _, w := range after {
 		now[w.ID] = w
 	}
 	var out []WindowChange
 	for _, w := range before {
-		if n, ok := now[w.ID]; ok && uses.WindowOpen[w.ID] > 0 && (n.Start != w.Start || n.End != w.End) {
-			out = append(out, WindowChange{GridID: w.GridID, Weekday: w.Weekday, Position: w.Position, OldStart: w.Start, OldEnd: w.End, Start: n.Start, End: n.End})
+		if n, ok := now[w.ID]; ok && (n.Start != w.Start || n.End != w.End) {
+			out = append(out, WindowChange{id: w.ID, GridID: w.GridID, Weekday: w.Weekday, Position: w.Position, OldStart: w.Start, OldEnd: w.End, Start: n.Start, End: n.End})
 		}
 	}
 	return out

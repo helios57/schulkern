@@ -6,6 +6,7 @@ export type ClassRefusal =
   | { kind: 'import'; name: string }
   | { kind: 'noCoach'; names: readonly string[] }
   | { kind: 'inUse'; students: number }
+  | { kind: 'someoneElse' }
   | { kind: 'other' };
 
 /** The longest name of a class, in characters (ClassNameMax). */
@@ -20,6 +21,7 @@ export function classRefusal(message: string): ClassRefusal {
     return { kind: 'import', name: message.slice('class_name_taken:'.length) };
   if (message.startsWith('no_coach:'))
     return { kind: 'noCoach', names: message.slice('no_coach:'.length).split('|').filter(Boolean) };
+  if (message === 'someone_else') return { kind: 'someoneElse' };
   if (message.startsWith('class_in_use:'))
     return { kind: 'inUse', students: Number(message.slice('class_in_use:'.length)) };
   return { kind: 'other' };

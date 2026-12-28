@@ -352,7 +352,7 @@ export class OfferingEditPage {
    * What the server's cancel preview says about the offering: the enrolments a cancel ends (the school admin cancels
    * them with the panel of the office; a teacher's cancel is a request to her, UJ-14.E4).
    */
-  protected readonly cancelEnrolments = signal(0);
+  protected readonly cancelHeld = signal(false);
 
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
@@ -800,8 +800,8 @@ export class OfferingEditPage {
     if (!current) return;
     try {
       const preview = await this.api.cancelWith(crypto.randomUUID(), current.id, { preview: true });
-      this.cancelEnrolments.set(preview.enrolments);
-      this.confirmCancel.set(preview.enrolments === 0);
+      this.cancelHeld.set(preview.held);
+      this.confirmCancel.set(!preview.held);
     } catch (error) {
       console.warn('the cancel of the offering could not be previewed', error);
     }
@@ -1265,7 +1265,7 @@ export class OfferingEditPage {
         return;
       }
       this.confirmCancel.set(false);
-      this.cancelEnrolments.set(answer.enrolments);
+      this.cancelHeld.set(answer.held);
     });
   }
 

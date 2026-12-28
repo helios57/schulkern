@@ -138,10 +138,14 @@ func auditLines(changes []delta) (before, after string) {
 
 // OverriddenSQL is the *Ausnahme* mark of the offering with the alias o: released over a soft rule with a
 // reason, or a maximum lowered below the confirmed students with a reason while they are more than it (the
-// capacity mark goes by itself when cancellations bring them to the maximum).
-func OverriddenSQL(o string) string {
+// capacity mark goes by itself when cancellations bring them to the maximum). The students of the parameter without are not counted: in a
+// command those kept from the caller, whom no view hides there (REQ-CUST-SAFE-012).
+func OverriddenSQL(o, without string) string {
+	if without != "" {
+		without = ` JOIN epoch_plans cp ON cp.plan_id = ce.plan_id AND cp.student_id <> ALL(` + without + `)`
+	}
 	return `(` + o + `.override_reason IS NOT NULL OR (` + o + `.capacity_override_reason IS NOT NULL AND ` + o + `.max_participants IS NOT NULL
-	  AND (SELECT count(*) FROM enrolments ce WHERE ce.offering_id = ` + o + `.offering_id AND ce.status = 'CONFIRMED' AND NOT ce.trial) > ` + o + `.max_participants))`
+	  AND (SELECT count(*) FROM enrolments ce` + without + ` WHERE ce.offering_id = ` + o + `.offering_id AND ce.status = 'CONFIRMED' AND NOT ce.trial) > ` + o + `.max_participants))`
 }
 
 // counts reads the students enrolled in an offering (a pending, requested, confirmed or waitlisted

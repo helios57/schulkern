@@ -3562,7 +3562,10 @@ type CancelOfferingResponse struct {
 	// The cancel was stored as a request (request_id) to the school admin, whose reason is override_reason; the offering is unchanged.
 	Requested bool `protobuf:"varint,4,opt,name=requested,proto3" json:"requested,omitempty"`
 	// The ID of the request to the school admin (UUID); empty unless requested.
-	RequestId     string `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	RequestId string `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// The cancel goes the way of an offering with enrolments: a teacher's is a request, and `only_if_empty` holds it back. It says so of every
+	// offering to a caller whom a pickup restriction names, also with enrolments = 0 (REQ-CUST-SAFE-012).
+	Held          bool `protobuf:"varint,6,opt,name=held,proto3" json:"held,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3630,6 +3633,13 @@ func (x *CancelOfferingResponse) GetRequestId() string {
 		return x.RequestId
 	}
 	return ""
+}
+
+func (x *CancelOfferingResponse) GetHeld() bool {
+	if x != nil {
+		return x.Held
+	}
+	return false
 }
 
 // The days and the window of an epoch as the form edits them.
@@ -5141,7 +5151,7 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\x0foverride_reason\x18\x03 \x01(\tR\x0eoverrideReason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x18\n" +
 	"\apreview\x18\x05 \x01(\bR\apreview\x12\"\n" +
-	"\ronly_if_empty\x18\x06 \x01(\bR\vonlyIfEmpty\"\xcc\x01\n" +
+	"\ronly_if_empty\x18\x06 \x01(\bR\vonlyIfEmpty\"\xe0\x01\n" +
 	"\x16CancelOfferingResponse\x129\n" +
 	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12\x1a\n" +
 	"\bwarnings\x18\x02 \x03(\tR\bwarnings\x12\x1e\n" +
@@ -5150,7 +5160,8 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"enrolments\x12\x1c\n" +
 	"\trequested\x18\x04 \x01(\bR\trequested\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x05 \x01(\tR\trequestId\"\xe8\x03\n" +
+	"request_id\x18\x05 \x01(\tR\trequestId\x12\x12\n" +
+	"\x04held\x18\x06 \x01(\bR\x04held\"\xe8\x03\n" +
 	"\n" +
 	"EpochDates\x12;\n" +
 	"\tfirst_day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +

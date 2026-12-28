@@ -265,6 +265,9 @@ func DeleteGrid(ctx context.Context, tx Querier, id string, uses Uses) ([]Change
 	if n := uses.Grids[id]; n > 0 {
 		return nil, &GridInUseError{Count: n}
 	}
+	if uses.All {
+		return nil, ErrSomeoneElse
+	}
 	var n int
 	if err := tx.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM module_offerings WHERE grid_id = $1::uuid)
@@ -292,8 +295,9 @@ func (e *GridInUseError) Error() string {
 }
 
 // levelInUse refuses the removal of a level that a time grid names or that a student holds by hand in any school
-// year (INVALID_ARGUMENT "level_in_use:<name>:<grids>:<students>"): the levels of before that are not in keep.
-func levelInUse(ctx context.Context, db Querier, before []Level, keep map[string]bool) error {
+// year (INVALID_ARGUMENT "level_in_use:<name>:<grids>:<students>"): the levels of before that are not in keep. The children
+// of kept are not counted, and with one of them nothing is removed (ErrSomeoneElse).
+func levelInUse(ctx context.Context, db Querier, before []Level, keep map[string]bool, kept []string) error {
 	for _, l := range before {
 		if keep[l.ID] {
 			continue
@@ -302,11 +306,14 @@ func levelInUse(ctx context.Context, db Querier, before []Level, keep map[string
 		if err := db.QueryRow(ctx, `
 			SELECT (SELECT count(*) FROM time_grids WHERE level_id = $1::uuid),
 			       (SELECT count(*) FROM (SELECT student_id, academic_year_id FROM student_levels WHERE level_id = $1::uuid
-			                              UNION SELECT student_id, academic_year_id FROM student_level_history WHERE level_id = $1::uuid) h)`, l.ID).Scan(&grids, &students); err != nil {
+			                              UNION SELECT student_id, academic_year_id FROM student_level_history WHERE level_id = $1::uuid) h WHERE h.student_id <> ALL($2::uuid[]))`, l.ID, append([]string{}, kept...)).Scan(&grids, &students); err != nil {
 			return fmt.Errorf("settings: checking a level: %w", err)
 		}
 		if grids+students > 0 {
 			return invalid(fmt.Sprintf("level_in_use:%s:%d:%d", l.Name, grids, students))
+		}
+		if len(kept) > 0 {
+			return ErrSomeoneElse
 		}
 	}
 	return nil

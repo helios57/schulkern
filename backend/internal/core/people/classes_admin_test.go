@@ -299,6 +299,15 @@ func TestSaveClass_noCoach(t *testing.T) {
 	if _, err := s.svc.ArchiveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/ArchiveClass", arch), arch); code(err) != codes.FailedPrecondition || !strings.HasSuffix(err.Error(), fmt.Sprintf("class_in_use:%d", all-1)) {
 		t.Errorf("archiving it: %v", err)
 	}
+	// Nor whether she is the only one: a class without the others is refused to her like an empty one, with who does it instead.
+	s.exec(`UPDATE student_enrollments SET class_id = $1::uuid, coach_user_id = $3::uuid WHERE student_id = $2::uuid`, made.GetId(), kept, simon)
+	s.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Leer' FROM classes WHERE class_id = $1::uuid`, os89)
+	for i, id := range []string{made.GetId(), s.class("Leer")} {
+		arch := &corev1.ArchiveClassRequest{IdempotencyKey: key(9 + i), ClassId: id}
+		if _, err := s.svc.ArchiveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/ArchiveClass", arch), arch); code(err) != codes.FailedPrecondition || !strings.HasSuffix(err.Error(), "someone_else") {
+			t.Errorf("archiving a class without the others: %v", err)
+		}
+	}
 }
 
 // UJ-17.E47 (Go): a class with students is not archived; an empty one is, leaves the lists and comes back.

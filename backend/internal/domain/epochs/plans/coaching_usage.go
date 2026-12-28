@@ -28,14 +28,19 @@ const running = `coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM released_
 	>= a.first_day + (greatest(0, ceil(($1::date - a.first_day)::numeric / CASE a.repeat WHEN 'BIWEEKLY' THEN 14 ELSE 7 END))
 	                  * CASE a.repeat WHEN 'BIWEEKLY' THEN 14 ELSE 7 END)::integer`
 
+// notHersAlone leaves out the appointments that hold only the children $2.
+const notHersAlone = `(NOT EXISTS (SELECT 1 FROM coaching_appointment_students k WHERE k.appointment_id = a.appointment_id AND k.student_id = ANY($2::uuid[]))
+	OR EXISTS (SELECT 1 FROM coaching_appointment_students k WHERE k.appointment_id = a.appointment_id AND k.student_id <> ALL($2::uuid[])))`
+
 // ListUses counts the appointments of each grid (integrity: every one) and, for those that lie in a window and still take place, of
-// each window: an ended one does not hold its window, it keeps the time as its own when the window goes (migration 0220).
+// each window: an ended one does not hold its window, it keeps the time as its own when the window goes (migration 0220). What is about a child kept from the caller of a command
+// is not counted (offerings.Usage).
 func (CoachingUsage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (settings.Uses, error) {
 	out := settings.Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
 	rows, err := db.Query(ctx, `
-		SELECT 'grid', a.grid_id::text, count(*)::integer FROM coaching_appointments a GROUP BY a.grid_id
+		SELECT 'grid', a.grid_id::text, count(*)::integer FROM coaching_appointments a WHERE `+notHersAlone+` GROUP BY a.grid_id
 		UNION ALL
-		SELECT 'window', a.window_id::text, count(*)::integer FROM coaching_appointments a WHERE a.window_id IS NOT NULL AND `+running+` GROUP BY a.window_id
+		SELECT 'window', a.window_id::text, count(*)::integer FROM coaching_appointments a WHERE a.window_id IS NOT NULL AND `+running+` AND `+notHersAlone+` GROUP BY a.window_id
 		UNION ALL
 		SELECT 'students', a.window_id::text, count(DISTINCT s.student_id)::integer FROM coaching_appointments a
 		JOIN coaching_appointment_students s ON s.appointment_id = a.appointment_id WHERE a.window_id IS NOT NULL AND s.student_id <> ALL($2::uuid[]) AND `+running+` GROUP BY a.window_id`,
@@ -70,15 +75,15 @@ const takesAppointments = running + ` AND a.weekday = $2 AND a.window_id = (SELE
 	WHERE w.weekday = $2 AND w.position = $3 AND w.grid_id = coalesce(nullif($4, '')::uuid, default_time_grid_id()))`
 
 // Impact counts the students of the appointments in each changed window (the unit of the banner is the enrolment; the offerings
-// are counted by their own effects).
+// are counted by their own effects), without a child kept from the caller (REQ-CUST-SAFE-012).
 func (CoachingEffects) Impact(ctx context.Context, db settings.Querier, changes []settings.WindowChange, now time.Time) ([]settings.WindowImpact, error) {
 	out := make([]settings.WindowImpact, len(changes))
 	for i, c := range changes {
 		out[i].WindowChange = c
 		if err := db.QueryRow(ctx, `
 			SELECT count(DISTINCT s.student_id)::integer FROM coaching_appointments a
-			JOIN coaching_appointment_students s ON s.appointment_id = a.appointment_id WHERE `+takesAppointments,
-			catalog.Day(now).Format(time.DateOnly), c.Weekday, c.Position, c.GridID).Scan(&out[i].Enrolments); err != nil {
+			JOIN coaching_appointment_students s ON s.appointment_id = a.appointment_id AND s.student_id <> ALL($5::uuid[]) WHERE `+takesAppointments,
+			catalog.Day(now).Format(time.DateOnly), c.Weekday, c.Position, c.GridID, append([]string{}, people.KeptBack(ctx)...)).Scan(&out[i].Enrolments); err != nil {
 			return nil, fmt.Errorf("plans: counting the students of a window's appointments: %w", err)
 		}
 	}

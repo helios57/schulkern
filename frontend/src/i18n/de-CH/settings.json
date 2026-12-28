@@ -198,6 +198,7 @@
   "loadNew": "Neuen Stand laden",
   "error.entry": "Nicht gespeichert: Weiter oben stimmt eine Eingabe noch nicht.",
   "toEntry": "Zur Eingabe",
+  "error.someoneElse": "Du kannst hier nichts entfernen oder umstellen. Bitte jemand anderen aus der Schulleitung darum.",
   "error.save": "Nicht gespeichert: Der Server hat nicht geantwortet. Bitte nochmals speichern.",
   "error.load": "Die Einstellungen konnten nicht geladen werden.",
   "more": "Weitere Einstellungen",

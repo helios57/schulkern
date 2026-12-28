@@ -113,6 +113,10 @@ const (
 	maxHolidays   = 100
 )
 
+// ErrSomeoneElse refuses to somebody whom a pickup restriction names the removal of an entry she reads no use of: whether a child kept from her
+// uses it is not said, so it is said of every such entry, and somebody else of the office removes it (REQ-CUST-SAFE-012).
+var ErrSomeoneElse = errors.New("settings: somebody else has to do it")
+
 // ErrInvalid is an input the settings refuse; the error names the field after a colon.
 var ErrInvalid = errors.New("settings: invalid")
 

@@ -749,6 +749,11 @@ export interface CancelOfferingResponse {
   requested: boolean;
   /** The ID of the request to the school admin (UUID); empty unless requested. */
   requestId: string;
+  /**
+   * The cancel goes the way of an offering with enrolments: a teacher's is a request, and `only_if_empty` holds it back. It says so of every
+   * offering to a caller whom a pickup restriction names, also with enrolments = 0 (REQ-CUST-SAFE-012).
+   */
+  held: boolean;
 }
 
 /** The days and the window of an epoch as the form edits them. */
@@ -6825,7 +6830,7 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
 };
 
 function createBaseCancelOfferingResponse(): CancelOfferingResponse {
-  return { offering: undefined, warnings: [], enrolments: 0, requested: false, requestId: "" };
+  return { offering: undefined, warnings: [], enrolments: 0, requested: false, requestId: "", held: false };
 }
 
 export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
@@ -6844,6 +6849,9 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
     }
     if (message.requestId !== "") {
       writer.uint32(42).string(message.requestId);
+    }
+    if (message.held !== false) {
+      writer.uint32(48).bool(message.held);
     }
     return writer;
   },
@@ -6901,6 +6909,14 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
             message.requestId = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.held = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6924,6 +6940,7 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
         : isSet(object.request_id)
         ? globalThis.String(object.request_id)
         : "",
+      held: isSet(object.held) ? globalThis.Boolean(object.held) : false,
     };
   },
 
@@ -6944,6 +6961,9 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
     if (message.requestId !== "") {
       obj.requestId = message.requestId;
     }
+    if (message.held !== false) {
+      obj.held = message.held;
+    }
     return obj;
   },
 
@@ -6959,6 +6979,7 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
     message.enrolments = object.enrolments ?? 0;
     message.requested = object.requested ?? false;
     message.requestId = object.requestId ?? "";
+    message.held = object.held ?? false;
     return message;
   },
 };
@@ -9440,7 +9461,8 @@ export const CatalogServiceDefinition = {
      * email, with the optional message). When it holds enrolments and its epoch has started, the soft rule
      * EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit
      * row is an override. One audit row (slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the
-     * warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.
+     * warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any. `held` in the
+     * answer, not the count, says which way the cancel goes.
      */
     cancelOffering: {
       name: "CancelOffering",

@@ -16363,8 +16363,9 @@ export const MasterDataServiceDefinition = {
     },
     /**
      * Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the
-     * lists and the forms. INVALID_ARGUMENT "class_id" for an unknown class or one that is archived already. Only
-     * the school admin.
+     * lists and the forms. INVALID_ARGUMENT "class_id" for an unknown class or one that is archived already. A caller
+     * whom a pickup restriction names reads the number of the other students and archives no class: without any it is FAILED_PRECONDITION
+     * "someone_else", whether it is empty or not (somebody else of the office does it). Only the school admin.
      */
     archiveClass: {
       name: "ArchiveClass",

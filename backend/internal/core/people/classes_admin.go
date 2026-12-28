@@ -495,15 +495,19 @@ func ArchiveClass(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	if archived {
 		return invalid("class_id")
 	}
-	// Whoever a pickup restriction names reads the number of the others (REQ-CUST-SAFE-012).
-	var students, seen int
+	kept := KeptBack(ctx)
+	var students int
 	if err := db.QueryRow(ctx, `
-		SELECT count(DISTINCT student_id)::int, count(DISTINCT student_id) FILTER (WHERE student_id <> ALL($3::uuid[]))::int FROM student_enrollments
-		WHERE class_id = $1::uuid AND active_period && daterange($2::date, NULL)`, classID, today.Format(time.DateOnly), append([]string{}, KeptBack(ctx)...)).Scan(&students, &seen); err != nil {
+		SELECT count(DISTINCT student_id)::int FROM student_enrollments
+		WHERE class_id = $1::uuid AND student_id <> ALL($3::uuid[]) AND active_period && daterange($2::date, NULL)`, classID, today.Format(time.DateOnly), append([]string{}, kept...)).Scan(&students); err != nil {
 		return fmt.Errorf("people: counting the students of a class: %w", err)
 	}
 	if students > 0 {
-		return &ClassInUseError{Name: name, Students: seen}
+		return &ClassInUseError{Name: name, Students: students}
+	}
+	// Whoever a pickup restriction names is not told whether the class is empty: somebody else of the office archives it (REQ-CUST-SAFE-012).
+	if len(kept) > 0 {
+		return settings.ErrSomeoneElse
 	}
 	if _, err := db.Exec(ctx, `UPDATE classes SET archived_at = $2 WHERE class_id = $1::uuid`, classID, now); err != nil {
 		return fmt.Errorf("people: archiving a class: %w", err)
