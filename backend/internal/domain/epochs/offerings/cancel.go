@@ -164,7 +164,7 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		return err
 	}
 	out.Offering = r.offering
-	return changed(ctx, tx, now, r.offering)
+	return changed(ctx, tx, now, p.UserID, r.offering)
 }
 
 // tellCancelled tells everyone concerned once (never the actor): the circles of the enrolled students (the student,

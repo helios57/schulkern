@@ -43,7 +43,7 @@ func ImportDraft(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 	if err != nil {
 		return "", err
 	}
-	return id, changed(ctx, tx, now, r.offering)
+	return id, changed(ctx, tx, now, p.UserID, r.offering)
 }
 
 // ImportedNotices tells each teacher once how many drafts the import made for her (counts by account ID), as the office does

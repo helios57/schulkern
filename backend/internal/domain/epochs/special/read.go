@@ -15,6 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -30,6 +31,11 @@ type day struct {
 	drawn, released bool
 	version         int64
 	yearReleased    bool
+}
+
+// covers is the special day as the decisions about the usual offerings know it.
+func (d day) covers() covers.Day {
+	return covers.Day{ID: d.id, Epoch: d.epoch, First: d.first, Last: d.last, Released: d.released}
 }
 
 const selectDay = `
@@ -385,7 +391,7 @@ func (s *Service) GetSpecialDay(ctx context.Context, req *epochsv1.GetSpecialDay
 			}
 		}
 		if out.CanEdit {
-			if out.Clashes, err = clashes(ctx, tx, d); err != nil {
+			if out.Clashes, err = covers.Clashes(ctx, tx, d.covers()); err != nil {
 				return err
 			}
 		}
@@ -403,42 +409,6 @@ func (s *Service) GetSpecialDay(ctx context.Context, req *epochsv1.GetSpecialDay
 		return nil, err
 	}
 	return out, nil
-}
-
-// clashes are what the school admin decides about: the offerings of the epoch that a teacher of this special day holds at the same time while they go on for
-// other children or for nobody else (UJ-17.S233), and those without children that the special day covers.
-func clashes(ctx context.Context, tx pgx.Tx, d day) ([]*epochsv1.SpecialClash, error) {
-	return all(ctx, tx, func(r pgx.CollectableRow) (*epochsv1.SpecialClash, error) {
-		var c epochsv1.SpecialClash
-		var on time.Time
-		var decision string
-		err := r.Scan(&c.OfferingId, &on, &c.Title, &c.StartsAt, &c.EndsAt, &c.TeacherNames, &c.Children, &c.Covered, &decision, &c.SubstituteId, &c.SubstituteName)
-		c.Date, c.Dropped, c.Kept = command.WireDay(on), decision == coverDropped, decision == coverKept
-		return &c, err
-	}, `
-		WITH busy AS (
-		    SELECT o.offering_id, x.day, array_agg(DISTINCT u.first_name || ' ' || u.last_name) AS names
-		    FROM special_offerings so JOIN special_offering_days x ON x.offering_id = so.offering_id JOIN special_offering_teachers st ON st.offering_id = so.offering_id
-		    JOIN users u ON u.user_id = st.user_id JOIN module_offering_teachers t ON t.user_id = st.user_id
-		    JOIN module_offerings o ON o.offering_id = t.offering_id AND o.epoch_id = $2::uuid AND o.status = 'RELEASED' AND o.weekday = extract(isodow FROM x.day)
-		    JOIN LATERAL lesson_details(ARRAY[o.offering_id]) l ON l.starts_at < so.ends_at AND so.starts_at < l.ends_at
-		    WHERE so.special_day_id = $1::uuid GROUP BY o.offering_id, x.day),
-		empty AS (
-		    SELECT o.offering_id, g::date AS day, special_day_covers($1::uuid, o.offering_id) AS covered
-		    FROM generate_series($3::date, $4::date, interval '1 day') g JOIN module_offerings o ON o.epoch_id = $2::uuid AND o.status = 'RELEASED' AND o.weekday = extract(isodow FROM g)
-		    WHERE NOT EXISTS (SELECT 1 FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED')),
-		list AS (
-		    SELECT offering_id, day, coalesce(b.names, '{}') AS names, e.offering_id IS NOT NULL AS without, coalesce(e.covered, false) AS covered,
-		           (SELECT count(*) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-		            WHERE en.offering_id = b.offering_id AND en.status = 'CONFIRMED' AND special_day_of(pl.student_id, b.day) IS NULL
-		              AND special_day_rank($1::uuid, pl.student_id, b.day) IS NULL)::integer AS children
-		    FROM busy b FULL JOIN (SELECT * FROM empty) e USING (offering_id, day) WHERE b.names IS NOT NULL OR e.covered)
-		SELECT o.offering_id::text, o.day, l.title, coalesce(to_char(l.starts_at, 'HH24:MI'), ''), coalesce(to_char(l.ends_at, 'HH24:MI'), ''), o.names, o.children, o.covered,
-		       coalesce(c.decision, ''), coalesce(b.user_id::text, ''), coalesce(s.first_name || ' ' || s.last_name, '')
-		FROM list o JOIN LATERAL lesson_details(ARRAY[o.offering_id]) l ON true
-		LEFT JOIN offering_covers c ON c.offering_id = o.offering_id AND c.day = o.day
-		LEFT JOIN offering_substitutes b ON b.offering_id = o.offering_id AND b.day = o.day LEFT JOIN users s ON s.user_id = b.user_id
-		WHERE o.children > 0 OR o.without ORDER BY o.day, l.starts_at, l.title COLLATE "und-x-icu", o.offering_id`, d.id, d.epoch, command.ISO(d.first), command.ISO(d.last))
 }
 
 var states = map[string]epochsv1.SpecialEnrolmentState{
@@ -485,10 +455,14 @@ func (s *Service) ListSpecialParticipants(ctx context.Context, req *epochsv1.Lis
 			                 JOIN special_offering_days a ON a.offering_id = x.offering_id JOIN special_offering_days b ON b.offering_id = o.offering_id AND b.day = a.day
 			                 WHERE e2.student_id = st.student_id), ''),
 			       coalesce(acts_as_coach_of(st.student_id, `+catalog.CoachSQL("st.student_id", "$3::date")+`, $2::uuid, $3::date), false)
-			FROM special_offerings o CROSS JOIN LATERAL (SELECT min(day) AS first, max(day) AS last FROM special_offering_days WHERE offering_id = o.offering_id) d
-			JOIN student_enrollments se ON se.active_period @> d.first JOIN students st ON st.student_id = se.student_id JOIN classes c ON c.class_id = se.class_id
+			FROM special_offerings o CROSS JOIN students st
+			-- Her class on the first day of the offering that she is at the school: she may come after it began.
+			JOIN LATERAL (SELECT se.class_id FROM special_offering_days x JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> x.day
+			              WHERE x.offering_id = o.offering_id ORDER BY x.day LIMIT 1) se ON true
+			JOIN classes c ON c.class_id = se.class_id
 			LEFT JOIN special_enrolments en ON en.offering_id = o.offering_id AND en.student_id = st.student_id
-			WHERE o.offering_id = $1::uuid AND (en.status IS NOT NULL OR special_day_rank(o.special_day_id, st.student_id, d.first) IS NOT NULL)
+			WHERE o.offering_id = $1::uuid AND (en.status IS NOT NULL OR EXISTS (SELECT 1 FROM special_offering_days x WHERE x.offering_id = o.offering_id
+			      AND special_day_rank(o.special_day_id, st.student_id, x.day) IS NOT NULL))
 			ORDER BY en.status IS NULL, c.name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.student_id`,
 			o.id, p.UserID, command.ISO(command.Today(now)))
 		if err != nil {

@@ -106,6 +106,9 @@ CREATE TABLE offering_covers (
     special_day_id uuid        NOT NULL REFERENCES special_days (special_day_id) ON DELETE CASCADE,
     decision       text        NOT NULL CHECK (decision IN ('DROPPED', 'SUBSTITUTE', 'KEPT')),
     substitute_id  uuid        REFERENCES users (user_id) ON DELETE CASCADE,
+    -- The time the offering had when it was last told: a notice that takes the decision back names it.
+    starts_at      time,
+    ends_at        time,
     decided_by     uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     decided_at     timestamptz NOT NULL,
     PRIMARY KEY (offering_id, day),
@@ -115,8 +118,12 @@ CREATE INDEX offering_covers_day_idx ON offering_covers (day);
 CREATE INDEX offering_covers_special_idx ON offering_covers (special_day_id);
 COMMENT ON TABLE offering_covers IS 'retention: ACADEMIC (what an offering does on a day its teacher is at a special day)';
 
--- Who stands in for the teacher of an offering on a day: every reader asks this view, and special.decide is the one writer.
-CREATE VIEW offering_substitutes AS SELECT offering_id, day, substitute_id AS user_id FROM offering_covers WHERE decision = 'SUBSTITUTE';
+-- Who stands in for the teacher of an offering on a day, as long as the offering has a lesson on it: every reader asks this view, and the package covers is
+-- the one writer.
+CREATE VIEW offering_substitutes AS
+    SELECT c.offering_id, c.day, c.substitute_id AS user_id
+    FROM offering_covers c JOIN module_offerings o ON o.offering_id = c.offering_id JOIN epochs e ON e.epoch_id = o.epoch_id
+    WHERE c.decision = 'SUBSTITUTE' AND o.status = 'RELEASED' AND o.weekday = extract(isodow FROM c.day) AND e.active_period @> c.day;
 
 -- The functions name no schema and set no search path: what is hidden from a reader (a pickup restriction, a quiet enrolment) is hidden in them too.
 

@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/special"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -454,4 +455,55 @@ func TestSpecialWeek_blocksAndCoaching(t *testing.T) {
 	f = s.week()
 	f.Places = []*epochsv1.SpecialDayPlace{{}}
 	look("the whole school", "11:00 Coaching dropped")
+}
+
+// A child who comes to the school after the first day of an offering stands in the list of its children, with her place and without one.
+func TestSpecialDay_whoComesLater(t *testing.T) {
+	s := newSite(t)
+	admin, ruth := s.staff(authz.RoleSchoolAdmin), s.as(s.user("Ruth Ammann"))
+	emma, julia := s.student("Emma Vogel"), s.student("Julia Widmer")
+	s.exec(`UPDATE student_enrollments SET active_period = daterange('2026-11-11', upper(active_period)) WHERE student_id = ANY($1::uuid[])`, []string{emma, julia})
+	d := must[*epochsv1.SpecialDay](t)(s.release(admin, must[*epochsv1.SpecialDay](t)(s.save(admin, nil, s.week(middle)))))
+	hut := s.offer(ruth, d, offer("Hütte bauen", 0, date(11, 9), date(11, 11)))
+	must[epochsv1.SpecialEnrolmentState](t)(s.enrol(ruth, hut.Id, emma, true))
+	got := map[string]epochsv1.SpecialEnrolmentState{}
+	for _, c := range must[*epochsv1.ListSpecialParticipantsResponse](t)(s.svc.ListSpecialParticipants(ruth, &epochsv1.ListSpecialParticipantsRequest{OfferingId: hut.Id})).Children {
+		if c.ClassName == middle {
+			got[c.StudentId] = c.State
+		}
+	}
+	if a, ok := got[emma]; !ok || a != confirmed {
+		t.Errorf("Emma with her place: %v %v", ok, a)
+	}
+	if b, ok := got[julia]; !ok || b != none {
+		t.Errorf("Julia, who may still be enrolled: %v %v", ok, b)
+	}
+}
+
+// Nobody enrols the own child as staff, neither as her coach nor in the office, inside the window or outside; as her mother she does.
+func TestSpecialDay_ownChild(t *testing.T) {
+	s := newSite(t)
+	admin, emma := s.staff(authz.RoleSchoolAdmin), s.student("Emma Vogel")
+	coach := s.id(`SELECT coalesce(e.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments e JOIN classes c USING (class_id) WHERE e.student_id = $1::uuid`, emma)
+	secretary := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
+	d := must[*epochsv1.SpecialDay](t)(s.release(admin, must[*epochsv1.SpecialDay](t)(s.save(admin, nil, s.week(middle)))))
+	hut := s.offer(s.as(s.user("Ruth Ammann")), d, offer("Hütte bauen", 0, date(11, 9))).Id
+	in := func(user string, roles authz.Role) context.Context {
+		return session.WithPrincipal(context.Background(), session.Principal{UserID: user, SessionID: "s", Roles: roles})
+	}
+	s.at(10, 12, 9) // the window is open
+	for user, role := range map[string]authz.Role{coach: authz.RoleTeacher, secretary: authz.RoleSecretary} {
+		must[epochsv1.SpecialEnrolmentState](t)(s.enrol(in(user, role), hut, emma, true)) // a child of somebody else
+		s.exec(`WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, '2026-08-01', '2026-08-01') RETURNING guardian_id)
+			INSERT INTO student_guardians SELECT $2::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-01,)' FROM g`, user, emma)
+		for _, enrolled := range []bool{true, false} {
+			refused[epochsv1.SpecialEnrolmentState](t, "her own child", codes.PermissionDenied, "student")(s.enrol(in(user, role), hut, emma, enrolled))
+		}
+		mother := in(user, authz.RoleGuardian)
+		if a, b := must[epochsv1.SpecialEnrolmentState](t)(s.enrol(mother, hut, emma, false)), must[epochsv1.SpecialEnrolmentState](t)(s.enrol(mother, hut, emma, true)); a != none || b != confirmed {
+			t.Errorf("as her mother: %v, %v", a, b)
+		}
+	}
+	s.at(10, 20, 9) // and closed
+	refused[epochsv1.SpecialEnrolmentState](t, "outside the window", codes.PermissionDenied, "student")(s.enrol(in(secretary, authz.RoleSecretary), hut, emma, false))
 }

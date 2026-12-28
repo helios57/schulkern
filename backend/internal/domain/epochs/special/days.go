@@ -12,11 +12,11 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -28,11 +28,7 @@ const (
 
 // changed tells the open pages that something of a special day is another now: the event says nothing but that.
 func changed(ctx context.Context, tx pgx.Tx, now time.Time, d day) error {
-	scopes := []string{events.ScopeOffice, events.ScopeTeachers}
-	if d.released {
-		scopes = append(scopes, events.ScopeSchool)
-	}
-	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: d.id})
+	return covers.Changed(ctx, tx, now, d.covers())
 }
 
 // checkDay reads what a form says of a special day.
@@ -314,7 +310,7 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, actor st
 			return err
 		}
 	}
-	if err := settleCovers(ctx, tx, now, b, d); err != nil {
+	if _, err := covers.Settle(ctx, tx, now, b, d.covers()); err != nil {
 		return err
 	}
 	if !d.released {
@@ -381,12 +377,6 @@ func family(ctx context.Context, tx pgx.Tx, now time.Time, student string) ([]st
 		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 		    WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)) x
 		WHERE u IS NOT NULL AND NOT pickup_restricted($1::uuid, u::uuid, daterange($2::date, NULL)) ORDER BY u`, student, command.ISO(command.Today(now)))
-}
-
-// coaches are the coach of a child and whoever stands in for the coach today.
-func coaches(ctx context.Context, tx pgx.Tx, now time.Time, student string) ([]string, error) {
-	return ids(ctx, tx, `SELECT DISTINCT x::text FROM (SELECT `+catalog.CoachSQL("$1::uuid", "$2::date")+` AS c) k,
-		LATERAL unnest(ARRAY[k.c, coach_deputy_for(k.c, $1::uuid, $2::date)]) x WHERE x IS NOT NULL ORDER BY 1`, student, command.ISO(command.Today(now)))
 }
 
 // byFamily tells whether somebody of the family enrols the child (student_enrolled_by).
@@ -512,8 +502,7 @@ func (s *Service) DeleteSpecialDay(ctx context.Context, req *epochsv1.DeleteSpec
 			return err
 		}
 		b := notify.NewBatch(p.UserID, now)
-		covers, err := coversOf(ctx, tx, d.id)
-		if err != nil {
+		if err := covers.Leave(ctx, tx, now, b, d.covers()); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM special_days WHERE special_day_id = $1::uuid`, d.id); err != nil {
@@ -528,11 +517,6 @@ func (s *Service) DeleteSpecialDay(ctx context.Context, req *epochsv1.DeleteSpec
 		}
 		if err := tellTeachers(ctx, tx, b, d, list, gone); err != nil {
 			return err
-		}
-		for _, c := range covers {
-			if err := c.tell(ctx, tx, now, b, gone); err != nil {
-				return err
-			}
 		}
 		if err := b.Close(ctx, tx); err != nil {
 			return err

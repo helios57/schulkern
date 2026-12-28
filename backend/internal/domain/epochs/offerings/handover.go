@@ -56,7 +56,9 @@ func (Handover) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h people
 			u.ID, h.To.ID, now)
 		return err
 	}
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid FOR UPDATE`, u.ID); err != nil {
+	// All of hers at once: what follows a change locks the special days, and no offering is locked after them (covers).
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid OR offering_id IN (SELECT offering_id FROM module_offering_teachers WHERE user_id = $2::uuid)
+		ORDER BY offering_id FOR UPDATE`, u.ID, h.From); err != nil {
 		return err
 	}
 	// The school's own reading of the offering, whoever planned the exit.
@@ -113,7 +115,7 @@ func handOver(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 			return err
 		}
 	}
-	return changed(ctx, tx, now, after.offering)
+	return changed(ctx, tx, now, h.Actor.UserID, after.offering)
 }
 
 var _ people.Lifecycle = Handover{}

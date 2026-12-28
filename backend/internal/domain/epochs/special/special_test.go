@@ -648,6 +648,17 @@ func TestSpecialDay_cover(t *testing.T) {
 	if a, n := s.told(stand), s.id(`SELECT count(*)::text FROM offering_covers`); a != "cover" || n != "0" {
 		t.Errorf("who stood in heard %q, %s decisions are left", a, n)
 	}
+	// The special offering is back on Monday, and the usual one moves to Tuesday, where the other clashes with it again: nobody stands in on either day.
+	saved.Offering = must[*epochsv1.GetSpecialDayResponse](t)(s.svc.GetSpecialDay(admin, &epochsv1.GetSpecialDayRequest{SpecialDayId: d.Id})).Offerings[0]
+	f.Days = []*commonv1.LocalDate{date(11, 9), date(11, 10)}
+	must[*epochsv1.SaveSpecialOfferingResponse](t)(s.svc.SaveSpecialOffering(admin, &epochsv1.SaveSpecialOfferingRequest{IdempotencyKey: key(), SpecialDayId: d.Id, OfferingId: saved.Offering.Id, RowVersion: saved.Offering.RowVersion, Fields: f}))
+	must[*epochsv1.SetOfferingCoverResponse](t)(cover(false, stand))
+	s.exec(`DELETE FROM notifications`)
+	must[*epochsv1.UpdateOfferingResponse](t)(s.off.UpdateOffering(admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: usual,
+		Fields: &epochsv1.OfferingFields{EpochId: s.epoch, Weekday: 2, OwnStart: "08:00", OwnEnd: "09:00"}}))
+	if a, b, n := s.told(stand), s.titles("", stand, 9)+s.titles("", stand, 10), s.id(`SELECT count(*)::text FROM offering_covers`); a != "cover" || b != "" || n != "0" {
+		t.Errorf("after the usual offering moved who stood in heard %q and has %q, %s decisions are left", a, b, n)
+	}
 }
 
 // A change of a released special week is told once: old and new dates to whom it held for, the release to who is new, the end to who is out of it.

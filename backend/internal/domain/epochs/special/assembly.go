@@ -9,20 +9,21 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // EventType is the live event of a change (scopes: the office and the teachers, the whole school for a released special day).
-const EventType = "schulkern.epochs.v1.SpecialDaysChanged"
+const EventType = covers.EventType
 
 // JobDraw is the draw at the end of the window of a special day.
 const JobDraw = "epochs.special_draw"
 
 // The notices. About a child: a special day holds for her from now on, it changed, it holds no more; she has a place, waits, has none, was taken out; an
-// offering she is in changed or was deleted; an enrolment waits for the reader; her usual offering is dropped on a day, or takes place after all. About the
-// reader's own account: her offering in a special day, and who stands in for whom.
+// offering she is in changed or was deleted; an enrolment waits for the reader. About the reader's own account: her offering in a special day. Those of a
+// decision about a usual offering are in the package covers.
 const (
 	KindReleased        = "epochs.special_released"
 	KindChanged         = "epochs.special_changed"
@@ -31,10 +32,8 @@ const (
 	KindPlace           = "epochs.special_place"
 	KindOfferingChanged = "epochs.special_offering_changed"
 	KindPending         = "epochs.special_pending"
-	KindDropped         = "epochs.special_dropped"
 	KindTeacher         = "epochs.special_teacher"
 	KindTeacherDay      = "epochs.special_teacher_day"
-	KindCover           = "epochs.special_cover"
 )
 
 // What became of an enrolment, an offering or a cover (Params.After, or Before where After says the new value).
@@ -43,9 +42,6 @@ const (
 	placeWaitlisted = "waitlisted"
 	placeRemoved    = "removed"
 	gone            = "gone"
-	on              = "on"
-	kept            = "kept"
-	unkept          = "unkept"
 )
 
 // Service implements SpecialDayService.
@@ -64,7 +60,7 @@ func (s *Service) Jobs() map[string]jobs.Handler {
 
 // RegisterTopics names the topic of the neutral emails.
 func RegisterTopics() {
-	for _, k := range []string{KindReleased, KindChanged, KindWindow, KindEnded, KindPlace, KindOfferingChanged, KindPending, KindDropped, KindTeacher, KindTeacherDay, KindCover} {
+	for _, k := range []string{KindReleased, KindChanged, KindWindow, KindEnded, KindPlace, KindOfferingChanged, KindPending, covers.KindDropped, KindTeacher, KindTeacherDay, covers.KindCover} {
 		notify.RegisterTopic(k, i18n.NoticeTopicSpecial)
 	}
 }
@@ -118,7 +114,7 @@ func Renderers() map[string]notify.Renderer {
 		}),
 		KindOfferingChanged: text(true, plan, either(gone, i18n.NoticeSpecialOfferingGone, i18n.NoticeSpecialOfferingChanged)),
 		KindPending:         text(true, staff, one(i18n.NoticeSpecialPending)),
-		KindDropped:         text(true, plans.PlanLink, either(on, i18n.NoticeSpecialUndropped, i18n.NoticeSpecialDropped)),
+		covers.KindDropped:  text(true, plans.PlanLink, either(covers.On, i18n.NoticeSpecialUndropped, i18n.NoticeSpecialDropped)),
 		KindTeacher:         text(false, staff, either(gone, i18n.NoticeSpecialTeacherGone, i18n.NoticeSpecialTeacher)),
 		KindTeacherDay: text(false, func(v notify.View) string {
 			if v.Params.After == gone {
@@ -126,11 +122,11 @@ func Renderers() map[string]notify.Renderer {
 			}
 			return staff(v)
 		}, either(gone, i18n.NoticeSpecialDayGone, i18n.NoticeSpecialDayChanged)),
-		KindCover: text(false, func(notify.View) string { return "/modules/daysheet" }, func(p notify.Params) i18n.Key {
+		covers.KindCover: text(false, func(notify.View) string { return "/modules/daysheet" }, func(p notify.Params) i18n.Key {
 			switch p.After {
-			case kept:
+			case covers.ToldKept:
 				return i18n.NoticeSpecialKept
-			case unkept:
+			case covers.ToldUnkept:
 				return i18n.NoticeSpecialUnkept
 			case gone:
 				return i18n.NoticeSpecialCoverGone

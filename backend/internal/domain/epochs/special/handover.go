@@ -8,6 +8,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 )
 
 // Handover is the people.Lifecycle of the special days (REQ-CUST-GOV-013): a teacher who leaves hands her offerings that take place after her last day to
@@ -42,7 +43,7 @@ func (Handover) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h people
 	if _, err := tx.Exec(ctx, `UPDATE special_offerings SET row_version = row_version + 1 WHERE offering_id = $1::uuid`, o.id); err != nil {
 		return err
 	}
-	if err := settleCovers(ctx, tx, now, batch, d); err != nil {
+	if _, err := covers.Settle(ctx, tx, now, batch, d.covers()); err != nil {
 		return err
 	}
 	return changed(ctx, tx, now, d)

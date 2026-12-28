@@ -10,6 +10,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 )
 
 // settle frees the places of the children a special day holds for on no day of their offering any more (another class or level, not at the school), and gives
@@ -75,10 +76,11 @@ func settleAll(ctx context.Context, tx pgx.Tx, now time.Time, actor string) erro
 		if err != nil {
 			return err
 		}
-		if err := settleCovers(ctx, tx, now, b, d); err != nil {
+		covered, err := covers.Settle(ctx, tx, now, b, d.covers())
+		if err != nil {
 			return err
 		}
-		if moved {
+		if moved || covered {
 			if err := changed(ctx, tx, now, d); err != nil {
 				return err
 			}

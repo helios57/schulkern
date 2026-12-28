@@ -191,7 +191,7 @@ func (s *Service) SaveWeekProgramme(ctx context.Context, req *epochsv1.SaveWeekP
 		if out.Weeks, err = programme(ctx, tx, r.offering.Id, r.offering.Fields.EpochId, catalog.Day(now)); err != nil {
 			return err
 		}
-		return changed(ctx, tx, now, r.offering)
+		return changed(ctx, tx, now, p.UserID, r.offering)
 	})
 	if err != nil {
 		return nil, s.done("saving the week programme", err)

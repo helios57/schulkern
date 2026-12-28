@@ -112,7 +112,7 @@ func announce(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal
 		if err != nil {
 			return err
 		}
-		if err := changed(ctx, tx, now, o.offering); err != nil {
+		if err := changed(ctx, tx, now, p.UserID, o.offering); err != nil {
 			return err
 		}
 	}
