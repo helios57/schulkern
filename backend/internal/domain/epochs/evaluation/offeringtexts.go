@@ -221,8 +221,8 @@ func writtenTexts(ctx context.Context, tx people.Querier, now time.Time, year st
 	}
 	names := map[string]people.TextWriter{}
 	rows, err = tx.Query(ctx, `
-		SELECT DISTINCT u.user_id::text, u.first_name || ' ' || u.last_name, u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $2) & $3 <> 0 FROM module_offering_teachers t JOIN users u USING (user_id)
-		JOIN module_offerings o USING (offering_id) JOIN epochs e USING (epoch_id) WHERE e.academic_year_id = $1::uuid`, year, now, int32(authz.RoleTeacher))
+		SELECT u.user_id::text, u.first_name || ' ' || u.last_name, u.status = 'ACTIVE' AND roles_at(u.user_id, u.roles, $2) & $3 <> 0 FROM users u
+		WHERE u.user_id IN (SELECT t.user_id FROM module_offering_teachers t JOIN module_offerings o USING (offering_id) JOIN epochs e USING (epoch_id) WHERE e.academic_year_id = $1::uuid)`, year, now, int32(authz.RoleTeacher))
 	if err != nil {
 		return err
 	}
