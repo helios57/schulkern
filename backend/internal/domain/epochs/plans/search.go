@@ -84,6 +84,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 	}
 	_, closes := e.Window()
 	subjects := map[string]bool{}
+	var found []string
 	query := strings.ToLower(strings.TrimSpace(req.GetQuery()))
 	for _, o := range all {
 		if o.SubjectName != "" {
@@ -107,11 +108,16 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 			continue
 		}
 		hit := &epochsv1.SearchHit{Offering: o, ClashWith: clash}
-		if hit.Rules, err = rulesFor(ctx, s.pool, student, o.ModuleId, e, catalog.Day(now)); err != nil {
-			return nil, s.done("evaluating the rules", err)
-		}
-		hit.Warnings = warningsOf(hit.Rules, anyStays(clash), !now.Before(closes))
 		out.Hits = append(out.Hits, hit)
+		found = append(found, o.ModuleId)
+	}
+	rules, err := rulesForEach(ctx, s.pool, student, found, e, catalog.Day(now))
+	if err != nil {
+		return nil, s.done("evaluating the rules", err)
+	}
+	for _, hit := range out.Hits {
+		hit.Rules = rules[hit.Offering.ModuleId]
+		hit.Warnings = warningsOf(hit.Rules, anyStays(hit.ClashWith), !now.Before(closes))
 	}
 	for name := range subjects {
 		out.Subjects = append(out.Subjects, name)

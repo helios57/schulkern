@@ -128,8 +128,16 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 func rulesFor(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }, studentID, moduleID string, e catalog.Epoch, today time.Time) ([]*epochsv1.RuleCheck, error) {
+	of, err := rulesForEach(ctx, db, studentID, []string{moduleID}, e, today)
+	return of[moduleID], err
+}
+
+// rulesForEach is rulesFor for several modules at once; a module without a rule is not in the answer.
+func rulesForEach(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, studentID string, modules []string, e catalog.Epoch, today time.Time) (map[string][]*epochsv1.RuleCheck, error) {
 	rows, err := db.Query(ctx, `
-		SELECT r.kind, coalesce(r.grade_from, 0)::integer, coalesce(r.grade_to, 0)::integer,
+		SELECT r.module_id::text, r.kind, coalesce(r.grade_from, 0)::integer, coalesce(r.grade_to, 0)::integer,
 		       coalesce(r.requires_module_id::text, ''), coalesce(q.title, ''), coalesce(q.code, ''),
 		       CASE r.kind
 		         WHEN 'GRADE_RANGE' THEN coalesce((SELECT se.grade BETWEEN r.grade_from AND r.grade_to FROM student_enrollments se
@@ -151,9 +159,9 @@ func rulesFor(ctx context.Context, db interface {
 		                AND upper(pe.active_period) <= lower((SELECT active_period FROM epochs WHERE epoch_id = $2::uuid))), 0)
 		         ELSE 0 END
 		FROM module_rules r LEFT JOIN modules q ON q.module_id = r.requires_module_id
-		WHERE r.module_id = $4::uuid
+		WHERE r.module_id = ANY($4::uuid[])
 		ORDER BY CASE r.kind WHEN 'GRADE_RANGE' THEN 0 WHEN 'PREREQUISITE' THEN 1 ELSE 2 END, lower(q.title), q.code`,
-		studentID, e.ID, today.Format(time.DateOnly), moduleID)
+		studentID, e.ID, today.Format(time.DateOnly), modules)
 	if err != nil {
 		return nil, err
 	}
@@ -161,12 +169,17 @@ func rulesFor(ctx context.Context, db interface {
 		"GRADE_RANGE": epochsv1.RuleKind_RULE_KIND_GRADE_RANGE, "PREREQUISITE": epochsv1.RuleKind_RULE_KIND_PREREQUISITE,
 		"AGREEMENT": epochsv1.RuleKind_RULE_KIND_AGREEMENT,
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.RuleCheck, error) {
-		var kind string
+	out := map[string][]*epochsv1.RuleCheck{}
+	_, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (struct{}, error) {
+		var module, kind string
 		c := &epochsv1.RuleCheck{Rule: &epochsv1.ModuleRule{}}
 		m := c.Rule
-		err := r.Scan(&kind, &m.GradeFrom, &m.GradeTo, &m.RequiredModuleId, &m.RequiredModuleTitle, &m.RequiredModuleCode, &c.Met, &c.MetEpoch)
+		if err := r.Scan(&module, &kind, &m.GradeFrom, &m.GradeTo, &m.RequiredModuleId, &m.RequiredModuleTitle, &m.RequiredModuleCode, &c.Met, &c.MetEpoch); err != nil {
+			return struct{}{}, err
+		}
 		m.Kind = kinds[kind]
-		return c, err
+		out[module] = append(out[module], c)
+		return struct{}{}, nil
 	})
+	return out, err
 }
