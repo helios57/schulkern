@@ -49,13 +49,11 @@ import {
 import { EnrolSheet } from './enrol-sheet';
 import { RequestSheet } from './request-sheet';
 import {
-  Undo,
   bound,
   confirmedHint,
   epochOver,
   planConfirmed,
   rejectedBy,
-  undoOf,
   takesEnrolments,
   tenths,
   trialChip,
@@ -65,7 +63,7 @@ import { PrintButton } from '../exports/print-button';
 import { EpochChoice } from './epoch-choice';
 import { goesLine, warningLines } from './warnings';
 import { ruleText } from '../teacher/rules';
-import { UndoToast } from './undo-toast';
+import { RemovedToast } from './removed-toast';
 
 type Drop = 'subject' | 'day' | 'kind';
 
@@ -134,7 +132,7 @@ interface Card {
     RequestSheet,
     RouterLink,
     TimetableView,
-    UndoToast,
+    RemovedToast,
     WhoEnrols,
   ],
   providers: [TimetableApi],
@@ -161,8 +159,8 @@ export class BrowsePage {
   protected readonly busy = signal(false);
   /** The card whose *Trotzdem einschreiben* sheet is open. */
   protected readonly sheet = signal<Card | undefined>(undefined);
-  /** The choice just removed, which the toast offers to bring back (UJ-15.S25). */
-  protected readonly removed = signal<Undo | undefined>(undefined);
+  /** The choices just removed, which the toast says (UJ-15.S25). */
+  protected readonly removed = signal<readonly string[]>([]);
   /** The filter whose options are open. */
   protected readonly open = signal<Drop | ''>('');
   /** The text as typed; the address follows with every keystroke. */
@@ -342,7 +340,7 @@ export class BrowsePage {
     // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
     // window opened again later shows no old *Rückgängig* (slice 2D.8).
     effect(() => {
-      if (!this.canPick()) untracked(() => this.removed.set(undefined));
+      if (!this.canPick()) untracked(() => this.removed.set([]));
     });
     effect(() => {
       const request = toRequest(this.filters());
@@ -364,7 +362,7 @@ export class BrowsePage {
     this.sheet.set(undefined);
     this.closing.set(undefined);
     this.overFull.set(undefined);
-    this.removed.set(undefined);
+    this.removed.set([]);
     void this.load(toRequest(this.filters()));
   }
 
@@ -582,16 +580,14 @@ export class BrowsePage {
 
   private async enrol(c: Card, note: string): Promise<void> {
     await this.change(async () => {
-      const student = this.api.child();
       const got = await this.api.enrol(crypto.randomUUID(), c.hit.offering!.id, '', note);
       const went = c.hit.clashWith.filter((w) => got.removedEnrolmentIds.includes(w.enrolmentId)).map((w) => w.title);
-      this.removed.set(undoOf(student, got.removalId, went));
+      this.removed.set(went);
     });
   }
 
   protected async remove(c: Card): Promise<void> {
     if (this.busy() || !this.canRemove()) return;
-    const student = this.api.child();
     await this.change(async () => {
       const got = await this.api.withdraw(crypto.randomUUID(), c.enrolmentId);
       // After the window nothing is removed: the warning and the way to the owner of the rule (slice 2D.4).
@@ -600,7 +596,7 @@ export class BrowsePage {
         this.closing.set(c);
         return;
       }
-      this.removed.set(undoOf(student, got.removalId, [c.title]));
+      this.removed.set([c.title]);
     });
   }
 
@@ -661,15 +657,6 @@ export class BrowsePage {
   protected overLines(c: Card): string[] {
     const o = c.hit.offering!;
     return [this.i18n.t('plan.request.line.over', { n: o.enrolled, max: o.fields?.maxParticipants ?? 0 })];
-  }
-
-  /** *Rückgängig*: the server brings back what went, as it was. */
-  protected async undo(): Promise<void> {
-    const gone = this.removed();
-    if (!gone || this.busy() || !this.canPick()) return;
-    await this.change(async () => {
-      this.removed.set((await this.api.undo(gone)).left);
-    });
   }
 
   private async change(call: () => Promise<unknown>): Promise<void> {

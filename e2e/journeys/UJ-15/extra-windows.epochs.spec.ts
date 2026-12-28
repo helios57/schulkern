@@ -149,30 +149,25 @@ test.describe('UJ-15 extra windows', () => {
     await page.getByTestId('plan.sheet.cancel').click();
     await shot('UJ-15.S63', 'Planner', page);
 
-    // Frei lassen removes both and says so; Rückgängig brings both back.
+    // Frei lassen removes both and says so; both are picked again.
     await evening.getByTestId('plan.free').click();
-    await expect(page.getByTestId('plan.undo.text')).toHaveText('Schach, Jonglieren entfernt');
+    await expect(page.getByTestId('plan.removed')).toHaveText('Schach, Jonglieren entfernt');
     await expect(evening.getByTestId('plan.free')).toHaveAttribute('aria-checked', 'true');
-    await page.getByTestId('plan.undo.act').click();
-    await expect(page.getByTestId('plan.undo')).toHaveCount(0);
+    for (const title of ['Schach', 'Jonglieren']) {
+      await option(title).click();
+      await expect(option(title)).toHaveAttribute('aria-checked', 'true');
+    }
     await expect(option('Schach')).toHaveAttribute('aria-checked', 'true');
-    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'true');
 
-    // A tap on one removes it alone; the one left is what Zirkus replaces in one step, and back again.
+    // A tap on one removes it alone; the one left is what Zirkus replaces in one step.
     await option('Schach').click();
-    await expect(page.getByTestId('plan.undo.text')).toHaveText('Schach entfernt');
+    await expect(page.getByTestId('plan.removed')).toHaveText('Schach entfernt');
     await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'true');
     await option('Zirkus').click();
     await expect(option('Zirkus')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('plan.sheet.warning')).toHaveCount(0);
     await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'false');
-    // The swap is undone like a removal: Jonglieren is back and Zirkus gone.
-    await expect(page.getByTestId('plan.undo.text')).toHaveText('Jonglieren entfernt');
-    await page.getByTestId('plan.undo.act').click();
-    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'true');
-    await expect(option('Zirkus')).toHaveAttribute('aria-checked', 'false');
-    await option('Zirkus').click();
-    await expect(option('Zirkus')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('plan.removed')).toHaveText('Jonglieren entfernt');
     // Picked in the other order now: the later one first.
     await option('Jonglieren').click();
     await expect(option('Zirkus')).toHaveAttribute('aria-checked', 'false');
@@ -243,9 +238,9 @@ test.describe('UJ-15 extra windows', () => {
     await expect(page.getByTestId('plan.kept')).toContainText(
       'Bleibt gewählt, weil es für alle Epochen gilt: Trommeln.',
     );
-    await expect(page.getByTestId('plan.undo.text')).toHaveText('Jonglieren entfernt');
+    await expect(page.getByTestId('plan.removed')).toHaveText('Jonglieren entfernt');
     await shot('UJ-15.E63', 'Planner', page);
-    await page.getByTestId('plan.undo.act').click();
+    await option('Jonglieren').click();
     await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('plan.kept')).toHaveCount(0);
 
@@ -266,14 +261,13 @@ test.describe('UJ-15 extra windows', () => {
     await expect(page.getByTestId('plan.refused')).toHaveCount(0);
   });
 
-  test('a pick over two windows names the module of the second one before it goes, keeps the whole-year series, and Rückgängig brings the module back @UJ-15.E64', async ({
+  test('a pick over two windows names the module of the second one before it goes, and keeps the whole-year series @UJ-15.E64', async ({
     server,
     mail,
     newPage,
     shot,
   }) => {
     const w = await extraWorld(server, mail, newPage);
-    let theater: string;
     const admin = await rawRpc(w.office.request, server.url);
     try {
       // The series holds Epoch 4 too, whose window opens later: the year planning takes its enrolments already.
@@ -294,8 +288,6 @@ test.describe('UJ-15 extra windows', () => {
       const orchestra = await createModule(admin, 'Orchester', '', ModuleKind.MODULE_KIND_GUIDED, 10);
       const both = await offer(admin, orchestra, 'Miriam Hofer', at(w.epochId, 1, 2));
       await linkSeries(admin, both, [await offer(admin, orchestra, 'Miriam Hofer', at(epoch4, 1, 2))]);
-      const theatre = await createModule(admin, 'Theater', '', ModuleKind.MODULE_KIND_GUIDED, 10);
-      theater = await offer(admin, theatre, 'Petra Lang', at(w.epochId, 2, 2));
       for (const id of [first, second]) await enrolFor(admin, w.leo, id);
     } finally {
       admin.close();
@@ -335,28 +327,7 @@ test.describe('UJ-15 extra windows', () => {
     await expect(orchester.getByTestId('plan.option.chip')).toHaveText('Wartet auf Entscheid');
     await expect(choice(page, 2, 1, 'Trommeln')).toHaveAttribute('aria-checked', 'true');
     await expect(cell(page, 2, 2)).not.toContainText('Malen');
-    await expect(page.getByTestId('plan.undo.text')).toHaveText('Malen entfernt');
-
-    await page.getByTestId('plan.undo.act').click();
-    await expect(choice(page, 2, 2, 'Malen')).toHaveAttribute('aria-checked', 'true');
-    await expect(orchester).toHaveAttribute('aria-checked', 'false');
-    await expect(choice(page, 2, 1, 'Trommeln')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('plan.undo')).toHaveCount(0);
-
-    // The same again, and meanwhile the office enrols him in Theater at Malen's time: Malen comes back, but it waits, and the toast says why.
-    await orchester.click();
-    await page.getByTestId('plan.sheet.confirm').click();
-    await expect(page.getByTestId('plan.undo.text')).toHaveText('Malen entfernt');
-    const later = await rawRpc(w.office.request, server.url);
-    await enrolFor(later, w.leo, theater).finally(() => later.close());
-    await page.getByTestId('plan.undo.act').click();
-    await expect(page.getByTestId('plan.undo.text')).toHaveText(
-      'Malen wartet jetzt auf Entscheid: das Zeitfenster ist neu belegt.',
-    );
-    await expect(page.getByTestId('plan.undo.act')).toHaveCount(0);
-    await expect(choice(page, 2, 2, 'Malen').getByTestId('plan.option.chip')).toHaveText('Wartet auf Entscheid');
-    await expect(choice(page, 2, 2, 'Theater')).toHaveAttribute('aria-checked', 'true');
-    await expect(orchester).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByTestId('plan.removed')).toHaveText('Malen entfernt');
     await expect(page.getByTestId('plan.error')).toHaveCount(0);
     await expect(page.getByTestId('plan.refused')).toHaveCount(0);
   });

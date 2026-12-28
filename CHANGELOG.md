@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-28: fewer special cases in epochs and enrolment (issue 581)
+
+After her answers in issue 576 the undo of a removal is gone: whoever wants a module back enrols again.
+
 ## 2026-12-28: no command tells about a kept child (issue 566)
 
 A test calls every command in two schools that differ only in where a child is whom a pickup restriction keeps from the caller, and the answers must be the same. It found numbers and a name that gave the child away (reminders of announcements, the cancel and the change of an offering, classes, dates, surveys, slips with logins), and two calls that ended in an error; all are corrected.

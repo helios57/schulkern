@@ -51,7 +51,7 @@ test.describe('UJ-15 where a click leads', () => {
     await expect(office.locator('header.sk-pagehead').getByTestId('timetable.pdf')).toBeVisible();
   });
 
-  test('Mirjam, then the coach, choose Zeichnen instead of Töpfern for Leo: his week plan with the message, Rückgängig brings Töpfern back @UJ-15.S71 @phone', async ({
+  test('Mirjam chooses Zeichnen instead of Töpfern for Leo, then the coach Töpfern again: his week plan with the message, and the way back never leads to the offering given up @UJ-15.S71 @phone', async ({
     page: office,
     newPage,
     server,
@@ -65,10 +65,10 @@ test.describe('UJ-15 where a click leads', () => {
       const world = await plannerWorld(admin);
       const at = { epochId: world.epoch, weekday: 2, firstWindow: 4, lastWindow: 4 };
       const toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', at);
-      await offer(admin, await moduleId(admin, 'Zeichnen'), 'Petra Lang', at);
+      const zeichnen = await offer(admin, await moduleId(admin, 'Zeichnen'), 'Petra Lang', at);
       const leo = (await studentIds(admin)).get('Leo Keller')!;
       await enrolFor(admin, leo, toepfern);
-      return { toepfern, leo, epoch: world.epoch };
+      return { toepfern, zeichnen, leo, epoch: world.epoch };
     });
     await server.quiesce();
     /** What Leo is enrolled in, as the school admin reads it. */
@@ -84,24 +84,26 @@ test.describe('UJ-15 where a click leads', () => {
         return got.plan!.enrolments.map((e) => [titles.get(e.offeringId), e.status]);
       });
 
-    /** From Leo's week plan to the page of Töpfern, out of it and into Zeichnen. */
-    const replace = async (who: Page) => {
+    /** From Leo's week plan to the page of the one he has, out of it and into the other. */
+    const replace = async (who: Page, from: { id: string; title: string }, to: string) => {
       await clickIfNarrow(who.getByTestId('plan.day').nth(1));
-      await cell(who, 2, 4).getByRole('link', { name: 'Details zu Töpfern' }).click();
-      await expect(who).toHaveURL(new RegExp(w.toepfern));
+      await cell(who, 2, 4)
+        .getByRole('link', { name: `Details zu ${from.title}` })
+        .click();
+      await expect(who).toHaveURL(new RegExp(from.id));
       await who.getByTestId('info.remove').click();
-      await who.getByTestId('info.replace').getByRole('button', { name: 'Einschreiben: Zeichnen' }).click();
+      await who
+        .getByTestId('info.replace')
+        .getByRole('button', { name: `Einschreiben: ${to}` })
+        .click();
       await expect(who).toHaveURL(new RegExp(`/plan[?]epoch=${w.epoch}`));
-      await expect(who.getByTestId('plan.arrived')).toHaveText('«Zeichnen»: eingeschrieben.');
-      await expect(who.getByTestId('plan.undo.text')).toHaveText('Töpfern entfernt');
+      await expect(who.getByTestId('plan.arrived')).toHaveText(`«${to}»: eingeschrieben.`);
+      await expect(who.getByTestId('plan.removed')).toHaveText(`${from.title} entfernt`);
       // On the phone the day of the new one is open.
       const tuesday = cell(who, 2, 4);
       await expect(tuesday).toBeVisible();
-      await expect.poll(leosPlan).toEqual([['Zeichnen', 3]]);
+      await expect.poll(leosPlan).toEqual([[to, 3]]);
       await shot('UJ-15.S71', 'Planner', who);
-      await who.getByTestId('plan.undo.act').click();
-      await expect.poll(leosPlan).toEqual([['Töpfern', 3]]);
-      await expect(who.getByTestId('plan.arrived')).toHaveCount(0);
       // The way back never leads to the page of the offering that was given up.
       await who.goBack();
       await expect(who).toHaveURL(/\/plan(\?|$)/);
@@ -110,11 +112,11 @@ test.describe('UJ-15 where a click leads', () => {
     await signInByLink(mirjam, server, mail, 'mirjam@example.ch');
     await mirjam.goto('/plan');
     await mirjam.getByTestId('plan.child').filter({ hasText: 'Leo' }).click();
-    await replace(mirjam);
+    await replace(mirjam, { id: w.toepfern, title: 'Töpfern' }, 'Zeichnen');
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     await lukas.goto(`/plan?student=${w.leo}`);
     await expect(lukas.getByTestId('plan.cell').first()).toBeAttached();
-    await replace(lukas);
+    await replace(lukas, { id: w.zeichnen, title: 'Zeichnen' }, 'Töpfern');
   });
 });

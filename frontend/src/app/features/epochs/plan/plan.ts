@@ -5,15 +5,13 @@ import {
   GetWeekGridResponse,
   Plan,
   PlanState,
-  RestoreObstacle,
-  RestoredModule,
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import type { I18n, I18nKey } from '../../../core/i18n/i18n';
+import type { I18n } from '../../../core/i18n/i18n';
 
 /** One time window of the planner's grid: what can be picked in it and what is. */
 export interface Cell {
@@ -384,74 +382,6 @@ export function planConfirmed(error: unknown): boolean {
   return (
     error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION && error.message === 'plan_confirmed'
   );
-}
-
-/**
- * A removal or a swap that the toast offers to undo (REQ-CUST-ACAD-008). The server keeps what it took, for the student it was taken from,
- * also when a guardian looks at another child meanwhile.
- */
-export interface Undo {
-  student: string;
-  /** The ID the server gave the removal; "" once it is undone. */
-  removal: string;
-  /** What the toast says went. */
-  titles: readonly string[];
-  /** The enrolment chosen instead in a second step (report 482): it goes in the same transaction. */
-  took?: string;
-  /** After the undo: what did not come back as it was, a sentence each. The toast then offers nothing any more. */
-  told?: readonly string[];
-}
-
-/** The undo of a removal or a swap; none when nothing was taken out. */
-export function undoOf(student: string, removal: string, titles: readonly string[]): Undo | undefined {
-  return removal ? { student, removal, titles } : undefined;
-}
-
-/** Every difference an undo left, a sentence each: what stayed out and why, and what is back but not as it was. Empty when all is as before. */
-export function toldOf(i18n: I18n, modules: readonly RestoredModule[]): string[] {
-  return modules.flatMap((m) => {
-    const say = (key: I18nKey, params: Record<string, string | number> = {}) =>
-      i18n.t(key, { title: m.title, ...params });
-    if (!m.back) {
-      switch (m.missing) {
-        case RestoreObstacle.RESTORE_OBSTACLE_EXPIRED:
-          return [say('plan.undo.expired')];
-        case RestoreObstacle.RESTORE_OBSTACLE_CHANGED:
-          return [say('plan.undo.touched')];
-        default:
-          return [say('plan.undo.gone')];
-      }
-    }
-    const lines: string[] = [];
-    const why = [
-      ...(m.newWarnings.includes('CLASH') ? [i18n.t('plan.undo.why.clash')] : []),
-      ...(m.newWarnings.some((w) => w.startsWith('RULE_')) ? [i18n.t('plan.undo.why.rule')] : []),
-    ].join(', ');
-    const moved = m.status !== m.oldStatus;
-    if (m.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING) {
-      if (why) lines.push(say('plan.undo.pending.why', { why }));
-      else if (moved) lines.push(say('plan.undo.pending'));
-    } else if (m.status === EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED) {
-      if (moved) lines.push(say('plan.undo.waitlisted', { n: m.position }));
-      else if (m.position !== m.oldPosition)
-        lines.push(say('plan.undo.position', { old: m.oldPosition, n: m.position }));
-    } else if (moved) {
-      const asked = m.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED;
-      lines.push(say(asked ? 'plan.undo.requested' : 'plan.undo.confirmed'));
-    }
-    if (why && m.status !== EnrolmentStatus.ENROLMENT_STATUS_PENDING)
-      lines.push(say(m.trial ? 'plan.undo.trial' : m.accepted ? 'plan.undo.covered' : 'plan.undo.beside', { why }));
-    if (m.alternativeReturned) lines.push(say('plan.undo.returned', { alternative: m.alternativeReturned }));
-    if (m.timeChanged) lines.push(say('plan.undo.time'));
-    if (m.roomChanged) lines.push(say('plan.undo.room'));
-    if (m.alternativeGone) lines.push(say('plan.undo.alternative'));
-    return lines;
-  });
-}
-
-/** The server knows no such removal any more (NOT_FOUND `removal`): it was undone already, or its 24 hours are over. */
-export function removalOver(error: unknown): boolean {
-  return error instanceof GrpcError && error.code === GrpcStatus.NOT_FOUND && error.message === 'removal';
 }
 
 /** The module title with its group: "Geografie: Alpen · G2". */

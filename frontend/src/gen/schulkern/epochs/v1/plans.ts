@@ -40,56 +40,6 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * may decide, DecideEnrolment accepts or rejects one; the teacher's week is TeacherService.
  */
 
-/** Why a module of an undone removal could not come back. */
-export enum RestoreObstacle {
-  /** RESTORE_OBSTACLE_UNSPECIFIED - It came back. */
-  RESTORE_OBSTACLE_UNSPECIFIED = 0,
-  /** RESTORE_OBSTACLE_OFFERING_GONE - The offering is released no more, the student does not see it any more, or it now belongs to a whole-year series. */
-  RESTORE_OBSTACLE_OFFERING_GONE = 1,
-  /** RESTORE_OBSTACLE_CHANGED - Somebody changed the removed enrolment since. */
-  RESTORE_OBSTACLE_CHANGED = 2,
-  /** RESTORE_OBSTACLE_EXPIRED - The removal is more than 24 hours old. */
-  RESTORE_OBSTACLE_EXPIRED = 3,
-  UNRECOGNIZED = -1,
-}
-
-export function restoreObstacleFromJSON(object: any): RestoreObstacle {
-  switch (object) {
-    case 0:
-    case "RESTORE_OBSTACLE_UNSPECIFIED":
-      return RestoreObstacle.RESTORE_OBSTACLE_UNSPECIFIED;
-    case 1:
-    case "RESTORE_OBSTACLE_OFFERING_GONE":
-      return RestoreObstacle.RESTORE_OBSTACLE_OFFERING_GONE;
-    case 2:
-    case "RESTORE_OBSTACLE_CHANGED":
-      return RestoreObstacle.RESTORE_OBSTACLE_CHANGED;
-    case 3:
-    case "RESTORE_OBSTACLE_EXPIRED":
-      return RestoreObstacle.RESTORE_OBSTACLE_EXPIRED;
-    case -1:
-    case "UNRECOGNIZED":
-    default:
-      return RestoreObstacle.UNRECOGNIZED;
-  }
-}
-
-export function restoreObstacleToJSON(object: RestoreObstacle): string {
-  switch (object) {
-    case RestoreObstacle.RESTORE_OBSTACLE_UNSPECIFIED:
-      return "RESTORE_OBSTACLE_UNSPECIFIED";
-    case RestoreObstacle.RESTORE_OBSTACLE_OFFERING_GONE:
-      return "RESTORE_OBSTACLE_OFFERING_GONE";
-    case RestoreObstacle.RESTORE_OBSTACLE_CHANGED:
-      return "RESTORE_OBSTACLE_CHANGED";
-    case RestoreObstacle.RESTORE_OBSTACLE_EXPIRED:
-      return "RESTORE_OBSTACLE_EXPIRED";
-    case RestoreObstacle.UNRECOGNIZED:
-    default:
-      return "UNRECOGNIZED";
-  }
-}
-
 /** Where an epoch plan stands: draft, submitted to the coach, confirmed by the coach. */
 export enum PlanState {
   /** PLAN_STATE_UNSPECIFIED - Not set. */
@@ -312,83 +262,10 @@ export interface RemoveEnrolmentsResponse {
   removedEnrolmentIds: string[];
   /** As Withdraw: WINDOW_CLOSED or WORKLOAD_LOW when nothing was removed; WORKLOAD_LOW also as the hint of a coach's removal that is done. */
   warnings: string[];
-  /** Names this removal for RestoreEnrolments; empty when nothing was removed. */
-  removalId: string;
   /** With WORKLOAD_LOW: the plan's total after the removal, in tenths of a WS; 0 otherwise. */
   totalTenths: number;
   /** With WORKLOAD_LOW: the minimum of the student's target, in tenths of a WS; 0 otherwise. */
   minTenths: number;
-}
-
-/** Undoes a removal or a swap. */
-export interface RestoreEnrolmentsRequest {
-  /** A UUID per tap: a retry restores once (PROTO-CONTRACTS §4). */
-  idempotencyKey: string;
-  /** Empty for the caller's own. */
-  studentId: string;
-  /** The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID). */
-  removalId: string;
-  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
-  view?:
-    | Role
-    | undefined;
-  /**
-   * The enrolment she chose instead in a second step, after a removal that was no swap (report 482): it goes in the same transaction, with
-   * the rules of Withdraw. Empty for none; for a removal by a swap the server knows it, and another one is INVALID_ARGUMENT
-   * "instead_enrolment_id".
-   */
-  insteadEnrolmentId: string;
-}
-
-/**
- * A module of an undone removal, how it came back and everything that is not as it was. It is as before when status is old_status, position
- * is old_position, new_warnings is empty and none of the flags is set.
- */
-export interface RestoredModule {
-  /** The module title with its group. */
-  title: string;
-  /** It is in the plan again; false when it could not come back (missing says why). */
-  back: boolean;
-  /** Why it is not back. */
-  missing: RestoreObstacle;
-  /**
-   * Its status now: PENDING waits for a decision, REQUESTED for the draw, WAITLISTED means its place went to somebody else. Unspecified
-   * when it is not back.
-   */
-  status: EnrolmentStatus;
-  /** Its status when it was removed. */
-  oldStatus: EnrolmentStatus;
-  /** Its place on the waitlist now, counted from 1 as in waitlist_position; 0 when it has none. */
-  position: number;
-  /** Its place on the waitlist when it was removed; 0 when it had none. */
-  oldPosition: number;
-  /**
-   * The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. When it waits for a
-   * decision they are the reason; otherwise it is a trial, an earlier acceptance covers them (accepted), or the other module waits.
-   */
-  newWarnings: string[];
-  /** The alternative is left out: it is released no more, she picked it herself by now, or the enrolment waits for a decision and holds none. */
-  alternativeGone: boolean;
-  /** The offering moved to another day or time since. */
-  timeChanged: boolean;
-  /** The offering moved to another room since. */
-  roomChanged: boolean;
-  /** It is a trial (*Schnuppern*), which takes effect whatever it meets. */
-  trial: boolean;
-  /** An earlier acceptance covers new_warnings, so it holds and the enrolment is not asked about again. */
-  accepted: boolean;
-  /** She was promoted from the waitlist by the undo, and this is the title of the alternative whose place went back; empty otherwise. */
-  alternativeReturned: string;
-}
-
-/** The plan with the enrolments back. */
-export interface RestoreEnrolmentsResponse {
-  /** The plan after the undo; unset when nothing could be restored. */
-  plan:
-    | Plan
-    | undefined;
-  /** Every module of the removal that was not picked again since. */
-  modules: RestoredModule[];
 }
 
 /** Asks for the week plan of a student as a PDF. */
@@ -837,8 +714,6 @@ export interface EnrolResponse {
    * in its second window.
    */
   removedEnrolmentIds: string[];
-  /** Names this swap for RestoreEnrolments; empty when nothing was taken out. */
-  removalId: string;
 }
 
 /** Names, changes or clears the alternative of a REQUESTED enrolment. */
@@ -943,8 +818,6 @@ export interface WithdrawResponse {
   totalTenths: number;
   /** The minimum the total falls below, in tenths of a WS; 0 unless WORKLOAD_LOW. */
   minTenths: number;
-  /** Names this removal for RestoreEnrolments; empty when nothing was removed. */
-  removalId: string;
 }
 
 /** Searches the released offerings of an epoch for a student by text and filters. */
@@ -1950,7 +1823,7 @@ export const RemoveEnrolmentsRequest: MessageFns<RemoveEnrolmentsRequest> = {
 };
 
 function createBaseRemoveEnrolmentsResponse(): RemoveEnrolmentsResponse {
-  return { plan: undefined, removedEnrolmentIds: [], warnings: [], removalId: "", totalTenths: 0, minTenths: 0 };
+  return { plan: undefined, removedEnrolmentIds: [], warnings: [], totalTenths: 0, minTenths: 0 };
 }
 
 export const RemoveEnrolmentsResponse: MessageFns<RemoveEnrolmentsResponse> = {
@@ -1963,9 +1836,6 @@ export const RemoveEnrolmentsResponse: MessageFns<RemoveEnrolmentsResponse> = {
     }
     for (const v of message.warnings) {
       writer.uint32(26).string(v!);
-    }
-    if (message.removalId !== "") {
-      writer.uint32(34).string(message.removalId);
     }
     if (message.totalTenths !== 0) {
       writer.uint32(40).int32(message.totalTenths);
@@ -2013,14 +1883,6 @@ export const RemoveEnrolmentsResponse: MessageFns<RemoveEnrolmentsResponse> = {
             message.warnings.push(reader.string());
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.removalId = reader.string();
-            continue;
-          }
           case 5: {
             if (tag !== 40) {
               break;
@@ -2058,11 +1920,6 @@ export const RemoveEnrolmentsResponse: MessageFns<RemoveEnrolmentsResponse> = {
         ? object.removed_enrolment_ids.map((e: any) => globalThis.String(e))
         : [],
       warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
-      removalId: isSet(object.removalId)
-        ? globalThis.String(object.removalId)
-        : isSet(object.removal_id)
-        ? globalThis.String(object.removal_id)
-        : "",
       totalTenths: isSet(object.totalTenths)
         ? globalThis.Number(object.totalTenths)
         : isSet(object.total_tenths)
@@ -2087,9 +1944,6 @@ export const RemoveEnrolmentsResponse: MessageFns<RemoveEnrolmentsResponse> = {
     if (message.warnings?.length) {
       obj.warnings = message.warnings;
     }
-    if (message.removalId !== "") {
-      obj.removalId = message.removalId;
-    }
     if (message.totalTenths !== 0) {
       obj.totalTenths = Math.round(message.totalTenths);
     }
@@ -2107,565 +1961,8 @@ export const RemoveEnrolmentsResponse: MessageFns<RemoveEnrolmentsResponse> = {
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     message.removedEnrolmentIds = object.removedEnrolmentIds?.map((e) => e) || [];
     message.warnings = object.warnings?.map((e) => e) || [];
-    message.removalId = object.removalId ?? "";
     message.totalTenths = object.totalTenths ?? 0;
     message.minTenths = object.minTenths ?? 0;
-    return message;
-  },
-};
-
-function createBaseRestoreEnrolmentsRequest(): RestoreEnrolmentsRequest {
-  return { idempotencyKey: "", studentId: "", removalId: "", view: undefined, insteadEnrolmentId: "" };
-}
-
-export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
-  encode(message: RestoreEnrolmentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.studentId !== "") {
-      writer.uint32(18).string(message.studentId);
-    }
-    if (message.removalId !== "") {
-      writer.uint32(26).string(message.removalId);
-    }
-    if (message.view !== undefined) {
-      writer.uint32(32).int32(message.view);
-    }
-    if (message.insteadEnrolmentId !== "") {
-      writer.uint32(42).string(message.insteadEnrolmentId);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): RestoreEnrolmentsRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseRestoreEnrolmentsRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.studentId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.removalId = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.view = reader.int32() as any;
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.insteadEnrolmentId = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): RestoreEnrolmentsRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-      removalId: isSet(object.removalId)
-        ? globalThis.String(object.removalId)
-        : isSet(object.removal_id)
-        ? globalThis.String(object.removal_id)
-        : "",
-      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
-      insteadEnrolmentId: isSet(object.insteadEnrolmentId)
-        ? globalThis.String(object.insteadEnrolmentId)
-        : isSet(object.instead_enrolment_id)
-        ? globalThis.String(object.instead_enrolment_id)
-        : "",
-    };
-  },
-
-  toJSON(message: RestoreEnrolmentsRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    if (message.removalId !== "") {
-      obj.removalId = message.removalId;
-    }
-    if (message.view !== undefined) {
-      obj.view = roleToJSON(message.view);
-    }
-    if (message.insteadEnrolmentId !== "") {
-      obj.insteadEnrolmentId = message.insteadEnrolmentId;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<RestoreEnrolmentsRequest>): RestoreEnrolmentsRequest {
-    return RestoreEnrolmentsRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<RestoreEnrolmentsRequest>): RestoreEnrolmentsRequest {
-    const message = createBaseRestoreEnrolmentsRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.studentId = object.studentId ?? "";
-    message.removalId = object.removalId ?? "";
-    message.view = object.view ?? undefined;
-    message.insteadEnrolmentId = object.insteadEnrolmentId ?? "";
-    return message;
-  },
-};
-
-function createBaseRestoredModule(): RestoredModule {
-  return {
-    title: "",
-    back: false,
-    missing: 0,
-    status: 0,
-    oldStatus: 0,
-    position: 0,
-    oldPosition: 0,
-    newWarnings: [],
-    alternativeGone: false,
-    timeChanged: false,
-    roomChanged: false,
-    trial: false,
-    accepted: false,
-    alternativeReturned: "",
-  };
-}
-
-export const RestoredModule: MessageFns<RestoredModule> = {
-  encode(message: RestoredModule, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.title !== "") {
-      writer.uint32(10).string(message.title);
-    }
-    if (message.back !== false) {
-      writer.uint32(16).bool(message.back);
-    }
-    if (message.missing !== 0) {
-      writer.uint32(24).int32(message.missing);
-    }
-    if (message.status !== 0) {
-      writer.uint32(32).int32(message.status);
-    }
-    if (message.oldStatus !== 0) {
-      writer.uint32(40).int32(message.oldStatus);
-    }
-    if (message.position !== 0) {
-      writer.uint32(48).int32(message.position);
-    }
-    if (message.oldPosition !== 0) {
-      writer.uint32(56).int32(message.oldPosition);
-    }
-    for (const v of message.newWarnings) {
-      writer.uint32(66).string(v!);
-    }
-    if (message.alternativeGone !== false) {
-      writer.uint32(72).bool(message.alternativeGone);
-    }
-    if (message.timeChanged !== false) {
-      writer.uint32(80).bool(message.timeChanged);
-    }
-    if (message.roomChanged !== false) {
-      writer.uint32(88).bool(message.roomChanged);
-    }
-    if (message.trial !== false) {
-      writer.uint32(96).bool(message.trial);
-    }
-    if (message.accepted !== false) {
-      writer.uint32(104).bool(message.accepted);
-    }
-    if (message.alternativeReturned !== "") {
-      writer.uint32(114).string(message.alternativeReturned);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): RestoredModule {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseRestoredModule();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.title = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.back = reader.bool();
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.missing = reader.int32() as any;
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.status = reader.int32() as any;
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.oldStatus = reader.int32() as any;
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.position = reader.int32();
-            continue;
-          }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.oldPosition = reader.int32();
-            continue;
-          }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.newWarnings.push(reader.string());
-            continue;
-          }
-          case 9: {
-            if (tag !== 72) {
-              break;
-            }
-
-            message.alternativeGone = reader.bool();
-            continue;
-          }
-          case 10: {
-            if (tag !== 80) {
-              break;
-            }
-
-            message.timeChanged = reader.bool();
-            continue;
-          }
-          case 11: {
-            if (tag !== 88) {
-              break;
-            }
-
-            message.roomChanged = reader.bool();
-            continue;
-          }
-          case 12: {
-            if (tag !== 96) {
-              break;
-            }
-
-            message.trial = reader.bool();
-            continue;
-          }
-          case 13: {
-            if (tag !== 104) {
-              break;
-            }
-
-            message.accepted = reader.bool();
-            continue;
-          }
-          case 14: {
-            if (tag !== 114) {
-              break;
-            }
-
-            message.alternativeReturned = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): RestoredModule {
-    return {
-      title: isSet(object.title) ? globalThis.String(object.title) : "",
-      back: isSet(object.back) ? globalThis.Boolean(object.back) : false,
-      missing: isSet(object.missing) ? restoreObstacleFromJSON(object.missing) : 0,
-      status: isSet(object.status) ? enrolmentStatusFromJSON(object.status) : 0,
-      oldStatus: isSet(object.oldStatus)
-        ? enrolmentStatusFromJSON(object.oldStatus)
-        : isSet(object.old_status)
-        ? enrolmentStatusFromJSON(object.old_status)
-        : 0,
-      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
-      oldPosition: isSet(object.oldPosition)
-        ? globalThis.Number(object.oldPosition)
-        : isSet(object.old_position)
-        ? globalThis.Number(object.old_position)
-        : 0,
-      newWarnings: globalThis.Array.isArray(object?.newWarnings)
-        ? object.newWarnings.map((e: any) => globalThis.String(e))
-        : globalThis.Array.isArray(object?.new_warnings)
-        ? object.new_warnings.map((e: any) => globalThis.String(e))
-        : [],
-      alternativeGone: isSet(object.alternativeGone)
-        ? globalThis.Boolean(object.alternativeGone)
-        : isSet(object.alternative_gone)
-        ? globalThis.Boolean(object.alternative_gone)
-        : false,
-      timeChanged: isSet(object.timeChanged)
-        ? globalThis.Boolean(object.timeChanged)
-        : isSet(object.time_changed)
-        ? globalThis.Boolean(object.time_changed)
-        : false,
-      roomChanged: isSet(object.roomChanged)
-        ? globalThis.Boolean(object.roomChanged)
-        : isSet(object.room_changed)
-        ? globalThis.Boolean(object.room_changed)
-        : false,
-      trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
-      accepted: isSet(object.accepted) ? globalThis.Boolean(object.accepted) : false,
-      alternativeReturned: isSet(object.alternativeReturned)
-        ? globalThis.String(object.alternativeReturned)
-        : isSet(object.alternative_returned)
-        ? globalThis.String(object.alternative_returned)
-        : "",
-    };
-  },
-
-  toJSON(message: RestoredModule): unknown {
-    const obj: any = {};
-    if (message.title !== "") {
-      obj.title = message.title;
-    }
-    if (message.back !== false) {
-      obj.back = message.back;
-    }
-    if (message.missing !== 0) {
-      obj.missing = restoreObstacleToJSON(message.missing);
-    }
-    if (message.status !== 0) {
-      obj.status = enrolmentStatusToJSON(message.status);
-    }
-    if (message.oldStatus !== 0) {
-      obj.oldStatus = enrolmentStatusToJSON(message.oldStatus);
-    }
-    if (message.position !== 0) {
-      obj.position = Math.round(message.position);
-    }
-    if (message.oldPosition !== 0) {
-      obj.oldPosition = Math.round(message.oldPosition);
-    }
-    if (message.newWarnings?.length) {
-      obj.newWarnings = message.newWarnings;
-    }
-    if (message.alternativeGone !== false) {
-      obj.alternativeGone = message.alternativeGone;
-    }
-    if (message.timeChanged !== false) {
-      obj.timeChanged = message.timeChanged;
-    }
-    if (message.roomChanged !== false) {
-      obj.roomChanged = message.roomChanged;
-    }
-    if (message.trial !== false) {
-      obj.trial = message.trial;
-    }
-    if (message.accepted !== false) {
-      obj.accepted = message.accepted;
-    }
-    if (message.alternativeReturned !== "") {
-      obj.alternativeReturned = message.alternativeReturned;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<RestoredModule>): RestoredModule {
-    return RestoredModule.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<RestoredModule>): RestoredModule {
-    const message = createBaseRestoredModule();
-    message.title = object.title ?? "";
-    message.back = object.back ?? false;
-    message.missing = object.missing ?? 0;
-    message.status = object.status ?? 0;
-    message.oldStatus = object.oldStatus ?? 0;
-    message.position = object.position ?? 0;
-    message.oldPosition = object.oldPosition ?? 0;
-    message.newWarnings = object.newWarnings?.map((e) => e) || [];
-    message.alternativeGone = object.alternativeGone ?? false;
-    message.timeChanged = object.timeChanged ?? false;
-    message.roomChanged = object.roomChanged ?? false;
-    message.trial = object.trial ?? false;
-    message.accepted = object.accepted ?? false;
-    message.alternativeReturned = object.alternativeReturned ?? "";
-    return message;
-  },
-};
-
-function createBaseRestoreEnrolmentsResponse(): RestoreEnrolmentsResponse {
-  return { plan: undefined, modules: [] };
-}
-
-export const RestoreEnrolmentsResponse: MessageFns<RestoreEnrolmentsResponse> = {
-  encode(message: RestoreEnrolmentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.plan !== undefined) {
-      Plan.encode(message.plan, writer.uint32(10).fork()).join();
-    }
-    for (const v of message.modules) {
-      RestoredModule.encode(v!, writer.uint32(18).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): RestoreEnrolmentsResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseRestoreEnrolmentsResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.plan = Plan.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.modules.push(RestoredModule.decode(reader, reader.uint32()));
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): RestoreEnrolmentsResponse {
-    return {
-      plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
-      modules: globalThis.Array.isArray(object?.modules)
-        ? object.modules.map((e: any) => RestoredModule.fromJSON(e))
-        : [],
-    };
-  },
-
-  toJSON(message: RestoreEnrolmentsResponse): unknown {
-    const obj: any = {};
-    if (message.plan !== undefined) {
-      obj.plan = Plan.toJSON(message.plan);
-    }
-    if (message.modules?.length) {
-      obj.modules = message.modules.map((e) => RestoredModule.toJSON(e));
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<RestoreEnrolmentsResponse>): RestoreEnrolmentsResponse {
-    return RestoreEnrolmentsResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<RestoreEnrolmentsResponse>): RestoreEnrolmentsResponse {
-    const message = createBaseRestoreEnrolmentsResponse();
-    message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
-    message.modules = object.modules?.map((e) => RestoredModule.fromPartial(e)) || [];
     return message;
   },
 };
@@ -6009,7 +5306,7 @@ export const EnrolSeriesResponse: MessageFns<EnrolSeriesResponse> = {
 };
 
 function createBaseEnrolResponse(): EnrolResponse {
-  return { enrolment: undefined, plan: undefined, coaching: false, removedEnrolmentIds: [], removalId: "" };
+  return { enrolment: undefined, plan: undefined, coaching: false, removedEnrolmentIds: [] };
 }
 
 export const EnrolResponse: MessageFns<EnrolResponse> = {
@@ -6025,9 +5322,6 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
     }
     for (const v of message.removedEnrolmentIds) {
       writer.uint32(34).string(v!);
-    }
-    if (message.removalId !== "") {
-      writer.uint32(42).string(message.removalId);
     }
     return writer;
   },
@@ -6077,14 +5371,6 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
             message.removedEnrolmentIds.push(reader.string());
             continue;
           }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.removalId = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6107,11 +5393,6 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
         : globalThis.Array.isArray(object?.removed_enrolment_ids)
         ? object.removed_enrolment_ids.map((e: any) => globalThis.String(e))
         : [],
-      removalId: isSet(object.removalId)
-        ? globalThis.String(object.removalId)
-        : isSet(object.removal_id)
-        ? globalThis.String(object.removal_id)
-        : "",
     };
   },
 
@@ -6129,9 +5410,6 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
     if (message.removedEnrolmentIds?.length) {
       obj.removedEnrolmentIds = message.removedEnrolmentIds;
     }
-    if (message.removalId !== "") {
-      obj.removalId = message.removalId;
-    }
     return obj;
   },
 
@@ -6146,7 +5424,6 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     message.coaching = object.coaching ?? false;
     message.removedEnrolmentIds = object.removedEnrolmentIds?.map((e) => e) || [];
-    message.removalId = object.removalId ?? "";
     return message;
   },
 };
@@ -6801,15 +6078,7 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
 };
 
 function createBaseWithdrawResponse(): WithdrawResponse {
-  return {
-    plan: undefined,
-    warnings: [],
-    requested: false,
-    requestId: "",
-    totalTenths: 0,
-    minTenths: 0,
-    removalId: "",
-  };
+  return { plan: undefined, warnings: [], requested: false, requestId: "", totalTenths: 0, minTenths: 0 };
 }
 
 export const WithdrawResponse: MessageFns<WithdrawResponse> = {
@@ -6831,9 +6100,6 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
     }
     if (message.minTenths !== 0) {
       writer.uint32(48).int32(message.minTenths);
-    }
-    if (message.removalId !== "") {
-      writer.uint32(58).string(message.removalId);
     }
     return writer;
   },
@@ -6899,14 +6165,6 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
             message.minTenths = reader.int32();
             continue;
           }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.removalId = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6939,11 +6197,6 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
         : isSet(object.min_tenths)
         ? globalThis.Number(object.min_tenths)
         : 0,
-      removalId: isSet(object.removalId)
-        ? globalThis.String(object.removalId)
-        : isSet(object.removal_id)
-        ? globalThis.String(object.removal_id)
-        : "",
     };
   },
 
@@ -6967,9 +6220,6 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
     if (message.minTenths !== 0) {
       obj.minTenths = Math.round(message.minTenths);
     }
-    if (message.removalId !== "") {
-      obj.removalId = message.removalId;
-    }
     return obj;
   },
 
@@ -6984,7 +6234,6 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
     message.requestId = object.requestId ?? "";
     message.totalTenths = object.totalTenths ?? 0;
     message.minTenths = object.minTenths ?? 0;
-    message.removalId = object.removalId ?? "";
     return message;
   },
 };
@@ -10131,26 +9380,6 @@ export const PlanServiceDefinition = {
       requestType: RemoveEnrolmentsRequest as typeof RemoveEnrolmentsRequest,
       requestStream: false,
       responseType: RemoveEnrolmentsResponse as typeof RemoveEnrolmentsResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction. What replaced the
-     * enrolments goes, also one that was chosen in a second step (instead_enrolment_id; unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
-     * overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan
-     * as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else
-     * it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The
-     * answer names every difference. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays
-     * out; when none comes back nothing changes at all. INVALID_ARGUMENT "removal_id", "student_id" and "idempotency_key"; NOT_FOUND "removal"
-     * when the caller made no such removal in a plan of the student, it was undone already or its memory is cleared; FAILED_PRECONDITION
-     * "window_closed", "window_not_open" and "plan_confirmed" (the student and her guardians), and what Withdraw answers for the one to take
-     * out; PERMISSION_DENIED "student". The family is told of a change on her behalf as by Enrol and Withdraw.
-     */
-    restoreEnrolments: {
-      name: "RestoreEnrolments",
-      requestType: RestoreEnrolmentsRequest as typeof RestoreEnrolmentsRequest,
-      requestStream: false,
-      responseType: RestoreEnrolmentsResponse as typeof RestoreEnrolmentsResponse,
       responseStream: false,
       options: {},
     },

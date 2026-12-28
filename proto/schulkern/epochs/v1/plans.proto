@@ -110,17 +110,6 @@ service PlanService {
   // "plan_confirmed" as Withdraw.
   rpc RemoveEnrolments(RemoveEnrolmentsRequest) returns (RemoveEnrolmentsResponse);
 
-  // *Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction. What replaced the
-  // enrolments goes, also one that was chosen in a second step (instead_enrolment_id; unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
-  // overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan
-  // as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else
-  // it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The
-  // answer names every difference. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays
-  // out; when none comes back nothing changes at all. INVALID_ARGUMENT "removal_id", "student_id" and "idempotency_key"; NOT_FOUND "removal"
-  // when the caller made no such removal in a plan of the student, it was undone already or its memory is cleared; FAILED_PRECONDITION
-  // "window_closed", "window_not_open" and "plan_confirmed" (the student and her guardians), and what Withdraw answers for the one to take
-  // out; PERMISSION_DENIED "student". The family is told of a change on her behalf as by Enrol and Withdraw.
-  rpc RestoreEnrolments(RestoreEnrolmentsRequest) returns (RestoreEnrolmentsResponse);
   // Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
   // ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
   // epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, slice
@@ -314,89 +303,17 @@ message RemoveEnrolmentsRequest {
 
 // The plan without the enrolments, or the warning that held the call back.
 message RemoveEnrolmentsResponse {
+  reserved 4;
   // The plan after the removal; unset when a warning held it back.
   Plan plan = 1;
   // The enrolments that were removed: all of the request, or none.
   repeated string removed_enrolment_ids = 2;
   // As Withdraw: WINDOW_CLOSED or WORKLOAD_LOW when nothing was removed; WORKLOAD_LOW also as the hint of a coach's removal that is done.
   repeated string warnings = 3;
-  // Names this removal for RestoreEnrolments; empty when nothing was removed.
-  string removal_id = 4;
   // With WORKLOAD_LOW: the plan's total after the removal, in tenths of a WS; 0 otherwise.
   int32 total_tenths = 5;
   // With WORKLOAD_LOW: the minimum of the student's target, in tenths of a WS; 0 otherwise.
   int32 min_tenths = 6;
-}
-
-// Undoes a removal or a swap.
-message RestoreEnrolmentsRequest {
-  // A UUID per tap: a retry restores once (PROTO-CONTRACTS §4).
-  string idempotency_key = 1;
-  // Empty for the caller's own.
-  string student_id = 2;
-  // The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID).
-  string removal_id = 3;
-  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
-  optional schulkern.core.v1.Role view = 4;
-  // The enrolment she chose instead in a second step, after a removal that was no swap (report 482): it goes in the same transaction, with
-  // the rules of Withdraw. Empty for none; for a removal by a swap the server knows it, and another one is INVALID_ARGUMENT
-  // "instead_enrolment_id".
-  string instead_enrolment_id = 5;
-}
-
-// Why a module of an undone removal could not come back.
-enum RestoreObstacle {
-  // It came back.
-  RESTORE_OBSTACLE_UNSPECIFIED = 0;
-  // The offering is released no more, the student does not see it any more, or it now belongs to a whole-year series.
-  RESTORE_OBSTACLE_OFFERING_GONE = 1;
-  // Somebody changed the removed enrolment since.
-  RESTORE_OBSTACLE_CHANGED = 2;
-  // The removal is more than 24 hours old.
-  RESTORE_OBSTACLE_EXPIRED = 3;
-}
-
-// A module of an undone removal, how it came back and everything that is not as it was. It is as before when status is old_status, position
-// is old_position, new_warnings is empty and none of the flags is set.
-message RestoredModule {
-  // The module title with its group.
-  string title = 1;
-  // It is in the plan again; false when it could not come back (missing says why).
-  bool back = 2;
-  // Why it is not back.
-  RestoreObstacle missing = 3;
-  // Its status now: PENDING waits for a decision, REQUESTED for the draw, WAITLISTED means its place went to somebody else. Unspecified
-  // when it is not back.
-  EnrolmentStatus status = 4;
-  // Its status when it was removed.
-  EnrolmentStatus old_status = 5;
-  // Its place on the waitlist now, counted from 1 as in waitlist_position; 0 when it has none.
-  int32 position = 6;
-  // Its place on the waitlist when it was removed; 0 when it had none.
-  int32 old_position = 7;
-  // The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. When it waits for a
-  // decision they are the reason; otherwise it is a trial, an earlier acceptance covers them (accepted), or the other module waits.
-  repeated string new_warnings = 8;
-  // The alternative is left out: it is released no more, she picked it herself by now, or the enrolment waits for a decision and holds none.
-  bool alternative_gone = 9;
-  // The offering moved to another day or time since.
-  bool time_changed = 10;
-  // The offering moved to another room since.
-  bool room_changed = 11;
-  // It is a trial (*Schnuppern*), which takes effect whatever it meets.
-  bool trial = 12;
-  // An earlier acceptance covers new_warnings, so it holds and the enrolment is not asked about again.
-  bool accepted = 13;
-  // She was promoted from the waitlist by the undo, and this is the title of the alternative whose place went back; empty otherwise.
-  string alternative_returned = 14;
-}
-
-// The plan with the enrolments back.
-message RestoreEnrolmentsResponse {
-  // The plan after the undo; unset when nothing could be restored.
-  Plan plan = 1;
-  // Every module of the removal that was not picked again since.
-  repeated RestoredModule modules = 2;
 }
 
 // Asks for the week plan of a student as a PDF.
@@ -794,8 +711,6 @@ message EnrolResponse {
   // The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone
   // in its second window.
   repeated string removed_enrolment_ids = 4;
-  // Names this swap for RestoreEnrolments; empty when nothing was taken out.
-  string removal_id = 5;
 }
 
 // Names, changes or clears the alternative of a REQUESTED enrolment.
@@ -882,8 +797,6 @@ message WithdrawResponse {
   int32 total_tenths = 5;
   // The minimum the total falls below, in tenths of a WS; 0 unless WORKLOAD_LOW.
   int32 min_tenths = 6;
-  // Names this removal for RestoreEnrolments; empty when nothing was removed.
-  string removal_id = 7;
 }
 
 // Searches the released offerings of an epoch for a student by text and filters.

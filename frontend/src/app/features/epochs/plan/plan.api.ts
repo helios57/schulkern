@@ -13,7 +13,6 @@ import {
   GetOfferingInfoResponse,
   GetPlanResponse,
   GetWeekGridResponse,
-  Plan,
   PlanServiceDefinition,
   RemoveEnrolmentsResponse,
   SetAlternativeResponse,
@@ -27,7 +26,6 @@ import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { I18n } from '../../../core/i18n/i18n';
 import { EventStream, HALF_DAYS_EVENT } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
-import { Undo, removalOver, toldOf } from './plan';
 import { CHILDREN_EVENT } from '../../../core/shell/children-event';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
@@ -47,7 +45,8 @@ export interface Arrival {
   readonly epochId: string;
   readonly text: string;
   readonly weekday: number;
-  readonly undo: Undo | undefined;
+  /** What went for it. */
+  readonly removed: readonly string[];
 }
 
 /**
@@ -251,28 +250,6 @@ export class PlanApi {
         enrolmentIds: [...enrolmentIds],
       }),
     );
-  }
-
-  /**
-   * *Rückgängig* of a removal or a swap, in one step on the server. `left` says in the toast what did not come back as it was; undefined
-   * when all of it did.
-   */
-  async undo(u: Undo): Promise<{ plan: Plan | undefined; left: Undo | undefined }> {
-    const left = (told: readonly string[]) => (told.length > 0 ? { ...u, removal: '', told } : undefined);
-    try {
-      const answer = await firstValueFrom(
-        this.transport.request(this.service, this.service.methods.restoreEnrolments, {
-          idempotencyKey: crypto.randomUUID(),
-          studentId: u.student,
-          removalId: u.removal,
-          insteadEnrolmentId: u.took ?? '',
-        }),
-      );
-      return { plan: answer.plan, left: left(toldOf(this.i18n, answer.modules)) };
-    } catch (error) {
-      if (!removalOver(error)) throw error;
-      return { plan: undefined, left: left([this.i18n.t('plan.undo.over')]) };
-    }
   }
 
   /** *Regulär einschreiben*: turns the trial into a regular enrolment (the normal rules apply). */

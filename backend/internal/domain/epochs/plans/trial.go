@@ -287,7 +287,6 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 const (
 	outcomeTrialEnrolled = "trial_enrolled"
 	outcomeTrialRemoved  = "trial_removed"
-	outcomeTrialBack     = "trial_back"
 )
 
 // onTrialDecided writes the audit row and the notice of a trial that staff enrolled definitively, removed or brought back: the student's circle

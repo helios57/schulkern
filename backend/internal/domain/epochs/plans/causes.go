@@ -1,8 +1,7 @@
 package plans
 
 // What stands against an enrolment, with the identity of each cause (REQ-CUST-ACAD-008). A warning alone says "a clash"; its causes say with
-// which choice and how firmly that one held its time. An acceptance and an undo cover exactly the causes of their moment, never a new one of the
-// same kind.
+// which choice and how firmly that one held its time. An acceptance covers exactly the causes of its moment, never a new one of the same kind.
 
 import (
 	"context"
@@ -20,9 +19,6 @@ import (
 
 // causes maps each cause to its weight: a cause of today is covered by the same one of then with at least its weight.
 type causes map[string]int
-
-// causeCapacity is a place over the maximum; its weight is how many places over it is.
-const causeCapacity = "CAPACITY"
 
 // firmness is the weight of a clash: a choice that now holds its time more firmly than it did is a new cause.
 func (c choice) firmness() int {
@@ -77,7 +73,7 @@ func (c causes) beyond(then causes) []string {
 	return out
 }
 
-// stored is the form of the columns accepted_causes and undo_causes.
+// stored is the form of the column accepted_causes.
 func (c causes) stored() []string {
 	out := []string{}
 	for key, weight := range c {

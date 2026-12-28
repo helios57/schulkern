@@ -1445,7 +1445,6 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":                              aboutOne,
 	"/schulkern.epochs.v1.PlanService/EnrolSeries":                                  aboutOne,
 	"/schulkern.epochs.v1.PlanService/RemoveFromSeries":                             aboutOne,
-	"/schulkern.epochs.v1.PlanService/RestoreEnrolments":                            aboutOne,
 	"/schulkern.epochs.v1.PlanService/SetAlternative":                               aboutOne,
 	"/schulkern.epochs.v1.PlanService/SetGridUnlock":                                aboutOne,
 	"/schulkern.epochs.v1.PlanTextService/SavePlanText":                             aboutOne,

@@ -27281,10 +27281,6 @@
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan after the pick."
           },
-          "removalId": {
-            "description": "Names this swap for RestoreEnrolments; empty when nothing was taken out.",
-            "type": "string"
-          },
           "removedEnrolmentIds": {
             "description": "The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone in its second window.",
             "items": {
@@ -35134,10 +35130,6 @@
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan after the removal; unset when a warning held it back."
           },
-          "removalId": {
-            "description": "Names this removal for RestoreEnrolments; empty when nothing was removed.",
-            "type": "string"
-          },
           "removedEnrolmentIds": {
             "description": "The enrolments that were removed: all of the request, or none.",
             "items": {
@@ -35460,62 +35452,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.RestoreEnrolmentsRequest": {
-        "description": "Undoes a removal or a swap.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID per tap: a retry restores once (PROTO-CONTRACTS §4).",
-            "type": "string"
-          },
-          "insteadEnrolmentId": {
-            "description": "The enrolment she chose instead in a second step, after a removal that was no swap (report 482): it goes in the same transaction, with the rules of Withdraw. Empty for none; for a removal by a swap the server knows it, and another one is INVALID_ARGUMENT \"instead_enrolment_id\".",
-            "type": "string"
-          },
-          "removalId": {
-            "description": "The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID).",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "Empty for the caller's own.",
-            "type": "string"
-          },
-          "view": {
-            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
-            "enum": [
-              "ROLE_UNSPECIFIED",
-              "ROLE_GUARDIAN",
-              "ROLE_STUDENT_OS",
-              "ROLE_TEACHER",
-              "ROLE_SECRETARY",
-              "ROLE_KITCHEN_STAFF",
-              "ROLE_CARE_STAFF",
-              "ROLE_BUS_DRIVER",
-              "ROLE_FINANCE_ADMIN",
-              "ROLE_SCHOOL_ADMIN",
-              "ROLE_DPO_AUDITOR"
-            ],
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.RestoreEnrolmentsResponse": {
-        "description": "The plan with the enrolments back.",
-        "properties": {
-          "modules": {
-            "description": "Every module of the removal that was not picked again since.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.RestoredModule"
-            },
-            "type": "array"
-          },
-          "plan": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
-            "description": "The plan after the undo; unset when nothing could be restored."
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.RestoreModuleRequest": {
         "description": "Brings an archived module back.",
         "properties": {
@@ -35536,97 +35472,6 @@
           "module": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Module",
             "description": "The module with archived cleared."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.RestoredModule": {
-        "description": "A module of an undone removal, how it came back and everything that is not as it was. It is as before when status is old_status, position is old_position, new_warnings is empty and none of the flags is set.",
-        "properties": {
-          "accepted": {
-            "description": "An earlier acceptance covers new_warnings, so it holds and the enrolment is not asked about again.",
-            "type": "boolean"
-          },
-          "alternativeGone": {
-            "description": "The alternative is left out: it is released no more, she picked it herself by now, or the enrolment waits for a decision and holds none.",
-            "type": "boolean"
-          },
-          "alternativeReturned": {
-            "description": "She was promoted from the waitlist by the undo, and this is the title of the alternative whose place went back; empty otherwise.",
-            "type": "string"
-          },
-          "back": {
-            "description": "It is in the plan again; false when it could not come back (missing says why).",
-            "type": "boolean"
-          },
-          "missing": {
-            "description": "Why it is not back.",
-            "enum": [
-              "RESTORE_OBSTACLE_UNSPECIFIED",
-              "RESTORE_OBSTACLE_OFFERING_GONE",
-              "RESTORE_OBSTACLE_CHANGED",
-              "RESTORE_OBSTACLE_EXPIRED"
-            ],
-            "type": "string"
-          },
-          "newWarnings": {
-            "description": "The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. When it waits for a decision they are the reason; otherwise it is a trial, an earlier acceptance covers them (accepted), or the other module waits.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "oldPosition": {
-            "description": "Its place on the waitlist when it was removed; 0 when it had none.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "oldStatus": {
-            "description": "Its status when it was removed.",
-            "enum": [
-              "ENROLMENT_STATUS_UNSPECIFIED",
-              "ENROLMENT_STATUS_PENDING",
-              "ENROLMENT_STATUS_REQUESTED",
-              "ENROLMENT_STATUS_CONFIRMED",
-              "ENROLMENT_STATUS_WAITLISTED",
-              "ENROLMENT_STATUS_REJECTED",
-              "ENROLMENT_STATUS_CANCELLED"
-            ],
-            "type": "string"
-          },
-          "position": {
-            "description": "Its place on the waitlist now, counted from 1 as in waitlist_position; 0 when it has none.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "roomChanged": {
-            "description": "The offering moved to another room since.",
-            "type": "boolean"
-          },
-          "status": {
-            "description": "Its status now: PENDING waits for a decision, REQUESTED for the draw, WAITLISTED means its place went to somebody else. Unspecified when it is not back.",
-            "enum": [
-              "ENROLMENT_STATUS_UNSPECIFIED",
-              "ENROLMENT_STATUS_PENDING",
-              "ENROLMENT_STATUS_REQUESTED",
-              "ENROLMENT_STATUS_CONFIRMED",
-              "ENROLMENT_STATUS_WAITLISTED",
-              "ENROLMENT_STATUS_REJECTED",
-              "ENROLMENT_STATUS_CANCELLED"
-            ],
-            "type": "string"
-          },
-          "timeChanged": {
-            "description": "The offering moved to another day or time since.",
-            "type": "boolean"
-          },
-          "title": {
-            "description": "The module title with its group.",
-            "type": "string"
-          },
-          "trial": {
-            "description": "It is a trial (*Schnuppern*), which takes effect whatever it meets.",
-            "type": "boolean"
           }
         },
         "type": "object"
@@ -40664,10 +40509,6 @@
           "plan": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan after the removal."
-          },
-          "removalId": {
-            "description": "Names this removal for RestoreEnrolments; empty when nothing was removed.",
-            "type": "string"
           },
           "requestId": {
             "description": "The ID of the removal request; empty unless requested is true.",
@@ -93761,103 +93602,6 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments": {
-      "post": {
-        "description": "*Rückgängig* of one removal or swap of the caller in the open window, in one transaction. What replaced the enrolments goes, also one that was chosen in a second step (instead_enrolment_id; unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The answer names every difference. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays out; when none comes back nothing changes at all. INVALID_ARGUMENT \"removal_id\", \"student_id\" and \"idempotency_key\"; NOT_FOUND \"removal\" when the caller made no such removal in a plan of the student, it was undone already or its memory is cleared; FAILED_PRECONDITION \"window_closed\", \"window_not_open\" and \"plan_confirmed\" (the student and her guardians), and what Withdraw answers for the one to take out; PERMISSION_DENIED \"student\". The family is told of a change on her behalf as by Enrol and Withdraw.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "PlanService_RestoreEnrolments",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "studentId": "\u003cid from a List... answer\u003e",
-                "removalId": "\u003cid from a List... answer\u003e",
-                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
-                "insteadEnrolmentId": "\u003cid from a List... answer\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.RestoreEnrolmentsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.RestoreEnrolmentsResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "*Rückgängig* of one removal or swap of the caller in the open window, in one transaction.",
-        "tags": [
-          "PlanService"
-        ],
-        "x-schulkern-action": "epochs.plan.build",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "FAILED_PRECONDITION",
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Epoch plan: build and submit",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "removal_id",
-          "student_id",
-          "idempotency_key",
-          "removal",
-          "window_closed",
-          "window_not_open",
-          "plan_confirmed",
-          "student"
-        ],
-        "x-schulkern-roles": [
-          "GUARDIAN",
-          "STUDENT_OS",
-          "TEACHER",
-          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

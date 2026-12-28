@@ -3,8 +3,7 @@ import { EnrolmentStatus, GetWeekGridResponse, GridWindow, Plan } from '../../..
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { PlanModel, swapOf } from './plan';
 
-// What a pick says before it is saved (UJ-15.E14, E20, E63, E64): the same rule as the server's Enrol (TestUndo_bringsThePlanBackAsItWas,
-// TestPick_overAWholeYearSeries). Monday has W4 13:30–14:30, W5 14:45–15:45 and an extra window 17:00–18:30.
+// What a pick says before it is saved (UJ-15.E14, E20, E63, E64): the same rule as the server's Enrol (TestPick_overAWholeYearSeries). Monday has W4 13:30–14:30, W5 14:45–15:45 and an extra window 17:00–18:30.
 
 const CONFIRMED = EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED;
 const PENDING = EnrolmentStatus.ENROLMENT_STATUS_PENDING;

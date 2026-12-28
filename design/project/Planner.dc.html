@@ -211,20 +211,18 @@ a{color:inherit}
         <a href="SelfModule.dc.html" class="sk-btn">Selbstmodul vorschlagen</a>
       </div>
     </section>
-    <sc-if value="{{hasUndoDesk}}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{hasGoneDesk}}" hint-placeholder-val="{{ false }}">
       <div style="position: sticky; bottom: 0; z-index: 3; display: flex; justify-content: center">
-        <div class="sk-toast" role="status" style="padding: 2px 6px 2px 14px">
-          <span>{{undoText}}</span>
-          <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer">Rückgängig</button>
+        <div class="sk-toast" role="status">
+          <span>{{goneText}}</span>
         </div>
       </div>
     </sc-if>
     <sc-if value="{{isPhone}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 6px">
-        <sc-if value="{{hasUndoPhone}}" hint-placeholder-val="{{ false }}">
-          <div style="display: flex; justify-content: center"><div class="sk-toast" role="status" style="padding: 2px 6px 2px 14px">
-          <span>{{undoText}}</span>
-          <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer">Rückgängig</button>
+        <sc-if value="{{hasGonePhone}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; justify-content: center"><div class="sk-toast" role="status">
+          <span>{{goneText}}</span>
         </div></div>
         </sc-if>
         <div class="sk-xs sk-muted" role="status">{{wsHint}}</div>
@@ -256,7 +254,7 @@ class Component extends DCLogic {
         Do1: 'nt1', Do2: 'geom', Do4: 'theater',
         Fr1: 'recht', Fr2: 'rat'
       },
-      trial: { hand: true }, pend: {}, undo: null
+      trial: { hand: true }, pend: {}, gone: null
     };
   }
   renderVals() {
@@ -315,7 +313,6 @@ class Component extends DCLogic {
     const fmt = (n) => String(n).replace('.', ',');
     const selOf = (d, w) => sel[d + w] ? byId[sel[d + w]] : null;
     const coveredBy = (d, w) => { const p = w > 1 ? selOf(d, w - 1) : null; return p && p.len === 2 ? p : null; };
-    const snapshot = (text) => ({ sel: base, trial: st.trial, text: text });
     // An offering over two windows takes the module of the second one along: the sheet names every module that goes (REQ-CUST-ACAD-008)
     const along = (o) => { const x = o.len === 2 && !o.own && base[o.d + (o.w + 1)] ? byId[base[o.d + (o.w + 1)]] : null; return x && !x.study ? x : null; };
     const goes = (o) => along(o) ? [base[o.d + o.w] ? byId[base[o.d + o.w]] : null, along(o)].filter((x) => x && !x.study).map((x) => x.title).join(', ') : '';
@@ -323,11 +320,11 @@ class Component extends DCLogic {
     const choose = (o, confirmed) => () => {
       if (readonly) return;
       const key = clash[o.id] && o.id === 'holz' ? 'Di4' : o.d + o.w;
-      if (clash[o.id]) { const n2 = Object.assign({}, base); delete n2[key]; this.setState({ sel: n2, undo: snapshot(o.title + ' entfernt'), submitted: false, ask: null }); return; }
+      if (clash[o.id]) { const n2 = Object.assign({}, base); delete n2[key]; this.setState({ sel: n2, gone: o.title + ' entfernt', submitted: false, ask: null }); return; }
       if (base[key] === o.id) return;
       const clashes = o.own ? Object.keys(base).map((k) => byId[base[k]]).filter((x) => x.id !== o.id && !x.study && meets(x, o)) : [];
       if ((o.noteKind === 'rule' || clashes.length || along(o)) && !confirmed) { this.setState({ ask: o.id }); return; }
-      if (clashes.length) { const n3 = Object.assign({}, base); n3[o.d + (o.w + 1)] = o.id; this.setState({ sel: n3, pend: Object.assign({}, st.pend, { [o.id]: true }), ask: null, submitted: false, undo: snapshot(o.title + ' hinzugefügt') }); return; }
+      if (clashes.length) { const n3 = Object.assign({}, base); n3[o.d + (o.w + 1)] = o.id; this.setState({ sel: n3, pend: Object.assign({}, st.pend, { [o.id]: true }), ask: null, submitted: false, gone: o.title + ' hinzugefügt' }); return; }
       const next = Object.assign({}, base);
       const trial = Object.assign({}, st.trial);
       const cov = coveredBy(o.d, o.w);
@@ -336,7 +333,7 @@ class Component extends DCLogic {
       next[key] = o.id;
       delete trial[o.id];
       if (o.len === 2) delete next[o.d + (o.w + 1)];
-      this.setState({ sel: next, trial: trial, ask: null, submitted: false, undo: goes(o) ? snapshot(goes(o) + ' entfernt') : prev ? snapshot(prev.title + ' entfernt') : null });
+      this.setState({ sel: next, trial: trial, ask: null, submitted: false, gone: goes(o) ? goes(o) + ' entfernt' : prev ? prev.title + ' entfernt' : null });
     };
     const leaveFree = (d, w) => () => {
       if (readonly) return;
@@ -345,7 +342,7 @@ class Component extends DCLogic {
       const next = Object.assign({}, base);
       const prev = byId[next[key]];
       delete next[key];
-      this.setState({ sel: next, ask: null, submitted: false, undo: snapshot(prev.title + ' entfernt') });
+      this.setState({ sel: next, ask: null, submitted: false, gone: prev.title + ' entfernt' });
     };
     const dotStyle = (on) => 'flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 2px solid ' +
       (on ? 'var(--sk-primary); background: radial-gradient(circle, var(--sk-primary) 0 45%, transparent 50%)' : 'var(--sk-border-strong)');
@@ -446,13 +443,12 @@ class Component extends DCLogic {
       cells: cells,
       ws: fmt(ws), count: count,
       hasClash: hasClash, isReturned: stand === 'Plan zurückgegeben', isBehalf: stand === 'Coach plant für Nora',
-      isConfirmed: stand === 'Plan bestätigt' && !st.undo,
+      isConfirmed: stand === 'Plan bestätigt' && !st.gone,
       nextYear: stand === 'Neues Schuljahr freigegeben',
       overLine: stand === 'Vor dem Einschreibefenster' ? 'Epoche 3 · 04.01.–19.02.2027 · Einschreiben ab Mo, 30.11.2026' : 'Epoche 2 · 26.10.–18.12.2026 · Einschreiben bis Fr, 09.10., 18:00',
       meName: stand === 'Elternteil (nur lesen)' ? 'Mirjam Keller' : 'Nora Keller', meInit: stand === 'Elternteil (nur lesen)' ? 'MK' : 'NK', meRole: stand === 'Elternteil (nur lesen)' ? 'Elternteil' : 'Schülerin',
       isReadonly: stand === 'Elternteil (nur lesen)', isPre: stand === 'Vor dem Einschreibefenster', canPick: !readonly,
-      hasUndoDesk: !!st.undo && !phone, hasUndoPhone: !!st.undo && phone, undoText: st.undo ? st.undo.text : '',
-      undo: () => this.setState({ undo: null, sel: st.undo.sel, trial: st.undo.trial }),
+      hasGoneDesk: !!st.gone && !phone, hasGonePhone: !!st.gone && phone, goneText: st.gone || '',
       // stand card and plan bar sit in the page flow and scroll with it, on every width
       standStyle: 'display: flex; flex-wrap: wrap; align-items: center; box-shadow: var(--sk-shadow-1); ' + (phone ? 'padding: 6px 16px 10px; gap: 4px' : 'padding: 12px 16px; gap: 8px 20px'),
       standGap: phone ? '4px' : '6px',
@@ -460,9 +456,9 @@ class Component extends DCLogic {
       isPhone: phone, notPhone: !phone,
       wsPct: Math.min(100, Math.round(100 * ws / 24)) + '%',
       wsHint: hint,
-      canSubmit: !submitted && !readonly && !(stand === 'Plan bestätigt' && !st.undo), isSubmitted: submitted,
+      canSubmit: !submitted && !readonly && !(stand === 'Plan bestätigt' && !st.gone), isSubmitted: submitted,
       submittedText: 'am 07.10.2026, 14:05. Lukas Meier bestätigt den Plan; bei einer Änderung wird er wieder ein Entwurf. Ein bestätigter Plan ist verbindlich.',
-      submit: () => this.setState({ submitted: true, undo: null })
+      submit: () => this.setState({ submitted: true, gone: null })
     };
   }
 }

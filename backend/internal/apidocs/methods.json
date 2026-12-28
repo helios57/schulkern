@@ -41588,12 +41588,6 @@
       "json": "removedEnrolmentIds",
       "type": "string[]",
       "description": "The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone in its second window."
-     },
-     {
-      "name": "removal_id",
-      "json": "removalId",
-      "type": "string",
-      "description": "Names this swap for RestoreEnrolments; empty when nothing was taken out."
      }
     ]
    },
@@ -42737,12 +42731,6 @@
       "description": "As Withdraw: WINDOW_CLOSED or WORKLOAD_LOW when nothing was removed; WORKLOAD_LOW also as the hint of a coach's removal that is done."
      },
      {
-      "name": "removal_id",
-      "json": "removalId",
-      "type": "string",
-      "description": "Names this removal for RestoreEnrolments; empty when nothing was removed."
-     },
-     {
       "name": "total_tenths",
       "json": "totalTenths",
       "type": "int32",
@@ -42873,128 +42861,6 @@
     "onlyThisEpoch": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"offeringId\":\"\u003cid from a List... answer\u003e\",\"fromEpochNumber\":\"\u003cnumber\u003e\",\"reason\":\"\u003cfree text from the person\u003e\",\"onlyThisEpoch\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/RemoveFromSeries"
-  },
-  {
-   "service": "PlanService",
-   "package": "schulkern.epochs.v1",
-   "name": "RestoreEnrolments",
-   "path": "/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments",
-   "feature": "epochs",
-   "summary": "*Rückgängig* of one removal or swap of the caller in the open window, in one transaction.",
-   "description": "*Rückgängig* of one removal or swap of the caller in the open window, in one transaction. What replaced the enrolments goes, also one that was chosen in a second step (instead_enrolment_id; unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The answer names every difference. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays out; when none comes back nothing changes at all. INVALID_ARGUMENT \"removal_id\", \"student_id\" and \"idempotency_key\"; NOT_FOUND \"removal\" when the caller made no such removal in a plan of the student, it was undone already or its memory is cleared; FAILED_PRECONDITION \"window_closed\", \"window_not_open\" and \"plan_confirmed\" (the student and her guardians), and what Withdraw answers for the one to take out; PERMISSION_DENIED \"student\". The family is told of a change on her behalf as by Enrol and Withdraw.",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "epochs.plan.build",
-    "row": "Epoch plan: build and submit",
-    "roles": [
-     "GUARDIAN",
-     "STUDENT_OS",
-     "TEACHER",
-     "SECRETARY",
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "INVALID_ARGUMENT",
-    "NOT_FOUND",
-    "FAILED_PRECONDITION",
-    "PERMISSION_DENIED"
-   ],
-   "reasons": [
-    "removal_id",
-    "student_id",
-    "idempotency_key",
-    "removal",
-    "window_closed",
-    "window_not_open",
-    "plan_confirmed",
-    "student"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "RestoreEnrolmentsRequest",
-    "fullName": "schulkern.epochs.v1.RestoreEnrolmentsRequest",
-    "description": "Undoes a removal or a swap.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID per tap: a retry restores once (PROTO-CONTRACTS §4)."
-     },
-     {
-      "name": "student_id",
-      "json": "studentId",
-      "type": "string",
-      "description": "Empty for the caller's own."
-     },
-     {
-      "name": "removal_id",
-      "json": "removalId",
-      "type": "string",
-      "description": "The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID)."
-     },
-     {
-      "name": "view",
-      "json": "view",
-      "type": "Role",
-      "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
-      "values": [
-       "ROLE_UNSPECIFIED",
-       "ROLE_GUARDIAN",
-       "ROLE_STUDENT_OS",
-       "ROLE_TEACHER",
-       "ROLE_SECRETARY",
-       "ROLE_KITCHEN_STAFF",
-       "ROLE_CARE_STAFF",
-       "ROLE_BUS_DRIVER",
-       "ROLE_FINANCE_ADMIN",
-       "ROLE_SCHOOL_ADMIN",
-       "ROLE_DPO_AUDITOR"
-      ]
-     },
-     {
-      "name": "instead_enrolment_id",
-      "json": "insteadEnrolmentId",
-      "type": "string",
-      "description": "The enrolment she chose instead in a second step, after a removal that was no swap (report 482): it goes in the same transaction, with the rules of Withdraw. Empty for none; for a removal by a swap the server knows it, and another one is INVALID_ARGUMENT \"instead_enrolment_id\"."
-     }
-    ]
-   },
-   "response": {
-    "name": "RestoreEnrolmentsResponse",
-    "fullName": "schulkern.epochs.v1.RestoreEnrolmentsResponse",
-    "description": "The plan with the enrolments back.",
-    "fields": [
-     {
-      "name": "plan",
-      "json": "plan",
-      "type": "Plan",
-      "description": "The plan after the undo; unset when nothing could be restored."
-     },
-     {
-      "name": "modules",
-      "json": "modules",
-      "type": "RestoredModule[]",
-      "description": "Every module of the removal that was not picked again since."
-     }
-    ]
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "studentId": "\u003cid from a List... answer\u003e",
-    "removalId": "\u003cid from a List... answer\u003e",
-    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
-    "insteadEnrolmentId": "\u003cid from a List... answer\u003e"
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"removalId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\",\"insteadEnrolmentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments"
   },
   {
    "service": "PlanService",
@@ -43817,12 +43683,6 @@
       "json": "minTenths",
       "type": "int32",
       "description": "The minimum the total falls below, in tenths of a WS; 0 unless WORKLOAD_LOW."
-     },
-     {
-      "name": "removal_id",
-      "json": "removalId",
-      "type": "string",
-      "description": "Names this removal for RestoreEnrolments; empty when nothing was removed."
      }
     ]
    },

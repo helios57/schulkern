@@ -104,13 +104,13 @@ func TestEnrol_yearPlanning(t *testing.T) {
 		t.Fatalf("epoch 1: %v %v", late, err)
 	}
 
-	// A removal and its undo work at once, as inside a window, with no warning.
+	// A removal and the same pick again work at once, as inside a window, with no warning.
 	if _, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: got.Enrolment.Id}); err != nil {
 		t.Fatalf("a removal before the window: %v", err)
 	}
 	again, err := s.enrol(nora, plain, "")
 	if err != nil || again.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
-		t.Fatalf("the undo: %v %v", again, err)
+		t.Fatalf("the same pick again: %v %v", again, err)
 	}
 
 	// The draw of epoch 3 runs at the close of epoch 3's own window, not before.

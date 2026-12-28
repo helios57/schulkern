@@ -407,7 +407,7 @@
     />
   }
 
-  @if (canPick() && removed(); as gone) {
-    <sk-undo-toast [undo]="gone" [busy]="busy()" (undone)="undo()" />
+  @if (canPick() && removed().length > 0) {
+    <sk-removed-toast [titles]="removed()" />
   }
 }

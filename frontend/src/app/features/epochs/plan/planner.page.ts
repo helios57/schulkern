@@ -35,7 +35,6 @@ import {
   Cell,
   PlanModel,
   Swap,
-  Undo,
   WEEKDAYS,
   bound,
   confirmedHint,
@@ -47,7 +46,6 @@ import {
   rivals,
   takesEnrolments,
   swapOf,
-  undoOf,
   tenths,
   trialChip,
   waitsToOpen,
@@ -58,7 +56,7 @@ import { EpochChoice } from './epoch-choice';
 import { SchoolGrids } from './school-grids';
 import { HalfDaysHint } from './half-days-hint';
 import { PlanApi } from './plan.api';
-import { UndoToast } from './undo-toast';
+import { RemovedToast } from './removed-toast';
 
 /** The long names of the weekdays 1–5. */
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
@@ -107,7 +105,7 @@ interface Option {
     NoFixedBlock,
     RouterLink,
     SpecialSlot,
-    UndoToast,
+    RemovedToast,
     WhoEnrols,
     OwnText,
   ],
@@ -154,8 +152,8 @@ export class PlannerPage {
   protected readonly busy = signal(false);
   /** A pick into a window another choice holds waits in the sheet *Trotzdem einschreiben*. */
   protected readonly sheet = signal<{ offering: Offering; lines: string[]; swap: Swap } | undefined>(undefined);
-  /** What the last removal or swap took out of the plan, which the toast offers to bring back (UJ-15.S25). */
-  protected readonly removed = signal<Undo | undefined>(undefined);
+  /** What the last removal or swap took out of the plan, which the toast says (UJ-15.S25). */
+  protected readonly removed = signal<readonly string[]>([]);
   /** The whole-year series that *Frei lassen* or a tap on the chosen one left in place: the page says why. */
   protected readonly kept = signal('');
   /** What she did on the page of an offering that led here (`PlanApi.arrival`). */
@@ -364,7 +362,7 @@ export class PlannerPage {
     // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
     // window opened again later shows no old *Rückgängig* (slice 2D.8).
     effect(() => {
-      if (!this.canPick()) untracked(() => this.removed.set(undefined));
+      if (!this.canPick()) untracked(() => this.removed.set([]));
     });
     effect(() => {
       this.api.changes();
@@ -399,7 +397,7 @@ export class PlannerPage {
   /** Another child or another epoch: what the page said about the last one goes with it. */
   private leave(): void {
     this.place++;
-    this.removed.set(undefined);
+    this.removed.set([]);
     this.arrived.set('');
     this.kept.set('');
     this.sheet.set(undefined);
@@ -448,7 +446,7 @@ export class PlannerPage {
     this.api.arrival = undefined;
     if (!it || it.studentId !== this.api.child() || it.epochId !== epochId) return;
     this.arrived.set(it.text);
-    this.removed.set(it.undo);
+    this.removed.set(it.removed);
     if (it.weekday > 0) this.day.set(it.weekday);
   }
 
@@ -475,7 +473,7 @@ export class PlannerPage {
     try {
       const answer = await this.api.submit(crypto.randomUUID(), m.grid.epoch?.id ?? '');
       if (answer.plan) this.model.set(new PlanModel(m.grid, answer.plan));
-      this.removed.set(undefined);
+      this.removed.set([]);
       this.error.set(false);
     } catch {
       this.error.set(true);
@@ -667,13 +665,12 @@ export class PlannerPage {
     return this.save(o, swap, '');
   }
 
-  /** Saves the pick; the toast offers to bring back what the server took out for it. */
+  /** Saves the pick; the toast says what the server took out for it. */
   private async save(o: Offering, swap: Swap, note: string): Promise<boolean> {
-    const student = this.api.child();
     const title = this.titles();
     return this.change(async () => {
       const got = await this.api.enrol(crypto.randomUUID(), o.id, swap.replaces?.enrolment.id ?? '', note);
-      return { plan: got.plan, undo: undoOf(student, got.removalId, got.removedEnrolmentIds.map(title)) };
+      return { plan: got.plan, removed: got.removedEnrolmentIds.map(title) };
     });
   }
 
@@ -758,7 +755,7 @@ export class PlannerPage {
     this.kept.set(stay.map((h) => offeringTitle(h.offering)).join(', '));
   }
 
-  /** *Entfernen* on a choice without a fixed time: the same withdrawal and *Rückgängig* as *Frei lassen*. */
+  /** *Entfernen* on a choice without a fixed time: the same withdrawal as *Frei lassen*. */
   protected async remove(n: { enrolment: Enrolment; offering: Offering }): Promise<void> {
     if (!this.canPick() || this.busy()) return;
     await this.drop([n]);
@@ -774,7 +771,6 @@ export class PlannerPage {
   }
 
   private async drop(held: Cell['held']): Promise<boolean> {
-    const student = this.api.child();
     const title = this.titles();
     return this.change(async () => {
       const got = await this.api.removeEnrolments(
@@ -786,24 +782,14 @@ export class PlannerPage {
         // The window closed meanwhile: nothing was removed.
         closed: got.warnings.includes('WINDOW_CLOSED'),
         low: this.lowText(got),
-        undo: undoOf(student, got.removalId, got.removedEnrolmentIds.map(title)),
+        removed: got.removedEnrolmentIds.map(title),
       };
-    });
-  }
-
-  /** *Rückgängig*: the server brings back what went, as it was; the toast says what could not come back. */
-  protected async undo(): Promise<void> {
-    const gone = this.removed();
-    if (!gone || !this.canPick() || this.busy()) return;
-    await this.change(async () => {
-      const got = await this.api.undo(gone);
-      return { plan: got.plan, undo: got.left };
     });
   }
 
   /** One change of the plan: the answer counts only while the page still shows the child and the epoch it was made for. False when it was refused. */
   private async change(
-    call: () => Promise<{ plan: Plan | undefined; undo?: Undo; closed?: boolean; low?: string }>,
+    call: () => Promise<{ plan: Plan | undefined; removed: readonly string[]; closed?: boolean; low?: string }>,
   ): Promise<boolean> {
     const m = this.model();
     if (!m) return true;
@@ -819,7 +805,7 @@ export class PlannerPage {
       const got = await call();
       if (place !== this.place) return true;
       if (got.plan) this.model.set(new PlanModel(m.grid, got.plan));
-      this.removed.set(got.undo);
+      this.removed.set(got.removed);
       if (got.closed) this.closedNow.set(true);
       this.low.set(got.low ?? '');
       this.error.set(false);

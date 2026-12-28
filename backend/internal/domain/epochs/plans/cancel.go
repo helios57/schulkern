@@ -10,6 +10,14 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 )
 
+// cancelEnrolment ends one enrolment by a command of the plan; cause is its cancel_reason.
+func cancelEnrolment(ctx context.Context, tx pgx.Tx, now time.Time, enrolment, cause string) error {
+	_, err := tx.Exec(ctx, `
+		UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, updated_at = $2, row_version = row_version + 1
+		WHERE enrolment_id = $1::uuid`, enrolment, now, cause)
+	return err
+}
+
 // CancelEnrolments ends the enrolments of a cancelled offering (offerings.Places, slice 2D.3; UJ-17.S40; DATA-MODEL
 // §4, "Cancelling an offering"): every pending, requested, confirmed or waitlisted one becomes CANCELLED with
 // cancel_reason OFFERING_CANCELLED, so its window is free in the plan again; the plans keep their state. The live

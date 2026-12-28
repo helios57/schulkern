@@ -19,7 +19,7 @@ const card = (page: Page, title: string) =>
     .filter({ has: page.getByTestId('browse.card.title').getByText(title, { exact: true }) });
 
 test.describe('UJ-15 Nora enrols in a series', () => {
-  test('on 2026-08-20 Nora enrols in Schulgarten from Epoch 3: Epochs 3, 4 and 5 are CONFIRMED and Epoch 2 is not; she removes Epoch 4 with Rückgängig, Epochs 3 and 5 stay; nobody is told @UJ-15.S41 @phone', async ({
+  test('on 2026-08-20 Nora enrols in Schulgarten from Epoch 3: Epochs 3, 4 and 5 are CONFIRMED and Epoch 2 is not; she removes Epoch 4, Epochs 3 and 5 stay; nobody is told @UJ-15.S41 @phone', async ({
     page,
     server,
     mail,
@@ -67,7 +67,7 @@ test.describe('UJ-15 Nora enrols in a series', () => {
     }
     expect(await held(2)).toEqual([]);
 
-    // Epoch 4 in her planner: the removal works as any removal, with Rückgängig.
+    // Epoch 4 in her planner: the removal works as any removal.
     await page.goto('/plan');
     await page.getByTestId('plan.epoch').nth(3).click();
     await expect(page.getByTestId('plan.epoch').nth(3)).toHaveAttribute('aria-pressed', 'true');
@@ -84,16 +84,11 @@ test.describe('UJ-15 Nora enrols in a series', () => {
       .filter({ has: lukas.getByTestId('coach.row.name').getByText('Norah Keller', { exact: true }) });
     await expect(noraRow.getByTestId('coach.row.ws')).toHaveText('1 WS · Ziel 16–18');
     await garten.click();
-    await expect(page.getByTestId('plan.undo.text')).toHaveText('Schulgarten entfernt');
+    await expect(page.getByTestId('plan.removed')).toHaveText('Schulgarten entfernt');
     await expect(noraRow.getByTestId('coach.row.ws')).toHaveCount(0);
     expect(await held(4)).toEqual([]);
     expect((await held(3)).length).toBe(1);
     expect((await held(5)).length).toBe(1);
-    await page.getByTestId('plan.undo.act').click();
-    await expect(garten).toHaveAttribute('aria-checked', 'true');
-    expect((await held(4)).length).toBe(1);
-    await garten.click();
-    await expect(page.getByTestId('plan.undo.text')).toHaveText('Schulgarten entfernt');
     await expect(garten).toHaveAttribute('aria-checked', 'false');
     expect(await held(4)).toEqual([]);
     expect((await held(3)).map((e) => e.offeringId)).toEqual([world.garten[3]]);

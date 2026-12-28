@@ -199,11 +199,10 @@ a{color:inherit}
     </section>
     </sc-if>
 
-    <sc-if value="{{hasUndo}}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{hasGone}}" hint-placeholder-val="{{ false }}">
       <div style="position: sticky; bottom: 0; z-index: 3; display: flex; justify-content: center">
-        <div class="sk-toast" role="status" style="padding: 2px 6px 2px 14px">
-          <span>{{undoText}}</span>
-          <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer">Rückgängig</button>
+        <div class="sk-toast" role="status">
+          <span>{{goneText}}</span>
         </div>
       </div>
     </sc-if>
@@ -218,7 +217,7 @@ class Component extends DCLogic {
     this.state = {
       q: '', subject: '', day: '', kind: '', open: '', fit: true, free: false,
       mine: { math: 'in', holz: 'req', chor: 'in', theater: 'in', beruf: 'rej', hand: 'trial' },
-      notes: {}, undo: null
+      notes: {}, gone: null
     };
   }
   renderVals() {
@@ -313,10 +312,10 @@ class Component extends DCLogic {
         clash: clash, clashWith: other.join(', '),
         canAct: !state && !readonly, needsDecision: !state && issue && !readonly,
         actLabel: issue ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben'),
-        act: () => this.setState({ undo: null, mine: Object.assign({}, st.mine, { [o.id]: issue ? 'wait' : (o.max ? 'req' : 'in') }) }),
+        act: () => this.setState({ gone: null, mine: Object.assign({}, st.mine, { [o.id]: issue ? 'wait' : (o.max ? 'req' : 'in') }) }),
         isMine: mineNow, isIn: state === 'in', isReq: state === 'req', isWait: state === 'wait', isRej: state === 'rej',
         removeLabel: o.title + ' entfernen',
-        remove: () => { const m = Object.assign({}, st.mine); delete m[o.id]; this.setState({ mine: m, undo: { id: o.id, was: state, title: o.title } }); },
+        remove: () => { const m = Object.assign({}, st.mine); delete m[o.id]; this.setState({ mine: m, gone: o.title }); },
         noteId: 'br-note-' + o.id, note: st.notes[o.id] || '',
         setNote: (e) => this.setState({ notes: Object.assign({}, st.notes, { [o.id]: e.target.value }) }),
         rejText: o.rej || ''
@@ -343,8 +342,7 @@ class Component extends DCLogic {
       cards: cards, hasCards: cards.length > 0, noCards: cards.length === 0,
       countLabel: (st.q || st.subject || st.day || st.kind || st.fit || st.free) ? cards.length + ' von 68 Modulen' + (st.fit ? ' · passend zu den freien Zeitfenstern' : '') : '68 Module',
       canShowAll: !!(st.q || st.subject || st.day || st.kind || st.fit || st.free), showAll: () => this.setState({ q: '', subject: '', day: '', kind: '', open: '', fit: false, free: false }),
-      hasUndo: !!st.undo, undoText: st.undo ? st.undo.title + ' entfernt' : '',
-      undo: () => this.setState({ undo: null, mine: Object.assign({}, st.mine, { [st.undo.id]: st.undo.was }) }),
+      hasGone: !!st.gone, goneText: st.gone ? st.gone + ' entfernt' : '',
       reset: () => this.setState({ q: '', subject: '', day: '', kind: '', open: '', fit: true, free: false })
     };
   }

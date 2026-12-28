@@ -57,12 +57,8 @@ func enrolledByOf(ctx context.Context, db interface {
 // quietFamily are those of a student's circle who hear nothing of a single enrolment: while only the coach enrols her, her family gets one
 // notice when the coach confirms the plan and one for each change after that (PROFILES §3, "Changes and who is informed"). Nobody when the
 // family enrols, or once the plan of the offering's epoch is confirmed. An empty offering stands for a plan that is not confirmed yet.
-// Her coach and the teachers of the offering hear of it in their work, also about their own child. While a swap is told as one (asOneSwap),
-// the family hears nothing of its parts, whoever they are.
+// Her coach and the teachers of the offering hear of it in their work, also about their own child.
 func (s *Service) quietFamily(ctx context.Context, tx pgx.Tx, now time.Time, student, offering string) ([]string, error) {
-	if ctx.Value(oneSwap{}) != nil {
-		return s.family(ctx, tx, now, student)
-	}
 	coach, err := onlyCoach(ctx, tx, now, student)
 	if err == nil && !coach && offering != "" {
 		// What came with a copy is quiet at every level until the coach confirms the plan (REQ-CUST-ACAD-104).
@@ -94,11 +90,6 @@ func (s *Service) quietFamily(ctx context.Context, tx pgx.Tx, now time.Time, stu
 	}
 	return without(family, work), nil
 }
-
-// oneSwap marks a context in which the entries belong to one swap that is told as a whole.
-type oneSwap struct{}
-
-func asOneSwap(ctx context.Context) context.Context { return context.WithValue(ctx, oneSwap{}, true) }
 
 // officeOf are the people of the office: they hear in the place of a coach, when only a coach enrols a student who has none.
 func officeOf(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {

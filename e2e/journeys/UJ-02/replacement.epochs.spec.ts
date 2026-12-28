@@ -42,7 +42,7 @@ test.describe('UJ-02 the replacement of an offering that was given up', () => {
     );
     await expect(page.getByTestId('info.replace')).toHaveCount(0);
     await page.getByTestId('info.remove').click();
-    await expect(page.getByTestId('plan.undo.text')).toHaveText('Robotik-Labor entfernt');
+    await expect(page.getByTestId('plan.removed')).toHaveText('Robotik-Labor entfernt');
 
     // The offerings of the same time, each with its own button, and no second list beside them.
     const replace = page.getByTestId('info.replace');

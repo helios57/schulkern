@@ -13,7 +13,7 @@ import (
 
 // The offering page of slice 2B.3 against a clone of the fixtures (UJ-15.S11, S25, UJ-14.S2, S20, S21,
 // S24): the module's texts, the topic, the week programme with the current week, the rules evaluated
-// for the student, her own enrolment; a removal is undone by picking the offering again.
+// for the student, her own enrolment; after a removal the offering is picked again.
 
 // UJ-15.S25 UJ-14.S2 UJ-14.S20 UJ-14.S24
 func TestOfferingInfo(t *testing.T) {
@@ -109,13 +109,13 @@ func TestOfferingInfo(t *testing.T) {
 		t.Fatalf("clash: %v %v", got, err)
 	}
 
-	// UJ-15.S25: a removal is undone by picking the offering again: the same enrolment, as it was.
+	// UJ-15.S25: after a removal the offering is picked again: the same enrolment, as it was.
 	if _, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: made.Enrolment.Id}); err != nil {
 		t.Fatal(err)
 	}
 	back, err := s.enrol(nora, math, "")
 	if err != nil || back.Enrolment.Id != made.Enrolment.Id || back.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || back.Plan.TotalTenths != 0 {
-		t.Fatalf("undo: %v %v", back, err)
+		t.Fatalf("picked again: %v %v", back, err)
 	}
 
 	// UJ-14.S2 UJ-14.S20: a change of the module's texts tells the screens of its released offerings.

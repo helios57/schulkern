@@ -70,7 +70,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Epochenplan und Suchliste, gut auch auf dem Handy.
 - Einschreiben, Schnuppern, Wunsch mit Alternative bei begrenzten Plätzen.
 - Auslosung nach dem Ende der Einschreibung, nachvollziehbar und fair; wer nachrückt, wird informiert.
-- Entfernen solange die Einschreibung offen ist, mit *Rückgängig*.
+- Entfernen, solange die Einschreibung offen ist; wer es zurück will, schreibt sich neu ein.
 - Eigene Module vorschlagen.
 - Eltern sehen *Meine Woche* ihres Kindes.
 - **Wer einschreibt**, stellt die Schule pro Stufe ein: das Kind, auch seine Eltern oder nur der Coach. Schreibt nur der Coach ein, bekommt die Familie eine Mitteilung, wenn der Plan bestätigt ist.

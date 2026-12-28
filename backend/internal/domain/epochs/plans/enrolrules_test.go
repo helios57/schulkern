@@ -104,20 +104,6 @@ func TestEnrolmentRules_whoEnrols(t *testing.T) {
 	if err := r.enrolFor(r.mirjam, r.leo, first); err != nil {
 		t.Fatal(err)
 	}
-	// She took one back herself, to undo it later.
-	if err := r.enrolFor(r.mirjam, r.leo, r.offer("Theater", 5, 1, 1, 0, true)); err != nil {
-		t.Fatal(err)
-	}
-	taken := ""
-	for _, en := range plan(r.mirjam, r.leo).Plan.Enrolments {
-		if en.OfferingId != first {
-			taken = en.Id
-		}
-	}
-	gone, err := r.site.svc.RemoveEnrolments(r.mirjam, &epochsv1.RemoveEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentIds: []string{taken}})
-	if err != nil {
-		t.Fatal(err)
-	}
 	// The partner school's setting: the Oberstufe herself, else the coach, the guardians nowhere.
 	r.set(r.noraLevel, true, false)
 	r.set(r.leoLevel, false, false)
@@ -143,7 +129,6 @@ func TestEnrolmentRules_whoEnrols(t *testing.T) {
 	refused("a series", second(r.site.svc.EnrolSeries(r.mirjam, &epochsv1.EnrolSeriesRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: second1, FromEpochNumber: 2})))
 	refused("the alternative", second(r.site.svc.SetAlternative(r.mirjam, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentId: enrolment})))
 	refused("the end of a trial", second(r.site.svc.ConvertTrial(r.mirjam, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentId: enrolment})))
-	refused("undo", second(r.site.svc.RestoreEnrolments(r.mirjam, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, RemovalId: gone.RemovalId})))
 	refused("withdraw", second(r.site.svc.Withdraw(r.mirjam, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentId: enrolment})))
 	refused("remove", second(r.site.svc.RemoveEnrolments(r.mirjam, &epochsv1.RemoveEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentIds: []string{enrolment}})))
 	refused("submit", second(r.site.svc.SubmitPlan(r.mirjam, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: r.leo})))
@@ -229,8 +214,7 @@ func TestEnrolmentRules_theFamilyHearsOnce(t *testing.T) {
 			old = en.Id
 		}
 	}
-	swap, err := r.site.svc.Enrol(r.lukas, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: draw, ReplaceEnrolmentId: old})
-	if err != nil {
+	if err := second(r.site.svc.Enrol(r.lukas, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: draw, ReplaceEnrolmentId: old})); err != nil {
 		t.Fatal(err)
 	}
 	if total() != 3 {
@@ -248,40 +232,22 @@ func TestEnrolmentRules_theFamilyHearsOnce(t *testing.T) {
 		}
 	}
 	says("the swap", "Zeichnen", "Töpfern")
-	// An undo that cannot tell the family is undone as a whole.
+	// A swap that cannot tell the family is undone as a whole.
+	swapFor := func(from, to string) error {
+		t.Helper()
+		return second(r.site.svc.Enrol(r.lukas, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: to,
+			ReplaceEnrolmentId: r.id(`SELECT enrolment_id::text FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, from)}))
+	}
 	undo := r.plant("notifications", "INSERT")
-	if err := second(r.site.svc.RestoreEnrolments(r.lukas, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, RemovalId: swap.RemovalId})); code(err) != codes.Internal {
-		t.Errorf("the undo with a failing notice: %v", err)
+	if err := swapFor(draw, clay); code(err) != codes.Internal {
+		t.Errorf("the swap with a failing notice: %v", err)
 	}
 	undo()
-	// Its undo is one notice too, the other way round.
-	if back, err := r.site.svc.RestoreEnrolments(r.lukas, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, RemovalId: swap.RemovalId}); err != nil || !back.Modules[0].Back {
-		t.Fatalf("the undo: %v %v", back, err)
+	// The way back is one notice too, the other way round.
+	if err := swapFor(draw, clay); err != nil || total() != 4 {
+		t.Fatalf("the swap back: %v, %d notices, want 4", err, total())
 	}
-	if total() != 4 {
-		t.Fatalf("the undo of the swap: %d notices, want 4", total())
-	}
-	says("the undo", "Töpfern", "Zeichnen")
-	// The module that comes waits for a decision, as when an undo brings back what the secretary had entered: the notice says so (issue 434).
-	agreed := r.offer("Theater", 1, 1, 1, 0, true)
-	swapFor := func(from, to string) *epochsv1.EnrolResponse {
-		t.Helper()
-		got, err := r.site.svc.Enrol(r.lukas, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: to,
-			ReplaceEnrolmentId: r.id(`SELECT enrolment_id::text FROM enrolments WHERE offering_id = $1::uuid AND status IN ('CONFIRMED', 'PENDING')`, from)})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return got
-	}
-	swapFor(clay, agreed)
-	r.exec(`UPDATE enrolments SET status = 'PENDING', warnings = '{RULE_AGREEMENT}', decided_by = NULL, decided_at = NULL WHERE offering_id = $1::uuid`, agreed)
-	swapped := swapFor(agreed, clay)
-	if back, err := r.site.svc.RestoreEnrolments(r.lukas, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, RemovalId: swapped.RemovalId}); err != nil ||
-		back.Modules[0].Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING {
-		t.Fatalf("the undo of a waiting module: %v %v", back, err)
-	}
-	says("the undo of a waiting module", "behalf_swapped_pending", "Töpfern")
-	swapFor(agreed, clay)
+	says("the swap back", "Töpfern", "Zeichnen")
 	told := total()
 	// In the confirmed plan a move to another group is told as well.
 	group := r.offer("Töpfern", 2, 1, 1, 0, true)

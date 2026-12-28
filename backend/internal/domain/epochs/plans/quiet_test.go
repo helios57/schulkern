@@ -148,30 +148,6 @@ func TestQuiet_removedBeforeThePlanIsConfirmed(t *testing.T) {
 	}
 }
 
-// When the coach undoes such a removal after she confirmed the plan, the family sees the module: a confirmed plan hides none that the child takes part in.
-func TestQuiet_undoAfterThePlanWasConfirmed(t *testing.T) {
-	t.Parallel()
-	c := newCopySite(t)
-	theater := c.copied()
-	c.release(c.admin, c.draft("Töpfern"), "besprochen")
-	gone, err := c.site.svc.Withdraw(c.lukas, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: c.nora, OverrideReason: "besprochen",
-		EnrolmentId: c.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid`, c.nora, theater)})
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.confirm(c.nora)
-	if n, _ := c.inPlan(c.noraCtx, c.nora); n != 1 {
-		t.Errorf("the family reads %d modules, want 1", n)
-	}
-	back, err := c.site.svc.RestoreEnrolments(c.lukas, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: c.nora, RemovalId: gone.RemovalId})
-	if err != nil || !back.Modules[0].Back {
-		t.Fatalf("the undo: %v %v", back, err)
-	}
-	if n, _ := c.inPlan(c.noraCtx, c.nora); n != 2 {
-		t.Errorf("after the undo the family reads %d modules, want 2", n)
-	}
-}
-
 // The team's timetable of the child marks it too; her family's does not.
 func TestQuiet_theTimetable(t *testing.T) {
 	t.Parallel()
@@ -422,8 +398,7 @@ func (c *copySite) drawn3() {
 	}
 }
 
-// Every statement that takes up a cancelled enrolment again says what becomes of quiet: a new way to enrol cannot forget it. The undo is none: it puts
-// back what was there.
+// Every statement that takes up a cancelled enrolment again says what becomes of quiet: a new way to enrol cannot forget it.
 func TestQuiet_everyWayToEnrolAnewSaysSo(t *testing.T) {
 	t.Parallel()
 	statement := regexp.MustCompile("(?s)`[^`]*(?:UPDATE|INTO) enrolments[^`]*cancelled_at = NULL[^`]*`")
@@ -434,7 +409,7 @@ func TestQuiet_everyWayToEnrolAnewSaysSo(t *testing.T) {
 	}
 	found := 0
 	for _, f := range files {
-		if strings.HasSuffix(f, "_test.go") || f == "undo.go" {
+		if strings.HasSuffix(f, "_test.go") {
 			continue
 		}
 		src, err := os.ReadFile(f)

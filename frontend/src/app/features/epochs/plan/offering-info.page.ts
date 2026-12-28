@@ -17,23 +17,12 @@ import { KINDS, kindName, noHours } from '../teacher/labels';
 import { artLabel, colourOf, date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
-import {
-  Undo,
-  bound,
-  confirmedHint,
-  epochOver,
-  planConfirmed,
-  rejectedBy,
-  undoOf,
-  takesEnrolments,
-  tenths,
-  trialChip,
-} from './plan';
+import { bound, confirmedHint, epochOver, planConfirmed, rejectedBy, takesEnrolments, tenths, trialChip } from './plan';
 import { goesLine, warningLines } from './warnings';
 import { offeringPriority } from '../priority';
 import { Arrival, PlanApi } from './plan.api';
 import { Action, actionOf, planLine, replacedKey, stateOf, weekRows } from './offering-info';
-import { UndoToast } from './undo-toast';
+import { RemovedToast } from './removed-toast';
 
 /** The long names of the weekdays 1–5. */
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
@@ -56,7 +45,7 @@ interface WeekView {
  */
 @Component({
   selector: 'sk-offering-info-page',
-  imports: [Chip, EnrolSheet, Icon, RouterLink, UndoToast, WhoEnrols, BackLink],
+  imports: [Chip, EnrolSheet, Icon, RouterLink, RemovedToast, WhoEnrols, BackLink],
   templateUrl: './offering-info.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,8 +73,8 @@ export class OfferingInfoPage {
   protected readonly sheet = signal(false);
   /** The page took the student's own action: the line under the title. */
   protected readonly done = signal<'' | 'enrolled'>('');
-  /** What a removal or a pick took out of the plan, which the toast offers to bring back. */
-  protected readonly removed = signal<Undo | undefined>(undefined);
+  /** What a removal or a pick took out of the plan, which the toast says. */
+  protected readonly removed = signal<readonly string[]>([]);
   /** The alternative picked for the place asked for ('' for *Kein Ersatz*). */
   protected readonly alt = signal('');
   private asked = 0;
@@ -416,7 +405,7 @@ export class OfferingInfoPage {
     // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
     // window opened again later shows no old *Rückgängig* (slice 2D.8).
     effect(() => {
-      if (this.binding() || !this.windowOpen()) untracked(() => this.removed.set(undefined));
+      if (this.binding() || !this.windowOpen()) untracked(() => this.removed.set([]));
     });
     effect(() => {
       const id = this.id();
@@ -458,11 +447,10 @@ export class OfferingInfoPage {
     }
     const ask = (i.offering?.fields?.maxParticipants ?? 0) > 0 && i.warnings.length === 0;
     await this.change(async () => {
-      const student = this.api.child();
       const got = await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note, this.showAlt() ? this.alt() : '');
       this.done.set(i.warnings.length > 0 || ask ? '' : 'enrolled');
       const went = i.clashWith.filter((w) => got.removedEnrolmentIds.includes(w.enrolmentId)).map((w) => w.title);
-      this.removed.set(undoOf(student, got.removalId, went));
+      this.removed.set(went);
       this.settled();
     });
     this.sheet.set(false);
@@ -505,10 +493,8 @@ export class OfferingInfoPage {
         epochId: it.info.epoch?.id ?? '',
         text: this.i18n.t(replacedKey(got.enrolment?.status), { title: it.title }),
         weekday: offering.fields?.weekday ?? 0,
-        // What the new one took out comes back with it; else the offering of this page does, and the new one goes.
-        undo:
-          undoOf(student, got.removalId, went) ??
-          (gone?.removal && got.enrolment ? { ...gone, took: got.enrolment.id } : undefined),
+        // What the new one took out, else the offering of this page.
+        removed: went.length > 0 ? went : gone,
       };
     });
     this.chosen.set(undefined);
@@ -541,7 +527,7 @@ export class OfferingInfoPage {
         }),
       );
       this.done.set('');
-      this.removed.set(undefined);
+      this.removed.set([]);
       this.settled();
     });
   }
@@ -554,12 +540,12 @@ export class OfferingInfoPage {
     await this.change(async () => {
       await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', '', '', true);
       this.done.set('');
-      this.removed.set(undefined);
+      this.removed.set([]);
       this.settled();
     });
   }
 
-  /** *Ausschreiben* of a trial: it disappears from the plan entirely, with no undo (slice 2F.8). */
+  /** *Ausschreiben* of a trial: it disappears from the plan entirely (slice 2F.8). */
   protected async removeTrial(): Promise<void> {
     const i = this.info();
     if (!i?.enrolment || this.busy() || !this.trial() || !this.canPick()) return;
@@ -567,7 +553,7 @@ export class OfferingInfoPage {
     await this.change(async () => {
       await this.api.withdraw(crypto.randomUUID(), id);
       this.done.set('');
-      this.removed.set(undefined);
+      this.removed.set([]);
       this.gaveUp.set(true);
     });
   }
@@ -583,18 +569,17 @@ export class OfferingInfoPage {
     });
   }
 
-  /** *Aus dem Plan entfernen*: removes the enrolment; the toast offers *Rückgängig*. */
+  /** *Aus dem Plan entfernen*: removes the enrolment. */
   protected async remove(): Promise<void> {
     const i = this.info();
     if (!i?.enrolment || this.busy() || !this.canPick()) return;
     const id = i.enrolment.id;
-    const student = this.api.child();
     await this.change(async () => {
       const got = await this.api.withdraw(crypto.randomUUID(), id);
       this.closedNow.set(got.warnings.length > 0);
       if (got.warnings.length > 0) return;
       this.done.set('');
-      this.removed.set(undoOf(student, got.removalId, [this.title()]));
+      this.removed.set([this.title()]);
       this.gaveUp.set(true);
     });
   }
@@ -607,17 +592,6 @@ export class OfferingInfoPage {
     const enrolmentId = i.enrolment.id;
     await this.change(async () => {
       await this.api.setAlternative(crypto.randomUUID(), enrolmentId, id);
-    });
-  }
-
-  protected async undo(): Promise<void> {
-    const gone = this.removed();
-    if (!gone || this.busy()) return;
-    await this.change(async () => {
-      this.removed.set((await this.api.undo(gone)).left);
-      this.settled();
-      // The pick of a swap is out of the plan again: its confirmation goes too.
-      this.done.set('');
     });
   }
 

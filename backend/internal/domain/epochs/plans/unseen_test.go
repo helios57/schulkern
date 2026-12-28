@@ -118,10 +118,6 @@ func (u *unseenSite) script() []string {
 		gone, err := svc.RemoveEnrolments(c.noraCtx, &epochsv1.RemoveEnrolmentsRequest{IdempotencyKey: key(), EnrolmentIds: []string{drawing.Enrolment.Id}})
 		say("she removes it", gone, err)
 		look("one removed")
-		if err == nil {
-			back, err := svc.RestoreEnrolments(c.noraCtx, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), RemovalId: gone.RemovalId})
-			say("and takes it back", back, err)
-		}
 		garden := pick("swapped for one at the time of Töpfern", u.garden, drawing.Enrolment.Id, "")
 		if garden != nil {
 			gone, err := svc.Withdraw(c.noraCtx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: garden.Enrolment.Id})

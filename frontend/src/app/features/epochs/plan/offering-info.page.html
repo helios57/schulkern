@@ -401,8 +401,8 @@
     </aside>
   </div>
 
-  @if (!binding() && removed(); as gone) {
-    <sk-undo-toast [undo]="gone" [busy]="busy()" (undone)="undo()" />
+  @if (!binding() && removed().length > 0) {
+    <sk-removed-toast [titles]="removed()" />
   }
 }
 
