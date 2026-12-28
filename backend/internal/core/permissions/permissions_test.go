@@ -227,11 +227,23 @@ func (s *site) mustAnswer(who, student, topic string, choice int32) {
 
 func (s *site) allowed(who string) *corev1.ListAllowedResponse {
 	s.t.Helper()
+	s.likeOneByOne()
 	out, err := s.svc.ListAllowed(s.as(who), &corev1.ListAllowedRequest{})
 	if err != nil {
 		s.t.Fatalf("the list of %s: %v", who, err)
 	}
 	return out
+}
+
+// likeOneByOne: what permission_choices says about all children at once is what the functions for one child and one topic say, whatever a test has made of the answers.
+func (s *site) likeOneByOne() {
+	s.t.Helper()
+	for _, day := range []string{"2026-08-01", "2027-01-11", "2027-07-20", "2027-08-30"} {
+		s.eq("asked for all at once and one by one, "+day, s.text(`
+			SELECT (count(*) = (SELECT count(*) FROM students CROSS JOIN permission_topics))::text || ' ' || count(*) FILTER (WHERE (c.asked, c.child, c.choice) IS DISTINCT FROM
+			       (permission_asked(c.topic_id, c.student_id, $1::date), permission_child(c.topic_id, c.student_id, $1::date), permission_choice(c.topic_id, c.student_id, $1::date)))
+			FROM permission_choices(ARRAY(SELECT student_id FROM students), $1::date) c`, day), "true 0")
+	}
 }
 
 // take takes over everything that waits.

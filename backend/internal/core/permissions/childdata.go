@@ -47,8 +47,8 @@ func ChildData(ctx context.Context, tx pgx.Tx) ([]childdata.Field, error) {
 			f.Options = append(f.Options, &corev1.ChildFieldOption{Id: strconv.Itoa(i), Name: name})
 		}
 		f.ReadEach = func(ctx context.Context, tx pgx.Tx, now time.Time, students []string) (map[string]childdata.Got, error) {
-			rows, err := tx.Query(ctx, `SELECT s::text, permission_choice($2::uuid, s, $3::date)::text FROM unnest($1::uuid[]) s
-				WHERE permission_asked($2::uuid, s, $3::date) AND permission_choice($2::uuid, s, $3::date) IS NOT NULL`, students, id, command.ISO(command.Today(now)))
+			rows, err := tx.Query(ctx, `SELECT a.student_id::text, a.choice::text FROM permission_choices($1::uuid[], $3::date) a
+				WHERE a.topic_id = $2::uuid AND a.asked AND a.choice IS NOT NULL`, students, id, command.ISO(command.Today(now)))
 			if err != nil {
 				return nil, err
 			}

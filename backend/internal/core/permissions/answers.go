@@ -121,9 +121,8 @@ func (r *reader) read(ctx context.Context, tx pgx.Tx, students []string) ([]*cor
 		return nil, err
 	}
 	if rows, err = tx.Query(ctx, `
-		SELECT s::text, t.topic_id::text, t.name, t.description, coalesce(t.options, '{}'), t.reach IS NOT NULL, t.text_version, permission_choice(t.topic_id, s, $2::date)::int,
-		       coalesce(permission_child(t.topic_id, s, $2::date), false)
-		FROM unnest($1::uuid[]) s CROSS JOIN permission_texts t WHERE permission_asked(t.topic_id, s, $2::date) AND (t.offered OR permission_choice(t.topic_id, s, $2::date) IS NOT NULL)
+		SELECT a.student_id::text, t.topic_id::text, t.name, t.description, coalesce(t.options, '{}'), t.reach IS NOT NULL, t.text_version, a.choice::int, coalesce(a.child, false)
+		FROM permission_choices($1::uuid[], $2::date) a JOIN permission_texts t ON t.topic_id = a.topic_id WHERE a.asked AND (t.offered OR a.choice IS NOT NULL)
 		ORDER BY t.position, t.topic_id`, students, r.today); err != nil {
 		return nil, err
 	}

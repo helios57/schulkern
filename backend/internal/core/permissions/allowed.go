@@ -83,11 +83,10 @@ func list(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, on
 		out.Children = append(out.Children, c)
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT a.student::text, a.topic_id::text, a.choice::int, coalesce(q.least < a.choice, false)
-		FROM (SELECT s AS student, t.topic_id, t.offered, permission_choice(t.topic_id, s, $2::date) AS choice FROM unnest($1::uuid[]) s CROSS JOIN permission_texts t
-		      WHERE permission_asked(t.topic_id, s, $2::date) OFFSET 0) a
-		LEFT JOIN (SELECT student_id, topic_id, min(choice) AS least FROM permission_waiting($2::date) GROUP BY student_id, topic_id) q ON q.student_id = a.student AND q.topic_id = a.topic_id
-		WHERE a.offered OR a.choice IS NOT NULL`, ids, command.ISO(today))
+		SELECT a.student_id::text, a.topic_id::text, a.choice::int, coalesce(q.least < a.choice, false)
+		FROM permission_choices($1::uuid[], $2::date) a JOIN permission_texts t ON t.topic_id = a.topic_id
+		LEFT JOIN (SELECT student_id, topic_id, min(choice) AS least FROM permission_waiting($2::date) GROUP BY student_id, topic_id) q ON q.student_id = a.student_id AND q.topic_id = a.topic_id
+		WHERE a.asked AND (t.offered OR a.choice IS NOT NULL) ORDER BY t.position, t.topic_id`, ids, command.ISO(today))
 	if err != nil {
 		return err
 	}

@@ -69,13 +69,14 @@ func (s *Service) GetPermissionSettings(ctx context.Context, _ *corev1.GetPermis
 		maps.Copy(here, coming)
 		if rows, err = tx.Query(ctx, `
 			WITH kids AS MATERIALIZED (SELECT s, permission_level(s, $2::date) AS level_id FROM unnest($1::uuid[]) s),
-			opens AS (SELECT t.topic_id, k.level_id, count(*)::int AS n FROM kids k CROSS JOIN permission_texts t
+			held AS MATERIALIZED (SELECT * FROM permission_choices($1::uuid[], $2::date)),
+			opens AS (SELECT t.topic_id, k.level_id, count(*)::int AS n FROM kids k JOIN held c ON c.student_id = k.s JOIN permission_texts t ON t.topic_id = c.topic_id
 				WHERE EXISTS (SELECT 1 FROM permission_held h WHERE h.topic_id = t.topic_id AND h.student_id = k.s AND h.choice > 0)
 				  AND NOT EXISTS (SELECT 1 FROM permission_held h WHERE h.topic_id = t.topic_id AND h.student_id = k.s AND h.user_id IS NULL AND (h.choice = 0 OR h.text_version = t.text_version))
-				  AND permission_child(t.topic_id, k.s, $2::date) IS FALSE AND permission_choice(t.topic_id, k.s, $2::date) > 0
+				  AND c.child IS FALSE AND c.choice > 0
 				GROUP BY t.topic_id, k.level_id),
 			closes AS (SELECT t.topic_id, k.level_id, count(*)::int AS n FROM (`+childNo+`) t JOIN kids k ON k.s = t.student_id
-				WHERE permission_child(t.topic_id, k.s, $2::date) OR NOT permission_asked(t.topic_id, k.s, $2::date) GROUP BY t.topic_id, k.level_id)
+				JOIN held c ON c.student_id = t.student_id AND c.topic_id = t.topic_id WHERE c.child OR NOT c.asked GROUP BY t.topic_id, k.level_id)
 			SELECT t.topic_id::text, l.level_id::text, l.name, coalesce(p.asked, true), coalesce(p.child_answers, false), coalesce(o.n, 0), coalesce(c.n, 0)
 			FROM permission_topics t CROSS JOIN school_levels l LEFT JOIN permission_levels p ON p.topic_id = t.topic_id AND p.level_id = l.level_id
 			LEFT JOIN opens o ON o.topic_id = t.topic_id AND o.level_id = l.level_id
