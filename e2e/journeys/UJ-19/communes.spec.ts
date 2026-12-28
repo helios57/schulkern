@@ -78,7 +78,7 @@ test('the office keeps the communes, and what a mother names holds once the offi
   await openForm(mother, 'Mael');
   const commune = field(mother, 'core.commune');
   await expect(commune.getByTestId('form.field.note')).toHaveText(
-    'Die Schule schickt der Schulgemeinde jedes Jahr eine Schulbestätigung für Ihr Kind. Sie bekommen eine Kopie davon.',
+    'Die Schule schickt der Schulgemeinde jedes Jahr eine Schulbestätigung für dein Kind. Du bekommst eine Kopie davon.',
   );
   await commune.getByTestId('form.field.edit').click();
   await commune.getByTestId('form.edit.choice').selectOption({ label: BERGWIL.name });
