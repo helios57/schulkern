@@ -580,7 +580,7 @@
   "encloses.overview": "Solo la panoramica dei moduli",
   "encloses.year": "L’intera valutazione annuale",
   "withdraw": "Ritirare la versione precedente",
-  "withdraw.help": "Appena concludi la correzione, la famiglia legge solo la nuova versione. Fino ad allora legge quella attuale e puoi cambiare idea. La direzione conserva la versione ritirata.",
+  "withdraw.help": "Appena concludi la correzione, la famiglia non può più aprire la versione precedente. Legge la nuova dal giorno in cui è visibile per lei. Finché non concludi, puoi cambiare idea. La direzione conserva la versione ritirata.",
   "finish.withdraws": "La versione precedente viene ritirata: la famiglia non potrà più aprirla.",
   "finish.withdraws.until": "La versione precedente viene ritirata subito, la famiglia legge la nuova solo dal {date}. Fino ad allora non ne legge nessuna.",
   "withdrawn": "Versioni ritirate",

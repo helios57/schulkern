@@ -580,7 +580,7 @@
   "encloses.overview": "Nur die Modulübersicht",
   "encloses.year": "Die ganze Jahresauswertung",
   "withdraw": "Frühere Version zurückziehen",
-  "withdraw.help": "Sobald du die Korrektur fertigstellst, liest die Familie nur noch die neue Version. Bis dahin liest sie die bisherige, und du kannst es dir anders überlegen. Die Schulleitung behält die zurückgezogene Version.",
+  "withdraw.help": "Sobald du die Korrektur fertigstellst, kann die Familie die frühere Version nicht mehr öffnen. Die neue liest sie ab dem Tag, an dem sie für die Familie sichtbar ist. Bis du fertigstellst, kannst du es dir anders überlegen. Die Schulleitung behält die zurückgezogene Version.",
   "finish.withdraws": "Die frühere Version wird zurückgezogen: Die Familie kann sie danach nicht mehr öffnen.",
   "finish.withdraws.until": "Die frühere Version wird sofort zurückgezogen, die neue liest die Familie erst ab {date}. Bis dahin liest sie keine.",
   "withdrawn": "Zurückgezogene Versionen",

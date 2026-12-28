@@ -580,7 +580,7 @@
   "encloses.overview": "The module overview only",
   "encloses.year": "The whole yearly evaluation",
   "withdraw": "Withdraw the earlier version",
-  "withdraw.help": "As soon as you finish the correction, the family reads only the new version. Until then it reads the present one, and you can change your mind. The school leadership keeps the withdrawn version.",
+  "withdraw.help": "As soon as you finish the correction, the family can no longer open the earlier version. It reads the new one from the day it is visible to the family. Until you finish, you can change your mind. The school leadership keeps the withdrawn version.",
   "finish.withdraws": "The earlier version is withdrawn: the family can no longer open it afterwards.",
   "finish.withdraws.until": "The earlier version is withdrawn at once, and the family reads the new one only from {date}. Until then it reads none.",
   "withdrawn": "Withdrawn versions",
