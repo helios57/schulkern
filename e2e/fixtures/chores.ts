@@ -9,6 +9,7 @@ import {
 } from '../../frontend/src/gen/schulkern/core/v1/chores';
 import { expect } from '.';
 import type { Server } from './harness';
+import { openEntry } from './nav';
 import { type RawRpc, rawRpc } from './rpc';
 import { seed } from './seed';
 
@@ -70,7 +71,7 @@ export async function choreList(
 
 /** Opens the chores through the menu. */
 export async function openChores(page: Page): Promise<void> {
-  await page.getByTestId('shell.nav.daily').click();
+  await openEntry(page, 'daily');
   await page.getByTestId('daily.tab-chores').click();
   await expect(page).toHaveURL(/\/chores/);
 }

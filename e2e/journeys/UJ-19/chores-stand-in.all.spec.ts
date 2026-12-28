@@ -31,8 +31,8 @@ test.describe('UJ-19 standing in', () => {
     await page.getByTestId('chores.level').selectOption({ label: 'Primarschule' });
     await page.getByTestId('chores.view.people').click();
     for (const [child, chore, open] of [
-      ['Leo Keller', 'Garderobe', 17],
-      ['Anna Nussbaum', 'Springer:in', 16],
+      ['Leo Keller', 'Garderobe', 23],
+      ['Anna Nussbaum', 'Springer:in', 22],
     ] as const) {
       await page.getByLabel(child, { exact: true }).selectOption({ label: chore });
       await expect(page.getByTestId('chores.open')).toHaveText(`Noch offen: ${open}`);

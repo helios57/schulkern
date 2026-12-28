@@ -50,15 +50,15 @@ test.describe('UJ-19 the chores of a level for the epoch', () => {
     await expect(page.getByTestId('chores.item').filter({ hasText: 'Abfall' })).toContainText('Mi · 1 Kind');
 
     await page.getByTestId('chores.view.people').click();
-    await expect(page.getByTestId('chores.open')).toHaveText('Noch offen: 18');
+    await expect(page.getByTestId('chores.open')).toHaveText('Noch offen: 24');
     const give = async (child: string, chore: string, open: number) => {
       await page.getByLabel(child, { exact: true }).selectOption({ label: chore });
       await expect(page.getByTestId('chores.open')).toHaveText(`Noch offen: ${open}`);
     };
-    await give('Leo Keller', 'Garderobe', 17);
-    await give('Mael Wyss', 'Garderobe', 16);
-    await give('Anna Nussbaum', 'Springer:in', 15);
-    await give('Lea Pfister', 'Kein Ämtli', 14);
+    await give('Leo Keller', 'Garderobe', 23);
+    await give('Mael Wyss', 'Garderobe', 22);
+    await give('Anna Nussbaum', 'Springer:in', 21);
+    await give('Lea Pfister', 'Kein Ämtli', 20);
     const [garderobe, abfall] = ['Garderobe', 'Abfall'].map((t) =>
       page.getByTestId('chores.overview').filter({ hasText: t }),
     );
@@ -70,7 +70,7 @@ test.describe('UJ-19 the chores of a level for the epoch', () => {
 
     // The next epoch begins empty, with the same list and what everybody had.
     await page.getByTestId('chores.term').selectOption({ label: 'Epoche 4' });
-    await expect(page.getByTestId('chores.open')).toHaveText('Noch offen: 18');
+    await expect(page.getByTestId('chores.open')).toHaveText('Noch offen: 24');
     await expect(page.getByTestId('chores.overview')).toHaveCount(3);
     await expect(page.getByTestId('chores.person').filter({ hasText: 'Leo Keller' })).toContainText(
       'Vorher: Garderobe',

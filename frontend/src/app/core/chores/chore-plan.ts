@@ -166,8 +166,15 @@ export class ChorePlan {
     void this.act()(`confirm ${duty.choreId} ${d.studentId}`, (api) => api.assign({ ...request, againOf, extra }));
   }
 
+  /** Said to be done, or, once the day is over, nothing said: that counts as done. */
+  protected isDone(d: ChoreDoer): boolean {
+    const silent = d.state !== this.DONE && d.state !== this.SKIPPED;
+    return d.state === this.DONE || (silent && dayNumber(this.plan().day) < dayNumber(this.today()));
+  }
+
   protected mark(d: ChoreDoer, state: ChoreState): void {
-    if (d.state !== state) void this.act()(`mark ${d.assignmentId}`, (api) => api.mark(d.assignmentId, state));
+    if (state === this.DONE ? !this.isDone(d) : d.state !== state)
+      void this.act()(`mark ${d.assignmentId}`, (api) => api.mark(d.assignmentId, state));
   }
 
   protected waive(d: ChoreDoer): void {

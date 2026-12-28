@@ -3,26 +3,21 @@ import { expect, test } from '../../fixtures';
 import { chores, openChores } from '../../fixtures/chores';
 import { pdfText } from '../../fixtures/exports';
 import { download } from '../../fixtures/lists';
-import { signIn, storedFactor } from '../../fixtures/login';
+import { useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
-import { seed } from '../../fixtures/seed';
 import { codeOf } from '../../fixtures/weekplans';
 
 // UJ-19.E23: a week of holidays is no chore week (issue 205, REQ-CUST-OPS-019; board ChoreList). The day is Monday 2026-11-02; the autumn holidays are
 // the weeks 42 and 43.
 
-const { lukas } = seed.people;
-
 test.describe('UJ-19 the chore weeks', () => {
   test('Leo has Pflanzen giessen for the weeks 41 to 44, which are two chore weeks @UJ-19.E23 @phone', async ({
     page,
     server,
-    mail,
     shot,
   }) => {
     await server.clock.set('2026-11-02T08:00:00+01:00');
-    storedFactor(server, 'lukas', lukas.email);
-    await signIn(page, server, mail, lukas.email);
+    await useSession(page, 'lukas');
     await openChores(page);
     await page.getByTestId('chores.view.items').click();
     await page.getByTestId('chores.add').click();

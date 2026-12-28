@@ -1,22 +1,24 @@
-<div class="sk-dl-daybar">
-  <button skButton (click)="move(-1)" [attr.aria-label]="i18n.t('chores.day.before')" data-e2e="chores.day.before">
-    <sk-icon name="back" />
-  </button>
-  <sk-field [label]="i18n.t('chores.day')">
-    <input
-      skInput
-      skDate
-      class="sk-num"
-      inputmode="numeric"
-      autocomplete="off"
-      [value]="date()"
-      (change)="typed($event)"
-      data-e2e="chores.day"
-    />
-  </sk-field>
-  <button skButton (click)="move(1)" [attr.aria-label]="i18n.t('chores.day.after')" data-e2e="chores.day.after">
-    <sk-icon name="chevron" />
-  </button>
+<div class="sk-ch-bar">
+  <div class="sk-ch-step">
+    <button skButton (click)="move(-1)" [attr.aria-label]="i18n.t('chores.day.before')" data-e2e="chores.day.before">
+      <sk-icon name="back" />
+    </button>
+    <sk-field [label]="i18n.t('chores.day')">
+      <input
+        skInput
+        skDate
+        class="sk-num"
+        inputmode="numeric"
+        autocomplete="off"
+        [value]="date()"
+        (change)="typed($event)"
+        data-e2e="chores.day"
+      />
+    </sk-field>
+    <button skButton (click)="move(1)" [attr.aria-label]="i18n.t('chores.day.after')" data-e2e="chores.day.after">
+      <sk-icon name="chevron" />
+    </button>
+  </div>
   <sk-field [label]="i18n.t('chores.chore')">
     <select skInput (change)="choreId.set(value($event))" data-e2e="chores.chore">
       <option value="" [selected]="choreId() === ''">{{ i18n.t('chores.chore.all') }}</option>
@@ -114,7 +116,7 @@
                     <div class="sk-seg" role="group" [attr.aria-label]="both(d.name, x.chore.name)">
                       <button
                         type="button"
-                        [attr.aria-pressed]="d.state === DONE"
+                        [attr.aria-pressed]="isDone(d)"
                         (click)="mark(d, DONE)"
                         data-e2e="chores.done"
                       >

@@ -38,3 +38,31 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 12px;
 }
+
+.sk-ch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.sk-ch-bar > sk-field {
+  flex: 1 1 160px;
+  max-width: 320px;
+  min-width: 0;
+}
+
+/* The day with its two arrows stays on one line, at 320 px too. */
+.sk-ch-step {
+  display: flex;
+  align-items: flex-end;
+  flex: 1 1 260px;
+  max-width: 320px;
+  min-width: 0;
+  gap: 8px;
+}
+
+.sk-ch-step > sk-field {
+  flex: 1 1 0;
+  min-width: 0;
+}

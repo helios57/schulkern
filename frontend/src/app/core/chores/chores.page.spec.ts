@@ -155,6 +155,44 @@ describe('ChoresPage by the day', () => {
   });
 });
 
+describe('a day that is over', () => {
+  it('shows a chore nobody has said anything about as done, and an open day as neither', async () => {
+    const at = (d: number) => {
+      const day = { ...today, day: d };
+      return GetChorePlanResponse.fromPartial({
+        rules: { levelId: 'o', period: DAY, checking: DAILY },
+        editable: true,
+        day,
+        chores: [{ id: 'oben', name: 'Oben', weekdays: [1, 2, 3, 4, 5] }],
+        days: [
+          {
+            day,
+            school: true,
+            duties: [{ choreId: 'oben', doers: [{ assignmentId: 'a', studentId: 'f', name: 'Finn G.' }] }],
+          },
+        ],
+        pupils: [{ studentId: 'f', firstName: 'Finn', lastName: 'Gerber', presence: HERE }],
+      });
+    };
+    let shown = 8;
+    const marked: ChoreState[] = [];
+    const page = await open(ChoresPage, {
+      lists: () => Promise.resolve(lists(DAY, DAILY)),
+      plan: () => Promise.resolve(at(shown)),
+      mark: (_: string, state: ChoreState) => (marked.push(state), Promise.resolve()),
+    });
+    const done = () => page.all('chores.done')[0]!.getAttribute('aria-pressed');
+    expect(done()).toBe('true');
+    await page.click('chores.done');
+    expect(marked).toEqual([]);
+    shown = 11;
+    await page.click('chores.day.after');
+    expect(done()).toBe('false');
+    await page.click('chores.done');
+    expect(marked).toEqual([ChoreState.CHORE_STATE_DONE]);
+  });
+});
+
 describe('ChoresPage by the epoch', () => {
   it('gives a chore, or none on purpose, and counts who is open', async () => {
     const asked: Assign[] = [];
