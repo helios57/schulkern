@@ -4,16 +4,24 @@ package main
 
 import (
 	"fmt"
+	"io"
+	"net/http"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+	"uuid"
 
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/dynamicpb"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/ical"
+	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
@@ -30,7 +38,10 @@ var quietAt = time.Date(2026, 12, 8, 7, 0, 0, 0, time.UTC)
 var endsHer = regexp.MustCompile(`/(EndAllSessions|EndSession|Subscribe)$`)
 
 // byChance are the calls that answer with a key of the installation or a new secret, which no two schools share.
-var byChance = regexp.MustCompile(`/(GetPush|SetPush|RenewPush|CreateApiKey|CreateCalendarFeed)$`)
+var byChance = regexp.MustCompile(`/(GetPush|SetPush|RenewPush|CreateApiKey)$`)
+
+// feedPath is the address of a calendar in an answer: a new secret, whose calendar is compared in its place.
+var feedPath = regexp.MustCompile(ical.Path + `[A-Za-z0-9_-]{43}\.ics`)
 
 type quietSchool struct {
 	*harness
@@ -89,8 +100,25 @@ func newQuietSchool(t *testing.T, state string) *quietSchool {
 	return q
 }
 
-// said is an answer with the IDs numbered in the order in which they come: what the two schools create has other IDs.
+// feed is what a phone gets at the address of a calendar.
+func (q *quietSchool) feed(path string) string {
+	q.t.Helper()
+	res, err := http.Get(q.ready.URL + path)
+	if err != nil {
+		q.t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	body, err := io.ReadAll(res.Body)
+	if err != nil || res.StatusCode != http.StatusOK {
+		q.t.Fatalf("a calendar address: %d %v", res.StatusCode, err)
+	}
+	return string(body)
+}
+
+// said is an answer with the IDs numbered in the order in which they come, because what the two schools create has other IDs, and with the calendar in the
+// place of its address.
 func (q *quietSchool) said(text string) string {
+	text = feedPath.ReplaceAllStringFunc(text, q.feed)
 	return uuids.ReplaceAllStringFunc(text, func(id string) string {
 		if q.names[id] == "" {
 			q.names[id] = fmt.Sprintf("#%d", len(q.names))
@@ -206,6 +234,70 @@ func TestQuiet_theFamilyGetsTheSameAnswersToEveryCall(t *testing.T) {
 		for _, id := range three {
 			if !strings.Contains(plan, id) {
 				t.Errorf("%s: the coach does not read the copied offering %s: %.500s", state, id, plan)
+			}
+		}
+	}
+}
+
+// The calendar on the phone of a family, whatever address it has: the mother's, her daughter's and the one the office made for her son, who has no account;
+// and the file the office takes for him. Until the coach confirms the plan each is that of the school without the copy, from then on the modules are in it.
+func TestQuiet_everyCalendarAddress(t *testing.T) {
+	t.Parallel()
+	calendars := func(state string) (q *quietSchool, read func() map[string]string) {
+		t.Helper()
+		q = newQuietSchool(t, state)
+		leo := q.text(`SELECT student_id::text FROM students WHERE last_name = 'Keller' AND user_id IS NULL`)
+		if state != "" {
+			q.exec(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, state, submitted_at, created_at, updated_at)
+				SELECT $1::uuid, epoch_id, target_min_ws, target_max_ws, state, submitted_at, created_at, updated_at FROM epoch_plans WHERE plan_id IN (SELECT plan_id FROM enrolments WHERE quiet)`, leo)
+			q.exec(`INSERT INTO enrolments (plan_id, offering_id, status, quiet, entered_by, created_at, updated_at)
+				SELECT his.plan_id, en.offering_id, en.status, true, en.entered_by, en.created_at, en.updated_at FROM enrolments en JOIN epoch_plans hers USING (plan_id)
+				JOIN epoch_plans his ON his.epoch_id = hers.epoch_id AND his.student_id = $1::uuid WHERE en.quiet`, leo)
+		}
+		office := q.rpcAs(seed.Karin)
+		call := func(rpc interface {
+			Unary(string, proto.Message, proto.Message) (int, string)
+		}, method string, req, res proto.Message) {
+			t.Helper()
+			if code, msg := rpc.Unary(method, req, res); code != 0 {
+				t.Fatalf("%s: %d %s", method, code, msg)
+			}
+		}
+		const own, his = "/schulkern.account.v1.CalendarService/CreateCalendarFeed", "/schulkern.core.v1.OfficeCalendarService/"
+		var hers, daughters accountv1.CreateCalendarFeedResponse
+		var sons corev1.CreatePersonCalendarFeedResponse
+		call(q.rpcAs(seed.Mirjam), own, &accountv1.CreateCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_FAMILY}, &hers)
+		call(q.rpcAs(seed.Nora), own, &accountv1.CreateCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_STUDENT}, &daughters)
+		const pupils = corev1.CalendarGroup_CALENDAR_GROUP_STUDENTS
+		call(office, his+"CreatePersonCalendarFeed", &corev1.CreatePersonCalendarFeedRequest{Group: pupils, PersonId: leo}, &sons)
+		return q, func() map[string]string {
+			t.Helper()
+			var file corev1.ExportPersonCalendarResponse
+			call(office, his+"ExportPersonCalendar", &corev1.ExportPersonCalendarRequest{Group: pupils, PersonId: leo}, &file)
+			return map[string]string{"the mother": q.said(hers.Path), "her daughter": q.said(daughters.Path), "her son without an account": q.said(sons.Path), "the file of the office": q.said(string(file.Data))}
+		}
+	}
+	_, read := calendars("")
+	want := read()
+	with, read := calendars("SUBMITTED")
+	titles := strings.Split(with.text(`SELECT string_agg(DISTINCT m.title, '|') FROM enrolments en JOIN module_offerings o USING (offering_id) JOIN modules m USING (module_id) WHERE en.quiet`), "|")
+	for who, got := range read() {
+		if got != want[who] {
+			t.Errorf("%s: the calendar speaks of what came with the copy\n without … %.600s\n with    … %.600s", who, want[who], got)
+		}
+	}
+	coach := with.rpcAs(seed.Lukas)
+	for _, st := range with.known["student_id"] {
+		var res epochsv1.ConfirmPlanResponse
+		if code, msg := coach.Unary("/schulkern.epochs.v1.CoachService/ConfirmPlan", &epochsv1.ConfirmPlanRequest{IdempotencyKey: uuid.New().String(), StudentId: st,
+			EpochId: with.known["epoch_id"][1], OverrideReason: "besprochen"}, &res); code != 0 {
+			t.Fatalf("confirming: %d %s", code, msg)
+		}
+	}
+	for who, got := range read() {
+		for _, title := range titles {
+			if !strings.Contains(got, title) {
+				t.Errorf("%s: %s is missing after the plan was confirmed", who, title)
 			}
 		}
 	}

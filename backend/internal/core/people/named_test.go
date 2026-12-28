@@ -21,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // The one place that keeps a child from whoever a pickup restriction names (REQ-CUST-SAFE-012, UJ-10.E50): the guard before every RPC and the
@@ -526,7 +527,8 @@ func TestPrepareConn_unseen(t *testing.T) {
 		{"her command as a teacher works on everything", who(mirjam, teacher|mother), asTeacher, invite, "1 2 3 4"},
 		{"her key", key, none, list, "2 3 4"},
 		{"a tablet", tablet, none, list, "1 2 3 4"},
-		{"no person", noID, none, mine, "1 2 3 4"},
+		{"an account that is none", noID, none, mine, "2 4"},
+		{"an account without a role", who(retoUser, 0), none, mine, "2 4"},
 		{"the mother again", who(mirjam, mother), none, mine, "2 3 4"},
 	} {
 		if got := sees(call(c.p, c.view, c.method)); got != c.want {
@@ -537,7 +539,10 @@ func TestPrepareConn_unseen(t *testing.T) {
 		t.Errorf("a job: %s", got)
 	}
 	// What is read without an RPC: a file, the calendar link.
-	for roles, want := range map[authz.Role]string{mother: "2 3 4", mother | teacher: "2 3 4", teacher: "1 2 3 4"} {
+	if ctx, err := keeper.Reading(context.Background(), pool, session.Principal{}); err != nil || sees(ctx) != "2 4" {
+		t.Errorf("an address without an account: %v, want what every family finds", err)
+	}
+	for roles, want := range map[authz.Role]string{mother: "2 3 4", mother | teacher: "2 3 4", teacher: "1 2 3 4", 0: "2 4"} {
 		ctx, err := keeper.Reading(context.Background(), pool, who(mirjam, roles))
 		if err != nil || sees(ctx) != want {
 			t.Errorf("a file with the roles %d: %v, want %s", roles, err, want)
@@ -555,7 +560,15 @@ func TestPrepareConn_unseen(t *testing.T) {
 	if got := sees(call(who(sandraUser, mother), none, mine)); got != "1 2 4" {
 		t.Errorf("a mother after him: %s", got)
 	}
-	// A table that is not there any more is an error, never the open table.
+	// A table that is not there any more is an error, never the open table. The connection that served him is closed, and its session takes its own view away
+	// at its end, in the opposite order of the DROP: only when that is done does the DROP find no other lock.
+	testfx.Eventually(t, "one connection has a view of the table", func() bool {
+		var views int
+		if err := s.pool.QueryRow(context.Background(), `SELECT count(*) FROM pg_class WHERE relname = 'drafts' AND relkind = 'v'`).Scan(&views); err != nil {
+			t.Fatal(err)
+		}
+		return views == 1
+	})
 	s.exec(`DROP TABLE drafts CASCADE`)
 	if _, err := pool.Exec(call(who(mirjam, mother), none, mine), `SELECT * FROM drafts`); err == nil {
 		t.Error("a missing table is read")

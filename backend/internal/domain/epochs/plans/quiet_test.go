@@ -77,8 +77,17 @@ func TestQuiet_theTeacherTeachesHer(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := slices.Sorted(slices.Values(c.three))
-	if i := slices.IndexFunc(groups, func(g people.TaughtGroup) bool { return g.ID == theater }); i < 0 || !slices.Equal(groups[i].Students, want) {
-		t.Errorf("the groups of the teacher: %v, want %v in Theater", groups, want)
+	inTheater := func(g people.TaughtGroup) bool { return g.ID == theater }
+	if i := slices.IndexFunc(groups, inTheater); i < 0 || !slices.Equal(groups[i].Students, want) || !slices.Equal(groups[i].Unseen, want) {
+		t.Errorf("the groups of the teacher: %v, want %v in Theater, all unseen by their families", groups, want)
+	}
+	// Once the coach has confirmed the plan, what the program sends by itself reaches her family too.
+	c.confirm(c.nora)
+	if groups, err = (plans.Facts{}).TaughtGroups(t.Context(), c.pool, day, teacher); err != nil {
+		t.Fatal(err)
+	}
+	if i := slices.IndexFunc(groups, inTheater); i < 0 || !slices.Equal(groups[i].Students, want) || len(groups[i].Unseen) != 2 || slices.Contains(groups[i].Unseen, c.nora) {
+		t.Errorf("the groups after the plan was confirmed: %v", groups)
 	}
 	// Epoch 2 has them too: without it only the copied enrolments say so.
 	c.exec(`DELETE FROM enrolments en USING module_offerings o WHERE o.offering_id = en.offering_id AND o.epoch_id = $1::uuid`, c.epoch2)
@@ -87,6 +96,79 @@ func TestQuiet_theTeacherTeachesHer(t *testing.T) {
 		if err != nil || !slices.Equal(got, []people.Teaches{{Teacher: teacher, Student: st}}) {
 			t.Errorf("who teaches %s: %v %v", st, got, err)
 		}
+	}
+}
+
+// confirm submits the plan of a child for Epoch 3 on her behalf and confirms it, as her coach.
+func (c *copySite) confirm(student string) {
+	c.t.Helper()
+	if _, err := c.site.svc.SubmitPlan(c.lukas, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: student, EpochId: c.epoch3}); err != nil {
+		c.t.Fatal(err)
+	}
+	if _, err := c.coach.ConfirmPlan(c.lukas, &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: student, EpochId: c.epoch3, OverrideReason: "besprochen"}); err != nil {
+		c.t.Fatal(err)
+	}
+}
+
+// What came with the copy and was removed before the coach confirms the plan never shows to the family, not even as withdrawn.
+func TestQuiet_removedBeforeThePlanIsConfirmed(t *testing.T) {
+	t.Parallel()
+	c := newCopySite(t)
+	theater := c.copied()
+	pottery := c.draft("Töpfern")
+	c.release(c.admin, pottery, "besprochen")
+	running, err := time.Parse(time.DateOnly, c.id(`SELECT (lower(active_period) + 7)::text FROM epochs WHERE epoch_id = $1::uuid`, c.epoch3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.clock.Set(running.Add(9 * time.Hour))
+	c.takeOut(theater, c.nora)
+	if got := c.id(`SELECT cancel_reason FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid`, c.nora, theater); got != "WITHDRAWN" {
+		t.Fatalf("removed in the running epoch: %s", got)
+	}
+	c.confirm(c.nora)
+	// rows are those of hers that the connection of her family has.
+	rows := func() (list string) {
+		t.Helper()
+		if err := c.pool.QueryRow(c.noraCtx, `SELECT coalesce(string_agg(en.status, ', ' ORDER BY en.status), '') FROM enrolments en JOIN epoch_plans pl USING (plan_id)
+			WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid`, c.nora, c.epoch3).Scan(&list); err != nil {
+			t.Fatal(err)
+		}
+		return list
+	}
+	if got := rows(); got != "CONFIRMED" {
+		t.Errorf("the family finds %q, want the one module that is left", got)
+	}
+	// The family knows a confirmed plan, also when all that is left in it is a copied module that was rejected.
+	c.exec(`UPDATE enrolments SET quiet = true, status = 'REJECTED', decision_comment = 'Zu viel' WHERE offering_id = $1::uuid`, pottery)
+	c.exec(`UPDATE enrolments SET status = 'CANCELLED', cancel_reason = 'REMOVED', cancelled_at = $2 WHERE offering_id = $1::uuid`, theater, running)
+	plan, err := c.site.svc.GetPlan(c.noraCtx, &epochsv1.GetPlanRequest{StudentId: c.nora, EpochId: c.epoch3})
+	if err != nil || plan.Plan.State != epochsv1.PlanState_PLAN_STATE_CONFIRMED || len(plan.Plan.Enrolments) != 0 {
+		t.Errorf("the plan of the family: %v %v", plan, err)
+	}
+}
+
+// When the coach undoes such a removal after she confirmed the plan, the family sees the module: a confirmed plan hides none that the child takes part in.
+func TestQuiet_undoAfterThePlanWasConfirmed(t *testing.T) {
+	t.Parallel()
+	c := newCopySite(t)
+	theater := c.copied()
+	c.release(c.admin, c.draft("Töpfern"), "besprochen")
+	gone, err := c.site.svc.Withdraw(c.lukas, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: c.nora, OverrideReason: "besprochen",
+		EnrolmentId: c.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid`, c.nora, theater)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.confirm(c.nora)
+	if n, _ := c.inPlan(c.noraCtx, c.nora); n != 1 {
+		t.Errorf("the family reads %d modules, want 1", n)
+	}
+	back, err := c.site.svc.RestoreEnrolments(c.lukas, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: c.nora, RemovalId: gone.RemovalId})
+	if err != nil || !back.Modules[0].Back {
+		t.Fatalf("the undo: %v %v", back, err)
+	}
+	if n, _ := c.inPlan(c.noraCtx, c.nora); n != 2 {
+		t.Errorf("after the undo the family reads %d modules, want 2", n)
 	}
 }
 

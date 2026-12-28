@@ -81,9 +81,11 @@ COMMENT ON TABLE taken_along IS 'retention: ACADEMIC (the children a copy of an 
 -- An enrolment of a copy that the family neither sees nor hears of, until the coach confirms the plan or the family picks the offering itself.
 ALTER TABLE enrolments ADD COLUMN quiet boolean NOT NULL DEFAULT false;
 
--- Whether a person reads about a student as her family: the student herself or a guardian of the day, whatever else she is.
+-- Whether a person reads about a student as her family: the student herself or a guardian of the day, whatever else she is. The ID of zeros is a reader
+-- without an account, such as the calendar the office made for a child: it is the family of every student.
 CREATE FUNCTION student_family(p_student uuid, p_user uuid, p_day date) RETURNS boolean LANGUAGE sql STABLE AS $$
-    SELECT EXISTS (SELECT 1 FROM students WHERE student_id = p_student AND user_id = p_user)
+    SELECT p_user IS NOT DISTINCT FROM '00000000-0000-0000-0000-000000000000'::uuid
+        OR EXISTS (SELECT 1 FROM students WHERE student_id = p_student AND user_id = p_user)
         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
                    WHERE sg.student_id = p_student AND g.user_id = p_user AND sg.valid_period @> p_day)
 $$;
@@ -101,9 +103,10 @@ CREATE FUNCTION waitlist_end(p_offering uuid, p_but uuid) RETURNS integer LANGUA
     WHERE en.offering_id = p_offering AND en.status = 'WAITLISTED' AND pl.student_id IS DISTINCT FROM p_but
 $$;
 
--- Whether a plan holds nothing but enrolments its family does not see yet, and no self module, which is never hidden: for the family it is empty, whatever the staff did with it.
+-- Whether a plan that is not confirmed holds nothing but enrolments its family does not see yet, and no self module, which is never hidden: for the family it
+-- is empty, whatever the staff did with it.
 CREATE FUNCTION plan_unseen(p_plan uuid) RETURNS boolean LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
-    SELECT coalesce(bool_and(quiet), false) AND NOT EXISTS (
+    SELECT coalesce(bool_and(quiet), false) AND NOT EXISTS (SELECT 1 FROM epoch_plans WHERE plan_id = p_plan AND state = 'CONFIRMED') AND NOT EXISTS (
         SELECT 1 FROM epoch_plans pl JOIN self_modules sm ON sm.student_id = pl.student_id AND sm.epoch_id = pl.epoch_id WHERE pl.plan_id = p_plan)
     FROM enrolments WHERE plan_id = p_plan AND status <> 'CANCELLED'
 $$;
@@ -113,5 +116,9 @@ CREATE FUNCTION enrolment_picked(p_plan uuid, p_offering uuid) RETURNS void LANG
     UPDATE enrolments SET quiet = false WHERE plan_id = p_plan AND offering_id = p_offering AND quiet
 $$;
 
--- An epoch is not made twice: no two of a school year share a day, unless the school admin saved the overlap with a reason (EPOCHS_OVERLAP).
-ALTER TABLE epochs ADD CONSTRAINT epochs_no_overlap EXCLUDE USING gist (academic_year_id WITH =, active_period WITH &&) WHERE (override_at IS NULL);
+-- An epoch is not made twice: no two of a school year share a day, unless the school admin saved the overlap with a reason (EPOCHS_OVERLAP). Where an
+-- installation has epochs that share days without a reason, they stay: the later one is marked, and the mark goes when it is saved again.
+ALTER TABLE epochs ADD COLUMN overlap_kept boolean NOT NULL DEFAULT false;
+UPDATE epochs e SET overlap_kept = true WHERE e.override_at IS NULL AND EXISTS (
+    SELECT 1 FROM epochs x WHERE x.academic_year_id = e.academic_year_id AND x.number < e.number AND x.override_at IS NULL AND x.active_period && e.active_period);
+ALTER TABLE epochs ADD CONSTRAINT epochs_no_overlap EXCLUDE USING gist (academic_year_id WITH =, active_period WITH &&) WHERE (override_at IS NULL AND NOT overlap_kept);

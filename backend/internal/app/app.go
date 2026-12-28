@@ -537,16 +537,14 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	person := httpapi.PersonOf(sessions, a.log)
 	around := func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if p, ok := person(r); ok {
-				ctx, err := keeper.Reading(r.Context(), a.pool, p)
-				if err != nil {
-					dbfail.Log(a.log, "app", "reading a file of a feature", err)
-					http.Error(w, "internal", http.StatusInternalServerError)
-					return
-				}
-				r = r.WithContext(ctx)
+			p, _ := person(r) // nobody signed in reads as a family, whatever the route lets her read
+			ctx, err := keeper.Reading(r.Context(), a.pool, p)
+			if err != nil {
+				dbfail.Log(a.log, "app", "reading a file of a feature", err)
+				http.Error(w, "internal", http.StatusInternalServerError)
+				return
 			}
-			h.ServeHTTP(w, r)
+			h.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.

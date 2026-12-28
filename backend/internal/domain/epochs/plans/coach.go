@@ -531,8 +531,8 @@ func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPla
 		if err := acceptClashes(ctx, tx, now, p.UserID, req.GetStudentId(), planID, plan); err != nil {
 			return err
 		}
-		// From now on the family sees what came with a copy (REQ-CUST-ACAD-104).
-		if _, err := tx.Exec(ctx, `UPDATE enrolments SET quiet = false WHERE plan_id = $1::uuid AND quiet`, planID); err != nil {
+		// From now on the family sees what came with a copy (REQ-CUST-ACAD-104); what is not in the plan any more it never knew.
+		if _, err := tx.Exec(ctx, `UPDATE enrolments SET quiet = false WHERE plan_id = $1::uuid AND quiet AND status NOT IN ('CANCELLED', 'REJECTED')`, planID); err != nil {
 			return err
 		}
 		if low {

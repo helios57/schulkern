@@ -451,13 +451,11 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 	}
 	kind := kindOf(kindText)
 	now := s.clock.Now()
-	sc := scope{ok: true, student: studentID} // a student without an account
+	sc := scope{ok: true, student: studentID} // a student without an account, whose address reads as her family
+	if ctx, err = s.readAs(ctx, session.Principal{UserID: userID, Roles: authz.Role(roles)}); err != nil {
+		return nil, false, err
+	}
 	if userID != "" {
-		if s.reading != nil {
-			if ctx, err = s.reading(ctx, session.Principal{UserID: userID, Roles: authz.Role(roles)}); err != nil {
-				return nil, false, err
-			}
-		}
 		sc, err = s.scopeOf(ctx, day(now), userID, authz.Role(roles), kind)
 	} else {
 		sc.left, err = s.hasLeft(ctx, day(now), studentID)
@@ -470,6 +468,14 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 		return nil, false, err
 	}
 	return data, true, nil
+}
+
+// readAs is the context in which a calendar is read for somebody; an empty p is the family of a student without an account.
+func (s *Service) readAs(ctx context.Context, p session.Principal) (context.Context, error) {
+	if s.reading == nil {
+		return ctx, nil
+	}
+	return s.reading(ctx, p)
 }
 
 // hasLeft reports whether a student has left the school (attending.At), or was never enrolled and is not coming either. Between two school years nobody has

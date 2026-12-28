@@ -177,10 +177,14 @@ func TestSaveEpoch_overlapNeedsAReason(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'epoch'`); n != 1 {
 		t.Errorf("%d audit rows after a repeat", n)
 	}
-	// Moving the end back clears the mark; saving the same again writes no audit row.
+	// Moving the end back clears the mark, also that of an overlap the installation had before the program refused one; saving the same again writes no audit row.
+	s.exec(`UPDATE epochs SET overlap_kept = true WHERE epoch_id = $1::uuid`, id)
 	back := &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: id, Dates: epoch3(time.February, 19)}
 	if out, err := s.svc.SaveEpoch(s.admin, back); err != nil || out.GetEpoch().GetOverridden() {
 		t.Fatalf("back: %v %v", out, err)
+	}
+	if n := s.count(`SELECT count(*) FROM epochs WHERE overlap_kept`); n != 0 {
+		t.Errorf("the mark of the old overlap stays")
 	}
 	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: id, Dates: epoch3(time.February, 19)}); err != nil {
 		t.Fatal(err)

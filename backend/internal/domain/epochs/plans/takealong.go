@@ -511,6 +511,9 @@ func isQuiet(ctx context.Context, tx pgx.Tx, student, offering string) (quiet bo
 // was and does not ask.
 const stillQuiet = `(enrolments.quiet AND enrolments.status NOT IN ('CANCELLED', 'REJECTED'))`
 
+// planOpen is a part of quiet when an undo brings an enrolment back: in a plan the coach confirmed meanwhile the family sees every module.
+const planOpen = `NOT EXISTS (SELECT 1 FROM epoch_plans pl WHERE pl.plan_id = enrolments.plan_id AND pl.state = 'CONFIRMED')`
+
 // acceptClashes keeps what the coach accepts by confirming a plan although something in it is at the time of an enrolment that came with a copy: the
 // warning, as with any clash she accepts, and that it was she.
 func acceptClashes(ctx context.Context, tx pgx.Tx, now time.Time, by, student, planID string, plan *epochsv1.Plan) error {

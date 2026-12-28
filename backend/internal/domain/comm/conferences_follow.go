@@ -152,7 +152,7 @@ func (s *Service) regroup(ctx context.Context, tx pgx.Tx, now time.Time, id, tea
 	}
 	var here, joined []string
 	if a.kind == toOffering {
-		if joined, err = s.participants(ctx, tx, now, id, teacher, a.ids); err != nil {
+		if joined, err = s.participants(ctx, tx, now, id, teacher, a.ids, false); err != nil {
 			return nil, err
 		}
 		// An offering that is over keeps its children, so only who has left the school goes.
@@ -188,23 +188,29 @@ func (s *Service) regroup(ctx context.Context, tx pgx.Tx, now time.Time, id, tea
 
 // participants brings the children of the offerings of a series up to date: each knows which of them it is in. An offering that is over, or
 // that the teacher handed over, has no participants to ask any more: its children keep it, so they keep their slots. It returns the new
-// children.
-func (s *Service) participants(ctx context.Context, tx pgx.Tx, now time.Time, id, teacher string, offerings []string) ([]string, error) {
+// children. When a person offers the conferences everybody taking part comes (all); in the morning whoever does not take part for her family
+// yet waits until it sees that (REQ-CUST-ACAD-104).
+func (s *Service) participants(ctx context.Context, tx pgx.Tx, now time.Time, id, teacher string, offerings []string, all bool) ([]string, error) {
 	groups, err := s.taught(ctx, tx, now, teacher)
 	if err != nil {
 		return nil, err
 	}
-	running, students, of := []string{}, []string{}, []string{}
+	running, students, of, come := []string{}, []string{}, []string{}, []string{}
 	for _, g := range groups {
 		if slices.Contains(offerings, g.ID) {
 			running = append(running, g.ID)
 			for _, x := range g.Students {
 				students, of = append(students, x), append(of, g.ID)
 			}
+			if all {
+				come = append(come, g.Students...)
+			} else {
+				come = append(come, seenIn(g)...)
+			}
 		}
 	}
 	joined, err := column(ctx, tx, `
-		INSERT INTO conference_series_students (series_id, student_id) SELECT DISTINCT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING RETURNING student_id::text`, id, students)
+		INSERT INTO conference_series_students (series_id, student_id) SELECT DISTINCT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING RETURNING student_id::text`, id, come)
 	if err != nil {
 		return nil, err
 	}

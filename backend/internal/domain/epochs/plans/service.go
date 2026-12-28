@@ -1241,7 +1241,7 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		       decided_by = CASE WHEN $10 THEN enrolments.decided_by ELSE EXCLUDED.decided_by END,
 		       decided_at = CASE WHEN $10 THEN enrolments.decided_at ELSE EXCLUDED.decided_at END,
 		       decision_comment = CASE WHEN $10 THEN enrolments.decision_comment ELSE EXCLUDED.decision_comment END,
-		       quiet = $15 AND enrolments.quiet, updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
+		       quiet = $15 AND enrolments.quiet AND `+planOpen+`, updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
 		planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now, keep,
 		enteredBy, decidedBy, comment, standing.stored(), staff && again != nil); err != nil {
 		return err

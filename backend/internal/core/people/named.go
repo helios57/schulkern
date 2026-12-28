@@ -143,12 +143,13 @@ func Asking(ctx context.Context, do func(tx pgx.Tx) error) func(tx pgx.Tx) error
 }
 
 // Reading is the Guard of what is read without an RPC: a file of a feature, the calendar link. It returns the context to read in. A guardian and
-// nothing else reads by the rules of the feature, like the RPCs of authz.OpenToNamed.
+// nothing else reads by the rules of the feature, like the RPCs of authz.OpenToNamed. Whoever is not known to be of the team reads as a family, so an
+// address without an account behind it (the calendar the office made for a child, an empty p) says no more than the family may read.
 func (x *Keeper) Reading(ctx context.Context, db Querier, p session.Principal) (context.Context, error) {
-	if p.Device == "" && p.Roles&family != 0 {
-		ctx = context.WithValue(ctx, familyKey{}, p.UserID)
+	if p.Device == "" && (p.Roles&family != 0 || !p.Roles.Staff()) {
+		ctx = context.WithValue(ctx, familyKey{}, familyID(p))
 	}
-	if p.Device != "" || p.Roles == authz.RoleGuardian {
+	if p.Device != "" || p.UserID == "" || p.Roles == authz.RoleGuardian {
 		return ctx, nil
 	}
 	k, err := readKept(ctx, db, x.clock.Now(), p.UserID)
@@ -278,28 +279,44 @@ func unseen(h Hidden, as string) string {
 }
 
 // familyOf is who reads or acts as the family of a child on this connection: a guardian or a student in every call, and whoever works at the school too
-// where the guard says so. It is an ID as the database writes it with the day, "" for everybody else.
+// where the guard says so. It is an ID as the database writes it with the day, "" for the staff, a shared tablet and a job, which has no person at all.
 func (x *Keeper) familyOf(ctx context.Context) string {
 	id, ok := ctx.Value(familyKey{}).(string)
 	if !ok {
-		p, _ := session.PrincipalFrom(ctx)
-		if p.Device != "" || p.Roles == 0 || p.Roles&^family != 0 {
+		p, person := session.PrincipalFrom(ctx)
+		if !person || p.Device != "" || p.Roles.Staff() {
 			return ""
 		}
-		id = p.UserID
+		id = familyID(p)
 	}
-	by, err := uuid.Parse(id)
+	return id + " " + x.clock.Now().In(clock.Zurich).Format(time.DateOnly)
+}
+
+// anyFamily is the reader who is the family of every child (the function student_family): what no family sees yet does not exist for it.
+const anyFamily = "00000000-0000-0000-0000-000000000000"
+
+// familyID is as whom somebody reads who is not of the team: a guardian or a student as herself, everybody else as the family of every child.
+func familyID(p session.Principal) string {
+	if p.Roles&family == 0 {
+		return anyFamily
+	}
+	return readerID(p.UserID)
+}
+
+// readerID is an account as the database writes it; one that is none is the family of every child.
+func readerID(user string) string {
+	by, err := uuid.Parse(user)
 	if err != nil {
-		return ""
+		return anyFamily
 	}
-	return by.String() + " " + x.clock.Now().In(clock.Zurich).Format(time.DateOnly)
+	return by.String()
 }
 
 // asFamily marks a call of a member of the staff who is a family too (accountRoles): what she reads, and what a guardian may do, runs without what no
 // family sees yet, also about her own child in her view as staff. A command of the staff alone works on everything.
 func asFamily(ctx context.Context, p session.Principal, method string) context.Context {
 	if p.Device == "" && (session.AccountRoles(ctx)&family != 0 || p.ViaAPIKey()) && (authz.Reads(method) || authz.OpenToNamed(method)) {
-		return context.WithValue(ctx, familyKey{}, p.UserID)
+		return context.WithValue(ctx, familyKey{}, readerID(p.UserID))
 	}
 	return ctx
 }

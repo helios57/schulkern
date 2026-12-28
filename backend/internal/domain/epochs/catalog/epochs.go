@@ -522,7 +522,7 @@ func Update(ctx context.Context, tx DB, id string, d Dates, o Override) (Epoch, 
 	period, closing, opens, closes := ranges(d)
 	_, err := tx.Exec(ctx, `
 		UPDATE epochs SET active_period = $2::daterange, enrolment_window = tstzrange($3, $4), closing_week = $5::daterange,
-		                  override_reason = NULLIF($6, ''), override_by = NULLIF($7, '')::uuid, override_at = $8
+		                  override_reason = NULLIF($6, ''), override_by = NULLIF($7, '')::uuid, override_at = $8, overlap_kept = false
 		WHERE epoch_id = $1::uuid`,
 		id, period, opens, closes, closing, o.Reason, o.By, overrideAt(o))
 	if err != nil {

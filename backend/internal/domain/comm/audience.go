@@ -192,7 +192,7 @@ func (s *Service) reach(ctx context.Context, tx pgx.Tx, p session.Principal, now
 	var list []string
 	if a.kind == toOffering {
 		var ok bool
-		if a.group, list, ok, err = s.chosen(ctx, tx, now, author, a.ids); err == nil && !ok {
+		if a.group, list, _, ok, err = s.chosen(ctx, tx, now, author, a.ids); err == nil && !ok {
 			err = denied("audience")
 		}
 		if long := []rune(a.group); len(long) > maxNames {

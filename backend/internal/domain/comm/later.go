@@ -125,7 +125,7 @@ func atSchool(ctx context.Context, tx pgx.Tx, today time.Time, students []string
 }
 
 // follow brings the children of a published announcement up to date. With join a child who came to the audience of an event that is
-// still to come gets it, with a notice; the caller holds the lock of the announcement.
+// still to come gets it, with a notice, once its family sees that it takes part (REQ-CUST-ACAD-104); the caller holds the lock of the announcement.
 func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record, join bool) error {
 	today := dayOf(now)
 	reached, err := column(ctx, tx, `SELECT student_id::text FROM announcement_students WHERE announcement_id = $1::uuid`, a.id)
@@ -139,7 +139,7 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 	moves := a.follows(today) && a.audience != audienceNames[toGroup]
 	// running: every offering it was sent to is still held. When one is over nobody can tell who left it, so nobody has.
 	running := true
-	var here []string
+	var here, coming []string // who is in it, and whose family can get it now
 	if moves {
 		day, err := schoolDay(ctx, tx, today)
 		if err != nil {
@@ -147,9 +147,10 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 		}
 		if a.audience != audienceNames[toOffering] {
 			here, err = (audience{kind: audienceOf(a.audience), ids: a.ids}).students(ctx, tx, day, a.author)
+			coming = here
 		} else {
 			// Whoever teaches it: the event is the offering's until the offering is over, also when its author gave the lesson to a colleague.
-			_, here, running, err = s.chosen(ctx, tx, now, "", a.ids)
+			_, here, coming, running, err = s.chosen(ctx, tx, now, "", a.ids)
 		}
 		if err != nil {
 			return err
@@ -162,13 +163,13 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 		return err
 	}
 	if len(here) > 0 && !free && running {
-		coming, err := column(ctx, tx, `
+		registered, err := column(ctx, tx, `
 			SELECT student_id::text FROM announcement_responses WHERE announcement_id = $1::uuid AND coming`, a.id)
 		if err != nil {
 			return err
 		}
 		stay = slices.DeleteFunc(stay, func(id string) bool {
-			return !slices.Contains(here, id) && !slices.Contains(coming, id) && !slices.Contains(undecided, id)
+			return !slices.Contains(here, id) && !slices.Contains(registered, id) && !slices.Contains(undecided, id)
 		})
 	}
 	if moves {
@@ -206,11 +207,11 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 			return err
 		}
 	}
-	if !join || len(here) == 0 {
+	if !join || len(coming) == 0 {
 		return nil
 	}
 	joined, err := column(ctx, tx, `
-		INSERT INTO announcement_students (announcement_id, student_id) SELECT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING RETURNING student_id::text`, a.id, here)
+		INSERT INTO announcement_students (announcement_id, student_id) SELECT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING RETURNING student_id::text`, a.id, coming)
 	if err != nil || len(joined) == 0 {
 		return err
 	}

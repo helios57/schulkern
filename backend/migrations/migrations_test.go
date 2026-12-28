@@ -3,6 +3,7 @@ package migrations_test
 import (
 	"context"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -519,4 +520,56 @@ func TestMigration0155_plansWithCompletionsCountAsTold(t *testing.T) {
 		t.Errorf("%s plans whose guardians count as told", n)
 	}
 	exec(`INSERT INTO epoch_reminders (epoch_id, kind, sent_at) VALUES ($1::uuid, 'COMPLETION_NOTICE', now())`, epoch)
+}
+
+// 0644 refuses two epochs of a school year with common days. An installation may hold such epochs already, from before the program asked for a reason: they
+// stay as they are, the new version starts, and only a new one is refused. The test puts a clone back into the state before 0644.
+func TestMigration0644_epochsThatOverlapAlready(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) error {
+		_, err := pool.Exec(ctx, sql, args...)
+		return err
+	}
+	must := func(sql string, args ...any) {
+		t.Helper()
+		if err := exec(sql, args...); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	must(`DROP TABLE taken_along, epoch_copy_offerings, epoch_copies, epoch_preparers_version, epoch_preparers CASCADE`)
+	must(`DROP TRIGGER IF EXISTS epoch_preparers_leave ON users`)
+	must(`DROP FUNCTION epoch_preparer_left, grid_copies_enrolments, student_family, places_taken, waitlist_end, plan_unseen, enrolment_picked CASCADE`)
+	must(`ALTER TABLE enrolments DROP COLUMN quiet CASCADE`)
+	must(`ALTER TABLE level_enrolment_rules DROP COLUMN copy_enrolments CASCADE`)
+	must(`ALTER TABLE epochs DROP CONSTRAINT epochs_no_overlap`)
+	must(`ALTER TABLE epochs DROP COLUMN IF EXISTS overlap_kept`)
+	// Three epochs beside those of the fixtures: 11 and 12 share days, 13 shares some with both; 14 stands alone.
+	epoch := `INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
+		SELECT academic_year_id, $1, daterange($2::date, $3::date), tstzrange('2020-01-01', '2020-01-02'), daterange($3::date - 5, $3::date), 1 FROM epochs WHERE number = 1`
+	must(epoch, 11, "2019-01-07", "2019-02-18")
+	must(epoch, 12, "2019-02-11", "2019-03-18")
+	must(epoch, 13, "2019-02-04", "2019-03-04")
+	must(epoch, 14, "2019-05-06", "2019-06-03")
+	const all = `SELECT string_agg(number || ' ' || active_period::text, ', ' ORDER BY number) FROM epochs`
+	var before, after string
+	if err := pool.QueryRow(ctx, all).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	file, err := migrations.FS.ReadFile("0644_epochs_copy_enrolments.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := exec(string(file)); err != nil {
+		t.Fatalf("the new version does not start: %v", err)
+	}
+	if err := pool.QueryRow(ctx, all).Scan(&after); err != nil || before != after {
+		t.Errorf("the epochs before: %s\nafter: %s %v", before, after, err)
+	}
+	for number, first := range map[int]string{15: "2019-01-14", 16: "2019-05-13"} {
+		if err := exec(epoch, number, first, "2019-05-20"); err == nil || !strings.Contains(err.Error(), "epochs_no_overlap") {
+			t.Errorf("a new epoch from %s: %v", first, err)
+		}
+	}
+	must(epoch, 17, "2019-09-02", "2019-10-07")
 }

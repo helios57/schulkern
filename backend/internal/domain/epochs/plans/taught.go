@@ -14,11 +14,12 @@ var _ people.TaughtGroups = Facts{}
 // TaughtGroups are the released offerings a teacher teaches in the epochs of the school year that are not over, each with its confirmed
 // participants who are at the school on the day, for the conferences with their parents and the letters to them (REQ-CUST-COMM-001, -006);
 // without a teacher they are those of all teachers. A personal offering is the business of its student's circle and is left out, and so is an
-// offering nobody has a place in yet. Whoever came with a copy is a participant like any other (REQ-CUST-ACAD-104): here the staff ask, and a family's
-// own call reads through a connection without them (Hidden).
+// offering nobody has a place in yet. Whoever came with a copy is a participant like any other, named in Unseen until her coach confirms the plan
+// (REQ-CUST-ACAD-104): here the staff and the jobs ask, and a family's own call reads through a connection without them (Hidden).
 func (Facts) TaughtGroups(ctx context.Context, db people.Querier, day time.Time, teacher string) ([]people.TaughtGroup, error) {
 	rows, err := db.Query(ctx, `
-		SELECT o.offering_id::text, m.title || coalesce(' (' || o.topic || ')', '') || ', ' || 'E' || e.number, array_agg(DISTINCT p.student_id::text ORDER BY p.student_id::text)
+		SELECT o.offering_id::text, m.title || coalesce(' (' || o.topic || ')', '') || ', ' || 'E' || e.number, array_agg(DISTINCT p.student_id::text ORDER BY p.student_id::text),
+		       coalesce(array_agg(DISTINCT p.student_id::text ORDER BY p.student_id::text) FILTER (WHERE en.quiet), '{}')
 		FROM module_offerings o JOIN modules m USING (module_id) JOIN epochs e USING (epoch_id)
 		JOIN released_years y USING (academic_year_id) JOIN enrolments en ON en.offering_id = o.offering_id AND en.status = 'CONFIRMED'
 		JOIN epoch_plans p ON p.plan_id = en.plan_id
@@ -30,7 +31,7 @@ func (Facts) TaughtGroups(ctx context.Context, db people.Querier, day time.Time,
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (g people.TaughtGroup, err error) {
-		err = r.Scan(&g.ID, &g.Name, &g.Students)
+		err = r.Scan(&g.ID, &g.Name, &g.Students, &g.Unseen)
 		return g, err
 	})
 }

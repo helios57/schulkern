@@ -3,6 +3,7 @@ package comm_test
 import (
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -109,6 +110,65 @@ func TestAnnouncements_toAnOffering(t *testing.T) {
 	}
 	if n := s.count(`announcement_audiences WHERE offering_id IS NOT NULL`); n != 4 {
 		t.Errorf("%d offerings stored", n)
+	}
+}
+
+// What the program sends by itself leaves out a child whose family does not see yet that she takes part (REQ-CUST-ACAD-104): the event, the consent form
+// and the conferences reach it on the first morning after the coach confirmed the plan. What the teacher sends to everybody taking part reaches it.
+func TestOffering_whatTheProgramSendsByItself(t *testing.T) {
+	s := newSite(t)
+	const daniel = "daniel.ryser@example.ch"
+	leo, mael, anna := s.student("Leo", "Keller"), s.student("Mael", "Wyss"), s.student("Anna", "Nussbaum")
+	s.exec(`UPDATE classes SET class_teacher_user_id = NULL WHERE class_teacher_user_id = $1::uuid`, s.user(daniel))
+	holz, chor := key(), key()
+	teaches := func(wood, choir, unseen []string) {
+		s.groups = map[string][]people.TaughtGroup{s.user(daniel): {{ID: holz, Name: "Holzwerkstatt, E1", Students: wood, Unseen: unseen}, {ID: chor, Name: "Chor, E1", Students: choir}}}
+	}
+	teaches([]string{leo}, []string{anna}, nil)
+	to := &commv1.Audience{Kind: offering, Ids: []string{holz, chor}}
+	trip, form := s.excursion(), s.theatre()
+	trip.Audience, form.Audience = to, to
+	s.publish(daniel, trip)
+	s.publish(daniel, form)
+	s.offer(daniel, afternoon(to))
+
+	// Mael came with a copy: on no morning does anything say so to his family.
+	teaches([]string{leo, mael}, []string{anna}, []string{mael})
+	s.morning(9, 22)
+	s.morning(9, 23)
+	if got := s.told(reto); len(got) != 0 {
+		t.Errorf("before the plan is confirmed: %q", got)
+	}
+	if got := s.family(reto).Conferences; len(got) != 0 {
+		t.Errorf("his family can book: %v", got)
+	}
+	// What the teacher sends herself reaches everybody taking part.
+	s.publish(daniel, letter("Material", to))
+	s.run()
+	if got := s.told(reto); len(got) != 1 || !strings.Contains(got[0], "Material") {
+		t.Errorf("the letter to all: %q", got)
+	}
+	// The plan is confirmed.
+	teaches([]string{leo, mael}, []string{anna}, nil)
+	s.morning(9, 24)
+	got := strings.Join(s.told(reto), "\n")
+	for _, title := range []string{trip.Title, form.Title, "Daniel Ryser"} {
+		if !strings.Contains(got, title) {
+			t.Errorf("the morning after the plan was confirmed he reads nothing of %s: %s", title, got)
+		}
+	}
+	if got := s.family(reto).Conferences; len(got) != 1 {
+		t.Errorf("his family cannot book: %v", got)
+	}
+	// Whoever takes part openly in one of the offerings gets it, whatever came with a copy beside it.
+	ben := s.student("Ben", "Aeschlimann")
+	teaches([]string{leo, mael, ben}, []string{anna, ben}, []string{ben})
+	s.morning(9, 25)
+	if n := get[int](s, `SELECT count(*)::int FROM announcement_students WHERE student_id = $1::uuid`, ben); n != 2 {
+		t.Errorf("Ben has %d of the two", n)
+	}
+	if n := get[int](s, `SELECT count(*)::int FROM conference_series_students WHERE student_id = $1::uuid`, ben); n != 1 {
+		t.Errorf("Ben is in %d series", n)
 	}
 }
 

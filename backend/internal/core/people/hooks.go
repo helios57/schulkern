@@ -172,6 +172,9 @@ type Duties interface {
 type TaughtGroup struct {
 	ID, Name string
 	Students []string
+	// Unseen are those of the Students whose family does not see yet that they take part (REQ-CUST-ACAD-104). What the program sends by itself to
+	// everybody taking part leaves them out until the family sees it; what a person sends reaches them too.
+	Unseen []string
 }
 
 // AddDuties registers a feature's Duties.

@@ -220,20 +220,25 @@ func (s *Service) taught(ctx context.Context, tx pgx.Tx, now time.Time, teacher 
 }
 
 // chosen are the groups of the teacher ("" for any teacher) that an audience names, with the name of the audience and the students; ok is false when one of
-// them is not hers.
-func (s *Service) chosen(ctx context.Context, tx pgx.Tx, now time.Time, teacher string, ids []string) (name string, students []string, ok bool, err error) {
+// them is not hers. seen are the students but for those who take part in none of them for their family yet: what the program sends by itself goes to them.
+func (s *Service) chosen(ctx context.Context, tx pgx.Tx, now time.Time, teacher string, ids []string) (name string, students, seen []string, ok bool, err error) {
 	groups, err := s.taught(ctx, tx, now, teacher)
 	if err != nil {
-		return "", nil, false, err
+		return "", nil, nil, false, err
 	}
 	var names []string
 	for _, g := range groups {
 		if slices.Contains(ids, g.ID) {
-			names, students = append(names, g.Name), append(students, g.Students...)
+			names, students, seen = append(names, g.Name), append(students, g.Students...), append(seen, seenIn(g)...)
 		}
 	}
 	slices.Sort(students)
-	return strings.Join(names, ", "), slices.Compact(students), len(names) == len(ids), nil
+	return strings.Join(names, ", "), slices.Compact(students), seen, len(names) == len(ids), nil
+}
+
+// seenIn are the students of a group whose families know that they take part.
+func seenIn(g people.TaughtGroup) []string {
+	return slices.DeleteFunc(slices.Clone(g.Students), func(id string) bool { return slices.Contains(g.Unseen, id) })
 }
 
 // times computes the slots of a series; the last one ends on the same day.
@@ -304,7 +309,7 @@ func (s ConferenceService) PublishConferences(ctx context.Context, req *commv1.P
 			return err
 		}
 		if a.kind == toOffering {
-			_, err = s.participants(ctx, tx, now, id, teacher.UserID, a.ids)
+			_, err = s.participants(ctx, tx, now, id, teacher.UserID, a.ids, true)
 		} else {
 			_, err = tx.Exec(ctx, `INSERT INTO conference_series_students (series_id, student_id) SELECT $1::uuid, unnest($2::uuid[])`, id, students)
 		}

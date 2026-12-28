@@ -582,7 +582,7 @@ func (s *Service) asItWas(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE enrolments SET status = $2, warnings = $3, alternative_offering_id = NULLIF($4, '')::uuid, cancelled_at = NULL, cancel_reason = NULL,
-		       updated_at = $5, row_version = row_version + 1 WHERE enrolment_id = $1::uuid`,
+		       quiet = quiet AND `+planOpen+`, updated_at = $5, row_version = row_version + 1 WHERE enrolment_id = $1::uuid`,
 		g.id, g.was, append([]string{}, g.warnings...), g.alternative, now); err != nil {
 		return err
 	}
