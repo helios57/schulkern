@@ -21,6 +21,7 @@ import { YearReport, YearReportChapter, YearReportField } from '../../../gen/sch
 import { I18n } from '../../core/i18n/i18n';
 import { checked, gradeText, numericDate } from '../../core/people/labels';
 import { officeView } from '../../core/people/office';
+import { LastChoice } from '../../core/rpc/last-choice';
 import { SessionStore } from '../../core/rpc/session.store';
 import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
@@ -275,15 +276,16 @@ export class YearReportPage {
     this.showField(this.idOf(f));
   }
 
-  protected async setForm(event: Event): Promise<void> {
+  private readonly choices = new LastChoice();
+
+  protected setForm(event: Event): Promise<unknown> {
     this.error.set('');
     const on = checked(event);
-    try {
-      await this.held.act((r) => this.api.setFirstNameForm(r.studentId, on));
-    } catch (error) {
-      console.warn('the form was not saved', error);
-      this.error.set(this.i18n.t('learning.failed.save'));
-    }
+    return this.choices.save(
+      'form',
+      () => this.held.act((r) => this.api.setFirstNameForm(r.studentId, on)),
+      () => this.error.set(this.i18n.t('learning.failed.save')),
+    );
   }
 
   protected async seen(): Promise<void> {

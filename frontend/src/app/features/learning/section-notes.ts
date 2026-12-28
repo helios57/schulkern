@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { YearReport, YearReportNote } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
 import { checked } from '../../core/people/labels';
+import { LastChoice } from '../../core/rpc/last-choice';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { SavedChoice } from '../../ui/saved-choice';
@@ -70,25 +71,25 @@ export class SectionNotes {
     );
   });
 
-  private async run(what: (r: YearReport) => Promise<unknown>): Promise<boolean> {
+  private readonly choices = new LastChoice();
+
+  /** Does something with a note; of several quick choices of one control only the last one says that it was refused. */
+  private run(control: string, what: (r: YearReport) => Promise<unknown>): Promise<boolean> {
     this.failed.set(false);
-    try {
-      await this.held().act(what);
-      return true;
-    } catch (error) {
-      console.warn('the note was not saved', error);
-      this.failed.set(true);
-      return false;
-    }
+    return this.choices.save(
+      control,
+      () => this.held().act(what),
+      () => this.failed.set(true),
+    );
   }
 
   protected tick(event: Event, n: YearReportNote): Promise<unknown> {
     const done = checked(event);
-    return this.run((r) => this.api.tickNote(r.studentId, r.academicYearId, n.noteId, done));
+    return this.run(`tick ${n.noteId}`, (r) => this.api.tickNote(r.studentId, r.academicYearId, n.noteId, done));
   }
 
   protected remove(n: YearReportNote): Promise<boolean> {
-    return this.run((r) =>
+    return this.run(`remove ${n.noteId}`, (r) =>
       this.api.saveNote({
         studentId: r.studentId,
         academicYearId: r.academicYearId,

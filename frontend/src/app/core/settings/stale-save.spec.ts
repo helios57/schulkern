@@ -10,6 +10,7 @@ import { peopleDictionary } from '../people/people.i18n';
 import { PEOPLE_EVENT } from '../people/people.api';
 import { EventStream } from '../rpc/events';
 import { SessionStore } from '../rpc/session.store';
+import { Turns } from '../rpc/turns';
 import { ApiAccessCard } from './api-access-card';
 import { ClassesCard } from './classes-card';
 import { LevelsCard } from './levels-card';
@@ -52,6 +53,7 @@ describe('a save of the settings that is refused', () => {
     const at = (id: string) => el.querySelector<HTMLElement>(`[data-e2e="${id}"]`);
     return {
       at,
+      all: (id: string) => [...el.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)],
       settle: async () => {
         for (let turn = 0; turn < 10; turn++) await fixture.whenStable();
       },
@@ -130,6 +132,42 @@ describe('a save of the settings that is refused', () => {
     await page.click('settings.api.staff');
     await page.click('settings.api.save');
     expect(versions[2]).toBe(5n);
+  });
+
+  it('says of the colours of two subjects which one is not saved, and nothing of a choice the next one replaced', async () => {
+    const subjects = ['deu', 'mat'].map((id) => ({ id, name: id, prefix: id.toUpperCase(), colour: 1 }));
+    const settings = signal(SchoolSettings.fromPartial({ ...school, subjects }));
+    const answers: ((ok: boolean) => void)[] = [];
+    const turns = new Turns();
+    const setSubjectColour = () =>
+      turns.run(
+        () =>
+          new Promise<void>((resolve, reject) => answers.push((ok) => (ok ? resolve() : reject(new Error('lost'))))),
+      );
+    const page = await render(SettingsPage, {
+      settings,
+      setSubjectColour,
+      classes: () => Promise.resolve({ classes: [], archived: [] }),
+    });
+    const choose = (subject: number, colour: string) => {
+      const select = page.all('settings.subjects.item.colour')[subject] as HTMLSelectElement;
+      select.value = colour;
+      select.dispatchEvent(new Event('change'));
+    };
+    const answer = async (...all: boolean[]) => {
+      for (const ok of all) {
+        await page.settle();
+        answers.shift()!(ok);
+      }
+      await page.settle();
+    };
+    for (const colour of ['2', '3', '2']) choose(0, colour);
+    await answer(false, true, true);
+    expect(page.at('settings.subjects.colour.failed')).toBeNull();
+    choose(0, '4');
+    choose(1, '4');
+    await answer(false, true);
+    expect(page.at('settings.subjects.colour.failed')).not.toBeNull();
   });
 
   it('keeps the typed windows of a refused save, and discards them to the new state', async () => {

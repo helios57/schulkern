@@ -6,6 +6,7 @@ import {
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { I18n } from '../../core/i18n/i18n';
 import { checked, numericDate, parseDate, value } from '../../core/people/labels';
+import { LastChoice } from '../../core/rpc/last-choice';
 import { DateDots } from '../../ui/date-input';
 import { Icon } from '../../ui/icon';
 import { SavedChoice } from '../../ui/saved-choice';
@@ -242,8 +243,8 @@ export class StagesForm {
   private async store(field: string, change: (t: YearReportTemplate) => YearReportTemplate): Promise<boolean> {
     this.saved.set(false);
     this.fail(field, '');
-    try {
-      await this.held().act((t) => {
+    const send = () =>
+      this.held().act((t) => {
         const { opensOn, stages, remindDays, dated } = change(t);
         return this.api.saveTimeline({
           templateId: t.templateId,
@@ -254,11 +255,8 @@ export class StagesForm {
           dated,
         });
       });
-      this.saved.set(true);
-      return true;
-    } catch (error) {
+    const done = await this.choices.save(field, send, (error) => {
       const order = /^order:(\d):(\d)$/.exec(refusalOf(error).message);
-      if (!order) console.warn('the timeline was not saved', error);
       const name = this.names()[Number(order?.[1]) - 1] ?? '';
       const before = this.names()[Number(order?.[2]) - 1];
       this.fail(
@@ -269,7 +267,10 @@ export class StagesForm {
             ? this.i18n.t('learning.stage.order', { name, before })
             : this.i18n.t('learning.stage.orderOpen', { name }),
       );
-      return false;
-    }
+    });
+    if (done) this.saved.set(true);
+    return done;
   }
+
+  private readonly choices = new LastChoice();
 }

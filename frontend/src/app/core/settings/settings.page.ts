@@ -46,6 +46,7 @@ import { SettingsApi } from './settings.api';
 import { PEOPLE_EVENT } from '../people/people.api';
 import { EventStream } from '../rpc/events';
 import { lazyCard } from '../lazy-card';
+import { LastChoice } from '../rpc/last-choice';
 import { SessionStore } from '../rpc/session.store';
 import { DAY_SHORT, gridSummary } from './time-windows';
 import { PALETTE, PALETTE_NAMES } from './palette';
@@ -629,14 +630,15 @@ export class SettingsPage {
   /** The colour pick of a subject (1-12, 0 for none): saved at once, the settings follow the answer. */
   protected async setColour(subjectId: string, event: Event): Promise<void> {
     this.colourFailed.set(false);
-    try {
-      await this.api.setSubjectColour(subjectId, Number(value(event)));
-    } catch (error) {
-      console.warn('the colour was not saved', error);
-      this.colourFailed.set(true);
-      await this.api.load().catch(() => undefined);
-    }
+    const colour = Number(value(event));
+    const saved = await this.colours.save(
+      subjectId,
+      () => this.api.setSubjectColour(subjectId, colour),
+      () => this.colourFailed.set(true),
+    );
+    if (!saved) await this.api.load().catch(() => undefined);
   }
+  private readonly colours = new LastChoice();
 
   protected addSite(): void {
     this.sites.update((rows) => [...rows, { key: listKey(), id: '', name: '', inUse: false }]);

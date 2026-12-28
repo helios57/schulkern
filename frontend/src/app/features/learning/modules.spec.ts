@@ -11,6 +11,8 @@ import {
   YearReportFieldState,
 } from '../../../gen/schulkern/learning/v1/year_report';
 import {
+  YearReportBegin,
+  YearReportBlock,
   YearReportBlockKind,
   YearReportModules,
   YearReportTemplate,
@@ -194,6 +196,7 @@ describe('a field of modules', () => {
 describe('the settings of a block of modules', () => {
   it('saves another subject with the sentences as they are, and goes back when it is refused', async () => {
     let refuse = '';
+    let lost: Promise<never> | undefined;
     const saved: unknown[] = [];
     const template = YearReportTemplate.fromPartial({
       templateId: 't1',
@@ -223,6 +226,7 @@ describe('the settings of a block of modules', () => {
     await held.reload();
     const api = {
       saveBlock: (r: { moduleSettings: unknown }) => {
+        if (lost) return lost;
         if (refuse)
           return Promise.reject(
             new GrpcError(refuse === 'stale' ? GrpcStatus.ABORTED : GrpcStatus.FAILED_PRECONDITION, refuse),
@@ -255,6 +259,20 @@ describe('the settings of a block of modules', () => {
     await pick('other-level');
     expect(which.value).toBe('deu');
     expect(page.at('yr.modules.error')).not.toBeNull();
+    // Two at once, the first one is refused: nothing is said beside the one that was saved.
+    let lose!: (error: Error) => void;
+    lost = new Promise((_, reject) => (lose = reject));
+    for (const id of ['mat', 'deu']) {
+      which.value = id;
+      which.dispatchEvent(new Event('change'));
+    }
+    await page.settle();
+    refuse = '';
+    lose(new Error('lost'));
+    lost = undefined;
+    await page.settle();
+    expect(saved).toHaveLength(2);
+    expect(page.at('yr.modules.error')).toBeNull();
     refuse = 'has_text:2';
     await pick('mat');
     expect(which.value).toBe('deu');
@@ -798,6 +816,108 @@ describe('a block that is taken out', () => {
     answer();
     await page.settle();
     expect(gone).toEqual(['b1']);
+  });
+});
+
+/** A block of the server whose saves are answered by hand. */
+async function blockPanel(kind: YearReportBlockKind, first: Partial<YearReportBlock>) {
+  let block = YearReportBlock.fromPartial({ blockId: 'b1', kind, ...first });
+  const sent: { change: Partial<YearReportBlock>; answer: (ok: boolean) => void }[] = [];
+  const held = new Held<YearReportTemplate>(() =>
+    Promise.resolve(YearReportTemplate.fromPartial({ templateId: 't1', sections: [{ blocks: [block] }] })),
+  );
+  await held.reload();
+  const saveBlock = (r: Partial<YearReportBlock> & { mayBeEmpty?: boolean }) =>
+    new Promise<void>((resolve, reject) =>
+      sent.push({
+        change: r,
+        answer: (ok) => {
+          if (!ok) return reject(new Error('lost'));
+          block = YearReportBlock.fromPartial({ ...block, ...r, optional: r.mayBeEmpty ?? block.optional });
+          resolve();
+        },
+      }),
+    );
+  const page = await render(PanelHost, { saveBlock }, () => ({ held, removed: () => undefined }));
+  const answer = async (nth: number, ok = true) => {
+    sent[nth]!.answer(ok);
+    await page.settle();
+  };
+  const change = async (id: string, set: (box: HTMLInputElement) => void) => {
+    const box = page.at<HTMLInputElement>(id)!;
+    set(box);
+    box.dispatchEvent(new Event('change'));
+    await page.settle();
+  };
+  return {
+    page,
+    sent,
+    answer,
+    change,
+    held,
+    other: (b: Partial<YearReportBlock>) => (block = YearReportBlock.fromPartial({ ...block, ...b })),
+  };
+}
+
+describe('the choices of a block', () => {
+  it('keep the last beginning: chosen, and chosen back before the answer', async () => {
+    const [one, two] = [YearReportBegin.YEAR_REPORT_BEGIN_FIRST_NAME, YearReportBegin.YEAR_REPORT_BEGIN_PRONOUN];
+    const s = await blockPanel(YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SENTENCE, { beginsWith: one });
+    const pressed = () => [one, two].filter((x) => s.page.at(`yr.begin-${x}`)!.getAttribute('aria-pressed') === 'true');
+    const choose = async (x: YearReportBegin) => {
+      s.page.at(`yr.begin-${x}`)!.click();
+      await s.page.settle();
+    };
+    await choose(two);
+    expect(pressed()).toEqual([two]);
+    await choose(one);
+    expect(pressed()).toEqual([one]);
+    await s.answer(0);
+    expect(pressed()).toEqual([one]);
+    await s.answer(1);
+    expect(s.sent.map((x) => x.change.beginsWith)).toEqual([two, one]);
+    expect([pressed(), s.held.value()!.sections[0]!.blocks[0]!.beginsWith]).toEqual([[one], one]);
+    // The same one again is no change; a refused one goes back.
+    await choose(one);
+    expect(s.sent).toHaveLength(2);
+    await choose(two);
+    await s.answer(2, false);
+    expect(pressed()).toEqual([one]);
+    expect(s.page.at('yr.panel.error')).not.toBeNull();
+  });
+
+  it('say nothing of a refused choice that a later one took the place of, and say it when another control was saved meanwhile', async () => {
+    const s = await blockPanel(YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT, { optional: false });
+    const optional = (on: boolean) => s.change('yr.panel.optional', (box) => (box.checked = on));
+    await optional(true);
+    await optional(false);
+    await optional(true);
+    await s.answer(0, false);
+    await s.answer(1);
+    await s.answer(2);
+    expect(s.page.at('yr.panel.error')).toBeNull();
+    expect(s.page.at<HTMLInputElement>('yr.panel.optional')!.checked).toBe(true);
+    await optional(false);
+    await s.change('yr.panel.responsible', (who) => (who.value = '1'));
+    await s.answer(3, false);
+    await s.answer(4);
+    expect(s.page.at('yr.panel.error')).not.toBeNull();
+  });
+
+  it('follow the length of somebody else after a typed one was put back', async () => {
+    const s = await blockPanel(YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT, { maxLength: 900 });
+    const field = s.page.at<HTMLInputElement>('yr.panel.length')!;
+    for (const text of ['90', '900']) {
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await s.page.settle();
+    }
+    field.dispatchEvent(new Event('blur'));
+    s.other({ maxLength: 700 });
+    await s.held.reload();
+    await s.page.settle();
+    expect(field.value).toBe('700');
+    expect(s.sent).toEqual([]);
   });
 });
 

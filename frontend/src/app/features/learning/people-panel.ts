@@ -7,6 +7,7 @@ import {
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { I18n } from '../../core/i18n/i18n';
 import { checked } from '../../core/people/labels';
+import { LastChoice } from '../../core/rpc/last-choice';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { SavedChoice } from '../../ui/saved-choice';
@@ -118,12 +119,12 @@ export class PeoplePanel {
 
   protected group(event: Event, which: 'teachers' | 'care'): Promise<unknown> {
     const on = checked(event);
-    return this.save(() => ({ [which]: on }));
+    return this.save(() => ({ [which]: on }), which);
   }
 
   /** Saves the team with what changes; the rest stays as it is. */
-  protected save(change: (t: YearReportTemplate) => Partial<Team>): Promise<boolean> {
-    return this.act((t) =>
+  protected save(change: (t: YearReportTemplate) => Partial<Team>, control?: string): Promise<boolean> {
+    return this.act(control, (t) =>
       this.api.saveTeam({
         templateId: t.templateId,
         rowVersion: t.rowVersion,
@@ -138,7 +139,7 @@ export class PeoplePanel {
   /** Adds the proposed people; nobody is taken out. */
   protected async propose(): Promise<void> {
     let added = 0;
-    const done = await this.act(async (t) => {
+    const done = await this.act(undefined, async (t) => {
       const have = t.team.map((p) => p.userId);
       const more = (await this.api.people(t.templateId)).proposedUserIds.filter((id) => !have.includes(id));
       added = more.length;
@@ -155,7 +156,7 @@ export class PeoplePanel {
   }
 
   protected nameFor(b: YearReportBlock, change: Pick): void {
-    void this.act((t) => {
+    void this.act(undefined, (t) => {
       const now = liveSections(t)
         .flatMap((s) => s.blocks)
         .find((x) => x.blockId === b.blockId)!;
@@ -164,17 +165,17 @@ export class PeoplePanel {
     });
   }
 
-  private async act(what: (t: YearReportTemplate) => Promise<unknown>): Promise<boolean> {
+  private readonly choices = new LastChoice();
+
+  private async act(control: string | undefined, what: (t: YearReportTemplate) => Promise<unknown>): Promise<boolean> {
     this.error.set('');
     this.status.set('');
-    try {
-      await this.held().act(what);
-      this.status.set(this.i18n.t('learning.saved'));
-      return true;
-    } catch (error) {
-      console.warn('the people were not saved', error);
-      this.error.set(refusalOf(error).code === GrpcStatus.ABORTED ? 'stale' : 'save');
-      return false;
-    }
+    const saved = await this.choices.save(
+      control,
+      () => this.held().act(what),
+      (error) => this.error.set(refusalOf(error).code === GrpcStatus.ABORTED ? 'stale' : 'save'),
+    );
+    if (saved) this.status.set(this.i18n.t('learning.saved'));
+    return saved;
   }
 }

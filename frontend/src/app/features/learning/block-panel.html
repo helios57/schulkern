@@ -37,7 +37,7 @@
           @for (x of begins; track x.value) {
             <button
               type="button"
-              [attr.aria-pressed]="b.beginsWith === x.value"
+              [attr.aria-pressed]="begin() === x.value"
               (click)="setBegin(x.value)"
               [attr.data-e2e]="`yr.begin-${x.value}`"
             >
@@ -213,6 +213,7 @@
       [value]="typedLength() ?? block().maxLength"
       (input)="typedLength.set(value($event))"
       (change)="setLength($event)"
+      (blur)="leaveLength()"
       data-e2e="yr.panel.length"
     />
     <span class="sk-help">{{ i18n.t('learning.block.length.help', { max: most() }) }}</span>

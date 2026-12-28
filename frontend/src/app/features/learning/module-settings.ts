@@ -10,6 +10,7 @@ import {
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
+import { LastChoice } from '../../core/rpc/last-choice';
 import { Icon } from '../../ui/icon';
 import { SavedChoice } from '../../ui/saved-choice';
 import type { Held } from './held';
@@ -123,6 +124,7 @@ export class ModuleSettings {
   readonly block = input.required<YearReportBlock>();
 
   protected readonly error = signal<'' | 'save' | 'stale' | 'twice' | 'text'>('');
+  private readonly choices = new LastChoice();
   protected readonly isModules = computed(
     () => this.block().kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_MODULES,
   );
@@ -165,7 +167,7 @@ export class ModuleSettings {
     return { text: pick(settingsOf(b)), version: b.rowVersion, by: b.updatedByName };
   }
 
-  protected async choose(event: Event): Promise<void> {
+  protected choose(event: Event): Promise<unknown> {
     this.error.set('');
     const id = value(event);
     const change =
@@ -174,21 +176,22 @@ export class ModuleSettings {
         : id === EVERY
           ? { modules: YearReportModules.YEAR_REPORT_MODULES_EVERY_SUBJECT, subjectId: '' }
           : { modules: YearReportModules.YEAR_REPORT_MODULES_SUBJECT, subjectId: id };
-    try {
-      await this.held().act((t) => this.save(change, this.blockIn(t).rowVersion));
-    } catch (error) {
-      console.warn('the modules of the block were not changed', error);
-      const { code, message } = refusalOf(error);
-      this.error.set(
-        code === GrpcStatus.ABORTED
-          ? 'stale'
-          : message === 'twice'
-            ? 'twice'
-            : message.startsWith('has_text:')
-              ? 'text'
-              : 'save',
-      );
-    }
+    return this.choices.save(
+      'modules',
+      () => this.held().act((t) => this.save(change, this.blockIn(t).rowVersion)),
+      (error) => {
+        const { code, message } = refusalOf(error);
+        this.error.set(
+          code === GrpcStatus.ABORTED
+            ? 'stale'
+            : message === 'twice'
+              ? 'twice'
+              : message.startsWith('has_text:')
+                ? 'text'
+                : 'save',
+        );
+      },
+    );
   }
 }
 

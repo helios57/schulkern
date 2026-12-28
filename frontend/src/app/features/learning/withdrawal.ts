@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { YearReport } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
 import { checked } from '../../core/people/labels';
+import { LastChoice } from '../../core/rpc/last-choice';
 import { Icon } from '../../ui/icon';
 import { SavedChoice } from '../../ui/saved-choice';
 import type { Held } from './held';
@@ -42,17 +43,16 @@ export class Withdrawal {
   readonly held = input.required<Held<YearReport>>();
   readonly report = input.required<YearReport>();
   protected readonly failed = signal(false);
+  private readonly choices = new LastChoice();
 
-  protected async choose(event: Event): Promise<void> {
+  protected choose(event: Event): Promise<unknown> {
     const withdraws = checked(event);
     this.failed.set(false);
-    try {
-      const { studentId, academicYearId } = this.report();
-      await this.held().act(() => this.api.withdraw(studentId, academicYearId, withdraws));
-      this.failed.set(false);
-    } catch (error) {
-      console.warn('the withdrawal was not chosen', error);
-      this.failed.set(true);
-    }
+    const { studentId, academicYearId } = this.report();
+    return this.choices.save(
+      'withdraws',
+      () => this.held().act(() => this.api.withdraw(studentId, academicYearId, withdraws)),
+      () => this.failed.set(true),
+    );
   }
 }

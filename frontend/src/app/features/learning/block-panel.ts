@@ -23,6 +23,7 @@ import { focusAfterRender } from '../../core/focus';
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n } from '../../core/i18n/i18n';
 import { checked, value } from '../../core/people/labels';
+import { LastChoice } from '../../core/rpc/last-choice';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { SavedChoice } from '../../ui/saved-choice';
@@ -95,6 +96,7 @@ export class BlockPanel {
   protected readonly most = computed(() => (this.block().kind === this.running ? 12000 : 4000));
   protected readonly asking = signal(false);
   protected readonly error = signal<'' | 'save' | 'stale' | 'length' | 'twice'>('');
+  private readonly choices = new LastChoice();
 
   protected of(text: string): SavedText {
     return { text, version: this.block().rowVersion, by: this.block().updatedByName };
@@ -129,18 +131,17 @@ export class BlockPanel {
   protected readonly latestText = () => this.latest((b) => b.text);
 
   /** A choice, saved at once; false when it was refused. */
-  protected async set(change: Change): Promise<boolean> {
+  protected set(change: Change): Promise<boolean> {
     this.error.set('');
     const { blockId } = this.block();
-    try {
-      await this.held().act((t) => this.api.saveBlock({ blockId, rowVersion: this.blockIn(t).rowVersion, ...change }));
-      return true;
-    } catch (error) {
-      console.warn('the block was not changed', error);
-      const { code, message } = refusalOf(error);
-      this.error.set(code === GrpcStatus.ABORTED ? 'stale' : message === 'twice' ? 'twice' : 'save');
-      return false;
-    }
+    return this.choices.save(
+      Object.keys(change).join(),
+      () => this.held().act((t) => this.api.saveBlock({ blockId, rowVersion: this.blockIn(t).rowVersion, ...change })),
+      (error) => {
+        const { code, message } = refusalOf(error);
+        this.error.set(code === GrpcStatus.ABORTED ? 'stale' : message === 'twice' ? 'twice' : 'save');
+      },
+    );
   }
 
   protected setOptional(event: Event): Promise<unknown> {
@@ -155,8 +156,16 @@ export class BlockPanel {
     return this.set({ responsible: Number(value(event)) });
   }
 
-  protected setBegin(beginsWith: YearReportBegin): void {
-    if (beginsWith !== this.block().beginsWith) void this.set({ beginsWith });
+  /** The beginning chosen last, until it is saved or refused: it is shown and compared, not the one that an earlier choice still leaves. */
+  private readonly chosenBegin = signal<{ readonly begin: YearReportBegin } | undefined>(undefined);
+  protected readonly begin = computed(() => this.chosenBegin()?.begin ?? this.block().beginsWith);
+
+  protected async setBegin(beginsWith: YearReportBegin): Promise<void> {
+    if (beginsWith === this.begin()) return;
+    const mine = { begin: beginsWith };
+    this.chosenBegin.set(mine);
+    await this.set({ beginsWith });
+    if (this.chosenBegin() === mine) this.chosenBegin.set(undefined);
   }
 
   /** The length as it is typed, until it is saved or refused: the answer to an earlier one does not write over it. */
@@ -170,23 +179,34 @@ export class BlockPanel {
       this.error.set('length');
       return;
     }
+    this.lengths++;
     await this.set({ maxLength });
+    this.lengths--;
     if (this.typedLength() === typed) this.typedLength.set(undefined);
   }
 
-  protected async setPeople(change: PickPeople): Promise<void> {
+  /** How many lengths are being saved. */
+  private lengths = 0;
+
+  /** A number that was put back before leaving the field is no change to save: the field follows the block again. */
+  protected leaveLength(): void {
+    if (this.lengths === 0 && this.typedLength()?.trim() === String(this.block().maxLength))
+      this.typedLength.set(undefined);
+  }
+
+  protected setPeople(change: PickPeople): Promise<boolean> {
     this.error.set('');
     const { blockId } = this.block();
-    try {
-      await this.held().act((t) => {
-        const b = this.blockIn(t);
-        const userIds = change(b.people.map((p) => p.userId));
-        return this.api.saveBlock({ blockId, rowVersion: b.rowVersion, people: { userIds } });
-      });
-    } catch (error) {
-      console.warn('the people were not changed', error);
-      this.error.set(refusalOf(error).code === GrpcStatus.ABORTED ? 'stale' : 'save');
-    }
+    return this.choices.save(
+      undefined,
+      () =>
+        this.held().act((t) => {
+          const b = this.blockIn(t);
+          const userIds = change(b.people.map((p) => p.userId));
+          return this.api.saveBlock({ blockId, rowVersion: b.rowVersion, people: { userIds } });
+        }),
+      (error) => this.error.set(refusalOf(error).code === GrpcStatus.ABORTED ? 'stale' : 'save'),
+    );
   }
 
   /** The question takes the focus, and gives it back when it is closed. */

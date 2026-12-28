@@ -3,6 +3,7 @@ import { YearReportSigner, YearReportTemplate } from '../../../gen/schulkern/lea
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
+import { LastChoice } from '../../core/rpc/last-choice';
 import { Icon } from '../../ui/icon';
 import { SavedChoice } from '../../ui/saved-choice';
 import type { Held } from './held';
@@ -88,21 +89,20 @@ export class EndingCard {
   readonly template = input.required<YearReportTemplate>();
 
   protected readonly failed = signal(false);
+  private readonly choices = new LastChoice();
   protected readonly chosen = computed(() => SIGNERS.find((s) => s.signer === this.template().signer) ?? SIGNERS[0]!);
   protected readonly signed = computed(() => this.chosen() !== SIGNERS[0]);
   protected readonly date = computed(() => datedText(this.i18n.locale(), this.template().dated));
 
-  protected async choose(event: Event): Promise<void> {
+  protected choose(event: Event): Promise<unknown> {
     const signer = Number(value(event)) as YearReportSigner;
     this.failed.set(false);
-    try {
-      await this.held().act((t) =>
-        this.api.saveTemplate({ templateId: t.templateId, rowVersion: t.rowVersion, signer }),
-      );
-    } catch (error) {
-      console.warn('who signs was not saved', error);
-      this.failed.set(true);
-    }
+    return this.choices.save(
+      'signer',
+      () =>
+        this.held().act((t) => this.api.saveTemplate({ templateId: t.templateId, rowVersion: t.rowVersion, signer })),
+      () => this.failed.set(true),
+    );
   }
 
   protected line(t: YearReportTemplate): SavedText {

@@ -75,6 +75,7 @@ async function render<T>(
   await settle();
   return {
     all,
+    page: fixture.componentInstance,
     /** Asks to go elsewhere, as the router and the sign-out do; the answer when nothing holds her. */
     go: () => (fixture.componentInstance as { mayLeave(): Promise<boolean> | boolean }).mayLeave(),
     /** Whether the browser asks before the tab is closed. */
@@ -1007,6 +1008,26 @@ describe('the overview of the week plans', () => {
       { studentId: 'a', name: 'Leo K.', canEdit: true, plan: { id: 'pa', firstDay: day(11), lastDay: day(15) } },
       { studentId: 'b', name: 'Nina S.', plan: { id: 'pb', firstDay: day(11), lastDay: day(15), released: true } },
     ],
+  });
+
+  it('says nothing of a choice that was not kept once the one after it is', async () => {
+    const answers: ((ok: boolean) => void)[] = [];
+    const choose = () =>
+      new Promise<void>((resolve, reject) => answers.push((ok) => (ok ? resolve() : reject(new Error('lost')))));
+    const page = await render(WeekPlansPage, { list: () => Promise.resolve(list), choose });
+    const pick = (page as unknown as { page: { pick(c: object): Promise<void> } }).page;
+    for (const siteId of ['a', 'b', 'a']) void pick.pick({ siteId });
+    for (const [nth, ok] of [false, true, true].entries()) {
+      await page.settle();
+      answers[nth]!(ok);
+    }
+    await page.settle();
+    expect(page.all('weekplans.notKept')).toEqual([]);
+    void pick.pick({ siteId: 'b' });
+    await page.settle();
+    answers[3]!(false);
+    await page.settle();
+    expect(page.all('weekplans.notKept')).toHaveLength(1);
   });
 
   it('gives a task only to children whose plans she makes, and keeps the words when it is refused', async () => {

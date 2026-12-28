@@ -25,6 +25,7 @@ import { focusAfterRender } from '../../core/focus';
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
+import { LastChoice } from '../../core/rpc/last-choice';
 import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -300,10 +301,17 @@ export class YearReportTemplatePage {
   protected async setEnclosure(event: Event): Promise<void> {
     const chosen = value(event) as Enclosure;
     const [enclosesOverview, enclosesYear] = [chosen !== 'none', chosen === 'year'];
-    await this.act((t) =>
-      this.api.saveTemplate({ templateId: t.templateId, rowVersion: t.rowVersion, enclosesOverview, enclosesYear }),
+    this.error.set('');
+    await this.choices.save(
+      'enclosure',
+      () =>
+        this.held.act((t) =>
+          this.api.saveTemplate({ templateId: t.templateId, rowVersion: t.rowVersion, enclosesOverview, enclosesYear }),
+        ),
+      (error) => this.refused(error),
     );
   }
+  private readonly choices = new LastChoice();
   protected readonly enclosures = ENCLOSURES;
   protected readonly enclosureName = ENCLOSURE_NAME;
   protected enclosureOf(t: YearReportTemplate): Enclosure {
@@ -468,9 +476,13 @@ export class YearReportTemplatePage {
       return await this.held.act(what);
     } catch (error) {
       console.warn('the template was not changed', error);
-      const { code, message } = refusalOf(error);
-      this.error.set(code === GrpcStatus.ABORTED ? 'stale' : message === 'twice' ? 'twice' : 'save');
+      this.refused(error);
       return undefined;
     }
+  }
+
+  private refused(error: unknown): void {
+    const { code, message } = refusalOf(error);
+    this.error.set(code === GrpcStatus.ABORTED ? 'stale' : message === 'twice' ? 'twice' : 'save');
   }
 }

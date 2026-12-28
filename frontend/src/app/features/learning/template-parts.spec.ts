@@ -185,6 +185,42 @@ describe('the end of the reports', () => {
     expect(choice.value).toBe('2');
   });
 
+  it('says nothing of a refused choice once the one after it is saved', async () => {
+    let now = YearReportTemplate.fromPartial({ templateId: 't1', signer: YearReportSigner.YEAR_REPORT_SIGNER_NOBODY });
+    const answers: ((ok: boolean) => void)[] = [];
+    const s = {
+      ...server(),
+      template: () => now,
+      saveTemplate: (r: { signer: YearReportSigner }) =>
+        new Promise<void>((resolve, reject) =>
+          answers.push((ok) => {
+            if (!ok) return reject(new Error('lost'));
+            now = { ...now, signer: r.signer };
+            resolve();
+          }),
+        ),
+    };
+    const held = new Held<YearReportTemplate>(() => Promise.resolve(now));
+    await held.reload();
+    const page = await render(EndingCard, s, held);
+    const choice = page.at<HTMLSelectElement>('yr.ending.signer');
+    for (const signer of [
+      YearReportSigner.YEAR_REPORT_SIGNER_LEADERSHIP,
+      YearReportSigner.YEAR_REPORT_SIGNER_COACH,
+      YearReportSigner.YEAR_REPORT_SIGNER_LEADERSHIP,
+    ]) {
+      choice.value = String(signer);
+      choice.dispatchEvent(new Event('change'));
+    }
+    for (const [nth, ok] of [false, true, true].entries()) {
+      await page.settle();
+      answers[nth]!(ok);
+    }
+    await page.settle();
+    expect(page.at('yr.ending.error')).toBeNull();
+    expect(choice.value).toBe(String(YearReportSigner.YEAR_REPORT_SIGNER_LEADERSHIP));
+  });
+
   it('reads a day, a month in numbers and a month by its name', () => {
     const month = { day: { year: 2027, month: 7, day: 1 }, monthOnly: true };
     expect(parseDated('de-CH', '9.7.2027')).toEqual({ day: { year: 2027, month: 7, day: 9 }, monthOnly: false });
