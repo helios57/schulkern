@@ -229,7 +229,6 @@ var notCarriedOut = map[string]string{
 	"/schulkern.epochs.v1.CoachService/SetTargetBand":                               aboutOne,
 	"/schulkern.epochs.v1.CompletionService/SavePlanReflection":                     aboutOne,
 	"/schulkern.epochs.v1.CompletionService/SaveSelfReflection":                     aboutOne,
-	"/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority":                   aSetting,
 	"/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders":                aSetting,
 	"/schulkern.epochs.v1.EvaluationService/SaveYearSummary":                        aSetting,
 	"/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog":           aSetting,

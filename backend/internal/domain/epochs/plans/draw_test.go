@@ -556,6 +556,43 @@ func mustDates(t *testing.T, s *site, epoch string) catalog.Dates {
 	return e.Dates
 }
 
+// REQ-CUST-ACAD-009: the lottery alone orders the requests and the waitlist; the grade of a student gives her no better place.
+func TestDraw_noGradeComesFirst(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	users := s.students(5)
+	offering := s.offer("Töpfern", 2, 4, 4, 2, true)
+	userOf := map[string]string{}
+	var students []string
+	for _, u := range users {
+		if _, err := s.svc.Enrol(s.as(u), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: offering}); err != nil {
+			t.Fatal(err)
+		}
+		id := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, u)
+		userOf[id], students = u, append(students, id)
+	}
+	epoch, closes := s.closes()
+	order := plans.Lottery(int64(s.count(`SELECT draw_seed FROM epochs WHERE epoch_id = $1::uuid`, epoch)), offering, students)
+	// Whoever the lot puts last is of the highest grade, the others of lower ones.
+	for i, id := range order {
+		if _, err := s.pool.Exec(context.Background(), `UPDATE student_enrollments SET grade = $2 WHERE student_id = $1::uuid`, id, 7+i); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+	for i, id := range order {
+		want := "CONFIRMED"
+		if i >= 2 {
+			want = "WAITLISTED"
+		}
+		if state, place := s.status(userOf[id], offering); state != want || place != i+1 {
+			t.Errorf("student %d of the lottery: %s at %d, want %s", i+1, state, place, want)
+		}
+	}
+}
+
 // UJ-02.E11: the order depends on the seed and on the offering, never on the order the IDs come in.
 func TestLottery(t *testing.T) {
 	t.Parallel()

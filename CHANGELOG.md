@@ -4,7 +4,7 @@ The one document that keeps history besides the commit messages and the making-o
 
 ## 2026-12-28: fewer special cases in epochs and enrolment (issue 581)
 
-After her answers in issue 576 the undo of a removal is gone: whoever wants a module back enrols again.
+After her answers in issue 576 the undo of a removal is gone: whoever wants a module back enrols again. No grade comes before the others at a limited offering any more, the lot alone decides.
 
 ## 2026-12-28: no command tells about a kept child (issue 566)
 

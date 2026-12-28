@@ -3,7 +3,6 @@ package special
 import (
 	"context"
 	"errors"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -253,7 +252,7 @@ func promote(ctx context.Context, tx pgx.Tx, now time.Time, b *notify.Batch, d d
 }
 
 // drawJob is the draw at the end of the window of a special day (REQ-CUST-ACAD-112): for every released offering with a maximum the requests that fit are
-// confirmed, otherwise the lottery of the plans decides, the grades to which the school gives priority first. A job for a window that was moved, or a special
+// confirmed, otherwise the lottery of the plans decides. A job for a window that was moved, or a special
 // day that is gone, does nothing.
 func (s *Service) drawJob(ctx context.Context, job jobs.Job) error {
 	id, closes, ok := catalog.OpenPayload(job.Payload)
@@ -295,21 +294,6 @@ func draw(ctx context.Context, tx pgx.Tx, now time.Time, d day) error {
 			return err
 		}
 		order := plans.Lottery(d.seed, o.id, students)
-		behind, err := ids(ctx, tx, `
-			SELECT se.student_id::text FROM student_enrollments se, LATERAL (SELECT school_priority_grades(student_week_grid_id(se.student_id, $2::date)) AS first) g
-			WHERE se.student_id = ANY($1::uuid[]) AND se.active_period @> $2::date AND cardinality(g.first) > 0 AND NOT se.grade = ANY(g.first)`, students, command.ISO(o.days[0]))
-		if err != nil {
-			return err
-		}
-		slices.SortStableFunc(order, func(a, b string) int {
-			switch x, y := slices.Contains(behind, a), slices.Contains(behind, b); {
-			case x == y:
-				return 0
-			case x:
-				return 1
-			}
-			return -1
-		})
 		free := o.max - int(o.enrolled)
 		for i, id := range order {
 			state, what := confirmed, placeConfirmed

@@ -25,7 +25,6 @@ import { value } from '../../../core/people/labels';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Button } from '../../../ui/button';
 import { Icon } from '../../../ui/icon';
-import { offeringPriority } from '../priority';
 import { hours, kindName, noHours } from '../teacher/labels';
 import { DAYS, colourOf, slotText } from '../teacher/offering-labels';
 import { ALL_FREE, FreeFilter, FreePerson, coachesOf, freeByWindow } from './free';
@@ -95,7 +94,6 @@ export class TimetableView {
   protected readonly open = signal('');
   protected readonly names = signal<readonly TimetableParticipant[] | null>(null);
   protected readonly namesFailed = signal(false);
-  protected readonly priority = (o: Offering) => offeringPriority(this.i18n, o);
 
   /** Who is free, for the staff view only: the server gives it to nobody else. */
   protected readonly free = signal<ListFreeStudentsResponse | null>(null);

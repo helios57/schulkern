@@ -70,63 +70,6 @@ export function offeringStatusToJSON(object: OfferingStatus): string {
   }
 }
 
-/** How the grades with priority are chosen. */
-export enum PriorityRule {
-  /** PRIORITY_RULE_UNSPECIFIED - Not a valid rule; never sent by the server. */
-  PRIORITY_RULE_UNSPECIFIED = 0,
-  /** PRIORITY_RULE_SCHOOL - The default of the school; only for an offering. */
-  PRIORITY_RULE_SCHOOL = 1,
-  /** PRIORITY_RULE_NONE - Nobody has priority. */
-  PRIORITY_RULE_NONE = 2,
-  /** PRIORITY_RULE_LAST_OF_LEVEL - The last grade of the level of the offering's time grid, or of every level for a grid without one; only for the school. */
-  PRIORITY_RULE_LAST_OF_LEVEL = 3,
-  /** PRIORITY_RULE_GRADES - The chosen grades. */
-  PRIORITY_RULE_GRADES = 4,
-  UNRECOGNIZED = -1,
-}
-
-export function priorityRuleFromJSON(object: any): PriorityRule {
-  switch (object) {
-    case 0:
-    case "PRIORITY_RULE_UNSPECIFIED":
-      return PriorityRule.PRIORITY_RULE_UNSPECIFIED;
-    case 1:
-    case "PRIORITY_RULE_SCHOOL":
-      return PriorityRule.PRIORITY_RULE_SCHOOL;
-    case 2:
-    case "PRIORITY_RULE_NONE":
-      return PriorityRule.PRIORITY_RULE_NONE;
-    case 3:
-    case "PRIORITY_RULE_LAST_OF_LEVEL":
-      return PriorityRule.PRIORITY_RULE_LAST_OF_LEVEL;
-    case 4:
-    case "PRIORITY_RULE_GRADES":
-      return PriorityRule.PRIORITY_RULE_GRADES;
-    case -1:
-    case "UNRECOGNIZED":
-    default:
-      return PriorityRule.UNRECOGNIZED;
-  }
-}
-
-export function priorityRuleToJSON(object: PriorityRule): string {
-  switch (object) {
-    case PriorityRule.PRIORITY_RULE_UNSPECIFIED:
-      return "PRIORITY_RULE_UNSPECIFIED";
-    case PriorityRule.PRIORITY_RULE_SCHOOL:
-      return "PRIORITY_RULE_SCHOOL";
-    case PriorityRule.PRIORITY_RULE_NONE:
-      return "PRIORITY_RULE_NONE";
-    case PriorityRule.PRIORITY_RULE_LAST_OF_LEVEL:
-      return "PRIORITY_RULE_LAST_OF_LEVEL";
-    case PriorityRule.PRIORITY_RULE_GRADES:
-      return "PRIORITY_RULE_GRADES";
-    case PriorityRule.UNRECOGNIZED:
-    default:
-      return "UNRECOGNIZED";
-  }
-}
-
 /** When and where an offering takes place, and its places, as the form edits them. */
 export interface OfferingFields {
   /**
@@ -224,21 +167,6 @@ export interface OfferingFields {
    * FAILED_PRECONDITION "kind_fixed".
    */
   kind: ModuleKind;
-  /**
-   * Vortritt für Klassenstufen* (REQ-CUST-ACAD-090): who gets the places of a limited offering first. Always set on a read. Unset in a
-   * save leaves the rule the offering has (a new one has the school's default). LAST_OF_LEVEL is INVALID_ARGUMENT "priority" here, and so
-   * are GRADES without a grade, a grade outside 0–12 and grades with another rule. The offerings of a whole-year series share one rule: a
-   * save on one writes it on all. A change once the places are settled (priority_fixed) is FAILED_PRECONDITION "drawn".
-   */
-  priority: PlacePriority | undefined;
-}
-
-/** Which grades get the places of a limited offering first. */
-export interface PlacePriority {
-  /** How the grades are chosen. */
-  rule: PriorityRule;
-  /** The chosen grades (HarmoS 0–12), ascending, only with GRADES. */
-  grades: number[];
 }
 
 /** An offering as its teachers, the office and (when released) everyone see it. */
@@ -358,13 +286,6 @@ export interface Offering {
   noLead: boolean;
   /** The student writes a text of her own into her week plan here, by the Art the offering shows (OfferingType.own_text). */
   ownText: boolean;
-  /**
-   * The grades that have priority for its places (*Vortritt: 11H*, REQ-CUST-ACAD-090), ascending: those that held when the places were settled, else
-   * those of its rule. Empty without a maximum and when nobody has priority. Everyone who sees the offering reads it.
-   */
-  priorityGrades: number[];
-  /** Its places are settled, by a draw or because every request had one: the grades with priority stay as they were then. */
-  priorityFixed: boolean;
   /** A copy of it may take the children along, by the setting of its level (REQ-CUST-ACAD-104). Teachers and the office only. */
   copiesEnrolments: boolean;
   /** A draft made by a copy: how many children come along when it is released. Teachers of it and the office only. */
@@ -538,7 +459,6 @@ function createBaseOfferingFields(): OfferingFields {
     gridId: "",
     typeId: "",
     kind: 0,
-    priority: undefined,
   };
 }
 
@@ -600,9 +520,6 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     }
     if (message.kind !== 0) {
       writer.uint32(152).int32(message.kind);
-    }
-    if (message.priority !== undefined) {
-      PlacePriority.encode(message.priority, writer.uint32(162).fork()).join();
     }
     return writer;
   },
@@ -772,14 +689,6 @@ export const OfferingFields: MessageFns<OfferingFields> = {
             message.kind = reader.int32() as any;
             continue;
           }
-          case 20: {
-            if (tag !== 162) {
-              break;
-            }
-
-            message.priority = PlacePriority.decode(reader, reader.uint32());
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -877,7 +786,6 @@ export const OfferingFields: MessageFns<OfferingFields> = {
         ? globalThis.String(object.type_id)
         : "",
       kind: isSet(object.kind) ? moduleKindFromJSON(object.kind) : 0,
-      priority: isSet(object.priority) ? PlacePriority.fromJSON(object.priority) : undefined,
     };
   },
 
@@ -940,9 +848,6 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     if (message.kind !== 0) {
       obj.kind = moduleKindToJSON(message.kind);
     }
-    if (message.priority !== undefined) {
-      obj.priority = PlacePriority.toJSON(message.priority);
-    }
     return obj;
   },
 
@@ -970,108 +875,6 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     message.gridId = object.gridId ?? "";
     message.typeId = object.typeId ?? "";
     message.kind = object.kind ?? 0;
-    message.priority = (object.priority !== undefined && object.priority !== null)
-      ? PlacePriority.fromPartial(object.priority)
-      : undefined;
-    return message;
-  },
-};
-
-function createBasePlacePriority(): PlacePriority {
-  return { rule: 0, grades: [] };
-}
-
-export const PlacePriority: MessageFns<PlacePriority> = {
-  encode(message: PlacePriority, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.rule !== 0) {
-      writer.uint32(8).int32(message.rule);
-    }
-    if (message.grades.length !== 0) {
-      writer.uint32(18).fork();
-      for (const v of message.grades) {
-        writer.int32(v);
-      }
-      writer.join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): PlacePriority {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePlacePriority();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.rule = reader.int32() as any;
-            continue;
-          }
-          case 2: {
-            if (tag === 16) {
-              message.grades.push(reader.int32());
-
-              continue;
-            }
-
-            if (tag === 18) {
-              const end2 = reader.uint32() + reader.pos;
-              while (reader.pos < end2) {
-                message.grades.push(reader.int32());
-              }
-
-              continue;
-            }
-
-            break;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): PlacePriority {
-    return {
-      rule: isSet(object.rule) ? priorityRuleFromJSON(object.rule) : 0,
-      grades: globalThis.Array.isArray(object?.grades) ? object.grades.map((e: any) => globalThis.Number(e)) : [],
-    };
-  },
-
-  toJSON(message: PlacePriority): unknown {
-    const obj: any = {};
-    if (message.rule !== 0) {
-      obj.rule = priorityRuleToJSON(message.rule);
-    }
-    if (message.grades?.length) {
-      obj.grades = message.grades.map((e) => Math.round(e));
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<PlacePriority>): PlacePriority {
-    return PlacePriority.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<PlacePriority>): PlacePriority {
-    const message = createBasePlacePriority();
-    message.rule = object.rule ?? 0;
-    message.grades = object.grades?.map((e) => e) || [];
     return message;
   },
 };
@@ -1115,8 +918,6 @@ function createBaseOffering(): Offering {
     excludedFromEvaluation: false,
     noLead: false,
     ownText: false,
-    priorityGrades: [],
-    priorityFixed: false,
     copiesEnrolments: false,
     takenAlong: 0,
   };
@@ -1237,16 +1038,6 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.ownText !== false) {
       writer.uint32(296).bool(message.ownText);
-    }
-    if (message.priorityGrades.length !== 0) {
-      writer.uint32(306).fork();
-      for (const v of message.priorityGrades) {
-        writer.int32(v);
-      }
-      writer.join();
-    }
-    if (message.priorityFixed !== false) {
-      writer.uint32(312).bool(message.priorityFixed);
     }
     if (message.copiesEnrolments !== false) {
       writer.uint32(320).bool(message.copiesEnrolments);
@@ -1566,32 +1357,6 @@ export const Offering: MessageFns<Offering> = {
             message.ownText = reader.bool();
             continue;
           }
-          case 38: {
-            if (tag === 304) {
-              message.priorityGrades.push(reader.int32());
-
-              continue;
-            }
-
-            if (tag === 306) {
-              const end2 = reader.uint32() + reader.pos;
-              while (reader.pos < end2) {
-                message.priorityGrades.push(reader.int32());
-              }
-
-              continue;
-            }
-
-            break;
-          }
-          case 39: {
-            if (tag !== 312) {
-              break;
-            }
-
-            message.priorityFixed = reader.bool();
-            continue;
-          }
           case 40: {
             if (tag !== 320) {
               break;
@@ -1763,16 +1528,6 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.own_text)
         ? globalThis.Boolean(object.own_text)
         : false,
-      priorityGrades: globalThis.Array.isArray(object?.priorityGrades)
-        ? object.priorityGrades.map((e: any) => globalThis.Number(e))
-        : globalThis.Array.isArray(object?.priority_grades)
-        ? object.priority_grades.map((e: any) => globalThis.Number(e))
-        : [],
-      priorityFixed: isSet(object.priorityFixed)
-        ? globalThis.Boolean(object.priorityFixed)
-        : isSet(object.priority_fixed)
-        ? globalThis.Boolean(object.priority_fixed)
-        : false,
       copiesEnrolments: isSet(object.copiesEnrolments)
         ? globalThis.Boolean(object.copiesEnrolments)
         : isSet(object.copies_enrolments)
@@ -1899,12 +1654,6 @@ export const Offering: MessageFns<Offering> = {
     if (message.ownText !== false) {
       obj.ownText = message.ownText;
     }
-    if (message.priorityGrades?.length) {
-      obj.priorityGrades = message.priorityGrades.map((e) => Math.round(e));
-    }
-    if (message.priorityFixed !== false) {
-      obj.priorityFixed = message.priorityFixed;
-    }
     if (message.copiesEnrolments !== false) {
       obj.copiesEnrolments = message.copiesEnrolments;
     }
@@ -1962,8 +1711,6 @@ export const Offering: MessageFns<Offering> = {
     message.excludedFromEvaluation = object.excludedFromEvaluation ?? false;
     message.noLead = object.noLead ?? false;
     message.ownText = object.ownText ?? false;
-    message.priorityGrades = object.priorityGrades?.map((e) => e) || [];
-    message.priorityFixed = object.priorityFixed ?? false;
     message.copiesEnrolments = object.copiesEnrolments ?? false;
     message.takenAlong = object.takenAlong ?? 0;
     return message;

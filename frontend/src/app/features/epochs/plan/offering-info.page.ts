@@ -19,7 +19,6 @@ import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
 import { bound, confirmedHint, epochOver, planConfirmed, rejectedBy, takesEnrolments, tenths, trialChip } from './plan';
 import { goesLine, warningLines } from './warnings';
-import { offeringPriority } from '../priority';
 import { Arrival, PlanApi } from './plan.api';
 import { Action, actionOf, planLine, replacedKey, stateOf, weekRows } from './offering-info';
 import { RemovedToast } from './removed-toast';
@@ -305,9 +304,6 @@ export class OfferingInfoPage {
       ? this.i18n.t('plan.info.asked.alt', { date: day, alt: alt.title })
       : this.i18n.t('plan.info.asked', { date: day });
   });
-
-  /** "Vortritt: 11H". */
-  protected readonly priority = computed(() => offeringPriority(this.i18n, this.offering()));
 
   protected readonly places = computed(() => {
     const o = this.offering();

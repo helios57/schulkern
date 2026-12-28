@@ -250,7 +250,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		LEFT JOIN users co ON co.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)
 		LEFT JOIN users eb ON eb.user_id = en.entered_by
 		WHERE en.offering_id = $1::uuid AND en.status IN ('CONFIRMED', 'WAITLISTED')
-		ORDER BY en.status = 'WAITLISTED', en.status = 'WAITLISTED' AND stands_behind(en.offering_id, en.plan_id),
+		ORDER BY en.status = 'WAITLISTED',
 		         CASE WHEN en.status = 'WAITLISTED' THEN en.draw_position END NULLS LAST,
 		         st.last_name, st.first_name, en.enrolment_id`, offeringID, today)
 	if err != nil {
@@ -669,10 +669,6 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 			return err
 		}
 		if err := refuseWholeYear(ctx, tx, l.id); err != nil {
-			return err
-		}
-		// Before anybody stands on its waitlist an offering keeps who has priority there.
-		if _, err := offerings.SettlePriority(ctx, tx, now, l.id); err != nil {
 			return err
 		}
 		ran, err := decided(ctx, tx, l.id, now)

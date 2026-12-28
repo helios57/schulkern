@@ -156,10 +156,6 @@
                       <dd data-e2e="timetable.detail.teacher">{{ o.teacherNames.join(', ') || '–' }}</dd>
                       <dt>{{ i18n.t('plan.timetable.room') }}</dt>
                       <dd data-e2e="timetable.detail.room">{{ o.roomName || '–' }}</dd>
-                      @if (priority(o); as first) {
-                        <dt>{{ i18n.t('plan.priority.field') }}</dt>
-                        <dd data-e2e="timetable.detail.priority">{{ first }}</dd>
-                      }
                       @if (t.participants) {
                         <dt>{{ i18n.t('plan.timetable.participants') }}</dt>
                         <dd class="sk-num" data-e2e="timetable.detail.people">{{ people(o) }}</dd>

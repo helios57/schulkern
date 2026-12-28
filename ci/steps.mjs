@@ -81,20 +81,21 @@ function parsePlan() {
   }
 
   const rows = [];
+  const sliceMilestone = new Map();
   for (const line of section.split('\n')) {
     const row = line.match(/^\| ([0-9A-Z]+(?:\.\d+[a-z]?)?|K\d+) \| (.*) \|$/);
     if (!row || row[1] === 'Slice') continue;
     const slice = row[1];
     const phase = slice.startsWith('K') ? '0' : slice.match(/^\d+/)[0];
     const milestone = slice.startsWith('K') ? '0' : slice.split('.')[0];
+    sliceMilestone.set(slice, milestone);
     for (const step of row[2].match(new RegExp(STEP, 'g')) ?? []) {
       const kind = goSteps.has(step) || goJourneys.has(step.slice(0, 5)) ? 'go' : 'playwright';
       rows.push({ step, phase, milestone, slice, kind });
     }
   }
 
-  // The milestones in §7 order (K1 has no steps but belongs to milestone 0).
-  const sliceMilestone = new Map([['K1', '0'], ...rows.map((r) => [r.slice, r.milestone])]);
+  // The milestones in §7 order. A slice may have no steps ("—"): K1, and one whose function was dropped.
   const milestoneOrder = [...new Set(['0', ...rows.map((r) => r.milestone)])];
 
   // Milestone: exactly a comma-separated list of the milestones being built ("1C, 1D"); each must

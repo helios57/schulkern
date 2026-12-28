@@ -121,7 +121,6 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-087` | MUST | Her own enrolments in the timetable of all offerings | `UP-03`, `UP-01`, `UP-09` | `UJ-02.S111` |
 | `REQ-CUST-ACAD-088` | MUST | The *Modulform* of an offering | `UP-04`, `UP-09`, `UP-03`, `UP-01` | `UJ-02.S112`, `UJ-02.S113`, `UJ-02.E106` |
 | `REQ-CUST-ACAD-089` | MUST | Who is free in a time window | `UP-04`, `UP-09`, `UP-12`, `UP-01` | `UJ-02.S114`, `UJ-02.S115`, `UJ-02.S119`, `UJ-02.E107` |
-| `REQ-CUST-ACAD-090` | MUST | Priority of grades for limited places | `UP-04`, `UP-09`, `UP-03`, `UP-01` | `UJ-02.S116`, `UJ-02.S117`, `UJ-02.E108` |
 | `REQ-CUST-ACAD-091` | MUST | Overview of the week plans, all of them in one file | `UP-04`, `UP-09`, `UP-12`, `UP-01` | `UJ-16.S81`, `UJ-16.S82`, `UJ-16.S83`, `UJ-16.S84`, `UJ-16.E81`, `UJ-16.E82` |
 | `REQ-CUST-ACAD-095` | MUST | Week plan: levels and template | `UP-09`, `UP-04` | `UJ-16.S100`, `UJ-16.S108`, `UJ-16.E103` |
 | `REQ-CUST-ACAD-096` | MUST | Making a week plan: areas, tasks, open tasks, draft and release, one task for several children | `UP-04`, `UP-09`, `UP-03` | `UJ-16.S102`, `UJ-16.S104`, `UJ-16.S106`, `UJ-16.S108`, `UJ-16.E102` |

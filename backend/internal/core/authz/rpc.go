@@ -354,9 +354,6 @@ var rpcRules = map[string]Action{
 	// Who enrols the students of each level (issue #423, "School settings").
 	"/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules": ActionSettings,
 	"/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule":  ActionSettings,
-	// The school's default for the priority of grades (wish #441): the teachers read it in the form of an offering.
-	"/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority":  ActionParticipantLists,
-	"/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority": ActionSettings,
 	// The week plans of many children (wish #457): the service decides whose; the setting of the levels is the school admin's.
 	"/schulkern.epochs.v1.PlanOverviewService/GetPlanOverview":        ActionPlanOverview,
 	"/schulkern.epochs.v1.PlanOverviewService/SavePlanOverviewChoice": ActionPlanOverview,

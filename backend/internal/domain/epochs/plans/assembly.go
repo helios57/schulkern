@@ -335,9 +335,6 @@ func DrawRenderers() map[string]notify.Renderer {
 			if f := result[v.Params.Before]; f != nil {
 				t.What, _ = f(l, v)
 			}
-			if v.Params.Subject != "" && t.What != "" {
-				t.What = behindPriority(l, v, t.What)
-			}
 			return t
 		}},
 		KindDrawUnplaced: {AboutStudent: true, View: authz.RoleTeacher, Render: func(l i18n.Locale, v notify.View) notify.Text {

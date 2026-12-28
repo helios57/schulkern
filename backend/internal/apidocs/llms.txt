@@ -589,10 +589,8 @@
 
 ### EnrolmentRuleService
 
-- /api/v1/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The school's default for the priority of grades at limited offerings (wish #441), with the grades it gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin.
 - /api/v1/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules  [read only; roles SCHOOL_ADMIN]: Every level of the school in the order of its grades with who enrols its students.
 - /api/v1/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule  [roles SCHOOL_ADMIN]: Changes who enrols the students of one level (once per idempotency key): only the fields the request carries.
-- /api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority  [roles SCHOOL_ADMIN]: Changes that default (the school admin, once per idempotency key).
 
 ### EpochCopyService
 

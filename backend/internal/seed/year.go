@@ -588,9 +588,6 @@ func (y *year) release(e catalog.Epoch, specs []*spec) error {
 	for _, sp := range specs {
 		f := &epochsv1.OfferingFields{EpochId: e.ID, NoFixedTime: sp.noTime, RoomId: sp.room, MaxParticipants: int32(sp.max), MinParticipants: int32(sp.min),
 			GridId: sp.grid, GroupLabel: sp.group, Topic: sp.topic, PassPercent: int32(sp.pass), SecondTeacherId: sp.second}
-		if grades := demoPriority[sp.e.Title]; sp.max > 0 && len(grades) > 0 {
-			f.Priority = &epochsv1.PlacePriority{Rule: epochsv1.PriorityRule_PRIORITY_RULE_GRADES, Grades: grades}
-		}
 		switch {
 		case sp.noTime:
 		case sp.ownStart != "":

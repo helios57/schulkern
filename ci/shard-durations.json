@@ -160,7 +160,6 @@
     "journeys/UJ-02/offering-form.epochs.spec.ts": 21,
     "journeys/UJ-02/own-text.epochs.spec.ts": 59,
     "journeys/UJ-02/plan.epochs.spec.ts": 20,
-    "journeys/UJ-02/priority.epochs.spec.ts": 24,
     "journeys/UJ-02/reminder.epochs.spec.ts": 8,
     "journeys/UJ-02/replacement.epochs.spec.ts": 11,
     "journeys/UJ-02/report-family.epochs.spec.ts": 25,

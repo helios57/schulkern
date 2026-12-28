@@ -569,10 +569,9 @@ func plansOf(ctx context.Context, db querier, now time.Time, students []string, 
 	return out, withSelfModules(ctx, db, out, students, epochID)
 }
 
-// rankSQL is the place on the waitlist of the enrolment en as every screen shows it, counted from 1; 0 when it waits for none. Those of the
-// grades with priority stand before the others (REQ-CUST-ACAD-090).
+// rankSQL is the place on the waitlist of the enrolment en as every screen shows it, counted from 1; 0 when it waits for none.
 const rankSQL = `CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
-		            AND w.status = 'WAITLISTED' AND (stands_behind(w.offering_id, w.plan_id), w.draw_position) <= (stands_behind(en.offering_id, en.plan_id), en.draw_position))::integer ELSE 0 END`
+		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END`
 
 // withEnrolments adds the enrolments to the plans with the IDs, the oldest first, and counts them.
 func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string, of map[string]*epochsv1.Plan) error {

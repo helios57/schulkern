@@ -31777,17 +31777,11 @@
      "ownEnd": "\u003cown end\u003e",
      "gridId": "\u003cid from a List... answer\u003e",
      "typeId": "\u003cid from a List... answer\u003e",
-     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
-     "priority": {
-      "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
-      "grades": [
-       "\u003cnumber\u003e"
-      ]
-     }
+     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e"
     },
     "teacherId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"priority\":{\"rule\":\"\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e\",\"grades\":[\"\u003cnumber\u003e\"]}},\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CreateOffering"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\"},\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CreateOffering"
   },
   {
    "service": "CatalogService",
@@ -33911,19 +33905,13 @@
      "ownEnd": "\u003cown end\u003e",
      "gridId": "\u003cid from a List... answer\u003e",
      "typeId": "\u003cid from a List... answer\u003e",
-     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
-     "priority": {
-      "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
-      "grades": [
-       "\u003cnumber\u003e"
-      ]
-     }
+     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e"
     },
     "message": "\u003cfree text from the person\u003e",
     "preview": true,
     "teacherId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"priority\":{\"rule\":\"\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e\",\"grades\":[\"\u003cnumber\u003e\"]}},\"message\":\"\u003cfree text from the person\u003e\",\"preview\":true,\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\"},\"message\":\"\u003cfree text from the person\u003e\",\"preview\":true,\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering"
   },
   {
    "service": "CoachService",
@@ -38296,64 +38284,6 @@
   {
    "service": "EnrolmentRuleService",
    "package": "schulkern.epochs.v1",
-   "name": "GetPlacePriority",
-   "path": "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority",
-   "feature": "epochs",
-   "summary": "The school's default for the priority of grades at limited offerings (wish #441), with the grades it gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin.",
-   "description": "The school's default for the priority of grades at limited offerings (wish #441), with the grades it gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors: PERMISSION_DENIED \"permission denied\".",
-   "command": false,
-   "template": false,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "epochs.exports.participants",
-    "row": "Participant lists",
-    "roles": [
-     "TEACHER",
-     "SECRETARY",
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": true,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "PERMISSION_DENIED"
-   ],
-   "reasons": [],
-   "warningCodes": [],
-   "request": {
-    "name": "GetPlacePriorityRequest",
-    "fullName": "schulkern.epochs.v1.GetPlacePriorityRequest",
-    "description": "Asks for the school's default.",
-    "fields": []
-   },
-   "response": {
-    "name": "GetPlacePriorityResponse",
-    "fullName": "schulkern.epochs.v1.GetPlacePriorityResponse",
-    "description": "The school's default.",
-    "fields": [
-     {
-      "name": "priority",
-      "json": "priority",
-      "type": "PlacePriority",
-      "description": "NONE until the school admin sets another one."
-     },
-     {
-      "name": "grids",
-      "json": "grids",
-      "type": "GridPriority[]",
-      "description": "What it gives in each time grid."
-     }
-    ]
-   },
-   "example": {},
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority"
-  },
-  {
-   "service": "EnrolmentRuleService",
-   "package": "schulkern.epochs.v1",
    "name": "ListEnrolmentRules",
    "path": "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules",
    "feature": "epochs",
@@ -38493,86 +38423,6 @@
     "copyEnrolments": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levelId\":\"\u003cid from a List... answer\u003e\",\"student\":\"\u003ctrue or false: ask the person\u003e\",\"guardians\":\"\u003ctrue or false: ask the person\u003e\",\"copyEnrolments\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule"
-  },
-  {
-   "service": "EnrolmentRuleService",
-   "package": "schulkern.epochs.v1",
-   "name": "SavePlacePriority",
-   "path": "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority",
-   "feature": "epochs",
-   "summary": "Changes that default (the school admin, once per idempotency key).",
-   "description": "Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own whose places are not settled; what is settled keeps its grades and its waitlist. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\" or \"priority\" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "settings.write",
-    "row": "School settings, rooms, subjects",
-    "roles": [
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "INVALID_ARGUMENT"
-   ],
-   "reasons": [
-    "idempotency_key",
-    "priority"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "SavePlacePriorityRequest",
-    "fullName": "schulkern.epochs.v1.SavePlacePriorityRequest",
-    "description": "Changes the school's default.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice."
-     },
-     {
-      "name": "priority",
-      "json": "priority",
-      "type": "PlacePriority",
-      "description": "NONE, LAST_OF_LEVEL or GRADES."
-     }
-    ]
-   },
-   "response": {
-    "name": "SavePlacePriorityResponse",
-    "fullName": "schulkern.epochs.v1.SavePlacePriorityResponse",
-    "description": "The default after the call.",
-    "fields": [
-     {
-      "name": "priority",
-      "json": "priority",
-      "type": "PlacePriority",
-      "description": "The rule as saved."
-     },
-     {
-      "name": "grids",
-      "json": "grids",
-      "type": "GridPriority[]",
-      "description": "What it gives in each time grid."
-     }
-    ]
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "priority": {
-     "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
-     "grades": [
-      "\u003cnumber\u003e"
-     ]
-    }
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"priority\":{\"rule\":\"\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e\",\"grades\":[\"\u003cnumber\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority"
   },
   {
    "service": "EpochCopyService",

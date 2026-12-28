@@ -518,17 +518,6 @@
   list-style: none;
 }
 
-/* The grades to choose for *Vortritt* (wish 441, boards Epochs and OfferingEdit). */
-.sk-pr-grades {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
-  gap: 0 12px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
 /* *Wer schreibt ein* (issue 423, board Epochs): one level with its choice and the tick for the parents. */
 .sk-er-level {
   display: grid;

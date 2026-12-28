@@ -131,7 +131,7 @@ func lockSeriesOfferings(ctx context.Context, tx pgx.Tx, seriesID string) ([]ser
 }
 
 // promoteSeries moves the waitlist of a whole-year series up (slice 2D.24): the first waitlisted student in the series' order
-// (the grades with priority first, then her place in the lottery) is CONFIRMED in all its offerings when every offering whose epoch has not ended has a free place for
+// (her place in the lottery) is CONFIRMED in all its offerings when every offering whose epoch has not ended has a free place for
 // her, one after the other until none does. A student whose enrolment in the series still waits as PENDING is skipped until it
 // is decided, so no year is split; a place freed in one epoch only stays free for that epoch. A series without a maximum
 // (it was taken away) confirms everyone. Before the draw nobody is promoted. The family, the coach and the teachers of the
@@ -161,7 +161,7 @@ func (s *Service) promoteSeries(ctx context.Context, tx pgx.Tx, now time.Time, a
 			  AND (NOT EXISTS (SELECT 1 FROM enrolments pe JOIN epoch_plans pp ON pp.plan_id = pe.plan_id
 			                         JOIN module_offerings po ON po.offering_id = pe.offering_id
 			                         WHERE po.series_id = $1::uuid AND pp.student_id = pl.student_id AND pe.status = 'PENDING'))
-			GROUP BY pl.student_id ORDER BY bool_or(stands_behind(en.offering_id, en.plan_id)), min(coalesce(en.draw_position, `+fmt.Sprint(maxPosition)+`)), pl.student_id`, seriesID, day)
+			GROUP BY pl.student_id ORDER BY min(coalesce(en.draw_position, `+fmt.Sprint(maxPosition)+`)), pl.student_id`, seriesID, day)
 		if err != nil {
 			return err
 		}
@@ -274,19 +274,8 @@ func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e
 	}
 	first := slices.MinFunc(members, func(a, b seriesOffering) int { return a.number - b.number })
 	day := catalog.Day(now).Format(time.DateOnly)
-	// The rule of the first offering holds for the whole series (REQ-CUST-ACAD-090).
-	ids := []string{first.id}
-	for _, m := range members {
-		if m.id != first.id {
-			ids = append(ids, m.id)
-		}
-	}
-	priority, err := keepPriority(ctx, tx, ids...)
-	if err != nil {
-		return err
-	}
 	rows, err := tx.Query(ctx, `
-		SELECT en.enrolment_id::text, en.offering_id::text, pl.student_id::text, stands_behind(en.offering_id, en.plan_id)
+		SELECT en.enrolment_id::text, en.offering_id::text, pl.student_id::text
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id
 		WHERE o.series_id = $1::uuid AND en.status = 'REQUESTED' ORDER BY en.enrolment_id FOR UPDATE OF en`, seriesID)
 	if err != nil {
@@ -294,10 +283,9 @@ func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e
 	}
 	type req struct {
 		enrolment, offering, student string
-		behind                       bool
 	}
 	reqs, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (q req, err error) {
-		err = r.Scan(&q.enrolment, &q.offering, &q.student, &q.behind)
+		err = r.Scan(&q.enrolment, &q.offering, &q.student)
 		return q, err
 	})
 	if err != nil {
@@ -324,16 +312,8 @@ func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e
 	}
 	order := students
 	run := ""
-	behind, wentTo := map[string]bool{}, ""
 	if len(students) > places {
-		for _, q := range reqs {
-			behind[q.student] = q.behind
-		}
-		order = priorityFirst(Lottery(e.DrawSeed, first.id, students), behind)
-
-		if wentTo, err = wentFirst(ctx, tx, order, places, behind, priority); err != nil {
-			return err
-		}
+		order = Lottery(e.DrawSeed, first.id, students)
 		sum := sha256.New()
 		sum.Write([]byte(first.id))
 		for i, st := range order {
@@ -378,15 +358,11 @@ func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e
 				return err
 			}
 		case outcome == outcomeConfirmed:
-			if err := s.tellFamily(ctx, tx, b, now, st, first.id, outcome, title, "", ""); err != nil {
+			if err := s.tellFamily(ctx, tx, b, now, st, first.id, outcome, title, ""); err != nil {
 				return err
 			}
 		default:
-			hers := ""
-			if behind[st] {
-				hers = wentTo
-			}
-			if err := s.tellUnplaced(ctx, tx, b, now, st, first.id, title, hers); err != nil {
+			if err := s.tellUnplaced(ctx, tx, b, now, st, first.id, title); err != nil {
 				return err
 			}
 		}

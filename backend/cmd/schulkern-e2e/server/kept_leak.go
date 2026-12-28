@@ -1435,7 +1435,6 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":                      aPlace,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":                   aPlace,
 	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":                      aboutOne,
-	"/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority":                   aSetting,
 	"/schulkern.epochs.v1.EpochCopyService/ChangeTakenAlong":                        aboutOne,
 	"/schulkern.epochs.v1.EpochCopyService/UndoEpochCopy":                           aState,
 	"/schulkern.epochs.v1.EvaluationService/NotifyParents":                          aboutOne,

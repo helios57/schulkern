@@ -243,7 +243,6 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.SpecialDayService/GetSpecialDay":                      true,
 	"/schulkern.epochs.v1.SpecialDayService/ListSpecialParticipants":            true,
 	"/schulkern.epochs.v1.SpecialDayService/GetSpecialWeek":                     true,
-	"/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority":                true,
 	"/schulkern.epochs.v1.PlanOverviewService/ListPlanOverviewLevels":           true,
 	"/schulkern.epochs.v1.PlanTextService/ListPlanTexts":                        true,
 	"/schulkern.epochs.v1.PlanTextService/ListOfferingTexts":                    true,

@@ -6,7 +6,7 @@ import { CURRICULA, PHONE_KINDS, SEXES, countryName, formatPhone, languageName }
 import { daysText } from '../requests/request';
 import { PALETTE_NAMES } from '../settings/palette';
 import { DAY_SHORT } from '../settings/time-windows';
-import { FIELD_KEYS, STATUS, flagKeys, gradeLabel, gradeNames, numericDate, zurichDateTime } from './labels';
+import { FIELD_KEYS, STATUS, flagKeys, gradeLabel, numericDate, zurichDateTime } from './labels';
 import { deputyDays } from './deputy-days';
 import { dateChange } from './date-audit';
 import { deviceChange } from './device-audit';
@@ -656,7 +656,6 @@ export class AuditText {
       max: 'people.trail.offering.max',
       kind: 'people.trail.offering.kind',
       hours: 'people.trail.offering.hours',
-      priority: 'people.trail.offering.priority',
     };
     const days: readonly I18nKey[] = [
       'people.trail.offering.day.1',
@@ -677,19 +676,12 @@ export class AuditText {
           ? this.i18n.t('people.trail.offering.none')
           : key === 'time' && days[Number(day) - 1]
             ? `${this.i18n.t(days[Number(day) - 1])} ${from}–${to}`
-            : key === 'priority'
-              ? this.grades(text)
-              : key === 'kind' && KINDS[text]
-                ? this.i18n.t(KINDS[text])
-                : text;
+            : key === 'kind' && KINDS[text]
+              ? this.i18n.t(KINDS[text])
+              : text;
         return `${labels[key] ? this.i18n.t(labels[key]) : key} ${shown}`;
       })
       .join(', ');
-  }
-
-  /** "10,11" as the school reads its grades. */
-  private grades(list: string): string {
-    return gradeNames(this.i18n, list.split(',').map(Number)).join(', ');
   }
 
   /** The filter of a class list export and its rows: "Klasse OS 7/8 · 12 Zeilen". */
@@ -994,11 +986,6 @@ export class AuditText {
     // Issue 398: whether the log of the logins holds uncovering and printing too.
     if (entry.field === 'login_log_reads')
       return this.i18n.t(entry.after === 'true' ? 'people.audit.loginReads.on' : 'people.audit.loginReads.off');
-    // Wish 441: the priority of grades at limited offerings, "NONE", "LAST_OF_LEVEL" or the grades ("10,11").
-    if (entry.field === 'epoch_place_priority')
-      return entry.after === 'NONE' || entry.after === 'LAST_OF_LEVEL'
-        ? this.i18n.t(entry.after === 'NONE' ? 'people.audit.priority.none' : 'people.audit.priority.last')
-        : this.i18n.t('people.audit.priority.grades', { grades: this.grades(entry.after) });
     // Issue 423: who enrols the students of a level, as "<level>: true" or "<level>: false".
     if (entry.field === 'epoch_enrol_student' || entry.field === 'epoch_enrol_guardians') {
       const [, level, on] = /^(.*): (true|false)$/.exec(entry.after) ?? [];

@@ -29565,28 +29565,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.GetPlacePriorityRequest": {
-        "description": "Asks for the school's default.",
-        "properties": {},
-        "type": "object"
-      },
-      "schulkern.epochs.v1.GetPlacePriorityResponse": {
-        "description": "The school's default.",
-        "properties": {
-          "grids": {
-            "description": "What it gives in each time grid.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.GridPriority"
-            },
-            "type": "array"
-          },
-          "priority": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.PlacePriority",
-            "description": "NONE until the school admin sets another one."
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.GetPlanReflectionsRequest": {
         "description": "Asks for the weekly and epoch reflections of a student.",
         "properties": {
@@ -31219,24 +31197,6 @@
           },
           "name": {
             "description": "The name of the time grid.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.GridPriority": {
-        "description": "The grades that the school's default gives priority to in the offerings of one time grid.",
-        "properties": {
-          "grades": {
-            "description": "The grades, ascending; empty for none.",
-            "items": {
-              "format": "int32",
-              "type": "integer"
-            },
-            "type": "array"
-          },
-          "gridId": {
-            "description": "The time grid (UUID).",
             "type": "string"
           }
         },
@@ -33265,18 +33225,6 @@
             "description": "The display name of the student of a personal offering; empty for an offering for everyone.",
             "type": "string"
           },
-          "priorityFixed": {
-            "description": "Its places are settled, by a draw or because every request had one: the grades with priority stay as they were then.",
-            "type": "boolean"
-          },
-          "priorityGrades": {
-            "description": "The grades that have priority for its places (*Vortritt: 11H*), ascending: those that held when the places were settled, else those of its rule. Empty without a maximum and when nobody has priority. Everyone who sees the offering reads it.",
-            "items": {
-              "format": "int32",
-              "type": "integer"
-            },
-            "type": "array"
-          },
           "requested": {
             "description": "The number of students whose enrolment is REQUESTED, waiting for the draw; filled where enrolled is, 0 elsewhere.",
             "format": "int32",
@@ -33557,10 +33505,6 @@
           "personalForStudentId": {
             "description": "A personal offering: the student it is for; empty for everyone. It exists only for her, her guardians and her coach, its teachers, the office and the school admin (NOT_FOUND for everyone else), and cannot change once released (FAILED_PRECONDITION \"personal_fixed\"). INVALID_ARGUMENT \"personal_for_student_id\" for a malformed or unknown student.",
             "type": "string"
-          },
-          "priority": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.PlacePriority",
-            "description": "*Vortritt für Klassenstufen*: who gets the places of a limited offering first. Always set on a read. Unset in a save leaves the rule the offering has (a new one has the school's default). LAST_OF_LEVEL is INVALID_ARGUMENT \"priority\" here, and so are GRADES without a grade, a grade outside 0–12 and grades with another rule. The offerings of a whole-year series share one rule: a save on one writes it on all. A change once the places are settled (priority_fixed) is FAILED_PRECONDITION \"drawn\"."
           },
           "roomId": {
             "description": "Empty for *Kein Raum*; a malformed or unknown room is INVALID_ARGUMENT \"room\".",
@@ -34148,31 +34092,6 @@
           },
           "studentName": {
             "description": "Full name of the student who proposed it.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.PlacePriority": {
-        "description": "Which grades get the places of a limited offering first.",
-        "properties": {
-          "grades": {
-            "description": "The chosen grades (HarmoS 0–12), ascending, only with GRADES.",
-            "items": {
-              "format": "int32",
-              "type": "integer"
-            },
-            "type": "array"
-          },
-          "rule": {
-            "description": "How the grades are chosen.",
-            "enum": [
-              "PRIORITY_RULE_UNSPECIFIED",
-              "PRIORITY_RULE_SCHOOL",
-              "PRIORITY_RULE_NONE",
-              "PRIORITY_RULE_LAST_OF_LEVEL",
-              "PRIORITY_RULE_GRADES"
-            ],
             "type": "string"
           }
         },
@@ -36140,37 +36059,6 @@
           "shown": {
             "$ref": "#/components/schemas/schulkern.common.v1.FormattedText",
             "description": "How the text looks."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SavePlacePriorityRequest": {
-        "description": "Changes the school's default.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.",
-            "type": "string"
-          },
-          "priority": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.PlacePriority",
-            "description": "NONE, LAST_OF_LEVEL or GRADES."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SavePlacePriorityResponse": {
-        "description": "The default after the call.",
-        "properties": {
-          "grids": {
-            "description": "What it gives in each time grid.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.GridPriority"
-            },
-            "type": "array"
-          },
-          "priority": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.PlacePriority",
-            "description": "The rule as saved."
           }
         },
         "type": "object"
@@ -83617,13 +83505,7 @@
                   "ownEnd": "\u003cown end\u003e",
                   "gridId": "\u003cid from a List... answer\u003e",
                   "typeId": "\u003cid from a List... answer\u003e",
-                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
-                  "priority": {
-                    "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
-                    "grades": [
-                      "\u003cnumber\u003e"
-                    ]
-                  }
+                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e"
                 },
                 "teacherId": "\u003cid from a List... answer\u003e"
               },
@@ -85660,13 +85542,7 @@
                   "ownEnd": "\u003cown end\u003e",
                   "gridId": "\u003cid from a List... answer\u003e",
                   "typeId": "\u003cid from a List... answer\u003e",
-                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
-                  "priority": {
-                    "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
-                    "grades": [
-                      "\u003cnumber\u003e"
-                    ]
-                  }
+                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e"
                 },
                 "message": "\u003cfree text from the person\u003e",
                 "preview": true,
@@ -89436,72 +89312,6 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority": {
-      "post": {
-        "description": "The school's default for the priority of grades at limited offerings (wish #441), with the grades it gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors: PERMISSION_DENIED \"permission denied\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "EnrolmentRuleService_GetPlacePriority",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {},
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.GetPlacePriorityRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetPlacePriorityResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The school's default for the priority of grades at limited offerings (wish #441), with the grades it gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin.",
-        "tags": [
-          "EnrolmentRuleService"
-        ],
-        "x-schulkern-action": "epochs.exports.participants",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Participant lists",
-        "x-schulkern-read-only": true,
-        "x-schulkern-reasons": [],
-        "x-schulkern-roles": [
-          "TEACHER",
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules": {
       "post": {
         "description": "Every level of the school in the order of its grades with who enrols its students. A level the school set nothing for has both. Errors: PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -89644,92 +89454,6 @@
           "level_id",
           "rule",
           "level"
-        ],
-        "x-schulkern-roles": [
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority": {
-      "post": {
-        "description": "Changes that default (the school admin, once per idempotency key). It holds for every limited offering without a rule of its own whose places are not settled; what is settled keeps its grades and its waitlist. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\" or \"priority\" (no rule, SCHOOL, GRADES without a grade, a grade outside 0–12, grades with another rule).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "EnrolmentRuleService_SavePlacePriority",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "priority": {
-                  "rule": "\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e",
-                  "grades": [
-                    "\u003cnumber\u003e"
-                  ]
-                }
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlacePriorityRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlacePriorityResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Changes that default (the school admin, once per idempotency key).",
-        "tags": [
-          "EnrolmentRuleService"
-        ],
-        "x-schulkern-action": "settings.write",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "School settings, rooms, subjects",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "idempotency_key",
-          "priority"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"

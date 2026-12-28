@@ -62,7 +62,6 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Die Modulform lässt sich beim Angebot für diese eine Epoche ändern, auch mit Eingeschriebenen; das Modul ist die Vorlage.
 - **Name der Blockzeit:** Die Schulleitung gibt der Modulform «Blockzeit» unter *Epochen* einen eigenen Namen; er steht dann auf allen Seiten, in den PDFs und in den Mitteilungen.
 - **Frei:** Die Seite *Angebote nach Zeitfenstern* zeigt Lehrpersonen und Büro in jedem Zeitfenster, wie viele Kinder dann nichts haben, mit Namen, Klasse und Coach, auf Wunsch nur für einen Coach.
-- **Vortritt:** Bei beschränkten Plätzen bekommen gewählte Klassenstufen zuerst einen Platz, dann entscheidet das Los. Das gilt als Vorgabe für die ganze Schule oder nur für ein Angebot und steht dort für alle.
 - Die Schulleitung sieht den ganzen Katalog und kann Ausnahmen begründet freigeben.
 
 ### Epochen: Plan zusammenstellen (Schüler:innen, Eltern)

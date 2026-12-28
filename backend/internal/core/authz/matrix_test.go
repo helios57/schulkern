@@ -663,8 +663,6 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanOverviewService/SavePlanOverviewLevel":  schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules":    schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule":     schoolAdmin,
-	"/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority":      moduleReaders,
-	"/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority":     schoolAdmin,
 	"/schulkern.epochs.v1.PlanTextService/ListPlanTexts":              planBuilders,
 	"/schulkern.epochs.v1.PlanTextService/SavePlanText":               planBuilders,
 	"/schulkern.epochs.v1.PlanTextService/ListOfferingTexts":          moduleReaders,

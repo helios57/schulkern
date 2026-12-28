@@ -4,7 +4,6 @@ import { EpochCopiesApi } from './epoch-copies.api';
 import { EpochPreparers } from './epoch-preparers';
 import { EpochCopy, ListEpochCopiesResponse } from '../../../../gen/schulkern/epochs/v1/epoch_copies';
 import { SessionStore } from '../../../core/rpc/session.store';
-import { PlacePrioritySetting } from './place-priority';
 import { PlanOverviewSetting } from './plan-overview-setting';
 import {
   ChangeDetectionStrategy,
@@ -77,7 +76,6 @@ interface StatusLine {
     EnrolmentRules,
     EpochPreparers,
     PlanOverviewSetting,
-    PlacePrioritySetting,
     StudyTimeName,
     TimetableSetting,
     BackLink,

@@ -269,8 +269,6 @@ epochs.v1.DaySheetService/ListNotThere	Lukas	0.9	4
 epochs.v1.EnrolmentAdminService/GetEnrolmentOverview	Karin	15.3	14
 epochs.v1.EnrolmentAdminService/GetEnrolmentOverview	Lukas	14.1	14
 epochs.v1.EnrolmentAdminService/GetOfferingEnrolments	Karin	9.3	10
-epochs.v1.EnrolmentRuleService/GetPlacePriority	Karin	0.3	2
-epochs.v1.EnrolmentRuleService/GetPlacePriority	Lukas	0.3	2
 epochs.v1.EnrolmentRuleService/ListEnrolmentRules	Karin	0.4	3
 epochs.v1.EpochCopyService/GetTakenAlong	Karin	4.3	6
 epochs.v1.EpochCopyService/GetTakenAlong	Lukas	4.2	7
