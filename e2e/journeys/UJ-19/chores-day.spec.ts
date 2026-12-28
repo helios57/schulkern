@@ -48,6 +48,12 @@ test.describe('UJ-19 the chores of the day', () => {
     await expect(duty(page, 'Oben').getByTestId('chores.free')).toHaveText('1 frei');
     await expect(duty(page, 'Küche').getByTestId('chores.free')).toHaveText('1 frei');
     await expect(pupil(page, 'Finn Gerber').getByTestId('chores.count')).toHaveText('0 Ämtli');
+    await expect(pupil(page, 'Finn Gerber')).toContainText('heute: Oben');
+    await expect(
+      duty(page, 'Küche')
+        .getByTestId('chores.give')
+        .locator('option', { hasText: /^Finn Gerber/ }),
+    ).toContainText('heute: Oben');
     await shot('UJ-19.S62', 'ChoreList');
 
     await server.clock.set('2027-01-12T08:30:00+01:00');
@@ -124,6 +130,7 @@ test.describe('UJ-19 the chores of the day', () => {
     await petraOpens(page, server, mail);
     await give(page, 'Oben', /^Finn Gerber/, 'Finn G.');
     await page.getByTestId('chores.view.print').click();
+    await expect(page.getByTestId('chores.print')).toContainText('so viele Buchstaben des Nachnamens, wie es');
     await expect(page.getByTestId('chores.print')).toContainText(
       'Was gezählt oder geschwänzt wurde, steht nie darauf.',
     );

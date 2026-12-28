@@ -4,8 +4,11 @@ package chores
 // pieces of 64 KB, so together they cost one piece and spread over the package one each (REQ-TECH-SYS-001).
 
 import (
+	"context"
 	"log/slog"
+	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -30,4 +33,34 @@ func NewServiceOn(run command.Runner) *Service {
 func (s *Service) WithHooks(terms *halfdays.Hooks, p *presence.Hooks, o *onsite.Hooks, d *duty.Hooks) *Service {
 	s.terms, s.presence, s.onsite, s.duty = terms, p, o, d
 	return s
+}
+
+// Maintain deletes a year after the end of a school year who had which chore in it, with what was done or skipped, and the chores that nobody has any more
+// (OPERATIONAL, DATA-MODEL §5). The day an epoch ended is known by the feature that keeps the epochs; without it an assignment for one goes a year later.
+func (s *Service) Maintain(ctx context.Context, now time.Time) error {
+	return pgx.BeginFunc(ctx, s.run.Pool, func(tx pgx.Tx) error {
+		var end *time.Time
+		today := command.Today(now)
+		if err := tx.QueryRow(ctx, `SELECT max(upper(period)) FROM released_years WHERE upper(period) <= $1::date`, today.AddDate(-1, 0, 0)).Scan(&end); err != nil || end == nil {
+			return err
+		}
+		terms, err := s.terms.Epochs(ctx, tx, time.Time{}, end.AddDate(0, 0, -1))
+		if err != nil {
+			return err
+		}
+		over := []string{}
+		for _, t := range terms {
+			if t.Last.Before(*end) {
+				over = append(over, t.ID)
+			}
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM chore_assignments WHERE day < $1::date OR last_week < $1::date OR term_id = ANY($2::uuid[]) OR term_id IS NOT NULL AND created_at < $3::date`,
+			*end, over, end.AddDate(-1, 0, 0)); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+			DELETE FROM chores ch WHERE NOT EXISTS (SELECT 1 FROM chore_assignments a WHERE a.chore_id = ch.chore_id)
+			  AND (ch.archived_at < $1::date OR ch.academic_year_id IN (SELECT academic_year_id FROM released_years WHERE upper(period) <= $1::date))`, *end)
+		return err
+	})
 }

@@ -788,7 +788,9 @@ type GetChorePlanResponse struct {
 	// The day of the list by the epoch, or Monday to Friday of the week of the day.
 	Days []*ChoreDay `protobuf:"bytes,8,rep,name=days,proto3" json:"days,omitempty"`
 	// The children of the list: by the day whoever had the fewest chores first, by the epoch by first name.
-	Pupils        []*ChorePupil `protobuf:"bytes,9,rep,name=pupils,proto3" json:"pupils,omitempty"`
+	Pupils []*ChorePupil `protobuf:"bytes,9,rep,name=pupils,proto3" json:"pupils,omitempty"`
+	// An own child of the caller is on the list, and the answer says nothing about her: what looks free or empty may not be.
+	OwnLeftOut    bool `protobuf:"varint,10,opt,name=own_left_out,json=ownLeftOut,proto3" json:"own_left_out,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -886,6 +888,13 @@ func (x *GetChorePlanResponse) GetPupils() []*ChorePupil {
 	return nil
 }
 
+func (x *GetChorePlanResponse) GetOwnLeftOut() bool {
+	if x != nil {
+		return x.OwnLeftOut
+	}
+	return false
+}
+
 // A child of a list by the epoch or by the day.
 type ChorePupil struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -913,6 +922,8 @@ type ChorePupil struct {
 	ChoreId string `protobuf:"bytes,11,opt,name=chore_id,json=choreId,proto3" json:"chore_id,omitempty"`
 	// Name of the chore she had in the epoch before; empty for none.
 	PreviousChore string `protobuf:"bytes,12,opt,name=previous_chore,json=previousChore,proto3" json:"previous_chore,omitempty"`
+	// The names of the chores she has on the day; what is only proposed is not among them.
+	Today         []string `protobuf:"bytes,13,rep,name=today,proto3" json:"today,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1029,6 +1040,13 @@ func (x *ChorePupil) GetPreviousChore() string {
 		return x.PreviousChore
 	}
 	return ""
+}
+
+func (x *ChorePupil) GetToday() []string {
+	if x != nil {
+		return x.Today
+	}
+	return nil
 }
 
 // How often a child had a chore.
@@ -2000,7 +2018,9 @@ type GetClassChoresResponse struct {
 	// The Mondays of the school year's weeks with a school day: the only weeks that are shown and checked.
 	Weeks []*v1.LocalDate `protobuf:"bytes,6,rep,name=weeks,proto3" json:"weeks,omitempty"`
 	// The rules of the list.
-	Rules         *ChoreRules `protobuf:"bytes,7,opt,name=rules,proto3" json:"rules,omitempty"`
+	Rules *ChoreRules `protobuf:"bytes,7,opt,name=rules,proto3" json:"rules,omitempty"`
+	// An own child of the caller is on the list, and the answer says nothing about her.
+	OwnLeftOut    bool `protobuf:"varint,8,opt,name=own_left_out,json=ownLeftOut,proto3" json:"own_left_out,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2084,6 +2104,13 @@ func (x *GetClassChoresResponse) GetRules() *ChoreRules {
 	return nil
 }
 
+func (x *GetClassChoresResponse) GetOwnLeftOut() bool {
+	if x != nil {
+		return x.OwnLeftOut
+	}
+	return false
+}
+
 // A chore of a class (*Ämtli*), for example watering the plants.
 type Chore struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2108,7 +2135,9 @@ type Chore struct {
 	// Version of the row.
 	Version int64 `protobuf:"varint,10,opt,name=version,proto3" json:"version,omitempty"`
 	// In a list by the epoch: the weekdays on which nobody who has it is there by her week.
-	Uncovered     []int32 `protobuf:"varint,11,rep,packed,name=uncovered,proto3" json:"uncovered,omitempty"`
+	Uncovered []int32 `protobuf:"varint,11,rep,packed,name=uncovered,proto3" json:"uncovered,omitempty"`
+	// In a list by the epoch, for a chore with a number: how many children it lacks in the epoch that is shown; below 0 it has too many.
+	Missing       int32 `protobuf:"varint,12,opt,name=missing,proto3" json:"missing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2220,6 +2249,13 @@ func (x *Chore) GetUncovered() []int32 {
 	return nil
 }
 
+func (x *Chore) GetMissing() int32 {
+	if x != nil {
+		return x.Missing
+	}
+	return 0
+}
+
 // A student with her chores and checks.
 type ChoreStudent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2232,7 +2268,9 @@ type ChoreStudent struct {
 	// The student's chore assignments of the school year, archived chores included.
 	Assignments []*ChoreAssignment `protobuf:"bytes,4,rep,name=assignments,proto3" json:"assignments,omitempty"`
 	// The number of checks nicht erledigt in the school year.
-	NotDone       int32 `protobuf:"varint,5,opt,name=not_done,json=notDone,proto3" json:"not_done,omitempty"`
+	NotDone int32 `protobuf:"varint,5,opt,name=not_done,json=notDone,proto3" json:"not_done,omitempty"`
+	// Her level shows her guardians the chores and tells them; set in the list of a class.
+	Parents       bool `protobuf:"varint,6,opt,name=parents,proto3" json:"parents,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2300,6 +2338,13 @@ func (x *ChoreStudent) GetNotDone() int32 {
 		return x.NotDone
 	}
 	return 0
+}
+
+func (x *ChoreStudent) GetParents() bool {
+	if x != nil {
+		return x.Parents
+	}
+	return false
 }
 
 // The assignment of one chore to one student for a range of school weeks, with its weekly checks.
@@ -3437,7 +3482,7 @@ const file_schulkern_core_v1_chores_proto_rawDesc = "" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x03 \x01(\tR\alevelId\x120\n" +
 	"\x03day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x17\n" +
-	"\aterm_id\x18\x05 \x01(\tR\x06termId\"\x9f\x03\n" +
+	"\aterm_id\x18\x05 \x01(\tR\x06termId\"\xc1\x03\n" +
 	"\x14GetChorePlanResponse\x12\x1d\n" +
 	"\n" +
 	"class_name\x18\x01 \x01(\tR\tclassName\x123\n" +
@@ -3448,7 +3493,10 @@ const file_schulkern_core_v1_chores_proto_rawDesc = "" +
 	"\aterm_id\x18\x06 \x01(\tR\x06termId\x120\n" +
 	"\x03day\x18\a \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12/\n" +
 	"\x04days\x18\b \x03(\v2\x1b.schulkern.core.v1.ChoreDayR\x04days\x125\n" +
-	"\x06pupils\x18\t \x03(\v2\x1d.schulkern.core.v1.ChorePupilR\x06pupils\"\xa4\x03\n" +
+	"\x06pupils\x18\t \x03(\v2\x1d.schulkern.core.v1.ChorePupilR\x06pupils\x12 \n" +
+	"\fown_left_out\x18\n" +
+	" \x01(\bR\n" +
+	"ownLeftOut\"\xba\x03\n" +
 	"\n" +
 	"ChorePupil\x12\x1d\n" +
 	"\n" +
@@ -3465,7 +3513,8 @@ const file_schulkern_core_v1_chores_proto_rawDesc = "" +
 	"\rassignment_id\x18\n" +
 	" \x01(\tR\fassignmentId\x12\x19\n" +
 	"\bchore_id\x18\v \x01(\tR\achoreId\x12%\n" +
-	"\x0eprevious_chore\x18\f \x01(\tR\rpreviousChore\"6\n" +
+	"\x0eprevious_chore\x18\f \x01(\tR\rpreviousChore\x12\x14\n" +
+	"\x05today\x18\r \x03(\tR\x05today\"6\n" +
 	"\n" +
 	"ChoreCount\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
@@ -3525,7 +3574,7 @@ const file_schulkern_core_v1_chores_proto_rawDesc = "" +
 	"\x15GetClassChoresRequest\x12\x19\n" +
 	"\bclass_id\x18\x01 \x01(\tR\aclassId\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x19\n" +
-	"\blevel_id\x18\x03 \x01(\tR\alevelId\"\xc8\x02\n" +
+	"\blevel_id\x18\x03 \x01(\tR\alevelId\"\xea\x02\n" +
 	"\x16GetClassChoresResponse\x12\x19\n" +
 	"\bclass_id\x18\x01 \x01(\tR\aclassId\x12\x1d\n" +
 	"\n" +
@@ -3534,7 +3583,9 @@ const file_schulkern_core_v1_chores_proto_rawDesc = "" +
 	"\bstudents\x18\x04 \x03(\v2\x1f.schulkern.core.v1.ChoreStudentR\bstudents\x12\x1a\n" +
 	"\beditable\x18\x05 \x01(\bR\beditable\x124\n" +
 	"\x05weeks\x18\x06 \x03(\v2\x1e.schulkern.common.v1.LocalDateR\x05weeks\x123\n" +
-	"\x05rules\x18\a \x01(\v2\x1d.schulkern.core.v1.ChoreRulesR\x05rules\"\xaa\x02\n" +
+	"\x05rules\x18\a \x01(\v2\x1d.schulkern.core.v1.ChoreRulesR\x05rules\x12 \n" +
+	"\fown_left_out\x18\b \x01(\bR\n" +
+	"ownLeftOut\"\xc4\x02\n" +
 	"\x05Chore\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -3547,7 +3598,8 @@ const file_schulkern_core_v1_chores_proto_rawDesc = "" +
 	"\x05extra\x18\t \x01(\bR\x05extra\x12\x18\n" +
 	"\aversion\x18\n" +
 	" \x01(\x03R\aversion\x12\x1c\n" +
-	"\tuncovered\x18\v \x03(\x05R\tuncovered\"\xca\x01\n" +
+	"\tuncovered\x18\v \x03(\x05R\tuncovered\x12\x18\n" +
+	"\amissing\x18\f \x01(\x05R\amissing\"\xe4\x01\n" +
 	"\fChoreStudent\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -3555,7 +3607,8 @@ const file_schulkern_core_v1_chores_proto_rawDesc = "" +
 	"first_name\x18\x02 \x01(\tR\tfirstName\x12\x1b\n" +
 	"\tlast_name\x18\x03 \x01(\tR\blastName\x12D\n" +
 	"\vassignments\x18\x04 \x03(\v2\".schulkern.core.v1.ChoreAssignmentR\vassignments\x12\x19\n" +
-	"\bnot_done\x18\x05 \x01(\x05R\anotDone\"\xc3\x03\n" +
+	"\bnot_done\x18\x05 \x01(\x05R\anotDone\x12\x18\n" +
+	"\aparents\x18\x06 \x01(\bR\aparents\"\xc3\x03\n" +
 	"\x0fChoreAssignment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\bchore_id\x18\x02 \x01(\tR\achoreId\x12\x1d\n" +

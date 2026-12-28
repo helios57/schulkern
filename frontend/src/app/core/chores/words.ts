@@ -48,12 +48,13 @@ export function choreLine(i18n: Texts, c: Chore): string {
     .join(' · ');
 }
 
-/** "kommt um 10:00, geht um 12:00, noch nicht abgehakt" */
-export function remark(i18n: Texts, p: ChorePupil, open: boolean): string {
+/** "kommt um 10:00, geht um 12:00, noch nicht abgehakt, heute: Oben" */
+export function remark(i18n: Texts, p: ChorePupil, open: boolean, today: boolean): string {
   return [
     p.comes && i18n.t('chores.comes', { time: p.comes }),
     p.leaves && i18n.t('chores.leaves', { time: p.leaves }),
     open && i18n.t('chores.notTicked'),
+    p.today.length > 0 && i18n.t(today ? 'chores.hasToday' : 'chores.hasThatDay', { list: listed(i18n, p.today) }),
   ]
     .filter(Boolean)
     .join(', ');
@@ -108,7 +109,7 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
   name: 'chores.error.nameTaken',
   no_epochs: 'chores.error.noEpochs',
 };
-const CHANGED = ['not_skipped', 'archived', 'chore', 'assignment', 'period', 'class', 'student_id'];
+const CHANGED = ['not_skipped', 'has_it', 'archived', 'chore', 'assignment', 'period', 'class', 'student_id'];
 
 /** Why a change was not saved. */
 export function refusalKey(message: string): I18nKey {

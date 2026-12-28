@@ -79,7 +79,8 @@ type ChoreServiceClient interface {
 	// "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
 	// archived chore, "not_in_class" for a student who is not on the list today, "holiday_weeks" for weeks without a school day, "period" for a request
 	// that does not fit the rules of the level, "no_school" for a day without lessons, "week_over" for a day of a week that is over,
-	// "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more; INVALID_ARGUMENT
+	// "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more, "has_it" for one when she has the
+	// chore on that day for another reason; INVALID_ARGUMENT
 	// "term_id" for an epoch that nobody knows; PERMISSION_DENIED "own_child" for an own child in a list that is checked by the day or shows the guardians nothing.
 	AssignChore(ctx context.Context, in *AssignChoreRequest, opts ...grpc.CallOption) (*AssignChoreResponse, error)
 	// Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT
@@ -113,7 +114,7 @@ type ChoreServiceClient interface {
 	RemoveChoreAssignment(ctx context.Context, in *RemoveChoreAssignmentRequest, opts ...grpc.CallOption) (*RemoveChoreAssignmentResponse, error)
 	// Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the
 	// team hears of it. INVALID_ARGUMENT "assignment_id" or "idempotency_key" (no UUID), "state"; NOT_FOUND "assignment"; PERMISSION_DENIED "class", "own_child";
-	// FAILED_PRECONDITION "period" for a chore that is not checked by the day, "day_not_started", "week_over", "excused" for a child who was reported absent.
+	// FAILED_PRECONDITION "period" for a chore that is not checked by the day, "day_not_started", "week_over", "excused" for a child who was reported absent or missed by the check-in.
 	MarkChore(ctx context.Context, in *MarkChoreRequest, opts ...grpc.CallOption) (*MarkChoreResponse, error)
 	// Asks for nothing more after a skipped chore: its proposals end. The errors are those of MarkChore without "state", "week_over" and "excused";
 	// FAILED_PRECONDITION "not_skipped" for a chore that nobody skipped.
@@ -323,7 +324,8 @@ type ChoreServiceServer interface {
 	// "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
 	// archived chore, "not_in_class" for a student who is not on the list today, "holiday_weeks" for weeks without a school day, "period" for a request
 	// that does not fit the rules of the level, "no_school" for a day without lessons, "week_over" for a day of a week that is over,
-	// "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more; INVALID_ARGUMENT
+	// "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more, "has_it" for one when she has the
+	// chore on that day for another reason; INVALID_ARGUMENT
 	// "term_id" for an epoch that nobody knows; PERMISSION_DENIED "own_child" for an own child in a list that is checked by the day or shows the guardians nothing.
 	AssignChore(context.Context, *AssignChoreRequest) (*AssignChoreResponse, error)
 	// Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT
@@ -357,7 +359,7 @@ type ChoreServiceServer interface {
 	RemoveChoreAssignment(context.Context, *RemoveChoreAssignmentRequest) (*RemoveChoreAssignmentResponse, error)
 	// Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the
 	// team hears of it. INVALID_ARGUMENT "assignment_id" or "idempotency_key" (no UUID), "state"; NOT_FOUND "assignment"; PERMISSION_DENIED "class", "own_child";
-	// FAILED_PRECONDITION "period" for a chore that is not checked by the day, "day_not_started", "week_over", "excused" for a child who was reported absent.
+	// FAILED_PRECONDITION "period" for a chore that is not checked by the day, "day_not_started", "week_over", "excused" for a child who was reported absent or missed by the check-in.
 	MarkChore(context.Context, *MarkChoreRequest) (*MarkChoreResponse, error)
 	// Asks for nothing more after a skipped chore: its proposals end. The errors are those of MarkChore without "state", "week_over" and "excused";
 	// FAILED_PRECONDITION "not_skipped" for a chore that nobody skipped.

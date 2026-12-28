@@ -20,6 +20,8 @@ export class EditState<D extends object> {
   private was = '';
   /** What was opened while a save ran: it takes the place of the form once that has gone through. */
   private next: D | undefined;
+  /** The save that is under way, false when it did not go through. */
+  private sent: Promise<boolean> | undefined;
 
   open(draft: D): void {
     if (this.saving()) {
@@ -39,6 +41,11 @@ export class EditState<D extends object> {
   dirty(): boolean {
     const draft = this.draft();
     return draft !== null && contentOf(draft) !== this.was;
+  }
+
+  /** The save that is under way: whoever leaves in that moment waits for its answer (Leave). */
+  settles(): Promise<boolean> | undefined {
+    return this.saving() ? this.sent : undefined;
   }
 
   /** The person leaves without saving. */
@@ -61,9 +68,16 @@ export class EditState<D extends object> {
    * Runs a save of the draft; true when it went through and its form is still the open one. keyOf gives the idempotency key of what the save sends:
    * the same request again keeps its key, so a lost answer saves nothing twice, and any other one, also another command, has its own. A form that she opened meanwhile opens now, but never over a refusal: that one stays to be read.
    */
-  async run(save: (draft: D, keyOf: (request: object) => string) => Promise<void>): Promise<boolean> {
+  run(save: (draft: D, keyOf: (request: object) => string) => Promise<void>): Promise<boolean> {
     const draft = this.draft();
-    if (!draft || this.saving()) return false;
+    if (!draft || this.saving()) return Promise.resolve(false);
+    return (this.sent = this.send(draft, save));
+  }
+
+  private async send(
+    draft: D,
+    save: (draft: D, keyOf: (request: object) => string) => Promise<void>,
+  ): Promise<boolean> {
     this.saving.set(true);
     this.refusal.set('');
     this.stale.clear();

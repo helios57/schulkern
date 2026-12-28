@@ -24,7 +24,7 @@ func (s *Service) GetClassChores(ctx context.Context, req *corev1.GetClassChores
 		if err != nil {
 			return err
 		}
-		out.ClassId, out.ClassName, out.Editable, out.Rules = g.classID, g.className, g.edit, g.rules
+		out.ClassId, out.ClassName, out.Editable, out.Rules, out.OwnLeftOut = g.classID, g.className, g.edit, g.rules, g.leftOut()
 		all, err := readChores(ctx, tx, g)
 		if err != nil {
 			return err
@@ -50,7 +50,7 @@ func (s *Service) GetClassChores(ctx context.Context, req *corev1.GetClassChores
 func byWeeks(ctx context.Context, db command.Querier, g group, weeks []time.Time) ([]*corev1.ChoreStudent, error) {
 	students := []*corev1.ChoreStudent{}
 	for _, x := range g.shown() {
-		students = append(students, &corev1.ChoreStudent{StudentId: x.ID, FirstName: x.FirstName, LastName: x.LastName})
+		students = append(students, &corev1.ChoreStudent{StudentId: x.ID, FirstName: x.FirstName, LastName: x.LastName, Parents: g.of(x.ID).Parents})
 	}
 	return students, assignments(ctx, db, students, weeks, g.from, g.args()...)
 }
@@ -152,7 +152,7 @@ func (s *Service) ListFamilyChores(ctx context.Context, _ *corev1.ListFamilyChor
 			if err != nil {
 				return err
 			}
-			if !ok || !x.own && !g.rules.Parents {
+			if !ok || !x.own && !g.of(x.StudentId).Parents {
 				continue
 			}
 			st := &corev1.ChoreStudent{StudentId: x.StudentId, FirstName: x.FirstName, LastName: x.LastName}
@@ -175,7 +175,7 @@ func (s *Service) ListFamilyChores(ctx context.Context, _ *corev1.ListFamilyChor
 
 // listOf is the list on which a child stands; ok is false between two school years.
 func (s *Service) listOf(ctx context.Context, tx pgx.Tx, at school, x people.Pupil) (group, bool, error) {
-	g := group{}
+	g := group{byLevel: at.rules, levels: map[string]string{x.ID: x.LevelID}}
 	rows, err := tx.Query(ctx, `SELECT academic_year_id::text, lower(period), upper(period) FROM released_years WHERE period @> $1::date`, command.ISO(at.today))
 	if err != nil {
 		return g, false, err
@@ -184,7 +184,7 @@ func (s *Service) listOf(ctx context.Context, tx pgx.Tx, at school, x people.Pup
 	if _, err := pgx.ForEachRow(rows, []any{&year, &g.from, &g.to}, func() error { return nil }); err != nil || year == "" {
 		return g, false, err
 	}
-	if g.rules = at.rules.of(x.LevelID); g.rules.ByLevel {
+	if g.rules = at.rules.of(x.LevelID).ChoreRules; g.rules.ByLevel {
 		g.level, g.site = x.LevelID, x.SiteID
 	} else {
 		g.classID, g.yearID = x.ClassID, year

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/chores"
@@ -143,6 +144,10 @@ func TestEveryStatementFails(t *testing.T) {
 	} {
 		l.fails(name, db, call)
 	}
+	l.fails("AssignChore, a day that she has", db, func() error {
+		_, err := svc.AssignChore(karin, &corev1.AssignChoreRequest{IdempotencyKey: key(), ChoreId: l.chores["oben"], StudentId: l.pupils["Norah Keller"], Day: tu, AgainOf: skipped})
+		return err
+	})
 	// One after the other: each takes away what the next one needs no more.
 	l.fails("WaiveChore", db, func() error {
 		_, err := svc.WaiveChore(karin, &corev1.WaiveChoreRequest{IdempotencyKey: key(), AssignmentId: skipped})
@@ -197,7 +202,15 @@ func TestEveryStatementFails(t *testing.T) {
 		return err
 	})
 	l.fails("ChangeChore", db, func() error {
-		_, err := svc.ChangeChore(karin, &corev1.ChangeChoreRequest{IdempotencyKey: key(), Chore: &corev1.Chore{Id: tafel.Chore.Id, Name: "Tafel", Extra: true, Version: 1}})
+		_, err := svc.ChangeChore(karin, &corev1.ChangeChoreRequest{IdempotencyKey: key(), Chore: &corev1.Chore{Id: tafel.Chore.Id, Name: "Tafel", Extra: true, Parts: []corev1.DayPart{corev1.DayPart_DAY_PART_MORNING}, Version: 1}})
+		return err
+	})
+	// The job in the night answers nobody: it hands on what the database said.
+	l.fails("Maintain", db, func() error {
+		err := svc.Maintain(context.Background(), time.Date(2029, 9, 1, 3, 30, 0, 0, clock.Zurich))
+		if errors.Is(err, errGone) {
+			return status.Error(codes.Internal, err.Error())
+		}
 		return err
 	})
 }

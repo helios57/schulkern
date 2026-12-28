@@ -108,6 +108,8 @@ const (
 // CheckIn is the feature that keeps the check-in: safety. It is asked about the half-day of the instant.
 type CheckIn interface {
 	CheckedIn(ctx context.Context, tx pgx.Tx, now time.Time) (map[string]Ticked, error)
+	// Missed are the half-days from first to last on which the check-in missed a child who was expected and had not been seen by its end.
+	Missed(ctx context.Context, tx pgx.Tx, first, last time.Time, students []string) (map[string]map[time.Time]presence.Halves, error)
 }
 
 // CheckedIn is what the check-in says now; nothing without one.
@@ -116,6 +118,14 @@ func (h *Hooks) CheckedIn(ctx context.Context, tx pgx.Tx, now time.Time) (map[st
 		return nil, nil
 	}
 	return h.checkIn.CheckedIn(ctx, tx, now)
+}
+
+// Missed are the half-days on which the check-in missed a child; none without one.
+func (h *Hooks) Missed(ctx context.Context, tx pgx.Tx, first, last time.Time, students []string) (map[string]map[time.Time]presence.Halves, error) {
+	if h == nil || h.checkIn == nil || len(students) == 0 {
+		return nil, nil
+	}
+	return h.checkIn.Missed(ctx, tx, first, last, students)
 }
 
 // Hooks are what the enabled features registered, once at start; read-only afterwards.

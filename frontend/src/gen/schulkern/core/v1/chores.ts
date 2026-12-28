@@ -370,6 +370,8 @@ export interface GetChorePlanResponse {
   days: ChoreDay[];
   /** The children of the list: by the day whoever had the fewest chores first, by the epoch by first name. */
   pupils: ChorePupil[];
+  /** An own child of the caller is on the list, and the answer says nothing about her: what looks free or empty may not be. */
+  ownLeftOut: boolean;
 }
 
 /** A child of a list by the epoch or by the day. */
@@ -398,6 +400,8 @@ export interface ChorePupil {
   choreId: string;
   /** Name of the chore she had in the epoch before; empty for none. */
   previousChore: string;
+  /** The names of the chores she has on the day; what is only proposed is not among them. */
+  today: string[];
 }
 
 /** How often a child had a chore. */
@@ -566,7 +570,11 @@ export interface GetClassChoresResponse {
   /** The Mondays of the school year's weeks with a school day: the only weeks that are shown and checked. */
   weeks: LocalDate[];
   /** The rules of the list. */
-  rules: ChoreRules | undefined;
+  rules:
+    | ChoreRules
+    | undefined;
+  /** An own child of the caller is on the list, and the answer says nothing about her. */
+  ownLeftOut: boolean;
 }
 
 /** A chore of a class (*Ämtli*), for example watering the plants. */
@@ -593,6 +601,8 @@ export interface Chore {
   version: bigint;
   /** In a list by the epoch: the weekdays on which nobody who has it is there by her week. */
   uncovered: number[];
+  /** In a list by the epoch, for a chore with a number: how many children it lacks in the epoch that is shown; below 0 it has too many. */
+  missing: number;
 }
 
 /** A student with her chores and checks. */
@@ -607,6 +617,8 @@ export interface ChoreStudent {
   assignments: ChoreAssignment[];
   /** The number of checks nicht erledigt in the school year. */
   notDone: number;
+  /** Her level shows her guardians the chores and tells them; set in the list of a class. */
+  parents: boolean;
 }
 
 /** The assignment of one chore to one student for a range of school weeks, with its weekly checks. */
@@ -1619,6 +1631,7 @@ function createBaseGetChorePlanResponse(): GetChorePlanResponse {
     day: undefined,
     days: [],
     pupils: [],
+    ownLeftOut: false,
   };
 }
 
@@ -1650,6 +1663,9 @@ export const GetChorePlanResponse: MessageFns<GetChorePlanResponse> = {
     }
     for (const v of message.pupils) {
       ChorePupil.encode(v!, writer.uint32(74).fork()).join();
+    }
+    if (message.ownLeftOut !== false) {
+      writer.uint32(80).bool(message.ownLeftOut);
     }
     return writer;
   },
@@ -1739,6 +1755,14 @@ export const GetChorePlanResponse: MessageFns<GetChorePlanResponse> = {
             message.pupils.push(ChorePupil.decode(reader, reader.uint32()));
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.ownLeftOut = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1770,6 +1794,11 @@ export const GetChorePlanResponse: MessageFns<GetChorePlanResponse> = {
       day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
       days: globalThis.Array.isArray(object?.days) ? object.days.map((e: any) => ChoreDay.fromJSON(e)) : [],
       pupils: globalThis.Array.isArray(object?.pupils) ? object.pupils.map((e: any) => ChorePupil.fromJSON(e)) : [],
+      ownLeftOut: isSet(object.ownLeftOut)
+        ? globalThis.Boolean(object.ownLeftOut)
+        : isSet(object.own_left_out)
+        ? globalThis.Boolean(object.own_left_out)
+        : false,
     };
   },
 
@@ -1802,6 +1831,9 @@ export const GetChorePlanResponse: MessageFns<GetChorePlanResponse> = {
     if (message.pupils?.length) {
       obj.pupils = message.pupils.map((e) => ChorePupil.toJSON(e));
     }
+    if (message.ownLeftOut !== false) {
+      obj.ownLeftOut = message.ownLeftOut;
+    }
     return obj;
   },
 
@@ -1821,6 +1853,7 @@ export const GetChorePlanResponse: MessageFns<GetChorePlanResponse> = {
     message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
     message.days = object.days?.map((e) => ChoreDay.fromPartial(e)) || [];
     message.pupils = object.pupils?.map((e) => ChorePupil.fromPartial(e)) || [];
+    message.ownLeftOut = object.ownLeftOut ?? false;
     return message;
   },
 };
@@ -1839,6 +1872,7 @@ function createBaseChorePupil(): ChorePupil {
     assignmentId: "",
     choreId: "",
     previousChore: "",
+    today: [],
   };
 }
 
@@ -1879,6 +1913,9 @@ export const ChorePupil: MessageFns<ChorePupil> = {
     }
     if (message.previousChore !== "") {
       writer.uint32(98).string(message.previousChore);
+    }
+    for (const v of message.today) {
+      writer.uint32(106).string(v!);
     }
     return writer;
   },
@@ -1992,6 +2029,14 @@ export const ChorePupil: MessageFns<ChorePupil> = {
             message.previousChore = reader.string();
             continue;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.today.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2046,6 +2091,9 @@ export const ChorePupil: MessageFns<ChorePupil> = {
         : isSet(object.previous_chore)
         ? globalThis.String(object.previous_chore)
         : "",
+      today: globalThis.Array.isArray(object?.today)
+        ? object.today.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -2087,6 +2135,9 @@ export const ChorePupil: MessageFns<ChorePupil> = {
     if (message.previousChore !== "") {
       obj.previousChore = message.previousChore;
     }
+    if (message.today?.length) {
+      obj.today = message.today;
+    }
     return obj;
   },
 
@@ -2107,6 +2158,7 @@ export const ChorePupil: MessageFns<ChorePupil> = {
     message.assignmentId = object.assignmentId ?? "";
     message.choreId = object.choreId ?? "";
     message.previousChore = object.previousChore ?? "";
+    message.today = object.today?.map((e) => e) || [];
     return message;
   },
 };
@@ -3681,7 +3733,16 @@ export const GetClassChoresRequest: MessageFns<GetClassChoresRequest> = {
 };
 
 function createBaseGetClassChoresResponse(): GetClassChoresResponse {
-  return { classId: "", className: "", chores: [], students: [], editable: false, weeks: [], rules: undefined };
+  return {
+    classId: "",
+    className: "",
+    chores: [],
+    students: [],
+    editable: false,
+    weeks: [],
+    rules: undefined,
+    ownLeftOut: false,
+  };
 }
 
 export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
@@ -3706,6 +3767,9 @@ export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
     }
     if (message.rules !== undefined) {
       ChoreRules.encode(message.rules, writer.uint32(58).fork()).join();
+    }
+    if (message.ownLeftOut !== false) {
+      writer.uint32(64).bool(message.ownLeftOut);
     }
     return writer;
   },
@@ -3779,6 +3843,14 @@ export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
             message.rules = ChoreRules.decode(reader, reader.uint32());
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.ownLeftOut = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3810,6 +3882,11 @@ export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
       editable: isSet(object.editable) ? globalThis.Boolean(object.editable) : false,
       weeks: globalThis.Array.isArray(object?.weeks) ? object.weeks.map((e: any) => LocalDate.fromJSON(e)) : [],
       rules: isSet(object.rules) ? ChoreRules.fromJSON(object.rules) : undefined,
+      ownLeftOut: isSet(object.ownLeftOut)
+        ? globalThis.Boolean(object.ownLeftOut)
+        : isSet(object.own_left_out)
+        ? globalThis.Boolean(object.own_left_out)
+        : false,
     };
   },
 
@@ -3836,6 +3913,9 @@ export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
     if (message.rules !== undefined) {
       obj.rules = ChoreRules.toJSON(message.rules);
     }
+    if (message.ownLeftOut !== false) {
+      obj.ownLeftOut = message.ownLeftOut;
+    }
     return obj;
   },
 
@@ -3853,6 +3933,7 @@ export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
     message.rules = (object.rules !== undefined && object.rules !== null)
       ? ChoreRules.fromPartial(object.rules)
       : undefined;
+    message.ownLeftOut = object.ownLeftOut ?? false;
     return message;
   },
 };
@@ -3870,6 +3951,7 @@ function createBaseChore(): Chore {
     extra: false,
     version: 0n,
     uncovered: [],
+    missing: 0,
   };
 }
 
@@ -3922,6 +4004,9 @@ export const Chore: MessageFns<Chore> = {
         writer.int32(v);
       }
       writer.join();
+    }
+    if (message.missing !== 0) {
+      writer.uint32(96).int32(message.missing);
     }
     return writer;
   },
@@ -4057,6 +4142,14 @@ export const Chore: MessageFns<Chore> = {
 
             break;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.missing = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4088,6 +4181,7 @@ export const Chore: MessageFns<Chore> = {
       uncovered: globalThis.Array.isArray(object?.uncovered)
         ? object.uncovered.map((e: any) => globalThis.Number(e))
         : [],
+      missing: isSet(object.missing) ? globalThis.Number(object.missing) : 0,
     };
   },
 
@@ -4126,6 +4220,9 @@ export const Chore: MessageFns<Chore> = {
     if (message.uncovered?.length) {
       obj.uncovered = message.uncovered.map((e) => Math.round(e));
     }
+    if (message.missing !== 0) {
+      obj.missing = Math.round(message.missing);
+    }
     return obj;
   },
 
@@ -4145,12 +4242,13 @@ export const Chore: MessageFns<Chore> = {
     message.extra = object.extra ?? false;
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     message.uncovered = object.uncovered?.map((e) => e) || [];
+    message.missing = object.missing ?? 0;
     return message;
   },
 };
 
 function createBaseChoreStudent(): ChoreStudent {
-  return { studentId: "", firstName: "", lastName: "", assignments: [], notDone: 0 };
+  return { studentId: "", firstName: "", lastName: "", assignments: [], notDone: 0, parents: false };
 }
 
 export const ChoreStudent: MessageFns<ChoreStudent> = {
@@ -4169,6 +4267,9 @@ export const ChoreStudent: MessageFns<ChoreStudent> = {
     }
     if (message.notDone !== 0) {
       writer.uint32(40).int32(message.notDone);
+    }
+    if (message.parents !== false) {
+      writer.uint32(48).bool(message.parents);
     }
     return writer;
   },
@@ -4226,6 +4327,14 @@ export const ChoreStudent: MessageFns<ChoreStudent> = {
             message.notDone = reader.int32();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.parents = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4263,6 +4372,7 @@ export const ChoreStudent: MessageFns<ChoreStudent> = {
         : isSet(object.not_done)
         ? globalThis.Number(object.not_done)
         : 0,
+      parents: isSet(object.parents) ? globalThis.Boolean(object.parents) : false,
     };
   },
 
@@ -4283,6 +4393,9 @@ export const ChoreStudent: MessageFns<ChoreStudent> = {
     if (message.notDone !== 0) {
       obj.notDone = Math.round(message.notDone);
     }
+    if (message.parents !== false) {
+      obj.parents = message.parents;
+    }
     return obj;
   },
 
@@ -4296,6 +4409,7 @@ export const ChoreStudent: MessageFns<ChoreStudent> = {
     message.lastName = object.lastName ?? "";
     message.assignments = object.assignments?.map((e) => ChoreAssignment.fromPartial(e)) || [];
     message.notDone = object.notDone ?? 0;
+    message.parents = object.parents ?? false;
     return message;
   },
 };
@@ -6374,7 +6488,8 @@ export const ChoreServiceDefinition = {
      * "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
      * archived chore, "not_in_class" for a student who is not on the list today, "holiday_weeks" for weeks without a school day, "period" for a request
      * that does not fit the rules of the level, "no_school" for a day without lessons, "week_over" for a day of a week that is over,
-     * "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more; INVALID_ARGUMENT
+     * "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more, "has_it" for one when she has the
+     * chore on that day for another reason; INVALID_ARGUMENT
      * "term_id" for an epoch that nobody knows; PERMISSION_DENIED "own_child" for an own child in a list that is checked by the day or shows the guardians nothing.
      */
     assignChore: {
@@ -6471,7 +6586,7 @@ export const ChoreServiceDefinition = {
     /**
      * Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the
      * team hears of it. INVALID_ARGUMENT "assignment_id" or "idempotency_key" (no UUID), "state"; NOT_FOUND "assignment"; PERMISSION_DENIED "class", "own_child";
-     * FAILED_PRECONDITION "period" for a chore that is not checked by the day, "day_not_started", "week_over", "excused" for a child who was reported absent.
+     * FAILED_PRECONDITION "period" for a chore that is not checked by the day, "day_not_started", "week_over", "excused" for a child who was reported absent or missed by the check-in.
      */
     markChore: {
       name: "MarkChore",

@@ -48,10 +48,13 @@ describe('the words of the chores', () => {
 
   it('says who comes, goes and is not ticked yet', async () => {
     const i18n = await german();
-    expect(remark(i18n, ChorePupil.fromPartial({ comes: '10:00', leaves: '12:00' }), true)).toBe(
+    expect(remark(i18n, ChorePupil.fromPartial({ comes: '10:00', leaves: '12:00' }), true, true)).toBe(
       'kommt um 10:00, geht um 12:00, noch nicht abgehakt',
     );
-    expect(remark(i18n, ChorePupil.fromPartial({}), false)).toBe('');
+    expect(remark(i18n, ChorePupil.fromPartial({}), false, true)).toBe('');
+    const has = ChorePupil.fromPartial({ today: ['Oben', 'Küche'] });
+    expect(remark(i18n, has, false, true)).toBe('heute: Oben und Küche');
+    expect(remark(i18n, has, false, false)).toBe('an diesem Tag: Oben und Küche');
   });
 
   it('says for when a chore is given', async () => {

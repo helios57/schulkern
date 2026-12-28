@@ -22,6 +22,9 @@ const (
 	ChoreSheetSubtitle Key = "chores.sheet.subtitle"
 	ChoreSheetChore    Key = "chores.sheet.chore"
 	ChoreSheetNotes    Key = "chores.sheet.notes"
+	// ChoreSheetLeftOut and what stands behind it: an own child of whoever prints the paper is not on it.
+	ChoreSheetLeftOut    Key = "chores.sheet.left_out"
+	ChoreSheetLeftOutWhy Key = "chores.sheet.left_out_why"
 	// The checks of a week as the grid prints them.
 	ChoreDone    Key = "chores.done"
 	ChoreNotDone Key = "chores.not_done"
@@ -41,6 +44,8 @@ func choreCatalogs() map[Locale]map[Key]string {
 			ChoreSheetSubtitle:     "{school} · {when}",
 			ChoreSheetChore:        "Ämtli",
 			ChoreSheetNotes:        "Notizen",
+			ChoreSheetLeftOut:      "Nicht vollständig",
+			ChoreSheetLeftOutWhy:   "Dein eigenes Kind steht nicht darauf. Das ganze Blatt druckt das Sekretariat.",
 			ChoreWeek:              "Woche {week}",
 			ChoreWeeks:             "Wochen {first}–{last}",
 			ChoreGridTitle:         "Ämtli {class}",
@@ -59,6 +64,8 @@ func choreCatalogs() map[Locale]map[Key]string {
 			ChoreSheetSubtitle:     "{school} · {when}",
 			ChoreSheetChore:        "Tâche",
 			ChoreSheetNotes:        "Notes",
+			ChoreSheetLeftOut:      "Pas complet",
+			ChoreSheetLeftOutWhy:   "Ton propre enfant n’y figure pas. Le secrétariat imprime la feuille complète.",
 			ChoreWeek:              "semaine {week}",
 			ChoreWeeks:             "semaines {first}–{last}",
 			ChoreGridTitle:         "Tâches de classe {class}",
@@ -77,6 +84,8 @@ func choreCatalogs() map[Locale]map[Key]string {
 			ChoreSheetSubtitle:     "{school} · {when}",
 			ChoreSheetChore:        "Incarico",
 			ChoreSheetNotes:        "Note",
+			ChoreSheetLeftOut:      "Non completo",
+			ChoreSheetLeftOutWhy:   "Tuo figlio o tua figlia non c’è. Il foglio completo lo stampa la segreteria.",
 			ChoreWeek:              "settimana {week}",
 			ChoreWeeks:             "settimane {first}–{last}",
 			ChoreGridTitle:         "Incarichi di classe {class}",
@@ -95,6 +104,8 @@ func choreCatalogs() map[Locale]map[Key]string {
 			ChoreSheetSubtitle:     "{school} · {when}",
 			ChoreSheetChore:        "Chore",
 			ChoreSheetNotes:        "Notes",
+			ChoreSheetLeftOut:      "Not complete",
+			ChoreSheetLeftOutWhy:   "Your own child is not on it. The office prints the whole sheet.",
 			ChoreWeek:              "week {week}",
 			ChoreWeeks:             "weeks {first}–{last}",
 			ChoreGridTitle:         "Class chores {class}",

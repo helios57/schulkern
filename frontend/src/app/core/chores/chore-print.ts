@@ -22,7 +22,7 @@ const PAPERS: readonly { readonly id: ChorePaper; readonly key: I18nKey }[] = [
 /** The most weeks of a grid. */
 const WEEKS = 6;
 
-/** *Drucken* (UJ-19.S3, S65): the grid of the week, the list of a day or the chores, as a PDF with first names, and up to three empty columns. */
+/** *Drucken* (UJ-19.S3, S64): the grid of the week, the list of a day or the chores, as a PDF with first names, and up to three empty columns. */
 @Component({
   selector: 'sk-chore-print',
   imports: [Button, DateDots, Field, Icon, Input],

@@ -12309,7 +12309,7 @@
    "name": "AssignChore",
    "path": "/api/v1/schulkern.core.v1.ChoreService/AssignChore",
    "summary": "Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then.",
-   "description": "Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then. For weeks and an epoch the student, where the level says so her guardians, and, when the school admin assigns, the class teacher get a notice (PROFILES §3); for a day only the guardians do. Weeks that overlap an assignment of the same chore are saved only with override_reason: without it the answer has overlap and nothing is saved. INVALID_ARGUMENT \"weeks\" for a date that is no Monday, a last_week before first_week or weeks outside the school year, \"student_id\", \"chore_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION \"archived\" for an archived chore, \"not_in_class\" for a student who is not on the list today, \"holiday_weeks\" for weeks without a school day, \"period\" for a request that does not fit the rules of the level, \"no_school\" for a day without lessons, \"week_over\" for a day of a week that is over, \"term_over\" for an epoch that is over, \"not_skipped\" for an again_of that is not skipped any more; INVALID_ARGUMENT \"term_id\" for an epoch that nobody knows; PERMISSION_DENIED \"own_child\" for an own child in a list that is checked by the day or shows the guardians nothing.",
+   "description": "Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then. For weeks and an epoch the student, where the level says so her guardians, and, when the school admin assigns, the class teacher get a notice (PROFILES §3); for a day only the guardians do. Weeks that overlap an assignment of the same chore are saved only with override_reason: without it the answer has overlap and nothing is saved. INVALID_ARGUMENT \"weeks\" for a date that is no Monday, a last_week before first_week or weeks outside the school year, \"student_id\", \"chore_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION \"archived\" for an archived chore, \"not_in_class\" for a student who is not on the list today, \"holiday_weeks\" for weeks without a school day, \"period\" for a request that does not fit the rules of the level, \"no_school\" for a day without lessons, \"week_over\" for a day of a week that is over, \"term_over\" for an epoch that is over, \"not_skipped\" for an again_of that is not skipped any more, \"has_it\" for one when she has the chore on that day for another reason; INVALID_ARGUMENT \"term_id\" for an epoch that nobody knows; PERMISSION_DENIED \"own_child\" for an own child in a list that is checked by the day or shows the guardians nothing.",
    "command": true,
    "template": true,
    "notes": [],
@@ -12347,6 +12347,7 @@
     "week_over",
     "term_over",
     "not_skipped",
+    "has_it",
     "term_id",
     "own_child"
    ],
@@ -12570,10 +12571,11 @@
      "version": "\u003cnumber\u003e",
      "uncovered": [
       "\u003cnumber\u003e"
-     ]
+     ],
+     "missing": "\u003cnumber\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"chore\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"archived\":\"\u003ctrue or false: ask the person\u003e\",\"weekdays\":[\"\u003cnumber\u003e\"],\"parts\":[\"\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e\"],\"seats\":\"\u003cnumber\u003e\",\"standsIn\":\"\u003ctrue or false: ask the person\u003e\",\"extra\":\"\u003ctrue or false: ask the person\u003e\",\"version\":\"\u003cnumber\u003e\",\"uncovered\":[\"\u003cnumber\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/ChangeChore"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"chore\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"archived\":\"\u003ctrue or false: ask the person\u003e\",\"weekdays\":[\"\u003cnumber\u003e\"],\"parts\":[\"\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e\"],\"seats\":\"\u003cnumber\u003e\",\"standsIn\":\"\u003ctrue or false: ask the person\u003e\",\"extra\":\"\u003ctrue or false: ask the person\u003e\",\"version\":\"\u003cnumber\u003e\",\"uncovered\":[\"\u003cnumber\u003e\"],\"missing\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/ChangeChore"
   },
   {
    "service": "ChoreService",
@@ -12855,6 +12857,12 @@
       "json": "pupils",
       "type": "ChorePupil[]",
       "description": "The children of the list: by the day whoever had the fewest chores first, by the epoch by first name."
+     },
+     {
+      "name": "own_left_out",
+      "json": "ownLeftOut",
+      "type": "bool",
+      "description": "An own child of the caller is on the list, and the answer says nothing about her: what looks free or empty may not be."
      }
     ]
    },
@@ -12979,6 +12987,12 @@
       "json": "rules",
       "type": "ChoreRules",
       "description": "The rules of the list."
+     },
+     {
+      "name": "own_left_out",
+      "json": "ownLeftOut",
+      "type": "bool",
+      "description": "An own child of the caller is on the list, and the answer says nothing about her."
      }
     ]
    },
@@ -13160,7 +13174,7 @@
    "name": "MarkChore",
    "path": "/api/v1/schulkern.core.v1.ChoreService/MarkChore",
    "summary": "Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over.",
-   "description": "Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the team hears of it. INVALID_ARGUMENT \"assignment_id\" or \"idempotency_key\" (no UUID), \"state\"; NOT_FOUND \"assignment\"; PERMISSION_DENIED \"class\", \"own_child\"; FAILED_PRECONDITION \"period\" for a chore that is not checked by the day, \"day_not_started\", \"week_over\", \"excused\" for a child who was reported absent.",
+   "description": "Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the team hears of it. INVALID_ARGUMENT \"assignment_id\" or \"idempotency_key\" (no UUID), \"state\"; NOT_FOUND \"assignment\"; PERMISSION_DENIED \"class\", \"own_child\"; FAILED_PRECONDITION \"period\" for a chore that is not checked by the day, \"day_not_started\", \"week_over\", \"excused\" for a child who was reported absent or missed by the check-in.",
    "command": true,
    "template": true,
    "notes": [],

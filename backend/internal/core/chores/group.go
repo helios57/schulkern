@@ -51,40 +51,42 @@ func nameOf[T comparable](names map[string]T, value T) string {
 	return ""
 }
 
-// ruleSet are the rules by level; "" is a child without a level, who has the defaults.
-type ruleSet map[string]*corev1.ChoreRules
+// rule is what a level has set.
+type rule struct {
+	*corev1.ChoreRules
+	// since is the first day on which a skipped chore brings anything; nil from the beginning.
+	since *time.Time
+}
 
-func (r ruleSet) of(level string) *corev1.ChoreRules {
-	if x := r[level]; x != nil {
+// ruleSet are the rules by level; "" is a child without a level, who has the defaults.
+type ruleSet map[string]rule
+
+func (r ruleSet) of(level string) rule {
+	if x, ok := r[level]; ok {
 		return x
 	}
-	return &corev1.ChoreRules{LevelId: level, Period: weeks, Checking: weekly, Parents: true}
+	return rule{ChoreRules: &corev1.ChoreRules{LevelId: level, Period: weeks, Checking: weekly, Parents: true}}
 }
 
 // readRules reads the rules of every level, in the order of the grades.
 func readRules(ctx context.Context, db command.Querier) (ruleSet, []*corev1.ChoreRules, error) {
 	rows, err := db.Query(ctx, `
 		SELECT l.level_id::text, l.name, coalesce(r.by_level, false), coalesce(r.period, 'WEEKS'), coalesce(r.checking, 'WEEKLY'), coalesce(r.parents, true),
-		       coalesce(r.again, false), coalesce(r.row_version, 0)
+		       coalesce(r.again, false), coalesce(r.row_version, 0), r.again_since
 		FROM school_levels l LEFT JOIN chore_rules r USING (level_id) ORDER BY l.grade_from, l.level_id`)
 	if err != nil {
 		return nil, nil, err
 	}
-	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.ChoreRules, error) {
-		x := &corev1.ChoreRules{}
-		var p, c string
-		err := r.Scan(&x.LevelId, &x.LevelName, &x.ByLevel, &p, &c, &x.Parents, &x.Again, &x.Version)
-		x.Period, x.Checking = periods[p], checkings[c]
-		return x, err
-	})
-	if err != nil {
-		return nil, nil, err
-	}
 	set := ruleSet{}
-	for _, x := range list {
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.ChoreRules, error) {
+		x := rule{ChoreRules: &corev1.ChoreRules{}}
+		var p, c string
+		err := r.Scan(&x.LevelId, &x.LevelName, &x.ByLevel, &p, &c, &x.Parents, &x.Again, &x.Version, &x.since)
+		x.Period, x.Checking = periods[p], checkings[c]
 		set[x.LevelId] = x
-	}
-	return set, list, nil
+		return x.ChoreRules, err
+	})
+	return set, list, err
 }
 
 // school is who is at the school today, with the rules of the levels.
@@ -104,7 +106,16 @@ func readSchool(ctx context.Context, db command.Querier, now time.Time) (school,
 	return s, err
 }
 
-// ofClass are the rules of a class: those that most of its children have whose level keeps its chores by class. ok is false for a class whose
+// levels are the levels of the children by their IDs.
+func (s school) levels() map[string]string {
+	out := make(map[string]string, len(s.here))
+	for _, x := range s.here {
+		out[x.ID] = x.LevelID
+	}
+	return out
+}
+
+// ofClass are the rules of a class as a list, whose period and checking are one for all: those that most of its children have whose level keeps its chores by class. ok is false for a class whose
 // children all belong to lists of their level.
 func (s school) ofClass(id string) (rules *corev1.ChoreRules, ok bool) {
 	count, all := map[string]int{}, 0
@@ -123,15 +134,17 @@ func (s school) ofClass(id string) (rules *corev1.ChoreRules, ok bool) {
 			best, most = level, n
 		}
 	}
-	return s.rules.of(best), most > 0 || all == 0
+	return s.rules.of(best).ChoreRules, most > 0 || all == 0
 }
 
 // group is a list of chores with the caller's rights.
 type group struct {
 	classID, className, teacher, yearID string
 	site, level                         string
-	rules                               *corev1.ChoreRules
-	from, to                            time.Time // the school year, to exclusive
+	rules                               *corev1.ChoreRules // of the list
+	byLevel                             ruleSet
+	levels                              map[string]string // of the children of the school
+	from, to                            time.Time         // the school year, to exclusive
 	edit                                bool
 	members                             []people.Pupil
 	// own are the children about whom the caller reads only as a guardian does.
@@ -153,8 +166,27 @@ func (g group) member(id string) bool {
 	return slices.ContainsFunc(g.members, func(x people.Pupil) bool { return x.ID == id })
 }
 
+// of is the rule about one child: that of her level, also in a class in which most children have another one. Only for whoever has left it is the one of the list.
+func (g group) of(student string) rule {
+	if level, ok := g.levels[student]; ok {
+		return g.byLevel.of(level)
+	}
+	return rule{ChoreRules: g.rules}
+}
+
+// makesUp reports whether a chore that the child skipped on a day brings anything.
+func (g group) makesUp(student string, day time.Time) bool {
+	r := g.of(student)
+	return r.Again && (r.since == nil || !day.Before(*r.since))
+}
+
 // hidden reports whether the caller reads nothing about the child here: her own one, whose level shows the guardians nothing.
-func (g group) hidden(student string) bool { return g.own[student] && !g.rules.Parents }
+func (g group) hidden(student string) bool { return g.own[student] && !g.of(student).Parents }
+
+// leftOut reports whether a child of the list is hidden from the caller, so what she reads is not the whole list.
+func (g group) leftOut() bool {
+	return slices.ContainsFunc(g.members, func(x people.Pupil) bool { return g.hidden(x.ID) })
+}
 
 // shown are the children of the list whom the caller reads about.
 func (g group) shown() []people.Pupil {
@@ -163,7 +195,7 @@ func (g group) shown() []people.Pupil {
 
 // decides refuses a change about an own child where the caller reads less than the team does.
 func (g group) decides(student string) error {
-	if g.own[student] && (g.rules.Checking == daily || !g.rules.Parents) {
+	if g.own[student] && (g.rules.Checking == daily || !g.of(student).Parents) {
 		return command.Denied("own_child")
 	}
 	return nil
@@ -229,6 +261,7 @@ func (s *Service) open(ctx context.Context, db command.Querier, now time.Time, p
 	if err != nil {
 		return g, err
 	}
+	g.byLevel, g.levels = at.rules, at.levels()
 	staff := p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) != 0
 	admin, office := p.Roles.Has(authz.RoleSchoolAdmin), p.Roles&authz.Office != 0
 	read := office
@@ -252,7 +285,7 @@ func (s *Service) open(ctx context.Context, db command.Querier, now time.Time, p
 			}
 		}
 	} else {
-		g.rules = at.rules[a.level]
+		g.rules = at.rules[a.level].ChoreRules
 		for _, x := range at.here {
 			if x.LevelID == a.level && x.SiteID == a.site {
 				g.members = append(g.members, x)
@@ -341,7 +374,7 @@ func (s *Service) ListChoreClasses(ctx context.Context, _ *corev1.ListChoreClass
 		found := map[lists.Place]bool{}
 		var levels []*corev1.ChoreClass
 		for _, x := range at.here {
-			at, rules := lists.PlaceOf(x.ListedStudent), at.rules.of(x.LevelID)
+			at, rules := lists.PlaceOf(x.ListedStudent), at.rules.of(x.LevelID).ChoreRules
 			if !rules.ByLevel || found[at] {
 				continue
 			}
@@ -359,22 +392,26 @@ func (s *Service) ListChoreClasses(ctx context.Context, _ *corev1.ListChoreClass
 	})
 }
 
-// shortNames are the first names with as much of the last names as tells the children from each other: what hangs on a wall says no more.
+// shortNames are the first names with as many letters of the last names as tell the children from each other: what hangs on a wall says no more. The whole last
+// name stands there only where nothing shorter differs.
 func shortNames(list []people.Pupil) map[string]string {
-	short := func(x people.Pupil) string {
-		for _, r := range x.LastName {
-			return x.FirstName + " " + string(r) + "."
-		}
-		return x.FirstName
-	}
-	count, out := map[string]int{}, make(map[string]string, len(list))
+	first := func(x people.Pupil) string { return strings.ToLower(x.FirstName) }
+	alike := map[string][]people.Pupil{}
 	for _, x := range list {
-		count[short(x)]++
+		alike[first(x)] = append(alike[first(x)], x)
 	}
+	out := make(map[string]string, len(list))
 	for _, x := range list {
-		out[x.ID] = short(x)
-		if count[out[x.ID]] > 1 {
-			out[x.ID] = strings.TrimSpace(x.FirstName + " " + x.LastName)
+		out[x.ID] = strings.TrimSpace(x.FirstName + " " + x.LastName)
+		letters := []rune(x.LastName)
+		for n := 1; n < max(len(letters), 2) && n <= len(letters); n++ {
+			begin := string(letters[:n])
+			if !slices.ContainsFunc(alike[first(x)], func(y people.Pupil) bool {
+				return y.ID != x.ID && strings.HasPrefix(strings.ToLower(y.LastName), strings.ToLower(begin))
+			}) {
+				out[x.ID] = x.FirstName + " " + strings.TrimRight(begin, " -'’") + "."
+				break
+			}
 		}
 	}
 	return out

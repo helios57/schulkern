@@ -94,12 +94,14 @@ type chore struct {
 	parts           settingsParts
 	seats           int32
 	standsIn, extra bool
+	// since is the first day whose skipped chores bring this one as the extra one; nil from the beginning.
+	since *time.Time
 }
 
-const choreColumns = `ch.chore_id::text, ch.name, ch.note, ch.archived_at IS NOT NULL, ch.row_version, ch.weekdays, ch.parts, ch.seats, ch.stands_in, ch.extra`
+const choreColumns = `ch.chore_id::text, ch.name, ch.note, ch.archived_at IS NOT NULL, ch.row_version, ch.weekdays, ch.parts, ch.seats, ch.stands_in, ch.extra, ch.extra_since`
 
 func (c *chore) fields() []any {
-	return []any{&c.id, &c.name, &c.note, &c.archived, &c.version, &c.weekdays, &c.parts, &c.seats, &c.standsIn, &c.extra}
+	return []any{&c.id, &c.name, &c.note, &c.archived, &c.version, &c.weekdays, &c.parts, &c.seats, &c.standsIn, &c.extra, &c.since}
 }
 
 // on reports whether the chore is held on the weekday of a day.
@@ -166,10 +168,6 @@ func cleaned(in *corev1.Chore) (c chore, err error) {
 // changed writes the live event of a change: to the office, to whoever keeps the list (the class teacher; the team of a level reads it again whoever
 // she is, for the event says only which level it is) and to the given accounts. It says nothing about what changed.
 func changed(ctx context.Context, tx pgx.Tx, now time.Time, g group, entityID string, version int64, userIDs ...string) error {
-	payload, err := proto.Marshal(&corev1.ChoresChanged{ClassId: g.classID, LevelId: g.level})
-	if err != nil {
-		return err
-	}
 	scopes := []string{events.ScopeOffice}
 	if g.classID == "" {
 		scopes = append(scopes, events.ScopeTeachers, events.ScopeCare)
@@ -178,6 +176,14 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, g group, entityID st
 		if id != "" && !slices.Contains(scopes, events.UserScope(id)) {
 			scopes = append(scopes, events.UserScope(id))
 		}
+	}
+	return publish(ctx, tx, now, g, entityID, version, scopes...)
+}
+
+func publish(ctx context.Context, tx pgx.Tx, now time.Time, g group, entityID string, version int64, scopes ...string) error {
+	payload, err := proto.Marshal(&corev1.ChoresChanged{ClassId: g.classID, LevelId: g.level})
+	if err != nil {
+		return err
 	}
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: entityID, RowVersion: version, Payload: payload})
 }
@@ -196,7 +202,7 @@ func onlyExtra(ctx context.Context, tx pgx.Tx, g group, c chore) error {
 	if !c.extra {
 		return nil
 	}
-	_, err := tx.Exec(ctx, `UPDATE chores ch SET extra = false, row_version = row_version + 1 WHERE ch.extra AND ch.archived_at IS NULL AND ch.chore_id IS DISTINCT FROM NULLIF($5, '')::uuid AND `+where, g.args(c.id)...)
+	_, err := tx.Exec(ctx, `UPDATE chores ch SET extra = false, extra_since = NULL, row_version = row_version + 1 WHERE ch.extra AND ch.archived_at IS NULL AND ch.chore_id IS DISTINCT FROM NULLIF($5, '')::uuid AND `+where, g.args(c.id)...)
 	return err
 }
 
@@ -222,9 +228,9 @@ func (s *Service) AddChore(ctx context.Context, req *corev1.AddChoreRequest) (*c
 		}
 		c.version = 1
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO chores (class_id, academic_year_id, level_id, site_id, name, note, weekdays, parts, seats, stands_in, extra, created_by, created_at)
-			VALUES (NULLIF($1, '')::uuid, NULLIF($2, '')::uuid, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid, $5, $6, $7, $8, $9, $10, $11, $12::uuid, $13)
-			RETURNING chore_id::text`, g.args(c.name, c.note, c.weekdays, c.parts, c.seats, c.standsIn, c.extra, p.UserID, now)...).Scan(&c.id); err != nil {
+			INSERT INTO chores (class_id, academic_year_id, level_id, site_id, name, note, weekdays, parts, seats, stands_in, extra, extra_since, created_by, created_at)
+			VALUES (NULLIF($1, '')::uuid, NULLIF($2, '')::uuid, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid, $5, $6, $7, $8, $9, $10, $11, CASE WHEN $11 THEN $12::date END, $13::uuid, $14)
+			RETURNING chore_id::text`, g.args(c.name, c.note, c.weekdays, c.parts, c.seats, c.standsIn, c.extra, command.Today(now), p.UserID, now)...).Scan(&c.id); err != nil {
 			return duplicate(err)
 		}
 		out.Chore = c.wire()
@@ -278,10 +284,22 @@ func (s *Service) ChangeChore(ctx context.Context, req *corev1.ChangeChoreReques
 		if err := onlyExtra(ctx, tx, g, in); err != nil {
 			return err
 		}
+		today := command.Today(now)
+		if in.since = c.since; !in.extra {
+			in.since = nil
+		} else if !c.extra {
+			in.since = &today
+		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE chores SET name = $2, note = $3, weekdays = $4, parts = $5, seats = $6, stands_in = $7, extra = $8, row_version = $9 WHERE chore_id = $1::uuid`,
-			in.id, in.name, in.note, in.weekdays, in.parts, in.seats, in.standsIn, in.extra, in.version); err != nil {
+			UPDATE chores SET name = $2, note = $3, weekdays = $4, parts = $5, seats = $6, stands_in = $7, extra = $8, extra_since = $9, row_version = $10 WHERE chore_id = $1::uuid`,
+			in.id, in.name, in.note, in.weekdays, in.parts, in.seats, in.standsIn, in.extra, in.since, in.version); err != nil {
 			return duplicate(err)
+		}
+		// What is over keeps the parts of the day it had, for they decide whether it counted.
+		if in.parts != c.parts {
+			if _, err := tx.Exec(ctx, `UPDATE chore_assignments SET parts = $2 WHERE chore_id = $1::uuid AND day < $3::date AND parts IS NULL`, c.id, c.parts, today); err != nil {
+				return err
+			}
 		}
 		out.Chore = in.wire()
 		return changed(ctx, tx, now, g, in.id, in.version)
@@ -334,7 +352,7 @@ func (s *Service) RemoveChore(ctx context.Context, req *corev1.RemoveChoreReques
 			return err
 		}
 		if out.Archived {
-			_, err = tx.Exec(ctx, `UPDATE chores SET archived_at = $2, extra = false, row_version = row_version + 1 WHERE chore_id = $1::uuid`, c.id, now)
+			_, err = tx.Exec(ctx, `UPDATE chores SET archived_at = $2, extra = false, extra_since = NULL, row_version = row_version + 1 WHERE chore_id = $1::uuid`, c.id, now)
 		} else {
 			_, err = tx.Exec(ctx, `DELETE FROM chores WHERE chore_id = $1::uuid`, c.id)
 		}
@@ -396,18 +414,23 @@ func (s *Service) SaveChoreRules(ctx context.Context, req *corev1.SaveChoreRules
 		}
 		out.Rules = &corev1.ChoreRules{LevelId: level, LevelName: was.LevelName, ByLevel: in.GetByLevel(), Period: in.GetPeriod(), Checking: in.GetChecking(),
 			Parents: in.GetParents(), Again: in.GetAgain(), Version: was.Version + 1}
+		since := was.since
+		if today := command.Today(now); in.GetAgain() && !was.Again {
+			since = &today
+		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO chore_rules (level_id, by_level, period, checking, parents, again, row_version) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)
+			INSERT INTO chore_rules (level_id, by_level, period, checking, parents, again, row_version, again_since) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT (level_id) DO UPDATE SET by_level = EXCLUDED.by_level, period = EXCLUDED.period, checking = EXCLUDED.checking, parents = EXCLUDED.parents,
-			    again = EXCLUDED.again, row_version = EXCLUDED.row_version`,
-			level, in.GetByLevel(), nameOf(periods, in.GetPeriod()), nameOf(checkings, in.GetChecking()), in.GetParents(), in.GetAgain(), out.Rules.Version); err != nil {
+			    again = EXCLUDED.again, again_since = EXCLUDED.again_since, row_version = EXCLUDED.row_version`,
+			level, in.GetByLevel(), nameOf(periods, in.GetPeriod()), nameOf(checkings, in.GetChecking()), in.GetParents(), in.GetAgain(), out.Rules.Version, since); err != nil {
 			return err
 		}
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
-			SubjectID: audit.SchoolID, Field: "chores", Before: inWords(was), After: inWords(out.Rules)}); err != nil {
+			SubjectID: audit.SchoolID, Field: "chores", Before: inWords(was.ChoreRules), After: inWords(out.Rules)}); err != nil {
 			return err
 		}
-		return changed(ctx, tx, now, group{level: level}, level, out.Rules.Version)
+		// It reaches every open page, those of the parents too: it says which level has other rules, and nothing about anybody.
+		return publish(ctx, tx, now, group{level: level}, level, out.Rules.Version, events.ScopeSchool)
 	})
 }
 
@@ -436,7 +459,7 @@ func audience(ctx context.Context, db command.Querier, g group, a assignment, to
 		SELECT g.user_id::text, false FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		WHERE $3 AND sg.student_id = $1::uuid AND g.user_id IS NOT NULL AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)
 		  AND ($4::date IS NULL OR NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)))
-		ORDER BY 1`, a.student, command.ISO(today), g.rules.Parents, a.day)
+		ORDER BY 1`, a.student, command.ISO(today), g.of(a.student).Parents, a.day)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -501,11 +524,11 @@ func (s *Service) when(ctx context.Context, tx pgx.Tx, g group, a assignment) (n
 }
 
 // tell writes the notices of a change about a child's chore, to her guardians, herself and the class teacher, never to whoever did it; it answers whose
-// pages read it again.
+// pages read it again. Whoever stands in for a day in a list by the epoch is told nothing: that is live only (PROFILES §3).
 func (s *Service) tell(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, g group, a assignment, kind string) ([]string, error) {
 	all, told, err := audience(ctx, tx, g, a, command.Today(now))
-	if err != nil {
-		return nil, err
+	if err != nil || a.day != nil && g.rules.Period == epoch {
+		return all, err
 	}
 	params, err := s.when(ctx, tx, g, a)
 	if err != nil {
@@ -754,12 +777,25 @@ func (s *Service) forDay(ctx context.Context, tx pgx.Tx, now time.Time, g group,
 				return command.Refused("not_skipped")
 			}
 		}
-		return tx.QueryRow(ctx, `
+		err := tx.QueryRow(ctx, `
 			INSERT INTO chore_assignments (chore_id, student_id, day, again_of, extra, created_by, created_at)
 			VALUES ($1::uuid, $2::uuid, $3, NULLIF($4, '')::uuid, $5, $6::uuid, $7)
-			ON CONFLICT (chore_id, day, student_id) WHERE day IS NOT NULL DO UPDATE SET row_version = chore_assignments.row_version + 1,
-			    again_of = coalesce(EXCLUDED.again_of, chore_assignments.again_of), extra = CASE WHEN EXCLUDED.again_of IS NULL THEN chore_assignments.extra ELSE EXCLUDED.extra END
+			ON CONFLICT (chore_id, day, student_id) WHERE day IS NOT NULL DO NOTHING
 			RETURNING assignment_id::text, row_version`, a.chore, a.student, day, again, req.GetExtra(), p.UserID, now).Scan(&a.id, &a.version)
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		// She has it on that day already: what somebody else has just saved is saved once, and what is there never becomes something else.
+		var same bool
+		if err := tx.QueryRow(ctx, `
+			SELECT assignment_id::text, row_version, $4 = '' OR again_of IS NOT DISTINCT FROM NULLIF($4, '')::uuid AND extra = $5
+			FROM chore_assignments WHERE chore_id = $1::uuid AND student_id = $2::uuid AND day = $3`, a.chore, a.student, day, again, req.GetExtra()).Scan(&a.id, &a.version, &same); err != nil {
+			return err
+		}
+		if !same {
+			return command.Refused("has_it")
+		}
+		return command.ErrNothing
 	}, nil
 }
 
@@ -919,15 +955,15 @@ func (s *Service) MarkChore(ctx context.Context, req *corev1.MarkChoreRequest) (
 		case a.day.Before(Monday(today)):
 			return command.Refused("week_over")
 		}
-		on, err := s.presence.Over(ctx, tx, *a.day, *a.day, []string{a.student})
+		on, err := s.known(ctx, tx, now, *a.day, *a.day, []string{a.student})
 		if err != nil {
 			return err
 		}
-		var c chore
-		if err := tx.QueryRow(ctx, `SELECT `+choreColumns+` FROM chores ch WHERE ch.chore_id = $1::uuid`, a.chore).Scan(c.fields()...); err != nil {
+		var parts settingsParts
+		if err := tx.QueryRow(ctx, `SELECT coalesce(a.parts, ch.parts) FROM chore_assignments a JOIN chores ch USING (chore_id) WHERE a.assignment_id = $1::uuid`, a.id).Scan(&parts); err != nil {
 			return err
 		}
-		if !here(on(a.student, *a.day), c.parts) {
+		if !here(on.day(a.student, *a.day), parts) {
 			return command.Refused("excused")
 		}
 		if _, err := tx.Exec(ctx, `UPDATE chore_assignments SET skipped = $2, waived = false WHERE assignment_id = $1::uuid`, a.id, req.GetState() == isSkippd); err != nil {

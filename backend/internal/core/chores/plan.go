@@ -27,6 +27,8 @@ type row struct {
 	day                       time.Time
 	skipped                   *bool
 	extra, waived             bool
+	// parts are those that its chore had then, when they were changed since.
+	parts *settingsParts
 }
 
 // held is what a child has in an epoch; no chore: she has none.
@@ -35,18 +37,58 @@ type held struct{ id, chore string }
 // plan is a list around a day.
 type plan struct {
 	group
-	today, day time.Time
-	noon       string
-	all        []chore // with those that were removed
-	rows       []row
-	terms      []halfdays.Epoch
-	term       *halfdays.Epoch // the one that is shown or counted
-	holds      map[string]map[string]held
-	school     map[time.Time]bool
-	on         func(student string, day time.Time) presence.Day
-	ticked     map[string]onsite.Ticked
-	names      map[string]string
-	first      map[string]string
+	day    time.Time
+	noon   string
+	all    []chore // with those that were removed
+	rows   []row
+	terms  []halfdays.Epoch
+	term   *halfdays.Epoch // the one that is shown or counted
+	holds  map[string]map[string]held
+	school map[time.Time]bool
+	known
+	names map[string]string
+	first map[string]string
+}
+
+// known is who was where: what the school knows of the absences, and what the check-in has said.
+type known struct {
+	today time.Time
+	on    func(student string, day time.Time) presence.Day
+	// ticked is what the check-in says now, missed on which half-days it missed somebody.
+	ticked map[string]onsite.Ticked
+	missed map[string]map[time.Time]presence.Halves
+}
+
+// known reads who was where on the days.
+func (s *Service) known(ctx context.Context, tx pgx.Tx, now, first, last time.Time, students []string) (k known, err error) {
+	k.today = command.Today(now)
+	if k.on, err = s.presence.Over(ctx, tx, first, last, students); err != nil {
+		return k, err
+	}
+	if k.missed, err = s.onsite.Missed(ctx, tx, first, last, students); err != nil {
+		return k, err
+	}
+	if !k.today.Before(first) && !k.today.After(last) {
+		k.ticked, err = s.onsite.CheckedIn(ctx, tx, now)
+	}
+	return k, err
+}
+
+// day is a day of a child as it was: whoever the check-in missed was not there, also when nobody reported her absent. Of today it says so for the half-day that is
+// checked in now and for the one before it.
+func (k known) day(student string, day time.Time) presence.Day {
+	d, missed := k.on(student, day), k.missed[student][day]
+	if day.Equal(k.today) {
+		missed.Afternoon = k.ticked[student] == onsite.Lacking
+		missed.Morning = missed.Morning || missed.Afternoon
+	}
+	if missed.Morning && d.Morning.Expected() {
+		d.Morning = presence.Half{Why: presence.Absent}
+	}
+	if missed.Afternoon && d.Afternoon.Expected() {
+		d.Afternoon = presence.Half{Why: presence.Absent}
+	}
+	return d
 }
 
 // weekOf are Monday to Friday of the week of a day.
@@ -86,7 +128,7 @@ func (s *Service) epochs(ctx context.Context, tx pgx.Tx, g group) ([]halfdays.Ep
 
 // readPlan reads the list around the day; without one around today or the next school day. termID chooses the epoch that is shown.
 func (s *Service) readPlan(ctx context.Context, tx pgx.Tx, now time.Time, g group, day time.Time, termID string) (*plan, error) {
-	p := &plan{group: g, today: command.Today(now), day: day, holds: map[string]map[string]held{}, school: map[time.Time]bool{}, first: map[string]string{}}
+	p := &plan{group: g, known: known{today: command.Today(now)}, day: day, holds: map[string]map[string]held{}, school: map[time.Time]bool{}, first: map[string]string{}}
 	times, err := settings.ReadDay(ctx, tx)
 	if err != nil {
 		return nil, err
@@ -137,12 +179,7 @@ func (s *Service) readPlan(ctx context.Context, tx pgx.Tx, now time.Time, g grou
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
-	if p.on, err = s.presence.Over(ctx, tx, from, until, ids); err != nil {
-		return nil, err
-	}
-	if p.school[p.today] && !p.today.Before(week[0]) && !p.today.After(week[4]) {
-		p.ticked, err = s.onsite.CheckedIn(ctx, tx, now)
-	}
+	p.known, err = s.known(ctx, tx, now, from, until, ids)
 	return p, err
 }
 
@@ -174,7 +211,7 @@ func (p *plan) chosen(id string) (*halfdays.Epoch, error) {
 func (p *plan) readRows(ctx context.Context, tx pgx.Tx, from, until time.Time) error {
 	list := slices.Clone(p.members)
 	rows, err := tx.Query(ctx, `
-		SELECT a.assignment_id::text, a.chore_id::text, a.student_id::text, coalesce(a.again_of::text, ''), a.day, a.skipped, a.extra, a.waived, s.first_name, s.last_name
+		SELECT a.assignment_id::text, a.chore_id::text, a.student_id::text, coalesce(a.again_of::text, ''), a.day, a.skipped, a.extra, a.waived, a.parts, s.first_name, s.last_name
 		FROM chore_assignments a JOIN chores ch USING (chore_id) JOIN students s USING (student_id)
 		WHERE a.day BETWEEN $5::date AND $6::date AND `+where+` ORDER BY a.day, s.first_name, s.last_name, a.assignment_id`, p.args(from, until)...)
 	if err != nil {
@@ -182,10 +219,13 @@ func (p *plan) readRows(ctx context.Context, tx pgx.Tx, from, until time.Time) e
 	}
 	var r row
 	var x people.Pupil
-	if _, err := pgx.ForEachRow(rows, []any{&r.id, &r.chore, &r.student, &r.again, &r.day, &r.skipped, &r.extra, &r.waived, &x.FirstName, &x.LastName}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&r.id, &r.chore, &r.student, &r.again, &r.day, &r.skipped, &r.extra, &r.waived, &r.parts, &x.FirstName, &x.LastName}, func() error {
 		c := r
 		if r.skipped != nil {
 			c.skipped = new(*r.skipped)
+		}
+		if r.parts != nil {
+			c.parts = new(*r.parts)
 		}
 		p.rows = append(p.rows, c)
 		if x.ID = r.student; !slices.ContainsFunc(list, func(y people.Pupil) bool { return y.ID == x.ID }) {
@@ -255,12 +295,17 @@ func here(d presence.Day, parts settingsParts) bool {
 	return am && parts.has(settings.Morning) || pm && parts.has(settings.Afternoon)
 }
 
-// there reports whether the child is there for the chore on the day: by her week and what the school knows of her absences, and today as the check-in says.
+// there reports whether the child is there for the chore on the day: by her week, what the school knows of her absences and the check-in.
 func (p *plan) there(student string, day time.Time, c *chore) bool {
-	if day.Equal(p.today) && p.ticked[student] == onsite.Lacking {
-		return false
+	return c != nil && here(p.known.day(student, day), c.parts)
+}
+
+// was reports whether she was there for what she had.
+func (p *plan) was(r row) bool {
+	if r.parts != nil {
+		return here(p.known.day(r.student, r.day), *r.parts)
 	}
-	return c != nil && here(p.on(student, day), c.parts)
+	return p.there(r.student, r.day, p.chore(r.chore))
 }
 
 // usually reports whether her week holds the chore on the day, also while she is absent.
@@ -277,7 +322,7 @@ func (p *plan) usually(student string, day time.Time, c *chore) bool {
 // counted reports whether a chore of a day counts for whoever had it: said to be done, or, without a word, over; never what was skipped, came on top of that
 // or was on a day on which she was not there.
 func (p *plan) counted(r row) bool {
-	if r.extra || !p.there(r.student, r.day, p.chore(r.chore)) {
+	if r.extra || !p.was(r) {
 		return false
 	}
 	return r.skipped != nil && !*r.skipped || r.skipped == nil && r.day.Before(p.today)
@@ -328,25 +373,12 @@ type debt struct {
 	day     time.Time // zero while none is known in the week that is shown
 }
 
-// next is the first day from today on, after another one and until the end of the week that is shown, on which there is school, the chore is held and the child is there.
-func (p *plan) next(after time.Time, student string, c *chore) time.Time {
-	d := after.AddDate(0, 0, 1)
-	if d.Before(p.today) {
-		d = p.today
-	}
-	for last := weekOf(p.day)[4]; !d.After(last); d = d.AddDate(0, 0, 1) {
-		if p.school[d] && c.on(d) && p.there(student, d, c) {
-			return d
-		}
-	}
-	return time.Time{}
-}
-
 // debts are what the skipped chores still bring (REQ-CUST-OPS-043). A skipped chore comes again on the next day the child is there, which counts, and with it the
 // extra chore of the list, which does not. When the skipped one is the extra chore itself, it comes on two days: the first counts, the second does not. What
-// was confirmed for a day on which she then was not there is still open. A skipped extra comes again as an extra.
+// was confirmed for a day on which she then was not there is still open. A skipped extra comes again as an extra. No two of them fall on the same chore of the
+// same day, nor on one that she has then anyway. What was skipped before the school asked for it, or before there was an extra chore, does not bring it.
 func (p *plan) debts() []debt {
-	if p.rules.Checking != daily || !p.rules.Again {
+	if p.rules.Checking != daily {
 		return nil
 	}
 	var extra *chore
@@ -355,16 +387,39 @@ func (p *plan) debts() []debt {
 			extra = &p.all[i]
 		}
 	}
+	type place struct {
+		student, chore string
+		day            time.Time
+	}
+	taken := map[place]bool{}
+	for _, r := range p.rows {
+		taken[place{r.student, r.chore, r.day}] = true
+	}
+	// next takes the first day from today on, after another one and until the end of the week that is shown, on which there is school, the chore is held, the child is
+	// there and does not have it yet.
+	next := func(after time.Time, student string, c *chore) time.Time {
+		d := after.AddDate(0, 0, 1)
+		if d.Before(p.today) {
+			d = p.today
+		}
+		for last := weekOf(p.day)[4]; !d.After(last); d = d.AddDate(0, 0, 1) {
+			if at := (place{student, c.id, d}); p.school[d] && c.on(d) && !taken[at] && p.there(student, d, c) {
+				taken[at] = true
+				return d
+			}
+		}
+		return time.Time{}
+	}
 	var out []debt
 	for _, s := range p.rows {
 		c := p.chore(s.chore)
-		if s.skipped == nil || !*s.skipped || s.waived || !p.member(s.student) || !p.there(s.student, s.day, c) {
+		if s.skipped == nil || !*s.skipped || s.waived || !p.member(s.student) || !p.makesUp(s.student, s.day) || !p.was(s) {
 			continue
 		}
 		var again, more *row
 		for i, r := range p.rows {
 			switch {
-			case r.again != s.id || !p.there(r.student, r.day, p.chore(r.chore)):
+			case r.again != s.id || !p.was(r):
 			case r.extra:
 				more = &p.rows[i]
 			default:
@@ -373,7 +428,7 @@ func (p *plan) debts() []debt {
 		}
 		if s.extra {
 			if more == nil && !c.archived {
-				out = append(out, debt{s, s.student, c.id, true, p.next(s.day, s.student, c)})
+				out = append(out, debt{s, s.student, c.id, true, next(s.day, s.student, c)})
 			}
 			continue
 		}
@@ -382,12 +437,12 @@ func (p *plan) debts() []debt {
 		case again != nil:
 			day = again.day
 		case !c.archived:
-			day = p.next(s.day, s.student, c)
+			day = next(s.day, s.student, c)
 			out = append(out, debt{s, s.student, c.id, false, day})
 		default:
 			day = s.day.AddDate(0, 0, 1)
 		}
-		if extra == nil || more != nil {
+		if extra == nil || more != nil || extra.since != nil && s.day.Before(*extra.since) {
 			continue
 		}
 		d := debt{s, s.student, extra.id, true, time.Time{}}
@@ -396,7 +451,7 @@ func (p *plan) debts() []debt {
 			if extra.id != c.id {
 				after = day.AddDate(0, 0, -1)
 			}
-			d.day = p.next(after, s.student, extra)
+			d.day = next(after, s.student, extra)
 		}
 		out = append(out, d)
 	}
@@ -456,10 +511,11 @@ func (p *plan) duties(day time.Time, debts []debt) *corev1.ChoreDay {
 		}
 		assigned := p.holders(term, c.id)
 		for j, r := range p.rows {
-			if r.chore != c.id || !r.day.Equal(day) {
+			// Whoever has left the school since is no part of a day after that.
+			if r.chore != c.id || !r.day.Equal(day) || p.on(r.student, day).Morning.Why == presence.NotEnrolled {
 				continue
 			}
-			away := !p.there(r.student, day, c)
+			away := !p.was(r)
 			x := p.doer(r.student, &p.rows[j], away)
 			x.StandsIn = byEpoch
 			x.Owes = !p.own[r.student] && slices.ContainsFunc(debts, func(d debt) bool { return d.of.id == r.id })
@@ -521,7 +577,8 @@ func (p *plan) holders(t *halfdays.Epoch, chore string) int {
 	return n
 }
 
-// proposeHelp proposes who stands in: of the children whose chore it is, those who are there and do not help yet, first whoever helped least in the epoch.
+// proposeHelp proposes who stands in: of the children whose chore it is, those who are there on a day on
+// which it is held and do not help yet, first whoever helped least in the epoch.
 func (p *plan) proposeHelp(out *corev1.ChoreDay, day time.Time, term *halfdays.Epoch, free map[string]int, helping map[string]bool) {
 	helped := map[string]int{}
 	for _, r := range p.rows {
@@ -531,7 +588,7 @@ func (p *plan) proposeHelp(out *corev1.ChoreDay, day time.Time, term *halfdays.E
 	}
 	var ready []string
 	for _, x := range p.byFirst() {
-		if c := p.chore(p.holds[term.ID][x.ID].chore); c != nil && c.standsIn && !c.archived && !helping[x.ID] && !p.hidden(x.ID) {
+		if c := p.chore(p.holds[term.ID][x.ID].chore); c != nil && c.standsIn && !c.archived && c.on(day) && !helping[x.ID] && !p.hidden(x.ID) {
 			ready = append(ready, x.ID)
 		}
 	}
@@ -558,10 +615,22 @@ func (p *plan) byFirst() []people.Pupil {
 	return out
 }
 
+// onDay are the names of the chores that a child has on the day that is shown, in the order of the list; what is only proposed is none.
+func (p *plan) onDay(student string) (names []string) {
+	term := epochOn(p.terms, p.day)
+	for _, c := range p.all {
+		if slices.ContainsFunc(p.rows, func(r row) bool { return r.student == student && r.chore == c.id && r.day.Equal(p.day) }) ||
+			p.rules.Period == epoch && term != nil && !c.archived && !c.standsIn && c.on(p.day) && p.holds[term.ID][student].chore == c.id {
+			names = append(names, c.name)
+		}
+	}
+	return names
+}
+
 // pupil is a child of the list with what the reader may know.
 func (p *plan) pupil(x people.Pupil, counts map[string]int32) *corev1.ChorePupil {
 	out := &corev1.ChorePupil{StudentId: x.ID, FirstName: x.FirstName, LastName: x.LastName, OwnChild: p.own[x.ID]}
-	d := p.on(x.ID, p.day)
+	d := p.known.day(x.ID, p.day)
 	am, pm := d.Morning, d.Afternoon
 	switch {
 	case am.Expected() || pm.Expected():
@@ -573,11 +642,8 @@ func (p *plan) pupil(x people.Pupil, counts map[string]int32) *corev1.ChorePupil
 			out.Leaves = cmp.Or(am.Until, p.noon)
 		}
 		if p.day.Equal(p.today) {
-			switch p.ticked[x.ID] {
-			case onsite.Awaited:
+			if p.ticked[x.ID] == onsite.Awaited {
 				out.Presence = corev1.ChorePresence_CHORE_PRESENCE_OPEN
-			case onsite.Lacking:
-				out.Presence = corev1.ChorePresence_CHORE_PRESENCE_AWAY
 			}
 		}
 	case d.AwayOn(presence.Absent) != presence.None || d.AwayOn(presence.OutWithSchool) != presence.None:
@@ -594,6 +660,7 @@ func (p *plan) pupil(x people.Pupil, counts map[string]int32) *corev1.ChorePupil
 			return cmp.Or(cmp.Compare(b.Count, a.Count), strings.Compare(a.Name, b.Name))
 		})
 	}
+	out.Today = p.onDay(x.ID)
 	if t := p.term; t != nil && p.rules.Period == epoch {
 		h := p.holds[t.ID][x.ID]
 		out.AssignmentId, out.ChoreId = h.id, h.chore
@@ -691,10 +758,12 @@ func (s *Service) GetChorePlan(ctx context.Context, req *corev1.GetChorePlanRequ
 		if err != nil {
 			return err
 		}
-		out.ClassName, out.Rules, out.Editable, out.Day = g.className, g.rules, g.edit, date(p.day)
+		out.ClassName, out.Rules, out.Editable, out.Day, out.OwnLeftOut = g.className, g.rules, g.edit, date(p.day), g.leftOut()
 		for _, c := range p.active() {
 			x := c.wire()
-			x.Uncovered = uncovered[c.id]
+			if x.Uncovered = uncovered[c.id]; c.seats > 0 && g.rules.Period == epoch && p.term != nil {
+				x.Missing = c.seats - int32(p.holders(p.term, c.id))
+			}
 			out.Chores = append(out.Chores, x)
 		}
 		for _, t := range p.terms {
@@ -719,7 +788,7 @@ func (s *Service) GetChorePlan(ctx context.Context, req *corev1.GetChorePlanRequ
 				out.Pupils = append(out.Pupils, p.pupil(x, counts[x.ID]))
 			}
 		}
-		if g.rules.Checking == daily {
+		if g.rules.Period == oneDay {
 			// Where an own child stands would tell how often she had a chore.
 			slices.SortStableFunc(out.Pupils, func(a, b *corev1.ChorePupil) int {
 				if a.OwnChild != b.OwnChild {
@@ -728,7 +797,8 @@ func (s *Service) GetChorePlan(ctx context.Context, req *corev1.GetChorePlanRequ
 					}
 					return -1
 				}
-				return cmp.Compare(a.Count, b.Count)
+				// Whoever has a chore on the day already stands behind the others with as many.
+				return cmp.Or(cmp.Compare(a.Count, b.Count), cmp.Compare(min(len(a.Today), 1), min(len(b.Today), 1)))
 			})
 		}
 		return nil

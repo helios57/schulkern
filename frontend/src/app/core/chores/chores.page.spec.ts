@@ -111,7 +111,8 @@ describe('ChoresPage by the day', () => {
     ],
     pupils: [
       { studentId: 'nora', firstName: 'Nora', lastName: 'Keller', presence: HERE, leaves: '12:00' },
-      { studentId: 'finn', firstName: 'Finn', lastName: 'Gerber', presence: HERE, count: 1 },
+      { studentId: 'finn', firstName: 'Finn', lastName: 'Gerber', presence: HERE, count: 1, today: ['Oben'] },
+      { studentId: 'lia', firstName: 'Lia', lastName: 'Bach', presence: HERE, today: ['Küche'] },
       { studentId: 'mine', firstName: 'Eigenes', lastName: 'Kind', presence: HERE, ownChild: true },
       { studentId: 'tim', firstName: 'Tim', lastName: 'Aebi', presence: ChorePresence.CHORE_PRESENCE_AWAY },
     ],
@@ -125,7 +126,9 @@ describe('ChoresPage by the day', () => {
       assign: (r: Assign) => (asked.push(r), Promise.resolve({})),
     });
     const options = [...page.el.querySelectorAll('[data-e2e="chores.give"] option')].map((o) => o.textContent?.trim());
-    expect(options).toEqual(['Kind wählen', 'Nora Keller (0) geht um 12:00']);
+    expect(options).toEqual(['Kind wählen', 'Nora Keller (0) geht um 12:00', 'Lia Bach (0) heute: Küche']);
+    expect(page.text('chores.pupil', 1)).toContain('heute: Oben');
+    expect(page.all('chores.ownLeftOut')).toHaveLength(0);
     await page.choose('chores.give', 'nora');
     await page.click('chores.confirm');
     expect(asked).toEqual([
@@ -134,7 +137,7 @@ describe('ChoresPage by the day', () => {
     ]);
     expect(page.text('chores.absent')).toBe('Nicht da: Tim Aebi');
     // An own child has no number.
-    expect(page.all('chores.count')).toHaveLength(2);
+    expect(page.all('chores.count')).toHaveLength(3);
   });
 
   it('says why a mark was refused, and sends none for what already holds', async () => {
@@ -202,7 +205,7 @@ describe('ChoresPage by the epoch', () => {
       day: today,
       termId: 't3',
       terms: [{ id: 't3', number: 3, lastDay: { year: 2027, month: 2, day: 19 } }],
-      chores: [{ id: 'g', name: 'Garderobe', seats: 1, uncovered: [3], weekdays: [3] }],
+      chores: [{ id: 'g', name: 'Garderobe', seats: 1, missing: -1, uncovered: [3], weekdays: [3] }],
       pupils: [
         { studentId: 'leo', firstName: 'Leo', lastName: 'Keller', previousChore: 'Abfall' },
         { studentId: 'mael', firstName: 'Mael', lastName: 'Wyss', assignmentId: 'x', choreId: 'g' },
@@ -225,6 +228,33 @@ describe('ChoresPage by the epoch', () => {
       { studentId: 'leo', termId: 't3', choreId: 'g' },
       { studentId: 'mael', termId: 't3', classId: '', siteId: '', levelId: 'o' },
     ]);
+  });
+});
+
+describe('a teacher whose own child is not shown', () => {
+  it('says that the list is not complete, and calls nothing empty', async () => {
+    const plan = GetChorePlanResponse.fromPartial({
+      rules: { levelId: 'o', period: EPOCH, checking: NONE },
+      editable: true,
+      ownLeftOut: true,
+      day: today,
+      termId: 't3',
+      terms: [{ id: 't3', number: 3, lastDay: { year: 2027, month: 2, day: 19 } }],
+      chores: [{ id: 'g', name: 'Garderobe', seats: 1 }],
+      days: [{ day: today, school: true, duties: [{ choreId: 'g' }] }],
+    });
+    const page = await open(ChoresPage, {
+      lists: () => Promise.resolve(lists(EPOCH, NONE)),
+      plan: () => Promise.resolve(plan),
+    });
+    expect(page.text('chores.ownLeftOut')).toContain('Dein eigenes Kind steht nicht auf dieser Liste');
+    expect(page.text('chores.duty')).toContain('Kein Kind, das du hier siehst');
+    await page.click('chores.view.people');
+    expect(page.text('chores.open')).toBe('Noch offen: 0, ohne dein eigenes Kind');
+    // Her child has it: it lacks nobody, and it is not said to be empty.
+    expect(page.all('chores.missing')).toHaveLength(0);
+    expect(page.text('chores.overview')).toContain('Kein Kind, das du hier siehst');
+    expect(page.text('chores.overview')).not.toContain('Niemand');
   });
 });
 
@@ -297,6 +327,24 @@ describe('ChoresPage by weeks', () => {
       overrideReason: 'Leo möchte nochmals',
     });
     expect(page.all('chores.giveForm')).toHaveLength(0);
+  });
+
+  it('waits for the answer of a save that is under way instead of asking', async () => {
+    let answered: () => void = () => undefined;
+    const page = await open(ChoresPage, {
+      ...api,
+      saveChore: () => new Promise<void>((resolve) => (answered = resolve)),
+    });
+    await page.click('chores.view.items');
+    await page.click('chores.add');
+    await page.type('chores.name', 'Tafel');
+    await page.click('chores.save');
+    await page.click('chores.view.people');
+    expect(page.all('shell.leave.stay')).toHaveLength(0);
+    answered();
+    await page.settle();
+    expect(page.all('shell.leave.stay')).toHaveLength(0);
+    expect(page.all('chores.weeks.give')).toHaveLength(1);
   });
 
   it('keeps what is typed when a name is too long, and asks before leaving it', async () => {

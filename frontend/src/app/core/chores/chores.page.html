@@ -74,6 +74,12 @@
     <p class="sk-save-bad" role="alert" data-e2e="chores.refused"><sk-icon name="alert" />{{ i18n.t(why) }}</p>
   }
 
+  @if (plan()?.ownLeftOut || weeks()?.ownLeftOut) {
+    <p class="sk-notice-line sk-m0" data-e2e="chores.ownLeftOut">
+      <sk-icon name="info" /><span>{{ i18n.t('chores.ownLeftOut') }}</span>
+    </p>
+  }
+
   @if (view() === 'items' && (plan() || weeks())) {
     <sk-chore-items [list]="l" [chores]="chores()" (saved)="load()" />
   } @else if (view() === 'print' && (plan() || weeks())) {

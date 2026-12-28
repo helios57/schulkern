@@ -151,7 +151,9 @@
                 }
               </li>
             } @empty {
-              <li class="sk-ch-doer sk-muted">{{ i18n.t('chores.nobody') }}</li>
+              <li class="sk-ch-doer sk-muted">
+                {{ i18n.t(plan().ownLeftOut ? 'chores.nobodySeen' : 'chores.nobody') }}
+              </li>
             }
           </ul>
           @if (plan().editable && school() && (byDay() || !x.chore.standsIn)) {

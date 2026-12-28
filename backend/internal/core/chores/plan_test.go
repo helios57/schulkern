@@ -72,11 +72,27 @@ func (a *awayList) absent(student string, day time.Time) {
 	a.spans = append(a.spans, presence.Span{StudentID: student, Day: day, Halves: presence.Whole, Why: presence.Absent})
 }
 
-// ticks is what the check-in says.
+// ticks is what the check-in says on Monday, 9 November.
 type ticks map[string]onsite.Ticked
 
-func (t ticks) CheckedIn(context.Context, pgx.Tx, time.Time) (map[string]onsite.Ticked, error) {
+func (t ticks) CheckedIn(_ context.Context, _ pgx.Tx, now time.Time) (map[string]onsite.Ticked, error) {
+	if now.Day() != 9 {
+		return nil, nil
+	}
 	return t, nil
+}
+
+// Missed are those whom the check-in of Monday missed.
+func (t ticks) Missed(_ context.Context, _ pgx.Tx, first, last time.Time, _ []string) (map[string]map[time.Time]presence.Halves, error) {
+	out := map[string]map[time.Time]presence.Halves{}
+	if monday := utc(2026, 11, 9); !monday.Before(first) && !monday.After(last) {
+		for id, x := range t {
+			if x == onsite.Lacking {
+				out[id] = map[time.Time]presence.Halves{monday: presence.Whole}
+			}
+		}
+	}
+	return out, nil
 }
 
 // weekdaysOf are the half-days that somebody attends; everybody else is there all week.
@@ -466,9 +482,7 @@ func TestPlan_checkIn(t *testing.T) {
 	petra := l.as(seed.TeacherNamed("Lang").Person())
 	l.must(l.add(petra, &corev1.Chore{Name: "oben", Seats: 1}))
 	mo := day(2026, 11, 9)
-	if _, err := l.give(petra, "Finn Gerber", "oben", &corev1.AssignChoreRequest{Day: mo}); err != nil {
-		t.Fatal(err)
-	}
+	id := l.gives(petra, "Finn Gerber", "oben", mo)
 	l.ticked[l.pupils["Finn Gerber"]] = onsite.Lacking
 	l.ticked[l.pupils["Norah Keller"]] = onsite.Awaited
 	l.week[l.pupils["Luca Bianchi"]] = map[time.Weekday]presence.Halves{time.Monday: {Morning: true}}
@@ -486,6 +500,43 @@ func TestPlan_checkIn(t *testing.T) {
 		if x.FirstName == "Luca" && (x.Leaves != "12:00" || x.Comes != "") {
 			t.Errorf("Luca goes at %q", x.Leaves)
 		}
+	}
+	// On Tuesday the chore of Monday still counts for nobody, although nobody reported Finn absent, and nobody can say that he skipped it.
+	l.at(10, 8)
+	p = l.plan(petra, mo, "")
+	if got := said(p, mo); got != "oben: Finn G.- +1" || count(p, "Finn") != 0 {
+		t.Errorf("Monday, read on Tuesday: %s, %d", got, count(p, "Finn"))
+	}
+	for _, x := range p.Pupils {
+		if x.FirstName == "Finn" && x.Presence != corev1.ChorePresence_CHORE_PRESENCE_AWAY {
+			t.Errorf("Finn on Monday: %s", x.Presence)
+		}
+	}
+	if err := l.mark(petra, id, gone); message(err) != "excused" {
+		t.Errorf("skipped although he was not there: %v", err)
+	}
+}
+
+// What somebody makes up for on a day on which the check-in missed her is still open.
+func TestPlan_checkInAgain(t *testing.T) {
+	l, petra := dailyList(t)
+	l.must(l.add(petra, &corev1.Chore{Name: "oben"}))
+	// The level has asked for it from the beginning.
+	_, err := l.pool.Exec(context.Background(), `UPDATE chore_rules SET again_since = NULL`)
+	l.must(err)
+	l.clock.Set(time.Date(2026, 11, 6, 8, 0, 0, 0, clock.Zurich))
+	id := l.gives(petra, "Finn Gerber", "oben", day(2026, 11, 6))
+	l.must(l.mark(petra, id, gone))
+	_, err = l.give(petra, "Finn Gerber", "oben", &corev1.AssignChoreRequest{Day: day(2026, 11, 9), AgainOf: id})
+	l.must(err)
+	l.at(10, 8)
+	if p := l.plan(petra, nil, ""); count(p, "Finn") != 1 || strings.Contains(said(p, day(2026, 11, 10)), "?") {
+		t.Errorf("made up for: %d, %s", count(p, "Finn"), said(p, day(2026, 11, 10)))
+	}
+	l.ticked[l.pupils["Finn Gerber"]] = onsite.Lacking
+	l.at(11, 8)
+	if p := l.plan(petra, day(2026, 11, 11), ""); count(p, "Finn") != 0 || !strings.Contains(said(p, day(2026, 11, 11)), "Finn G.?") {
+		t.Errorf("he was missing on Monday: %d, %s", count(p, "Finn"), said(p, day(2026, 11, 11)))
 	}
 }
 

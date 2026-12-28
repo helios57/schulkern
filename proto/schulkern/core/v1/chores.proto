@@ -46,7 +46,8 @@ service ChoreService {
   // "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
   // archived chore, "not_in_class" for a student who is not on the list today, "holiday_weeks" for weeks without a school day, "period" for a request
   // that does not fit the rules of the level, "no_school" for a day without lessons, "week_over" for a day of a week that is over,
-  // "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more; INVALID_ARGUMENT
+  // "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more, "has_it" for one when she has the
+  // chore on that day for another reason; INVALID_ARGUMENT
   // "term_id" for an epoch that nobody knows; PERMISSION_DENIED "own_child" for an own child in a list that is checked by the day or shows the guardians nothing.
   rpc AssignChore(AssignChoreRequest) returns (AssignChoreResponse);
   // Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT
@@ -80,7 +81,7 @@ service ChoreService {
   rpc RemoveChoreAssignment(RemoveChoreAssignmentRequest) returns (RemoveChoreAssignmentResponse);
   // Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the
   // team hears of it. INVALID_ARGUMENT "assignment_id" or "idempotency_key" (no UUID), "state"; NOT_FOUND "assignment"; PERMISSION_DENIED "class", "own_child";
-  // FAILED_PRECONDITION "period" for a chore that is not checked by the day, "day_not_started", "week_over", "excused" for a child who was reported absent.
+  // FAILED_PRECONDITION "period" for a chore that is not checked by the day, "day_not_started", "week_over", "excused" for a child who was reported absent or missed by the check-in.
   rpc MarkChore(MarkChoreRequest) returns (MarkChoreResponse);
   // Asks for nothing more after a skipped chore: its proposals end. The errors are those of MarkChore without "state", "week_over" and "excused";
   // FAILED_PRECONDITION "not_skipped" for a chore that nobody skipped.
@@ -244,6 +245,8 @@ message GetChorePlanResponse {
   repeated ChoreDay days = 8;
   // The children of the list: by the day whoever had the fewest chores first, by the epoch by first name.
   repeated ChorePupil pupils = 9;
+  // An own child of the caller is on the list, and the answer says nothing about her: what looks free or empty may not be.
+  bool own_left_out = 10;
 }
 
 // A child of a list by the epoch or by the day.
@@ -272,6 +275,8 @@ message ChorePupil {
   string chore_id = 11;
   // Name of the chore she had in the epoch before; empty for none.
   string previous_chore = 12;
+  // The names of the chores she has on the day; what is only proposed is not among them.
+  repeated string today = 13;
 }
 
 // How often a child had a chore.
@@ -431,6 +436,8 @@ message GetClassChoresResponse {
   repeated schulkern.common.v1.LocalDate weeks = 6;
   // The rules of the list.
   ChoreRules rules = 7;
+  // An own child of the caller is on the list, and the answer says nothing about her.
+  bool own_left_out = 8;
 }
 
 // A chore of a class (*Ämtli*), for example watering the plants.
@@ -457,6 +464,8 @@ message Chore {
   int64 version = 10;
   // In a list by the epoch: the weekdays on which nobody who has it is there by her week.
   repeated int32 uncovered = 11;
+  // In a list by the epoch, for a chore with a number: how many children it lacks in the epoch that is shown; below 0 it has too many.
+  int32 missing = 12;
 }
 
 // A student with her chores and checks.
@@ -471,6 +480,8 @@ message ChoreStudent {
   repeated ChoreAssignment assignments = 4;
   // The number of checks nicht erledigt in the school year.
   int32 not_done = 5;
+  // Her level shows her guardians the chores and tells them; set in the list of a class.
+  bool parents = 6;
 }
 
 // The assignment of one chore to one student for a range of school weeks, with its weekly checks.

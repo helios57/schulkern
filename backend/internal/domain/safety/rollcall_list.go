@@ -3,6 +3,7 @@ package safety
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -10,6 +11,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 )
@@ -163,6 +165,63 @@ func (s *RollCalls) CheckedIn(ctx context.Context, tx pgx.Tx, now time.Time) (ma
 			if t := says[l.state(c)]; t > out[c.ID] {
 				out[c.ID] = t
 			}
+		}
+	}
+	return out, nil
+}
+
+// Missed implements onsite.CheckIn. A finished list has counted who had not come by its end; of one that nobody finished the last word holds (replay). Who was
+// missing in the morning, and of whom the afternoon says nothing, was not there then either.
+func (s *RollCalls) Missed(ctx context.Context, tx pgx.Tx, first, last time.Time, students []string) (map[string]map[time.Time]presence.Halves, error) {
+	type key struct {
+		id  string
+		day time.Time
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT student_id::text, day, half::int, result, '', NULL::timestamptz, '' FROM roll_call_results
+		WHERE day BETWEEN $1::date AND $2::date AND student_id = ANY($3::uuid[]) AND result <> ''
+		UNION ALL
+		SELECT m.student_id::text, m.day, m.half::int, '', m.state, m.tapped_at, coalesce(m.user_id::text, '') || ' ' || m.mark_id::text FROM roll_call_marks m
+		WHERE m.day BETWEEN $1::date AND $2::date AND m.student_id = ANY($3::uuid[])`, first, last, students)
+	if err != nil {
+		return nil, err
+	}
+	results, words := map[key]map[settings.Part]string{}, map[key][]word{}
+	var k key
+	var half settings.Part
+	var result, state, by string
+	var tapped *time.Time
+	if _, err := pgx.ForEachRow(rows, []any{&k.id, &k.day, &half, &result, &state, &tapped, &by}, func() error {
+		if results[k] == nil {
+			results[k] = map[settings.Part]string{}
+		}
+		if result != "" {
+			results[k][half] = result
+			return nil
+		}
+		user, mark, _ := strings.Cut(by, " ")
+		words[k] = append(words[k], word{kind: wordTick, half: half, tick: tick{id: mark, userID: user, state: states[state], tapped: *tapped}})
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	out := map[string]map[time.Time]presence.Halves{}
+	for k, counted := range results {
+		am, pm := replay(facts{words: words[k]})
+		x := presence.Halves{Morning: am.said == saidMissing, Afternoon: pm.said == saidMissing}
+		if r := counted[settings.Morning]; r != "" {
+			x.Morning = r == resultUnreported
+		}
+		if r := counted[settings.Afternoon]; r != "" {
+			x.Afternoon = r == resultUnreported
+		} else if pm.said == saidNothing {
+			x.Afternoon = x.Morning
+		}
+		if x != presence.None {
+			if out[k.id] == nil {
+				out[k.id] = map[time.Time]presence.Halves{}
+			}
+			out[k.id][k.day] = x
 		}
 	}
 	return out, nil

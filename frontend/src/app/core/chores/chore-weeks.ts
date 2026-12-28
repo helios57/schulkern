@@ -93,6 +93,12 @@ export class ChoreWeeks {
     return !d || !d.studentId || !d.choreId || d.last < d.first;
   });
 
+  /** Whether the guardians of the chosen child are told: her level says so, not the class. */
+  protected readonly tellsParents = computed(() => {
+    const child = this.answer().students.find((s) => s.studentId === this.form.draft()?.studentId);
+    return child ? child.parents : this.answer().rules?.parents === true;
+  });
+
   protected readonly both = both;
   protected nameOf(s: ChoreStudent): string {
     return `${s.firstName} ${s.lastName}`;

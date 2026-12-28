@@ -63,9 +63,7 @@
       </sk-field>
     }
     <div class="sk-notice-line">
-      <sk-icon name="bell" /><span>{{
-        i18n.t(answer().rules?.parents ? 'chores.told.parents' : 'chores.told.child')
-      }}</span>
+      <sk-icon name="bell" /><span>{{ i18n.t(tellsParents() ? 'chores.told.parents' : 'chores.told.child') }}</span>
     </div>
     <div class="sk-actions">
       <button skButton (click)="close()" data-e2e="chores.weeks.close">{{ i18n.t('chores.cancel') }}</button>

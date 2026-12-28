@@ -199,6 +199,10 @@ func (t ticked) CheckedIn(context.Context, pgx.Tx, time.Time) (map[string]onsite
 	return t, nil
 }
 
+func (t ticked) Missed(_ context.Context, _ pgx.Tx, first, _ time.Time, students []string) (map[string]map[time.Time]presence.Halves, error) {
+	return map[string]map[time.Time]presence.Halves{students[0]: {first: presence.Whole}}, nil
+}
+
 // Without a feature that keeps the check-in nothing is known of it.
 func TestCheckedIn(t *testing.T) {
 	h := onsite.NewHooks(&presence.Hooks{})
@@ -208,5 +212,10 @@ func TestCheckedIn(t *testing.T) {
 	h.SetCheckIn(ticked{"leo": onsite.Arrived})
 	if got, err := h.CheckedIn(context.Background(), nil, time.Time{}); err != nil || got["leo"] != onsite.Arrived {
 		t.Errorf("%v, %v", got, err)
+	}
+	for want, h := range map[int]*onsite.Hooks{0: onsite.NewHooks(&presence.Hooks{}), 1: h} {
+		if got, err := h.Missed(context.Background(), nil, time.Time{}, time.Time{}, []string{"leo"}); err != nil || len(got) != want {
+			t.Errorf("missed: %v, %v", got, err)
+		}
 	}
 }

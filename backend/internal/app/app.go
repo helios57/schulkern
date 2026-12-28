@@ -271,9 +271,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// With it the visits that are over (REQ-CUST-GOV-056), and the days of the roles that a job of the day left behind (REQ-CUST-GOV-066); the runner starts when the people service is there.
 	var peopleService *people.Service
 	var permissionService *permissions.Service
+	var choreService *chores.Service
 	maintain := func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		// The files that no record names any more go last, when the features have dropped theirs.
-		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now), permissionService.Maintain(ctx, now), papers.Maintain(ctx, pool, now), childlists.Maintain(ctx, pool, now), letters.Maintain(ctx, pool, now))
+		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now), permissionService.Maintain(ctx, now), choreService.Maintain(ctx, now), papers.Maintain(ctx, pool, now), childlists.Maintain(ctx, pool, now), letters.Maintain(ctx, pool, now))
 		_, unused := a.blobs.RemoveUnused(ctx, pool, now)
 		_, broken := a.blobs.RemoveBroken(now)
 		return errors.Join(err, unused, broken)
@@ -477,7 +478,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	dutyHooks := &duty.Hooks{}
 	corev1.RegisterEmergencyContactServiceServer(rpc, contacts.NewService(a.pool, a.clock, a.log, dutyHooks))
 	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner; the settings keep the sites and levels a list names.
-	corev1.RegisterChoreServiceServer(rpc, chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake).WithHooks(halfDays, who, there, dutyHooks))
+	choreService = chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake).WithHooks(halfDays, who, there, dutyHooks)
+	corev1.RegisterChoreServiceServer(rpc, choreService)
 	usages.Add(chores.Uses{})
 	corev1.RegisterContactListServiceServer(rpc, lists.NewService(a.pool, a.clock, a.log, dutyHooks))
 

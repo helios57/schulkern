@@ -463,3 +463,49 @@ func TestRollCall_saysWhoIsThere(t *testing.T) {
 		t.Error("no error without a database")
 	}
 }
+
+// On the next day the lists still say whom they missed: a finished one what it counted, one that nobody finished its last word, and the afternoon what the
+// morning said when nothing else was said of it. Whoever came late was there.
+func TestRollCall_saysWhoWasMissing(t *testing.T) {
+	t.Parallel()
+	bg := context.Background()
+	s := newCheckIn(t, true, true)
+	emma, levin := s.id("Emma Vogel"), s.id("Levin Kaufmann")
+	monday := time.Date(s.clock.Now().Year(), s.clock.Now().Month(), s.clock.Now().Day(), 0, 0, 0, 0, time.UTC)
+	missed := func() map[string]presence.Halves {
+		t.Helper()
+		out := map[string]presence.Halves{}
+		s.must(pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) error {
+			got, err := s.rolls.Missed(bg, tx, monday, monday, []string{emma, levin, s.julia})
+			for id, days := range got {
+				out[id] = days[monday]
+			}
+			return err
+		}))
+		return out
+	}
+	s.must(s.mark(claudia, said(emma, isHere, 0), said(levin, isMissing, 0)))
+	if got := missed(); len(got) != 1 || got[levin] != presence.Whole {
+		t.Errorf("a list that nobody finished: %v", got)
+	}
+	add := func(student, half, result string) {
+		t.Helper()
+		_, err := s.pool.Exec(bg, `INSERT INTO roll_call_results (student_id, day, half, result) VALUES ($1::uuid, $2, $3, $4)`, student, monday, half, result)
+		s.must(err)
+	}
+	add(levin, "1", "LATE")
+	add(s.julia, "1", "UNREPORTED")
+	add(s.julia, "3", "PRESENT")
+	add(emma, "3", "UNREPORTED")
+	if got := missed(); len(got) != 2 || got[s.julia] != (presence.Halves{Morning: true}) || got[emma] != (presence.Halves{Afternoon: true}) {
+		t.Errorf("finished lists: %v", got)
+	}
+	gone, cancel := context.WithCancel(bg)
+	cancel()
+	tx, err := s.pool.Begin(bg)
+	s.must(err)
+	defer func() { _ = tx.Rollback(bg) }()
+	if _, err := s.rolls.Missed(gone, tx, monday, monday, nil); err == nil {
+		t.Error("no error without a database")
+	}
+}

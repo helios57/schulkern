@@ -137,6 +137,7 @@ export class ChoresPage {
     inject(DestroyRef).onDestroy(
       this.leave.watch({
         dirty: () => (this.items()?.form.dirty() || this.table()?.form.dirty()) ?? false,
+        settles: () => this.items()?.form.settles() ?? this.table()?.form.settles(),
         discard: () => {
           this.items()?.form.discard();
           this.table()?.form.discard();

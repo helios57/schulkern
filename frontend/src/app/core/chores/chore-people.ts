@@ -55,7 +55,7 @@ const NONE = '-';
             @if (x.line) {
               <span class="sk-list-meta">{{ x.line }}</span>
             }
-            <p class="sk-m0">{{ x.names || i18n.t('chores.nobody') }}</p>
+            <p class="sk-m0">{{ x.names || i18n.t(plan().ownLeftOut ? 'chores.nobodySeen' : 'chores.nobody') }}</p>
             @if (x.uncovered) {
               <p class="sk-notice-line sk-m0" data-e2e="chores.uncovered">
                 <sk-icon name="alert" /><span>{{ i18n.t('chores.uncovered', { days: x.uncovered }) }}</span>
@@ -65,12 +65,14 @@ const NONE = '-';
         }
       </ul>
       <h2 class="sk-h2 sk-m0">{{ i18n.t('chores.view.people') }}</h2>
-      <p class="sk-help sk-m0" data-e2e="chores.open">{{ i18n.t('chores.openCount', { n: open() }) }}</p>
+      <p class="sk-help sk-m0" data-e2e="chores.open">
+        {{ i18n.t(plan().ownLeftOut ? 'chores.openCountOthers' : 'chores.openCount', { n: open() }) }}
+      </p>
       <sk-people-search [search]="search" by="names" [shown]="found().length" [of]="plan().pupils.length" />
       <ul class="sk-ch-list" [attr.aria-label]="i18n.t('chores.view.people')">
         @for (p of found(); track p.studentId) {
           <li class="sk-card" data-e2e="chores.person">
-            @if (changeable() && !(p.ownChild && !plan().rules?.parents)) {
+            @if (changeable()) {
               <sk-field [label]="p.firstName + ' ' + p.lastName" [help]="before(p)">
                 <select
                   skInput
@@ -114,7 +116,7 @@ export class ChorePeople {
 
   protected readonly search = new ListSearch();
   protected readonly found = computed(() => this.search.find(this.plan().pupils, (p) => [p.firstName, p.lastName]));
-  /** Of how many children nobody has said anything yet. */
+  /** Of how many of the children on the page nobody has said anything yet. */
   protected readonly open = computed(() => this.plan().pupils.filter((p) => !p.assignmentId).length);
   /** An epoch that is over keeps what it had. */
   protected readonly changeable = computed(() => {
@@ -125,7 +127,7 @@ export class ChorePeople {
   protected readonly overview = computed(() =>
     this.plan().chores.map((chore) => {
       const has = this.plan().pupils.filter((p) => p.choreId === chore.id);
-      const less = chore.seats && chore.seats - has.length;
+      const less = chore.missing;
       const missing = !less
         ? ''
         : less > 0

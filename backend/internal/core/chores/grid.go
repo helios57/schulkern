@@ -16,8 +16,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
-// The papers of a list to hang up (REQ-CUST-OPS-044): the week, a day or the chores, with the first names and the initials of the last names, and with empty
-// columns for notes. Nothing that is counted, nobody who skipped a chore and no proposal is on any of them.
+// The papers of a list to hang up (REQ-CUST-OPS-044): the week, a day or the chores, with the first names and the first letters of the last names, and with
+// empty columns for notes. An own child whom the reader does not see is on none, and the paper says so. Nothing that is counted, nobody who skipped a chore and no proposal is on any of them.
 
 // sheet is what every paper shows of a list.
 type sheet struct {
@@ -29,6 +29,8 @@ type sheet struct {
 	// in are who has a chore in a column, with what stands behind the name.
 	in    func(column int, chore string) []entry
 	notes int
+	// leftOut: an own child of whoever prints it is not on it.
+	leftOut bool
 }
 
 type entry struct{ student, state string }
@@ -88,7 +90,11 @@ func (s sheet) render(when string, byChore, onlyBusy bool) ([]byte, error) {
 			add(s.names[id], cells)
 		}
 	}
-	return pdf.Table{Title: s.t(i18n.ChoreGridTitle, map[string]string{"class": s.title}),
+	head := pdf.Letterhead{}
+	if s.leftOut {
+		head.Facts = []pdf.Fact{{Label: s.t(i18n.ChoreSheetLeftOut, nil), Value: s.t(i18n.ChoreSheetLeftOutWhy, nil)}}
+	}
+	return pdf.Table{Letterhead: head, Title: s.t(i18n.ChoreGridTitle, map[string]string{"class": s.title}),
 		Subtitle: s.t(i18n.ChoreSheetSubtitle, map[string]string{"school": s.school, "when": when}), Columns: columns, Rows: rows}.Render()
 }
 
@@ -112,7 +118,7 @@ func (s *Service) ExportChoreGrid(ctx context.Context, req *corev1.ExportChoreGr
 			return err
 		}
 		var locale, site string
-		x := sheet{title: g.name(), notes: int(req.GetNoteColumns())}
+		x := sheet{title: g.name(), notes: int(req.GetNoteColumns()), leftOut: g.leftOut()}
 		if err := tx.QueryRow(ctx, `
 			SELECT u.preferred_locale, coalesce((SELECT name FROM school_settings LIMIT 1), ''), coalesce((SELECT name FROM sites WHERE site_id = NULLIF($2, '')::uuid), '')
 			FROM users u WHERE u.user_id = $1::uuid`, who.UserID, g.site).Scan(&locale, &x.school, &site); err != nil {

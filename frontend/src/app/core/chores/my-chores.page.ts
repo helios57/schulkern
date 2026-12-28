@@ -10,7 +10,7 @@ import { ChoresApi } from './chores.api';
 import { whenText } from './words';
 
 /**
- * *Ämtli* of a family (UJ-19.S1, S3, S66): a student's own, and for guardians those of the children whose level shows them, without anything that is counted
+ * *Ämtli* of a family (UJ-19.S1, S3, S65): a student's own, and for guardians those of the children whose level shows them, without anything that is counted
  * or skipped. What is not over comes first; for a list by weeks the checks stand with it.
  */
 @Component({

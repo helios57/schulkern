@@ -107,7 +107,8 @@ export class ChorePlan {
   );
 
   protected note(p: ChorePupil): string {
-    return remark(this.i18n, p, p.presence === ChorePresence.CHORE_PRESENCE_OPEN);
+    const today = sameDay(this.plan().day, this.today());
+    return remark(this.i18n, p, p.presence === ChorePresence.CHORE_PRESENCE_OPEN, today);
   }
 
   /** "Küche 3, oben 2" */
@@ -115,11 +116,16 @@ export class ChorePlan {
     return p.counts.map((c) => `${c.name} ${c.count}`).join(', ');
   }
 
-  /** Who can take a chore of the day: the children who are there and do not have it yet. */
+  /**
+   * Who can take a chore of the day: the children who are there and do not have it yet, with the other chores they have on it. By the day the server has put
+   * whoever has one behind the others with as many; whoever stands in is looked for the same way.
+   */
   protected offered(duty: ChoreDuty): { id: string; text: string }[] {
     const has = new Set(duty.doers.filter((d) => !d.proposed).map((d) => d.studentId));
+    const free = (p: ChorePupil) => (this.byDay() || p.today.length === 0 ? 0 : 1);
     return this.there()
       .filter((p) => !has.has(p.studentId) && !p.ownChild)
+      .sort((a, b) => free(a) - free(b))
       .map((p) => ({
         id: p.studentId,
         text: [`${p.firstName} ${p.lastName}`, this.daily() ? `(${p.count})` : '', this.note(p)]

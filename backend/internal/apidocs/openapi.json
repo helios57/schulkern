@@ -10434,6 +10434,11 @@
             "description": "UUID of the chore.",
             "type": "string"
           },
+          "missing": {
+            "description": "In a list by the epoch, for a chore with a number: how many children it lacks in the epoch that is shown; below 0 it has too many.",
+            "format": "int32",
+            "type": "integer"
+          },
           "name": {
             "description": "Name of the chore, unique within the class, at most 60 characters.",
             "type": "string"
@@ -10764,6 +10769,13 @@
           "studentId": {
             "description": "UUID of the student.",
             "type": "string"
+          },
+          "today": {
+            "description": "The names of the chores she has on the day; what is only proposed is not among them.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -10844,6 +10856,10 @@
             "description": "The number of checks nicht erledigt in the school year.",
             "format": "int32",
             "type": "integer"
+          },
+          "parents": {
+            "description": "Her level shows her guardians the chores and tells them; set in the list of a class.",
+            "type": "boolean"
           },
           "studentId": {
             "description": "UUID of the student.",
@@ -13814,6 +13830,10 @@
             "description": "The caller may change it.",
             "type": "boolean"
           },
+          "ownLeftOut": {
+            "description": "An own child of the caller is on the list, and the answer says nothing about her: what looks free or empty may not be.",
+            "type": "boolean"
+          },
           "pupils": {
             "description": "The children of the list: by the day whoever had the fewest chores first, by the epoch by first name.",
             "items": {
@@ -13877,6 +13897,10 @@
           },
           "editable": {
             "description": "The caller may change the chores (the class teacher, the school admin); false for the secretary and for a teacher of another class.",
+            "type": "boolean"
+          },
+          "ownLeftOut": {
+            "description": "An own child of the caller is on the list, and the answer says nothing about her.",
             "type": "boolean"
           },
           "rules": {
@@ -64971,7 +64995,7 @@
     },
     "/api/v1/schulkern.core.v1.ChoreService/AssignChore": {
       "post": {
-        "description": "Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then. For weeks and an epoch the student, where the level says so her guardians, and, when the school admin assigns, the class teacher get a notice (PROFILES §3); for a day only the guardians do. Weeks that overlap an assignment of the same chore are saved only with override_reason: without it the answer has overlap and nothing is saved. INVALID_ARGUMENT \"weeks\" for a date that is no Monday, a last_week before first_week or weeks outside the school year, \"student_id\", \"chore_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION \"archived\" for an archived chore, \"not_in_class\" for a student who is not on the list today, \"holiday_weeks\" for weeks without a school day, \"period\" for a request that does not fit the rules of the level, \"no_school\" for a day without lessons, \"week_over\" for a day of a week that is over, \"term_over\" for an epoch that is over, \"not_skipped\" for an again_of that is not skipped any more; INVALID_ARGUMENT \"term_id\" for an epoch that nobody knows; PERMISSION_DENIED \"own_child\" for an own child in a list that is checked by the day or shows the guardians nothing.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
+        "description": "Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then. For weeks and an epoch the student, where the level says so her guardians, and, when the school admin assigns, the class teacher get a notice (PROFILES §3); for a day only the guardians do. Weeks that overlap an assignment of the same chore are saved only with override_reason: without it the answer has overlap and nothing is saved. INVALID_ARGUMENT \"weeks\" for a date that is no Monday, a last_week before first_week or weeks outside the school year, \"student_id\", \"chore_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION \"archived\" for an archived chore, \"not_in_class\" for a student who is not on the list today, \"holiday_weeks\" for weeks without a school day, \"period\" for a request that does not fit the rules of the level, \"no_school\" for a day without lessons, \"week_over\" for a day of a week that is over, \"term_over\" for an epoch that is over, \"not_skipped\" for an again_of that is not skipped any more, \"has_it\" for one when she has the chore on that day for another reason; INVALID_ARGUMENT \"term_id\" for an epoch that nobody knows; PERMISSION_DENIED \"own_child\" for an own child in a list that is checked by the day or shows the guardians nothing.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
         "operationId": "ChoreService_AssignChore",
         "parameters": [
           {
@@ -65077,6 +65101,7 @@
           "week_over",
           "term_over",
           "not_skipped",
+          "has_it",
           "term_id",
           "own_child"
         ],
@@ -65126,7 +65151,8 @@
                   "version": "\u003cnumber\u003e",
                   "uncovered": [
                     "\u003cnumber\u003e"
-                  ]
+                  ],
+                  "missing": "\u003cnumber\u003e"
                 }
               },
               "schema": {
@@ -65651,7 +65677,7 @@
     },
     "/api/v1/schulkern.core.v1.ChoreService/MarkChore": {
       "post": {
-        "description": "Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the team hears of it. INVALID_ARGUMENT \"assignment_id\" or \"idempotency_key\" (no UUID), \"state\"; NOT_FOUND \"assignment\"; PERMISSION_DENIED \"class\", \"own_child\"; FAILED_PRECONDITION \"period\" for a chore that is not checked by the day, \"day_not_started\", \"week_over\", \"excused\" for a child who was reported absent.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
+        "description": "Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the team hears of it. INVALID_ARGUMENT \"assignment_id\" or \"idempotency_key\" (no UUID), \"state\"; NOT_FOUND \"assignment\"; PERMISSION_DENIED \"class\", \"own_child\"; FAILED_PRECONDITION \"period\" for a chore that is not checked by the day, \"day_not_started\", \"week_over\", \"excused\" for a child who was reported absent or missed by the check-in.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
         "operationId": "ChoreService_MarkChore",
         "parameters": [
           {
