@@ -396,7 +396,7 @@ func (b inbox) messages(ctx context.Context, tx pgx.Tx, t thread, limit int, sea
 			             bool_or(d.waits) AS away
 			      FROM message_deliveries d JOIN users p ON p.user_id = d.user_id
 			      WHERE d.message_id = x.message_id AND x.author_user_id = $1::uuid AND d.deliver_at > $9::timestamptz AND d.seat_user_id = ANY($15::uuid[]) AND NOT x.automatic
-			      GROUP BY p.user_id) z) w
+			      GROUP BY p.user_id, p.first_name, p.last_name) z) w
 		WHERE t.thread_id = $13::uuid AND `+readable+` ORDER BY x.at DESC, x.message_id DESC LIMIT $14`, append(b.args(), t.id, limit, append([]string{}, seats...))...)
 	if err != nil {
 		return nil, err

@@ -88,3 +88,16 @@ func TestRemindUnread_leavesOutAKeptChild(t *testing.T) {
 	_, err := remind()
 	s.want("everybody she sees has read it", err, codes.FailedPrecondition, "all_read")
 }
+
+// REQ-CUST-SAFE-012: whoever a pickup restriction names reads the conversations about the other children, on a connection where the people are a view.
+func TestGetThread_ofSomebodyNamed(t *testing.T) {
+	s := newSite(t)
+	mael, leo := s.student("Mael", "Wyss"), s.student("Leo", "Keller")
+	id := s.begin(lukas, leo, s.to(toFamily, mirjam), "Hallo")
+	ctx := s.as(lukas)
+	pool, guard := namedfx.Named(t, ctx, s.pool, s.clock, mael)
+	req := &commv1.GetThreadRequest{ThreadId: id}
+	if out, err := wire(t, pool, s.clock).messages.GetThread(guard(ctx, "/schulkern.comm.v1.MessageService/GetThread", req), req); err != nil || len(out.Messages) != 1 {
+		t.Errorf("%v %v", out, err)
+	}
+}
