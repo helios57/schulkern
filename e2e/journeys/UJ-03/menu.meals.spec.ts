@@ -53,6 +53,8 @@ test.describe('UJ-03 the weekly menu', () => {
     await tuesday.getByTestId('menu.dish-2').fill(DISH);
     await expect(tuesday.getByText('Allergene nicht angegeben')).toHaveCount(2);
     await tuesday.getByTestId('menu.pick-2').click();
+    for (let group = 1; group <= 14; group++) await expect(tuesday.getByTestId(`menu.allergen-${group}`)).toBeVisible();
+    await expect(tuesday.getByRole('checkbox', { name: 'Sesamsamen' })).toBeVisible();
     await tuesday.getByTestId('menu.allergen-5').check();
     await tuesday.getByTestId('menu.allergen-9').check();
     await shot('UJ-03.S5', 'MenuPlan');
