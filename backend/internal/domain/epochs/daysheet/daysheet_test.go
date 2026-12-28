@@ -3,7 +3,6 @@ package daysheet_test
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -22,7 +21,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/daysheet"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -367,7 +365,8 @@ func TestNotThere_teachersOwnStudents(t *testing.T) {
 	s := newSite(t)
 	s.at(2026, 10, 6)
 	noah, tim, small := s.student("Noah", "Stucki"), s.student("Tim", "Aebi"), s.student("Ben", "Aeschlimann")
-	// Petra has one coachee in the primary school: without her she has nobody there.
+	// The staff plan has Petra with the upper level; her one coachee in the primary school gets another coach.
+	s.inPlan(s.id(`SELECT user_id::text FROM users WHERE last_name = 'Lang' AND first_name = 'Petra'`), "", "Orientierungsschule")
 	s.exec(`UPDATE student_enrollments SET coach_user_id = (SELECT user_id FROM users WHERE last_name = 'Ryser') WHERE student_id = $1::uuid`, s.student("Emma", "Vogel"))
 	s.enrol(s.offering("Mathematik: Prozentrechnen", 1, 4, 4), noah)
 	s.at(2026, 11, 2)
@@ -382,7 +381,7 @@ func TestNotThere_teachersOwnStudents(t *testing.T) {
 		who     context.Context
 		student string
 		ok      bool
-	}{"participant": {lukas, noah, true}, "coachee": {lukas, tim, true}, "coach": {petra, noah, true}, "of another level": {lukas, small, false}, "of her level": {petra, tim, true}, "of a level she has nobody in": {petra, s.student("Ben", "Kaufmann"), false}} {
+	}{"participant": {lukas, noah, true}, "coachee": {lukas, tim, true}, "coach": {petra, noah, true}, "of another level": {lukas, small, false}, "of her level": {petra, tim, true}, "of a level she does not work in": {petra, s.student("Ben", "Kaufmann"), false}} {
 		if err := mark(c.who, c.student); (err == nil) != c.ok || (err != nil && code(err) != codes.PermissionDenied) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -418,18 +417,18 @@ func TestNotThere_teachersOwnStudents(t *testing.T) {
 	}
 }
 
-// stands tells for whom somebody stands in, as the feature of the absences does.
-type stands map[string][]string
-
-func (x stands) StandsInFor(_ context.Context, _ duty.Querier, _ time.Time, userID string) ([]string, error) {
-	if x == nil {
-		return nil, errors.New("no substitutions")
-	}
-	return x[userID], nil
+// inPlan enters where the staff plan has somebody on Tuesdays from 1 September on; no level is the whole site.
+func (s *site) inPlan(userID, siteName, level string) {
+	s.t.Helper()
+	s.exec(`WITH m AS (INSERT INTO staff_members (user_id, updated_at) VALUES ($1::uuid, $4) ON CONFLICT (user_id) DO UPDATE SET updated_at = $4 RETURNING member_id),
+		p AS (INSERT INTO staff_plans (member_id, valid_from) SELECT member_id, DATE '2026-09-01' FROM m ON CONFLICT DO NOTHING)
+		INSERT INTO staff_plan_parts (member_id, valid_from, weekday, part, site_id, level_id)
+		SELECT m.member_id, DATE '2026-09-01', 2, (SELECT coalesce(max(part), 0) + 1 FROM staff_plan_parts x WHERE x.member_id = m.member_id),
+		       (SELECT site_id FROM sites WHERE name = $2), (SELECT level_id FROM school_levels WHERE name = $3) FROM m`, userID, siteName, level, s.clock.Now())
 }
 
-// UJ-17.S220 UJ-17.E224: a teacher marks every child of a site and a level where she has a class, coachees or offerings or stands in for somebody, and takes
-// away whoever's mark there; the site alone or the level alone is not enough.
+// UJ-17.S220 UJ-17.E224: a teacher marks every child of a site and a level where the staff plan has her on any weekday, and takes away whoever's mark there;
+// the site alone or the level alone is not enough. Without an entry she marks the participants of her offerings and her coachees.
 func TestNotThere_ownSiteAndLevel(t *testing.T) {
 	s := newSite(t)
 	s.at(2026, 10, 6)
@@ -440,14 +439,8 @@ func TestNotThere_ownSiteAndLevel(t *testing.T) {
 	math := s.offering("Mathematik: Prozentrechnen", 1, 4, 4)
 	s.enrol(math, noah)
 	s.at(2026, 11, 2)
-	stood := stands{}
-	s.svc.WithDuty(&duty.Hooks{Substitutions: stood})
 	id := func(last string) string {
 		return s.id(`SELECT user_id::text FROM users WHERE last_name = $1 AND roles & $2 <> 0`, last, int32(authz.RoleTeacher))
-	}
-	made := func(last string) string {
-		return s.id(`INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at)
-			VALUES ($1 || '@example.ch', 'Alma', $1, $2, 'ACTIVE', 'de-CH', $3, $3) RETURNING user_id::text`, last, int32(authz.RoleTeacher), s.clock.Now())
 	}
 	monday, w1 := date(2026, 11, 2), s.window(1, 1)
 	andrea := s.staff(authz.RoleSecretary)
@@ -484,47 +477,47 @@ func TestNotThere_ownSiteAndLevel(t *testing.T) {
 		}
 	}
 
-	// Simon has the class OS 8/9 in Lernwil.
-	simon := id("Hunziker")
-	may("the class", simon, sara, true)
+	// Simon has the class OS 8/9 in Lernwil: without an entry the class gives him nothing, and his entry of a Tuesday holds for the Monday.
+	simon, robin := id("Hunziker"), s.student("Robin", "Portmann")
+	s.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE student_id = ANY($2::uuid[])`, id("Ammann"), []string{sara, robin})
+	may("the class without an entry", simon, sara, false)
+	s.inPlan(simon, "Lernwil", "Orientierungsschule")
+	may("the staff plan", simon, sara, true)
 	may("her level at another site", simon, tim, false)
 	may("her site in another level", simon, ben, false)
-	// Lukas has his class in the primary school of Spielhausen and coachees in the upper level of both sites: not the primary school of Lernwil.
+	// Lukas works in the primary school of Spielhausen and in the upper level of Lernwil: not in the primary school of Lernwil.
 	lukas := id("Meier")
-	may("the class of the other site", lukas, leo, true)
-	may("a coachee's site and level", lukas, sara, true)
+	s.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE coach_user_id = $2::uuid`, id("Ammann"), lukas)
+	s.inPlan(lukas, "Spielhausen", "Primarschule")
+	s.inPlan(lukas, "Lernwil", "Orientierungsschule")
+	may("one place of two", lukas, leo, true)
+	may("the other place", lukas, robin, true)
 	may("the site of the one with the level of the other", lukas, ben, false)
-	// Somebody without a class, coachees and offerings, for instance with supervision only, marks nobody and reads the sheet.
-	alma := made("Neu")
+	// Without an entry: the participants of her offering and her coachees, also as a deputy, and nobody else of their site and level.
+	alma := s.id(`INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at)
+		VALUES ('neu@example.ch', 'Alma', 'Neu', $1, 'ACTIVE', 'de-CH', $2, $2) RETURNING user_id::text`, int32(authz.RoleTeacher), s.clock.Now())
 	may("nobody of her own", alma, tim, false)
-	// An offering of the epoch brings the site and the level of its children, a stand-in those of the children she stands in for.
 	s.exec(`INSERT INTO module_offering_teachers (offering_id, user_id) VALUES ($1::uuid, $2::uuid)`, math, alma)
-	may("the level of her offering", alma, tim, true)
-	may("another site than her offering's", alma, sara, false)
-	s.exec(`DELETE FROM module_offering_teachers WHERE user_id = $1::uuid`, alma)
-	may("the offering is not hers any more", alma, tim, false)
-	stood[alma] = []string{sara}
-	may("a stand-in", alma, s.student("Robin", "Portmann"), true)
-	may("a stand-in, another site", alma, tim, false)
-	delete(stood, alma)
-	s.exec(`INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) VALUES ($1::uuid, $2::uuid, daterange('2026-11-01', '2026-11-08'), $3)`, id("Ryser"), alma, s.clock.Now())
-	may("a coach's deputy", alma, ben, true)
+	may("a participant", alma, noah, true)
+	may("the level of her offering", alma, tim, false)
+	s.exec(`INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) VALUES ($1::uuid, $2::uuid, daterange('2026-11-01', '2026-11-08'), $3)`, id("Ammann"), alma, s.clock.Now())
+	may("a coach's deputy", alma, robin, true)
 	s.exec(`DELETE FROM coach_deputies`)
+	// An entry without a level is the whole site.
+	s.inPlan(alma, "Lernwil", "")
+	may("the whole site", alma, ben, true)
+	may("another site than the entry's", alma, tim, false)
 	// Her own child is no child of her level: she marks him where she teaches or coaches him, as before.
-	s.exec(`WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, $3, $3) RETURNING guardian_id)
-		INSERT INTO student_guardians SELECT $2::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-01,)' FROM g`, id("Lang"), tim, s.clock.Now())
 	petra := id("Lang")
+	s.exec(`WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, $3, $3) RETURNING guardian_id)
+		INSERT INTO student_guardians SELECT $2::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-01,)' FROM g`, petra, tim, s.clock.Now())
+	s.inPlan(petra, "Spielhausen", "Orientierungsschule")
 	may("her level", petra, noah, true)
 	may("her own child", petra, tim, false)
 	// Whoever is no teacher any more marks nobody, and neither does the care.
 	s.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, simon, int32(authz.RoleCareStaff))
 	if _, err := s.svc.SetNotThere(s.as(simon), &epochsv1.SetNotThereRequest{IdempotencyKey: key(), StudentId: sara, Date: monday, WindowId: w1}); code(err) != codes.PermissionDenied {
 		t.Errorf("no teacher any more: %v", err)
-	}
-	// Without an answer about the substitutions nothing is decided.
-	s.svc.WithDuty(&duty.Hooks{Substitutions: stands(nil)})
-	if _, err := s.svc.SetNotThere(s.as(lukas), &epochsv1.SetNotThereRequest{IdempotencyKey: key(), StudentId: leo, Date: monday, WindowId: w1}); code(err) != codes.Internal {
-		t.Errorf("the substitutions do not answer: %v", err)
 	}
 }
 
@@ -536,24 +529,23 @@ func TestNotThere_keptChildGivesNoPlace(t *testing.T) {
 	s.exec(`INSERT INTO sites (name) VALUES ('Spielhausen')`)
 	s.exec(`UPDATE classes SET site_id = (SELECT site_id FROM sites)`)
 	s.exec(`WITH l AS (INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id) UPDATE classes SET site_id = (SELECT site_id FROM l) WHERE name IN ('5./6. Klasse', 'OS 8/9')`)
-	noah, leo, tim, sara, ben := s.student("Noah", "Stucki"), s.student("Leo", "Keller"), s.student("Tim", "Aebi"), s.student("Sara", "Ramadani"), s.student("Ben", "Kaufmann")
+	noah, tim, sara, ben := s.student("Noah", "Stucki"), s.student("Tim", "Aebi"), s.student("Sara", "Ramadani"), s.student("Ben", "Kaufmann")
 	math := s.offering("Mathematik: Prozentrechnen", 1, 4, 4)
 	s.enrol(math, noah)
 	s.at(2026, 11, 2)
-	monday, w1, stood := date(2026, 11, 2), s.window(1, 1), stands{}
+	monday, w1 := date(2026, 11, 2), s.window(1, 1)
 	const rpc = "/schulkern.epochs.v1.DaySheetService/"
 	for _, x := range []struct {
 		name, kept string
-		// own is another child she stands in for, "" for none: that child's place stays hers.
-		own  string
-		hers func(teacher string)
+		// planned is whether the staff plan has her at the child's place: then she marks the others there, the same before and after the move.
+		planned bool
+		hers    func(teacher string)
 	}{
-		{"Offering", noah, "", func(id string) {
+		{"Offering", noah, false, func(id string) {
 			s.exec(`INSERT INTO module_offering_teachers (offering_id, user_id) VALUES ($1::uuid, $2::uuid)`, math, id)
 		}},
-		{"Substitution", leo, "", func(id string) { stood[id] = []string{leo} }},
-		{"Both", tim, sara, func(id string) { stood[id] = []string{sara, tim} }},
-		{"Coach", ben, "", func(id string) {
+		{"Plan", tim, true, func(id string) { s.inPlan(id, "Spielhausen", "Orientierungsschule") }},
+		{"Coach", ben, false, func(id string) {
 			s.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE student_id = $2::uuid`, id, ben)
 		}},
 	} {
@@ -563,8 +555,8 @@ func TestNotThere_keptChildGivesNoPlace(t *testing.T) {
 		ctx := s.as(id)
 		pool, guard := namedfx.Named(t, ctx, s.pool, s.clock, x.kept)
 		svc := daysheet.NewService(pool, s.clock, slog.New(slog.DiscardHandler))
-		svc.WithDuty(&duty.Hooks{Substitutions: stood})
-		compare := func(when string) {
+		// compare says how many children are free for her.
+		compare := func(when string) int {
 			t.Helper()
 			get := &epochsv1.GetDaySheetRequest{Date: monday}
 			sheet, err := svc.GetDaySheet(guard(ctx, rpc+"GetDaySheet", get), get)
@@ -588,17 +580,20 @@ func TestNotThere_keptChildGivesNoPlace(t *testing.T) {
 					wrong++
 				}
 			}
-			if wrong > 0 || (free > 0) != (x.own != "") {
+			if wrong > 0 || (free > 0) != x.planned {
 				t.Errorf("%s, %s: of %d children %d switches say something else than the server, %d are free", x.name, when, len(sheet.Students), wrong, free)
 			}
 			s.exec(`DELETE FROM not_there_marks`)
+			return free
 		}
-		compare("before the move")
+		before := compare("before the move")
 		// To the class of another site and level.
 		s.exec(`UPDATE student_enrollments e SET class_id = o.class_id, grade = o.grade FROM student_enrollments o
 			WHERE e.student_id = $1::uuid AND e.active_period @> DATE '2026-11-02' AND o.student_id = $2::uuid AND o.active_period @> DATE '2026-11-02'`,
-			x.kept, map[bool]string{true: sara, false: s.student("Robin", "Portmann")}[x.kept != noah])
-		compare("after the move")
+			x.kept, map[bool]string{true: sara, false: s.student("Leo", "Keller")}[x.kept != noah])
+		if after := compare("after the move"); after != before {
+			t.Errorf("%s: %d children free before the move of the kept one, %d after it", x.name, before, after)
+		}
 	}
 }
 
@@ -929,6 +924,9 @@ func TestNotThere_twoTeachersAtTheSameTime(t *testing.T) {
 	s := newSite(t)
 	s.at(2026, 11, 2)
 	tim, monday := s.student("Tim", "Aebi"), date(2026, 11, 2)
+	for _, last := range []string{"Lang", "Hunziker"} {
+		s.inPlan(s.id(`SELECT user_id::text FROM users WHERE last_name = $1 AND roles & $2 <> 0`, last, int32(authz.RoleTeacher)), "", "Orientierungsschule")
+	}
 	for i, w := range []string{s.window(1, 1), s.window(1, 2), s.window(1, 3)} {
 		var wg sync.WaitGroup
 		start, by := make(chan struct{}), [2]string{}

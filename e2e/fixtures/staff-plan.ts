@@ -9,7 +9,7 @@ import {
 import type { LocalDate } from '../../frontend/src/gen/schulkern/common/v1/types';
 import { setUpSites } from './grids';
 import type { Server } from './harness';
-import { rawRpc } from './rpc';
+import { type RawRpc, rawRpc } from './rpc';
 
 /** The staff plan of UJ-09 (slice 7B.2). The day is the fixture instant, Monday 2027-01-11; the school has the sites Lernwil and Spielhausen. */
 const service = StaffPlanServiceDefinition;
@@ -58,6 +58,37 @@ export async function planned(
     }
   } finally {
     rpc.close();
+  }
+}
+
+/** Enters the weeks of people without a plan from a day on, as the office does: the parts of a weekday at a site and with a level by their names. */
+export async function staffPlans(
+  rpc: RawRpc,
+  from: LocalDate,
+  entries: readonly { name: string; weekday: number; site: string; level: string; parts?: readonly DayPart[] }[],
+): Promise<void> {
+  const list = await firstValueFrom(rpc.transport.request(service, service.methods.listStaffPlans, { week: from }));
+  for (const name of new Set(entries.map((x) => x.name))) {
+    const person = list.withoutPlan.find((x) => `${x.firstName} ${x.lastName}` === name)!;
+    const slots = entries
+      .filter((x) => x.name === name)
+      .flatMap(({ weekday, site, level, parts }) =>
+        (parts ?? [AM, MID, PM]).map((part) => ({
+          weekday,
+          part,
+          siteId: list.places!.sites.find((s) => s.name === site)!.id,
+          levelId: list.places!.levels.find((l) => l.name === level)!.id,
+        })),
+      );
+    await firstValueFrom(
+      rpc.transport.request(service, service.methods.saveStaffPlan, {
+        idempotencyKey: crypto.randomUUID(),
+        personId: person.id,
+        expectedVersion: person.version,
+        from,
+        slots,
+      }),
+    );
   }
 }
 

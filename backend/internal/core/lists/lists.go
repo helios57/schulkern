@@ -158,7 +158,7 @@ func (r Reader) seen(ctx context.Context, db people.Querier, list []people.Liste
 			return Seen{}, err
 		}
 	}
-	places, err := r.OwnPlaces(ctx, db, here, v.UserID, nil)
+	places, err := r.OwnPlaces(ctx, db, here, v.UserID)
 	if err != nil {
 		return Seen{}, err
 	}
@@ -178,9 +178,8 @@ type Place struct{ SiteID, LevelID string }
 func PlaceOf(x people.ListedStudent) Place { return Place{SiteID: x.SiteID, LevelID: x.LevelID} }
 
 // OwnPlaces are the places of a teacher, each a site with its level, never the one without the other: those of the children who are at the school (here,
-// people.WhoIsHere) whose class she has, whom she coaches, also as a deputy, for whom she stands in now, or who are among also, the children a feature knows
-// to be hers. A teacher without any of them has none, and a child whom a pickup restriction keeps from her gives none (people.Hers). userID is the caller.
-func (r Reader) OwnPlaces(ctx context.Context, db people.Querier, here []people.Pupil, userID string, also map[string]bool) (map[Place]bool, error) {
+// people.WhoIsHere) whose class she has, whom she coaches, also as a deputy, or for whom she stands in now. A teacher without any of them has none, and a child whom a pickup restriction keeps from her gives none (people.Hers). userID is the caller.
+func (r Reader) OwnPlaces(ctx context.Context, db people.Querier, here []people.Pupil, userID string) (map[Place]bool, error) {
 	mine, err := people.RelationsHere(ctx, db, here, r.today(), userID)
 	if err != nil {
 		return nil, err
@@ -191,7 +190,7 @@ func (r Reader) OwnPlaces(ctx context.Context, db people.Querier, here []people.
 	}
 	out := map[Place]bool{}
 	for _, x := range people.Hers(ctx, here) {
-		if mine.Coachees[x.ID] || mine.ClassMembers[x.ID] || also[x.ID] || slices.Contains(stood, x.ID) {
+		if mine.Coachees[x.ID] || mine.ClassMembers[x.ID] || slices.Contains(stood, x.ID) {
 			out[PlaceOf(x.ListedStudent)] = true
 		}
 	}

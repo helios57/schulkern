@@ -28,6 +28,7 @@ import { openEntry } from '../../fixtures/nav';
 import { enrolAll, noraAccepts } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
+import { staffPlans } from '../../fixtures/staff-plan';
 import { enrolFor, studentIds } from '../../fixtures/week';
 import { noticeCount } from '../../fixtures/weekplans';
 import { createModule, moduleId, moveWindow, offer, setRules } from '../../fixtures/warnings';
@@ -71,6 +72,13 @@ async function refusal(call: Promise<unknown>): Promise<{ code: number; message:
   }
   return { code: 0, message: '' };
 }
+
+/** The staff plan of UJ-17.S220 and E224, by the weekday (issue 561). */
+const PLACES = [
+  { name: 'Lukas Meier', weekday: 1, site: 'Lernwil', level: 'Orientierungsschule' },
+  { name: 'Lukas Meier', weekday: 3, site: 'Spielhausen', level: 'Primarschule' },
+  { name: 'Simon Hunziker', weekday: 2, site: 'Lernwil', level: 'Orientierungsschule' },
+];
 
 test.describe('UJ-17 Tagblatt', () => {
   test('nicht da: the secretary, the school admin and a teacher mark on Mon 02.11.2026; five marks with who and when, "5 nicht da" live on every screen, Elins removed mark is gone, nobody is told @UJ-17.S64 @phone', async ({
@@ -169,13 +177,14 @@ test.describe('UJ-17 Tagblatt', () => {
     shot,
   }) => {
     const w = await dayWorld(server, page);
+    const date = '2026-11-02';
     const admin = await rawRpc(page.request, server.url);
     try {
       await setUpSites(admin);
+      await staffPlans(admin, day(date), PLACES);
     } finally {
       admin.close();
     }
-    const date = '2026-11-02';
     const [andrea, lukas, simon] = await Promise.all([newPage(), newPage(), newPage()]);
     await Promise.all([useSession(andrea, 'andrea'), useSession(lukas, 'lukas')]);
     await signIn(simon, server, mail, simonEmail());
@@ -194,7 +203,7 @@ test.describe('UJ-17 Tagblatt', () => {
     for (const p of [andrea, lukas]) await expect(p.getByTestId('ds.count')).toHaveText('1 nicht da');
     await expect(lukas.getByTestId('ds.readonly')).toContainText('die Kinder deines Standorts und deiner Stufe');
 
-    // UP-04 has his class in Spielhausen and coachees in Lernwil: he takes the office's mark away and marks two children of his places.
+    // By the staff plan UP-04 works in Spielhausen and in Lernwil: he takes the office's mark away and marks two children of his places.
     await expect(row(lukas, 'Anna Nussbaum').getByTestId('ds.toggle')).toBeChecked();
     await flip(lukas, 'Anna Nussbaum', false);
     await expect(andrea.getByTestId('ds.count')).toHaveText('0 nicht da');
@@ -237,6 +246,7 @@ test.describe('UJ-17 Tagblatt', () => {
     const admin = await rawRpc(page.request, server.url);
     try {
       await setUpSites(admin);
+      await staffPlans(admin, day(date), PLACES);
       const fourth = (await windowIds(admin, date)).get(4)!;
       await mark(admin, ben, date, fourth);
 

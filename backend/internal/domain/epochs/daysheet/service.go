@@ -3,6 +3,7 @@ package daysheet
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -16,7 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
-	"github.com/helios57/schulkern/backend/internal/core/lists"
+	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -31,8 +32,8 @@ func localDate(t time.Time) *commonv1.LocalDate {
 }
 
 // facts are the relations that let a teacher mark students, by the student: she teaches her in the epoch (taughtSQL), acts as her coach on
-// the day, also as a coach's deputy (authz.Relations.CoachOf), or has the student's site and level as one of her own places (lists.Reader.OwnPlaces, to which
-// the students of her offerings count too). That last one never holds for an own child, about whom she knows what a guardian does (people.OwnChildren).
+// the day, also as a coach's deputy (authz.Relations.CoachOf), or the staff plan that holds on the day has her at the student's site and level on
+// any weekday (onsite.PlacesOf). That last one never holds for an own child, about whom she knows what a guardian does (people.OwnChildren).
 func (s *Service) facts(ctx context.Context, db catalog.DB, now time.Time, day time.Time, user string) (map[string]authz.NotThereFacts, error) {
 	r := &reader{ctx: ctx, db: db}
 	teaches := map[string]bool{}
@@ -52,7 +53,7 @@ func (s *Service) facts(ctx context.Context, db catalog.DB, now time.Time, day t
 	if err != nil {
 		return nil, err
 	}
-	places, err := lists.Reader{Now: now, Duty: s.duty}.OwnPlaces(ctx, db, here, user, teaches)
+	places, err := onsite.PlacesOf(ctx, db, day, user)
 	if err != nil {
 		return nil, err
 	}
@@ -62,7 +63,9 @@ func (s *Service) facts(ctx context.Context, db catalog.DB, now time.Time, day t
 	}
 	out := map[string]authz.NotThereFacts{}
 	for _, x := range here {
-		out[x.ID] = authz.NotThereFacts{OwnPlace: places[lists.PlaceOf(x.ListedStudent)] && !own[x.ID]}
+		out[x.ID] = authz.NotThereFacts{OwnPlace: !own[x.ID] && slices.ContainsFunc(places, func(at onsite.PlannedAt) bool {
+			return at.SiteID == x.SiteID && (at.LevelID == "" || at.LevelID == x.LevelID)
+		})}
 	}
 	for id := range teaches {
 		f := out[id]

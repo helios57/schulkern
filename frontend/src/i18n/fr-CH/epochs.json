@@ -920,7 +920,7 @@
   "ds.notThere": "pas là",
   "ds.noOffering": "pas d’offre",
   "ds.fixed": "Rien ne peut être marqué pour un bloc fixe.",
-  "ds.readonly": "Vous pouvez marquer les enfants de votre site et de votre niveau, les participants de vos offres et vos coachés.",
+  "ds.readonly": "Vous pouvez marquer les enfants de votre site et de votre niveau selon le plan de service, les participants de vos offres et vos coachés.",
   "ds.marks.title": "Marques",
   "ds.marks.none": "Personne n’est marqué comme pas là ce jour-là.",
   "ds.abs.title": "Absences annoncées",

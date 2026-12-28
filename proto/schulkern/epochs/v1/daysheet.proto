@@ -15,7 +15,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 
 // The day sheet and the marks *nicht da*. Authorization rows (PROFILES §3): "Day sheet *Tagblatt* (PDF)" R every teacher, ✓
 // secretary and school admin (ADR-27); "Marking *nicht da*" ✓ secretary and school admin for every student, ◐ a teacher for the
-// students of her own site and level (the pair: where she has a class, coachees or offerings of the epoch or stands in for somebody), the
+// students of her own site and level (the pair: where the staff plan that holds on the date has her on any weekday), the
 // participants of her own offerings and her own coachees, whoever set the mark. Students, guardians and the rest are PERMISSION_DENIED. A mark is live
 // only: it tells nobody, writes no audit row and no history, and students and guardians never see it.
 service DaySheetService {
