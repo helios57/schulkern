@@ -3,8 +3,11 @@
 package server
 
 import (
+	"bufio"
+	"bytes"
 	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"os"
@@ -17,6 +20,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
@@ -165,7 +169,7 @@ func inDB(list []statement) (sum time.Duration) {
 }
 
 // BenchmarkSchool writes calls.md (one line for each RPC, the slowest first), statements.txt (what the slow ones ask the database), night.txt and
-// morning.txt into the directory SCHULKERN_SPEED_OUT. SCHULKERN_SPEED_ONLY takes the RPCs whose name matches it.
+// morning.txt into the directory SCHULKERN_SPEED_OUT, and with SCHULKERN_SPEED_ANSWERS every answer into answers.txt, so that two versions can be compared. SCHULKERN_SPEED_ONLY takes the RPCs whose name matches it.
 func BenchmarkSchool(b *testing.B) {
 	out := os.Getenv("SCHULKERN_SPEED_OUT")
 	if out == "" {
@@ -227,6 +231,16 @@ func BenchmarkSchool(b *testing.B) {
 		b.Fatal(err)
 	}
 	defer progress.Close()
+	var answers *bufio.Writer
+	if os.Getenv("SCHULKERN_SPEED_ANSWERS") != "" {
+		f, err := os.Create(filepath.Join(out, "answers.txt"))
+		if err != nil {
+			b.Fatal(err)
+		}
+		defer f.Close()
+		answers = bufio.NewWriter(f)
+		defer answers.Flush()
+	}
 	answered, silent := map[string]bool{}, map[string]string{}
 	// One person after the other: the server closes a socket that is silent for long.
 	for i, p := range who {
@@ -239,7 +253,7 @@ func BenchmarkSchool(b *testing.B) {
 				rpc = w.rpcAs(p)
 			}
 			fmt.Fprintf(progress, "%s %s %s\n", time.Now().Format("15:04:05"), p.FirstName, name)
-			best, refused := w.measure(rpc, trace, name, methods[name], p.Roles)
+			best, refused := w.measure(rpc, trace, name, methods[name], p, answers)
 			if best.name == "" {
 				silent[name] += fmt.Sprintf(" %s: %s;", p.FirstName, refused)
 				continue
@@ -273,7 +287,7 @@ func BenchmarkSchool(b *testing.B) {
 }
 
 // measure sends every request the walk makes for the RPC once, and the slowest that is answered five times more.
-func (w *walkWorld) measure(rpc *testfx.RPC, trace *speedTrace, name string, m walkedMethod, roles authz.Role) (best speedCall, refused string) {
+func (w *walkWorld) measure(rpc *testfx.RPC, trace *speedTrace, name string, m walkedMethod, who seed.Person, answers *bufio.Writer) (best speedCall, refused string) {
 	ids := w.ids
 	w.ids = maps.Clone(ids)
 	w.ids["id"] = []string{nobodysID}
@@ -283,14 +297,15 @@ func (w *walkWorld) measure(rpc *testfx.RPC, trace *speedTrace, name string, m w
 		}
 	}
 	defer func() { w.ids = ids }()
-	reqs, unknown := w.requests(m.input, roles)
+	reqs, unknown := w.requests(m.input, who.Roles)
 	for _, field := range unknown {
 		w.ids[field] = []string{nobodysID}
 	}
 	if len(unknown) > 0 {
-		reqs, _ = w.requests(m.input, roles)
+		reqs, _ = w.requests(m.input, who.Roles)
 	}
-	once := func(req proto.Message) (took time.Duration, bytes int, refused string) {
+	first := answers != nil
+	once := func(req proto.Message) (took time.Duration, size int, refused string) {
 		if fd := req.ProtoReflect().Descriptor().Fields().ByName("idempotency_key"); fd != nil {
 			req.ProtoReflect().Clear(fd)
 		}
@@ -298,12 +313,25 @@ func (w *walkWorld) measure(rpc *testfx.RPC, trace *speedTrace, name string, m w
 		code, msg, res := ask(rpc, name, req, m.output)
 		took = time.Since(began)
 		for _, r := range res {
-			bytes += proto.Size(r)
+			size += proto.Size(r)
+		}
+		if first {
+			var text bytes.Buffer
+			for _, r := range res {
+				raw, err := protojson.Marshal(r)
+				if err == nil {
+					err = json.Compact(&text, raw) // protojson varies its spaces on purpose
+				}
+				if err != nil {
+					w.t.Fatal(err)
+				}
+			}
+			fmt.Fprintf(answers, "%s\t%s\t%s\t%d %s\t%s\n", who.FirstName, name, shortRequest(req), code, msg, text.String())
 		}
 		if code != 0 {
-			return took, bytes, fmt.Sprintf("%d %s", code, msg)
+			return took, size, fmt.Sprintf("%d %s", code, msg)
 		}
-		return took, bytes, ""
+		return took, size, ""
 	}
 	var slowest proto.Message
 	var most time.Duration
@@ -316,6 +344,7 @@ func (w *walkWorld) measure(rpc *testfx.RPC, trace *speedTrace, name string, m w
 			slowest, most = req, took
 		}
 	}
+	first = false
 	if slowest == nil {
 		return speedCall{}, refused
 	}

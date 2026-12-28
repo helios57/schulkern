@@ -10,6 +10,8 @@
 #   sh ci/speed.sh                       everything
 #   sh ci/speed.sh 'GetTeacherWeek|...'  only the RPCs whose name matches
 #
+# With SPEED_ANSWERS=1 every answer goes to answers.txt too: two versions of the program that ask the same school must write the same file.
+#
 # The school is built once and kept (testfx.DerivedTemplate) until the migrations or the example data of the fixture change.
 set -eu
 cd "$(dirname "$0")/.."
@@ -17,5 +19,5 @@ cd "$(dirname "$0")/.."
 out=${SPEED_OUT:-ci/.out/speed}
 mkdir -p "$out"
 start_run
-exec $compose run --rm -T -w /work/backend -e "SCHULKERN_SPEED_ONLY=${1:-}" -e "SCHULKERN_SPEED_OUT=/work/$out" dev \
+exec $compose run --rm -T -w /work/backend -e "SCHULKERN_SPEED_ONLY=${1:-}" -e "SCHULKERN_SPEED_OUT=/work/$out" -e "SCHULKERN_SPEED_ANSWERS=${SPEED_ANSWERS:-}" dev \
   go test -tags e2e -run '^$' -bench '^BenchmarkSchool$' -benchtime 1x -timeout 30m ./cmd/schulkern-e2e/server
