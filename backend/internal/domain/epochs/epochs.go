@@ -15,6 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/calendar"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/completions"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/daysheet"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/exports"
@@ -64,6 +65,7 @@ func Feature() feature.Feature {
 			offeringsSvc := offerings.NewService(r.Pool, r.Clock, r.Log)
 			offeringsSvc.Places = planner
 			catalogSvc := catalog.NewService(r.Pool, r.Clock, r.Log)
+			catalogSvc.DaysMoved = covers.SettleNow
 			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{catalogSvc, offeringsSvc, kinds.NewService(r.Pool, r.Clock, r.Log), plans.NewRuleService(planner)})
 			r.Service(&epochsv1.ModuleService_ServiceDesc, modules.NewService(r.Pool, r.Clock, r.Log))
 			// A change of what a student sees tells her live streams, and the grids unlocked for her are their scopes (slice 2D.13).

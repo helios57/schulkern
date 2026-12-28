@@ -68,5 +68,8 @@ func (s *Service) replayCancel(ctx context.Context, tx pgx.Tx, now time.Time, de
 		return err
 	}
 	// The plans and the offering are locked already (Kind.Lock, before the request).
-	return s.cancelIn(ctx, tx, now, decider, &req, reason, req.GetMessage(), append(others, skip...), &epochsv1.CancelOfferingResponse{})
+	if err := s.cancelIn(ctx, tx, now, decider, &req, reason, req.GetMessage(), append(others, skip...), &epochsv1.CancelOfferingResponse{}); err != nil {
+		return err
+	}
+	return finish(ctx, tx, now, decider.UserID)
 }

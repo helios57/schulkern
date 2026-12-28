@@ -49,13 +49,20 @@ func settle(ctx context.Context, tx pgx.Tx, now time.Time, b *notify.Batch, d da
 // PhonesChanged implements people.ContactObserver.
 func (s *Service) PhonesChanged(context.Context, pgx.Tx, time.Time, string) error { return nil }
 
-// PeopleChanged implements people.ContactObserver: the class or the level of a child changed, or her enrolment.
+// PeopleChanged implements people.ContactObserver: the class or the level of a child changed, or her enrolment; or somebody who stands in may have left.
 func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, who ...string) error {
-	var child bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = ANY($1::uuid[]))`, who).Scan(&child); err != nil || !child {
+	var child, standsIn bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = ANY($1::uuid[])), EXISTS (SELECT 1 FROM offering_covers WHERE substitute_id = ANY($1::uuid[]))`, who).
+		Scan(&child, &standsIn); err != nil {
 		return err
 	}
-	return settleAll(ctx, tx, now, "")
+	switch {
+	case child:
+		return settleAll(ctx, tx, now, "")
+	case standsIn:
+		return covers.SettleNow(ctx, tx, now, "")
+	}
+	return nil
 }
 
 // YearMoved follows the changed days of a school year: a child whose enrolment ends before a special day gives her place back.

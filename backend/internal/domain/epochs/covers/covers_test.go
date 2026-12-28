@@ -10,6 +10,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -25,6 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/core/settings/settingsrpc"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -166,7 +168,7 @@ func (m *monday) told(user string) string {
 type notice struct{ kind, after, before string }
 
 func (m *monday) notices(user string) (out []notice, err error) {
-	rows, err := m.pool.Query(context.Background(), `SELECT kind, payload FROM notifications WHERE user_id = $1::uuid AND kind IN ($2, $3) ORDER BY notification_id`, user, covers.KindCover, covers.KindDropped)
+	rows, err := m.pool.Query(context.Background(), `SELECT kind, payload FROM notifications WHERE user_id = $1::uuid AND kind = ANY($2) ORDER BY notification_id`, user, []string{covers.KindCover, covers.KindDropped, covers.KindOpen})
 	if err != nil {
 		return nil, err
 	}
@@ -364,8 +366,131 @@ func TestFollow_everyFailedStatement(t *testing.T) {
 	}
 	m.decide(m.day, false, m.stand)
 	cut.EveryStatement(t, m.pool, "a new time for the substitute", state, move(m.fields(1, "08:45", "09:45")))
+	cut.EveryStatement(t, m.pool, "the substitute left", state, func() error {
+		run := command.Runner{Feature: "epochs", Log: log}
+		return run.Done("leaving", pgx.BeginFunc(context.Background(), pool, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(context.Background(), `UPDATE users SET roles = 0, status = 'LOCKED' WHERE user_id = $1::uuid`, m.stand); err != nil {
+				return err
+			}
+			return m.svc.PeopleChanged(context.Background(), tx, m.clock.Now(), m.stand)
+		}))
+	})
 	m.decide(m.day, true, "")
 	cut.EveryStatement(t, m.pool, "the decision goes", state, move(m.fields(1, "14:00", "15:00")))
+}
+
+// leaves ends the access of somebody of the team, as the job of the exit does.
+func (m *monday) leaves(user string) {
+	m.t.Helper()
+	bg, now := context.Background(), m.clock.Now()
+	if err := pgx.BeginFunc(bg, m.pool, func(tx pgx.Tx) error {
+		if _, err := people.EndStaffAccess(bg, tx, now, m.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)), user); err != nil {
+			return err
+		}
+		return m.office().Changed(bg, tx, now, user)
+	}); err != nil {
+		m.t.Fatal(err)
+	}
+}
+
+// office is the people service with what the feature registers, in its order.
+func (m *monday) office() *people.Service {
+	hooks := &people.Hooks{}
+	hooks.AddLifecycle(offerings.Handover{})
+	hooks.AddLifecycle(special.Handover{})
+	hooks.AddContacts(m.svc)
+	return people.NewService(m.pool, m.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "").WithHooks(hooks)
+}
+
+// Petra leaves before the special day, and one teacher takes over all she holds, first the usual offering, then her two special ones: the clash is the same
+// with the successor, so the decision stands and nobody hears of it.
+func TestHandOver_keepsTheDecision(t *testing.T) {
+	for name, dropped := range map[string]bool{"dropped": true, "with a substitute": false} {
+		t.Run(name, func(t *testing.T) {
+			m := newMonday(t)
+			must[*epochsv1.SaveSpecialOfferingResponse](t)(m.svc.SaveSpecialOffering(m.admin, &epochsv1.SaveSpecialOfferingRequest{IdempotencyKey: key(), SpecialDayId: m.day.Id,
+				Fields: &epochsv1.SpecialOfferingFields{Title: "Spuren", Days: []*commonv1.LocalDate{nine()}, StartsAt: "09:00", EndsAt: "10:00", TeacherIds: []string{m.petra}}}))
+			want := "DROPPED stands in 0 Anna - events 2"
+			if dropped {
+				m.decide(m.day, true, "")
+			} else {
+				m.decide(m.day, false, m.stand)
+				want = "SUBSTITUTE stands in 1 Anna 09 events 2"
+			}
+			m.quiet()
+			bg, now := context.Background(), m.clock.Now()
+			if err := pgx.BeginFunc(bg, m.pool, func(tx pgx.Tx) error {
+				b := notify.NewBatch("", now)
+				out, err := m.office().HandOver(bg, tx, now, people.HandoverPlan{From: m.petra, Successor: people.Taker{ID: m.other, Teaches: true},
+					LastDay: time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC)}, b)
+				if err == nil && len(out.Open) > 0 {
+					t.Errorf("open: %v", out.Open)
+				}
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if n := m.id(`SELECT count(*)::text FROM (SELECT user_id FROM special_offering_teachers UNION ALL SELECT user_id FROM module_offering_teachers WHERE offering_id = $2::uuid) x WHERE user_id = $1::uuid`, m.other, m.usual); n != "3" {
+				t.Errorf("the successor holds %s of three offerings", n)
+			}
+			if got := m.state(); got != want {
+				t.Errorf("after the hand-over: %s, want %s", got, want)
+			}
+			if a, b, c := m.told(m.stand), m.told(m.coach), m.told(m.child); a+b+c != "" {
+				t.Errorf("who stands in heard %q, the coach %q, Anna %q", a, b, c)
+			}
+		})
+	}
+}
+
+// The epoch is moved, with a reason, so that the special day lies after its end: there is no lesson to decide about, and who stood in and Petra hear.
+func TestFollow_epochWithOtherDays(t *testing.T) {
+	m := newMonday(t)
+	m.decide(m.day, false, m.stand)
+	m.quiet()
+	var first, opens, closes time.Time
+	if err := m.pool.QueryRow(context.Background(), `SELECT lower(active_period), lower(enrolment_window), upper(enrolment_window) FROM epochs WHERE epoch_id = $1::uuid`, m.epoch).
+		Scan(&first, &opens, &closes); err != nil {
+		t.Fatal(err)
+	}
+	day := func(t time.Time) *commonv1.LocalDate { return command.WireDay(t) }
+	epochs := catalog.NewService(m.pool, m.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	epochs.DaysMoved = covers.SettleNow
+	out := must[*epochsv1.SaveEpochResponse](t)(epochs.SaveEpoch(m.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: m.epoch, OverrideReason: "test", Dates: &epochsv1.EpochDates{
+		FirstDay: day(first), LastDay: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 6}, ClosingFirstDay: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 2},
+		ClosingLastDay: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 6}, EnrolmentFirstDay: day(opens.In(clock.Zurich)), EnrolmentLastDay: day(closes.In(clock.Zurich)),
+		EnrolmentClosesAt: closes.In(clock.Zurich).Format("15:04")}}))
+	if len(out.Warnings) != 0 {
+		t.Fatalf("held back: %v", out.Warnings)
+	}
+	if got := m.state(); got != "none stands in 0 Anna - events 1" {
+		t.Errorf("after the epoch moved: %s", got)
+	}
+	if a, b := m.told(m.stand), m.told(m.petra); a != "cover gone 08:30–09:30" || b != a {
+		t.Errorf("who stood in heard %q, Petra %q", a, b)
+	}
+}
+
+// Whoever stands in leaves the school: the decision goes with her, and the school admin, who has to decide again, and Petra hear.
+func TestFollow_substituteLeaves(t *testing.T) {
+	m := newMonday(t)
+	m.decide(m.day, false, m.stand)
+	m.quiet()
+	m.leaves(m.other) // somebody else
+	if got := m.state(); got != "SUBSTITUTE stands in 1 Anna 09 events 0" {
+		t.Errorf("after somebody else left: %s", got)
+	}
+	m.leaves(m.stand)
+	if got := m.state(); got != "none stands in 0 Anna 09 events 1" {
+		t.Errorf("after she left: %s", got)
+	}
+	admin := m.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))
+	if a, b, c := m.told(admin), m.told(m.petra), m.told(m.stand); a != "open 08:30–09:30" || b != a || c != "" {
+		t.Errorf("the school admin heard %q, Petra %q, who left %q", a, b, c)
+	}
+	if _, err := m.svc.SetOfferingCover(m.admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: m.day.Id, OfferingId: m.usual, Date: nine(), SubstituteId: m.stand}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("named again: %v", err)
+	}
 }
 
 // A decision and a change of the offering at the same moment: whichever comes first, no decision is left that does not fit.

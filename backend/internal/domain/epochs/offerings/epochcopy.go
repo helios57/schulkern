@@ -105,7 +105,7 @@ func (s *Service) RemoveCopy(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		gone = append(gone, r.offering)
 	}
 	for _, o := range gone {
-		if err := changed(ctx, tx, now, p.UserID, o); err != nil {
+		if err := changed(ctx, tx, now, o); err != nil {
 			return out, err
 		}
 	}

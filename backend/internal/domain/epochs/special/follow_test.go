@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/special"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -358,6 +359,9 @@ func TestHandover(t *testing.T) {
 			if err := x.HandOver(bg, tx, s.clock.Now(), h, people.HandoverUnit{ID: id}, b); err != nil {
 				return err
 			}
+		}
+		if err := (offerings.Handover{}).End(bg, tx, s.clock.Now(), people.HandoverPlan{}, b); err != nil {
+			return err
 		}
 		return b.Close(bg, tx)
 	}); err != nil {

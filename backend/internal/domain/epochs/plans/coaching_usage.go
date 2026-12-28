@@ -160,5 +160,5 @@ func (e WindowEffects) Changed(ctx context.Context, tx settings.Querier, changes
 	if err := offerings.TellWindows(ctx, tx, changes, lines, actor, now); err != nil {
 		return err
 	}
-	return covers.Follow(ctx, tx, now, actor, "")
+	return covers.SettleNow(ctx, tx, now, actor)
 }

@@ -22,6 +22,7 @@ const (
 	NoticeSpecialDayGone         Key = "notice.special_day_gone"
 	NoticeSpecialCover           Key = "notice.special_cover"
 	NoticeSpecialCoverGone       Key = "notice.special_cover_gone"
+	NoticeSpecialOpen            Key = "notice.special_open"
 	NoticeSpecialKept            Key = "notice.special_kept"
 	NoticeSpecialUnkept          Key = "notice.special_unkept"
 	NoticeToSpecialDays          Key = "notice.to.special_days"
@@ -51,6 +52,7 @@ func specialCatalogs() map[Locale]map[Key]string {
 			NoticeSpecialDayGone:         "«{title}», {before}, wurde gelöscht, mit allen Angeboten.",
 			NoticeSpecialCover:           "«{title}» am {from}, {before}: Die Vertretung übernimmt {extra}.",
 			NoticeSpecialCoverGone:       "«{title}» am {from}, {before}: Es braucht keine Vertretung durch {extra} mehr.",
+			NoticeSpecialOpen:            "«{title}» am {from}, {before}: {extra} kann die Vertretung nicht mehr übernehmen. Es braucht einen neuen Entscheid.",
 			NoticeSpecialKept:            "«{title}» am {from}, {before}, findet trotz des Spezialtags statt.",
 			NoticeSpecialUnkept:          "«{title}» am {from}, {before}, fällt wegen des Spezialtags aus.",
 			NoticeToSpecialDays:          "Zu den Spezialtagen",
@@ -77,6 +79,7 @@ func specialCatalogs() map[Locale]map[Key]string {
 			NoticeSpecialDayGone:         "« {title} », {before}, a été supprimé avec toutes ses offres.",
 			NoticeSpecialCover:           "« {title} » du {from}, {before} : {extra} assure le remplacement.",
 			NoticeSpecialCoverGone:       "« {title} » du {from}, {before} : le remplacement par {extra} n'est plus nécessaire.",
+			NoticeSpecialOpen:            "« {title} » du {from}, {before} : {extra} ne peut plus assurer le remplacement. Il faut une nouvelle décision.",
 			NoticeSpecialKept:            "« {title} » du {from}, {before}, a lieu malgré la journée spéciale.",
 			NoticeSpecialUnkept:          "« {title} » du {from}, {before}, n'a pas lieu à cause de la journée spéciale.",
 			NoticeToSpecialDays:          "Vers les journées spéciales",
@@ -103,6 +106,7 @@ func specialCatalogs() map[Locale]map[Key]string {
 			NoticeSpecialDayGone:         "«{title}», {before}, è stato eliminato con tutte le offerte.",
 			NoticeSpecialCover:           "«{title}» del {from}, {before}: la supplenza è di {extra}.",
 			NoticeSpecialCoverGone:       "«{title}» del {from}, {before}: la supplenza di {extra} non serve più.",
+			NoticeSpecialOpen:            "«{title}» del {from}, {before}: {extra} non può più fare la supplenza. Serve una nuova decisione.",
 			NoticeSpecialKept:            "«{title}» del {from}, {before}, ha luogo nonostante la giornata speciale.",
 			NoticeSpecialUnkept:          "«{title}» del {from}, {before}, non ha luogo a causa della giornata speciale.",
 			NoticeToSpecialDays:          "Alle giornate speciali",
@@ -129,6 +133,7 @@ func specialCatalogs() map[Locale]map[Key]string {
 			NoticeSpecialDayGone:         "“{title}”, {before}, was deleted with all its offerings.",
 			NoticeSpecialCover:           "“{title}” on {from}, {before}: {extra} stands in.",
 			NoticeSpecialCoverGone:       "“{title}” on {from}, {before}: {extra} no longer needs to stand in.",
+			NoticeSpecialOpen:            "“{title}” on {from}, {before}: {extra} can no longer stand in. A new decision is needed.",
 			NoticeSpecialKept:            "“{title}” on {from}, {before}, takes place despite the special day.",
 			NoticeSpecialUnkept:          "“{title}” on {from}, {before}, is cancelled because of the special day.",
 			NoticeToSpecialDays:          "Go to the special days",

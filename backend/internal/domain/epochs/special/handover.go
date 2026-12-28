@@ -43,7 +43,7 @@ func (Handover) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h people
 	if _, err := tx.Exec(ctx, `UPDATE special_offerings SET row_version = row_version + 1 WHERE offering_id = $1::uuid`, o.id); err != nil {
 		return err
 	}
-	if _, err := covers.Settle(ctx, tx, now, batch, d.covers()); err != nil {
+	if err := covers.FollowDay(ctx, tx, now, d.id); err != nil {
 		return err
 	}
 	return changed(ctx, tx, now, d)

@@ -695,6 +695,9 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 		if err := do(tx, now); err != nil {
 			return err
 		}
+		if err := finish(ctx, tx, now, p.UserID); err != nil {
+			return err
+		}
 		if err := people.AskAgain(ctx, tx); err != nil {
 			return err
 		}
@@ -709,12 +712,21 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 	})
 }
 
+// finish is the last step of every transaction that changes offerings: the decisions about them are judged once, against what it leaves.
+func finish(ctx context.Context, tx pgx.Tx, now time.Time, actor string) error {
+	b := notify.NewBatch(actor, now)
+	if err := covers.Finish(ctx, tx, now, b); err != nil {
+		return err
+	}
+	return b.Close(ctx, tx)
+}
+
 // changed writes the live event of an offering: a draft to its teachers and the office, a released
 // or cancelled one to everyone. A personal offering reaches only its teachers, the office and, once
 // released, the circle of its student: she, her guardians and her coach (UJ-14.E11).
-// What the school decided about it on a day of a special day follows, whatever changed (REQ-CUST-ACAD-114); actor is who changed it.
+// What the school decided about it on a day of a special day follows at the end of the transaction (covers.Finish, REQ-CUST-ACAD-114).
 // formerGrids are the grids it was on before a change of grid: their families hear of the change too.
-func changed(ctx context.Context, tx pgx.Tx, now time.Time, actor string, o *epochsv1.Offering, formerGrids ...string) error {
+func changed(ctx context.Context, tx pgx.Tx, now time.Time, o *epochsv1.Offering, formerGrids ...string) error {
 	// A message of three strings always marshals.
 	payload, _ := proto.Marshal(&epochsv1.OfferingChanged{OfferingId: o.Id, ModuleId: o.ModuleId, EpochId: o.Fields.EpochId})
 	scopes, err := catalog.OfferingScopes(ctx, tx, now, o.Id, o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT, o.PersonalStudentId, formerGrids...)
@@ -726,7 +738,7 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, actor string, o *epo
 		if err := people.TeachingChanged(ctx, tx, now, scopes); err != nil {
 			return err
 		}
-		if err := covers.Follow(ctx, tx, now, actor, o.Id); err != nil {
+		if err := covers.Follow(ctx, tx, now, o.Id); err != nil {
 			return err
 		}
 	}
@@ -805,7 +817,7 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 			return err
 		}
 		out.Offering = r.offering
-		return changed(ctx, tx, now, p.UserID, r.offering)
+		return changed(ctx, tx, now, r.offering)
 	})
 	if err != nil {
 		return nil, s.done("creating an offering", err)
@@ -1182,7 +1194,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			return err
 		}
 		out.Offering = after.offering
-		return changed(ctx, tx, now, p.UserID, after.offering, before.Fields.GridId)
+		return changed(ctx, tx, now, after.offering, before.Fields.GridId)
 	})
 	if err != nil && !errors.Is(err, errHeld) {
 		return nil, s.done("changing an offering", err)
@@ -1353,7 +1365,7 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 		if err := tellCircle(ctx, tx, p, now, r.offering); err != nil {
 			return err
 		}
-		return changed(ctx, tx, now, p.UserID, r.offering)
+		return changed(ctx, tx, now, r.offering)
 	})
 	if err != nil && !errors.Is(err, errHeld) {
 		return nil, s.done("releasing an offering", err)
@@ -1634,7 +1646,7 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	if err != nil {
 		return "", nil, nil, 0, err
 	}
-	return id, ids, dropped, weeks, changed(ctx, tx, now, p.UserID, r.offering)
+	return id, ids, dropped, weeks, changed(ctx, tx, now, r.offering)
 }
 
 // leadLeft is whether the lead teacher of an offering does not teach any more, so a copy has none.

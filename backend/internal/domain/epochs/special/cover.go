@@ -69,8 +69,8 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 			decision = covers.Substitute
 		}
 		if substitute != "" {
-			free, err := ids(ctx, tx, `SELECT u.user_id::text FROM users u WHERE u.user_id = $1::uuid AND roles_at(u.user_id, u.roles, $2) & $3 <> 0 AND u.status <> 'LOCKED'
-				AND NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = $4::uuid AND t.user_id = u.user_id)`, substitute, now, int32(authz.RoleTeacher), id)
+			free, err := ids(ctx, tx, `SELECT u.user_id::text FROM users u, (SELECT $2::date AS day) c WHERE u.user_id = $1::uuid AND `+covers.TeachesSQL+` AND u.status <> 'LOCKED'
+				AND NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = $3::uuid AND t.user_id = u.user_id)`, substitute, command.ISO(on), id)
 			if err != nil {
 				return err
 			}

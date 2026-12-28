@@ -10,6 +10,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 )
 
 // Handover is the people.Lifecycle of the epochs feature (slice 5C.3; REQ-CUST-GOV-013; UJ-11.S4): a teacher who leaves
@@ -54,11 +55,6 @@ func (Handover) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h people
 	if u.Kind == unitModule {
 		_, err := tx.Exec(ctx, `UPDATE modules SET owner_user_id = $2::uuid, updated_at = $3, row_version = row_version + 1 WHERE module_id = $1::uuid`,
 			u.ID, h.To.ID, now)
-		return err
-	}
-	// All of hers at once: what follows a change locks the special days, and no offering is locked after them (covers).
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid OR offering_id IN (SELECT offering_id FROM module_offering_teachers WHERE user_id = $2::uuid)
-		ORDER BY offering_id FOR UPDATE`, u.ID, h.From); err != nil {
 		return err
 	}
 	// The school's own reading of the offering, whoever planned the exit.
@@ -115,7 +111,21 @@ func handOver(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 			return err
 		}
 	}
-	return changed(ctx, tx, now, h.Actor.UserID, after.offering)
+	return changed(ctx, tx, now, after.offering)
 }
 
-var _ people.Lifecycle = Handover{}
+// Begin locks all her offerings before the first unit: a unit may lock the special days, and no offering is locked after them (covers).
+func (Handover) Begin(ctx context.Context, tx pgx.Tx, p people.HandoverPlan) error {
+	_, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id IN (SELECT offering_id FROM module_offering_teachers WHERE user_id = $1::uuid) ORDER BY offering_id FOR UPDATE`, p.From)
+	return err
+}
+
+// End judges the decisions about usual offerings on the days of a special day, when every offering of hers, the special ones too, is with whoever has it now.
+func (Handover) End(ctx context.Context, tx pgx.Tx, now time.Time, _ people.HandoverPlan, batch *notify.Batch) error {
+	return covers.Finish(ctx, tx, now, batch)
+}
+
+var (
+	_ people.Lifecycle = Handover{}
+	_ people.Bracket   = Handover{}
+)
