@@ -267,6 +267,7 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | :---: | :--- | :--- | :--- |
 | A | Team view and marks | #565, #561 | the day sheet and the staff plan |
 | A | The walk over every command | #566 | the leak tests |
+| A | Simpler parts, behaviour unchanged | #576 | changing offerings before the next row, enrolling before the row after it |
 | A | Offerings of the care team, any number of people, the graphic staff plan | #567, #569, #570 | rights that follow the offering, and the staff plan |
 | A | Leading a level | #568 (sensitive data after #571) | an assignment like the coach's, in three steps, with the own roles #438 and #439 |
 | A | Chores | #520 with #205 | the chore lists with settings per level, after the check-in |
