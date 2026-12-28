@@ -98,19 +98,34 @@ func (OfferingTexts) OfYear(ctx context.Context, db people.Querier, now time.Tim
 	if err != nil {
 		return nil, err
 	}
+	// What belongs to an offering is read once for each offering, and the level a child has in an epoch once for each epoch: read again for every module of every
+	// child, a school of 570 took 400 ms (issue #563).
 	rows, err := tx.Query(ctx, `
-		SELECT pl.student_id::text, m.module_id::text, m.title, coalesce(s.subject_id::text, ''), coalesce(s.name, ''), e.epoch_id::text, e.number, NOT m.excluded_from_evaluation,
-		       coalesce(g.level_id <> student_level_in_epoch(pl.student_id, e.epoch_id, $3::date), false), r.grade_from,
-		       coalesce(fe.text, ''), coalesce(mc.comment, ''), coalesce(fb.general_text, ''), CASE WHEN fe.text IS NOT NULL THEN fe.updated_at ELSE mc.recorded_at END, fb.updated_at,
-		       ARRAY(SELECT t.user_id::text FROM module_offering_teachers t JOIN users u USING (user_id) WHERE t.offering_id = o.offering_id ORDER BY u.last_name, u.first_name, t.user_id)
-		FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status = 'CONFIRMED' AND NOT en.trial
-		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id AND `+modules.LivedKind+` <> 'STUDY_TIME'
-		JOIN epochs e ON e.epoch_id = o.epoch_id JOIN time_grids g ON g.time_grid_id = o.grid_id
-		LEFT JOIN subjects s ON s.subject_id = m.subject_id LEFT JOIN module_rules r ON r.module_id = m.module_id AND r.kind = 'GRADE_RANGE'
-		LEFT JOIN offering_feedback fb ON fb.offering_id = o.offering_id LEFT JOIN offering_feedback_entries fe ON fe.enrolment_id = en.enrolment_id
-		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id AND mc.status <> 'REMOVAL_REQUESTED'
-		WHERE pl.student_id = ANY($1::uuid[]) AND e.academic_year_id = $2::uuid AND lower(e.active_period) <= $3::date
-		ORDER BY pl.student_id, e.number, m.title COLLATE "und-x-icu", o.offering_id`, students, year, dayText(today))
+		WITH taken AS MATERIALIZED (
+		    SELECT pl.student_id, en.enrolment_id, en.offering_id
+		    FROM (SELECT DISTINCT unnest($1::uuid[]) AS student_id) x JOIN epoch_plans pl ON pl.student_id = x.student_id
+		    JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status = 'CONFIRMED' AND NOT en.trial),
+		offered AS MATERIALIZED (
+		    SELECT o.offering_id, m.module_id, m.title, s.subject_id, s.name AS subject, e.epoch_id, e.number, NOT m.excluded_from_evaluation AS counts, g.level_id, r.grade_from,
+		           fb.general_text, fb.updated_at AS described,
+		           ARRAY(SELECT t.user_id::text FROM module_offering_teachers t JOIN users u USING (user_id) WHERE t.offering_id = o.offering_id ORDER BY u.last_name, u.first_name, t.user_id) AS teachers
+		    FROM (SELECT DISTINCT offering_id FROM taken) x JOIN module_offerings o ON o.offering_id = x.offering_id
+		    JOIN modules m ON m.module_id = o.module_id AND `+modules.LivedKind+` <> 'STUDY_TIME'
+		    JOIN epochs e ON e.epoch_id = o.epoch_id JOIN time_grids g ON g.time_grid_id = o.grid_id
+		    LEFT JOIN subjects s ON s.subject_id = m.subject_id LEFT JOIN module_rules r ON r.module_id = m.module_id AND r.kind = 'GRADE_RANGE'
+		    LEFT JOIN offering_feedback fb ON fb.offering_id = o.offering_id
+		    WHERE e.academic_year_id = $2::uuid AND lower(e.active_period) <= $3::date),
+		levels AS MATERIALIZED (
+		    SELECT x.student_id, x.epoch_id, student_level_in_epoch(x.student_id, x.epoch_id, $3::date) AS level_id
+		    FROM (SELECT DISTINCT taken.student_id, offered.epoch_id FROM taken JOIN offered ON offered.offering_id = taken.offering_id AND offered.level_id IS NOT NULL) x)
+		SELECT t.student_id::text, o.module_id::text, o.title, coalesce(o.subject_id::text, ''), coalesce(o.subject, ''), o.epoch_id::text, o.number, o.counts,
+		       coalesce(o.level_id <> l.level_id, false), o.grade_from,
+		       coalesce(fe.text, ''), coalesce(mc.comment, ''), coalesce(o.general_text, ''), CASE WHEN fe.text IS NOT NULL THEN fe.updated_at ELSE mc.recorded_at END, o.described,
+		       o.teachers
+		FROM taken t JOIN offered o ON o.offering_id = t.offering_id LEFT JOIN levels l ON l.student_id = t.student_id AND l.epoch_id = o.epoch_id
+		LEFT JOIN offering_feedback_entries fe ON fe.enrolment_id = t.enrolment_id
+		LEFT JOIN module_completions mc ON mc.enrolment_id = t.enrolment_id AND mc.status <> 'REMOVAL_REQUESTED'
+		ORDER BY t.student_id, o.number, o.title COLLATE "und-x-icu", o.offering_id`, students, year, dayText(today))
 	if err != nil {
 		return nil, err
 	}
