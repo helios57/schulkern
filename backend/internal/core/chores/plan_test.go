@@ -574,6 +574,46 @@ func TestPlan_rights(t *testing.T) {
 	}
 }
 
+// Where the level shows the guardians the chores, one who is there for information only reads none, and whoever a pickup restriction names learns no day on which
+// the child is there, in the list and in the menu.
+func TestPlan_guardians(t *testing.T) {
+	l := newList(t, "Orientierungsschule", &corev1.ChoreRules{ByLevel: true, Period: oneDay, Checking: daily, Parents: true})
+	petra, mirjam := l.as(seed.TeacherNamed("Lang").Person()), l.as(seed.Mirjam)
+	l.must(l.add(petra, &corev1.Chore{Name: "oben"}))
+	_, err := l.give(petra, "Norah Keller", "oben", &corev1.AssignChoreRequest{Day: day(2026, 11, 9)})
+	l.must(err)
+	bg := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if tag, err := l.pool.Exec(bg, sql, args...); err != nil || tag.RowsAffected() == 0 {
+			t.Fatal(tag, err)
+		}
+	}
+	check := func(what string, listed bool, days int, menu bool) {
+		t.Helper()
+		fam, err := l.svc.ListFamilyChores(mirjam, nil)
+		l.must(err)
+		i := slices.IndexFunc(fam.Students, func(x *corev1.ChoreStudent) bool { return x.FirstName == "Norah" })
+		if (i >= 0) != listed || i >= 0 && len(fam.Students[i].Assignments) != days {
+			t.Errorf("%s: %v", what, fam)
+		}
+		var user string
+		l.must(l.pool.QueryRow(bg, `SELECT user_id::text FROM users WHERE email = $1`, seed.Mirjam.Email).Scan(&user))
+		if has, err := chores.InMenu(bg, l.pool, l.clock.Now(), user); err != nil || has != menu {
+			t.Errorf("%s: in the menu %v, %v", what, has, err)
+		}
+	}
+	const hers = `(SELECT guardian_id FROM guardians JOIN users USING (user_id) WHERE users.email = $1)`
+	const nora = `(SELECT student_id FROM students WHERE first_name = 'Norah' AND last_name = 'Keller')`
+	check("a guardian", true, 1, true)
+	exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at) VALUES (`+nora+`, `+hers+`, 'KESB 1', '[2026-11-01,)', $2)`,
+		seed.Mirjam.Email, l.clock.Now())
+	check("whoever is kept from her", true, 0, false)
+	exec(`DELETE FROM pickup_restrictions`)
+	exec(`UPDATE student_guardians SET info_only = true WHERE guardian_id = `+hers+` AND student_id = `+nora, seed.Mirjam.Email)
+	check("for information only", false, 0, false)
+}
+
 // The rules of a level and their limits.
 //
 // @UJ-19.E64
