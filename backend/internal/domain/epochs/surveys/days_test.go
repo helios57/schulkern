@@ -18,12 +18,32 @@ import (
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 func (s *site) save(id string, version int64, opens, closes *commonv1.LocalDate) (*epochsv1.Survey, error) {
 	r, err := s.svc.SaveSurvey(s.admin(), &epochsv1.SaveSurveyRequest{IdempotencyKey: key(), SurveyId: id, Kind: epochsv1.SurveyKind_SURVEY_KIND_OFFERING,
 		EpochId: s.epoch, OpensOn: opens, ClosesOn: closes, RowVersion: version})
 	return r.GetSurvey(), err
+}
+
+// REQ-CUST-SAFE-012: a command tells how many a survey asks without a child kept from the caller; closing counts everybody.
+func TestSurvey_countsNoKeptChild(t *testing.T) {
+	s := newSite(t)
+	mael := s.student("Mael Wyss")
+	s.enrol(mael, s.offering("Töpfern", "GUIDED", "Lukas Meier"), "CONFIRMED", false)
+	all := s.survey(s.open().Id)
+	_, guard := namedfx.Named(t, s.admin(), s.pool, s.clock, mael)
+	req := &epochsv1.SaveSurveyRequest{IdempotencyKey: key(), SurveyId: all.Id, Kind: all.Kind, EpochId: s.epoch, OpensOn: all.OpensOn, ClosesOn: date(2026, 12, 17), RowVersion: all.RowVersion}
+	got, err := s.svc.SaveSurvey(guard(s.admin(), "/schulkern.epochs.v1.SurveyService/SaveSurvey", req), req)
+	ok(t, err)
+	if all.Asked == 0 || got.Survey.Asked != all.Asked-1 {
+		t.Errorf("asked %d, of %d", got.Survey.Asked, all.Asked)
+	}
+	s.day(2026, 12, 18)
+	if n := s.survey(all.Id).Asked; n != all.Asked {
+		t.Errorf("closed with %d, of %d", n, all.Asked)
+	}
 }
 
 func (s *site) remind(ctx context.Context, survey string) error {

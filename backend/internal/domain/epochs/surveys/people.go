@@ -89,7 +89,8 @@ func countsOf(ctx context.Context, db catalog.DB, v survey, set *epochsv1.Survey
 		return n, err
 	}
 	list, err := asked(ctx, db, v, set, today)
-	return countOf(list), err
+	kept := people.KeptBack(ctx) // a command answers without a child kept from the caller (REQ-CUST-SAFE-012)
+	return countOf(slices.DeleteFunc(list, func(x askedStudent) bool { return slices.Contains(kept, x.id) })), err
 }
 
 // storeCounts counts a survey that closes, in total and per coach, or keeps the offerings it has results for. From then on nothing counts its students again: a number that
