@@ -21,16 +21,15 @@ func TestDiagnoses_keptChildGivesNoTeam(t *testing.T) {
 	d.exec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE coach_user_id = $1::uuid`, d.user("Ruth Ammann"))
 	ruth := d.as("Ruth Ammann")
 	want(t, "nobody there", second(d.get(ruth, d.leo)), codes.PermissionDenied, "student")
+	// She stands in for a classmate, which puts her into the team, until a restriction keeps this classmate from her: then in no call any more.
+	d.away.standsIn = []string{other}
+	d.ok(second(d.get(ruth, d.leo)))
 	_, guard := namedfx.Named(t, ruth, d.pool, d.clock, other)
 	command := guard(ruth, "/schulkern.health.v1.DiagnosisService/OpenDiagnosisDocument", &healthv1.OpenDiagnosisDocumentRequest{StudentId: d.leo})
-	check := func(why string) {
-		t.Helper()
-		d.ok(second(d.get(ruth, d.leo)))
-		want(t, why, second(d.get(command, d.leo)), codes.PermissionDenied, "student")
-	}
-	d.away.standsIn = []string{other}
-	check("a substitution")
+	want(t, "a substitution", second(d.get(ruth, d.leo)), codes.PermissionDenied, "student")
+	want(t, "a substitution in a command", second(d.get(command, d.leo)), codes.PermissionDenied, "student")
 	d.away.standsIn = nil
 	d.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE student_id = $2::uuid`, d.user("Ruth Ammann"), other)
-	check("a coachee")
+	d.ok(second(d.get(ruth, d.leo)))
+	want(t, "a coachee", second(d.get(command, d.leo)), codes.PermissionDenied, "student")
 }
