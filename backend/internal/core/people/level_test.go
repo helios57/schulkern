@@ -34,22 +34,28 @@ func (s *site) asAdmin(userID string) context.Context {
 }
 
 func (s *site) setLevel(ctx context.Context, n int, student, level string) (*corev1.SetStudentLevelResponse, error) {
-	defer s.byHandOrGrade()
-	return s.svc.SetStudentLevel(ctx, &corev1.SetStudentLevelRequest{IdempotencyKey: key(n), StudentId: student, LevelId: level})
+	return s.setLevelFrom(ctx, n, student, level, nil)
 }
 
 // byHandOrGrade: student_level_id looks for a level by hand only where the child has a row of one (0647), and says what it said before: the level by hand of the day,
-// else that of the grade.
-func (s *site) byHandOrGrade() {
+// else that of the grade. It returns in how many weeks of a child a level by hand holds.
+func (s *site) byHandOrGrade() (byHand int) {
 	s.t.Helper()
-	if n := s.count(`
-		SELECT count(*) FROM student_enrollments se
+	var rows, differ int
+	if err := s.pool.QueryRow(context.Background(), `
+		SELECT count(*), count(h.level_id), count(*) FILTER (WHERE student_level_id(se.student_id, d.day::date, since.day) IS DISTINCT FROM coalesce(h.level_id,
+		      (SELECT l.level_id FROM school_levels l WHERE se.grade BETWEEN l.grade_from AND l.grade_to)))
+		FROM student_enrollments se
 		CROSS JOIN LATERAL generate_series(lower(se.active_period), least(coalesce(upper(se.active_period) - 1, 'infinity'), lower(se.active_period) + 400), interval '1 week') AS d(day)
 		CROSS JOIN LATERAL (VALUES (d.day::date), (d.day::date - 60)) AS since(day)
-		WHERE student_level_id(se.student_id, d.day::date, since.day) IS DISTINCT FROM coalesce(student_hand_level_id(se.student_id, d.day::date, since.day),
-		      (SELECT l.level_id FROM school_levels l WHERE se.grade BETWEEN l.grade_from AND l.grade_to))`); n != 0 {
-		s.t.Errorf("%d levels are another one", n)
+		CROSS JOIN LATERAL (SELECT student_hand_level_id(se.student_id, d.day::date, since.day) AS level_id) h`).Scan(&rows, &byHand, &differ); err != nil {
+		s.t.Fatal(err)
 	}
+	s.t.Logf("compared %d levels, %d by hand", rows, byHand)
+	if rows == 0 || differ != 0 {
+		s.t.Errorf("%d of %d levels are another one", differ, rows)
+	}
+	return byHand
 }
 
 // UJ-17.S76 (Go): the school admin sets Tim to another level for the school year and resets it; the person page and
@@ -259,10 +265,14 @@ func TestSetStudentLevel_noticeTexts(t *testing.T) {
 	}
 }
 
-// setLevelFrom sets a level by hand from a day on ("" resets).
+// setLevelFrom sets a level by hand from a day on ("" resets, no day: today).
 func (s *site) setLevelFrom(ctx context.Context, n int, student, level string, from *commonv1.LocalDate) (*corev1.SetStudentLevelResponse, error) {
-	defer s.byHandOrGrade()
-	return s.svc.SetStudentLevel(ctx, &corev1.SetStudentLevelRequest{IdempotencyKey: key(n), StudentId: student, LevelId: level, FromDay: from})
+	s.t.Helper()
+	out, err := s.svc.SetStudentLevel(ctx, &corev1.SetStudentLevelRequest{IdempotencyKey: key(n), StudentId: student, LevelId: level, FromDay: from})
+	if byHand := s.byHandOrGrade(); out.GetLevel().GetByHand() && byHand == 0 {
+		s.t.Error("a level was set by hand, and none was compared")
+	}
+	return out, err
 }
 
 // levelOn is the name of the student's level on a day, for the span that began on since (student_level_id).

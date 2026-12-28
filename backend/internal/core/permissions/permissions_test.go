@@ -235,15 +235,64 @@ func (s *site) allowed(who string) *corev1.ListAllowedResponse {
 	return out
 }
 
-// likeOneByOne: what permission_choices says about all children at once is what the functions for one child and one topic say, whatever a test has made of the answers.
-func (s *site) likeOneByOne() {
+// likeOneByOne: what permission_choices says about all children at once is what the functions for one child and one topic say, whatever a test has made of the
+// answers. It returns how many children with a topic it compared on the four days, and how many of them have an answer that holds.
+func (s *site) likeOneByOne() (rows, answered int) {
 	s.t.Helper()
 	for _, day := range []string{"2026-08-01", "2027-01-11", "2027-07-20", "2027-08-30"} {
-		s.eq("asked for all at once and one by one, "+day, s.text(`
-			SELECT (count(*) = (SELECT count(*) FROM students CROSS JOIN permission_topics))::text || ' ' || count(*) FILTER (WHERE (c.asked, c.child, c.choice) IS DISTINCT FROM
+		var all, got, said, differ int
+		if err := s.pool.QueryRow(context.Background(), `
+			SELECT (SELECT count(*) FROM students CROSS JOIN permission_topics), count(*), count(c.choice), count(*) FILTER (WHERE (c.asked, c.child, c.choice) IS DISTINCT FROM
 			       (permission_asked(c.topic_id, c.student_id, $1::date), permission_child(c.topic_id, c.student_id, $1::date), permission_choice(c.topic_id, c.student_id, $1::date)))
-			FROM permission_choices(ARRAY(SELECT student_id FROM students), $1::date) c`, day), "true 0")
+			FROM permission_choices(ARRAY(SELECT student_id FROM students), $1::date) c`, day).Scan(&all, &got, &said, &differ); err != nil {
+			s.t.Fatal(err)
+		}
+		if got == 0 || got != all || differ != 0 {
+			s.t.Errorf("asked for all at once and one by one, %s: %d of %d, %d differ", day, got, all, differ)
+		}
+		rows, answered = rows+got, answered+said
 	}
+	return rows, answered
+}
+
+// TestChoices_likeOneByOne: the list form of the choices says what the single form says, for a no, an answer to an older text, two guardians of whom one may not
+// decide, and a child who answers too. Every other test compares both again before it reads the list (allowed).
+func TestChoices_likeOneByOne(t *testing.T) {
+	s := newSite(t)
+	father, id := s.father(), s.village()
+	const nora = "Nora Keller"
+	before := 0
+	compare := func(what string, more int) {
+		t.Helper()
+		rows, answered := s.likeOneByOne()
+		t.Logf("%s: compared %d, %d with an answer", what, rows, answered)
+		if sign := answered - before; sign == 0 && more != 0 || sign*more < 0 {
+			t.Errorf("%s: %d answers hold, before %d", what, answered, before)
+		}
+		before = answered
+	}
+	compare("nobody has answered", 0)
+	s.levelOf(s.photos, s.nora, true, true)
+	s.mustAnswer(mirjam, s.nora, s.photos, yes)
+	s.mustAnswer(mirjam, s.leo, s.photos, yes)
+	s.mustAnswer(mirjam, s.nora, id, 2)
+	s.mustAnswer(father, s.nora, id, 1)
+	s.take()
+	compare("the guardians", 1)
+	s.mustAnswer(nora, s.nora, s.photos, yes)
+	s.take()
+	compare("the child too", 1)
+	s.exec(`UPDATE permission_topics SET text_version = text_version + 1 WHERE topic_id = $1::uuid`, id)
+	compare("another text ends a yes", -1)
+	s.mustAnswer(father, s.nora, id, no)
+	s.take()
+	compare("a no", 1)
+	s.exec(`UPDATE permission_topics SET text_version = text_version + 1 WHERE topic_id = $1::uuid`, id)
+	compare("a no holds for another text", 0)
+	s.exec(`UPDATE student_guardians sg SET consent_authority = false FROM guardians g WHERE g.guardian_id = sg.guardian_id AND g.user_id = $1::uuid`, s.user(father))
+	compare("he may not decide any more", -1)
+	s.levelOf(s.photos, s.nora, false, false)
+	compare("her level is asked no more", -1)
 }
 
 // take takes over everything that waits.
