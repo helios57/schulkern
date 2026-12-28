@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"google.golang.org/grpc/codes"
+
+	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // banReto names Reto for the child in a pickup restriction from the day of the tests on.
@@ -59,4 +62,29 @@ func TestConferences_aRestrictionNamesHim(t *testing.T) {
 	if got := s.told(sandra); len(got) != told {
 		t.Errorf("she hears of his: %q", got)
 	}
+}
+
+// REQ-CUST-SAFE-012: a reminder counts the families the teacher sees; that only the family of a child kept from her has not read it, nothing tells her.
+func TestRemindUnread_leavesOutAKeptChild(t *testing.T) {
+	s := newSite(t)
+	a := s.publish(lukas, s.excursion())
+	ctx := s.as(lukas)
+	mael := s.student("Mael", "Wyss")
+	_, guard := namedfx.Named(t, ctx, s.pool, s.clock, mael)
+	others := get[[]string](s, `SELECT array_agg(DISTINCT u.email::text) FROM student_enrollments e JOIN student_guardians x USING (student_id) JOIN guardians g USING (guardian_id) JOIN users u USING (user_id)
+		WHERE e.class_id = $1::uuid AND e.student_id <> $2::uuid`, s.class("3./4. Klasse"), mael)
+	remind := func() (*commv1.RemindUnreadResponse, error) {
+		req := &commv1.RemindUnreadRequest{IdempotencyKey: key(), AnnouncementId: a.Id}
+		return s.announcements.RemindUnread(guard(ctx, "/schulkern.comm.v1.AnnouncementService/RemindUnread", req), req)
+	}
+	if out, err := remind(); err != nil || out.Reminded != 8 {
+		t.Fatalf("the eight families she sees, not the ninth: %v %v", out, err)
+	}
+	for _, email := range others {
+		if _, err := s.announcements.MarkAnnouncementRead(s.as(email), &commv1.MarkAnnouncementReadRequest{AnnouncementId: a.Id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := remind()
+	s.want("everybody she sees has read it", err, codes.FailedPrecondition, "all_read")
 }
