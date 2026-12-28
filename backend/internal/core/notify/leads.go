@@ -26,6 +26,8 @@ var leads = byLength([]lead{
 	{"/people/", i18n.NoticeToPerson, i18n.NoticeToPersonOf},
 	{"/student/", i18n.NoticeToStudent, i18n.NoticeToStudentOf},
 	{"/visits", i18n.NoticeToVisits, ""},
+	{"/chores", i18n.NoticeToChores, ""},
+	{"/chores/mine", i18n.NoticeToOwnChores, i18n.NoticeToOwnChoresOf},
 	{"/dates", i18n.NoticeToDates, ""},
 	{"/dates/preview", i18n.NoticeToDatesPreview, ""},
 	{"/family-form/changes", i18n.NoticeToFormChanges, i18n.NoticeToFormChangesOf},

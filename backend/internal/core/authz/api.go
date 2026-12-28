@@ -200,6 +200,8 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.ChoreService/GetClassChores":                            true,
 	"/schulkern.core.v1.ChoreService/ListFamilyChores":                          true,
 	"/schulkern.core.v1.ChoreService/ExportChoreGrid":                           true,
+	"/schulkern.core.v1.ChoreService/GetChorePlan":                              true,
+	"/schulkern.core.v1.ChoreService/ListChoreRules":                            true,
 	"/schulkern.epochs.v1.CatalogService/ListEpochs":                            true,
 	"/schulkern.epochs.v1.CatalogService/ListLevelWorkloadBands":                true,
 	"/schulkern.epochs.v1.CatalogService/ListMyOfferings":                       true,

@@ -86,6 +86,8 @@ export class SessionStore {
   readonly yearReports = computed(() => this.me()?.yearReports === true);
   /** She makes, reads or has week plans (issue 518). */
   readonly weekPlans = computed(() => this.me()?.weekPlans === true);
+  /** She, or a child whose level shows them to her, has chores (issue 520). */
+  readonly chores = computed(() => this.me()?.chores === true);
   readonly view = computed(() => {
     const chosen = this.chosen();
     return chosen !== null && this.roles().includes(chosen) ? chosen : firstView(this.roles());

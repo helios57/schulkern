@@ -150,6 +150,14 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.ChoreService/AssignChore":      ActionChoresWrite,
 	"/schulkern.core.v1.ChoreService/SetChoreCheck":    ActionChoresWrite,
 	"/schulkern.core.v1.ChoreService/RemoveChore":      ActionChoresWrite,
+	// The lists by the epoch and the day, and the rules of the levels (REQ-CUST-OPS-040 to -044).
+	"/schulkern.core.v1.ChoreService/GetChorePlan":          ActionChoresTeam,
+	"/schulkern.core.v1.ChoreService/ChangeChore":           ActionChoresWrite,
+	"/schulkern.core.v1.ChoreService/RemoveChoreAssignment": ActionChoresWrite,
+	"/schulkern.core.v1.ChoreService/MarkChore":             ActionChoresWrite,
+	"/schulkern.core.v1.ChoreService/WaiveChore":            ActionChoresWrite,
+	"/schulkern.core.v1.ChoreService/ListChoreRules":        ActionDailySettings,
+	"/schulkern.core.v1.ChoreService/SaveChoreRules":        ActionDailySettings,
 	// The staff plan (slice 7B.2): the office keeps it, everybody in it reads her own week and enters her own days; the service decides whose.
 	"/schulkern.core.v1.StaffPlanService/ListStaffPlans":     ActionStaffPlan,
 	"/schulkern.core.v1.StaffPlanService/SaveStaffPlan":      ActionStaffPlan,

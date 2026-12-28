@@ -1,38 +1,36 @@
-// Package chores serves schulkern.core.v1.ChoreService, the chore lists of a class (*Ämtli*; slice
-// 1D.1; REQ-CUST-OPS-019; UJ-19.S1, S2, S3, S20, E1). The class teacher (the school admin for every
-// class) keeps the chores of the school year, assigns students of the class for whole school weeks
-// and checks them week by week; the secretary and every teacher read every class; a student and her guardians with
-// custody or academic view read her own chores. An assignment tells the family and, when the school
-// admin made it, the class teacher (PROFILES §3, *Changes and who is informed*); a check is live
-// only. Weeks are their Mondays; "today" is the injected clock in Zurich.
+// Package chores serves schulkern.core.v1.ChoreService, the chore lists (*Ämtli*; REQ-CUST-OPS-019, -040 to -044). Each level of the school says whose list it is
+// (a class or the level at a site), for how long a chore is given (school weeks, an epoch, a day), how it is checked and whether the guardians see it; the
+// defaults are the list of a class by the week. What is stored is only what somebody has said; who is there, what is free, what is counted and what a skipped
+// chore brings is worked out at every read (plan.go).
+//
+// Weeks are their Mondays; "today" is the injected clock in Zurich.
 package chores
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
-	"fmt"
-	"log/slog"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
-	"unicode/utf8"
-	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
-	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/dbfail"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -40,36 +38,24 @@ import (
 // EventType is the type of the live event of a change (payload ChoresChanged).
 var EventType = string((&corev1.ChoresChanged{}).ProtoReflect().Descriptor().FullName())
 
-// The limits of a chore (DATA-MODEL, chores) and of the weekly grid PDF.
+// The limits of a chore (DATA-MODEL, chores) and of the printouts.
 const (
 	MaxName   = 60
 	MaxNote   = 200
+	MaxReason = 200
+	MaxSeats  = 30
 	MaxWeeks  = 6
-	weekHours = 7 * 24 * time.Hour
+	MaxNotes  = 3
 )
 
 // Service implements ChoreService.
 type Service struct {
 	corev1.UnimplementedChoreServiceServer
-	pool  *pgxpool.Pool
-	clock clock.Clock
-	log   *slog.Logger
-	// wake starts the job runner after a commit that queued the neutral emails of notices.
-	wake func()
-}
-
-// NewService returns the service. wake is the job runner's Wake (nil for none).
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, wake func()) *Service {
-	if wake == nil {
-		wake = func() {}
-	}
-	return &Service{pool: pool, clock: c, log: log, wake: wake}
-}
-
-// today is the school's date in Zurich on the injected clock.
-func (s *Service) today() time.Time {
-	now := s.clock.Now().In(clock.Zurich)
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	run      command.Runner
+	terms    *halfdays.Hooks
+	presence *presence.Hooks
+	onsite   *onsite.Hooks
+	duty     *duty.Hooks
 }
 
 // Monday is the Monday of the week of a day.
@@ -83,287 +69,112 @@ func Week(d time.Time) int {
 	return w
 }
 
-func principal(ctx context.Context) (session.Principal, error) {
-	p, ok := session.PrincipalFrom(ctx)
-	if !ok {
-		return session.Principal{}, status.Error(codes.Unauthenticated, "no session")
-	}
-	return p, nil
+// week reads a week's Monday; ok is false for anything else.
+func week(d *commonv1.LocalDate) (time.Time, bool) {
+	t, ok := command.Day(d)
+	return t, ok && t.Weekday() == time.Monday
 }
 
-func isUUID(s string) bool {
-	_, err := uuid.Parse(s)
-	return err == nil
+func date(t time.Time) *commonv1.LocalDate { return command.WireDay(t) }
+
+// settingsParts are the parts of the day of a chore: bit 0 morning, 1 midday, 2 afternoon.
+type settingsParts int16
+
+func (p settingsParts) has(x settings.Part) bool { return p&(1<<(x-1)) != 0 }
+
+var wireParts = map[settings.Part]corev1.DayPart{settings.Morning: corev1.DayPart_DAY_PART_MORNING, settings.Midday: corev1.DayPart_DAY_PART_MIDDAY,
+	settings.Afternoon: corev1.DayPart_DAY_PART_AFTERNOON}
+
+// chore is a chore of a list.
+type chore struct {
+	id, name, note  string
+	archived        bool
+	version         int64
+	weekdays        command.Weekdays
+	parts           settingsParts
+	seats           int32
+	standsIn, extra bool
 }
 
-// done maps an error of a transaction to the answer: a status error as it is, anything else is
-// INTERNAL (logged without detail).
-func (s *Service) done(what string, err error) error {
-	if err == nil {
-		return nil
-	}
-	if st, ok := status.FromError(err); ok {
-		return st.Err()
-	}
-	return dbfail.Internal(s.log, "chores", what, err)
+const choreColumns = `ch.chore_id::text, ch.name, ch.note, ch.archived_at IS NOT NULL, ch.row_version, ch.weekdays, ch.parts, ch.seats, ch.stands_in, ch.extra`
+
+func (c *chore) fields() []any {
+	return []any{&c.id, &c.name, &c.note, &c.archived, &c.version, &c.weekdays, &c.parts, &c.seats, &c.standsIn, &c.extra}
 }
 
-// class is a class of the current school year as the chores see it, with the caller's rights.
-type class struct {
-	id, name, teacher, yearID string
-	from, to                  time.Time // the school year, to exclusive
-	edit, read                bool
+// on reports whether the chore is held on the weekday of a day.
+func (c chore) on(day time.Time) bool { return c.weekdays.Has(int(day.Weekday())) }
+
+func (c chore) wire() *corev1.Chore {
+	out := &corev1.Chore{Id: c.id, Name: c.name, Note: c.note, Archived: c.archived, Weekdays: c.weekdays.List(), Seats: c.seats, StandsIn: c.standsIn, Extra: c.extra, Version: c.version}
+	for _, p := range settings.DayParts {
+		if c.parts.has(p) {
+			out.Parts = append(out.Parts, wireParts[p])
+		}
+	}
+	return out
 }
 
-// Querier reads in a transaction or the pool.
-type Querier interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}
-
-// access reads a class of the current school year and decides: the school admin and the class
-// teacher change its chores, the secretary, every teacher and care person read them (PROFILES §3, ADR-27); NOT_FOUND for no such class,
-// PERMISSION_DENIED for anyone else.
-func (s *Service) access(ctx context.Context, db Querier, p session.Principal, classID string, write bool) (class, error) {
-	if !isUUID(classID) {
-		return class{}, status.Error(codes.InvalidArgument, "class_id")
-	}
-	c := class{id: classID}
-	err := db.QueryRow(ctx, `
-		SELECT c.name, coalesce(c.class_teacher_user_id::text, ''), y.academic_year_id::text, lower(y.period), upper(y.period)
-		FROM classes c JOIN released_years y USING (academic_year_id)
-		WHERE c.class_id = $1::uuid AND y.period @> $2::date`, classID, s.today().Format(time.DateOnly)).
-		Scan(&c.name, &c.teacher, &c.yearID, &c.from, &c.to)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return class{}, status.Error(codes.NotFound, "class")
-	}
+// readChores reads the chores of a list by name, also those that were removed.
+func readChores(ctx context.Context, db command.Querier, g group) ([]chore, error) {
+	rows, err := db.Query(ctx, `SELECT `+choreColumns+` FROM chores ch WHERE `+where+` ORDER BY ch.name COLLATE "und-x-icu", ch.chore_id`, g.args()...)
 	if err != nil {
-		return class{}, err
+		return nil, err
 	}
-	c.edit = p.Roles.Has(authz.RoleSchoolAdmin) || (p.Roles.Has(authz.RoleTeacher) && c.teacher == p.UserID)
-	c.read = c.edit || p.Roles&(authz.RoleTeacher|authz.RoleCareStaff|authz.RoleSecretary) != 0
-	if !c.read || (write && !c.edit) {
-		return class{}, status.Error(codes.PermissionDenied, "class")
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (chore, error) {
+		var c chore
+		return c, r.Scan(c.fields()...)
+	})
+}
+
+// cleaned reads what somebody typed into the form of a chore.
+func cleaned(in *corev1.Chore) (c chore, err error) {
+	if c.name, err = command.Name("name", in.GetName(), MaxName); err != nil {
+		return c, err
+	}
+	if c.note, err = command.Text("note", in.GetNote(), MaxNote); err != nil {
+		return c, err
+	}
+	var ok bool
+	if c.weekdays, ok = command.ParseWeekdays(in.GetWeekdays()); !ok {
+		return c, command.Invalid("weekdays")
+	}
+	if c.weekdays == 0 {
+		c.weekdays = 31
+	}
+	for _, x := range in.GetParts() {
+		found := false
+		for p, w := range wireParts {
+			if w == x {
+				c.parts |= 1 << (p - 1)
+				found = true
+			}
+		}
+		if !found {
+			return c, command.Invalid("parts")
+		}
+	}
+	if c.seats = in.GetSeats(); c.seats < 0 || c.seats > MaxSeats {
+		return c, command.Invalid("seats")
+	}
+	if c.standsIn, c.extra = in.GetStandsIn(), in.GetExtra(); c.standsIn && c.extra {
+		return c, command.Invalid("extra")
 	}
 	return c, nil
 }
 
-// ListChoreClasses returns the classes of the current school year whose chores the caller reads.
-func (s *Service) ListChoreClasses(ctx context.Context, _ *corev1.ListChoreClassesRequest) (*corev1.ListChoreClassesResponse, error) {
-	p, err := principal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	all := p.Roles&(authz.Office|authz.RoleTeacher|authz.RoleCareStaff) != 0
-	rows, err := s.pool.Query(ctx, `
-		SELECT c.class_id::text, c.name, coalesce(c.class_teacher_user_id = $1::uuid, false)
-		FROM classes c JOIN released_years y USING (academic_year_id)
-		WHERE y.period @> $2::date AND c.archived_at IS NULL AND ($3 OR c.class_teacher_user_id = $1::uuid)
-		ORDER BY c.name`, p.UserID, s.today().Format(time.DateOnly), all)
-	if err != nil {
-		return nil, s.done("listing classes", err)
-	}
-	out := &corev1.ListChoreClassesResponse{}
-	var id, name string
-	var own bool
-	_, err = pgx.ForEachRow(rows, []any{&id, &name, &own}, func() error {
-		out.Classes = append(out.Classes, &corev1.ChoreClass{ClassId: id, Name: name,
-			Editable: p.Roles.Has(authz.RoleSchoolAdmin) || (own && p.Roles.Has(authz.RoleTeacher))})
-		return nil
-	})
-	if err != nil {
-		return nil, s.done("listing classes", err)
-	}
-	return out, nil
-}
-
-// GetClassChores returns the class view: the active chores and the students with their assignments.
-func (s *Service) GetClassChores(ctx context.Context, req *corev1.GetClassChoresRequest) (*corev1.GetClassChoresResponse, error) {
-	p, err := principal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := &corev1.GetClassChoresResponse{}
-	err = pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		c, err := s.access(ctx, tx, p, req.GetClassId(), false)
-		if err != nil {
-			return err
-		}
-		out.ClassId, out.ClassName, out.Editable = c.id, c.name, c.edit
-		rows, err := tx.Query(ctx, `
-			SELECT chore_id::text, name, note FROM chores
-			WHERE class_id = $1::uuid AND academic_year_id = $2::uuid AND archived_at IS NULL ORDER BY name`, c.id, c.yearID)
-		if err != nil {
-			return err
-		}
-		var ch corev1.Chore
-		if _, err := pgx.ForEachRow(rows, []any{&ch.Id, &ch.Name, &ch.Note}, func() error {
-			out.Chores = append(out.Chores, &corev1.Chore{Id: ch.Id, Name: ch.Name, Note: ch.Note})
-			return nil
-		}); err != nil {
-			return err
-		}
-		out.Students, err = s.classStudents(ctx, tx, c)
-		return err
-	})
-	if err != nil {
-		return nil, s.done("reading the class", err)
-	}
-	return out, nil
-}
-
-// classStudents reads the students of the class today with their assignments of the class's chores.
-func (s *Service) classStudents(ctx context.Context, db Querier, c class) ([]*corev1.ChoreStudent, error) {
-	rows, err := db.Query(ctx, `
-		SELECT s.student_id::text, s.first_name, s.last_name
-		FROM student_enrollments e JOIN students s USING (student_id)
-		WHERE e.class_id = $1::uuid AND e.active_period @> $2::date
-		ORDER BY s.last_name, s.first_name, s.student_id`, c.id, s.today().Format(time.DateOnly))
-	if err != nil {
-		return nil, err
-	}
-	students, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.ChoreStudent, error) {
-		var st corev1.ChoreStudent
-		return &st, r.Scan(&st.StudentId, &st.FirstName, &st.LastName)
-	})
-	if err != nil {
-		return nil, err
-	}
-	return students, assignments(ctx, db, students, `ch.class_id = $2::uuid`, c.id)
-}
-
-// assignments fills the students' assignments of the chores the condition selects ($1 the student
-// IDs, $2 its argument), with their checks and the count of nicht erledigt.
-func assignments(ctx context.Context, db Querier, students []*corev1.ChoreStudent, cond string, arg any) error {
-	if len(students) == 0 {
-		return nil
-	}
-	ids := make([]string, len(students))
-	byID := map[string]*corev1.ChoreStudent{}
-	for i, st := range students {
-		ids[i] = st.StudentId
-		byID[st.StudentId] = st
-	}
-	rows, err := db.Query(ctx, `
-		SELECT a.assignment_id::text, a.student_id::text, ch.chore_id::text, ch.name, ch.note, ch.archived_at IS NOT NULL,
-		       a.first_week, a.last_week,
-		       coalesce(array_agg(k.week_start ORDER BY k.week_start) FILTER (WHERE k.week_start IS NOT NULL), '{}'),
-		       coalesce(array_agg(k.done ORDER BY k.week_start) FILTER (WHERE k.week_start IS NOT NULL), '{}')
-		FROM chore_assignments a JOIN chores ch USING (chore_id)
-		LEFT JOIN chore_checks k USING (assignment_id)
-		WHERE a.student_id = ANY($1::uuid[]) AND `+cond+`
-		GROUP BY a.assignment_id, a.student_id, a.first_week, a.last_week, ch.chore_id
-		ORDER BY a.first_week, ch.name, a.assignment_id`, ids, arg)
-	if err != nil {
-		return err
-	}
-	var a corev1.ChoreAssignment
-	var student string
-	var first, last time.Time
-	var weeks []time.Time
-	var dones []bool
-	_, err = pgx.ForEachRow(rows, []any{&a.Id, &student, &a.ChoreId, &a.ChoreName, &a.Note, &a.ChoreArchived, &first, &last, &weeks, &dones}, func() error {
-		out := &corev1.ChoreAssignment{Id: a.Id, ChoreId: a.ChoreId, ChoreName: a.ChoreName, Note: a.Note, ChoreArchived: a.ChoreArchived,
-			FirstWeek: date(first), LastWeek: date(last)}
-		st := byID[student]
-		for i, w := range weeks {
-			out.Checks = append(out.Checks, &corev1.ChoreCheck{WeekStart: date(w), Done: dones[i]})
-			if !dones[i] {
-				st.NotDone++
-			}
-		}
-		st.Assignments = append(st.Assignments, out)
-		return nil
-	})
-	return err
-}
-
-// ListFamilyChores returns the caller's own chores and those of her children (custody or academic
-// view, not information only) in the current school year.
-func (s *Service) ListFamilyChores(ctx context.Context, _ *corev1.ListFamilyChoresRequest) (*corev1.ListFamilyChoresResponse, error) {
-	p, err := principal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	today := s.today().Format(time.DateOnly)
-	out := &corev1.ListFamilyChoresResponse{}
-	err = pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `
-			SELECT s.student_id::text, s.first_name, s.last_name FROM students s
-			WHERE s.user_id = $1::uuid OR EXISTS (
-				SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
-				WHERE sg.student_id = s.student_id AND g.user_id = $1::uuid AND sg.valid_period @> $2::date
-				  AND NOT sg.info_only AND (sg.custody OR sg.academic_view))
-			ORDER BY s.first_name, s.last_name, s.student_id`, p.UserID, today)
-		if err != nil {
-			return err
-		}
-		if out.Students, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.ChoreStudent, error) {
-			var st corev1.ChoreStudent
-			return &st, r.Scan(&st.StudentId, &st.FirstName, &st.LastName)
-		}); err != nil {
-			return err
-		}
-		return assignments(ctx, tx, out.Students,
-			`ch.academic_year_id = (SELECT academic_year_id FROM released_years WHERE period @> $2::date)`, today)
-	})
-	if err != nil {
-		return nil, s.done("reading the family's chores", err)
-	}
-	return out, nil
-}
-
-// command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
-// processed_commands in the change's own transaction, so a repeated request gets the first answer.
-// after runs once the change committed.
-func (s *Service) command(ctx context.Context, p session.Principal, key, method string, out proto.Message,
-	do func(tx pgx.Tx, now time.Time) error) error {
-	if !isUUID(key) {
-		return status.Error(codes.InvalidArgument, "idempotency_key")
-	}
-	now := s.clock.Now()
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
-			return err
-		}
-		var stored []byte
-		var owner, storedMethod string
-		err := tx.QueryRow(ctx, `SELECT response, user_id::text, method FROM processed_commands WHERE idempotency_key = $1::uuid`, key).
-			Scan(&stored, &owner, &storedMethod)
-		if err == nil {
-			if owner != p.UserID || storedMethod != method {
-				return status.Error(codes.InvalidArgument, "idempotency_key")
-			}
-			return proto.Unmarshal(stored, out)
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-		if err := do(tx, now); err != nil {
-			return err
-		}
-		if err := people.AskAgain(ctx, tx); err != nil {
-			return err
-		}
-		response, err := proto.Marshal(out)
-		if err != nil {
-			return err
-		}
-		_, err = tx.Exec(ctx, `
-			INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5)`, key, p.UserID, method, response, now)
-		return err
-	})
-}
-
-// changed writes the live event of a change: to the class teacher, the office and the given accounts.
-func changed(ctx context.Context, tx pgx.Tx, now time.Time, c class, entityID string, version int64, userIDs ...string) error {
-	payload, err := proto.Marshal(&corev1.ChoresChanged{ClassId: c.id})
+// changed writes the live event of a change: to the office, to whoever keeps the list (the class teacher; the team of a level reads it again whoever
+// she is, for the event says only which level it is) and to the given accounts. It says nothing about what changed.
+func changed(ctx context.Context, tx pgx.Tx, now time.Time, g group, entityID string, version int64, userIDs ...string) error {
+	payload, err := proto.Marshal(&corev1.ChoresChanged{ClassId: g.classID, LevelId: g.level})
 	if err != nil {
 		return err
 	}
 	scopes := []string{events.ScopeOffice}
-	for _, id := range append(userIDs, c.teacher) {
+	if g.classID == "" {
+		scopes = append(scopes, events.ScopeTeachers, events.ScopeCare)
+	}
+	for _, id := range append(slices.Clone(userIDs), g.teacher) {
 		if id != "" && !slices.Contains(scopes, events.UserScope(id)) {
 			scopes = append(scopes, events.UserScope(id))
 		}
@@ -371,309 +182,804 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, c class, entityID st
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: entityID, RowVersion: version, Payload: payload})
 }
 
-// AddChore adds a chore to a class of the current school year.
+// duplicate is the answer to a name that the list has already.
+func duplicate(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return status.Error(codes.AlreadyExists, "name")
+	}
+	return err
+}
+
+// onlyExtra takes the mark of the extra chore from the one that had it: a list has one.
+func onlyExtra(ctx context.Context, tx pgx.Tx, g group, c chore) error {
+	if !c.extra {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `UPDATE chores ch SET extra = false, row_version = row_version + 1 WHERE ch.extra AND ch.archived_at IS NULL AND ch.chore_id IS DISTINCT FROM NULLIF($5, '')::uuid AND `+where, g.args(c.id)...)
+	return err
+}
+
+// AddChore adds a chore to a list.
 func (s *Service) AddChore(ctx context.Context, req *corev1.AddChoreRequest) (*corev1.AddChoreResponse, error) {
-	p, err := principal(ctx)
+	p, err := command.Principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	name, note := strings.TrimSpace(req.GetName()), strings.TrimSpace(req.GetNote())
-	if name == "" || utf8.RuneCountInString(name) > MaxName {
-		return nil, status.Error(codes.InvalidArgument, "name")
-	}
-	if utf8.RuneCountInString(note) > MaxNote {
-		return nil, status.Error(codes.InvalidArgument, "note")
+	c, err := cleaned(&corev1.Chore{Name: req.GetName(), Note: req.GetNote(), Weekdays: req.GetWeekdays(), Parts: req.GetParts(), Seats: req.GetSeats(),
+		StandsIn: req.GetStandsIn(), Extra: req.GetExtra()})
+	if err != nil {
+		return nil, err
 	}
 	out := &corev1.AddChoreResponse{}
-	err = s.command(ctx, p, req.GetIdempotencyKey(), "AddChore", out, func(tx pgx.Tx, now time.Time) error {
-		c, err := s.access(ctx, tx, p, req.GetClassId(), true)
+	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "AddChore", out, func(tx pgx.Tx, now time.Time) error {
+		g, err := s.open(ctx, tx, now, p, asked{req.GetClassId(), req.GetSiteId(), req.GetLevelId()}, true)
 		if err != nil {
 			return err
 		}
-		var id string
-		err = tx.QueryRow(ctx, `
-			INSERT INTO chores (class_id, academic_year_id, name, note, created_by, created_at)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5::uuid, $6) RETURNING chore_id::text`, c.id, c.yearID, name, note, p.UserID, now).Scan(&id)
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return status.Error(codes.AlreadyExists, "name")
-		}
-		if err != nil {
+		if err := onlyExtra(ctx, tx, g, c); err != nil {
 			return err
 		}
-		out.Chore = &corev1.Chore{Id: id, Name: name, Note: note}
-		return changed(ctx, tx, now, c, id, 1)
+		c.version = 1
+		if err := tx.QueryRow(ctx, `
+			INSERT INTO chores (class_id, academic_year_id, level_id, site_id, name, note, weekdays, parts, seats, stands_in, extra, created_by, created_at)
+			VALUES (NULLIF($1, '')::uuid, NULLIF($2, '')::uuid, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid, $5, $6, $7, $8, $9, $10, $11, $12::uuid, $13)
+			RETURNING chore_id::text`, g.args(c.name, c.note, c.weekdays, c.parts, c.seats, c.standsIn, c.extra, p.UserID, now)...).Scan(&c.id); err != nil {
+			return duplicate(err)
+		}
+		out.Chore = c.wire()
+		return changed(ctx, tx, now, g, c.id, 1)
 	})
+}
+
+// loadChore reads a chore for a change, with its list, and checks the caller's right.
+func (s *Service) loadChore(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, choreID string) (chore, group, error) {
+	var c chore
+	if !command.IsUUID(choreID) {
+		return c, group{}, command.Invalid("chore_id")
+	}
+	var a asked
+	err := tx.QueryRow(ctx, `
+		SELECT `+choreColumns+`, coalesce(ch.class_id::text, ''), coalesce(ch.site_id::text, ''), coalesce(ch.level_id::text, '')
+		FROM chores ch WHERE ch.chore_id = $1::uuid FOR UPDATE`, choreID).Scan(append(c.fields(), &a.class, &a.site, &a.level)...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return c, group{}, command.Missing("chore")
+	}
 	if err != nil {
-		return nil, s.done("adding a chore", err)
+		return c, group{}, err
+	}
+	g, err := s.open(ctx, tx, now, p, a, true)
+	return c, g, err
+}
+
+// ChangeChore changes a chore.
+func (s *Service) ChangeChore(ctx context.Context, req *corev1.ChangeChoreRequest) (*corev1.ChangeChoreResponse, error) {
+	p, err := command.Principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	in, err := cleaned(req.GetChore())
+	if err != nil {
+		return nil, err
+	}
+	out := &corev1.ChangeChoreResponse{}
+	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "ChangeChore", out, func(tx pgx.Tx, now time.Time) error {
+		c, g, err := s.loadChore(ctx, tx, now, p, req.GetChore().GetId())
+		if err != nil {
+			return err
+		}
+		if c.archived {
+			return command.Refused("archived")
+		}
+		if c.version != req.GetChore().GetVersion() {
+			return command.Stale()
+		}
+		in.id, in.version = c.id, c.version+1
+		if err := onlyExtra(ctx, tx, g, in); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE chores SET name = $2, note = $3, weekdays = $4, parts = $5, seats = $6, stands_in = $7, extra = $8, row_version = $9 WHERE chore_id = $1::uuid`,
+			in.id, in.name, in.note, in.weekdays, in.parts, in.seats, in.standsIn, in.extra, in.version); err != nil {
+			return duplicate(err)
+		}
+		out.Chore = in.wire()
+		return changed(ctx, tx, now, g, in.id, in.version)
+	})
+}
+
+// RemoveChore takes a chore off the list. Who has it in an epoch that is not over, or on a day from today on that nobody has marked, has it no more; when
+// anything is left of it, it is archived, and deleted otherwise.
+func (s *Service) RemoveChore(ctx context.Context, req *corev1.RemoveChoreRequest) (*corev1.RemoveChoreResponse, error) {
+	p, err := command.Principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &corev1.RemoveChoreResponse{}
+	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "RemoveChore", out, func(tx pgx.Tx, now time.Time) error {
+		c, g, err := s.loadChore(ctx, tx, now, p, req.GetChoreId())
+		if err != nil {
+			return err
+		}
+		if c.archived {
+			out.Archived = true
+			return nil
+		}
+		terms, err := s.epochs(ctx, tx, g)
+		if err != nil {
+			return err
+		}
+		today := command.Today(now)
+		open := []string{}
+		for _, t := range terms {
+			if !t.Last.Before(today) {
+				open = append(open, t.ID)
+			}
+		}
+		list, err := readAssignments(ctx, tx, `a.chore_id = $1::uuid AND (a.term_id = ANY($2::uuid[]) OR a.day >= $3::date AND a.skipped IS NULL)`, c.id, open, today)
+		if err != nil {
+			return err
+		}
+		var told []string
+		for _, a := range list {
+			users, err := s.takeOff(ctx, tx, now, p, g, a)
+			if err != nil {
+				return err
+			}
+			told = append(told, users...)
+		}
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM chore_assignments a LEFT JOIN chore_checks k USING (assignment_id)
+			               WHERE a.chore_id = $1::uuid AND (a.first_week IS NULL OR k.assignment_id IS NOT NULL))`, c.id).Scan(&out.Archived); err != nil {
+			return err
+		}
+		if out.Archived {
+			_, err = tx.Exec(ctx, `UPDATE chores SET archived_at = $2, extra = false, row_version = row_version + 1 WHERE chore_id = $1::uuid`, c.id, now)
+		} else {
+			_, err = tx.Exec(ctx, `DELETE FROM chores WHERE chore_id = $1::uuid`, c.id)
+		}
+		if err != nil {
+			return err
+		}
+		return changed(ctx, tx, now, g, c.id, c.version+1, told...)
+	})
+}
+
+// ListChoreRules returns the rules of every level.
+func (s *Service) ListChoreRules(ctx context.Context, _ *corev1.ListChoreRulesRequest) (*corev1.ListChoreRulesResponse, error) {
+	out := &corev1.ListChoreRulesResponse{Epochs: s.terms.HasTerms()}
+	return out, s.run.Read(ctx, "reading the rules", func(tx pgx.Tx, _ time.Time) (err error) {
+		_, out.Rules, err = readRules(ctx, tx)
+		return err
+	})
+}
+
+// SaveChoreRules saves the rules of a level.
+func (s *Service) SaveChoreRules(ctx context.Context, req *corev1.SaveChoreRulesRequest) (*corev1.SaveChoreRulesResponse, error) {
+	p, err := command.Principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	in := req.GetRules()
+	level := command.Canonical(in.GetLevelId())
+	fits := in.GetChecking() == never || (in.GetChecking() == weekly) == (in.GetPeriod() == weeks) && (in.GetChecking() == daily) == (in.GetPeriod() == oneDay)
+	switch {
+	case level == "":
+		return nil, command.Invalid("level_id")
+	case nameOf(periods, in.GetPeriod()) == "":
+		return nil, command.Invalid("period")
+	case nameOf(checkings, in.GetChecking()) == "" || !fits:
+		return nil, command.Invalid("checking")
+	case in.GetAgain() && in.GetChecking() != daily:
+		return nil, command.Invalid("again")
+	case in.GetPeriod() == epoch && !s.terms.HasTerms():
+		return nil, command.Refused("no_epochs")
+	}
+	out := &corev1.SaveChoreRulesResponse{}
+	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "SaveChoreRules", out, func(tx pgx.Tx, now time.Time) error {
+		// One change of a level after the other: a level without a row has nothing to lock but itself.
+		var id string
+		err := tx.QueryRow(ctx, `SELECT level_id::text FROM school_levels WHERE level_id = $1::uuid FOR UPDATE`, level).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return command.Missing("level")
+		}
+		if err != nil {
+			return err
+		}
+		set, _, err := readRules(ctx, tx)
+		if err != nil {
+			return err
+		}
+		was := set.of(level)
+		if was.Version != in.GetVersion() {
+			return command.Stale()
+		}
+		out.Rules = &corev1.ChoreRules{LevelId: level, LevelName: was.LevelName, ByLevel: in.GetByLevel(), Period: in.GetPeriod(), Checking: in.GetChecking(),
+			Parents: in.GetParents(), Again: in.GetAgain(), Version: was.Version + 1}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO chore_rules (level_id, by_level, period, checking, parents, again, row_version) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)
+			ON CONFLICT (level_id) DO UPDATE SET by_level = EXCLUDED.by_level, period = EXCLUDED.period, checking = EXCLUDED.checking, parents = EXCLUDED.parents,
+			    again = EXCLUDED.again, row_version = EXCLUDED.row_version`,
+			level, in.GetByLevel(), nameOf(periods, in.GetPeriod()), nameOf(checkings, in.GetChecking()), in.GetParents(), in.GetAgain(), out.Rules.Version); err != nil {
+			return err
+		}
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
+			SubjectID: audit.SchoolID, Field: "chores", Before: inWords(was), After: inWords(out.Rules)}); err != nil {
+			return err
+		}
+		return changed(ctx, tx, now, group{level: level}, level, out.Rules.Version)
+	})
+}
+
+// inWords are the rules of a level for the audit trail.
+func inWords(r *corev1.ChoreRules) string {
+	b, err := json.Marshal(struct {
+		Level    string `json:"level"`
+		ByLevel  bool   `json:"by_level"`
+		Period   string `json:"period"`
+		Checking string `json:"checking"`
+		Parents  bool   `json:"parents"`
+		Again    bool   `json:"again"`
+	}{r.LevelName, r.ByLevel, nameOf(periods, r.Period), nameOf(checkings, r.Checking), r.Parents, r.Again})
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+// audience are the accounts a change about a child's chore reaches: her own, and, where the level says so, those of the guardians who are told about her
+// (guardian_is_told). told are those of the guardians. What is given for a day tells where she is then, so it reaches nobody whom a pickup restriction names.
+func audience(ctx context.Context, db command.Querier, g group, a assignment, today time.Time) (all, told []string, err error) {
+	rows, err := db.Query(ctx, `
+		SELECT user_id::text, true FROM students WHERE student_id = $1::uuid AND user_id IS NOT NULL
+		UNION
+		SELECT g.user_id::text, false FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		WHERE $3 AND sg.student_id = $1::uuid AND g.user_id IS NOT NULL AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)
+		  AND ($4::date IS NULL OR NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)))
+		ORDER BY 1`, a.student, command.ISO(today), g.rules.Parents, a.day)
+	if err != nil {
+		return nil, nil, err
+	}
+	var user string
+	var own bool
+	_, err = pgx.ForEachRow(rows, []any{&user, &own}, func() error {
+		all = append(all, user)
+		if !own || a.day == nil {
+			told = append(told, user)
+		}
+		return nil
+	})
+	return all, told, err
+}
+
+// assignment is one as the commands need it.
+type assignment struct {
+	id, chore, name, student string
+	// was is the chore whose place it takes.
+	was              string
+	first, last, day *time.Time
+	term             *string
+	skipped          *bool
+	version          int64
+}
+
+func readAssignments(ctx context.Context, tx pgx.Tx, cond string, args ...any) ([]assignment, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT a.assignment_id::text, coalesce(a.chore_id::text, ''), coalesce((SELECT name FROM chores c WHERE c.chore_id = a.chore_id), ''), a.student_id::text,
+		       a.first_week, a.last_week, a.day, a.term_id::text, a.skipped, a.row_version
+		FROM chore_assignments a WHERE `+cond+` ORDER BY a.assignment_id FOR UPDATE OF a`, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (assignment, error) {
+		var a assignment
+		return a, r.Scan(&a.id, &a.chore, &a.name, &a.student, &a.first, &a.last, &a.day, &a.term, &a.skipped, &a.version)
+	})
+}
+
+// when says in the parameters of a notice for how long: the weeks, the number of the epoch or the day.
+func (s *Service) when(ctx context.Context, tx pgx.Tx, g group, a assignment) (notify.Params, error) {
+	out := notify.Params{After: a.name, From: a.was}
+	switch {
+	case a.first != nil:
+		out.Before = strconv.Itoa(Week(*a.first)) + "-" + strconv.Itoa(Week(*a.last))
+	case a.day != nil:
+		out.Subject, out.Before = notify.ChoreDay, command.ISO(*a.day)
+	default:
+		terms, err := s.epochs(ctx, tx, g)
+		if err != nil {
+			return out, err
+		}
+		out.Subject = notify.ChoreEpoch
+		for _, t := range terms {
+			if t.ID == *a.term {
+				out.Before = strconv.Itoa(t.Number)
+			}
+		}
 	}
 	return out, nil
 }
 
-// chore is a chore with its class, read for a change.
-type chore struct {
-	id, name string
-	archived bool
-	version  int64
-	class    class
-}
-
-// loadChore reads a chore of the current school year and checks the caller's right to change it.
-func (s *Service) loadChore(ctx context.Context, tx pgx.Tx, p session.Principal, choreID string) (chore, error) {
-	if !isUUID(choreID) {
-		return chore{}, status.Error(codes.InvalidArgument, "chore_id")
-	}
-	ch := chore{id: choreID}
-	var classID string
-	err := tx.QueryRow(ctx, `
-		SELECT class_id::text, name, archived_at IS NOT NULL, row_version FROM chores WHERE chore_id = $1::uuid FOR UPDATE`, choreID).
-		Scan(&classID, &ch.name, &ch.archived, &ch.version)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return chore{}, status.Error(codes.NotFound, "chore")
-	}
-	if err != nil {
-		return chore{}, err
-	}
-	ch.class, err = s.access(ctx, tx, p, classID, true)
-	return ch, err
-}
-
-// family are the accounts that hear of a student's chores: her own and those of the guardians who are told about her today (guardian_is_told).
-func family(ctx context.Context, db Querier, studentID string, today time.Time) ([]string, error) {
-	rows, err := db.Query(ctx, `
-		SELECT user_id::text FROM students WHERE student_id = $1::uuid AND user_id IS NOT NULL
-		UNION
-		SELECT g.user_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
-		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)
-		ORDER BY 1`, studentID, today.Format(time.DateOnly))
+// tell writes the notices of a change about a child's chore, to her guardians, herself and the class teacher, never to whoever did it; it answers whose
+// pages read it again.
+func (s *Service) tell(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, g group, a assignment, kind string) ([]string, error) {
+	all, told, err := audience(ctx, tx, g, a, command.Today(now))
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
-}
-
-// week reads a week's Monday; ok is false for anything else.
-func week(d *commonv1.LocalDate) (time.Time, bool) {
-	if d == nil {
-		return time.Time{}, false
+	params, err := s.when(ctx, tx, g, a)
+	if err != nil {
+		return nil, err
 	}
-	t := time.Date(int(d.GetYear()), time.Month(d.GetMonth()), int(d.GetDay()), 0, 0, 0, 0, time.UTC)
-	ok := d.GetYear() >= 1900 && d.GetYear() <= 9999 && t.Year() == int(d.GetYear()) && int(t.Month()) == int(d.GetMonth()) &&
-		t.Day() == int(d.GetDay()) && t.Weekday() == time.Monday
-	return t, ok
+	if a.day == nil {
+		told = append(told, g.teacher)
+	}
+	batch := notify.NewBatch(p.UserID, now)
+	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: a.student, Params: params}, told...); err != nil {
+		return nil, err
+	}
+	return all, batch.Close(ctx, tx)
 }
 
-func date(t time.Time) *commonv1.LocalDate {
-	return &commonv1.LocalDate{Year: int32(t.Year()), Month: int32(t.Month()), Day: int32(t.Day())}
+// takeOff deletes an assignment and tells whoever was told of it.
+func (s *Service) takeOff(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, g group, a assignment) ([]string, error) {
+	if _, err := tx.Exec(ctx, `DELETE FROM chore_assignments WHERE assignment_id = $1::uuid`, a.id); err != nil {
+		return nil, err
+	}
+	if a.chore == "" {
+		return nil, nil
+	}
+	return s.tell(ctx, tx, now, p, g, a, notify.KindChoreRemoved)
 }
 
-// AssignChore assigns a student of the chore's class for whole school weeks and tells the family and
-// the class teacher (the actor is never told).
+// schoolWeeks are the Mondays of the weeks with a school day from first to last: a week of holidays is no chore week.
+func schoolWeeks(ctx context.Context, db command.Querier, first, last time.Time) ([]time.Time, error) {
+	days, err := presence.SchoolDays(ctx, db, first, last)
+	if err != nil {
+		return nil, err
+	}
+	for i, d := range days {
+		days[i] = Monday(d)
+	}
+	return slices.CompactFunc(days, time.Time.Equal), nil
+}
+
+// AssignChore gives a student a chore for weeks, an epoch or a day.
 func (s *Service) AssignChore(ctx context.Context, req *corev1.AssignChoreRequest) (*corev1.AssignChoreResponse, error) {
-	p, err := principal(ctx)
+	p, err := command.Principal(ctx)
 	if err != nil {
 		return nil, err
 	}
+	student := command.Canonical(req.GetStudentId())
+	if student == "" {
+		return nil, command.Invalid("student_id")
+	}
+	reason, err := command.Text("override_reason", req.GetOverrideReason(), MaxReason)
+	if err != nil {
+		return nil, err
+	}
+	out := &corev1.AssignChoreResponse{}
+	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "AssignChore", out, func(tx pgx.Tx, now time.Time) error {
+		var c chore
+		var g group
+		var err error
+		if req.GetChoreId() == "" && req.GetTermId() != "" {
+			g, err = s.open(ctx, tx, now, p, asked{req.GetClassId(), req.GetSiteId(), req.GetLevelId()}, true)
+		} else {
+			c, g, err = s.loadChore(ctx, tx, now, p, req.GetChoreId())
+		}
+		if err != nil {
+			return err
+		}
+		if c.archived {
+			return command.Refused("archived")
+		}
+		a := assignment{chore: c.id, name: c.name, student: student, version: 1}
+		var before func() error
+		switch {
+		case req.GetTermId() != "":
+			before, err = s.forEpoch(ctx, tx, now, g, req, &a)
+		case req.GetDay() != nil:
+			before, err = s.forDay(ctx, tx, now, g, req, &a)
+		default:
+			before, err = s.forWeeks(ctx, tx, now, p, g, req, reason, &a, out)
+		}
+		if err != nil {
+			return err
+		}
+		if !g.member(student) {
+			return command.Refused("not_in_class")
+		}
+		if err := g.decides(student); err != nil {
+			return err
+		}
+		err = before()
+		if out.AssignmentId = a.id; err != nil {
+			return err
+		}
+		var users []string
+		if a.chore != "" {
+			if users, err = s.tell(ctx, tx, now, p, g, a, notify.KindChoreAssigned); err != nil {
+				return err
+			}
+		}
+		return changed(ctx, tx, now, g, a.id, a.version, users...)
+	})
+}
+
+// forWeeks assigns for whole school weeks: inside the school year, with at least one that has a school day, and with a reason when she has the chore in one of
+// them already.
+func (s *Service) forWeeks(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, g group, req *corev1.AssignChoreRequest, reason string, a *assignment, out *corev1.AssignChoreResponse) (func() error, error) {
 	first, ok1 := week(req.GetFirstWeek())
 	last, ok2 := week(req.GetLastWeek())
-	if !ok1 || !ok2 || last.Before(first) {
-		return nil, status.Error(codes.InvalidArgument, "weeks")
+	if !ok1 || !ok2 || last.Before(first) || first.Before(Monday(g.from)) || !last.Before(g.to) {
+		return nil, command.Invalid("weeks")
 	}
-	if !isUUID(req.GetStudentId()) {
-		return nil, status.Error(codes.InvalidArgument, "student_id")
+	if g.rules.Period != weeks {
+		return nil, command.Refused("period")
 	}
-	today := s.today()
-	out := &corev1.AssignChoreResponse{}
-	err = s.command(ctx, p, req.GetIdempotencyKey(), "AssignChore", out, func(tx pgx.Tx, now time.Time) error {
-		ch, err := s.loadChore(ctx, tx, p, req.GetChoreId())
-		if err != nil {
-			return err
-		}
-		if ch.archived {
-			return status.Error(codes.FailedPrecondition, "archived")
-		}
-		// The weeks lie in the school year (its first Monday on or before the first day).
-		if first.Before(Monday(ch.class.from)) || !last.Before(ch.class.to) {
-			return status.Error(codes.InvalidArgument, "weeks")
-		}
-		var member bool
-		if err := tx.QueryRow(ctx, `
-			SELECT EXISTS (SELECT 1 FROM student_enrollments
-			               WHERE student_id = $1::uuid AND class_id = $2::uuid AND active_period @> $3::date)`,
-			req.GetStudentId(), ch.class.id, today.Format(time.DateOnly)).Scan(&member); err != nil {
-			return err
-		}
-		if !member {
-			return status.Error(codes.FailedPrecondition, "not_in_class")
-		}
-		if err := tx.QueryRow(ctx, `
-			INSERT INTO chore_assignments (chore_id, student_id, first_week, last_week, created_by, created_at)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5::uuid, $6) RETURNING assignment_id::text`,
-			ch.id, req.GetStudentId(), first, last, p.UserID, now).Scan(&out.AssignmentId); err != nil {
-			return err
-		}
-		fam, err := family(ctx, tx, req.GetStudentId(), today)
-		if err != nil {
-			return err
-		}
-		batch := notify.NewBatch(p.UserID, now)
-		if _, err := batch.Add(ctx, tx, notify.Notice{
-			Kind: notify.KindChoreAssigned, SubjectKind: notify.SubjectStudent, SubjectID: req.GetStudentId(),
-			Params: notify.Params{Before: strconv.Itoa(Week(first)) + "-" + strconv.Itoa(Week(last)), After: ch.name},
-		}, append(fam, ch.class.teacher)...); err != nil {
-			return err
-		}
-		if err := batch.Close(ctx, tx); err != nil {
-			return err
-		}
-		return changed(ctx, tx, now, ch.class, out.AssignmentId, 1, fam...)
-	})
+	open, err := schoolWeeks(ctx, tx, first, last.AddDate(0, 0, 4))
 	if err != nil {
-		return nil, s.done("assigning a chore", err)
+		return nil, err
 	}
-	s.wake()
-	return out, nil
+	if len(open) == 0 {
+		return nil, command.Refused("holiday_weeks")
+	}
+	a.first, a.last = &first, &last
+	return func() error {
+		var overlap bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM chore_assignments WHERE chore_id = $1::uuid AND student_id = $2::uuid AND first_week <= $4::date AND last_week >= $3::date)`,
+			a.chore, a.student, first, last).Scan(&overlap); err != nil {
+			return err
+		}
+		by := ""
+		switch {
+		case !overlap:
+			reason = ""
+		case reason == "":
+			out.Overlap = true
+			return command.ErrNothing
+		default:
+			by = p.UserID
+			if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.ChoreOverlap, SubjectKind: audit.KindStudent, SubjectID: a.student,
+				Field: "chore", After: a.name + "|" + command.ISO(first) + "|" + command.ISO(last), Reason: reason, Override: true}); err != nil {
+				return err
+			}
+		}
+		return tx.QueryRow(ctx, `
+			INSERT INTO chore_assignments (chore_id, student_id, first_week, last_week, override_reason, override_by, created_by, created_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), NULLIF($6, '')::uuid, $7::uuid, $8) RETURNING assignment_id::text`,
+			a.chore, a.student, first, last, reason, by, p.UserID, now).Scan(&a.id)
+	}, nil
+}
+
+// forEpoch says what a child has in an epoch that is not over: a chore, or none. It takes the place of what she had in it, and whoever was told of that is told.
+func (s *Service) forEpoch(ctx context.Context, tx pgx.Tx, now time.Time, g group, req *corev1.AssignChoreRequest, a *assignment) (func() error, error) {
+	id := command.Canonical(req.GetTermId())
+	if g.rules.Period != epoch {
+		return nil, command.Refused("period")
+	}
+	terms, err := s.epochs(ctx, tx, g)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(terms, func(t halfdays.Epoch) bool { return t.ID == id })
+	if i < 0 {
+		return nil, command.Invalid("term_id")
+	}
+	if terms[i].Last.Before(command.Today(now)) {
+		return nil, command.Refused("term_over")
+	}
+	p, err := command.Principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	a.term = &id
+	return func() error {
+		// Two people who say something about the same child come one after the other.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('chores:' || $1))`, a.student); err != nil {
+			return err
+		}
+		list, err := readAssignments(ctx, tx, `a.student_id = $1::uuid AND a.term_id = $2::uuid`, a.student, id)
+		if err != nil {
+			return err
+		}
+		for _, x := range list {
+			if x.chore == a.chore {
+				a.id = x.id
+				a.version = x.version
+				return command.ErrNothing
+			}
+			if a.was = x.name; a.chore != "" {
+				_, err = tx.Exec(ctx, `DELETE FROM chore_assignments WHERE assignment_id = $1::uuid`, x.id)
+			} else {
+				_, err = s.takeOff(ctx, tx, now, p, g, x)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return tx.QueryRow(ctx, `
+			INSERT INTO chore_assignments (chore_id, student_id, term_id, created_by, created_at)
+			VALUES (NULLIF($1, '')::uuid, $2::uuid, $3::uuid, $4::uuid, $5) RETURNING assignment_id::text`, a.chore, a.student, id, p.UserID, now).Scan(&a.id)
+	}, nil
+}
+
+// writable refuses a day that is not in the week of today or later, or without lessons.
+func writable(ctx context.Context, tx pgx.Tx, now time.Time, g group, day time.Time) error {
+	if day.Before(Monday(command.Today(now))) {
+		return command.Refused("week_over")
+	}
+	open, err := presence.SchoolDays(ctx, tx, day, day)
+	if err != nil {
+		return err
+	}
+	if len(open) == 0 || !day.Before(g.to) {
+		return command.Refused("no_school")
+	}
+	return nil
+}
+
+// forDay gives a chore for a day; in a list by the epoch it says who stands in then. again_of confirms what a skipped chore brings.
+func (s *Service) forDay(ctx context.Context, tx pgx.Tx, now time.Time, g group, req *corev1.AssignChoreRequest, a *assignment) (func() error, error) {
+	day, ok := command.Day(req.GetDay())
+	if !ok {
+		return nil, command.Invalid("day")
+	}
+	if g.rules.Period == weeks {
+		return nil, command.Refused("period")
+	}
+	if err := writable(ctx, tx, now, g, day); err != nil {
+		return nil, err
+	}
+	again := command.Canonical(req.GetAgainOf())
+	if again == "" && (req.GetAgainOf() != "" || req.GetExtra()) || again != "" && g.rules.Checking != daily {
+		return nil, command.Invalid("again_of")
+	}
+	p, err := command.Principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	a.day = &day
+	return func() error {
+		if again != "" {
+			list, err := readAssignments(ctx, tx, `a.assignment_id = $1::uuid AND a.student_id = $2::uuid AND a.day < $3::date`, again, a.student, day)
+			if err != nil {
+				return err
+			}
+			if len(list) == 0 {
+				return command.Missing("assignment")
+			}
+			if list[0].skipped == nil || !*list[0].skipped {
+				return command.Refused("not_skipped")
+			}
+		}
+		return tx.QueryRow(ctx, `
+			INSERT INTO chore_assignments (chore_id, student_id, day, again_of, extra, created_by, created_at)
+			VALUES ($1::uuid, $2::uuid, $3, NULLIF($4, '')::uuid, $5, $6::uuid, $7)
+			ON CONFLICT (chore_id, day, student_id) WHERE day IS NOT NULL DO UPDATE SET row_version = chore_assignments.row_version + 1,
+			    again_of = coalesce(EXCLUDED.again_of, chore_assignments.again_of), extra = CASE WHEN EXCLUDED.again_of IS NULL THEN chore_assignments.extra ELSE EXCLUDED.extra END
+			RETURNING assignment_id::text, row_version`, a.chore, a.student, day, again, req.GetExtra(), p.UserID, now).Scan(&a.id, &a.version)
+	}, nil
+}
+
+// loadAssignment reads an assignment for a change, with its list, and checks the caller's right.
+func (s *Service) loadAssignment(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, id string) (assignment, group, error) {
+	if !command.IsUUID(id) {
+		return assignment{}, group{}, command.Invalid("assignment_id")
+	}
+	list, err := readAssignments(ctx, tx, `a.assignment_id = $1::uuid`, id)
+	if err != nil {
+		return assignment{}, group{}, err
+	}
+	if len(list) == 0 {
+		return assignment{}, group{}, command.Missing("assignment")
+	}
+	a := list[0]
+	var g group
+	if a.chore != "" {
+		_, g, err = s.loadChore(ctx, tx, now, p, a.chore)
+	} else {
+		// That she has none in an epoch belongs to the list she is on.
+		var at school
+		if at, err = readSchool(ctx, tx, now); err != nil {
+			return a, g, err
+		}
+		i := slices.IndexFunc(at.here, func(x people.Pupil) bool { return x.ID == a.student })
+		if i < 0 {
+			return a, g, command.Missing("assignment")
+		}
+		where := asked{class: at.here[i].ClassID}
+		if at.rules.of(at.here[i].LevelID).ByLevel {
+			where = asked{site: at.here[i].SiteID, level: at.here[i].LevelID}
+		}
+		g, err = s.open(ctx, tx, now, p, where, true)
+	}
+	if err != nil {
+		return a, g, err
+	}
+	return a, g, g.decides(a.student)
 }
 
 // SetChoreCheck marks a week of an assignment erledigt or nicht erledigt: live only.
 func (s *Service) SetChoreCheck(ctx context.Context, req *corev1.SetChoreCheckRequest) (*corev1.SetChoreCheckResponse, error) {
-	p, err := principal(ctx)
+	p, err := command.Principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if !isUUID(req.GetAssignmentId()) {
-		return nil, status.Error(codes.InvalidArgument, "assignment_id")
-	}
 	w, ok := week(req.GetWeekStart())
 	if !ok {
-		return nil, status.Error(codes.InvalidArgument, "week_start")
+		return nil, command.Invalid("week_start")
 	}
-	today := s.today()
 	out := &corev1.SetChoreCheckResponse{}
-	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetChoreCheck", out, func(tx pgx.Tx, now time.Time) error {
-		var choreID, studentID string
-		var first, last time.Time
-		err := tx.QueryRow(ctx, `
-			SELECT chore_id::text, student_id::text, first_week, last_week FROM chore_assignments WHERE assignment_id = $1::uuid`,
-			req.GetAssignmentId()).Scan(&choreID, &studentID, &first, &last)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return status.Error(codes.NotFound, "assignment")
-		}
+	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "SetChoreCheck", out, func(tx pgx.Tx, now time.Time) error {
+		a, g, err := s.loadAssignment(ctx, tx, now, p, req.GetAssignmentId())
 		if err != nil {
 			return err
 		}
-		ch, err := s.loadChore(ctx, tx, p, choreID)
+		today := command.Today(now)
+		switch {
+		case a.first == nil || g.rules.Checking != weekly:
+			return command.Refused("period")
+		case w.Before(*a.first) || w.After(*a.last):
+			return command.Refused("outside_assignment")
+		case w.After(Monday(today)):
+			return command.Refused("week_not_started")
+		}
+		open, err := schoolWeeks(ctx, tx, w, w.AddDate(0, 0, 4))
 		if err != nil {
 			return err
 		}
-		if w.Before(first) || w.After(last) {
-			return status.Error(codes.FailedPrecondition, "outside_assignment")
-		}
-		if w.After(Monday(today)) {
-			return status.Error(codes.FailedPrecondition, "week_not_started")
+		if len(open) == 0 {
+			return command.Refused("holiday_week")
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO chore_checks (assignment_id, week_start, done, checked_by, checked_at)
 			VALUES ($1::uuid, $2, $3, $4::uuid, $5)
 			ON CONFLICT (assignment_id, week_start) DO UPDATE SET done = EXCLUDED.done, checked_by = EXCLUDED.checked_by, checked_at = EXCLUDED.checked_at`,
-			req.GetAssignmentId(), w, req.GetDone(), p.UserID, now); err != nil {
+			a.id, w, req.GetDone(), p.UserID, now); err != nil {
 			return err
 		}
-		var version int64
-		if err := tx.QueryRow(ctx, `
-			UPDATE chore_assignments SET row_version = row_version + 1 WHERE assignment_id = $1::uuid RETURNING row_version`,
-			req.GetAssignmentId()).Scan(&version); err != nil {
-			return err
-		}
-		fam, err := family(ctx, tx, studentID, today)
+		users, _, err := audience(ctx, tx, g, a, today)
 		if err != nil {
 			return err
 		}
-		return changed(ctx, tx, now, ch.class, req.GetAssignmentId(), version, fam...)
+		return s.touched(ctx, tx, now, g, a, users...)
 	})
-	if err != nil {
-		return nil, s.done("checking a chore", err)
-	}
-	return out, nil
 }
 
-// RemoveChore takes a chore off the active list: archived when it has checks, deleted otherwise.
-func (s *Service) RemoveChore(ctx context.Context, req *corev1.RemoveChoreRequest) (*corev1.RemoveChoreResponse, error) {
-	p, err := principal(ctx)
+// touched gives an assignment its next version and tells the open pages.
+func (s *Service) touched(ctx context.Context, tx pgx.Tx, now time.Time, g group, a assignment, users ...string) error {
+	if _, err := tx.Exec(ctx, `UPDATE chore_assignments SET row_version = $2 WHERE assignment_id = $1::uuid`, a.id, a.version+1); err != nil {
+		return err
+	}
+	return changed(ctx, tx, now, g, a.id, a.version+1, users...)
+}
+
+// RemoveChoreAssignment takes a student off a chore. Weeks that were checked stay: then the period ends with the last of them.
+func (s *Service) RemoveChoreAssignment(ctx context.Context, req *corev1.RemoveChoreAssignmentRequest) (*corev1.RemoveChoreAssignmentResponse, error) {
+	p, err := command.Principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := &corev1.RemoveChoreResponse{}
-	err = s.command(ctx, p, req.GetIdempotencyKey(), "RemoveChore", out, func(tx pgx.Tx, now time.Time) error {
-		ch, err := s.loadChore(ctx, tx, p, req.GetChoreId())
+	out := &corev1.RemoveChoreAssignmentResponse{}
+	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "RemoveChoreAssignment", out, func(tx pgx.Tx, now time.Time) error {
+		a, g, err := s.loadAssignment(ctx, tx, now, p, req.GetAssignmentId())
 		if err != nil {
 			return err
 		}
-		if ch.archived {
-			out.Archived = true
-			return nil
+		if a.day != nil && a.day.Before(Monday(command.Today(now))) {
+			return command.Refused("week_over")
 		}
-		if err := tx.QueryRow(ctx, `
-			SELECT EXISTS (SELECT 1 FROM chore_checks k JOIN chore_assignments a USING (assignment_id) WHERE a.chore_id = $1::uuid)`,
-			ch.id).Scan(&out.Archived); err != nil {
+		var checked *time.Time
+		if err := tx.QueryRow(ctx, `SELECT max(week_start) FROM chore_checks WHERE assignment_id = $1::uuid`, a.id).Scan(&checked); err != nil {
 			return err
 		}
-		if out.Archived {
-			_, err = tx.Exec(ctx, `UPDATE chores SET archived_at = $2, row_version = row_version + 1 WHERE chore_id = $1::uuid`, ch.id, now)
-		} else {
-			_, err = tx.Exec(ctx, `DELETE FROM chores WHERE chore_id = $1::uuid`, ch.id)
+		var users []string
+		switch {
+		case checked != nil && !checked.Before(*a.last):
+			return command.Refused("checked")
+		case checked != nil:
+			if _, err := tx.Exec(ctx, `UPDATE chore_assignments SET last_week = $2 WHERE assignment_id = $1::uuid`, a.id, *checked); err != nil {
+				return err
+			}
+			if users, err = s.tell(ctx, tx, now, p, g, a, notify.KindChoreRemoved); err != nil {
+				return err
+			}
+			return s.touched(ctx, tx, now, g, a, users...)
 		}
-		if err != nil {
+		if users, err = s.takeOff(ctx, tx, now, p, g, a); err != nil {
 			return err
 		}
-		return changed(ctx, tx, now, ch.class, ch.id, ch.version+1)
+		return changed(ctx, tx, now, g, a.id, a.version+1, users...)
 	})
-	if err != nil {
-		return nil, s.done("removing a chore", err)
-	}
-	return out, nil
 }
 
-// errWeeks is the answer to a grid of no weeks or more than MaxWeeks.
-var errWeeks = status.Error(codes.InvalidArgument, "weeks")
-
-// ExportChoreGrid returns the weekly grid of a class as an A4 portrait PDF.
-func (s *Service) ExportChoreGrid(ctx context.Context, req *corev1.ExportChoreGridRequest) (*corev1.ExportChoreGridResponse, error) {
-	p, err := principal(ctx)
+// MarkChore says whether a chore of a day was done.
+func (s *Service) MarkChore(ctx context.Context, req *corev1.MarkChoreRequest) (*corev1.MarkChoreResponse, error) {
+	p, err := command.Principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	first, ok1 := week(req.GetFirstWeek())
-	last, ok2 := week(req.GetLastWeek())
-	if !ok1 || !ok2 || last.Before(first) || last.Sub(first) >= MaxWeeks*weekHours {
-		return nil, errWeeks
+	if req.GetState() != isDone && req.GetState() != isSkippd {
+		return nil, command.Invalid("state")
 	}
-	var out *corev1.ExportChoreGridResponse
-	err = pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		c, err := s.access(ctx, tx, p, req.GetClassId(), false)
+	out := &corev1.MarkChoreResponse{}
+	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "MarkChore", out, func(tx pgx.Tx, now time.Time) error {
+		a, g, err := s.loadAssignment(ctx, tx, now, p, req.GetAssignmentId())
 		if err != nil {
 			return err
 		}
-		students, err := s.classStudents(ctx, tx, c)
+		today := command.Today(now)
+		switch {
+		case a.day == nil || g.rules.Checking != daily:
+			return command.Refused("period")
+		case a.day.After(today):
+			return command.Refused("day_not_started")
+		case a.day.Before(Monday(today)):
+			return command.Refused("week_over")
+		}
+		on, err := s.presence.Over(ctx, tx, *a.day, *a.day, []string{a.student})
 		if err != nil {
 			return err
 		}
-		var locale, school string
-		if err := tx.QueryRow(ctx, `
-			SELECT u.preferred_locale, coalesce((SELECT name FROM school_settings LIMIT 1), '')
-			FROM users u WHERE u.user_id = $1::uuid`, p.UserID).Scan(&locale, &school); err != nil {
+		var c chore
+		if err := tx.QueryRow(ctx, `SELECT `+choreColumns+` FROM chores ch WHERE ch.chore_id = $1::uuid`, a.chore).Scan(c.fields()...); err != nil {
 			return err
 		}
-		doc, err := grid(locale, school, c.name, first, last, students)
+		if !here(on(a.student, *a.day), c.parts) {
+			return command.Refused("excused")
+		}
+		if _, err := tx.Exec(ctx, `UPDATE chore_assignments SET skipped = $2, waived = false WHERE assignment_id = $1::uuid`, a.id, req.GetState() == isSkippd); err != nil {
+			return err
+		}
+		return s.touched(ctx, tx, now, g, a)
+	})
+}
+
+// WaiveChore asks for nothing more after a skipped chore.
+func (s *Service) WaiveChore(ctx context.Context, req *corev1.WaiveChoreRequest) (*corev1.WaiveChoreResponse, error) {
+	p, err := command.Principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &corev1.WaiveChoreResponse{}
+	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "WaiveChore", out, func(tx pgx.Tx, now time.Time) error {
+		a, g, err := s.loadAssignment(ctx, tx, now, p, req.GetAssignmentId())
 		if err != nil {
 			return err
 		}
-		out = &corev1.ExportChoreGridResponse{Pdf: doc,
-			FileName: fmt.Sprintf("chores-%d-w%02d-%02d.pdf", first.Year(), Week(first), Week(last))}
+		if a.day == nil || g.rules.Checking != daily {
+			return command.Refused("period")
+		}
+		if a.skipped == nil || !*a.skipped {
+			return command.Refused("not_skipped")
+		}
+		if _, err := tx.Exec(ctx, `UPDATE chore_assignments SET waived = true WHERE assignment_id = $1::uuid`, a.id); err != nil {
+			return err
+		}
+		return s.touched(ctx, tx, now, g, a)
+	})
+}
+
+// Uses says where the sites and levels of the school stand in the chore lists, so the settings do not take one away with its list.
+type Uses struct{}
+
+// ListUses implements settings.UsesSource.
+func (Uses) ListUses(ctx context.Context, db settings.Querier, _ time.Time) (settings.Uses, error) {
+	out := settings.Uses{Sites: map[string]int{}, Levels: map[string]int{}}
+	rows, err := db.Query(ctx, `SELECT coalesce(site_id::text, ''), level_id::text, count(*) FROM chores WHERE level_id IS NOT NULL AND archived_at IS NULL GROUP BY 1, 2`)
+	if err != nil {
+		return out, err
+	}
+	var site, level string
+	var n int
+	_, err = pgx.ForEachRow(rows, []any{&site, &level, &n}, func() error {
+		if site != "" {
+			out.Sites[site] += n
+		}
+		out.Levels[level] += n
 		return nil
 	})
-	if err != nil {
-		return nil, s.done("the weekly grid", err)
-	}
-	return out, nil
+	return out, err
 }

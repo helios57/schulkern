@@ -407,6 +407,10 @@ const (
 	// printing are logged is SettingsChanged, field "login_log_reads". Who changed the login of a child stands in the feature's own log, never here.
 	LoginServiceChanged Action = "LOGIN_SERVICE_CHANGED"
 
+	// ChoreOverlap: a chore given to a student for weeks of which she has it in one already (REQ-CUST-OPS-019; subject the student, field "chore", after the
+	// chore with the first and the last Monday "Tafel putzen|2026-09-28|2026-10-05"; reason the required reason; override).
+	ChoreOverlap Action = "CHORE_OVERLAP"
+
 	// SchoolDateChanged: the school admin added, changed or removed a date of the school year or a kind of dates, copied the dates into the next year or
 	// released drafts (REQ-CUST-COMM-020 to -022; subject the school, field "date", "kind", "copy" or "release", before and after in words). A holiday is a
 	// change of the calendar, SettingsChanged. StaffPlacesChanged: where a member of the staff works (subject her account, field "places").

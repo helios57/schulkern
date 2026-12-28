@@ -658,13 +658,18 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	w.ids["task_id"] = one(`SELECT task_id::text FROM week_plan_tasks WHERE plan_id = $1::uuid`, herPlan)
 	w.ids["step_id"] = one(`SELECT step_id::text FROM week_plan_steps WHERE task_id = $1::uuid`, w.ids["task_id"][0])
 	w.ids["before_id"], w.ids["missing_ids"], w.ids["unsettled_ids"] = []string{""}, student, student
+	// The chores of her level are given by the day (REQ-CUST-OPS-042): hers of a day would say that she is there on it.
+	w.exec(`INSERT INTO chore_rules (level_id, by_level, period, checking, parents, again) SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16'), true, 'DAY', 'DAILY', true, true`, w.mael)
+	w.ids["chore_id"] = one(`INSERT INTO chores (level_id, site_id, name, created_by, created_at) SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16'), student_site_id($1::uuid, '2026-11-16'), 'Garderobe', $2::uuid, '2026-11-13' RETURNING chore_id::text`, w.mael, lukasID)
+	w.ids["assignment_id"] = one(`INSERT INTO chore_assignments (chore_id, student_id, day, skipped, created_by, created_at) VALUES ($1::uuid, $2::uuid, '2026-12-02', false, $3::uuid, '2026-11-13') RETURNING assignment_id::text`, w.ids["chore_id"][0], w.mael, lukasID)
+	w.ids["term_id"], w.ids["again_of"] = []string{epoch}, []string{""}
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
-		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "offer_id", "other_user_ids",
+		"deputy_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "offer_id", "other_user_ids",
 		"suggestion_id", "copy_id"} {
 		w.ids[name] = []string{nobody}
 	}
-	w.neutral = map[string]string{"student_id": leo, "student_ids": leo, "guardian_id": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`), "guardian_ids": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`),
+	w.neutral = map[string]string{"chore_id": w.ids["chore_id"][0], "term_id": epoch, "student_id": leo, "student_ids": leo, "guardian_id": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`), "guardian_ids": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`),
 		"user_id": lukasID, "user_ids": lukasID, "teacher_id": lukasID, "coach_user_id": lukasID, "teacher_user_id": lukasID, "class_teacher_id": lukasID, "successor_user_id": w.userID(seed.TeacherNamed("Lang").Person()),
 		"driver_user_id": w.userID(seed.Beat), "offering_id": offering, "module_id": module, "class_id": class, "class_ids": class, "epoch_id": epoch, "room_id": room, "subject_id": subject,
 		"service_id": service, "field_id": field, "route_id": line.Route.Id, "grid_id": w.text(`SELECT time_grid_id::text FROM time_grids WHERE is_default`), "level_id": w.ids["level_ids"][0], "level_ids": w.ids["level_ids"][0],
@@ -954,7 +959,7 @@ func (w *walkWorld) requests(input protoreflect.MessageType, roles authz.Role) (
 // hers are the IDs that are about the child or the other parent alone.
 func (w *walkWorld) hers() []string {
 	out := []string{w.mael, w.sandra, w.sandraUser}
-	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id", "case_id", "talk_id", "note_id", "letter_id", "sending_id"} {
+	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id", "case_id", "talk_id", "note_id", "letter_id", "sending_id", "assignment_id"} {
 		out = append(out, w.ids[name]...)
 	}
 	return append(out, w.ids["restriction_id"][0], w.ids["announcement_id"][0], w.ids["offering_id"][1], w.ids["plan_id"][0], w.ids["task_id"][0])

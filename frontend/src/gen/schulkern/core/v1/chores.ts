@@ -7,17 +7,504 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { ListScope } from "./lists";
+import { DayPart, dayPartFromJSON, dayPartToJSON } from "./staff_plan";
 
 export const protobufPackage = "schulkern.core.v1";
 
 export const protobufFileName = "schulkern/core/v1/chores.proto";
 
 /**
- * ChoreService: the chore lists of a class (*Ämtli*; REQ-CUST-OPS-019; slice 1D.1, UJ-19.S1, S2, S3,
- * S20, E1). The class teacher keeps the chores of the school year, assigns students of the class for
- * whole school weeks (stored as their Mondays) and checks them week by week; the families see their
- * own children's chores. Overlaps, holiday weeks and removal notices follow in slice 1D.8.
+ * ChoreService: the chore lists (*Ämtli*; REQ-CUST-OPS-019, -040 to -044). Each level of the school has its rules (ChoreRules): a list belongs to a
+ * class or to a level at a site, chores are given for school weeks (stored as their Mondays), for an epoch or for a day, and are checked never, by the
+ * week or by the day. A request names its list by class_id, or by level_id with site_id (empty while the school has no sites).
  */
+
+/** For how long a chore is given. */
+export enum ChorePeriod {
+  /** CHORE_PERIOD_UNSPECIFIED - Not set. */
+  CHORE_PERIOD_UNSPECIFIED = 0,
+  /** CHORE_PERIOD_WEEKS - For whole school weeks. */
+  CHORE_PERIOD_WEEKS = 1,
+  /** CHORE_PERIOD_EPOCH - For an epoch. */
+  CHORE_PERIOD_EPOCH = 2,
+  /** CHORE_PERIOD_DAY - For one day. */
+  CHORE_PERIOD_DAY = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function chorePeriodFromJSON(object: any): ChorePeriod {
+  switch (object) {
+    case 0:
+    case "CHORE_PERIOD_UNSPECIFIED":
+      return ChorePeriod.CHORE_PERIOD_UNSPECIFIED;
+    case 1:
+    case "CHORE_PERIOD_WEEKS":
+      return ChorePeriod.CHORE_PERIOD_WEEKS;
+    case 2:
+    case "CHORE_PERIOD_EPOCH":
+      return ChorePeriod.CHORE_PERIOD_EPOCH;
+    case 3:
+    case "CHORE_PERIOD_DAY":
+      return ChorePeriod.CHORE_PERIOD_DAY;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ChorePeriod.UNRECOGNIZED;
+  }
+}
+
+export function chorePeriodToJSON(object: ChorePeriod): string {
+  switch (object) {
+    case ChorePeriod.CHORE_PERIOD_UNSPECIFIED:
+      return "CHORE_PERIOD_UNSPECIFIED";
+    case ChorePeriod.CHORE_PERIOD_WEEKS:
+      return "CHORE_PERIOD_WEEKS";
+    case ChorePeriod.CHORE_PERIOD_EPOCH:
+      return "CHORE_PERIOD_EPOCH";
+    case ChorePeriod.CHORE_PERIOD_DAY:
+      return "CHORE_PERIOD_DAY";
+    case ChorePeriod.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** How chores are checked. */
+export enum ChoreChecking {
+  /** CHORE_CHECKING_UNSPECIFIED - Not set. */
+  CHORE_CHECKING_UNSPECIFIED = 0,
+  /** CHORE_CHECKING_NONE - Not at all. */
+  CHORE_CHECKING_NONE = 1,
+  /** CHORE_CHECKING_WEEKLY - By the week: erledigt or nicht erledigt; only for chores given for weeks. */
+  CHORE_CHECKING_WEEKLY = 2,
+  /** CHORE_CHECKING_DAILY - By the day: done or skipped, with counting; only for chores given for a day. */
+  CHORE_CHECKING_DAILY = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function choreCheckingFromJSON(object: any): ChoreChecking {
+  switch (object) {
+    case 0:
+    case "CHORE_CHECKING_UNSPECIFIED":
+      return ChoreChecking.CHORE_CHECKING_UNSPECIFIED;
+    case 1:
+    case "CHORE_CHECKING_NONE":
+      return ChoreChecking.CHORE_CHECKING_NONE;
+    case 2:
+    case "CHORE_CHECKING_WEEKLY":
+      return ChoreChecking.CHORE_CHECKING_WEEKLY;
+    case 3:
+    case "CHORE_CHECKING_DAILY":
+      return ChoreChecking.CHORE_CHECKING_DAILY;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ChoreChecking.UNRECOGNIZED;
+  }
+}
+
+export function choreCheckingToJSON(object: ChoreChecking): string {
+  switch (object) {
+    case ChoreChecking.CHORE_CHECKING_UNSPECIFIED:
+      return "CHORE_CHECKING_UNSPECIFIED";
+    case ChoreChecking.CHORE_CHECKING_NONE:
+      return "CHORE_CHECKING_NONE";
+    case ChoreChecking.CHORE_CHECKING_WEEKLY:
+      return "CHORE_CHECKING_WEEKLY";
+    case ChoreChecking.CHORE_CHECKING_DAILY:
+      return "CHORE_CHECKING_DAILY";
+    case ChoreChecking.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** What was said of a chore of a day. */
+export enum ChoreState {
+  /** CHORE_STATE_UNSPECIFIED - Nothing: it counts as done when the day is over. */
+  CHORE_STATE_UNSPECIFIED = 0,
+  /** CHORE_STATE_DONE - Done. */
+  CHORE_STATE_DONE = 1,
+  /** CHORE_STATE_SKIPPED - Skipped. */
+  CHORE_STATE_SKIPPED = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function choreStateFromJSON(object: any): ChoreState {
+  switch (object) {
+    case 0:
+    case "CHORE_STATE_UNSPECIFIED":
+      return ChoreState.CHORE_STATE_UNSPECIFIED;
+    case 1:
+    case "CHORE_STATE_DONE":
+      return ChoreState.CHORE_STATE_DONE;
+    case 2:
+    case "CHORE_STATE_SKIPPED":
+      return ChoreState.CHORE_STATE_SKIPPED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ChoreState.UNRECOGNIZED;
+  }
+}
+
+export function choreStateToJSON(object: ChoreState): string {
+  switch (object) {
+    case ChoreState.CHORE_STATE_UNSPECIFIED:
+      return "CHORE_STATE_UNSPECIFIED";
+    case ChoreState.CHORE_STATE_DONE:
+      return "CHORE_STATE_DONE";
+    case ChoreState.CHORE_STATE_SKIPPED:
+      return "CHORE_STATE_SKIPPED";
+    case ChoreState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** Whether a child of a list is there on a day. */
+export enum ChorePresence {
+  /** CHORE_PRESENCE_UNSPECIFIED - Not known. */
+  CHORE_PRESENCE_UNSPECIFIED = 0,
+  /** CHORE_PRESENCE_HERE - She is there, or expected. */
+  CHORE_PRESENCE_HERE = 1,
+  /** CHORE_PRESENCE_OPEN - Expected, and not ticked yet at the check-in of today. */
+  CHORE_PRESENCE_OPEN = 2,
+  /** CHORE_PRESENCE_AWAY - Reported absent, away with the school, or missing at the check-in. */
+  CHORE_PRESENCE_AWAY = 3,
+  /** CHORE_PRESENCE_NOT_HER_DAY - Her week does not hold the day. */
+  CHORE_PRESENCE_NOT_HER_DAY = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function chorePresenceFromJSON(object: any): ChorePresence {
+  switch (object) {
+    case 0:
+    case "CHORE_PRESENCE_UNSPECIFIED":
+      return ChorePresence.CHORE_PRESENCE_UNSPECIFIED;
+    case 1:
+    case "CHORE_PRESENCE_HERE":
+      return ChorePresence.CHORE_PRESENCE_HERE;
+    case 2:
+    case "CHORE_PRESENCE_OPEN":
+      return ChorePresence.CHORE_PRESENCE_OPEN;
+    case 3:
+    case "CHORE_PRESENCE_AWAY":
+      return ChorePresence.CHORE_PRESENCE_AWAY;
+    case 4:
+    case "CHORE_PRESENCE_NOT_HER_DAY":
+      return ChorePresence.CHORE_PRESENCE_NOT_HER_DAY;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ChorePresence.UNRECOGNIZED;
+  }
+}
+
+export function chorePresenceToJSON(object: ChorePresence): string {
+  switch (object) {
+    case ChorePresence.CHORE_PRESENCE_UNSPECIFIED:
+      return "CHORE_PRESENCE_UNSPECIFIED";
+    case ChorePresence.CHORE_PRESENCE_HERE:
+      return "CHORE_PRESENCE_HERE";
+    case ChorePresence.CHORE_PRESENCE_OPEN:
+      return "CHORE_PRESENCE_OPEN";
+    case ChorePresence.CHORE_PRESENCE_AWAY:
+      return "CHORE_PRESENCE_AWAY";
+    case ChorePresence.CHORE_PRESENCE_NOT_HER_DAY:
+      return "CHORE_PRESENCE_NOT_HER_DAY";
+    case ChorePresence.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** What is printed. */
+export enum ChorePaper {
+  /** CHORE_PAPER_UNSPECIFIED - The week, as CHORE_PAPER_WEEK. */
+  CHORE_PAPER_UNSPECIFIED = 0,
+  /** CHORE_PAPER_WEEK - The grid of the weeks, or of the days of a week. */
+  CHORE_PAPER_WEEK = 1,
+  /** CHORE_PAPER_DAY - The list of a day by first name. */
+  CHORE_PAPER_DAY = 2,
+  /** CHORE_PAPER_CHORES - The chores with who has them. */
+  CHORE_PAPER_CHORES = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function chorePaperFromJSON(object: any): ChorePaper {
+  switch (object) {
+    case 0:
+    case "CHORE_PAPER_UNSPECIFIED":
+      return ChorePaper.CHORE_PAPER_UNSPECIFIED;
+    case 1:
+    case "CHORE_PAPER_WEEK":
+      return ChorePaper.CHORE_PAPER_WEEK;
+    case 2:
+    case "CHORE_PAPER_DAY":
+      return ChorePaper.CHORE_PAPER_DAY;
+    case 3:
+    case "CHORE_PAPER_CHORES":
+      return ChorePaper.CHORE_PAPER_CHORES;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ChorePaper.UNRECOGNIZED;
+  }
+}
+
+export function chorePaperToJSON(object: ChorePaper): string {
+  switch (object) {
+    case ChorePaper.CHORE_PAPER_UNSPECIFIED:
+      return "CHORE_PAPER_UNSPECIFIED";
+    case ChorePaper.CHORE_PAPER_WEEK:
+      return "CHORE_PAPER_WEEK";
+    case ChorePaper.CHORE_PAPER_DAY:
+      return "CHORE_PAPER_DAY";
+    case ChorePaper.CHORE_PAPER_CHORES:
+      return "CHORE_PAPER_CHORES";
+    case ChorePaper.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** The rules of a level for its chores (REQ-CUST-OPS-040). */
+export interface ChoreRules {
+  /** UUID of the level. */
+  levelId: string;
+  /** Name of the level. */
+  levelName: string;
+  /** The lists belong to the level at a site, kept by its teachers; else to a class, kept by its class teacher. */
+  byLevel: boolean;
+  /** For how long a chore is given. */
+  period: ChorePeriod;
+  /** How it is checked. */
+  checking: ChoreChecking;
+  /** The guardians see the chores of their child and are told of them. A student sees her own in any case. */
+  parents: boolean;
+  /** Whoever skips a chore has it again on the next day she is there, and with it the chore of the list that is marked extra, if there is one. */
+  again: boolean;
+  /** Version of the row, 0 while the level has the defaults. */
+  version: bigint;
+}
+
+/** Asks for the rules of every level; carries no fields. */
+export interface ListChoreRulesRequest {
+}
+
+/** The rules of the levels. */
+export interface ListChoreRulesResponse {
+  /** One entry per level, in the order of the grades. */
+  rules: ChoreRules[];
+  /** The school has epochs, so a chore can be given for one. */
+  epochs: boolean;
+}
+
+/** Asks to save the rules of a level. */
+export interface SaveChoreRulesRequest {
+  /** UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** The rules with the version that was opened; the name of the level is ignored. */
+  rules: ChoreRules | undefined;
+}
+
+/** The rules that were saved. */
+export interface SaveChoreRulesResponse {
+  /** The rules with their new version. */
+  rules: ChoreRules | undefined;
+}
+
+/** An epoch as the lists need it. */
+export interface ChoreTerm {
+  /** UUID of the epoch. */
+  id: string;
+  /** Its number in the school year. */
+  number: number;
+  /** Its first day. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** Its last day. */
+  lastDay: LocalDate | undefined;
+}
+
+/** Asks for a list by the epoch or by the day. */
+export interface GetChorePlanRequest {
+  /** UUID of the class; empty for a list of a level. */
+  classId: string;
+  /** UUID of the site of a list of a level; empty while the school has no sites. */
+  siteId: string;
+  /** UUID of the level; empty for a list of a class. */
+  levelId: string;
+  /** The day; without one today, or the next school day. */
+  day:
+    | LocalDate
+    | undefined;
+  /** UUID of the epoch: of the distribution in a list by the epoch, of the counts in a list by the day. Without one that of the day, or the next one. */
+  termId: string;
+}
+
+/** A list by the epoch or by the day. */
+export interface GetChorePlanResponse {
+  /** Name of the class; empty for a list of a level. */
+  className: string;
+  /** Its rules. */
+  rules:
+    | ChoreRules
+    | undefined;
+  /** The caller may change it. */
+  editable: boolean;
+  /** The chores that are in use, by name. */
+  chores: Chore[];
+  /** The epochs of the school year. */
+  terms: ChoreTerm[];
+  /** UUID of the epoch that is shown or counted; empty for none. */
+  termId: string;
+  /** The day that is shown. */
+  day:
+    | LocalDate
+    | undefined;
+  /** The day of the list by the epoch, or Monday to Friday of the week of the day. */
+  days: ChoreDay[];
+  /** The children of the list: by the day whoever had the fewest chores first, by the epoch by first name. */
+  pupils: ChorePupil[];
+}
+
+/** A child of a list by the epoch or by the day. */
+export interface ChorePupil {
+  /** UUID of the student. */
+  studentId: string;
+  /** First name. */
+  firstName: string;
+  /** Last name. */
+  lastName: string;
+  /** Whether she is there on the day. */
+  presence: ChorePresence;
+  /** "HH:MM" when she comes later, or empty. */
+  comes: string;
+  /** "HH:MM" when she leaves earlier, or empty. */
+  leaves: string;
+  /** How many chores counted for her in the epoch; 0 for a list that is not checked by the day. */
+  count: number;
+  /** How often she had which chore, by its name. */
+  counts: ChoreCount[];
+  /** An own child of the caller: nothing is counted or marked here, and nothing can be changed. */
+  ownChild: boolean;
+  /** UUID of her assignment for the epoch; empty while nobody has said anything. */
+  assignmentId: string;
+  /** UUID of her chore for the epoch; empty with an assignment_id: she has none. */
+  choreId: string;
+  /** Name of the chore she had in the epoch before; empty for none. */
+  previousChore: string;
+}
+
+/** How often a child had a chore. */
+export interface ChoreCount {
+  /** Name of the chore. */
+  name: string;
+  /** How often it counted. */
+  count: number;
+}
+
+/** A day of a list. */
+export interface ChoreDay {
+  /** The day. */
+  day:
+    | LocalDate
+    | undefined;
+  /** There are lessons. */
+  school: boolean;
+  /** The chores of the day, by name. */
+  duties: ChoreDuty[];
+}
+
+/** A chore on a day. */
+export interface ChoreDuty {
+  /** UUID of the chore. */
+  choreId: string;
+  /** Who has it, and who the program proposes. */
+  doers: ChoreDoer[];
+  /** How many places are free because somebody is missing or nobody has it yet; proposals do not fill one. */
+  free: number;
+}
+
+/** Who has a chore on a day. */
+export interface ChoreDoer {
+  /** UUID of the assignment; empty for a proposal. */
+  assignmentId: string;
+  /** UUID of the student. */
+  studentId: string;
+  /** First name and as much of the last name as tells her from the others. */
+  name: string;
+  /** She is not there, so the chore is free and does not count for her. */
+  away: boolean;
+  /** What was said of it. */
+  state: ChoreState;
+  /** It comes on top of a skipped one and does not count. */
+  extra: boolean;
+  /** UUID of the skipped assignment that it follows; empty for none. */
+  againOf: string;
+  /** In a list by the epoch: she stands in on this day alone. */
+  standsIn: boolean;
+  /** A proposal that nobody has confirmed. */
+  proposed: boolean;
+  /** It was skipped, and the program still proposes what follows from it. */
+  owes: boolean;
+}
+
+/** Asks to change a chore. */
+export interface ChangeChoreRequest {
+  /** UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** The chore with its ID and the version that was opened; archived is ignored. */
+  chore: Chore | undefined;
+}
+
+/** The chore that was changed. */
+export interface ChangeChoreResponse {
+  /** The chore with its new version. */
+  chore: Chore | undefined;
+}
+
+/** Asks to take a student off a chore. */
+export interface RemoveChoreAssignmentRequest {
+  /** UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** UUID of the assignment. */
+  assignmentId: string;
+}
+
+/** Confirms that the assignment is gone; carries no fields. */
+export interface RemoveChoreAssignmentResponse {
+}
+
+/** Asks to say whether a chore of a day was done. */
+export interface MarkChoreRequest {
+  /** UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** UUID of the assignment. */
+  assignmentId: string;
+  /** Done or skipped. */
+  state: ChoreState;
+}
+
+/** Confirms that it was stored; carries no fields. */
+export interface MarkChoreResponse {
+}
+
+/** Asks for nothing more after a skipped chore. */
+export interface WaiveChoreRequest {
+  /** UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** UUID of the skipped assignment. */
+  assignmentId: string;
+}
+
+/** Confirms that it was stored; carries no fields. */
+export interface WaiveChoreResponse {
+}
 
 /** Asks for the classes whose chores the caller may read; carries no fields. */
 export interface ListChoreClassesRequest {
@@ -27,22 +514,38 @@ export interface ListChoreClassesRequest {
 export interface ListChoreClassesResponse {
   /** The readable classes, each flagged with whether the caller may change its chores. */
   classes: ChoreClass[];
+  /** The site and the level she chose last (ContactListService.SetListScope), else those of her class or her coachees. */
+  scope: ListScope | undefined;
 }
 
-/** A class whose chore list the caller may read. */
+/** A list of chores that the caller may read: of a class, or of a level at a site. */
 export interface ChoreClass {
-  /** UUID of the class. */
+  /** UUID of the class; empty for a list of a level. */
   classId: string;
-  /** Display name of the class. */
+  /** Display name of the class; empty for a list of a level. */
   name: string;
-  /** True when the caller may change the class's chores (the class teacher, the school admin). */
+  /** True when the caller may change the chores (the class teacher or the teachers of the level, the school admin). */
   editable: boolean;
+  /** UUID of the site of the class or the level; empty while the school has no sites. */
+  siteId: string;
+  /** Name of the site. */
+  siteName: string;
+  /** The rules of the list with the level: that of the list, or the one that most children of the class have. */
+  rules:
+    | ChoreRules
+    | undefined;
+  /** It is the list of the caller's own class or team: it opens first. */
+  own: boolean;
 }
 
-/** Asks for the chore view of one class. */
+/** Asks for the chores of one list that are given for school weeks. */
 export interface GetClassChoresRequest {
-  /** UUID of the class whose chores are requested. */
+  /** UUID of the class whose chores are requested; empty for a list of a level. */
   classId: string;
+  /** UUID of the site of a list of a level. */
+  siteId: string;
+  /** UUID of the level of a list of a level. */
+  levelId: string;
 }
 
 /** The chore view of one class: its active chores and its students with their assignments. */
@@ -60,6 +563,10 @@ export interface GetClassChoresResponse {
    * teacher of another class.
    */
   editable: boolean;
+  /** The Mondays of the school year's weeks with a school day: the only weeks that are shown and checked. */
+  weeks: LocalDate[];
+  /** The rules of the list. */
+  rules: ChoreRules | undefined;
 }
 
 /** A chore of a class (*Ämtli*), for example watering the plants. */
@@ -72,6 +579,20 @@ export interface Chore {
   note: string;
   /** True when the chore was removed from the active list but is kept because it has checks. */
   archived: boolean;
+  /** The weekdays it is done on: 1 Monday to 5 Friday. */
+  weekdays: number[];
+  /** The parts of the day it is done in; none for no word about it. */
+  parts: DayPart[];
+  /** How many children it takes; 0 for no number. */
+  seats: number;
+  /** Whoever has it stands in wherever somebody is missing. */
+  standsIn: boolean;
+  /** It is what a skipped chore brings beside itself. */
+  extra: boolean;
+  /** Version of the row. */
+  version: bigint;
+  /** In a list by the epoch: the weekdays on which nobody who has it is there by her week. */
+  uncovered: number[];
 }
 
 /** A student with her chores and checks. */
@@ -110,6 +631,16 @@ export interface ChoreAssignment {
     | undefined;
   /** The weeks that were checked so far, with their result; unchecked weeks are absent. */
   checks: ChoreCheck[];
+  /** The epoch it is for; empty for weeks or a day. */
+  term:
+    | ChoreTerm
+    | undefined;
+  /** The day it is for; empty for weeks or an epoch. */
+  day:
+    | LocalDate
+    | undefined;
+  /** How many of its weeks have a school day. */
+  weeks: number;
 }
 
 /** The check of one assigned week. */
@@ -145,6 +676,20 @@ export interface AddChoreRequest {
   name: string;
   /** Optional note, at most 200 characters after trimming spaces. */
   note: string;
+  /** UUID of the site of a list of a level. */
+  siteId: string;
+  /** UUID of the level of a list of a level; then class_id is empty. */
+  levelId: string;
+  /** The weekdays, 1 Monday to 5 Friday; none is all of them. */
+  weekdays: number[];
+  /** The parts of the day. */
+  parts: DayPart[];
+  /** How many children it takes, at most 30; 0 for no number. */
+  seats: number;
+  /** Whoever has it stands in wherever somebody is missing. */
+  standsIn: boolean;
+  /** It is what a skipped chore brings beside itself; the chore that was it before is it no more. */
+  extra: boolean;
 }
 
 /** The chore that was added. */
@@ -169,13 +714,35 @@ export interface AssignChoreRequest {
     | LocalDate
     | undefined;
   /** Monday of the last assigned week; not before first_week and in the school year. */
-  lastWeek: LocalDate | undefined;
+  lastWeek:
+    | LocalDate
+    | undefined;
+  /** UUID of the epoch; an empty chore_id then says that she has no chore in it, and class_id or level_id name the list. */
+  termId: string;
+  /** The day. */
+  day:
+    | LocalDate
+    | undefined;
+  /** Why weeks that overlap are saved, at most 200 characters. */
+  overrideReason: string;
+  /** UUID of the skipped assignment that this one follows (a confirmed proposal). */
+  againOf: string;
+  /** With again_of: it comes on top and does not count. */
+  extra: boolean;
+  /** UUID of the class, for an assignment without a chore. */
+  classId: string;
+  /** UUID of the site, for an assignment without a chore. */
+  siteId: string;
+  /** UUID of the level, for an assignment without a chore. */
+  levelId: string;
 }
 
 /** The assignment that was created. */
 export interface AssignChoreResponse {
-  /** UUID of the new assignment. */
+  /** UUID of the new assignment; empty when nothing was saved. */
   assignmentId: string;
+  /** She has the chore in one of the weeks already: nothing was saved without a reason. */
+  overlap: boolean;
 }
 
 /** Asks to mark one week of an assignment as done or not done. */
@@ -225,7 +792,21 @@ export interface ExportChoreGridRequest {
     | LocalDate
     | undefined;
   /** Monday of the last week in the grid, not before first_week; at most 6 weeks counting both ends. */
-  lastWeek: LocalDate | undefined;
+  lastWeek:
+    | LocalDate
+    | undefined;
+  /** UUID of the site of a list of a level. */
+  siteId: string;
+  /** UUID of the level of a list of a level. */
+  levelId: string;
+  /** What is printed. */
+  paper: ChorePaper;
+  /** The day of the list, or a day of the week. */
+  day:
+    | LocalDate
+    | undefined;
+  /** How many empty columns for notes, at most 3. */
+  noteColumns: number;
 }
 
 /** The weekly chore grid as a PDF file. */
@@ -241,9 +822,2432 @@ export interface ExportChoreGridResponse {
  * assignment or a check, the student's family): the class view or the family view loads again.
  */
 export interface ChoresChanged {
-  /** UUID of the class whose chores changed; the receiver loads the view of that class again. */
+  /** UUID of the class whose chores changed; empty for a list of a level. The receiver loads the view of that list again. */
   classId: string;
+  /** UUID of the level of a list of a level. */
+  levelId: string;
 }
+
+function createBaseChoreRules(): ChoreRules {
+  return {
+    levelId: "",
+    levelName: "",
+    byLevel: false,
+    period: 0,
+    checking: 0,
+    parents: false,
+    again: false,
+    version: 0n,
+  };
+}
+
+export const ChoreRules: MessageFns<ChoreRules> = {
+  encode(message: ChoreRules, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.levelId !== "") {
+      writer.uint32(10).string(message.levelId);
+    }
+    if (message.levelName !== "") {
+      writer.uint32(18).string(message.levelName);
+    }
+    if (message.byLevel !== false) {
+      writer.uint32(24).bool(message.byLevel);
+    }
+    if (message.period !== 0) {
+      writer.uint32(32).int32(message.period);
+    }
+    if (message.checking !== 0) {
+      writer.uint32(40).int32(message.checking);
+    }
+    if (message.parents !== false) {
+      writer.uint32(48).bool(message.parents);
+    }
+    if (message.again !== false) {
+      writer.uint32(56).bool(message.again);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(64).int64(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChoreRules {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChoreRules();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.levelName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.byLevel = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.period = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.checking = reader.int32() as any;
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.parents = reader.bool();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.again = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChoreRules {
+    return {
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      levelName: isSet(object.levelName)
+        ? globalThis.String(object.levelName)
+        : isSet(object.level_name)
+        ? globalThis.String(object.level_name)
+        : "",
+      byLevel: isSet(object.byLevel)
+        ? globalThis.Boolean(object.byLevel)
+        : isSet(object.by_level)
+        ? globalThis.Boolean(object.by_level)
+        : false,
+      period: isSet(object.period) ? chorePeriodFromJSON(object.period) : 0,
+      checking: isSet(object.checking) ? choreCheckingFromJSON(object.checking) : 0,
+      parents: isSet(object.parents) ? globalThis.Boolean(object.parents) : false,
+      again: isSet(object.again) ? globalThis.Boolean(object.again) : false,
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
+    };
+  },
+
+  toJSON(message: ChoreRules): unknown {
+    const obj: any = {};
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.levelName !== "") {
+      obj.levelName = message.levelName;
+    }
+    if (message.byLevel !== false) {
+      obj.byLevel = message.byLevel;
+    }
+    if (message.period !== 0) {
+      obj.period = chorePeriodToJSON(message.period);
+    }
+    if (message.checking !== 0) {
+      obj.checking = choreCheckingToJSON(message.checking);
+    }
+    if (message.parents !== false) {
+      obj.parents = message.parents;
+    }
+    if (message.again !== false) {
+      obj.again = message.again;
+    }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChoreRules>): ChoreRules {
+    return ChoreRules.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChoreRules>): ChoreRules {
+    const message = createBaseChoreRules();
+    message.levelId = object.levelId ?? "";
+    message.levelName = object.levelName ?? "";
+    message.byLevel = object.byLevel ?? false;
+    message.period = object.period ?? 0;
+    message.checking = object.checking ?? 0;
+    message.parents = object.parents ?? false;
+    message.again = object.again ?? false;
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    return message;
+  },
+};
+
+function createBaseListChoreRulesRequest(): ListChoreRulesRequest {
+  return {};
+}
+
+export const ListChoreRulesRequest: MessageFns<ListChoreRulesRequest> = {
+  encode(_: ListChoreRulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListChoreRulesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListChoreRulesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ListChoreRulesRequest {
+    return {};
+  },
+
+  toJSON(_: ListChoreRulesRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListChoreRulesRequest>): ListChoreRulesRequest {
+    return ListChoreRulesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<ListChoreRulesRequest>): ListChoreRulesRequest {
+    const message = createBaseListChoreRulesRequest();
+    return message;
+  },
+};
+
+function createBaseListChoreRulesResponse(): ListChoreRulesResponse {
+  return { rules: [], epochs: false };
+}
+
+export const ListChoreRulesResponse: MessageFns<ListChoreRulesResponse> = {
+  encode(message: ListChoreRulesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.rules) {
+      ChoreRules.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.epochs !== false) {
+      writer.uint32(16).bool(message.epochs);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListChoreRulesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListChoreRulesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rules.push(ChoreRules.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.epochs = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListChoreRulesResponse {
+    return {
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => ChoreRules.fromJSON(e)) : [],
+      epochs: isSet(object.epochs) ? globalThis.Boolean(object.epochs) : false,
+    };
+  },
+
+  toJSON(message: ListChoreRulesResponse): unknown {
+    const obj: any = {};
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => ChoreRules.toJSON(e));
+    }
+    if (message.epochs !== false) {
+      obj.epochs = message.epochs;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListChoreRulesResponse>): ListChoreRulesResponse {
+    return ListChoreRulesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListChoreRulesResponse>): ListChoreRulesResponse {
+    const message = createBaseListChoreRulesResponse();
+    message.rules = object.rules?.map((e) => ChoreRules.fromPartial(e)) || [];
+    message.epochs = object.epochs ?? false;
+    return message;
+  },
+};
+
+function createBaseSaveChoreRulesRequest(): SaveChoreRulesRequest {
+  return { idempotencyKey: "", rules: undefined };
+}
+
+export const SaveChoreRulesRequest: MessageFns<SaveChoreRulesRequest> = {
+  encode(message: SaveChoreRulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.rules !== undefined) {
+      ChoreRules.encode(message.rules, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveChoreRulesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveChoreRulesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rules = ChoreRules.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveChoreRulesRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      rules: isSet(object.rules) ? ChoreRules.fromJSON(object.rules) : undefined,
+    };
+  },
+
+  toJSON(message: SaveChoreRulesRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.rules !== undefined) {
+      obj.rules = ChoreRules.toJSON(message.rules);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveChoreRulesRequest>): SaveChoreRulesRequest {
+    return SaveChoreRulesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveChoreRulesRequest>): SaveChoreRulesRequest {
+    const message = createBaseSaveChoreRulesRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.rules = (object.rules !== undefined && object.rules !== null)
+      ? ChoreRules.fromPartial(object.rules)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveChoreRulesResponse(): SaveChoreRulesResponse {
+  return { rules: undefined };
+}
+
+export const SaveChoreRulesResponse: MessageFns<SaveChoreRulesResponse> = {
+  encode(message: SaveChoreRulesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rules !== undefined) {
+      ChoreRules.encode(message.rules, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveChoreRulesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveChoreRulesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rules = ChoreRules.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveChoreRulesResponse {
+    return { rules: isSet(object.rules) ? ChoreRules.fromJSON(object.rules) : undefined };
+  },
+
+  toJSON(message: SaveChoreRulesResponse): unknown {
+    const obj: any = {};
+    if (message.rules !== undefined) {
+      obj.rules = ChoreRules.toJSON(message.rules);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveChoreRulesResponse>): SaveChoreRulesResponse {
+    return SaveChoreRulesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveChoreRulesResponse>): SaveChoreRulesResponse {
+    const message = createBaseSaveChoreRulesResponse();
+    message.rules = (object.rules !== undefined && object.rules !== null)
+      ? ChoreRules.fromPartial(object.rules)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseChoreTerm(): ChoreTerm {
+  return { id: "", number: 0, firstDay: undefined, lastDay: undefined };
+}
+
+export const ChoreTerm: MessageFns<ChoreTerm> = {
+  encode(message: ChoreTerm, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.number !== 0) {
+      writer.uint32(16).int32(message.number);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(26).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChoreTerm {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChoreTerm();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.number = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChoreTerm {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      number: isSet(object.number) ? globalThis.Number(object.number) : 0,
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ChoreTerm): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.number !== 0) {
+      obj.number = Math.round(message.number);
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChoreTerm>): ChoreTerm {
+    return ChoreTerm.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChoreTerm>): ChoreTerm {
+    const message = createBaseChoreTerm();
+    message.id = object.id ?? "";
+    message.number = object.number ?? 0;
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetChorePlanRequest(): GetChorePlanRequest {
+  return { classId: "", siteId: "", levelId: "", day: undefined, termId: "" };
+}
+
+export const GetChorePlanRequest: MessageFns<GetChorePlanRequest> = {
+  encode(message: GetChorePlanRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.classId !== "") {
+      writer.uint32(10).string(message.classId);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(18).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(26).string(message.levelId);
+    }
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(34).fork()).join();
+    }
+    if (message.termId !== "") {
+      writer.uint32(42).string(message.termId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetChorePlanRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetChorePlanRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.classId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.termId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetChorePlanRequest {
+    return {
+      classId: isSet(object.classId)
+        ? globalThis.String(object.classId)
+        : isSet(object.class_id)
+        ? globalThis.String(object.class_id)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      termId: isSet(object.termId)
+        ? globalThis.String(object.termId)
+        : isSet(object.term_id)
+        ? globalThis.String(object.term_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetChorePlanRequest): unknown {
+    const obj: any = {};
+    if (message.classId !== "") {
+      obj.classId = message.classId;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.termId !== "") {
+      obj.termId = message.termId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetChorePlanRequest>): GetChorePlanRequest {
+    return GetChorePlanRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetChorePlanRequest>): GetChorePlanRequest {
+    const message = createBaseGetChorePlanRequest();
+    message.classId = object.classId ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.termId = object.termId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetChorePlanResponse(): GetChorePlanResponse {
+  return {
+    className: "",
+    rules: undefined,
+    editable: false,
+    chores: [],
+    terms: [],
+    termId: "",
+    day: undefined,
+    days: [],
+    pupils: [],
+  };
+}
+
+export const GetChorePlanResponse: MessageFns<GetChorePlanResponse> = {
+  encode(message: GetChorePlanResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.className !== "") {
+      writer.uint32(10).string(message.className);
+    }
+    if (message.rules !== undefined) {
+      ChoreRules.encode(message.rules, writer.uint32(18).fork()).join();
+    }
+    if (message.editable !== false) {
+      writer.uint32(24).bool(message.editable);
+    }
+    for (const v of message.chores) {
+      Chore.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.terms) {
+      ChoreTerm.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.termId !== "") {
+      writer.uint32(50).string(message.termId);
+    }
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(58).fork()).join();
+    }
+    for (const v of message.days) {
+      ChoreDay.encode(v!, writer.uint32(66).fork()).join();
+    }
+    for (const v of message.pupils) {
+      ChorePupil.encode(v!, writer.uint32(74).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetChorePlanResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetChorePlanResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rules = ChoreRules.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.editable = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.chores.push(Chore.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.terms.push(ChoreTerm.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.termId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.days.push(ChoreDay.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.pupils.push(ChorePupil.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetChorePlanResponse {
+    return {
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      rules: isSet(object.rules) ? ChoreRules.fromJSON(object.rules) : undefined,
+      editable: isSet(object.editable) ? globalThis.Boolean(object.editable) : false,
+      chores: globalThis.Array.isArray(object?.chores) ? object.chores.map((e: any) => Chore.fromJSON(e)) : [],
+      terms: globalThis.Array.isArray(object?.terms) ? object.terms.map((e: any) => ChoreTerm.fromJSON(e)) : [],
+      termId: isSet(object.termId)
+        ? globalThis.String(object.termId)
+        : isSet(object.term_id)
+        ? globalThis.String(object.term_id)
+        : "",
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      days: globalThis.Array.isArray(object?.days) ? object.days.map((e: any) => ChoreDay.fromJSON(e)) : [],
+      pupils: globalThis.Array.isArray(object?.pupils) ? object.pupils.map((e: any) => ChorePupil.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: GetChorePlanResponse): unknown {
+    const obj: any = {};
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.rules !== undefined) {
+      obj.rules = ChoreRules.toJSON(message.rules);
+    }
+    if (message.editable !== false) {
+      obj.editable = message.editable;
+    }
+    if (message.chores?.length) {
+      obj.chores = message.chores.map((e) => Chore.toJSON(e));
+    }
+    if (message.terms?.length) {
+      obj.terms = message.terms.map((e) => ChoreTerm.toJSON(e));
+    }
+    if (message.termId !== "") {
+      obj.termId = message.termId;
+    }
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.days?.length) {
+      obj.days = message.days.map((e) => ChoreDay.toJSON(e));
+    }
+    if (message.pupils?.length) {
+      obj.pupils = message.pupils.map((e) => ChorePupil.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetChorePlanResponse>): GetChorePlanResponse {
+    return GetChorePlanResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetChorePlanResponse>): GetChorePlanResponse {
+    const message = createBaseGetChorePlanResponse();
+    message.className = object.className ?? "";
+    message.rules = (object.rules !== undefined && object.rules !== null)
+      ? ChoreRules.fromPartial(object.rules)
+      : undefined;
+    message.editable = object.editable ?? false;
+    message.chores = object.chores?.map((e) => Chore.fromPartial(e)) || [];
+    message.terms = object.terms?.map((e) => ChoreTerm.fromPartial(e)) || [];
+    message.termId = object.termId ?? "";
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.days = object.days?.map((e) => ChoreDay.fromPartial(e)) || [];
+    message.pupils = object.pupils?.map((e) => ChorePupil.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseChorePupil(): ChorePupil {
+  return {
+    studentId: "",
+    firstName: "",
+    lastName: "",
+    presence: 0,
+    comes: "",
+    leaves: "",
+    count: 0,
+    counts: [],
+    ownChild: false,
+    assignmentId: "",
+    choreId: "",
+    previousChore: "",
+  };
+}
+
+export const ChorePupil: MessageFns<ChorePupil> = {
+  encode(message: ChorePupil, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.firstName !== "") {
+      writer.uint32(18).string(message.firstName);
+    }
+    if (message.lastName !== "") {
+      writer.uint32(26).string(message.lastName);
+    }
+    if (message.presence !== 0) {
+      writer.uint32(32).int32(message.presence);
+    }
+    if (message.comes !== "") {
+      writer.uint32(42).string(message.comes);
+    }
+    if (message.leaves !== "") {
+      writer.uint32(50).string(message.leaves);
+    }
+    if (message.count !== 0) {
+      writer.uint32(56).int32(message.count);
+    }
+    for (const v of message.counts) {
+      ChoreCount.encode(v!, writer.uint32(66).fork()).join();
+    }
+    if (message.ownChild !== false) {
+      writer.uint32(72).bool(message.ownChild);
+    }
+    if (message.assignmentId !== "") {
+      writer.uint32(82).string(message.assignmentId);
+    }
+    if (message.choreId !== "") {
+      writer.uint32(90).string(message.choreId);
+    }
+    if (message.previousChore !== "") {
+      writer.uint32(98).string(message.previousChore);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChorePupil {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChorePupil();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.lastName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.presence = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.comes = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.leaves = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.count = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.counts.push(ChoreCount.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.ownChild = reader.bool();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.assignmentId = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.choreId = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.previousChore = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChorePupil {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+      lastName: isSet(object.lastName)
+        ? globalThis.String(object.lastName)
+        : isSet(object.last_name)
+        ? globalThis.String(object.last_name)
+        : "",
+      presence: isSet(object.presence) ? chorePresenceFromJSON(object.presence) : 0,
+      comes: isSet(object.comes) ? globalThis.String(object.comes) : "",
+      leaves: isSet(object.leaves) ? globalThis.String(object.leaves) : "",
+      count: isSet(object.count) ? globalThis.Number(object.count) : 0,
+      counts: globalThis.Array.isArray(object?.counts) ? object.counts.map((e: any) => ChoreCount.fromJSON(e)) : [],
+      ownChild: isSet(object.ownChild)
+        ? globalThis.Boolean(object.ownChild)
+        : isSet(object.own_child)
+        ? globalThis.Boolean(object.own_child)
+        : false,
+      assignmentId: isSet(object.assignmentId)
+        ? globalThis.String(object.assignmentId)
+        : isSet(object.assignment_id)
+        ? globalThis.String(object.assignment_id)
+        : "",
+      choreId: isSet(object.choreId)
+        ? globalThis.String(object.choreId)
+        : isSet(object.chore_id)
+        ? globalThis.String(object.chore_id)
+        : "",
+      previousChore: isSet(object.previousChore)
+        ? globalThis.String(object.previousChore)
+        : isSet(object.previous_chore)
+        ? globalThis.String(object.previous_chore)
+        : "",
+    };
+  },
+
+  toJSON(message: ChorePupil): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    if (message.lastName !== "") {
+      obj.lastName = message.lastName;
+    }
+    if (message.presence !== 0) {
+      obj.presence = chorePresenceToJSON(message.presence);
+    }
+    if (message.comes !== "") {
+      obj.comes = message.comes;
+    }
+    if (message.leaves !== "") {
+      obj.leaves = message.leaves;
+    }
+    if (message.count !== 0) {
+      obj.count = Math.round(message.count);
+    }
+    if (message.counts?.length) {
+      obj.counts = message.counts.map((e) => ChoreCount.toJSON(e));
+    }
+    if (message.ownChild !== false) {
+      obj.ownChild = message.ownChild;
+    }
+    if (message.assignmentId !== "") {
+      obj.assignmentId = message.assignmentId;
+    }
+    if (message.choreId !== "") {
+      obj.choreId = message.choreId;
+    }
+    if (message.previousChore !== "") {
+      obj.previousChore = message.previousChore;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChorePupil>): ChorePupil {
+    return ChorePupil.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChorePupil>): ChorePupil {
+    const message = createBaseChorePupil();
+    message.studentId = object.studentId ?? "";
+    message.firstName = object.firstName ?? "";
+    message.lastName = object.lastName ?? "";
+    message.presence = object.presence ?? 0;
+    message.comes = object.comes ?? "";
+    message.leaves = object.leaves ?? "";
+    message.count = object.count ?? 0;
+    message.counts = object.counts?.map((e) => ChoreCount.fromPartial(e)) || [];
+    message.ownChild = object.ownChild ?? false;
+    message.assignmentId = object.assignmentId ?? "";
+    message.choreId = object.choreId ?? "";
+    message.previousChore = object.previousChore ?? "";
+    return message;
+  },
+};
+
+function createBaseChoreCount(): ChoreCount {
+  return { name: "", count: 0 };
+}
+
+export const ChoreCount: MessageFns<ChoreCount> = {
+  encode(message: ChoreCount, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.count !== 0) {
+      writer.uint32(16).int32(message.count);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChoreCount {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChoreCount();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.count = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChoreCount {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      count: isSet(object.count) ? globalThis.Number(object.count) : 0,
+    };
+  },
+
+  toJSON(message: ChoreCount): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.count !== 0) {
+      obj.count = Math.round(message.count);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChoreCount>): ChoreCount {
+    return ChoreCount.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChoreCount>): ChoreCount {
+    const message = createBaseChoreCount();
+    message.name = object.name ?? "";
+    message.count = object.count ?? 0;
+    return message;
+  },
+};
+
+function createBaseChoreDay(): ChoreDay {
+  return { day: undefined, school: false, duties: [] };
+}
+
+export const ChoreDay: MessageFns<ChoreDay> = {
+  encode(message: ChoreDay, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(10).fork()).join();
+    }
+    if (message.school !== false) {
+      writer.uint32(16).bool(message.school);
+    }
+    for (const v of message.duties) {
+      ChoreDuty.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChoreDay {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChoreDay();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.school = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.duties.push(ChoreDuty.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChoreDay {
+    return {
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      school: isSet(object.school) ? globalThis.Boolean(object.school) : false,
+      duties: globalThis.Array.isArray(object?.duties) ? object.duties.map((e: any) => ChoreDuty.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ChoreDay): unknown {
+    const obj: any = {};
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.school !== false) {
+      obj.school = message.school;
+    }
+    if (message.duties?.length) {
+      obj.duties = message.duties.map((e) => ChoreDuty.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChoreDay>): ChoreDay {
+    return ChoreDay.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChoreDay>): ChoreDay {
+    const message = createBaseChoreDay();
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.school = object.school ?? false;
+    message.duties = object.duties?.map((e) => ChoreDuty.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseChoreDuty(): ChoreDuty {
+  return { choreId: "", doers: [], free: 0 };
+}
+
+export const ChoreDuty: MessageFns<ChoreDuty> = {
+  encode(message: ChoreDuty, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.choreId !== "") {
+      writer.uint32(10).string(message.choreId);
+    }
+    for (const v of message.doers) {
+      ChoreDoer.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.free !== 0) {
+      writer.uint32(24).int32(message.free);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChoreDuty {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChoreDuty();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.choreId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.doers.push(ChoreDoer.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.free = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChoreDuty {
+    return {
+      choreId: isSet(object.choreId)
+        ? globalThis.String(object.choreId)
+        : isSet(object.chore_id)
+        ? globalThis.String(object.chore_id)
+        : "",
+      doers: globalThis.Array.isArray(object?.doers) ? object.doers.map((e: any) => ChoreDoer.fromJSON(e)) : [],
+      free: isSet(object.free) ? globalThis.Number(object.free) : 0,
+    };
+  },
+
+  toJSON(message: ChoreDuty): unknown {
+    const obj: any = {};
+    if (message.choreId !== "") {
+      obj.choreId = message.choreId;
+    }
+    if (message.doers?.length) {
+      obj.doers = message.doers.map((e) => ChoreDoer.toJSON(e));
+    }
+    if (message.free !== 0) {
+      obj.free = Math.round(message.free);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChoreDuty>): ChoreDuty {
+    return ChoreDuty.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChoreDuty>): ChoreDuty {
+    const message = createBaseChoreDuty();
+    message.choreId = object.choreId ?? "";
+    message.doers = object.doers?.map((e) => ChoreDoer.fromPartial(e)) || [];
+    message.free = object.free ?? 0;
+    return message;
+  },
+};
+
+function createBaseChoreDoer(): ChoreDoer {
+  return {
+    assignmentId: "",
+    studentId: "",
+    name: "",
+    away: false,
+    state: 0,
+    extra: false,
+    againOf: "",
+    standsIn: false,
+    proposed: false,
+    owes: false,
+  };
+}
+
+export const ChoreDoer: MessageFns<ChoreDoer> = {
+  encode(message: ChoreDoer, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.assignmentId !== "") {
+      writer.uint32(10).string(message.assignmentId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.away !== false) {
+      writer.uint32(32).bool(message.away);
+    }
+    if (message.state !== 0) {
+      writer.uint32(40).int32(message.state);
+    }
+    if (message.extra !== false) {
+      writer.uint32(48).bool(message.extra);
+    }
+    if (message.againOf !== "") {
+      writer.uint32(58).string(message.againOf);
+    }
+    if (message.standsIn !== false) {
+      writer.uint32(64).bool(message.standsIn);
+    }
+    if (message.proposed !== false) {
+      writer.uint32(72).bool(message.proposed);
+    }
+    if (message.owes !== false) {
+      writer.uint32(80).bool(message.owes);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChoreDoer {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChoreDoer();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.assignmentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.away = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.extra = reader.bool();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.againOf = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.standsIn = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.proposed = reader.bool();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.owes = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChoreDoer {
+    return {
+      assignmentId: isSet(object.assignmentId)
+        ? globalThis.String(object.assignmentId)
+        : isSet(object.assignment_id)
+        ? globalThis.String(object.assignment_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      away: isSet(object.away) ? globalThis.Boolean(object.away) : false,
+      state: isSet(object.state) ? choreStateFromJSON(object.state) : 0,
+      extra: isSet(object.extra) ? globalThis.Boolean(object.extra) : false,
+      againOf: isSet(object.againOf)
+        ? globalThis.String(object.againOf)
+        : isSet(object.again_of)
+        ? globalThis.String(object.again_of)
+        : "",
+      standsIn: isSet(object.standsIn)
+        ? globalThis.Boolean(object.standsIn)
+        : isSet(object.stands_in)
+        ? globalThis.Boolean(object.stands_in)
+        : false,
+      proposed: isSet(object.proposed) ? globalThis.Boolean(object.proposed) : false,
+      owes: isSet(object.owes) ? globalThis.Boolean(object.owes) : false,
+    };
+  },
+
+  toJSON(message: ChoreDoer): unknown {
+    const obj: any = {};
+    if (message.assignmentId !== "") {
+      obj.assignmentId = message.assignmentId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.away !== false) {
+      obj.away = message.away;
+    }
+    if (message.state !== 0) {
+      obj.state = choreStateToJSON(message.state);
+    }
+    if (message.extra !== false) {
+      obj.extra = message.extra;
+    }
+    if (message.againOf !== "") {
+      obj.againOf = message.againOf;
+    }
+    if (message.standsIn !== false) {
+      obj.standsIn = message.standsIn;
+    }
+    if (message.proposed !== false) {
+      obj.proposed = message.proposed;
+    }
+    if (message.owes !== false) {
+      obj.owes = message.owes;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChoreDoer>): ChoreDoer {
+    return ChoreDoer.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChoreDoer>): ChoreDoer {
+    const message = createBaseChoreDoer();
+    message.assignmentId = object.assignmentId ?? "";
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.away = object.away ?? false;
+    message.state = object.state ?? 0;
+    message.extra = object.extra ?? false;
+    message.againOf = object.againOf ?? "";
+    message.standsIn = object.standsIn ?? false;
+    message.proposed = object.proposed ?? false;
+    message.owes = object.owes ?? false;
+    return message;
+  },
+};
+
+function createBaseChangeChoreRequest(): ChangeChoreRequest {
+  return { idempotencyKey: "", chore: undefined };
+}
+
+export const ChangeChoreRequest: MessageFns<ChangeChoreRequest> = {
+  encode(message: ChangeChoreRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.chore !== undefined) {
+      Chore.encode(message.chore, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChangeChoreRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChangeChoreRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.chore = Chore.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChangeChoreRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      chore: isSet(object.chore) ? Chore.fromJSON(object.chore) : undefined,
+    };
+  },
+
+  toJSON(message: ChangeChoreRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.chore !== undefined) {
+      obj.chore = Chore.toJSON(message.chore);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChangeChoreRequest>): ChangeChoreRequest {
+    return ChangeChoreRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChangeChoreRequest>): ChangeChoreRequest {
+    const message = createBaseChangeChoreRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.chore = (object.chore !== undefined && object.chore !== null) ? Chore.fromPartial(object.chore) : undefined;
+    return message;
+  },
+};
+
+function createBaseChangeChoreResponse(): ChangeChoreResponse {
+  return { chore: undefined };
+}
+
+export const ChangeChoreResponse: MessageFns<ChangeChoreResponse> = {
+  encode(message: ChangeChoreResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.chore !== undefined) {
+      Chore.encode(message.chore, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChangeChoreResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChangeChoreResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.chore = Chore.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChangeChoreResponse {
+    return { chore: isSet(object.chore) ? Chore.fromJSON(object.chore) : undefined };
+  },
+
+  toJSON(message: ChangeChoreResponse): unknown {
+    const obj: any = {};
+    if (message.chore !== undefined) {
+      obj.chore = Chore.toJSON(message.chore);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ChangeChoreResponse>): ChangeChoreResponse {
+    return ChangeChoreResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ChangeChoreResponse>): ChangeChoreResponse {
+    const message = createBaseChangeChoreResponse();
+    message.chore = (object.chore !== undefined && object.chore !== null) ? Chore.fromPartial(object.chore) : undefined;
+    return message;
+  },
+};
+
+function createBaseRemoveChoreAssignmentRequest(): RemoveChoreAssignmentRequest {
+  return { idempotencyKey: "", assignmentId: "" };
+}
+
+export const RemoveChoreAssignmentRequest: MessageFns<RemoveChoreAssignmentRequest> = {
+  encode(message: RemoveChoreAssignmentRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.assignmentId !== "") {
+      writer.uint32(18).string(message.assignmentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveChoreAssignmentRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveChoreAssignmentRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.assignmentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemoveChoreAssignmentRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      assignmentId: isSet(object.assignmentId)
+        ? globalThis.String(object.assignmentId)
+        : isSet(object.assignment_id)
+        ? globalThis.String(object.assignment_id)
+        : "",
+    };
+  },
+
+  toJSON(message: RemoveChoreAssignmentRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.assignmentId !== "") {
+      obj.assignmentId = message.assignmentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveChoreAssignmentRequest>): RemoveChoreAssignmentRequest {
+    return RemoveChoreAssignmentRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemoveChoreAssignmentRequest>): RemoveChoreAssignmentRequest {
+    const message = createBaseRemoveChoreAssignmentRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.assignmentId = object.assignmentId ?? "";
+    return message;
+  },
+};
+
+function createBaseRemoveChoreAssignmentResponse(): RemoveChoreAssignmentResponse {
+  return {};
+}
+
+export const RemoveChoreAssignmentResponse: MessageFns<RemoveChoreAssignmentResponse> = {
+  encode(_: RemoveChoreAssignmentResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveChoreAssignmentResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveChoreAssignmentResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): RemoveChoreAssignmentResponse {
+    return {};
+  },
+
+  toJSON(_: RemoveChoreAssignmentResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveChoreAssignmentResponse>): RemoveChoreAssignmentResponse {
+    return RemoveChoreAssignmentResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<RemoveChoreAssignmentResponse>): RemoveChoreAssignmentResponse {
+    const message = createBaseRemoveChoreAssignmentResponse();
+    return message;
+  },
+};
+
+function createBaseMarkChoreRequest(): MarkChoreRequest {
+  return { idempotencyKey: "", assignmentId: "", state: 0 };
+}
+
+export const MarkChoreRequest: MessageFns<MarkChoreRequest> = {
+  encode(message: MarkChoreRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.assignmentId !== "") {
+      writer.uint32(18).string(message.assignmentId);
+    }
+    if (message.state !== 0) {
+      writer.uint32(24).int32(message.state);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MarkChoreRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMarkChoreRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.assignmentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MarkChoreRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      assignmentId: isSet(object.assignmentId)
+        ? globalThis.String(object.assignmentId)
+        : isSet(object.assignment_id)
+        ? globalThis.String(object.assignment_id)
+        : "",
+      state: isSet(object.state) ? choreStateFromJSON(object.state) : 0,
+    };
+  },
+
+  toJSON(message: MarkChoreRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.assignmentId !== "") {
+      obj.assignmentId = message.assignmentId;
+    }
+    if (message.state !== 0) {
+      obj.state = choreStateToJSON(message.state);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MarkChoreRequest>): MarkChoreRequest {
+    return MarkChoreRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MarkChoreRequest>): MarkChoreRequest {
+    const message = createBaseMarkChoreRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.assignmentId = object.assignmentId ?? "";
+    message.state = object.state ?? 0;
+    return message;
+  },
+};
+
+function createBaseMarkChoreResponse(): MarkChoreResponse {
+  return {};
+}
+
+export const MarkChoreResponse: MessageFns<MarkChoreResponse> = {
+  encode(_: MarkChoreResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MarkChoreResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMarkChoreResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): MarkChoreResponse {
+    return {};
+  },
+
+  toJSON(_: MarkChoreResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<MarkChoreResponse>): MarkChoreResponse {
+    return MarkChoreResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<MarkChoreResponse>): MarkChoreResponse {
+    const message = createBaseMarkChoreResponse();
+    return message;
+  },
+};
+
+function createBaseWaiveChoreRequest(): WaiveChoreRequest {
+  return { idempotencyKey: "", assignmentId: "" };
+}
+
+export const WaiveChoreRequest: MessageFns<WaiveChoreRequest> = {
+  encode(message: WaiveChoreRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.assignmentId !== "") {
+      writer.uint32(18).string(message.assignmentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WaiveChoreRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWaiveChoreRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.assignmentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WaiveChoreRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      assignmentId: isSet(object.assignmentId)
+        ? globalThis.String(object.assignmentId)
+        : isSet(object.assignment_id)
+        ? globalThis.String(object.assignment_id)
+        : "",
+    };
+  },
+
+  toJSON(message: WaiveChoreRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.assignmentId !== "") {
+      obj.assignmentId = message.assignmentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WaiveChoreRequest>): WaiveChoreRequest {
+    return WaiveChoreRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WaiveChoreRequest>): WaiveChoreRequest {
+    const message = createBaseWaiveChoreRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.assignmentId = object.assignmentId ?? "";
+    return message;
+  },
+};
+
+function createBaseWaiveChoreResponse(): WaiveChoreResponse {
+  return {};
+}
+
+export const WaiveChoreResponse: MessageFns<WaiveChoreResponse> = {
+  encode(_: WaiveChoreResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WaiveChoreResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWaiveChoreResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): WaiveChoreResponse {
+    return {};
+  },
+
+  toJSON(_: WaiveChoreResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<WaiveChoreResponse>): WaiveChoreResponse {
+    return WaiveChoreResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<WaiveChoreResponse>): WaiveChoreResponse {
+    const message = createBaseWaiveChoreResponse();
+    return message;
+  },
+};
 
 function createBaseListChoreClassesRequest(): ListChoreClassesRequest {
   return {};
@@ -298,13 +3302,16 @@ export const ListChoreClassesRequest: MessageFns<ListChoreClassesRequest> = {
 };
 
 function createBaseListChoreClassesResponse(): ListChoreClassesResponse {
-  return { classes: [] };
+  return { classes: [], scope: undefined };
 }
 
 export const ListChoreClassesResponse: MessageFns<ListChoreClassesResponse> = {
   encode(message: ListChoreClassesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.classes) {
       ChoreClass.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.scope !== undefined) {
+      ListScope.encode(message.scope, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -330,6 +3337,14 @@ export const ListChoreClassesResponse: MessageFns<ListChoreClassesResponse> = {
             message.classes.push(ChoreClass.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.scope = ListScope.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -345,6 +3360,7 @@ export const ListChoreClassesResponse: MessageFns<ListChoreClassesResponse> = {
   fromJSON(object: any): ListChoreClassesResponse {
     return {
       classes: globalThis.Array.isArray(object?.classes) ? object.classes.map((e: any) => ChoreClass.fromJSON(e)) : [],
+      scope: isSet(object.scope) ? ListScope.fromJSON(object.scope) : undefined,
     };
   },
 
@@ -352,6 +3368,9 @@ export const ListChoreClassesResponse: MessageFns<ListChoreClassesResponse> = {
     const obj: any = {};
     if (message.classes?.length) {
       obj.classes = message.classes.map((e) => ChoreClass.toJSON(e));
+    }
+    if (message.scope !== undefined) {
+      obj.scope = ListScope.toJSON(message.scope);
     }
     return obj;
   },
@@ -362,12 +3381,15 @@ export const ListChoreClassesResponse: MessageFns<ListChoreClassesResponse> = {
   fromPartial(object: DeepPartial<ListChoreClassesResponse>): ListChoreClassesResponse {
     const message = createBaseListChoreClassesResponse();
     message.classes = object.classes?.map((e) => ChoreClass.fromPartial(e)) || [];
+    message.scope = (object.scope !== undefined && object.scope !== null)
+      ? ListScope.fromPartial(object.scope)
+      : undefined;
     return message;
   },
 };
 
 function createBaseChoreClass(): ChoreClass {
-  return { classId: "", name: "", editable: false };
+  return { classId: "", name: "", editable: false, siteId: "", siteName: "", rules: undefined, own: false };
 }
 
 export const ChoreClass: MessageFns<ChoreClass> = {
@@ -380,6 +3402,18 @@ export const ChoreClass: MessageFns<ChoreClass> = {
     }
     if (message.editable !== false) {
       writer.uint32(24).bool(message.editable);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(34).string(message.siteId);
+    }
+    if (message.siteName !== "") {
+      writer.uint32(42).string(message.siteName);
+    }
+    if (message.rules !== undefined) {
+      ChoreRules.encode(message.rules, writer.uint32(50).fork()).join();
+    }
+    if (message.own !== false) {
+      writer.uint32(56).bool(message.own);
     }
     return writer;
   },
@@ -421,6 +3455,38 @@ export const ChoreClass: MessageFns<ChoreClass> = {
             message.editable = reader.bool();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.siteName = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.rules = ChoreRules.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.own = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -442,6 +3508,18 @@ export const ChoreClass: MessageFns<ChoreClass> = {
         : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       editable: isSet(object.editable) ? globalThis.Boolean(object.editable) : false,
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      siteName: isSet(object.siteName)
+        ? globalThis.String(object.siteName)
+        : isSet(object.site_name)
+        ? globalThis.String(object.site_name)
+        : "",
+      rules: isSet(object.rules) ? ChoreRules.fromJSON(object.rules) : undefined,
+      own: isSet(object.own) ? globalThis.Boolean(object.own) : false,
     };
   },
 
@@ -456,6 +3534,18 @@ export const ChoreClass: MessageFns<ChoreClass> = {
     if (message.editable !== false) {
       obj.editable = message.editable;
     }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.siteName !== "") {
+      obj.siteName = message.siteName;
+    }
+    if (message.rules !== undefined) {
+      obj.rules = ChoreRules.toJSON(message.rules);
+    }
+    if (message.own !== false) {
+      obj.own = message.own;
+    }
     return obj;
   },
 
@@ -467,18 +3557,30 @@ export const ChoreClass: MessageFns<ChoreClass> = {
     message.classId = object.classId ?? "";
     message.name = object.name ?? "";
     message.editable = object.editable ?? false;
+    message.siteId = object.siteId ?? "";
+    message.siteName = object.siteName ?? "";
+    message.rules = (object.rules !== undefined && object.rules !== null)
+      ? ChoreRules.fromPartial(object.rules)
+      : undefined;
+    message.own = object.own ?? false;
     return message;
   },
 };
 
 function createBaseGetClassChoresRequest(): GetClassChoresRequest {
-  return { classId: "" };
+  return { classId: "", siteId: "", levelId: "" };
 }
 
 export const GetClassChoresRequest: MessageFns<GetClassChoresRequest> = {
   encode(message: GetClassChoresRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.classId !== "") {
       writer.uint32(10).string(message.classId);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(18).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(26).string(message.levelId);
     }
     return writer;
   },
@@ -504,6 +3606,22 @@ export const GetClassChoresRequest: MessageFns<GetClassChoresRequest> = {
             message.classId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -523,6 +3641,16 @@ export const GetClassChoresRequest: MessageFns<GetClassChoresRequest> = {
         : isSet(object.class_id)
         ? globalThis.String(object.class_id)
         : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
     };
   },
 
@@ -530,6 +3658,12 @@ export const GetClassChoresRequest: MessageFns<GetClassChoresRequest> = {
     const obj: any = {};
     if (message.classId !== "") {
       obj.classId = message.classId;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
     }
     return obj;
   },
@@ -540,12 +3674,14 @@ export const GetClassChoresRequest: MessageFns<GetClassChoresRequest> = {
   fromPartial(object: DeepPartial<GetClassChoresRequest>): GetClassChoresRequest {
     const message = createBaseGetClassChoresRequest();
     message.classId = object.classId ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
     return message;
   },
 };
 
 function createBaseGetClassChoresResponse(): GetClassChoresResponse {
-  return { classId: "", className: "", chores: [], students: [], editable: false };
+  return { classId: "", className: "", chores: [], students: [], editable: false, weeks: [], rules: undefined };
 }
 
 export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
@@ -564,6 +3700,12 @@ export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
     }
     if (message.editable !== false) {
       writer.uint32(40).bool(message.editable);
+    }
+    for (const v of message.weeks) {
+      LocalDate.encode(v!, writer.uint32(50).fork()).join();
+    }
+    if (message.rules !== undefined) {
+      ChoreRules.encode(message.rules, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -621,6 +3763,22 @@ export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
             message.editable = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.weeks.push(LocalDate.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.rules = ChoreRules.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -650,6 +3808,8 @@ export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
         ? object.students.map((e: any) => ChoreStudent.fromJSON(e))
         : [],
       editable: isSet(object.editable) ? globalThis.Boolean(object.editable) : false,
+      weeks: globalThis.Array.isArray(object?.weeks) ? object.weeks.map((e: any) => LocalDate.fromJSON(e)) : [],
+      rules: isSet(object.rules) ? ChoreRules.fromJSON(object.rules) : undefined,
     };
   },
 
@@ -670,6 +3830,12 @@ export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
     if (message.editable !== false) {
       obj.editable = message.editable;
     }
+    if (message.weeks?.length) {
+      obj.weeks = message.weeks.map((e) => LocalDate.toJSON(e));
+    }
+    if (message.rules !== undefined) {
+      obj.rules = ChoreRules.toJSON(message.rules);
+    }
     return obj;
   },
 
@@ -683,12 +3849,28 @@ export const GetClassChoresResponse: MessageFns<GetClassChoresResponse> = {
     message.chores = object.chores?.map((e) => Chore.fromPartial(e)) || [];
     message.students = object.students?.map((e) => ChoreStudent.fromPartial(e)) || [];
     message.editable = object.editable ?? false;
+    message.weeks = object.weeks?.map((e) => LocalDate.fromPartial(e)) || [];
+    message.rules = (object.rules !== undefined && object.rules !== null)
+      ? ChoreRules.fromPartial(object.rules)
+      : undefined;
     return message;
   },
 };
 
 function createBaseChore(): Chore {
-  return { id: "", name: "", note: "", archived: false };
+  return {
+    id: "",
+    name: "",
+    note: "",
+    archived: false,
+    weekdays: [],
+    parts: [],
+    seats: 0,
+    standsIn: false,
+    extra: false,
+    version: 0n,
+    uncovered: [],
+  };
 }
 
 export const Chore: MessageFns<Chore> = {
@@ -704,6 +3886,42 @@ export const Chore: MessageFns<Chore> = {
     }
     if (message.archived !== false) {
       writer.uint32(32).bool(message.archived);
+    }
+    if (message.weekdays.length !== 0) {
+      writer.uint32(42).fork();
+      for (const v of message.weekdays) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.parts.length !== 0) {
+      writer.uint32(50).fork();
+      for (const v of message.parts) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.seats !== 0) {
+      writer.uint32(56).int32(message.seats);
+    }
+    if (message.standsIn !== false) {
+      writer.uint32(64).bool(message.standsIn);
+    }
+    if (message.extra !== false) {
+      writer.uint32(72).bool(message.extra);
+    }
+    if (message.version !== 0n) {
+      if (BigInt.asIntN(64, message.version) !== message.version) {
+        throw new globalThis.Error("value provided for field message.version of type int64 too large");
+      }
+      writer.uint32(80).int64(message.version);
+    }
+    if (message.uncovered.length !== 0) {
+      writer.uint32(90).fork();
+      for (const v of message.uncovered) {
+        writer.int32(v);
+      }
+      writer.join();
     }
     return writer;
   },
@@ -753,6 +3971,92 @@ export const Chore: MessageFns<Chore> = {
             message.archived = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag === 40) {
+              message.weekdays.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 42) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.weekdays.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 6: {
+            if (tag === 48) {
+              message.parts.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 50) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.parts.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.seats = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.standsIn = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.extra = reader.bool();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.version = reader.int64() as bigint;
+            continue;
+          }
+          case 11: {
+            if (tag === 88) {
+              message.uncovered.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 90) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.uncovered.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -771,6 +4075,19 @@ export const Chore: MessageFns<Chore> = {
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       note: isSet(object.note) ? globalThis.String(object.note) : "",
       archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
+      weekdays: globalThis.Array.isArray(object?.weekdays) ? object.weekdays.map((e: any) => globalThis.Number(e)) : [],
+      parts: globalThis.Array.isArray(object?.parts) ? object.parts.map((e: any) => dayPartFromJSON(e)) : [],
+      seats: isSet(object.seats) ? globalThis.Number(object.seats) : 0,
+      standsIn: isSet(object.standsIn)
+        ? globalThis.Boolean(object.standsIn)
+        : isSet(object.stands_in)
+        ? globalThis.Boolean(object.stands_in)
+        : false,
+      extra: isSet(object.extra) ? globalThis.Boolean(object.extra) : false,
+      version: isSet(object.version) ? BigInt(object.version) : 0n,
+      uncovered: globalThis.Array.isArray(object?.uncovered)
+        ? object.uncovered.map((e: any) => globalThis.Number(e))
+        : [],
     };
   },
 
@@ -788,6 +4105,27 @@ export const Chore: MessageFns<Chore> = {
     if (message.archived !== false) {
       obj.archived = message.archived;
     }
+    if (message.weekdays?.length) {
+      obj.weekdays = message.weekdays.map((e) => Math.round(e));
+    }
+    if (message.parts?.length) {
+      obj.parts = message.parts.map((e) => dayPartToJSON(e));
+    }
+    if (message.seats !== 0) {
+      obj.seats = Math.round(message.seats);
+    }
+    if (message.standsIn !== false) {
+      obj.standsIn = message.standsIn;
+    }
+    if (message.extra !== false) {
+      obj.extra = message.extra;
+    }
+    if (message.version !== 0n) {
+      obj.version = message.version.toString();
+    }
+    if (message.uncovered?.length) {
+      obj.uncovered = message.uncovered.map((e) => Math.round(e));
+    }
     return obj;
   },
 
@@ -800,6 +4138,13 @@ export const Chore: MessageFns<Chore> = {
     message.name = object.name ?? "";
     message.note = object.note ?? "";
     message.archived = object.archived ?? false;
+    message.weekdays = object.weekdays?.map((e) => e) || [];
+    message.parts = object.parts?.map((e) => e) || [];
+    message.seats = object.seats ?? 0;
+    message.standsIn = object.standsIn ?? false;
+    message.extra = object.extra ?? false;
+    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    message.uncovered = object.uncovered?.map((e) => e) || [];
     return message;
   },
 };
@@ -965,6 +4310,9 @@ function createBaseChoreAssignment(): ChoreAssignment {
     firstWeek: undefined,
     lastWeek: undefined,
     checks: [],
+    term: undefined,
+    day: undefined,
+    weeks: 0,
   };
 }
 
@@ -993,6 +4341,15 @@ export const ChoreAssignment: MessageFns<ChoreAssignment> = {
     }
     for (const v of message.checks) {
       ChoreCheck.encode(v!, writer.uint32(66).fork()).join();
+    }
+    if (message.term !== undefined) {
+      ChoreTerm.encode(message.term, writer.uint32(74).fork()).join();
+    }
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(82).fork()).join();
+    }
+    if (message.weeks !== 0) {
+      writer.uint32(88).int32(message.weeks);
     }
     return writer;
   },
@@ -1074,6 +4431,30 @@ export const ChoreAssignment: MessageFns<ChoreAssignment> = {
             message.checks.push(ChoreCheck.decode(reader, reader.uint32()));
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.term = ChoreTerm.decode(reader, reader.uint32());
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.weeks = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1118,6 +4499,9 @@ export const ChoreAssignment: MessageFns<ChoreAssignment> = {
       checks: globalThis.Array.isArray(object?.checks)
         ? object.checks.map((e: any) => ChoreCheck.fromJSON(e))
         : [],
+      term: isSet(object.term) ? ChoreTerm.fromJSON(object.term) : undefined,
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      weeks: isSet(object.weeks) ? globalThis.Number(object.weeks) : 0,
     };
   },
 
@@ -1147,6 +4531,15 @@ export const ChoreAssignment: MessageFns<ChoreAssignment> = {
     if (message.checks?.length) {
       obj.checks = message.checks.map((e) => ChoreCheck.toJSON(e));
     }
+    if (message.term !== undefined) {
+      obj.term = ChoreTerm.toJSON(message.term);
+    }
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.weeks !== 0) {
+      obj.weeks = Math.round(message.weeks);
+    }
     return obj;
   },
 
@@ -1167,6 +4560,9 @@ export const ChoreAssignment: MessageFns<ChoreAssignment> = {
       ? LocalDate.fromPartial(object.lastWeek)
       : undefined;
     message.checks = object.checks?.map((e) => ChoreCheck.fromPartial(e)) || [];
+    message.term = (object.term !== undefined && object.term !== null) ? ChoreTerm.fromPartial(object.term) : undefined;
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.weeks = object.weeks ?? 0;
     return message;
   },
 };
@@ -1386,7 +4782,19 @@ export const ListFamilyChoresResponse: MessageFns<ListFamilyChoresResponse> = {
 };
 
 function createBaseAddChoreRequest(): AddChoreRequest {
-  return { idempotencyKey: "", classId: "", name: "", note: "" };
+  return {
+    idempotencyKey: "",
+    classId: "",
+    name: "",
+    note: "",
+    siteId: "",
+    levelId: "",
+    weekdays: [],
+    parts: [],
+    seats: 0,
+    standsIn: false,
+    extra: false,
+  };
 }
 
 export const AddChoreRequest: MessageFns<AddChoreRequest> = {
@@ -1402,6 +4810,35 @@ export const AddChoreRequest: MessageFns<AddChoreRequest> = {
     }
     if (message.note !== "") {
       writer.uint32(34).string(message.note);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(42).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(50).string(message.levelId);
+    }
+    if (message.weekdays.length !== 0) {
+      writer.uint32(58).fork();
+      for (const v of message.weekdays) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.parts.length !== 0) {
+      writer.uint32(66).fork();
+      for (const v of message.parts) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.seats !== 0) {
+      writer.uint32(72).int32(message.seats);
+    }
+    if (message.standsIn !== false) {
+      writer.uint32(80).bool(message.standsIn);
+    }
+    if (message.extra !== false) {
+      writer.uint32(88).bool(message.extra);
     }
     return writer;
   },
@@ -1451,6 +4888,82 @@ export const AddChoreRequest: MessageFns<AddChoreRequest> = {
             message.note = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag === 56) {
+              message.weekdays.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 58) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.weekdays.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 8: {
+            if (tag === 64) {
+              message.parts.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 66) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.parts.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.seats = reader.int32();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.standsIn = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.extra = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1477,6 +4990,29 @@ export const AddChoreRequest: MessageFns<AddChoreRequest> = {
         : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       note: isSet(object.note) ? globalThis.String(object.note) : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      weekdays: globalThis.Array.isArray(object?.weekdays)
+        ? object.weekdays.map((e: any) => globalThis.Number(e))
+        : [],
+      parts: globalThis.Array.isArray(object?.parts)
+        ? object.parts.map((e: any) => dayPartFromJSON(e))
+        : [],
+      seats: isSet(object.seats) ? globalThis.Number(object.seats) : 0,
+      standsIn: isSet(object.standsIn)
+        ? globalThis.Boolean(object.standsIn)
+        : isSet(object.stands_in)
+        ? globalThis.Boolean(object.stands_in)
+        : false,
+      extra: isSet(object.extra) ? globalThis.Boolean(object.extra) : false,
     };
   },
 
@@ -1494,6 +5030,27 @@ export const AddChoreRequest: MessageFns<AddChoreRequest> = {
     if (message.note !== "") {
       obj.note = message.note;
     }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.weekdays?.length) {
+      obj.weekdays = message.weekdays.map((e) => Math.round(e));
+    }
+    if (message.parts?.length) {
+      obj.parts = message.parts.map((e) => dayPartToJSON(e));
+    }
+    if (message.seats !== 0) {
+      obj.seats = Math.round(message.seats);
+    }
+    if (message.standsIn !== false) {
+      obj.standsIn = message.standsIn;
+    }
+    if (message.extra !== false) {
+      obj.extra = message.extra;
+    }
     return obj;
   },
 
@@ -1506,6 +5063,13 @@ export const AddChoreRequest: MessageFns<AddChoreRequest> = {
     message.classId = object.classId ?? "";
     message.name = object.name ?? "";
     message.note = object.note ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    message.weekdays = object.weekdays?.map((e) => e) || [];
+    message.parts = object.parts?.map((e) => e) || [];
+    message.seats = object.seats ?? 0;
+    message.standsIn = object.standsIn ?? false;
+    message.extra = object.extra ?? false;
     return message;
   },
 };
@@ -1578,7 +5142,21 @@ export const AddChoreResponse: MessageFns<AddChoreResponse> = {
 };
 
 function createBaseAssignChoreRequest(): AssignChoreRequest {
-  return { idempotencyKey: "", choreId: "", studentId: "", firstWeek: undefined, lastWeek: undefined };
+  return {
+    idempotencyKey: "",
+    choreId: "",
+    studentId: "",
+    firstWeek: undefined,
+    lastWeek: undefined,
+    termId: "",
+    day: undefined,
+    overrideReason: "",
+    againOf: "",
+    extra: false,
+    classId: "",
+    siteId: "",
+    levelId: "",
+  };
 }
 
 export const AssignChoreRequest: MessageFns<AssignChoreRequest> = {
@@ -1597,6 +5175,30 @@ export const AssignChoreRequest: MessageFns<AssignChoreRequest> = {
     }
     if (message.lastWeek !== undefined) {
       LocalDate.encode(message.lastWeek, writer.uint32(42).fork()).join();
+    }
+    if (message.termId !== "") {
+      writer.uint32(50).string(message.termId);
+    }
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(58).fork()).join();
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(66).string(message.overrideReason);
+    }
+    if (message.againOf !== "") {
+      writer.uint32(74).string(message.againOf);
+    }
+    if (message.extra !== false) {
+      writer.uint32(80).bool(message.extra);
+    }
+    if (message.classId !== "") {
+      writer.uint32(90).string(message.classId);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(98).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(106).string(message.levelId);
     }
     return writer;
   },
@@ -1654,6 +5256,70 @@ export const AssignChoreRequest: MessageFns<AssignChoreRequest> = {
             message.lastWeek = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.termId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.againOf = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.extra = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.classId = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1693,6 +5359,38 @@ export const AssignChoreRequest: MessageFns<AssignChoreRequest> = {
         : isSet(object.last_week)
         ? LocalDate.fromJSON(object.last_week)
         : undefined,
+      termId: isSet(object.termId)
+        ? globalThis.String(object.termId)
+        : isSet(object.term_id)
+        ? globalThis.String(object.term_id)
+        : "",
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
+      againOf: isSet(object.againOf)
+        ? globalThis.String(object.againOf)
+        : isSet(object.again_of)
+        ? globalThis.String(object.again_of)
+        : "",
+      extra: isSet(object.extra) ? globalThis.Boolean(object.extra) : false,
+      classId: isSet(object.classId)
+        ? globalThis.String(object.classId)
+        : isSet(object.class_id)
+        ? globalThis.String(object.class_id)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
     };
   },
 
@@ -1713,6 +5411,30 @@ export const AssignChoreRequest: MessageFns<AssignChoreRequest> = {
     if (message.lastWeek !== undefined) {
       obj.lastWeek = LocalDate.toJSON(message.lastWeek);
     }
+    if (message.termId !== "") {
+      obj.termId = message.termId;
+    }
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
+    if (message.againOf !== "") {
+      obj.againOf = message.againOf;
+    }
+    if (message.extra !== false) {
+      obj.extra = message.extra;
+    }
+    if (message.classId !== "") {
+      obj.classId = message.classId;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
     return obj;
   },
 
@@ -1730,18 +5452,29 @@ export const AssignChoreRequest: MessageFns<AssignChoreRequest> = {
     message.lastWeek = (object.lastWeek !== undefined && object.lastWeek !== null)
       ? LocalDate.fromPartial(object.lastWeek)
       : undefined;
+    message.termId = object.termId ?? "";
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.overrideReason = object.overrideReason ?? "";
+    message.againOf = object.againOf ?? "";
+    message.extra = object.extra ?? false;
+    message.classId = object.classId ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
     return message;
   },
 };
 
 function createBaseAssignChoreResponse(): AssignChoreResponse {
-  return { assignmentId: "" };
+  return { assignmentId: "", overlap: false };
 }
 
 export const AssignChoreResponse: MessageFns<AssignChoreResponse> = {
   encode(message: AssignChoreResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.assignmentId !== "") {
       writer.uint32(10).string(message.assignmentId);
+    }
+    if (message.overlap !== false) {
+      writer.uint32(16).bool(message.overlap);
     }
     return writer;
   },
@@ -1767,6 +5500,14 @@ export const AssignChoreResponse: MessageFns<AssignChoreResponse> = {
             message.assignmentId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.overlap = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1786,6 +5527,7 @@ export const AssignChoreResponse: MessageFns<AssignChoreResponse> = {
         : isSet(object.assignment_id)
         ? globalThis.String(object.assignment_id)
         : "",
+      overlap: isSet(object.overlap) ? globalThis.Boolean(object.overlap) : false,
     };
   },
 
@@ -1793,6 +5535,9 @@ export const AssignChoreResponse: MessageFns<AssignChoreResponse> = {
     const obj: any = {};
     if (message.assignmentId !== "") {
       obj.assignmentId = message.assignmentId;
+    }
+    if (message.overlap !== false) {
+      obj.overlap = message.overlap;
     }
     return obj;
   },
@@ -1803,6 +5548,7 @@ export const AssignChoreResponse: MessageFns<AssignChoreResponse> = {
   fromPartial(object: DeepPartial<AssignChoreResponse>): AssignChoreResponse {
     const message = createBaseAssignChoreResponse();
     message.assignmentId = object.assignmentId ?? "";
+    message.overlap = object.overlap ?? false;
     return message;
   },
 };
@@ -2151,7 +5897,16 @@ export const RemoveChoreResponse: MessageFns<RemoveChoreResponse> = {
 };
 
 function createBaseExportChoreGridRequest(): ExportChoreGridRequest {
-  return { classId: "", firstWeek: undefined, lastWeek: undefined };
+  return {
+    classId: "",
+    firstWeek: undefined,
+    lastWeek: undefined,
+    siteId: "",
+    levelId: "",
+    paper: 0,
+    day: undefined,
+    noteColumns: 0,
+  };
 }
 
 export const ExportChoreGridRequest: MessageFns<ExportChoreGridRequest> = {
@@ -2164,6 +5919,21 @@ export const ExportChoreGridRequest: MessageFns<ExportChoreGridRequest> = {
     }
     if (message.lastWeek !== undefined) {
       LocalDate.encode(message.lastWeek, writer.uint32(26).fork()).join();
+    }
+    if (message.siteId !== "") {
+      writer.uint32(34).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(42).string(message.levelId);
+    }
+    if (message.paper !== 0) {
+      writer.uint32(48).int32(message.paper);
+    }
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(58).fork()).join();
+    }
+    if (message.noteColumns !== 0) {
+      writer.uint32(64).int32(message.noteColumns);
     }
     return writer;
   },
@@ -2205,6 +5975,46 @@ export const ExportChoreGridRequest: MessageFns<ExportChoreGridRequest> = {
             message.lastWeek = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.paper = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.noteColumns = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2234,6 +6044,23 @@ export const ExportChoreGridRequest: MessageFns<ExportChoreGridRequest> = {
         : isSet(object.last_week)
         ? LocalDate.fromJSON(object.last_week)
         : undefined,
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      paper: isSet(object.paper) ? chorePaperFromJSON(object.paper) : 0,
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      noteColumns: isSet(object.noteColumns)
+        ? globalThis.Number(object.noteColumns)
+        : isSet(object.note_columns)
+        ? globalThis.Number(object.note_columns)
+        : 0,
     };
   },
 
@@ -2247,6 +6074,21 @@ export const ExportChoreGridRequest: MessageFns<ExportChoreGridRequest> = {
     }
     if (message.lastWeek !== undefined) {
       obj.lastWeek = LocalDate.toJSON(message.lastWeek);
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.paper !== 0) {
+      obj.paper = chorePaperToJSON(message.paper);
+    }
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.noteColumns !== 0) {
+      obj.noteColumns = Math.round(message.noteColumns);
     }
     return obj;
   },
@@ -2263,6 +6105,11 @@ export const ExportChoreGridRequest: MessageFns<ExportChoreGridRequest> = {
     message.lastWeek = (object.lastWeek !== undefined && object.lastWeek !== null)
       ? LocalDate.fromPartial(object.lastWeek)
       : undefined;
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    message.paper = object.paper ?? 0;
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.noteColumns = object.noteColumns ?? 0;
     return message;
   },
 };
@@ -2357,13 +6204,16 @@ export const ExportChoreGridResponse: MessageFns<ExportChoreGridResponse> = {
 };
 
 function createBaseChoresChanged(): ChoresChanged {
-  return { classId: "" };
+  return { classId: "", levelId: "" };
 }
 
 export const ChoresChanged: MessageFns<ChoresChanged> = {
   encode(message: ChoresChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.classId !== "") {
       writer.uint32(10).string(message.classId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(18).string(message.levelId);
     }
     return writer;
   },
@@ -2389,6 +6239,14 @@ export const ChoresChanged: MessageFns<ChoresChanged> = {
             message.classId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2408,6 +6266,11 @@ export const ChoresChanged: MessageFns<ChoresChanged> = {
         : isSet(object.class_id)
         ? globalThis.String(object.class_id)
         : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
     };
   },
 
@@ -2415,6 +6278,9 @@ export const ChoresChanged: MessageFns<ChoresChanged> = {
     const obj: any = {};
     if (message.classId !== "") {
       obj.classId = message.classId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
     }
     return obj;
   },
@@ -2425,6 +6291,7 @@ export const ChoresChanged: MessageFns<ChoresChanged> = {
   fromPartial(object: DeepPartial<ChoresChanged>): ChoresChanged {
     const message = createBaseChoresChanged();
     message.classId = object.classId ?? "";
+    message.levelId = object.levelId ?? "";
     return message;
   },
 };
@@ -2441,9 +6308,9 @@ export const ChoreServiceDefinition = {
   fullName: "schulkern.core.v1.ChoreService",
   methods: {
     /**
-     * The active classes of the current school year whose chores the caller may read: every class for any teacher and
-     * the office, none for a student or a guardian. editable is set where she may change them: every class for the
-     * school admin, the own class for its class teacher.
+     * The lists whose chores the caller may read: every class of the current school year for any teacher, the care staff and the office, and the
+     * lists of a level at a site for its team and the office; none for a student or a guardian. editable is set where she may change them:
+     * everywhere for the school admin, the own class for its class teacher, a list of a level for its teachers.
      */
     listChoreClasses: {
       name: "ListChoreClasses",
@@ -2497,12 +6364,18 @@ export const ChoreServiceDefinition = {
       options: {},
     },
     /**
-     * Assigns a student of the chore's class for the weeks first_week to last_week (Mondays). The
-     * family and, when the school admin assigns, the class teacher get a notice (PROFILES §3).
+     * Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch
+     * term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then. For weeks and an epoch
+     * the student, where the level says so her guardians, and, when the school admin assigns, the class teacher get a notice (PROFILES §3); for a day
+     * only the guardians do. Weeks that overlap an assignment of the same chore are saved only with override_reason: without it the answer
+     * has overlap and nothing is saved.
      * INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week before first_week or weeks outside
      * the school year, "student_id", "chore_id" or "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED
      * "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
-     * archived chore, "not_in_class" for a student who is not in the class today.
+     * archived chore, "not_in_class" for a student who is not on the list today, "holiday_weeks" for weeks without a school day, "period" for a request
+     * that does not fit the rules of the level, "no_school" for a day without lessons, "week_over" for a day of a week that is over,
+     * "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more; INVALID_ARGUMENT
+     * "term_id" for an epoch that nobody knows; PERMISSION_DENIED "own_child" for an own child in a list that is checked by the day or shows the guardians nothing.
      */
     assignChore: {
       name: "AssignChore",
@@ -2517,7 +6390,7 @@ export const ChoreServiceDefinition = {
      * "assignment_id" or "idempotency_key" (no UUID), "week_start" (no Monday); NOT_FOUND "assignment" or "chore";
      * PERMISSION_DENIED "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION
      * "outside_assignment" for a week outside the assignment's weeks, "week_not_started" for a week after the
-     * current one.
+     * current one, "holiday_week" for a week without a school day.
      */
     setChoreCheck: {
       name: "SetChoreCheck",
@@ -2542,8 +6415,9 @@ export const ChoreServiceDefinition = {
       options: {},
     },
     /**
-     * The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns,
-     * each cell the chores with their check. INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week
+     * A list as an A4 portrait PDF to hang up: the week, a day or the chores (paper), with the first names and the initial of the last name and
+     * up to 3 empty columns for notes. For school weeks the grid has the weeks in columns with their checks. What is counted and who skipped a chore is on none.
+     * INVALID_ARGUMENT "day" (none, for a list by the day or the epoch), "note_columns" (more than 3), "weeks" for a date that is no Monday, a last_week
      * before first_week or more than 6 weeks, "class_id" (no UUID); NOT_FOUND "class" for a class that is unknown
      * or not of the current school year; PERMISSION_DENIED "class" for any role that may not read the class.
      */
@@ -2552,6 +6426,92 @@ export const ChoreServiceDefinition = {
       requestType: ExportChoreGridRequest as typeof ExportChoreGridRequest,
       requestStream: false,
       responseType: ExportChoreGridResponse as typeof ExportChoreGridResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * A list whose chores are given for an epoch or for a day, as it stands on a day: who has what, who is there, what is free, and the
+     * proposals of the program, which nobody has confirmed yet. Read by the team of the level and the office. A child kept from the caller is not in it, an own
+     * child only as her guardians read it. INVALID_ARGUMENT "class_id", "site_id", "level_id" or "term_id" (no UUID, or an epoch nobody knows), "day" (no date);
+     * NOT_FOUND "class"; PERMISSION_DENIED "class"; FAILED_PRECONDITION "period" for a list by school weeks.
+     */
+    getChorePlan: {
+      name: "GetChorePlan",
+      requestType: GetChorePlanRequest as typeof GetChorePlanRequest,
+      requestStream: false,
+      responseType: GetChorePlanResponse as typeof GetChorePlanResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Changes a chore of a list. ABORTED "stale" when somebody else saved since; INVALID_ARGUMENT, NOT_FOUND, PERMISSION_DENIED and
+     * ALREADY_EXISTS as AddChore, and FAILED_PRECONDITION "archived" for a chore that was removed. Nobody is told.
+     */
+    changeChore: {
+      name: "ChangeChore",
+      requestType: ChangeChoreRequest as typeof ChangeChoreRequest,
+      requestStream: false,
+      responseType: ChangeChoreResponse as typeof ChangeChoreResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Takes a student off a chore again, for all its weeks, its epoch or its day; whoever was told of it is told of this. INVALID_ARGUMENT "assignment_id" or
+     * "idempotency_key" (no UUID); NOT_FOUND "assignment"; PERMISSION_DENIED "class", "own_child"; FAILED_PRECONDITION "week_over" for a day of a week that is over,
+     * "checked" when its last week was checked. Weeks that were checked stay: then the assignment ends with the last of them.
+     */
+    removeChoreAssignment: {
+      name: "RemoveChoreAssignment",
+      requestType: RemoveChoreAssignmentRequest as typeof RemoveChoreAssignmentRequest,
+      requestStream: false,
+      responseType: RemoveChoreAssignmentResponse as typeof RemoveChoreAssignmentResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the
+     * team hears of it. INVALID_ARGUMENT "assignment_id" or "idempotency_key" (no UUID), "state"; NOT_FOUND "assignment"; PERMISSION_DENIED "class", "own_child";
+     * FAILED_PRECONDITION "period" for a chore that is not checked by the day, "day_not_started", "week_over", "excused" for a child who was reported absent.
+     */
+    markChore: {
+      name: "MarkChore",
+      requestType: MarkChoreRequest as typeof MarkChoreRequest,
+      requestStream: false,
+      responseType: MarkChoreResponse as typeof MarkChoreResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Asks for nothing more after a skipped chore: its proposals end. The errors are those of MarkChore without "state", "week_over" and "excused";
+     * FAILED_PRECONDITION "not_skipped" for a chore that nobody skipped.
+     */
+    waiveChore: {
+      name: "WaiveChore",
+      requestType: WaiveChoreRequest as typeof WaiveChoreRequest,
+      requestStream: false,
+      responseType: WaiveChoreResponse as typeof WaiveChoreResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** The rules of every level. PERMISSION_DENIED for anybody but the school admin. */
+    listChoreRules: {
+      name: "ListChoreRules",
+      requestType: ListChoreRulesRequest as typeof ListChoreRulesRequest,
+      requestStream: false,
+      responseType: ListChoreRulesResponse as typeof ListChoreRulesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the rules of a level, which hold at once; what was given under the rules before stays stored and is shown again with them. ABORTED "stale" when somebody
+     * else saved since; INVALID_ARGUMENT "level_id", "period", "checking" (one that does not fit the period), "again" (without the check by the day);
+     * NOT_FOUND "level"; FAILED_PRECONDITION "no_epochs" for the period of an epoch while the school has none.
+     */
+    saveChoreRules: {
+      name: "SaveChoreRules",
+      requestType: SaveChoreRulesRequest as typeof SaveChoreRulesRequest,
+      requestStream: false,
+      responseType: SaveChoreRulesResponse as typeof SaveChoreRulesResponse,
       responseStream: false,
       options: {},
     },

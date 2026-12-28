@@ -4,14 +4,17 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -24,8 +27,7 @@ import (
 
 // The chore lists of UJ-19 (slice 1D.1), on the test build with its own clone: the class teacher
 // Lukas keeps the chores of 3./4. Klasse, assigns Leo Keller and Mael Wyss and checks them; the
-// families and the office read. Until the board ChoreList exists the steps are Go tests over the
-// app's socket (UJ-19, *Boards*).
+// families and the office read. The steps are Go tests over the app's socket.
 
 const choreService = "/schulkern.core.v1.ChoreService/"
 
@@ -47,6 +49,15 @@ func guardian(first, last string, i int) seed.Person {
 // choreNotices counts the chore notices to an address.
 func (h *harness) choreNotices(email string) int {
 	return h.count(`SELECT count(*) FROM notifications n JOIN users u USING (user_id) WHERE n.kind = 'core.chore_assigned' AND u.email = $1`, email)
+}
+
+// one is a single text of the database.
+func (h *harness) one(sql string, args ...any) (v string) {
+	h.t.Helper()
+	if err := h.onClone(func(ctx context.Context, conn *pgx.Conn) error { return conn.QueryRow(ctx, sql, args...).Scan(&v) }); err != nil {
+		h.t.Fatal(err)
+	}
+	return v
 }
 
 func week(y int, m time.Month, d int) *commonv1.LocalDate {
@@ -271,7 +282,7 @@ func TestChores_printoutAndFamilyView(t *testing.T) {
 	if !bytes.HasPrefix(doc, []byte("%PDF-1.4")) || bytes.Count(doc, []byte("/Type /Page ")) != 1 || !bytes.Contains(doc, []byte("/MediaBox [0 0 595.28 841.89]")) {
 		t.Fatalf("the grid is no one-page A4 portrait PDF (%d bytes)", len(doc))
 	}
-	for _, want := range []string{"(Woche 39)", "(Woche 40)", "(Woche 41)", "(Keller Leo)", "(Wyss Mael)", "(Tafel putzen)", "(Pflanzen giessen)",
+	for _, want := range []string{"(Woche 39)", "(Woche 40)", "(Woche 41)", "(Leo K.)", "(Mael W.)", "(Tafel putzen)", "(Pflanzen giessen)",
 		"(erledigt)", "(nicht erledigt)", "(offen)"} {
 		if !bytes.Contains(doc, []byte(want)) {
 			t.Errorf("the grid lacks %s", want)
@@ -283,7 +294,7 @@ func TestChores_printoutAndFamilyView(t *testing.T) {
 		t.Fatalf("%d students in the class, want 9", len(view.Students))
 	}
 	for _, st := range view.Students {
-		if !bytes.Contains(doc, pdf.Literal(st.LastName+" "+st.FirstName)) {
+		if !bytes.Contains(doc, pdf.Literal(st.FirstName+" "+string([]rune(st.LastName)[:1])+".")) {
 			t.Errorf("the grid lacks %s %s", st.FirstName, st.LastName)
 		}
 	}
@@ -450,5 +461,127 @@ func TestChores_onlyTheOwnClassAndTheSchoolAdminForEveryClass(t *testing.T) {
 	unary(t, lukas, "/schulkern.account.v1.AccountService/ListNotifications", &accountv1.ListNotificationsRequest{}, &list)
 	if len(list.Notifications) != 1 || list.Notifications[0].What != "Leo Keller hat ein Ämtli: Znüni-Tisch abräumen (Woche 39)" {
 		t.Fatalf("Lukas's notices: %v", &list)
+	}
+}
+
+// @UJ-19.E2
+func TestChores_overlappingWeeksNeedAReason(t *testing.T) {
+	t.Parallel()
+	h := socketHarness(t)
+	h.setClock(zurich(2026, 9, 21, 8))
+	lukas := h.rpcAs(seed.Lukas)
+	c := keepChores(t, lukas)
+	assign := func(reason string) *corev1.AssignChoreResponse {
+		var out corev1.AssignChoreResponse
+		unary(t, lukas, choreService+"AssignChore", &corev1.AssignChoreRequest{IdempotencyKey: uuid.New().String(), ChoreId: c.tafel, StudentId: c.leo,
+			FirstWeek: week(2026, 9, 28), LastWeek: week(2026, 10, 5), OverrideReason: reason}, &out)
+		return &out
+	}
+	if out := assign(""); !out.Overlap || out.AssignmentId != "" || h.count(`SELECT count(*) FROM chore_assignments`) != 2 {
+		t.Fatalf("the overlap was saved without a reason: %v", out)
+	}
+	if out := assign("Leo möchte nochmals"); out.Overlap || out.AssignmentId == "" {
+		t.Fatalf("the overlap was not saved with a reason: %v", out)
+	}
+	if n := h.count(`SELECT count(*) FROM chore_assignments WHERE override_reason = 'Leo möchte nochmals'`); n != 1 {
+		t.Errorf("%d assignments keep the reason", n)
+	}
+	if n := h.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'CHORE_OVERLAP' AND reason = 'Leo möchte nochmals'`); n != 1 {
+		t.Errorf("%d entries in the audit trail", n)
+	}
+}
+
+// newest are the texts of the notices of a person, the newest first.
+func newest(t *testing.T, rpc *testfx.RPC) []string {
+	t.Helper()
+	var list accountv1.ListNotificationsResponse
+	unary(t, rpc, "/schulkern.account.v1.AccountService/ListNotifications", &accountv1.ListNotificationsRequest{}, &list)
+	var out []string
+	for _, n := range list.Notifications {
+		out = append(out, n.What)
+	}
+	return out
+}
+
+// @UJ-19.E28
+func TestChores_whoeverWasToldHearsOfTheEnd(t *testing.T) {
+	t.Parallel()
+	h := socketHarness(t)
+	h.setClock(zurich(2026, 9, 21, 8))
+	lukas, karin := h.rpcAs(seed.Lukas), h.rpcAs(seed.Karin)
+	sandra := h.rpcAs(guardian("Mael", "Wyss", 1))
+	c := keepChores(t, lukas)
+	h.quiesce()
+	before := h.count(`SELECT count(*) FROM notifications`)
+	var made corev1.AssignChoreResponse
+	unary(t, karin, choreService+"AssignChore", &corev1.AssignChoreRequest{IdempotencyKey: uuid.New().String(), ChoreId: c.znuni, StudentId: c.mael,
+		FirstWeek: week(2026, 10, 5), LastWeek: week(2026, 10, 5)}, &made)
+	unary(t, karin, choreService+"RemoveChoreAssignment", &corev1.RemoveChoreAssignmentRequest{IdempotencyKey: uuid.New().String(), AssignmentId: made.AssignmentId},
+		&corev1.RemoveChoreAssignmentResponse{})
+	h.quiesce()
+	for name, x := range map[string]struct {
+		rpc *testfx.RPC
+		who string
+	}{"Sandra": {sandra, "Mael"}, "Lukas": {lukas, "Mael Wyss"}} {
+		got := newest(t, x.rpc)
+		if len(got) < 2 || got[0] != x.who+": Ämtli Znüni-Tisch abräumen entfernt" || got[1] != x.who+" hat ein Ämtli: Znüni-Tisch abräumen (Woche 41)" {
+			t.Errorf("%s reads %q", name, got)
+		}
+	}
+	// Reto is invited and has no login yet: his notices wait for him.
+	if n := h.count(`SELECT count(DISTINCT kind) FROM notifications n JOIN users u USING (user_id)
+		WHERE n.kind IN ('core.chore_assigned', 'core.chore_removed') AND u.email = $1`, guardian("Mael", "Wyss", 0).Email); n != 2 {
+		t.Errorf("%d kinds of notices for Reto, want 2", n)
+	}
+	if n := h.count(`SELECT count(*) FROM notifications`) - before; n != 6 {
+		t.Errorf("%d notices, want two for each of the three", n)
+	}
+}
+
+// @UJ-19.E29
+func TestChores_aStudentWithALoginReadsHerOwn(t *testing.T) {
+	t.Parallel()
+	h := socketHarness(t)
+	h.setClock(zurich(2026, 9, 21, 8))
+	lang := seed.TeacherNamed("Lang").Person()
+	petra := h.rpcAs(lang)
+	finn := h.rpcAs(seed.Person{Email: seed.PupilNamed("Finn", "Gerber").Email(), FirstName: "Finn", LastName: "Gerber", Roles: authz.RoleStudentOS})
+	stream := finn.Open("/schulkern.events.v1.EventService/Subscribe", &eventsv1.SubscribeRequest{})
+	if _, ok := finn.Recv(stream, &eventsv1.SubscribeResponse{}); !ok {
+		t.Fatal("no first batch")
+	}
+	class := h.one(`SELECT class_id::text FROM classes WHERE name = 'OS 7/8'`)
+	if code, msg := petra.Unary(choreService+"AddChore", &corev1.AddChoreRequest{IdempotencyKey: uuid.New().String(), ClassId: class, Name: strings.Repeat("a", 61)},
+		&corev1.AddChoreResponse{}); code != 3 || msg != "name" {
+		t.Fatalf("61 characters: %d %s", code, msg)
+	}
+	var made corev1.AddChoreResponse
+	unary(t, petra, choreService+"AddChore", &corev1.AddChoreRequest{IdempotencyKey: uuid.New().String(), ClassId: class, Name: "Tafel putzen"}, &made)
+	for _, who := range []string{"Finn", "Lara"} {
+		id := h.one(`SELECT student_id::text FROM students WHERE first_name = $1 AND last_name IN ('Gerber', 'Wenger')`, who)
+		unary(t, petra, choreService+"AssignChore", &corev1.AssignChoreRequest{IdempotencyKey: uuid.New().String(), ChoreId: made.Chore.Id, StudentId: id,
+			FirstWeek: week(2026, 10, 5), LastWeek: week(2026, 10, 5)}, &corev1.AssignChoreResponse{})
+	}
+	h.quiesce()
+	for live := false; !live; {
+		var batch eventsv1.SubscribeResponse
+		if _, ok := finn.Recv(stream, &batch); !ok {
+			t.Fatal("Finn's stream ended")
+		}
+		for _, e := range batch.Events {
+			live = live || e.Type == "schulkern.core.v1.ChoresChanged"
+		}
+	}
+	if got := newest(t, finn); len(got) != 1 || got[0] != "Du hast ein Ämtli: Tafel putzen (Woche 41)" {
+		t.Errorf("Finn's notices: %q", got)
+	}
+	if n := h.choreNotices(seed.PupilNamed("Finn", "Gerber").Parents[0].Address(seed.PupilNamed("Finn", "Gerber"))); n != 1 {
+		t.Errorf("his guardian has %d notices", n)
+	}
+	if n := h.choreNotices(lang.Email); n != 0 {
+		t.Errorf("Petra, who assigned it, has %d notices", n)
+	}
+	if fam := familyChores(t, finn); len(fam) != 1 || len(fam["Finn"]) != 1 || fam["Finn"][0].ChoreName != "Tafel putzen" {
+		t.Errorf("Finn reads %v", fam)
 	}
 }

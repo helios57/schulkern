@@ -17,6 +17,9 @@ const (
 	NoticeToStudent            Key = "notice.to.student"
 	NoticeToStudentOf          Key = "notice.to.student_of"
 	NoticeToVisits             Key = "notice.to.visits"
+	NoticeToChores             Key = "notice.to.chores"
+	NoticeToOwnChores          Key = "notice.to.own_chores"
+	NoticeToOwnChoresOf        Key = "notice.to.own_chores_of"
 	NoticeToDates              Key = "notice.to.dates"
 	NoticeToDatesPreview       Key = "notice.to.dates_preview"
 	NoticeToClassList          Key = "notice.to.class_list"
@@ -98,6 +101,9 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToStudent:            "Zur Seite des Kindes",
 			NoticeToStudentOf:          "Zur Seite von {student}",
 			NoticeToVisits:             "Zu den Besuchen",
+			NoticeToChores:             "Zu den Ämtli",
+			NoticeToOwnChores:          "Zu deinen Ämtli",
+			NoticeToOwnChoresOf:        "Zu den Ämtli von {student}",
 			NoticeToDates:              "Zu den Terminen",
 			NoticeToDatesPreview:       "Zu den Terminen fürs Team",
 			NoticeToClassList:          "Zur Klassenliste",
@@ -175,6 +181,9 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToStudent:            "Vers la page de l'enfant",
 			NoticeToStudentOf:          "Vers la page de {student}",
 			NoticeToVisits:             "Vers les visites",
+			NoticeToChores:             "Vers les tâches",
+			NoticeToOwnChores:          "Vers tes tâches",
+			NoticeToOwnChoresOf:        "Vers les tâches de {student}",
 			NoticeToDates:              "Vers les dates",
 			NoticeToDatesPreview:       "Vers les dates pour l'équipe",
 			NoticeToClassList:          "Vers la liste des classes",
@@ -252,6 +261,9 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToStudent:            "Vai alla pagina del bambino",
 			NoticeToStudentOf:          "Vai alla pagina di {student}",
 			NoticeToVisits:             "Vai alle visite",
+			NoticeToChores:             "Vai agli incarichi",
+			NoticeToOwnChores:          "Vai ai tuoi incarichi",
+			NoticeToOwnChoresOf:        "Vai agli incarichi di {student}",
 			NoticeToDates:              "Vai alle date",
 			NoticeToDatesPreview:       "Alle date per il team",
 			NoticeToClassList:          "All'elenco delle classi",
@@ -329,6 +341,9 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToStudent:            "Go to the page of the child",
 			NoticeToStudentOf:          "Go to the page of {student}",
 			NoticeToVisits:             "Go to the visits",
+			NoticeToChores:             "Go to the chores",
+			NoticeToOwnChores:          "Go to your chores",
+			NoticeToOwnChoresOf:        "Go to the chores of {student}",
 			NoticeToDates:              "Go to the dates",
 			NoticeToDatesPreview:       "To the dates for the team",
 			NoticeToClassList:          "To the class list",

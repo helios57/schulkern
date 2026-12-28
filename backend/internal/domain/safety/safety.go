@@ -50,6 +50,9 @@ func Feature() feature.Feature {
 			r.Service(&safetyv1.RollCallService_ServiceDesc, calls)
 			r.Job(JobRollDay, calls.PlanDay)
 			r.Job(JobRollDue, calls.Due)
+			if r.Onsite != nil {
+				r.Onsite.SetCheckIn(calls)
+			}
 			if r.Pool != nil {
 				if err := rollDay(context.Background(), r.Pool, r.Clock.Now(), command.Today(r.Clock.Now())); err != nil {
 					return err

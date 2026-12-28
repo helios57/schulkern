@@ -146,6 +146,28 @@ func (s *RollCalls) day(ctx context.Context, tx pgx.Tx, now, day time.Time) (d c
 	return d, err
 }
 
+// CheckedIn implements onsite.CheckIn: what the lists of the half-day of the instant say of each child.
+func (s *RollCalls) CheckedIn(ctx context.Context, tx pgx.Tx, now time.Time) (map[string]onsite.Ticked, error) {
+	d, err := s.day(ctx, tx, now, command.Today(now))
+	if err != nil {
+		return nil, err
+	}
+	lists, err := s.everywhere(ctx, tx, now, d, halfNow(d.Times, clockOf(now)))
+	if err != nil {
+		return nil, err
+	}
+	says := map[rollState]onsite.Ticked{rollOpen: onsite.Awaited, rollHere: onsite.Arrived, rollMissing: onsite.Lacking}
+	out := map[string]onsite.Ticked{}
+	for _, l := range lists {
+		for _, c := range l.children {
+			if t := says[l.state(c)]; t > out[c.ID] {
+				out[c.ID] = t
+			}
+		}
+	}
+	return out, nil
+}
+
 // sites are those at which a child is on the day.
 func (d checkDay) sites() []string {
 	var out []string

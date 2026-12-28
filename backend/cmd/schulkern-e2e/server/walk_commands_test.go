@@ -321,6 +321,10 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	"/schulkern.core.v1.ChildListService/SaveChildList": func(_ *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.SaveChildListRequest{IdempotencyKey: uuid.New().String(), Definition: walkList()}}
 	},
+	"/schulkern.core.v1.ChoreService/ChangeChore": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		version, _ := strconv.ParseInt(w.text(`SELECT coalesce((SELECT row_version::text FROM chores WHERE chore_id = $1::uuid), '0')`, w.neutral["chore_id"]), 10, 64)
+		return []proto.Message{&corev1.ChangeChoreRequest{IdempotencyKey: uuid.New().String(), Chore: &corev1.Chore{Id: w.neutral["chore_id"], Name: "Garderobe unten", Seats: 1, Version: version}}}
+	},
 	"/schulkern.core.v1.ChildListService/ReadChildList": func(_ *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.ReadChildListRequest{OpeningId: uuid.New().String(), Definition: walkList()}}
 	},

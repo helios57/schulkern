@@ -28,13 +28,25 @@ func TestRenderChore(t *testing.T) {
 			"Du hast ein Ämtli: Pflanzen giessen (Woche 41)"},
 		{"one week", Params{Before: "41", After: "Pflanzen giessen"}, View{Student: leo(authz.StudentSight{Guardian: true})},
 			"Leo hat ein Ämtli: Pflanzen giessen (Woche 41)"},
+		{"an epoch, in the place of another", Params{Subject: ChoreEpoch, Before: "2", After: "Abfall", From: "Garderobe"}, View{Student: leo(authz.StudentSight{Own: true})},
+			"Du hast ein Ämtli: Abfall (Epoche 2), bisher Garderobe"},
+		{"a day", Params{Subject: ChoreDay, Before: "2027-01-12", After: "Abfall"}, View{Student: leo(authz.StudentSight{Guardian: true})},
+			"Leo hat ein Ämtli: Abfall (12.01.2027)"},
+		{"a day that is none", Params{Subject: ChoreDay, Before: "x", After: "Abfall"}, View{Student: leo(authz.StudentSight{Guardian: true})},
+			"Leo hat ein Ämtli: Abfall (x)"},
 		{"no student", Params{Before: "41", After: "Pflanzen giessen"}, View{}, ""},
 	}
 	for _, c := range cases {
 		c.v.Params = c.params
-		got := renderChore(i18n.DeCH, c.v)
+		got := renderChore(i18n.NoticeChoreAssigned, i18n.NoticeChoreAssignedOwn)(i18n.DeCH, c.v)
 		if got.What != c.want || got.Topic != "Ämtli" {
 			t.Errorf("%s: %+v, want %q", c.name, got, c.want)
+		}
+	}
+	removed := renderChore(i18n.NoticeChoreRemoved, i18n.NoticeChoreRemovedOwn)
+	for want, sight := range map[string]authz.StudentSight{"Leo: Ämtli Abfall entfernt": {Guardian: true}, "Dein Ämtli Abfall wurde entfernt": {Own: true}} {
+		if got := removed(i18n.DeCH, View{Student: leo(sight), Params: Params{Before: "41-41", After: "Abfall"}}); got.What != want {
+			t.Errorf("a removal: %q, want %q", got.What, want)
 		}
 	}
 	if got := topics[KindChoreAssigned]; got != i18n.NoticeTopicChores {

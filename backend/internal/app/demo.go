@@ -152,6 +152,9 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	if err := seed.WriteDemoWeekPlans(ctx, conn, blobs, keys, now); err != nil {
 		return fmt.Errorf("demo-reset: the week plans: %w", err)
 	}
+	if err := seed.WriteDemoChores(ctx, conn, now); err != nil {
+		return fmt.Errorf("demo-reset: the chores: %w", err)
+	}
 	if err := seed.WriteDemoEmergencyList(ctx, conn, keys, now); err != nil {
 		return fmt.Errorf("demo-reset: the emergency list: %w", err)
 	}

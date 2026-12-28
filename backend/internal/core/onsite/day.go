@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
@@ -90,9 +92,36 @@ type Places interface {
 	Elsewhere(ctx context.Context, db Querier, day time.Time, students []string) ([]Elsewhere, error)
 }
 
+// Ticked says what the check-in of today has said about a child.
+type Ticked int
+
+// What it can say. A child of whom it says nothing is not in the answer.
+const (
+	// Awaited: she is expected, and nobody has ticked her yet.
+	Awaited Ticked = iota + 1
+	// Arrived: she is there.
+	Arrived
+	// Lacking: she is expected and is not there.
+	Lacking
+)
+
+// CheckIn is the feature that keeps the check-in: safety. It is asked about the half-day of the instant.
+type CheckIn interface {
+	CheckedIn(ctx context.Context, tx pgx.Tx, now time.Time) (map[string]Ticked, error)
+}
+
+// CheckedIn is what the check-in says now; nothing without one.
+func (h *Hooks) CheckedIn(ctx context.Context, tx pgx.Tx, now time.Time) (map[string]Ticked, error) {
+	if h == nil || h.checkIn == nil {
+		return nil, nil
+	}
+	return h.checkIn.CheckedIn(ctx, tx, now)
+}
+
 // Hooks are what the enabled features registered, once at start; read-only afterwards.
 type Hooks struct {
 	presence  *presence.Hooks
+	checkIn   CheckIn
 	places    []Places
 	followers []Follower
 }

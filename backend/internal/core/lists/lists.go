@@ -416,6 +416,8 @@ const (
 	ListDocuments = "DOCUMENTS"
 	// ListOwn are the lists the team puts together itself (core childlists, slice 9B.21).
 	ListOwn = "OWN"
+	// ListChores are the chore lists (core chores).
+	ListChores = "CHORES"
 )
 
 // ScopeLists says who may read each list and so keep a choice for it. A list that is new adds its line here and its value to ListKind
@@ -432,6 +434,7 @@ var ScopeLists = map[string]authz.Action{
 	ListAbsences:  authz.ActionAbsencesRead,
 	ListDocuments: authz.ActionDocumentsWork,
 	ListOwn:       authz.ActionChildLists,
+	ListChores:    authz.ActionChoresTeam,
 }
 
 // Scope is what somebody narrows a list to; "" is all.

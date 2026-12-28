@@ -105,6 +105,7 @@ type Service struct {
 	reports  func(ctx context.Context, userID string, roles authz.Role) (bool, error)
 	// weekPlans is reports for the week plans.
 	weekPlans func(ctx context.Context, userID string, roles authz.Role) (bool, error)
+	chores    func(ctx context.Context, userID string, roles authz.Role) (bool, error)
 	studyTime func(ctx context.Context) (string, error)
 }
 
@@ -145,6 +146,12 @@ func (s *Service) WithYearReports(w func(ctx context.Context, userID string, rol
 // WithWeekPlans sets where WhoAmI asks whether a person has the week plans in her menu (issue #518).
 func (s *Service) WithWeekPlans(w func(ctx context.Context, userID string, roles authz.Role) (bool, error)) *Service {
 	s.weekPlans = w
+	return s
+}
+
+// WithChores sets where WhoAmI asks whether a person has the chores of a family in her menu (issue #520).
+func (s *Service) WithChores(w func(ctx context.Context, userID string, roles authz.Role) (bool, error)) *Service {
+	s.chores = w
 	return s
 }
 
@@ -226,6 +233,12 @@ func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.
 			return nil, status.Error(codes.Internal, "internal")
 		}
 	}
+	chores := false
+	if s.chores != nil && id.UserID != "" {
+		if chores, err = s.chores(ctx, id.UserID, id.Roles); err != nil {
+			return nil, status.Error(codes.Internal, "internal")
+		}
+	}
 	studyTime := ""
 	if s.studyTime != nil {
 		if studyTime, err = s.studyTime(ctx); err != nil {
@@ -234,6 +247,7 @@ func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.
 	}
 	return &corev1.WhoAmIResponse{
 		StudyTimeName:     studyTime,
+		Chores:            chores,
 		WeekPlans:         weekPlans,
 		YearReports:       reports,
 		RoleNames:         names,

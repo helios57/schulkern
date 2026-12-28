@@ -103,7 +103,8 @@ func NewRegistry() *Registry {
 	r.Register(KindGuardianFlags, Renderer{AboutStudent: true, Own: true, Render: renderGuardian(i18n.NoticeGuardianFlags)})
 	r.Register(KindGuardianUnlinked, Renderer{Own: true, Render: renderGuardian(i18n.NoticeGuardianUnlinked)})
 	r.Register(KindRolesChanged, Renderer{Render: renderRoles})
-	r.Register(KindChoreAssigned, Renderer{AboutStudent: true, Render: renderChore})
+	r.Register(KindChoreAssigned, Renderer{AboutStudent: true, Render: renderChore(i18n.NoticeChoreAssigned, i18n.NoticeChoreAssignedOwn)})
+	r.Register(KindChoreRemoved, Renderer{AboutStudent: true, Render: renderChore(i18n.NoticeChoreRemoved, i18n.NoticeChoreRemovedOwn)})
 	r.Register(KindClassTeacherChanged, Renderer{Render: renderClassTeacher, View: authz.RoleTeacher})
 	r.Register(KindStudentLevel, Renderer{AboutStudent: true, Render: renderLevel})
 	r.Register(KindStudentClass, Renderer{AboutStudent: true, Render: renderStudentClass})
@@ -316,26 +317,47 @@ func renderClassTeacher(l i18n.Locale, v View) Text {
 		What: i18n.T(l, key, map[string]string{"class": p.Subject, "before": p.Before, "after": p.After})}
 }
 
-// renderChore: "Leo hat ein Ämtli: Tafel putzen (Wochen 39–40)". The family reads the child's first
+// renderChore: "Leo hat ein Ämtli: Tafel putzen (Wochen 39–40)", "Mael: Ämtli Znüni-Tisch abräumen entfernt". The family reads the child's first
 // name, the student "Du hast", the staff the full name.
-func renderChore(l i18n.Locale, v View) Text {
-	first, last, _ := strings.Cut(v.Params.Before, "-")
-	weeks := i18n.T(l, i18n.ChoreWeek, map[string]string{"week": first})
-	if last != "" && last != first {
-		weeks = i18n.T(l, i18n.ChoreWeeks, map[string]string{"first": first, "last": last})
-	}
-	t := Text{Topic: i18n.T(l, i18n.NoticeTopicChores, nil), Link: v.studentLink()}
-	switch {
-	case v.Student != nil && v.Student.Sight.Own:
-		t.What = i18n.T(l, i18n.NoticeChoreAssignedOwn, map[string]string{"chore": v.Params.After, "weeks": weeks})
-	case v.Student != nil:
-		name := v.Student.Name()
-		if v.family() {
-			name = v.Student.FirstName
+func renderChore(key, own i18n.Key) func(i18n.Locale, View) Text {
+	return func(l i18n.Locale, v View) Text {
+		t := Text{Topic: i18n.T(l, i18n.NoticeTopicChores, nil), Link: "/chores/mine"}
+		if v.Student == nil {
+			return t
 		}
-		t.What = i18n.T(l, i18n.NoticeChoreAssigned, map[string]string{"student": name, "chore": v.Params.After, "weeks": weeks})
+		text := key
+		what := map[string]string{"chore": v.Params.After, "weeks": choreTime(l, v.Params), "student": v.Student.Name()}
+		if v.Student.Sight.Own {
+			text = own
+		} else if v.family() {
+			what["student"] = v.Student.FirstName
+		} else {
+			t.Link = "/chores"
+		}
+		t.What = i18n.T(l, text, what)
+		if v.Params.From != "" {
+			t.What += i18n.T(l, i18n.NoticeChoreBefore, map[string]string{"chore": v.Params.From})
+		}
+		return t
 	}
-	return t
+}
+
+// choreTime says for how long a chore is given: "Wochen 39–40", "Epoche 2", "12.01.2027".
+func choreTime(l i18n.Locale, p Params) string {
+	switch p.Subject {
+	case ChoreEpoch:
+		return i18n.T(l, i18n.ReportEpoch, map[string]string{"n": p.Before})
+	case ChoreDay:
+		if d, err := time.Parse(time.DateOnly, p.Before); err == nil {
+			return d.Format("02.01.2006")
+		}
+		return p.Before
+	}
+	first, last, _ := strings.Cut(p.Before, "-")
+	if last != "" && last != first {
+		return i18n.T(l, i18n.ChoreWeeks, map[string]string{"first": first, "last": last})
+	}
+	return i18n.T(l, i18n.ChoreWeek, map[string]string{"week": first})
 }
 
 // Register adds the renderer of a kind; a second one for the same kind replaces the first.

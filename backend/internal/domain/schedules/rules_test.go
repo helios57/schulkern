@@ -33,6 +33,10 @@ func (e epochs) NextEpochStart(_ context.Context, _ halfdays.Querier, d time.Tim
 	return time.Time{}, false, e.err
 }
 
+func (epochs) Epochs(context.Context, halfdays.Querier, time.Time, time.Time) ([]halfdays.Epoch, error) {
+	return nil, nil
+}
+
 // UJ-02.S36, S37, S38 (Go): the rules of REQ-CUST-GOV-040, the mandatory half-days of the student's level, the notice period with its
 // boundary day and the start of an epoch. Each warns, and an approval over any of them needs a reason.
 func TestRules(t *testing.T) {

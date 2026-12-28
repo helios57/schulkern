@@ -40,6 +40,7 @@ var actionRows = map[Action]string{
 	ActionYearDecide:            "School year: create, reset or remove the preparation",
 	ActionChoresRead:            "Chore lists (Ämtli): keep chores, assign, check",
 	ActionChoresWrite:           "Chore lists (Ämtli): keep chores, assign, check",
+	ActionChoresTeam:            "Chore lists (Ämtli): keep chores, assign, check",
 	ActionModulesRead:           "Epochs: catalog and offerings",
 	ActionModulesWrite:          "Epochs: catalog and offerings",
 	ActionEpochsPrepare:         "Epochs: prepare, copy, take the children along",

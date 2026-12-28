@@ -43,9 +43,13 @@ const (
 	// KindRolesChanged: a staff member's roles (subject her account; before and after the roles'
 	// names). Its email is the one of the role change itself, so it has no neutral email.
 	KindRolesChanged = "core.roles_changed"
-	// KindChoreAssigned: a student was assigned to a chore of her class (slice 1D.1; subject the
-	// student; after the chore's name, before its school weeks as "<first>-<last>", ISO week numbers).
+	// KindChoreAssigned: a student was given a chore (UJ-19.S1; subject the student; after the chore's name, from the one whose place it takes; before for how
+	// long: its school weeks as "<first>-<last>", ISO week numbers, the number of the epoch with the subject ChoreEpoch, or the date with ChoreDay).
+	// KindChoreRemoved: she was taken off one, with the same parameters.
 	KindChoreAssigned = "core.chore_assigned"
+	KindChoreRemoved  = "core.chore_removed"
+	ChoreEpoch        = "epoch"
+	ChoreDay          = "day"
 	// KindClassTeacherChanged: the class teacher of a class was set, changed or cleared in the settings
 	// (slice 1D.17; the notice is about the reader's own account; before and after are the teachers' names, Params.Subject
 	// the class's name; sent to the old and the new class teacher).
@@ -414,6 +418,7 @@ var topics = map[string]i18n.Key{
 	KindGuardianUnlinked:       i18n.NoticeTopicGuardian,
 	KindRolesChanged:           i18n.NoticeTopicRoles,
 	KindChoreAssigned:          i18n.NoticeTopicChores,
+	KindChoreRemoved:           i18n.NoticeTopicChores,
 	KindClassTeacherChanged:    i18n.NoticeTopicClassTeacher,
 	KindStudentLevel:           i18n.NoticeTopicLevel,
 	KindStudentClass:           i18n.NoticeTopicClass,

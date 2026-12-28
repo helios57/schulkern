@@ -12220,6 +12220,54 @@
       "json": "note",
       "type": "string",
       "description": "Optional note, at most 200 characters after trimming spaces."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "UUID of the site of a list of a level."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "UUID of the level of a list of a level; then class_id is empty."
+     },
+     {
+      "name": "weekdays",
+      "json": "weekdays",
+      "type": "int32[]",
+      "description": "The weekdays, 1 Monday to 5 Friday; none is all of them."
+     },
+     {
+      "name": "parts",
+      "json": "parts",
+      "type": "DayPart[]",
+      "description": "The parts of the day.",
+      "values": [
+       "DAY_PART_UNSPECIFIED",
+       "DAY_PART_MORNING",
+       "DAY_PART_MIDDAY",
+       "DAY_PART_AFTERNOON"
+      ]
+     },
+     {
+      "name": "seats",
+      "json": "seats",
+      "type": "int32",
+      "description": "How many children it takes, at most 30; 0 for no number."
+     },
+     {
+      "name": "stands_in",
+      "json": "standsIn",
+      "type": "bool",
+      "description": "Whoever has it stands in wherever somebody is missing."
+     },
+     {
+      "name": "extra",
+      "json": "extra",
+      "type": "bool",
+      "description": "It is what a skipped chore brings beside itself; the chore that was it before is it no more."
      }
     ]
    },
@@ -12240,21 +12288,32 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "classId": "\u003cid from a List... answer\u003e",
     "name": "\u003cname\u003e",
-    "note": "\u003cfree text from the person\u003e"
+    "note": "\u003cfree text from the person\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "levelId": "\u003cid from a List... answer\u003e",
+    "weekdays": [
+     "\u003cnumber\u003e"
+    ],
+    "parts": [
+     "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e"
+    ],
+    "seats": "\u003cnumber\u003e",
+    "standsIn": "\u003ctrue or false: ask the person\u003e",
+    "extra": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"note\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/AddChore"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"weekdays\":[\"\u003cnumber\u003e\"],\"parts\":[\"\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e\"],\"seats\":\"\u003cnumber\u003e\",\"standsIn\":\"\u003ctrue or false: ask the person\u003e\",\"extra\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/AddChore"
   },
   {
    "service": "ChoreService",
    "package": "schulkern.core.v1",
    "name": "AssignChore",
    "path": "/api/v1/schulkern.core.v1.ChoreService/AssignChore",
-   "summary": "Assigns a student of the chore's class for the weeks first_week to last_week (Mondays).",
-   "description": "Assigns a student of the chore's class for the weeks first_week to last_week (Mondays). The family and, when the school admin assigns, the class teacher get a notice (PROFILES §3). INVALID_ARGUMENT \"weeks\" for a date that is no Monday, a last_week before first_week or weeks outside the school year, \"student_id\", \"chore_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION \"archived\" for an archived chore, \"not_in_class\" for a student who is not in the class today.",
+   "summary": "Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then.",
+   "description": "Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then. For weeks and an epoch the student, where the level says so her guardians, and, when the school admin assigns, the class teacher get a notice (PROFILES §3); for a day only the guardians do. Weeks that overlap an assignment of the same chore are saved only with override_reason: without it the answer has overlap and nothing is saved. INVALID_ARGUMENT \"weeks\" for a date that is no Monday, a last_week before first_week or weeks outside the school year, \"student_id\", \"chore_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION \"archived\" for an archived chore, \"not_in_class\" for a student who is not on the list today, \"holiday_weeks\" for weeks without a school day, \"period\" for a request that does not fit the rules of the level, \"no_school\" for a day without lessons, \"week_over\" for a day of a week that is over, \"term_over\" for an epoch that is over, \"not_skipped\" for an again_of that is not skipped any more; INVALID_ARGUMENT \"term_id\" for an epoch that nobody knows; PERMISSION_DENIED \"own_child\" for an own child in a list that is checked by the day or shows the guardians nothing.",
    "command": true,
    "template": true,
    "notes": [],
-   "overridable": false,
+   "overridable": true,
    "warnings": false,
    "rights": {
     "action": "chores.write",
@@ -12281,7 +12340,15 @@
     "chore",
     "class",
     "archived",
-    "not_in_class"
+    "not_in_class",
+    "holiday_weeks",
+    "period",
+    "no_school",
+    "week_over",
+    "term_over",
+    "not_skipped",
+    "term_id",
+    "own_child"
    ],
    "warningCodes": [],
    "request": {
@@ -12318,6 +12385,54 @@
       "json": "lastWeek",
       "type": "LocalDate",
       "description": "Monday of the last assigned week; not before first_week and in the school year."
+     },
+     {
+      "name": "term_id",
+      "json": "termId",
+      "type": "string",
+      "description": "UUID of the epoch; an empty chore_id then says that she has no chore in it, and class_id or level_id name the list."
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day."
+     },
+     {
+      "name": "override_reason",
+      "json": "overrideReason",
+      "type": "string",
+      "description": "Why weeks that overlap are saved, at most 200 characters."
+     },
+     {
+      "name": "again_of",
+      "json": "againOf",
+      "type": "string",
+      "description": "UUID of the skipped assignment that this one follows (a confirmed proposal)."
+     },
+     {
+      "name": "extra",
+      "json": "extra",
+      "type": "bool",
+      "description": "With again_of: it comes on top and does not count."
+     },
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "UUID of the class, for an assignment without a chore."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "UUID of the site, for an assignment without a chore."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "UUID of the level, for an assignment without a chore."
      }
     ]
    },
@@ -12330,7 +12445,13 @@
       "name": "assignment_id",
       "json": "assignmentId",
       "type": "string",
-      "description": "UUID of the new assignment."
+      "description": "UUID of the new assignment; empty when nothing was saved."
+     },
+     {
+      "name": "overlap",
+      "json": "overlap",
+      "type": "bool",
+      "description": "She has the chore in one of the weeks already: nothing was saved without a reason."
      }
     ]
    },
@@ -12347,17 +12468,120 @@
      "year": "\u003cnumber\u003e",
      "month": "\u003cnumber\u003e",
      "day": "\u003cnumber\u003e"
+    },
+    "termId": "\u003cid from a List... answer\u003e",
+    "day": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "againOf": "\u003cagain of\u003e",
+    "extra": "\u003ctrue or false: ask the person\u003e",
+    "classId": "\u003cid from a List... answer\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "levelId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"choreId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"firstWeek\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastWeek\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"termId\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"againOf\":\"\u003cagain of\u003e\",\"extra\":\"\u003ctrue or false: ask the person\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/AssignChore"
+  },
+  {
+   "service": "ChoreService",
+   "package": "schulkern.core.v1",
+   "name": "ChangeChore",
+   "path": "/api/v1/schulkern.core.v1.ChoreService/ChangeChore",
+   "summary": "Changes a chore of a list.",
+   "description": "Changes a chore of a list. ABORTED \"stale\" when somebody else saved since; INVALID_ARGUMENT, NOT_FOUND, PERMISSION_DENIED and ALREADY_EXISTS as AddChore, and FAILED_PRECONDITION \"archived\" for a chore that was removed. Nobody is told.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "chores.write",
+    "row": "Chore lists (Ämtli): keep chores, assign, check",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "ALREADY_EXISTS",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "stale",
+    "archived"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ChangeChoreRequest",
+    "fullName": "schulkern.core.v1.ChangeChoreRequest",
+    "description": "Asks to change a chore.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable."
+     },
+     {
+      "name": "chore",
+      "json": "chore",
+      "type": "Chore",
+      "description": "The chore with its ID and the version that was opened; archived is ignored."
+     }
+    ]
+   },
+   "response": {
+    "name": "ChangeChoreResponse",
+    "fullName": "schulkern.core.v1.ChangeChoreResponse",
+    "description": "The chore that was changed.",
+    "fields": [
+     {
+      "name": "chore",
+      "json": "chore",
+      "type": "Chore",
+      "description": "The chore with its new version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "chore": {
+     "id": "\u003cid from a List... answer\u003e",
+     "name": "\u003cname\u003e",
+     "note": "\u003cfree text from the person\u003e",
+     "archived": "\u003ctrue or false: ask the person\u003e",
+     "weekdays": [
+      "\u003cnumber\u003e"
+     ],
+     "parts": [
+      "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e"
+     ],
+     "seats": "\u003cnumber\u003e",
+     "standsIn": "\u003ctrue or false: ask the person\u003e",
+     "extra": "\u003ctrue or false: ask the person\u003e",
+     "version": "\u003cnumber\u003e",
+     "uncovered": [
+      "\u003cnumber\u003e"
+     ]
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"choreId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"firstWeek\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastWeek\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/AssignChore"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"chore\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"archived\":\"\u003ctrue or false: ask the person\u003e\",\"weekdays\":[\"\u003cnumber\u003e\"],\"parts\":[\"\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e\"],\"seats\":\"\u003cnumber\u003e\",\"standsIn\":\"\u003ctrue or false: ask the person\u003e\",\"extra\":\"\u003ctrue or false: ask the person\u003e\",\"version\":\"\u003cnumber\u003e\",\"uncovered\":[\"\u003cnumber\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/ChangeChore"
   },
   {
    "service": "ChoreService",
    "package": "schulkern.core.v1",
    "name": "ExportChoreGrid",
    "path": "/api/v1/schulkern.core.v1.ChoreService/ExportChoreGrid",
-   "summary": "The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns, each cell the chores with their check.",
-   "description": "The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns, each cell the chores with their check. INVALID_ARGUMENT \"weeks\" for a date that is no Monday, a last_week before first_week or more than 6 weeks, \"class_id\" (no UUID); NOT_FOUND \"class\" for a class that is unknown or not of the current school year; PERMISSION_DENIED \"class\" for any role that may not read the class.",
+   "summary": "A list as an A4 portrait PDF to hang up: the week, a day or the chores (paper), with the first names and the initial of the last name and up to 3 empty columns for notes.",
+   "description": "A list as an A4 portrait PDF to hang up: the week, a day or the chores (paper), with the first names and the initial of the last name and up to 3 empty columns for notes. For school weeks the grid has the weeks in columns with their checks. What is counted and who skipped a chore is on none. INVALID_ARGUMENT \"day\" (none, for a list by the day or the epoch), \"note_columns\" (more than 3), \"weeks\" for a date that is no Monday, a last_week before first_week or more than 6 weeks, \"class_id\" (no UUID); NOT_FOUND \"class\" for a class that is unknown or not of the current school year; PERMISSION_DENIED \"class\" for any role that may not read the class.",
    "command": false,
    "template": false,
    "notes": [],
@@ -12384,6 +12608,8 @@
     "PERMISSION_DENIED"
    ],
    "reasons": [
+    "day",
+    "note_columns",
     "weeks",
     "class_id",
     "class"
@@ -12411,6 +12637,42 @@
       "json": "lastWeek",
       "type": "LocalDate",
       "description": "Monday of the last week in the grid, not before first_week; at most 6 weeks counting both ends."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "UUID of the site of a list of a level."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "UUID of the level of a list of a level."
+     },
+     {
+      "name": "paper",
+      "json": "paper",
+      "type": "ChorePaper",
+      "description": "What is printed.",
+      "values": [
+       "CHORE_PAPER_UNSPECIFIED",
+       "CHORE_PAPER_WEEK",
+       "CHORE_PAPER_DAY",
+       "CHORE_PAPER_CHORES"
+      ]
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day of the list, or a day of the week."
+     },
+     {
+      "name": "note_columns",
+      "json": "noteColumns",
+      "type": "int32",
+      "description": "How many empty columns for notes, at most 3."
      }
     ]
    },
@@ -12444,9 +12706,170 @@
      "year": 2027,
      "month": 1,
      "day": 11
-    }
+    },
+    "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "paper": "CHORE_PAPER_WEEK",
+    "day": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    },
+    "noteColumns": 1
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"firstWeek\":{\"year\":2027,\"month\":1,\"day\":11},\"lastWeek\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/ExportChoreGrid"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"firstWeek\":{\"year\":2027,\"month\":1,\"day\":11},\"lastWeek\":{\"year\":2027,\"month\":1,\"day\":11},\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"levelId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"paper\":\"CHORE_PAPER_WEEK\",\"day\":{\"year\":2027,\"month\":1,\"day\":11},\"noteColumns\":1}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/ExportChoreGrid"
+  },
+  {
+   "service": "ChoreService",
+   "package": "schulkern.core.v1",
+   "name": "GetChorePlan",
+   "path": "/api/v1/schulkern.core.v1.ChoreService/GetChorePlan",
+   "summary": "A list whose chores are given for an epoch or for a day, as it stands on a day: who has what, who is there, what is free, and the proposals of the program, which nobody has confirmed yet.",
+   "description": "A list whose chores are given for an epoch or for a day, as it stands on a day: who has what, who is there, what is free, and the proposals of the program, which nobody has confirmed yet. Read by the team of the level and the office. A child kept from the caller is not in it, an own child only as her guardians read it. INVALID_ARGUMENT \"class_id\", \"site_id\", \"level_id\" or \"term_id\" (no UUID, or an epoch nobody knows), \"day\" (no date); NOT_FOUND \"class\"; PERMISSION_DENIED \"class\"; FAILED_PRECONDITION \"period\" for a list by school weeks.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "chores.team",
+    "row": "Chore lists (Ämtli): keep chores, assign, check",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "class_id",
+    "site_id",
+    "level_id",
+    "term_id",
+    "day",
+    "class",
+    "period"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetChorePlanRequest",
+    "fullName": "schulkern.core.v1.GetChorePlanRequest",
+    "description": "Asks for a list by the epoch or by the day.",
+    "fields": [
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "UUID of the class; empty for a list of a level."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "UUID of the site of a list of a level; empty while the school has no sites."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "UUID of the level; empty for a list of a class."
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day; without one today, or the next school day."
+     },
+     {
+      "name": "term_id",
+      "json": "termId",
+      "type": "string",
+      "description": "UUID of the epoch: of the distribution in a list by the epoch, of the counts in a list by the day. Without one that of the day, or the next one."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetChorePlanResponse",
+    "fullName": "schulkern.core.v1.GetChorePlanResponse",
+    "description": "A list by the epoch or by the day.",
+    "fields": [
+     {
+      "name": "class_name",
+      "json": "className",
+      "type": "string",
+      "description": "Name of the class; empty for a list of a level."
+     },
+     {
+      "name": "rules",
+      "json": "rules",
+      "type": "ChoreRules",
+      "description": "Its rules."
+     },
+     {
+      "name": "editable",
+      "json": "editable",
+      "type": "bool",
+      "description": "The caller may change it."
+     },
+     {
+      "name": "chores",
+      "json": "chores",
+      "type": "Chore[]",
+      "description": "The chores that are in use, by name."
+     },
+     {
+      "name": "terms",
+      "json": "terms",
+      "type": "ChoreTerm[]",
+      "description": "The epochs of the school year."
+     },
+     {
+      "name": "term_id",
+      "json": "termId",
+      "type": "string",
+      "description": "UUID of the epoch that is shown or counted; empty for none."
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day that is shown."
+     },
+     {
+      "name": "days",
+      "json": "days",
+      "type": "ChoreDay[]",
+      "description": "The day of the list by the epoch, or Monday to Friday of the week of the day."
+     },
+     {
+      "name": "pupils",
+      "json": "pupils",
+      "type": "ChorePupil[]",
+      "description": "The children of the list: by the day whoever had the fewest chores first, by the epoch by first name."
+     }
+    ]
+   },
+   "example": {
+    "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "day": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    },
+    "termId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"levelId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"day\":{\"year\":2027,\"month\":1,\"day\":11},\"termId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/GetChorePlan"
   },
   {
    "service": "ChoreService",
@@ -12488,13 +12911,25 @@
    "request": {
     "name": "GetClassChoresRequest",
     "fullName": "schulkern.core.v1.GetClassChoresRequest",
-    "description": "Asks for the chore view of one class.",
+    "description": "Asks for the chores of one list that are given for school weeks.",
     "fields": [
      {
       "name": "class_id",
       "json": "classId",
       "type": "string",
-      "description": "UUID of the class whose chores are requested."
+      "description": "UUID of the class whose chores are requested; empty for a list of a level."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "UUID of the site of a list of a level."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "UUID of the level of a list of a level."
      }
     ]
    },
@@ -12532,21 +12967,35 @@
       "json": "editable",
       "type": "bool",
       "description": "The caller may change the chores (the class teacher, the school admin); false for the secretary and for a teacher of another class."
+     },
+     {
+      "name": "weeks",
+      "json": "weeks",
+      "type": "LocalDate[]",
+      "description": "The Mondays of the school year's weeks with a school day: the only weeks that are shown and checked."
+     },
+     {
+      "name": "rules",
+      "json": "rules",
+      "type": "ChoreRules",
+      "description": "The rules of the list."
      }
     ]
    },
    "example": {
-    "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/GetClassChores"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"levelId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/GetClassChores"
   },
   {
    "service": "ChoreService",
    "package": "schulkern.core.v1",
    "name": "ListChoreClasses",
    "path": "/api/v1/schulkern.core.v1.ChoreService/ListChoreClasses",
-   "summary": "The active classes of the current school year whose chores the caller may read: every class for any teacher and the office, none for a student or a guardian.",
-   "description": "The active classes of the current school year whose chores the caller may read: every class for any teacher and the office, none for a student or a guardian. editable is set where she may change them: every class for the school admin, the own class for its class teacher.",
+   "summary": "The lists whose chores the caller may read: every class of the current school year for any teacher, the care staff and the office, and the lists of a level at a site for its team and the office; none for a student or a guardian.",
+   "description": "The lists whose chores the caller may read: every class of the current school year for any teacher, the care staff and the office, and the lists of a level at a site for its team and the office; none for a student or a guardian. editable is set where she may change them: everywhere for the school admin, the own class for its class teacher, a list of a level for its teachers.",
    "command": false,
    "template": false,
    "notes": [],
@@ -12586,11 +13035,72 @@
       "json": "classes",
       "type": "ChoreClass[]",
       "description": "The readable classes, each flagged with whether the caller may change its chores."
+     },
+     {
+      "name": "scope",
+      "json": "scope",
+      "type": "ListScope",
+      "description": "The site and the level she chose last (ContactListService.SetListScope), else those of her class or her coachees."
      }
     ]
    },
    "example": {},
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/ListChoreClasses"
+  },
+  {
+   "service": "ChoreService",
+   "package": "schulkern.core.v1",
+   "name": "ListChoreRules",
+   "path": "/api/v1/schulkern.core.v1.ChoreService/ListChoreRules",
+   "summary": "The rules of every level.",
+   "description": "The rules of every level. PERMISSION_DENIED for anybody but the school admin.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListChoreRulesRequest",
+    "fullName": "schulkern.core.v1.ListChoreRulesRequest",
+    "description": "Asks for the rules of every level; carries no fields.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListChoreRulesResponse",
+    "fullName": "schulkern.core.v1.ListChoreRulesResponse",
+    "description": "The rules of the levels.",
+    "fields": [
+     {
+      "name": "rules",
+      "json": "rules",
+      "type": "ChoreRules[]",
+      "description": "One entry per level, in the order of the grades."
+     },
+     {
+      "name": "epochs",
+      "json": "epochs",
+      "type": "bool",
+      "description": "The school has epochs, so a chore can be given for one."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/ListChoreRules"
   },
   {
    "service": "ChoreService",
@@ -12643,6 +13153,91 @@
    },
    "example": {},
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/ListFamilyChores"
+  },
+  {
+   "service": "ChoreService",
+   "package": "schulkern.core.v1",
+   "name": "MarkChore",
+   "path": "/api/v1/schulkern.core.v1.ChoreService/MarkChore",
+   "summary": "Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over.",
+   "description": "Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the team hears of it. INVALID_ARGUMENT \"assignment_id\" or \"idempotency_key\" (no UUID), \"state\"; NOT_FOUND \"assignment\"; PERMISSION_DENIED \"class\", \"own_child\"; FAILED_PRECONDITION \"period\" for a chore that is not checked by the day, \"day_not_started\", \"week_over\", \"excused\" for a child who was reported absent.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "chores.write",
+    "row": "Chore lists (Ämtli): keep chores, assign, check",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "assignment_id",
+    "idempotency_key",
+    "state",
+    "assignment",
+    "class",
+    "own_child",
+    "period",
+    "day_not_started",
+    "week_over",
+    "excused"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "MarkChoreRequest",
+    "fullName": "schulkern.core.v1.MarkChoreRequest",
+    "description": "Asks to say whether a chore of a day was done.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable."
+     },
+     {
+      "name": "assignment_id",
+      "json": "assignmentId",
+      "type": "string",
+      "description": "UUID of the assignment."
+     },
+     {
+      "name": "state",
+      "json": "state",
+      "type": "ChoreState",
+      "description": "Done or skipped.",
+      "values": [
+       "CHORE_STATE_UNSPECIFIED",
+       "CHORE_STATE_DONE",
+       "CHORE_STATE_SKIPPED"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "MarkChoreResponse",
+    "fullName": "schulkern.core.v1.MarkChoreResponse",
+    "description": "Confirms that it was stored; carries no fields.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "assignmentId": "\u003cid from a List... answer\u003e",
+    "state": "\u003cone of: CHORE_STATE_DONE, CHORE_STATE_SKIPPED\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"assignmentId\":\"\u003cid from a List... answer\u003e\",\"state\":\"\u003cone of: CHORE_STATE_DONE, CHORE_STATE_SKIPPED\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/MarkChore"
   },
   {
    "service": "ChoreService",
@@ -12720,10 +13315,165 @@
   {
    "service": "ChoreService",
    "package": "schulkern.core.v1",
+   "name": "RemoveChoreAssignment",
+   "path": "/api/v1/schulkern.core.v1.ChoreService/RemoveChoreAssignment",
+   "summary": "Takes a student off a chore again, for all its weeks, its epoch or its day; whoever was told of it is told of this.",
+   "description": "Takes a student off a chore again, for all its weeks, its epoch or its day; whoever was told of it is told of this. INVALID_ARGUMENT \"assignment_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"assignment\"; PERMISSION_DENIED \"class\", \"own_child\"; FAILED_PRECONDITION \"week_over\" for a day of a week that is over, \"checked\" when its last week was checked. Weeks that were checked stay: then the assignment ends with the last of them.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "chores.write",
+    "row": "Chore lists (Ämtli): keep chores, assign, check",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "assignment_id",
+    "idempotency_key",
+    "assignment",
+    "class",
+    "own_child",
+    "week_over",
+    "checked"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveChoreAssignmentRequest",
+    "fullName": "schulkern.core.v1.RemoveChoreAssignmentRequest",
+    "description": "Asks to take a student off a chore.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable."
+     },
+     {
+      "name": "assignment_id",
+      "json": "assignmentId",
+      "type": "string",
+      "description": "UUID of the assignment."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveChoreAssignmentResponse",
+    "fullName": "schulkern.core.v1.RemoveChoreAssignmentResponse",
+    "description": "Confirms that the assignment is gone; carries no fields.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "assignmentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"assignmentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/RemoveChoreAssignment"
+  },
+  {
+   "service": "ChoreService",
+   "package": "schulkern.core.v1",
+   "name": "SaveChoreRules",
+   "path": "/api/v1/schulkern.core.v1.ChoreService/SaveChoreRules",
+   "summary": "Saves the rules of a level, which hold at once; what was given under the rules before stays stored and is shown again with them.",
+   "description": "Saves the rules of a level, which hold at once; what was given under the rules before stays stored and is shown again with them. ABORTED \"stale\" when somebody else saved since; INVALID_ARGUMENT \"level_id\", \"period\", \"checking\" (one that does not fit the period), \"again\" (without the check by the day); NOT_FOUND \"level\"; FAILED_PRECONDITION \"no_epochs\" for the period of an epoch while the school has none.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "stale",
+    "level_id",
+    "period",
+    "checking",
+    "again",
+    "level",
+    "no_epochs"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveChoreRulesRequest",
+    "fullName": "schulkern.core.v1.SaveChoreRulesRequest",
+    "description": "Asks to save the rules of a level.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable."
+     },
+     {
+      "name": "rules",
+      "json": "rules",
+      "type": "ChoreRules",
+      "description": "The rules with the version that was opened; the name of the level is ignored."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveChoreRulesResponse",
+    "fullName": "schulkern.core.v1.SaveChoreRulesResponse",
+    "description": "The rules that were saved.",
+    "fields": [
+     {
+      "name": "rules",
+      "json": "rules",
+      "type": "ChoreRules",
+      "description": "The rules with their new version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "rules": {
+     "levelId": "\u003cid from a List... answer\u003e",
+     "levelName": "\u003clevel name\u003e",
+     "byLevel": "\u003ctrue or false: ask the person\u003e",
+     "period": "\u003cone of: CHORE_PERIOD_WEEKS, CHORE_PERIOD_EPOCH, CHORE_PERIOD_DAY\u003e",
+     "checking": "\u003cone of: CHORE_CHECKING_NONE, CHORE_CHECKING_WEEKLY, CHORE_CHECKING_DAILY\u003e",
+     "parents": "\u003ctrue or false: ask the person\u003e",
+     "again": "\u003ctrue or false: ask the person\u003e",
+     "version": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"rules\":{\"levelId\":\"\u003cid from a List... answer\u003e\",\"levelName\":\"\u003clevel name\u003e\",\"byLevel\":\"\u003ctrue or false: ask the person\u003e\",\"period\":\"\u003cone of: CHORE_PERIOD_WEEKS, CHORE_PERIOD_EPOCH, CHORE_PERIOD_DAY\u003e\",\"checking\":\"\u003cone of: CHORE_CHECKING_NONE, CHORE_CHECKING_WEEKLY, CHORE_CHECKING_DAILY\u003e\",\"parents\":\"\u003ctrue or false: ask the person\u003e\",\"again\":\"\u003ctrue or false: ask the person\u003e\",\"version\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/SaveChoreRules"
+  },
+  {
+   "service": "ChoreService",
+   "package": "schulkern.core.v1",
    "name": "SetChoreCheck",
    "path": "/api/v1/schulkern.core.v1.ChoreService/SetChoreCheck",
    "summary": "Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice.",
-   "description": "Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT \"assignment_id\" or \"idempotency_key\" (no UUID), \"week_start\" (no Monday); NOT_FOUND \"assignment\" or \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION \"outside_assignment\" for a week outside the assignment's weeks, \"week_not_started\" for a week after the current one.",
+   "description": "Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT \"assignment_id\" or \"idempotency_key\" (no UUID), \"week_start\" (no Monday); NOT_FOUND \"assignment\" or \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION \"outside_assignment\" for a week outside the assignment's weeks, \"week_not_started\" for a week after the current one, \"holiday_week\" for a week without a school day.",
    "command": true,
    "template": true,
    "notes": [],
@@ -12754,7 +13504,8 @@
     "chore",
     "class",
     "outside_assignment",
-    "week_not_started"
+    "week_not_started",
+    "holiday_week"
    ],
    "warningCodes": [],
    "request": {
@@ -12805,6 +13556,70 @@
     "done": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"assignmentId\":\"\u003cid from a List... answer\u003e\",\"weekStart\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"done\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/SetChoreCheck"
+  },
+  {
+   "service": "ChoreService",
+   "package": "schulkern.core.v1",
+   "name": "WaiveChore",
+   "path": "/api/v1/schulkern.core.v1.ChoreService/WaiveChore",
+   "summary": "Asks for nothing more after a skipped chore: its proposals end.",
+   "description": "Asks for nothing more after a skipped chore: its proposals end. The errors are those of MarkChore without \"state\", \"week_over\" and \"excused\"; FAILED_PRECONDITION \"not_skipped\" for a chore that nobody skipped.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "chores.write",
+    "row": "Chore lists (Ämtli): keep chores, assign, check",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "state",
+    "week_over",
+    "excused",
+    "not_skipped"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "WaiveChoreRequest",
+    "fullName": "schulkern.core.v1.WaiveChoreRequest",
+    "description": "Asks for nothing more after a skipped chore.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable."
+     },
+     {
+      "name": "assignment_id",
+      "json": "assignmentId",
+      "type": "string",
+      "description": "UUID of the skipped assignment."
+     }
+    ]
+   },
+   "response": {
+    "name": "WaiveChoreResponse",
+    "fullName": "schulkern.core.v1.WaiveChoreResponse",
+    "description": "Confirms that it was stored; carries no fields.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "assignmentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"assignmentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/WaiveChore"
   },
   {
    "service": "CommuneService",
@@ -14227,7 +15042,8 @@
        "LIST_KIND_LUNCH",
        "LIST_KIND_ABSENCES",
        "LIST_KIND_DOCUMENTS",
-       "LIST_KIND_OWN"
+       "LIST_KIND_OWN",
+       "LIST_KIND_CHORES"
       ]
      }
     ]
@@ -14249,9 +15065,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
     "levelId": "\u003cid from a List... answer\u003e",
-    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES, LIST_KIND_DOCUMENTS, LIST_KIND_OWN\u003e"
+    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES, LIST_KIND_DOCUMENTS, LIST_KIND_OWN, LIST_KIND_CHORES\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES, LIST_KIND_DOCUMENTS, LIST_KIND_OWN\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES, LIST_KIND_DOCUMENTS, LIST_KIND_OWN, LIST_KIND_CHORES\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
   },
   {
    "service": "DocumentService",
@@ -26747,6 +27563,12 @@
       "json": "studyTimeName",
       "type": "string",
       "description": "The school's own name of the *Modulform Blockzeit* (feature epochs), shown in every language; empty for the built-in one."
+     },
+     {
+      "name": "chores",
+      "json": "chores",
+      "type": "bool",
+      "description": "The person, or a child of hers whose level shows it to the guardians, has or had a chore (*Ämtli*) this school year: they stand in her menu."
      }
     ]
    },

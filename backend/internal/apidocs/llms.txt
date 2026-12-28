@@ -220,13 +220,20 @@
 ### ChoreService
 
 - /api/v1/schulkern.core.v1.ChoreService/AddChore  [roles TEACHER,SCHOOL_ADMIN]: Adds a chore to a class of the current school year.
-- /api/v1/schulkern.core.v1.ChoreService/AssignChore  [roles TEACHER,SCHOOL_ADMIN]: Assigns a student of the chore's class for the weeks first_week to last_week (Mondays).
-- /api/v1/schulkern.core.v1.ChoreService/ExportChoreGrid  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns, each cell the chores with their check.
+- /api/v1/schulkern.core.v1.ChoreService/AssignChore  [roles TEACHER,SCHOOL_ADMIN]: Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch term_id (it takes the place of what she had in it) or the day; in a list by the epoch a...
+- /api/v1/schulkern.core.v1.ChoreService/ChangeChore  [roles TEACHER,SCHOOL_ADMIN]: Changes a chore of a list.
+- /api/v1/schulkern.core.v1.ChoreService/ExportChoreGrid  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: A list as an A4 portrait PDF to hang up: the week, a day or the chores (paper), with the first names and the initial of the last name and up to 3 empty columns for notes.
+- /api/v1/schulkern.core.v1.ChoreService/GetChorePlan  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: A list whose chores are given for an epoch or for a day, as it stands on a day: who has what, who is there, what is free, and the proposals of the program, which nobody has confirmed yet.
 - /api/v1/schulkern.core.v1.ChoreService/GetClassChores  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The class view: the active chores and, per student of the class, the assignments of the school year (archived chores included) with their checks and the count of nicht erledigt.
-- /api/v1/schulkern.core.v1.ChoreService/ListChoreClasses  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The active classes of the current school year whose chores the caller may read: every class for any teacher and the office, none for a student or a guardian.
+- /api/v1/schulkern.core.v1.ChoreService/ListChoreClasses  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The lists whose chores the caller may read: every class of the current school year for any teacher, the care staff and the office, and the lists of a level at a site for its team and the office; none for a student or ...
+- /api/v1/schulkern.core.v1.ChoreService/ListChoreRules  [read only; roles SCHOOL_ADMIN]: The rules of every level.
 - /api/v1/schulkern.core.v1.ChoreService/ListFamilyChores  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The family view: the caller's own chores (a student) and those of her children (custody or academic view, not information only) in the current school year, children by first name.
+- /api/v1/schulkern.core.v1.ChoreService/MarkChore  [roles TEACHER,SCHOOL_ADMIN]: Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over.
 - /api/v1/schulkern.core.v1.ChoreService/RemoveChore  [roles TEACHER,SCHOOL_ADMIN]: Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is archived already stays so (archived = true).
+- /api/v1/schulkern.core.v1.ChoreService/RemoveChoreAssignment  [roles TEACHER,SCHOOL_ADMIN]: Takes a student off a chore again, for all its weeks, its epoch or its day; whoever was told of it is told of this.
+- /api/v1/schulkern.core.v1.ChoreService/SaveChoreRules  [roles SCHOOL_ADMIN]: Saves the rules of a level, which hold at once; what was given under the rules before stays stored and is shown again with them.
 - /api/v1/schulkern.core.v1.ChoreService/SetChoreCheck  [roles TEACHER,SCHOOL_ADMIN]: Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice.
+- /api/v1/schulkern.core.v1.ChoreService/WaiveChore  [roles TEACHER,SCHOOL_ADMIN]: Asks for nothing more after a skipped chore: its proposals end.
 
 ### CommuneService
 

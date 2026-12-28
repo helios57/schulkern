@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 
@@ -437,4 +438,28 @@ func TestRollCall_restricted(t *testing.T) {
 	}
 	fin := &safetyv1.FinishRollCallRequest{IdempotencyKey: key(), Part: morning, SiteId: s.lernwil, LevelId: s.level}
 	want(t, "she finishes the list", second(svc.FinishRollCall(guard(ctx, rollOf+"FinishRollCall", fin), fin)), codes.FailedPrecondition, "ask_office")
+}
+
+// What the check-in says for other lists (onsite.CheckIn; the chores of today): who is awaited, who is there and who is missing.
+func TestRollCall_saysWhoIsThere(t *testing.T) {
+	t.Parallel()
+	s := newCheckIn(t, true, true)
+	emma, levin := s.id("Emma Vogel"), s.id("Levin Kaufmann")
+	s.must(s.mark(claudia, said(emma, isHere, 0), said(levin, isMissing, 0)))
+	err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		got, err := s.rolls.CheckedIn(context.Background(), tx, s.clock.Now())
+		if got[emma] != onsite.Arrived || got[levin] != onsite.Lacking || got[s.julia] != onsite.Awaited {
+			t.Errorf("Emma %v, Levin %v, Julia %v", got[emma], got[levin], got[s.julia])
+		}
+		return err
+	})
+	s.must(err)
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	tx, err := s.pool.Begin(context.Background())
+	s.must(err)
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if _, err := s.rolls.CheckedIn(gone, tx, s.clock.Now()); err == nil {
+		t.Error("no error without a database")
+	}
 }

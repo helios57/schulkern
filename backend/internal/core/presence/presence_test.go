@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -432,4 +433,91 @@ func TestHooks_absentOn(t *testing.T) {
 	if got, err := h.AbsentOn(ctx, pool, leo, []time.Time{tue}); err != nil || !got[tue] {
 		t.Errorf("who comes only in the morning: %v, %v", got, err)
 	}
+}
+
+// Over is On for every day of a time: the enrolments, the school days, the week and who is away.
+func TestOver(t *testing.T) {
+	pool, ctx := testfx.NewPool(t), context.Background()
+	leo, mael := student(t, pool, "Leo", "Keller"), student(t, pool, "Mael", "Wyss")
+	windows(t, pool)
+	if _, err := pool.Exec(ctx, `UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-14') WHERE student_id = $1::uuid`, mael); err != nil {
+		t.Fatal(err)
+	}
+	h := &presence.Hooks{}
+	h.AddSource(spans{date(2027, 1, 12): {{StudentID: leo, Halves: presence.Halves{Morning: true}, Why: presence.Absent}}})
+	h.SetAttends(func(context.Context, presence.Querier, []string, time.Time, time.Time) (func(string, time.Time) presence.Halves, error) {
+		return func(id string, d time.Time) presence.Halves {
+			return presence.Halves{Morning: true, Afternoon: id != leo || d.Weekday() != time.Wednesday}
+		}, nil
+	})
+	first, last := date(2027, 1, 10), date(2027, 1, 15)
+	of, err := h.Over(ctx, pool, first, last, []string{leo, mael})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for day := first; !day.After(last); day = day.AddDate(0, 0, 1) {
+		on, err := h.On(ctx, pool, day, []string{leo, mael})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range []string{leo, mael} {
+			if got := of(id, day); got.Morning.Why != on[id].Morning.Why || got.Afternoon.Why != on[id].Afternoon.Why {
+				t.Errorf("%s of %s: %+v, On says %+v", day.Format(time.DateOnly), id, got, on[id])
+			}
+		}
+	}
+	if of(leo, date(2027, 1, 12)).Morning.Why != presence.Absent || of(mael, date(2027, 1, 14)).Morning.Why != presence.NotEnrolled || of(leo, first).Morning.Why != presence.NoSchool {
+		t.Error("the days of Leo and Mael")
+	}
+	if of, err := (&presence.Hooks{}).Over(ctx, pool, first, last, nil); err != nil || of(leo, last).Morning.Why != presence.NotEnrolled {
+		t.Errorf("nobody asked for: %v", err)
+	}
+	for _, broken := range []func(*presence.Hooks){
+		func(h *presence.Hooks) { h.AddSource(brokenAway{}) },
+		func(h *presence.Hooks) {
+			h.SetAttends(func(context.Context, presence.Querier, []string, time.Time, time.Time) (func(string, time.Time) presence.Halves, error) {
+				return nil, errors.New("broken")
+			})
+		},
+	} {
+		h := &presence.Hooks{}
+		broken(h)
+		if _, err := h.Over(ctx, pool, first, last, []string{leo}); err == nil {
+			t.Error("a source that cannot be read")
+		}
+	}
+	for at := 1; at <= 3; at++ {
+		if _, err := h.Over(ctx, &losing{Querier: pool, at: at}, first, last, []string{leo}); err == nil {
+			t.Errorf("without statement %d", at)
+		}
+	}
+}
+
+type brokenAway struct{}
+
+func (brokenAway) Away(context.Context, presence.Querier, time.Time, time.Time, []string) ([]presence.Span, error) {
+	return nil, errors.New("broken")
+}
+
+// losing is a database that loses one statement.
+type losing struct {
+	presence.Querier
+	at, asked int
+}
+
+func (l *losing) ctx(ctx context.Context) context.Context {
+	if l.asked++; l.asked != l.at {
+		return ctx
+	}
+	gone, cancel := context.WithCancel(ctx)
+	cancel()
+	return gone
+}
+
+func (l *losing) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	return l.Querier.Query(l.ctx(ctx), sql, args...)
+}
+
+func (l *losing) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	return l.Querier.QueryRow(l.ctx(ctx), sql, args...)
 }

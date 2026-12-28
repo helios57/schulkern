@@ -1,12 +1,13 @@
-// ChoreService: the chore lists of a class (*Ämtli*; REQ-CUST-OPS-019; slice 1D.1, UJ-19.S1, S2, S3,
-// S20, E1). The class teacher keeps the chores of the school year, assigns students of the class for
-// whole school weeks (stored as their Mondays) and checks them week by week; the families see their
-// own children's chores. Overlaps, holiday weeks and removal notices follow in slice 1D.8.
+// ChoreService: the chore lists (*Ämtli*; REQ-CUST-OPS-019, -040 to -044). Each level of the school has its rules (ChoreRules): a list belongs to a
+// class or to a level at a site, chores are given for school weeks (stored as their Mondays), for an epoch or for a day, and are checked never, by the
+// week or by the day. A request names its list by class_id, or by level_id with site_id (empty while the school has no sites).
 syntax = "proto3";
 
 package schulkern.core.v1;
 
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/lists.proto";
+import "schulkern/core/v1/staff_plan.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
@@ -15,9 +16,9 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // for the secretary, ✓ for the school admin. The RPC rule lets the roles in; the service decides on
 // the class (PERMISSION_DENIED for a teacher of another class) and on the family (own children only).
 service ChoreService {
-  // The active classes of the current school year whose chores the caller may read: every class for any teacher and
-  // the office, none for a student or a guardian. editable is set where she may change them: every class for the
-  // school admin, the own class for its class teacher.
+  // The lists whose chores the caller may read: every class of the current school year for any teacher, the care staff and the office, and the
+  // lists of a level at a site for its team and the office; none for a student or a guardian. editable is set where she may change them:
+  // everywhere for the school admin, the own class for its class teacher, a list of a level for its teachers.
   rpc ListChoreClasses(ListChoreClassesRequest) returns (ListChoreClassesResponse);
   // The class view: the active chores and, per student of the class, the assignments of the school
   // year (archived chores included) with their checks and the count of nicht erledigt. Read by the school
@@ -35,30 +36,344 @@ service ChoreService {
   // class that is unknown or not of the current school year; PERMISSION_DENIED "class" unless the caller is the
   // school admin or the class teacher; ALREADY_EXISTS "name" for a name the class has (archived chores count).
   rpc AddChore(AddChoreRequest) returns (AddChoreResponse);
-  // Assigns a student of the chore's class for the weeks first_week to last_week (Mondays). The
-  // family and, when the school admin assigns, the class teacher get a notice (PROFILES §3).
+  // Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch
+  // term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then. For weeks and an epoch
+  // the student, where the level says so her guardians, and, when the school admin assigns, the class teacher get a notice (PROFILES §3); for a day
+  // only the guardians do. Weeks that overlap an assignment of the same chore are saved only with override_reason: without it the answer
+  // has overlap and nothing is saved.
   // INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week before first_week or weeks outside
   // the school year, "student_id", "chore_id" or "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED
   // "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
-  // archived chore, "not_in_class" for a student who is not in the class today.
+  // archived chore, "not_in_class" for a student who is not on the list today, "holiday_weeks" for weeks without a school day, "period" for a request
+  // that does not fit the rules of the level, "no_school" for a day without lessons, "week_over" for a day of a week that is over,
+  // "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more; INVALID_ARGUMENT
+  // "term_id" for an epoch that nobody knows; PERMISSION_DENIED "own_child" for an own child in a list that is checked by the day or shows the guardians nothing.
   rpc AssignChore(AssignChoreRequest) returns (AssignChoreResponse);
   // Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT
   // "assignment_id" or "idempotency_key" (no UUID), "week_start" (no Monday); NOT_FOUND "assignment" or "chore";
   // PERMISSION_DENIED "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION
   // "outside_assignment" for a week outside the assignment's weeks, "week_not_started" for a week after the
-  // current one.
+  // current one, "holiday_week" for a week without a school day.
   rpc SetChoreCheck(SetChoreCheckRequest) returns (SetChoreCheckResponse);
   // Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is
   // archived already stays so (archived = true). Nobody is told. INVALID_ARGUMENT "chore_id" or
   // "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED "class" unless the caller is the school
   // admin or the class teacher.
   rpc RemoveChore(RemoveChoreRequest) returns (RemoveChoreResponse);
-  // The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns,
-  // each cell the chores with their check. INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week
+  // A list as an A4 portrait PDF to hang up: the week, a day or the chores (paper), with the first names and the initial of the last name and
+  // up to 3 empty columns for notes. For school weeks the grid has the weeks in columns with their checks. What is counted and who skipped a chore is on none.
+  // INVALID_ARGUMENT "day" (none, for a list by the day or the epoch), "note_columns" (more than 3), "weeks" for a date that is no Monday, a last_week
   // before first_week or more than 6 weeks, "class_id" (no UUID); NOT_FOUND "class" for a class that is unknown
   // or not of the current school year; PERMISSION_DENIED "class" for any role that may not read the class.
   rpc ExportChoreGrid(ExportChoreGridRequest) returns (ExportChoreGridResponse);
+  // A list whose chores are given for an epoch or for a day, as it stands on a day: who has what, who is there, what is free, and the
+  // proposals of the program, which nobody has confirmed yet. Read by the team of the level and the office. A child kept from the caller is not in it, an own
+  // child only as her guardians read it. INVALID_ARGUMENT "class_id", "site_id", "level_id" or "term_id" (no UUID, or an epoch nobody knows), "day" (no date);
+  // NOT_FOUND "class"; PERMISSION_DENIED "class"; FAILED_PRECONDITION "period" for a list by school weeks.
+  rpc GetChorePlan(GetChorePlanRequest) returns (GetChorePlanResponse);
+  // Changes a chore of a list. ABORTED "stale" when somebody else saved since; INVALID_ARGUMENT, NOT_FOUND, PERMISSION_DENIED and
+  // ALREADY_EXISTS as AddChore, and FAILED_PRECONDITION "archived" for a chore that was removed. Nobody is told.
+  rpc ChangeChore(ChangeChoreRequest) returns (ChangeChoreResponse);
+  // Takes a student off a chore again, for all its weeks, its epoch or its day; whoever was told of it is told of this. INVALID_ARGUMENT "assignment_id" or
+  // "idempotency_key" (no UUID); NOT_FOUND "assignment"; PERMISSION_DENIED "class", "own_child"; FAILED_PRECONDITION "week_over" for a day of a week that is over,
+  // "checked" when its last week was checked. Weeks that were checked stay: then the assignment ends with the last of them.
+  rpc RemoveChoreAssignment(RemoveChoreAssignmentRequest) returns (RemoveChoreAssignmentResponse);
+  // Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over. Only the
+  // team hears of it. INVALID_ARGUMENT "assignment_id" or "idempotency_key" (no UUID), "state"; NOT_FOUND "assignment"; PERMISSION_DENIED "class", "own_child";
+  // FAILED_PRECONDITION "period" for a chore that is not checked by the day, "day_not_started", "week_over", "excused" for a child who was reported absent.
+  rpc MarkChore(MarkChoreRequest) returns (MarkChoreResponse);
+  // Asks for nothing more after a skipped chore: its proposals end. The errors are those of MarkChore without "state", "week_over" and "excused";
+  // FAILED_PRECONDITION "not_skipped" for a chore that nobody skipped.
+  rpc WaiveChore(WaiveChoreRequest) returns (WaiveChoreResponse);
+  // The rules of every level. PERMISSION_DENIED for anybody but the school admin.
+  rpc ListChoreRules(ListChoreRulesRequest) returns (ListChoreRulesResponse);
+  // Saves the rules of a level, which hold at once; what was given under the rules before stays stored and is shown again with them. ABORTED "stale" when somebody
+  // else saved since; INVALID_ARGUMENT "level_id", "period", "checking" (one that does not fit the period), "again" (without the check by the day);
+  // NOT_FOUND "level"; FAILED_PRECONDITION "no_epochs" for the period of an epoch while the school has none.
+  rpc SaveChoreRules(SaveChoreRulesRequest) returns (SaveChoreRulesResponse);
 }
+
+// For how long a chore is given.
+enum ChorePeriod {
+  // Not set.
+  CHORE_PERIOD_UNSPECIFIED = 0;
+  // For whole school weeks.
+  CHORE_PERIOD_WEEKS = 1;
+  // For an epoch.
+  CHORE_PERIOD_EPOCH = 2;
+  // For one day.
+  CHORE_PERIOD_DAY = 3;
+}
+
+// How chores are checked.
+enum ChoreChecking {
+  // Not set.
+  CHORE_CHECKING_UNSPECIFIED = 0;
+  // Not at all.
+  CHORE_CHECKING_NONE = 1;
+  // By the week: erledigt or nicht erledigt; only for chores given for weeks.
+  CHORE_CHECKING_WEEKLY = 2;
+  // By the day: done or skipped, with counting; only for chores given for a day.
+  CHORE_CHECKING_DAILY = 3;
+}
+
+// What was said of a chore of a day.
+enum ChoreState {
+  // Nothing: it counts as done when the day is over.
+  CHORE_STATE_UNSPECIFIED = 0;
+  // Done.
+  CHORE_STATE_DONE = 1;
+  // Skipped.
+  CHORE_STATE_SKIPPED = 2;
+}
+
+// Whether a child of a list is there on a day.
+enum ChorePresence {
+  // Not known.
+  CHORE_PRESENCE_UNSPECIFIED = 0;
+  // She is there, or expected.
+  CHORE_PRESENCE_HERE = 1;
+  // Expected, and not ticked yet at the check-in of today.
+  CHORE_PRESENCE_OPEN = 2;
+  // Reported absent, away with the school, or missing at the check-in.
+  CHORE_PRESENCE_AWAY = 3;
+  // Her week does not hold the day.
+  CHORE_PRESENCE_NOT_HER_DAY = 4;
+}
+
+// What is printed.
+enum ChorePaper {
+  // The week, as CHORE_PAPER_WEEK.
+  CHORE_PAPER_UNSPECIFIED = 0;
+  // The grid of the weeks, or of the days of a week.
+  CHORE_PAPER_WEEK = 1;
+  // The list of a day by first name.
+  CHORE_PAPER_DAY = 2;
+  // The chores with who has them.
+  CHORE_PAPER_CHORES = 3;
+}
+
+// The rules of a level for its chores (REQ-CUST-OPS-040).
+message ChoreRules {
+  // UUID of the level.
+  string level_id = 1;
+  // Name of the level.
+  string level_name = 2;
+  // The lists belong to the level at a site, kept by its teachers; else to a class, kept by its class teacher.
+  bool by_level = 3;
+  // For how long a chore is given.
+  ChorePeriod period = 4;
+  // How it is checked.
+  ChoreChecking checking = 5;
+  // The guardians see the chores of their child and are told of them. A student sees her own in any case.
+  bool parents = 6;
+  // Whoever skips a chore has it again on the next day she is there, and with it the chore of the list that is marked extra, if there is one.
+  bool again = 7;
+  // Version of the row, 0 while the level has the defaults.
+  int64 version = 8;
+}
+
+// Asks for the rules of every level; carries no fields.
+message ListChoreRulesRequest {}
+
+// The rules of the levels.
+message ListChoreRulesResponse {
+  // One entry per level, in the order of the grades.
+  repeated ChoreRules rules = 1;
+  // The school has epochs, so a chore can be given for one.
+  bool epochs = 2;
+}
+
+// Asks to save the rules of a level.
+message SaveChoreRulesRequest {
+  // UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The rules with the version that was opened; the name of the level is ignored.
+  ChoreRules rules = 2;
+}
+
+// The rules that were saved.
+message SaveChoreRulesResponse {
+  // The rules with their new version.
+  ChoreRules rules = 1;
+}
+
+// An epoch as the lists need it.
+message ChoreTerm {
+  // UUID of the epoch.
+  string id = 1;
+  // Its number in the school year.
+  int32 number = 2;
+  // Its first day.
+  schulkern.common.v1.LocalDate first_day = 3;
+  // Its last day.
+  schulkern.common.v1.LocalDate last_day = 4;
+}
+
+// Asks for a list by the epoch or by the day.
+message GetChorePlanRequest {
+  // UUID of the class; empty for a list of a level.
+  string class_id = 1;
+  // UUID of the site of a list of a level; empty while the school has no sites.
+  string site_id = 2;
+  // UUID of the level; empty for a list of a class.
+  string level_id = 3;
+  // The day; without one today, or the next school day.
+  schulkern.common.v1.LocalDate day = 4;
+  // UUID of the epoch: of the distribution in a list by the epoch, of the counts in a list by the day. Without one that of the day, or the next one.
+  string term_id = 5;
+}
+
+// A list by the epoch or by the day.
+message GetChorePlanResponse {
+  // Name of the class; empty for a list of a level.
+  string class_name = 1;
+  // Its rules.
+  ChoreRules rules = 2;
+  // The caller may change it.
+  bool editable = 3;
+  // The chores that are in use, by name.
+  repeated Chore chores = 4;
+  // The epochs of the school year.
+  repeated ChoreTerm terms = 5;
+  // UUID of the epoch that is shown or counted; empty for none.
+  string term_id = 6;
+  // The day that is shown.
+  schulkern.common.v1.LocalDate day = 7;
+  // The day of the list by the epoch, or Monday to Friday of the week of the day.
+  repeated ChoreDay days = 8;
+  // The children of the list: by the day whoever had the fewest chores first, by the epoch by first name.
+  repeated ChorePupil pupils = 9;
+}
+
+// A child of a list by the epoch or by the day.
+message ChorePupil {
+  // UUID of the student.
+  string student_id = 1;
+  // First name.
+  string first_name = 2;
+  // Last name.
+  string last_name = 3;
+  // Whether she is there on the day.
+  ChorePresence presence = 4;
+  // "HH:MM" when she comes later, or empty.
+  string comes = 5;
+  // "HH:MM" when she leaves earlier, or empty.
+  string leaves = 6;
+  // How many chores counted for her in the epoch; 0 for a list that is not checked by the day.
+  int32 count = 7;
+  // How often she had which chore, by its name.
+  repeated ChoreCount counts = 8;
+  // An own child of the caller: nothing is counted or marked here, and nothing can be changed.
+  bool own_child = 9;
+  // UUID of her assignment for the epoch; empty while nobody has said anything.
+  string assignment_id = 10;
+  // UUID of her chore for the epoch; empty with an assignment_id: she has none.
+  string chore_id = 11;
+  // Name of the chore she had in the epoch before; empty for none.
+  string previous_chore = 12;
+}
+
+// How often a child had a chore.
+message ChoreCount {
+  // Name of the chore.
+  string name = 1;
+  // How often it counted.
+  int32 count = 2;
+}
+
+// A day of a list.
+message ChoreDay {
+  // The day.
+  schulkern.common.v1.LocalDate day = 1;
+  // There are lessons.
+  bool school = 2;
+  // The chores of the day, by name.
+  repeated ChoreDuty duties = 3;
+}
+
+// A chore on a day.
+message ChoreDuty {
+  // UUID of the chore.
+  string chore_id = 1;
+  // Who has it, and who the program proposes.
+  repeated ChoreDoer doers = 2;
+  // How many places are free because somebody is missing or nobody has it yet; proposals do not fill one.
+  int32 free = 3;
+}
+
+// Who has a chore on a day.
+message ChoreDoer {
+  // UUID of the assignment; empty for a proposal.
+  string assignment_id = 1;
+  // UUID of the student.
+  string student_id = 2;
+  // First name and as much of the last name as tells her from the others.
+  string name = 3;
+  // She is not there, so the chore is free and does not count for her.
+  bool away = 4;
+  // What was said of it.
+  ChoreState state = 5;
+  // It comes on top of a skipped one and does not count.
+  bool extra = 6;
+  // UUID of the skipped assignment that it follows; empty for none.
+  string again_of = 7;
+  // In a list by the epoch: she stands in on this day alone.
+  bool stands_in = 8;
+  // A proposal that nobody has confirmed.
+  bool proposed = 9;
+  // It was skipped, and the program still proposes what follows from it.
+  bool owes = 10;
+}
+
+// Asks to change a chore.
+message ChangeChoreRequest {
+  // UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The chore with its ID and the version that was opened; archived is ignored.
+  Chore chore = 2;
+}
+
+// The chore that was changed.
+message ChangeChoreResponse {
+  // The chore with its new version.
+  Chore chore = 1;
+}
+
+// Asks to take a student off a chore.
+message RemoveChoreAssignmentRequest {
+  // UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // UUID of the assignment.
+  string assignment_id = 2;
+}
+
+// Confirms that the assignment is gone; carries no fields.
+message RemoveChoreAssignmentResponse {}
+
+// Asks to say whether a chore of a day was done.
+message MarkChoreRequest {
+  // UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // UUID of the assignment.
+  string assignment_id = 2;
+  // Done or skipped.
+  ChoreState state = 3;
+}
+
+// Confirms that it was stored; carries no fields.
+message MarkChoreResponse {}
+
+// Asks for nothing more after a skipped chore.
+message WaiveChoreRequest {
+  // UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // UUID of the skipped assignment.
+  string assignment_id = 2;
+}
+
+// Confirms that it was stored; carries no fields.
+message WaiveChoreResponse {}
 
 // Asks for the classes whose chores the caller may read; carries no fields.
 message ListChoreClassesRequest {}
@@ -67,22 +382,36 @@ message ListChoreClassesRequest {}
 message ListChoreClassesResponse {
   // The readable classes, each flagged with whether the caller may change its chores.
   repeated ChoreClass classes = 1;
+  // The site and the level she chose last (ContactListService.SetListScope), else those of her class or her coachees.
+  ListScope scope = 2;
 }
 
-// A class whose chore list the caller may read.
+// A list of chores that the caller may read: of a class, or of a level at a site.
 message ChoreClass {
-  // UUID of the class.
+  // UUID of the class; empty for a list of a level.
   string class_id = 1;
-  // Display name of the class.
+  // Display name of the class; empty for a list of a level.
   string name = 2;
-  // True when the caller may change the class's chores (the class teacher, the school admin).
+  // True when the caller may change the chores (the class teacher or the teachers of the level, the school admin).
   bool editable = 3;
+  // UUID of the site of the class or the level; empty while the school has no sites.
+  string site_id = 4;
+  // Name of the site.
+  string site_name = 5;
+  // The rules of the list with the level: that of the list, or the one that most children of the class have.
+  ChoreRules rules = 6;
+  // It is the list of the caller's own class or team: it opens first.
+  bool own = 7;
 }
 
-// Asks for the chore view of one class.
+// Asks for the chores of one list that are given for school weeks.
 message GetClassChoresRequest {
-  // UUID of the class whose chores are requested.
+  // UUID of the class whose chores are requested; empty for a list of a level.
   string class_id = 1;
+  // UUID of the site of a list of a level.
+  string site_id = 2;
+  // UUID of the level of a list of a level.
+  string level_id = 3;
 }
 
 // The chore view of one class: its active chores and its students with their assignments.
@@ -98,6 +427,10 @@ message GetClassChoresResponse {
   // The caller may change the chores (the class teacher, the school admin); false for the secretary and for a
   // teacher of another class.
   bool editable = 5;
+  // The Mondays of the school year's weeks with a school day: the only weeks that are shown and checked.
+  repeated schulkern.common.v1.LocalDate weeks = 6;
+  // The rules of the list.
+  ChoreRules rules = 7;
 }
 
 // A chore of a class (*Ämtli*), for example watering the plants.
@@ -110,6 +443,20 @@ message Chore {
   string note = 3;
   // True when the chore was removed from the active list but is kept because it has checks.
   bool archived = 4;
+  // The weekdays it is done on: 1 Monday to 5 Friday.
+  repeated int32 weekdays = 5;
+  // The parts of the day it is done in; none for no word about it.
+  repeated DayPart parts = 6;
+  // How many children it takes; 0 for no number.
+  int32 seats = 7;
+  // Whoever has it stands in wherever somebody is missing.
+  bool stands_in = 8;
+  // It is what a skipped chore brings beside itself.
+  bool extra = 9;
+  // Version of the row.
+  int64 version = 10;
+  // In a list by the epoch: the weekdays on which nobody who has it is there by her week.
+  repeated int32 uncovered = 11;
 }
 
 // A student with her chores and checks.
@@ -144,6 +491,12 @@ message ChoreAssignment {
   schulkern.common.v1.LocalDate last_week = 7;
   // The weeks that were checked so far, with their result; unchecked weeks are absent.
   repeated ChoreCheck checks = 8;
+  // The epoch it is for; empty for weeks or a day.
+  ChoreTerm term = 9;
+  // The day it is for; empty for weeks or an epoch.
+  schulkern.common.v1.LocalDate day = 10;
+  // How many of its weeks have a school day.
+  int32 weeks = 11;
 }
 
 // The check of one assigned week.
@@ -174,6 +527,20 @@ message AddChoreRequest {
   string name = 3;
   // Optional note, at most 200 characters after trimming spaces.
   string note = 4;
+  // UUID of the site of a list of a level.
+  string site_id = 5;
+  // UUID of the level of a list of a level; then class_id is empty.
+  string level_id = 6;
+  // The weekdays, 1 Monday to 5 Friday; none is all of them.
+  repeated int32 weekdays = 7;
+  // The parts of the day.
+  repeated DayPart parts = 8;
+  // How many children it takes, at most 30; 0 for no number.
+  int32 seats = 9;
+  // Whoever has it stands in wherever somebody is missing.
+  bool stands_in = 10;
+  // It is what a skipped chore brings beside itself; the chore that was it before is it no more.
+  bool extra = 11;
 }
 
 // The chore that was added.
@@ -195,12 +562,30 @@ message AssignChoreRequest {
   schulkern.common.v1.LocalDate first_week = 4;
   // Monday of the last assigned week; not before first_week and in the school year.
   schulkern.common.v1.LocalDate last_week = 5;
+  // UUID of the epoch; an empty chore_id then says that she has no chore in it, and class_id or level_id name the list.
+  string term_id = 6;
+  // The day.
+  schulkern.common.v1.LocalDate day = 7;
+  // Why weeks that overlap are saved, at most 200 characters.
+  string override_reason = 8;
+  // UUID of the skipped assignment that this one follows (a confirmed proposal).
+  string again_of = 9;
+  // With again_of: it comes on top and does not count.
+  bool extra = 10;
+  // UUID of the class, for an assignment without a chore.
+  string class_id = 11;
+  // UUID of the site, for an assignment without a chore.
+  string site_id = 12;
+  // UUID of the level, for an assignment without a chore.
+  string level_id = 13;
 }
 
 // The assignment that was created.
 message AssignChoreResponse {
-  // UUID of the new assignment.
+  // UUID of the new assignment; empty when nothing was saved.
   string assignment_id = 1;
+  // She has the chore in one of the weeks already: nothing was saved without a reason.
+  bool overlap = 2;
 }
 
 // Asks to mark one week of an assignment as done or not done.
@@ -242,6 +627,16 @@ message ExportChoreGridRequest {
   schulkern.common.v1.LocalDate first_week = 2;
   // Monday of the last week in the grid, not before first_week; at most 6 weeks counting both ends.
   schulkern.common.v1.LocalDate last_week = 3;
+  // UUID of the site of a list of a level.
+  string site_id = 4;
+  // UUID of the level of a list of a level.
+  string level_id = 5;
+  // What is printed.
+  ChorePaper paper = 6;
+  // The day of the list, or a day of the week.
+  schulkern.common.v1.LocalDate day = 7;
+  // How many empty columns for notes, at most 3.
+  int32 note_columns = 8;
 }
 
 // The weekly chore grid as a PDF file.
@@ -255,6 +650,8 @@ message ExportChoreGridResponse {
 // The live event of a change to the chores (scopes: the class teacher, the office and, for an
 // assignment or a check, the student's family): the class view or the family view loads again.
 message ChoresChanged {
-  // UUID of the class whose chores changed; the receiver loads the view of that class again.
+  // UUID of the class whose chores changed; empty for a list of a level. The receiver loads the view of that list again.
   string class_id = 1;
+  // UUID of the level of a list of a level.
+  string level_id = 2;
 }

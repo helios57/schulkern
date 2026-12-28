@@ -339,6 +339,11 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		return peopleHooks.WritesReports(ctx, a.pool, a.clock.Now(), userID, roles.Has(authz.RoleTeacher))
 	}).WithWeekPlans(func(ctx context.Context, userID string, roles authz.Role) (bool, error) {
 		return peopleHooks.ShowsWeekPlans(ctx, a.pool, a.clock.Now(), userID, roles)
+	}).WithChores(func(ctx context.Context, userID string, roles authz.Role) (bool, error) {
+		if roles&(authz.RoleGuardian|authz.RoleStudentOS) == 0 {
+			return false, nil
+		}
+		return chores.InMenu(ctx, a.pool, a.clock.Now(), userID)
 	}).WithStudyTimeName(func(ctx context.Context) (string, error) { return peopleHooks.StudyTimeName(ctx, a.pool) }))
 	// Signing out closes the session's sockets with 1008; its tickets go with the session row.
 	sessions.OnSessionEnd(func(id string) { httpapi.CloseSession(a.rpc, id) })
@@ -450,9 +455,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	a.jobs.Register(yearparts.JobRemind, parts.Remind)
 	// The audit trail (slice 1B.3): the school admin and the DPO read it; nothing changes an entry.
 	corev1.RegisterGovernanceServiceServer(rpc, auditrpc.NewService(a.pool, a.log).WithKeys(sessions, a.clock))
-	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner.
 	corev1.RegisterSchoolYearServiceServer(rpc, yearrpc.NewService(a.pool, a.clock, a.log).KeptBy(epochcatalog.HasEpochs, dates.HasDates, yearreport.HasTemplates).BeforeRemoval(parts.YearLeaves, a.jobs.Wake).Tells(parts.ChildrenChanged))
-	corev1.RegisterChoreServiceServer(rpc, chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
 	// Who is expected and who is where: the features register what they know at start.
 	who := &presence.Hooks{}
 	there := onsite.NewHooks(who)
@@ -473,6 +476,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// Whom the school calls about a student (slice 6A.1), and who is on duty and at school today: the enabled features say who is absent.
 	dutyHooks := &duty.Hooks{}
 	corev1.RegisterEmergencyContactServiceServer(rpc, contacts.NewService(a.pool, a.clock, a.log, dutyHooks))
+	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner; the settings keep the sites and levels a list names.
+	corev1.RegisterChoreServiceServer(rpc, chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake).WithHooks(halfDays, who, there, dutyHooks))
+	usages.Add(chores.Uses{})
 	corev1.RegisterContactListServiceServer(rpc, lists.NewService(a.pool, a.clock, a.log, dutyHooks))
 
 	// The directory of the data of a child and the form of the families that fills it (slice 9B.18): the enabled features add their fields below.

@@ -268,6 +268,8 @@ export interface WhoAmIResponse {
   weekPlans: boolean;
   /** The school's own name of the *Modulform Blockzeit* (feature epochs), shown in every language; empty for the built-in one. */
   studyTimeName: string;
+  /** The person, or a child of hers whose level shows it to the guardians, has or had a chore (*Ämtli*) this school year: they stand in her menu. */
+  chores: boolean;
 }
 
 /**
@@ -356,6 +358,7 @@ function createBaseWhoAmIResponse(): WhoAmIResponse {
     yearReports: false,
     weekPlans: false,
     studyTimeName: "",
+    chores: false,
   };
 }
 
@@ -421,6 +424,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     }
     if (message.studyTimeName !== "") {
       writer.uint32(146).string(message.studyTimeName);
+    }
+    if (message.chores !== false) {
+      writer.uint32(152).bool(message.chores);
     }
     return writer;
   },
@@ -592,6 +598,14 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
             message.studyTimeName = reader.string();
             continue;
           }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.chores = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -660,6 +674,7 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
         : isSet(object.study_time_name)
         ? globalThis.String(object.study_time_name)
         : "",
+      chores: isSet(object.chores) ? globalThis.Boolean(object.chores) : false,
     };
   },
 
@@ -719,6 +734,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     if (message.studyTimeName !== "") {
       obj.studyTimeName = message.studyTimeName;
     }
+    if (message.chores !== false) {
+      obj.chores = message.chores;
+    }
     return obj;
   },
 
@@ -751,6 +769,7 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     message.yearReports = object.yearReports ?? false;
     message.weekPlans = object.weekPlans ?? false;
     message.studyTimeName = object.studyTimeName ?? "";
+    message.chores = object.chores ?? false;
     return message;
   },
 };

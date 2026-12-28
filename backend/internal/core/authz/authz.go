@@ -354,6 +354,10 @@ const ActionChoresRead Action = "chores.read"
 // own class (the service checks the class) and the school admin.
 const ActionChoresWrite Action = "chores.write"
 
+// ActionChoresTeam is reading a chore list by the epoch or the day, with who is there and what is counted: the same row, for the staff alone. The service
+// decides on the team of the level.
+const ActionChoresTeam Action = "chores.team"
+
 // ActionModulesRead is reading the module catalog (feature epochs, slice 2A.2): the PROFILES §3 row
 // "Epochs: catalog and offerings", R others for a teacher, R secretary, ✓ school admin. The families
 // read released offerings, never the catalog of modules.
@@ -942,6 +946,8 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionChoresTeam:
+		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionChoresWrite:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionAuditRead:

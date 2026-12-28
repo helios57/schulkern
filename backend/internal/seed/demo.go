@@ -246,7 +246,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			return err
 		}
 		// What visitors entered in the staff plan and as visits; it names sites and levels, and the personas keep their accounts.
-		for _, sql := range []string{`DELETE FROM staff_members`, `DELETE FROM visits`, `DELETE FROM visit_kinds`,
+		for _, sql := range []string{`DELETE FROM chore_assignments`, `DELETE FROM chores`, `DELETE FROM chore_rules`, `DELETE FROM staff_members`, `DELETE FROM visits`, `DELETE FROM visit_kinds`,
 			`INSERT INTO visit_kinds (name, position) VALUES ('Schnuppern', 1), ('Handwerk', 2), ('Elternbesuch', 3)`, `UPDATE visit_settings SET remind_at = DEFAULT, row_version = row_version + 1`} {
 			if _, err := tx.Exec(ctx, sql); err != nil {
 				return err

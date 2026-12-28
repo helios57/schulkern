@@ -89,6 +89,10 @@ func (o owner) NextEpochStart(context.Context, halfdays.Querier, time.Time) (tim
 	return day, true, o.err
 }
 
+func (o owner) Epochs(context.Context, halfdays.Querier, time.Time, time.Time) ([]halfdays.Epoch, error) {
+	return []halfdays.Epoch{{ID: "e", Number: 2, First: day, Last: day}}, o.err
+}
+
 // Without a feature (nil or empty hooks) nothing is known: everyone attends every half-day, nothing is touched, no epoch.
 func TestHooks_defaults(t *testing.T) {
 	ctx := context.Background()
@@ -185,5 +189,17 @@ func TestHooks_registered(t *testing.T) {
 	c.Reader = sandra
 	if _, err := h.HalfDayEffects(ctx, pool, day, c); err == nil {
 		t.Error("an effect's error is swallowed")
+	}
+}
+
+// The epochs are those of the feature that keeps them, and none without it.
+func TestHooks_epochs(t *testing.T) {
+	h := &halfdays.Hooks{}
+	if got, err := h.Epochs(context.Background(), nil, day, day); err != nil || got != nil {
+		t.Errorf("without a feature: %v, %v", got, err)
+	}
+	h.SetTerms(owner{})
+	if got, err := h.Epochs(context.Background(), nil, day, day); err != nil || len(got) != 1 || got[0].Number != 2 {
+		t.Errorf("%v, %v", got, err)
 	}
 }

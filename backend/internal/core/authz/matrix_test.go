@@ -461,6 +461,14 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.ChoreService/AssignChore":      choreWriters,
 	"/schulkern.core.v1.ChoreService/SetChoreCheck":    choreWriters,
 	"/schulkern.core.v1.ChoreService/RemoveChore":      choreWriters,
+	// The lists by the epoch and the day (REQ-CUST-OPS-041, -042): the staff that reads chore lists; their rules the school admin alone.
+	"/schulkern.core.v1.ChoreService/GetChorePlan":          yearReportListers,
+	"/schulkern.core.v1.ChoreService/ChangeChore":           choreWriters,
+	"/schulkern.core.v1.ChoreService/RemoveChoreAssignment": choreWriters,
+	"/schulkern.core.v1.ChoreService/MarkChore":             choreWriters,
+	"/schulkern.core.v1.ChoreService/WaiveChore":            choreWriters,
+	"/schulkern.core.v1.ChoreService/ListChoreRules":        schoolAdmin,
+	"/schulkern.core.v1.ChoreService/SaveChoreRules":        schoolAdmin,
 	// Announced visits (slice 7B.8): ✓ teacher, care staff, secretary and school admin; their kinds the school admin alone.
 	"/schulkern.core.v1.VisitService/ListVisits":        yearReportListers,
 	"/schulkern.core.v1.VisitService/SaveVisit":         yearReportListers,

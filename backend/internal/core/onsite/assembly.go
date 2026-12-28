@@ -22,6 +22,9 @@ func NewHooks(p *presence.Hooks) *Hooks { return &Hooks{presence: p} }
 // AddPlaces registers a feature that knows where the children are.
 func (h *Hooks) AddPlaces(p Places) { h.places = append(h.places, p) }
 
+// SetCheckIn registers the feature that keeps the check-in.
+func (h *Hooks) SetCheckIn(c CheckIn) { h.checkIn = c }
+
 // WithHooks lets the features follow what changes (Hooks.AddFollower).
 func (s *Service) WithHooks(h *Hooks) *Service {
 	s.hooks = h

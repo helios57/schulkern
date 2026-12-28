@@ -42,6 +42,8 @@ export enum ListKind {
   LIST_KIND_DOCUMENTS = 9,
   /** LIST_KIND_OWN - The lists the team puts together itself. */
   LIST_KIND_OWN = 10,
+  /** LIST_KIND_CHORES - The chore lists (*Ämtli*). */
+  LIST_KIND_CHORES = 11,
   UNRECOGNIZED = -1,
 }
 
@@ -80,6 +82,9 @@ export function listKindFromJSON(object: any): ListKind {
     case 10:
     case "LIST_KIND_OWN":
       return ListKind.LIST_KIND_OWN;
+    case 11:
+    case "LIST_KIND_CHORES":
+      return ListKind.LIST_KIND_CHORES;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -111,6 +116,8 @@ export function listKindToJSON(object: ListKind): string {
       return "LIST_KIND_DOCUMENTS";
     case ListKind.LIST_KIND_OWN:
       return "LIST_KIND_OWN";
+    case ListKind.LIST_KIND_CHORES:
+      return "LIST_KIND_CHORES";
     case ListKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

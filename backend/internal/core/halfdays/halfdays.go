@@ -203,6 +203,15 @@ type Follower interface {
 type Terms interface {
 	// NextEpochStart is the first day on or after day on which an epoch starts; ok is false when none is known.
 	NextEpochStart(ctx context.Context, db Querier, day time.Time) (start time.Time, ok bool, err error)
+	// Epochs are those of the released school years that touch the days from first to last, by their first day.
+	Epochs(ctx context.Context, db Querier, first, last time.Time) ([]Epoch, error)
+}
+
+// Epoch is one with its number in the school year and its days, both included.
+type Epoch struct {
+	ID          string
+	Number      int
+	First, Last time.Time
 }
 
 // Hooks are what the enabled features registered, once at start (feature.Registrar); read-only afterwards. The zero value
@@ -225,6 +234,14 @@ func (h *Hooks) AddFollower(f Follower) { h.follows = append(h.follows, f) }
 
 // SetTerms registers the feature that keeps the epochs.
 func (h *Hooks) SetTerms(t Terms) { h.terms = t }
+
+// Epochs are those of the days from first to last (Terms); without a feature that keeps them there are none.
+func (h *Hooks) Epochs(ctx context.Context, db Querier, first, last time.Time) ([]Epoch, error) {
+	if h == nil || h.terms == nil {
+		return nil, nil
+	}
+	return h.terms.Epochs(ctx, db, first, last)
+}
 
 // Attended is Presence; without a feature that keeps the half-days nothing is known and everyone attends all of them.
 func (h *Hooks) Attended(ctx context.Context, db Querier, students []string, from, to time.Time) (map[string][]Period, error) {

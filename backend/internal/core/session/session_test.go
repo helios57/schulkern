@@ -299,6 +299,27 @@ func TestWhoAmI_whoWritesInYearReports(t *testing.T) {
 	}
 }
 
+// Who has the chores of a family in her menu is asked in the same way (issue #520).
+func TestWhoAmI_whoHasChores(t *testing.T) {
+	pool, ctx := testfx.NewPool(t), context.Background()
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	svc := auth.New(auth.Options{Pool: pool, Clock: clk, Log: slog.New(slog.DiscardHandler)})
+	var userID string
+	if err := pool.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1`, seed.Mirjam.Email).Scan(&userID); err != nil {
+		t.Fatal(err)
+	}
+	ctx = session.WithPrincipal(ctx, session.Principal{UserID: userID, Roles: authz.RoleGuardian, APIKeyID: "key"})
+	var fail error
+	who := session.New(svc, clk, nil).WithChores(func(_ context.Context, user string, _ authz.Role) (bool, error) { return user == userID, fail })
+	if got, err := who.WhoAmI(ctx, &corev1.WhoAmIRequest{}); err != nil || !got.Chores {
+		t.Fatalf("WhoAmI = %v, %v", got, err)
+	}
+	fail = context.Canceled
+	if _, err := who.WhoAmI(ctx, &corev1.WhoAmIRequest{}); status.Code(err) != codes.Internal {
+		t.Fatalf("a failing read: %v", err)
+	}
+}
+
 // Who has the week plans in her menu is asked in the same way (issue #518).
 func TestWhoAmI_whoHasWeekPlans(t *testing.T) {
 	pool, ctx := testfx.NewPool(t), context.Background()

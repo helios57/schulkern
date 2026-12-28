@@ -194,6 +194,16 @@ func (HalfDays) HalfDayEffects(ctx context.Context, db halfdays.Querier, _ time.
 		Text: i18n.T(c.Locale, line, map[string]string{"modules": strings.Join(outside, ", ")})}}, nil
 }
 
+// Epochs are those of the released school years that touch the days from first to last.
+func (HalfDays) Epochs(ctx context.Context, db halfdays.Querier, first, last time.Time) ([]halfdays.Epoch, error) {
+	rows, err := db.Query(ctx, `SELECT epoch_id::text, number::int, lower(active_period), upper(active_period) - 1 FROM epochs
+		WHERE active_period && daterange($1::date, $2::date, '[]') AND year_released(academic_year_id) ORDER BY lower(active_period), epoch_id`, first.Format(time.DateOnly), last.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[halfdays.Epoch])
+}
+
 // NextEpochStart is the first day on or after day on which an epoch of a released year starts, for the staff also of the one in
 // preparation: families are told of the day.
 func (HalfDays) NextEpochStart(ctx context.Context, db halfdays.Querier, day time.Time) (time.Time, bool, error) {

@@ -98,6 +98,8 @@ enum ListKind {
   LIST_KIND_DOCUMENTS = 9;
   // The lists the team puts together itself.
   LIST_KIND_OWN = 10;
+  // The chore lists (*Ämtli*).
+  LIST_KIND_CHORES = 11;
 }
 
 // The live event of the lists (scopes: the teachers and the office): a child or a contact person changed. It names nobody; the open lists load

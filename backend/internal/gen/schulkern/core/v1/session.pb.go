@@ -300,6 +300,8 @@ type WhoAmIResponse struct {
 	WeekPlans bool `protobuf:"varint,17,opt,name=week_plans,json=weekPlans,proto3" json:"week_plans,omitempty"`
 	// The school's own name of the *Modulform Blockzeit* (feature epochs), shown in every language; empty for the built-in one.
 	StudyTimeName string `protobuf:"bytes,18,opt,name=study_time_name,json=studyTimeName,proto3" json:"study_time_name,omitempty"`
+	// The person, or a child of hers whose level shows it to the guardians, has or had a chore (*Ämtli*) this school year: they stand in her menu.
+	Chores        bool `protobuf:"varint,19,opt,name=chores,proto3" json:"chores,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -460,6 +462,13 @@ func (x *WhoAmIResponse) GetStudyTimeName() string {
 	return ""
 }
 
+func (x *WhoAmIResponse) GetChores() bool {
+	if x != nil {
+		return x.Chores
+	}
+	return false
+}
+
 // Personal appearance (REQ-CUST-GOV-023): data-scheme, data-contrast and data-text on the root.
 // Stored per person (users.appearance, slice 1C.2); a person who never chose has the defaults:
 // device, normal, 100.
@@ -531,7 +540,7 @@ var File_schulkern_core_v1_session_proto protoreflect.FileDescriptor
 const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"\x1fschulkern/core/v1/session.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a schulkern/core/v1/settings.proto\"\x0f\n" +
-	"\rWhoAmIRequest\"\xaa\x05\n" +
+	"\rWhoAmIRequest\"\xc2\x05\n" +
 	"\x0eWhoAmIResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
@@ -556,7 +565,8 @@ const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\fyear_reports\x18\x10 \x01(\bR\vyearReports\x12\x1d\n" +
 	"\n" +
 	"week_plans\x18\x11 \x01(\bR\tweekPlans\x12&\n" +
-	"\x0fstudy_time_name\x18\x12 \x01(\tR\rstudyTimeName\"\x95\x01\n" +
+	"\x0fstudy_time_name\x18\x12 \x01(\tR\rstudyTimeName\x12\x16\n" +
+	"\x06chores\x18\x13 \x01(\bR\x06chores\"\x95\x01\n" +
 	"\n" +
 	"Appearance\x121\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2\x19.schulkern.core.v1.SchemeR\x06scheme\x127\n" +

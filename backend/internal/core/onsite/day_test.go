@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -188,5 +190,23 @@ func TestWhoCounts(t *testing.T) {
 	}
 	if _, err := onsite.SitesOf(gone, s.pool, []string{emma}, tuesday, tuesday); err == nil {
 		t.Error("the sites without a database")
+	}
+}
+
+type ticked map[string]onsite.Ticked
+
+func (t ticked) CheckedIn(context.Context, pgx.Tx, time.Time) (map[string]onsite.Ticked, error) {
+	return t, nil
+}
+
+// Without a feature that keeps the check-in nothing is known of it.
+func TestCheckedIn(t *testing.T) {
+	h := onsite.NewHooks(&presence.Hooks{})
+	if got, err := h.CheckedIn(context.Background(), nil, time.Time{}); err != nil || len(got) != 0 {
+		t.Errorf("without a check-in: %v, %v", got, err)
+	}
+	h.SetCheckIn(ticked{"leo": onsite.Arrived})
+	if got, err := h.CheckedIn(context.Background(), nil, time.Time{}); err != nil || got["leo"] != onsite.Arrived {
+		t.Errorf("%v, %v", got, err)
 	}
 }

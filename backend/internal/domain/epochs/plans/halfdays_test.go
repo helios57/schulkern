@@ -230,3 +230,20 @@ func TestHalfDays_effects(t *testing.T) {
 		t.Error("the plans cannot be read, and nobody says so")
 	}
 }
+
+// The epochs of the released school years, for the lists of core.
+func TestHalfDays_epochs(t *testing.T) {
+	s := newSite(t)
+	got, err := plans.HalfDays{}.Epochs(context.Background(), s.pool, day(2026, 8, 1), day(2027, 7, 31))
+	if err != nil || len(got) == 0 || got[0].ID == "" || got[0].Number != 1 || !got[0].Last.After(got[0].First) {
+		t.Fatalf("%v, %v", got, err)
+	}
+	if one, err := (plans.HalfDays{}).Epochs(context.Background(), s.pool, got[0].Last, got[0].Last); err != nil || len(one) != 1 || one[0].ID != got[0].ID {
+		t.Errorf("its last day: %v, %v", one, err)
+	}
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := (plans.HalfDays{}).Epochs(gone, s.pool, got[0].First, got[0].Last); err == nil {
+		t.Error("no error without a database")
+	}
+}
