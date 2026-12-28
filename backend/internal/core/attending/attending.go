@@ -39,7 +39,8 @@ func At(ctx context.Context, db Querier, today time.Time, students ...string) (h
 			WHERE since <= $1::date AND ($2::uuid[] IS NULL OR student_id = ANY($2::uuid[])) ORDER BY student_id, since DESC)
 		SELECT l.student_id::text, CASE WHEN l.until > $1::date THEN $1::date ELSE l.until - 1 END,
 		       l.until <= $1::date AND f.student_id IS NULL AND (l.until < y.until OR coalesce(y.settled <= $1::date, false)),
-		       CASE WHEN l.until < y.until THEN l.until ELSE greatest(l.until, coalesce(y.settled, l.until)) END
+		       CASE WHEN l.until > $1::date THEN $1::date -- she is here: an enrolment without an end has no such day
+		            WHEN l.until < y.until THEN l.until ELSE greatest(l.until, coalesce(y.settled, l.until)) END
 		FROM latest l JOIN attending_years() y ON y.year = l.year LEFT JOIN coming f ON f.student_id = l.student_id`, today.Format(time.DateOnly), students)
 	if err != nil {
 		return nil, nil, fmt.Errorf("attending: reading who is at the school: %w", err)

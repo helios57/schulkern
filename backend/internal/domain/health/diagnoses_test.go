@@ -478,9 +478,16 @@ func TestDiagnosis_leftAndDeleted(t *testing.T) {
 	settings := func(years int32, version int64) error {
 		return second(d.svc.SaveDiagnosisSettings(karin, &healthv1.SaveDiagnosisSettingsRequest{IdempotencyKey: key(), RowVersion: version, RetentionYears: years}))
 	}
+	// One year is the default of a new school; a school may also say that nothing is deleted.
+	if got, err := d.svc.GetDiagnosisSettings(karin, &healthv1.GetDiagnosisSettingsRequest{}); err != nil || got.RetentionYears != 1 || got.RowVersion != 1 {
+		t.Errorf("the settings of a new school: %+v, %v", got, err)
+	}
+	d.ok(health.DiagnosisRetention(ctx, d.pool, d.clock.Now().AddDate(1, 0, -1)))
+	same(t, "a day before the year is over", stored(), "2 2 2")
+	d.ok(settings(0, 1))
 	d.ok(health.DiagnosisRetention(ctx, d.pool, d.clock.Now().AddDate(30, 0, 0)))
 	same(t, "without a time nothing is deleted", stored(), "2 2 2")
-	d.ok(settings(5, 1))
+	d.ok(settings(5, 2))
 	d.ok(health.DiagnosisRetention(ctx, d.pool, d.clock.Now().AddDate(5, 0, -1)))
 	same(t, "a day too early", stored(), "2 2 2")
 	d.ok(health.DiagnosisRetention(ctx, d.pool, d.clock.Now().AddDate(5, 0, 0)))
@@ -498,14 +505,14 @@ func TestDiagnosis_leftAndDeleted(t *testing.T) {
 	// The settings: one save after the other.
 	got, err := d.svc.GetDiagnosisSettings(karin, &healthv1.GetDiagnosisSettingsRequest{})
 	d.ok(err)
-	if got.RetentionYears != 5 || got.RowVersion != 2 {
+	if got.RetentionYears != 5 || got.RowVersion != 3 {
 		t.Errorf("the settings: %+v", got)
 	}
 	want(t, "an old version", settings(5, 1), codes.Aborted, "stale")
-	want(t, "too long", settings(51, 2), codes.InvalidArgument, "retention_years")
-	d.ok(settings(0, 2))
-	d.ok(settings(0, 3)) // the same again
-	same(t, "the audit trail", d.text(`SELECT string_agg(before_value || ' -> ' || after_value, ', ' ORDER BY entry_id) FROM admin_audit_log WHERE action = 'DIAGNOSIS_SETTINGS_CHANGED'`), "0 -> 5, 5 -> 0")
+	want(t, "too long", settings(51, 3), codes.InvalidArgument, "retention_years")
+	d.ok(settings(0, 3))
+	d.ok(settings(0, 4)) // the same again
+	same(t, "the audit trail", d.text(`SELECT string_agg(before_value || ' -> ' || after_value, ', ' ORDER BY entry_id) FROM admin_audit_log WHERE action = 'DIAGNOSIS_SETTINGS_CHANGED'`), "1 -> 0, 0 -> 5, 5 -> 0")
 	d.valid()
 }
 

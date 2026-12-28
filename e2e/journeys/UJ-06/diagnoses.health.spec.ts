@@ -255,6 +255,10 @@ test('after a child has left only the school admin finds anything, and it goes a
 
   await page.goto('/settings');
   const card = page.getByTestId('settings.diagnoses');
+  await expect(card.getByTestId('settings.diagnoses.years.value')).toHaveText('1');
+  await card.getByTestId('settings.diagnoses.edit').click();
+  await card.getByTestId('settings.diagnoses.years').fill('');
+  await card.getByTestId('settings.diagnoses.save').click();
   await expect(card.getByTestId('settings.diagnoses.years.value')).toHaveText('Es wird nichts gelöscht');
   await card.getByTestId('settings.diagnoses.edit').click();
   await card.getByTestId('settings.diagnoses.years').fill('99');

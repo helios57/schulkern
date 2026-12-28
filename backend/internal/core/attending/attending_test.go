@@ -193,6 +193,22 @@ func sameInSQL(ctx context.Context, t *testing.T, pool *pgxpool.Pool, day string
 	}
 }
 
+// A child whose enrolment has no end is at the school, and the question about everybody is answered.
+func TestAt_withoutAnEnd(t *testing.T) {
+	t.Parallel()
+	ctx, pool := context.Background(), testfx.NewPool(t)
+	var leo string
+	if err := pool.QueryRow(ctx, `UPDATE student_enrollments e SET active_period = daterange(lower(e.active_period), NULL) FROM students s
+		WHERE s.student_id = e.student_id AND s.first_name = 'Leo' AND s.last_name = 'Keller' AND e.active_period @> DATE '2027-01-11' RETURNING s.student_id::text`).Scan(&leo); err != nil {
+		t.Fatal(err)
+	}
+	day := time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
+	here, left, err := attending.At(ctx, pool, day)
+	if _, gone := left[leo]; err != nil || gone || !here[leo].Equal(day) || len(here) < 2 {
+		t.Errorf("%d are here, Leo on %v, gone %v, %v", len(here), here[leo], gone, err)
+	}
+}
+
 // Whoever comes back never left: the classes are entered on the fourth school day, and on that day the three before it are asked about; and an entry for a
 // later day says already that she is a child of the school.
 func TestStays_untilTheNextEnrolment(t *testing.T) {

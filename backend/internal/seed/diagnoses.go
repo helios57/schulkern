@@ -20,7 +20,7 @@ func clearDiagnoses(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	if err := documents.Children.ClearAll(ctx, tx, now); err != nil {
 		return err
 	}
-	for _, sql := range []string{`DELETE FROM student_diagnoses`, `UPDATE diagnosis_settings SET retention_years = NULL, row_version = row_version + 1`} {
+	for _, sql := range []string{`DELETE FROM student_diagnoses`, `UPDATE diagnosis_settings SET retention_years = DEFAULT, row_version = row_version + 1`} {
 		if _, err := tx.Exec(ctx, sql); err != nil {
 			return err
 		}
