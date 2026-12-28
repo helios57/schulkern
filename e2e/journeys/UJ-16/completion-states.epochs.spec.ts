@@ -331,6 +331,7 @@ test.describe('UJ-16 completion states', () => {
                 requiredPercent: undefined,
                 goalLevels: [],
                 upgrades: [],
+                clear: false,
               },
             ],
           }),

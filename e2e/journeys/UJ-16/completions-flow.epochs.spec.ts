@@ -3,6 +3,7 @@ import { expect, test } from '../../fixtures';
 import { NORA, coachWorld } from '../../fixtures/coach';
 import {
   ATTENDED,
+  OPEN,
   DONE,
   NOT_DONE,
   chooseStatus,
@@ -76,6 +77,21 @@ test.describe('UJ-16 completions of an offering', () => {
     await expect(w.lukas.getByTestId('cmp.state').filter({ hasText: 'Offen' })).toHaveCount(2);
     await expect(rows.nth(7).getByTestId('cmp.state')).toHaveText('Besucht');
     await expect(rows.nth(8).getByTestId('cmp.state')).toHaveText('Nicht abgeschlossen');
+    // Two entries were wrong: she takes them back, and the rows are open again. A sheet that holds more than the status asks first.
+    await chooseStatus(rows.nth(7), OPEN);
+    await expect(rows.nth(7).getByTestId('cmp.state')).toHaveText('Offen');
+    await chooseStatus(rows.nth(8), OPEN);
+    await expect(rows.nth(8).getByTestId('cmp.clear')).toBeVisible();
+    await expect(rows.nth(8).getByTestId('cmp.state')).toHaveText('Nicht abgeschlossen');
+    await rows.nth(8).getByTestId('cmp.clear.yes').click();
+    await expect(rows.nth(8).getByTestId('cmp.state')).toHaveText('Offen');
+    await expect(w.lukas.getByTestId('cmp.progress')).toHaveText('7 von 11 eingetragen');
+    await w.lukas.reload();
+    await expect(w.lukas.getByTestId('cmp.progress')).toHaveText('7 von 11 eingetragen');
+    await chooseStatus(rows.nth(7), ATTENDED);
+    await expect(rows.nth(7).getByTestId('cmp.state')).toHaveText('Besucht');
+    await chooseStatus(rows.nth(8), NOT_DONE);
+    await expect(w.lukas.getByTestId('cmp.progress')).toHaveText('9 von 11 eingetragen');
     // No single entry sends a notice of its own. Miriam Hofer coaches children who attend only this offering, so their entry completes
     // their epoch and she gets the one notice of the epoch for each (UJ-15.S46).
     await server.quiesce();

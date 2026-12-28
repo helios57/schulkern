@@ -222,6 +222,32 @@ describe('the tab Abschluss: a stale read', () => {
   const { COMPLETION_STATUS_COMPLETED: DONE, COMPLETION_STATUS_NOT_COMPLETED: NOT } = CompletionStatus;
   const REMOVAL = CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED;
 
+  it('takes a status back at once, asks before more than a status goes, and keeps the sheet when she says so', async () => {
+    const t = await twoTeachers();
+    const OPEN = CompletionStatus.COMPLETION_STATUS_UNSPECIFIED;
+    await t.choose(DONE);
+    await t.choose(OPEN);
+    expect(t.at('clear')).toBeNull();
+    expect(t.s.row.status).toBe(OPEN);
+    expect(t.at('state')!.textContent).toContain('Offen');
+
+    t.save(NOT, 'Drei Aufträge fehlen.', 'Ruth Ammann');
+    t.s.changes.set(1);
+    await t.settle();
+    const sends = t.s.sends;
+    await t.choose(OPEN);
+    expect(t.at('clear')).not.toBeNull();
+    expect(t.s.sends).toBe(sends);
+    t.at('clear.keep')!.click();
+    await t.settle();
+    expect(t.s.row).toMatchObject({ status: NOT, comment: 'Drei Aufträge fehlen.' });
+    await t.choose(OPEN);
+    t.at('clear.yes')!.click();
+    await t.settle();
+    expect(t.s.row).toMatchObject({ status: OPEN, comment: '' });
+    expect(t.at('state')!.textContent).toContain('Offen');
+  });
+
   it('does not overwrite a sheet that another teacher saved while a row waits, and lets the person choose', async () => {
     const t = await twoTeachers();
     // *Bitte abmelden* waits for its comment; meanwhile Daniel Ryser saves the sheet, and it arrives live.

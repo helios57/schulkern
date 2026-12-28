@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  WritableSignal,
+} from '@angular/core';
 import { DateDots } from '../../../ui/date-input';
 import {
   CompletionEntryError,
@@ -23,8 +33,10 @@ import {
   LEVELS,
   STATUS_CHOICES,
   carryLevels,
+  clearedDraft,
   draftOf,
   entryOf,
+  holdsMore,
   recorded,
   sameSheet,
   stateKeyOf,
@@ -59,6 +71,8 @@ export class CompletionPanel {
   protected readonly savedRows = signal<ReadonlySet<string>>(new Set());
   /** *Bitte abmelden* chosen and not saved yet: it is saved when the comment field is left. */
   protected readonly holding = signal<ReadonlySet<string>>(new Set());
+  /** *Status wählen* chosen on a sheet that holds more than its status: she is asked first, because the rest goes with it. */
+  protected readonly clearing = signal<ReadonlySet<string>>(new Set());
   /** The participant whose individual learning goals are being edited (slice 2F.5); empty for none. */
   protected readonly editing = signal('');
   protected readonly st = CompletionStatus;
@@ -83,6 +97,7 @@ export class CompletionPanel {
     const open = (id: string) =>
       id === this.editing() ||
       this.holding().has(id) ||
+      this.clearing().has(id) ||
       this.unsent().has(id) ||
       !!this.errors()[id] ||
       !!this.drafts()[id]?.dirty;
@@ -169,30 +184,64 @@ export class CompletionPanel {
     return this.data()?.rows.find((r) => r.studentId === id);
   }
 
-  /** The choice of a status: saved at once, except *Bitte abmelden* without a comment, which waits for the comment. */
+  /**
+   * The choice of a status: saved at once, except *Bitte abmelden* without a comment, which waits for the comment. Back to *Status wählen*
+   * takes the sheet back, at once when it holds only the status.
+   */
   protected chooseStatus(id: string, ev: Event): void {
     const status = Number((ev.target as HTMLSelectElement).value) as CompletionStatus;
     const removal = status === CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED;
+    this.without(this.holding, id);
+    this.without(this.clearing, id);
+    if (status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) return this.takeBack(id);
     this.patch(id, { status, sheet: this.draft(id).sheet || removal });
     this.clear(id);
-    if (status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) return;
     const asking = this.saved(id)?.status !== status && this.draft(id).comment.trim() === '';
     if (removal && asking) this.holding.update((h) => new Set(h).add(id));
     else void this.save(id);
+  }
+
+  private without(set: WritableSignal<ReadonlySet<string>>, id: string): void {
+    set.update((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : s));
+  }
+
+  private takeBack(id: string): void {
+    const row = this.saved(id);
+    if (!row) return;
+    const more = holdsMore(this.draft(id), row, this.data()?.passPercent);
+    this.patch(id, { status: CompletionStatus.COMPLETION_STATUS_UNSPECIFIED });
+    if (more) this.clearing.update((s) => new Set(s).add(id));
+    else this.empty(row);
+  }
+
+  /** *Blatt leeren*: the participant is open again; nobody is told. */
+  protected empty(r: CompletionRow): void {
+    const id = r.studentId;
+    this.without(this.clearing, id);
+    this.clear(id);
+    this.patch(id, clearedDraft(r, this.draft(id), this.data()?.passPercent));
+    void this.save(id);
+  }
+
+  /** *Behalten*: the sheet stays with the status that is saved and with what is typed. */
+  protected keepSheet(r: CompletionRow): void {
+    this.without(this.clearing, r.studentId);
+    this.patch(r.studentId, { status: r.status });
+    void this.save(r.studentId);
   }
 
   /** A value of the sheet was entered (`change`: the field was left or its choice made): it is saved. */
   protected typed(id: string, field: 'comment' | 'tests' | 'tasks' | 'assessed' | 'required', ev: Event): void {
     this.patch(id, { [field]: (ev.target as HTMLInputElement).value });
     this.clear(id);
-    this.holding.update((h) => new Set([...h].filter((x) => x !== id)));
+    this.without(this.holding, id);
     void this.save(id);
   }
 
   /** The comment field was left without a change while *Bitte abmelden* waits: it is saved now. */
   protected left(id: string): void {
     if (!this.holding().has(id)) return;
-    this.holding.update((h) => new Set([...h].filter((x) => x !== id)));
+    this.without(this.holding, id);
     void this.save(id);
   }
 
@@ -352,14 +401,25 @@ export class CompletionPanel {
     return next;
   }
 
+  /** The draft of a row without a sheet that was changed and changed back. */
+  private unsaid(id: string): void {
+    const row = this.saved(id);
+    if (row) this.take(row);
+  }
+
   private async send(id: string): Promise<void> {
     const d = this.draft(id);
-    if (d.status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) return;
+    const clearing = d.status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED;
+    if (clearing) {
+      if (this.clearing().has(id)) return;
+      // Nothing is saved and no save is without an answer: there is nothing to take back.
+      if (!this.saved(id)?.status && !this.unanswered.has(id)) return this.unsaid(id);
+    }
     const { entry, bad } = entryOf(id, d, this.saved(id));
     try {
       const out = await this.api.record(this.offeringId(), [entry]);
       this.version++;
-      const answered = forward(this.data(), out.completions);
+      const answered = forward(this.data(), out.completions, clearing && !out.errors.length ? id : '');
       this.data.set(answered);
       const row = out.completions?.rows.find((r) => r.studentId === id);
       const sent = this.unanswered.get(id) ?? [];
@@ -390,6 +450,8 @@ export class CompletionPanel {
       }
       this.merge(answered?.rows ?? []);
       this.failed.set(false);
+      // An emptied row has no version to compare: what somebody else wrote into it meanwhile is read again.
+      if (clearing) void this.load();
     } catch {
       this.unanswered.set(id, [...(this.unanswered.get(id) ?? []), d]);
       this.unsent.update((s) => new Set(s).add(id));

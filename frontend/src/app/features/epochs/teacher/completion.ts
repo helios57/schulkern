@@ -87,6 +87,27 @@ export function draftOf(row: CompletionRow, sheet = false, pass?: number): Draft
   };
 }
 
+/** The draft of a sheet that is taken back: nothing in it, like a row that was never saved; it keeps the version it takes back. */
+export function clearedDraft(row: CompletionRow, was: Draft, pass?: number): Draft {
+  const empty: CompletionRow = {
+    ...row,
+    status: CompletionStatus.COMPLETION_STATUS_UNSPECIFIED,
+    comment: '',
+    testsPercent: undefined,
+    assignmentsPercent: undefined,
+    assessedOn: undefined,
+    requiredPercent: undefined,
+    upgrades: [],
+    goals: row.goals.map((g) => ({ ...g, level: GoalLevel.GOAL_LEVEL_UNSPECIFIED })),
+  };
+  return { ...draftOf(empty, was.sheet, pass), dirty: true, rev: was.rev + 1, base: was.base };
+}
+
+/** Whether a draft holds more than its status: what is typed goes with the sheet, so the teacher is asked before it is taken back. */
+export function holdsMore(d: Draft, row: CompletionRow, pass?: number): boolean {
+  return !sameSheet({ ...clearedDraft(row, d, pass), status: d.status }, d);
+}
+
 /** Whether two drafts hold the same sheet, whatever the spaces, the screen or the version. */
 export function sameSheet(a: Draft, b: Draft): boolean {
   const values = (d: Draft) => {
@@ -184,17 +205,21 @@ export function entryOf(
       goalLevels: d.levels,
       upgrades,
       rowVersion: d.base,
+      // *Status wählen* on a saved sheet takes it back.
+      clear: d.status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED,
     },
   };
 }
 
 /**
  * The sheet of an offering after the answer of a save. Several rows are saved side by side and every answer holds all rows, so an older
- * answer may come last: a row never goes back behind the version already shown.
+ * answer may come last: a row never goes back behind the version already shown. Only the sheet this answer took back (`cleared`) has no
+ * version any more.
  */
 export function forward(
   shown: GetCompletionsResponse | undefined,
   answer: GetCompletionsResponse | undefined,
+  cleared = '',
 ): GetCompletionsResponse | undefined {
   if (!shown || !answer) return answer;
   const newer = new Map(shown.rows.map((r) => [r.studentId, r]));
@@ -202,7 +227,7 @@ export function forward(
     ...answer,
     rows: answer.rows.map((r) => {
       const now = newer.get(r.studentId);
-      return now && now.rowVersion > r.rowVersion ? now : r;
+      return now && r.studentId !== cleared && now.rowVersion > r.rowVersion ? now : r;
     }),
   };
 }

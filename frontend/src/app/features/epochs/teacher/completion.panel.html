@@ -74,6 +74,19 @@
             </div>
           </div>
         }
+        @if (clearing().has(r.studentId)) {
+          <div class="sk-vstack sk-vstack--tight sk-cmp-wide" role="alert" data-e2e="cmp.clear">
+            <p class="sk-sm sk-m0">{{ i18n.t('epochs.cmp.clear.ask') }}</p>
+            <div class="sk-actions">
+              <button type="button" class="sk-btn" (click)="keepSheet(r)" data-e2e="cmp.clear.keep">
+                {{ i18n.t('epochs.cmp.clear.keep') }}
+              </button>
+              <button type="button" class="sk-btn sk-btn--primary" (click)="empty(r)" data-e2e="cmp.clear.yes">
+                {{ i18n.t('epochs.cmp.clear.yes') }}
+              </button>
+            </div>
+          </div>
+        }
         @if (d.status === st.COMPLETION_STATUS_REMOVAL_REQUESTED) {
           <p class="sk-xs sk-muted sk-m0 sk-cmp-wide" data-e2e="cmp.removal.hint">
             {{ i18n.t(holding().has(r.studentId) ? 'epochs.cmp.removal.holding' : 'epochs.cmp.removal.hint') }}

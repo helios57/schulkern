@@ -497,7 +497,7 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 			return nil, status.Error(codes.InvalidArgument, "entries")
 		}
 		seen[e.GetStudentId()] = true
-		if _, ok := storedStatus(e.GetStatus()); !ok {
+		if _, ok := storedStatus(e.GetStatus()); ok == e.GetClear() || (e.GetClear() && e.GetStatus() != epochsv1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED) {
 			return nil, status.Error(codes.InvalidArgument, "status")
 		}
 	}
@@ -536,6 +536,8 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 			student, enrolment, plan, was string
 			now                           saved
 			raw                           []byte
+			// clear takes the sheet back: its row goes, and the participant is open again.
+			clear bool
 		}
 		var changes []change
 		for _, en := range entries {
@@ -546,6 +548,17 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 			pt, ok := people[student]
 			if !ok {
 				bad("student", "not_participant", 0)
+				continue
+			}
+			stale := en.RowVersion != nil && en.GetRowVersion() != pt.version
+			if en.GetClear() {
+				switch {
+				case pt.current == nil:
+				case stale:
+					bad("sheet", "stale", 0)
+				default:
+					changes = append(changes, change{student: student, enrolment: pt.enrolment, plan: pt.plan, clear: true})
+				}
 				continue
 			}
 			// A value with an error is not saved: the one saved before stays, and the other values of the entry are saved.
@@ -593,7 +606,7 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 			if pt.current != nil && pt.current.same(next) {
 				continue
 			}
-			if en.RowVersion != nil && en.GetRowVersion() != pt.version {
+			if stale {
 				// Another person saved the sheet since this row was opened: nothing of the entry is saved, the other entries are.
 				out.Errors = out.Errors[:errs]
 				bad("sheet", "stale", 0)
@@ -612,17 +625,22 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 		batch := notify.NewBatch(p.UserID, now)
 		scopes := []string{events.ScopeOffice, events.ScopeTeachers}
 		for _, c := range changes {
-			// The second attempt columns and late_reason of a sheet of the previous binary stay as they are; upgrades is the truth now.
-			if _, err := tx.Exec(ctx, `
+			// The second attempt columns and late_reason of a sheet of the previous binary stay as they are; upgrades is the truth now. A new
+			// sheet starts with a version of its own, so one that is taken back and written again never looks like the first one.
+			if c.clear {
+				if _, err := tx.Exec(ctx, `DELETE FROM module_completions WHERE enrolment_id = $1::uuid`, c.enrolment); err != nil {
+					return err
+				}
+			} else if _, err := tx.Exec(ctx, `
 				INSERT INTO module_completions (enrolment_id, status, comment, tests_percent, tasks_percent, recorded_by, recorded_at,
-				       assessed_on, required_percent, upgrades, goal_ratings)
-				VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7, NULLIF($8, '')::date, $9, $10, $11)
+				       assessed_on, required_percent, upgrades, goal_ratings, row_version)
+				VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7, NULLIF($8, '')::date, $9, $10, $11, $12)
 				ON CONFLICT (enrolment_id) DO UPDATE SET status = EXCLUDED.status, comment = EXCLUDED.comment, tests_percent = EXCLUDED.tests_percent,
 				       tasks_percent = EXCLUDED.tasks_percent, recorded_by = EXCLUDED.recorded_by, recorded_at = EXCLUDED.recorded_at,
 				       assessed_on = EXCLUDED.assessed_on, required_percent = EXCLUDED.required_percent, upgrades = EXCLUDED.upgrades,
 				       goal_ratings = EXCLUDED.goal_ratings, row_version = module_completions.row_version + 1`,
 				c.enrolment, c.now.status, c.now.comment, c.now.tests, c.now.tasks, p.UserID, now,
-				c.now.assessed, c.now.required, c.raw, c.now.ratings); err != nil {
+				c.now.assessed, c.now.required, c.raw, c.now.ratings, now.UnixMicro()); err != nil {
 				return err
 			}
 			circle, err := catalog.EnrolledCircle(ctx, tx, catalog.Day(now), c.student, offering)

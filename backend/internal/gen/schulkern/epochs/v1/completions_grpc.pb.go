@@ -68,10 +68,12 @@ type CompletionServiceClient interface {
 	// its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its
 	// field; the other values of the entry and the other entries are saved (UJ-16.E7, E11). Saving tells nobody; only a change to
 	// REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from
-	// the state (UJ-16.S50). Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin
+	// the state (UJ-16.S50). An entry with `clear` takes a wrong sheet back with the same rights: it tells nobody, the to-do *Abmelden* of a
+	// *Bitte abmelden* goes with it, and who was told that the epoch is recorded is not told again. Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin
 	// passes) and PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT
 	// "idempotency_key" (no UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more
-	// than 200 or a student twice) or "status" (UNSPECIFIED or unknown).
+	// than 200 or a student twice) or "status" (UNSPECIFIED without `clear`, a status
+	// with it, or unknown).
 	RecordCompletions(ctx context.Context, in *RecordCompletionsRequest, opts ...grpc.CallOption) (*RecordCompletionsResponse, error)
 	// The completion sheet of one participant of an offering (slice 2F.2): her row with the sheet fields, the pass mark of the
 	// offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as
@@ -372,10 +374,12 @@ type CompletionServiceServer interface {
 	// its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its
 	// field; the other values of the entry and the other entries are saved (UJ-16.E7, E11). Saving tells nobody; only a change to
 	// REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from
-	// the state (UJ-16.S50). Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin
+	// the state (UJ-16.S50). An entry with `clear` takes a wrong sheet back with the same rights: it tells nobody, the to-do *Abmelden* of a
+	// *Bitte abmelden* goes with it, and who was told that the epoch is recorded is not told again. Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin
 	// passes) and PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT
 	// "idempotency_key" (no UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more
-	// than 200 or a student twice) or "status" (UNSPECIFIED or unknown).
+	// than 200 or a student twice) or "status" (UNSPECIFIED without `clear`, a status
+	// with it, or unknown).
 	RecordCompletions(context.Context, *RecordCompletionsRequest) (*RecordCompletionsResponse, error)
 	// The completion sheet of one participant of an offering (slice 2F.2): her row with the sheet fields, the pass mark of the
 	// offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as

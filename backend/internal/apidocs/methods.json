@@ -35906,7 +35906,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions",
    "feature": "epochs",
    "summary": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the saved completion changes nothing.",
-   "description": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the saved completion changes nothing. The sheet saves each value as it is entered, from the first day of the epoch and also after its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its field; the other values of the entry and the other entries are saved. Saving tells nobody; only a change to REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from the state. Errors: PERMISSION_DENIED \"offering\" for a teacher who does not teach the offering (the school admin passes) and PERMISSION_DENIED \"permission denied\" for every other role; NOT_FOUND \"offering\"; INVALID_ARGUMENT \"idempotency_key\" (no UUID, or a key used before by another person or for another call), \"offering_id\", \"entries\" (none, more than 200 or a student twice) or \"status\" (UNSPECIFIED or unknown).",
+   "description": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the saved completion changes nothing. The sheet saves each value as it is entered, from the first day of the epoch and also after its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its field; the other values of the entry and the other entries are saved. Saving tells nobody; only a change to REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from the state. An entry with `clear` takes a wrong sheet back with the same rights: it tells nobody, the to-do *Abmelden* of a *Bitte abmelden* goes with it, and who was told that the epoch is recorded is not told again. Errors: PERMISSION_DENIED \"offering\" for a teacher who does not teach the offering (the school admin passes) and PERMISSION_DENIED \"permission denied\" for every other role; NOT_FOUND \"offering\"; INVALID_ARGUMENT \"idempotency_key\" (no UUID, or a key used before by another person or for another call), \"offering_id\", \"entries\" (none, more than 200 or a student twice) or \"status\" (UNSPECIFIED without `clear`, a status with it, or unknown).",
    "command": true,
    "template": true,
    "notes": [],
@@ -36010,11 +36010,12 @@
         "percent": "\u003cnumber\u003e"
        }
       ],
-      "rowVersion": "\u003cnumber\u003e"
+      "rowVersion": "\u003cnumber\u003e",
+      "clear": "\u003ctrue or false: ask the person\u003e"
      }
     ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"entries\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"status\":\"\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED, COMPLETION_STATUS_COMPLETED_UPGRADE, COMPLETION_STATUS_ATTENDED, COMPLETION_STATUS_WORK_MISSING, COMPLETION_STATUS_REMOVAL_REQUESTED\u003e\",\"comment\":\"\u003cfree text from the person\u003e\",\"testsPercent\":\"\u003cnumber\u003e\",\"assignmentsPercent\":\"\u003cnumber\u003e\",\"assessedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"requiredPercent\":\"\u003cnumber\u003e\",\"goalLevels\":[\"\u003cone of: GOAL_LEVEL_PRACTISING, GOAL_LEVEL_GOOD, GOAL_LEVEL_VERY_GOOD\u003e\"],\"upgrades\":[{\"percent\":\"\u003cnumber\u003e\"}],\"rowVersion\":\"\u003cnumber\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"entries\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"status\":\"\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED, COMPLETION_STATUS_COMPLETED_UPGRADE, COMPLETION_STATUS_ATTENDED, COMPLETION_STATUS_WORK_MISSING, COMPLETION_STATUS_REMOVAL_REQUESTED\u003e\",\"comment\":\"\u003cfree text from the person\u003e\",\"testsPercent\":\"\u003cnumber\u003e\",\"assignmentsPercent\":\"\u003cnumber\u003e\",\"assessedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"requiredPercent\":\"\u003cnumber\u003e\",\"goalLevels\":[\"\u003cone of: GOAL_LEVEL_PRACTISING, GOAL_LEVEL_GOOD, GOAL_LEVEL_VERY_GOOD\u003e\"],\"upgrades\":[{\"percent\":\"\u003cnumber\u003e\"}],\"rowVersion\":\"\u003cnumber\u003e\",\"clear\":\"\u003ctrue or false: ask the person\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions"
   },
   {
    "service": "CompletionService",
@@ -36991,7 +36992,7 @@
       "name": "grid_id",
       "json": "gridId",
       "type": "string",
-      "description": "The time grid; empty for the default grid."
+      "description": "The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no student stands in that one the grid with the most students."
      }
     ]
    },
@@ -37140,7 +37141,7 @@
       "name": "grid_id",
       "json": "gridId",
       "type": "string",
-      "description": "The time grid; empty for the default grid."
+      "description": "The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no student stands in that one the grid with the most students."
      }
     ]
    },
@@ -37228,7 +37229,7 @@
       "name": "grid_id",
       "json": "gridId",
       "type": "string",
-      "description": "The time grid; empty for the default grid."
+      "description": "The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no student stands in that one the grid with the most students."
      }
     ]
    },

@@ -322,7 +322,7 @@ export interface GetCompletionsResponse {
 export interface CompletionEntry {
   /** The ID of the student (UUID); she must be a confirmed, non-trial participant of the offering. */
   studentId: string;
-  /** One of the six statuses; UNSPECIFIED is refused. */
+  /** One of the six statuses; UNSPECIFIED is refused, except with `clear`. */
   status: CompletionStatus;
   /** The comment, at most 500 characters after trimming spaces; empty for none. */
   comment: string;
@@ -357,7 +357,14 @@ export interface CompletionEntry {
    * entry is not saved and comes back in `errors` with the field "sheet" and the code "stale", unless it equals what is saved; the other
    * entries are saved. Unset: no check.
    */
-  rowVersion?: bigint | undefined;
+  rowVersion?:
+    | bigint
+    | undefined;
+  /**
+   * Takes the saved sheet back: the participant is open again (*Offen*), and the status, the comment, the percents, the upgrades and
+   * the ratings are gone; status is UNSPECIFIED and the other values are not read. A participant without a sheet stays as she is.
+   */
+  clear: boolean;
 }
 
 /** Asks to record the completions of some participants. */
@@ -2054,6 +2061,7 @@ function createBaseCompletionEntry(): CompletionEntry {
     goalLevels: [],
     upgrades: [],
     rowVersion: undefined,
+    clear: false,
   };
 }
 
@@ -2095,6 +2103,9 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
         throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
       }
       writer.uint32(96).int64(message.rowVersion);
+    }
+    if (message.clear !== false) {
+      writer.uint32(104).bool(message.clear);
     }
     return writer;
   },
@@ -2202,6 +2213,14 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
             message.rowVersion = reader.int64() as bigint;
             continue;
           }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.clear = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2254,6 +2273,7 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
         : isSet(object.row_version)
         ? BigInt(object.row_version)
         : undefined,
+      clear: isSet(object.clear) ? globalThis.Boolean(object.clear) : false,
     };
   },
 
@@ -2289,6 +2309,9 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
     if (message.rowVersion !== undefined) {
       obj.rowVersion = message.rowVersion.toString();
     }
+    if (message.clear !== false) {
+      obj.clear = message.clear;
+    }
     return obj;
   },
 
@@ -2311,6 +2334,7 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
     message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
       ? BigInt(object.rowVersion)
       : undefined;
+    message.clear = object.clear ?? false;
     return message;
   },
 };
@@ -9175,10 +9199,12 @@ export const CompletionServiceDefinition = {
      * its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its
      * field; the other values of the entry and the other entries are saved (UJ-16.E7, E11). Saving tells nobody; only a change to
      * REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from
-     * the state (UJ-16.S50). Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin
+     * the state (UJ-16.S50). An entry with `clear` takes a wrong sheet back with the same rights: it tells nobody, the to-do *Abmelden* of a
+     * *Bitte abmelden* goes with it, and who was told that the epoch is recorded is not told again. Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin
      * passes) and PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT
      * "idempotency_key" (no UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more
-     * than 200 or a student twice) or "status" (UNSPECIFIED or unknown).
+     * than 200 or a student twice) or "status" (UNSPECIFIED without `clear`, a status
+     * with it, or unknown).
      */
     recordCompletions: {
       name: "RecordCompletions",

@@ -19,6 +19,8 @@ import { moveWindow } from './warnings';
  */
 const completions = CompletionServiceDefinition;
 
+/** *Status wählen*: a sheet is taken back. */
+export const OPEN = CompletionStatus.COMPLETION_STATUS_UNSPECIFIED;
 export const DONE = CompletionStatus.COMPLETION_STATUS_COMPLETED;
 export const NOT_DONE = CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED;
 export const UPGRADED = CompletionStatus.COMPLETION_STATUS_COMPLETED_UPGRADE;
@@ -55,6 +57,7 @@ export function entry(
     requiredPercent: undefined,
     goalLevels: [],
     upgrades: [],
+    clear: false,
     ...extra,
   };
 }

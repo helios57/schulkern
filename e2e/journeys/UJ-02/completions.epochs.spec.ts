@@ -57,6 +57,7 @@ test.describe('UJ-02 completions of another offering', () => {
                 requiredPercent: undefined,
                 goalLevels: [],
                 upgrades: [],
+                clear: false,
               },
             ],
           }),

@@ -221,6 +221,10 @@
             "description": "What it is about, in the reader's language.",
             "type": "string"
           },
+          "toDo": {
+            "description": "The family still has to do something herself, which `warning` says: nothing follows by itself here.",
+            "type": "boolean"
+          },
           "warning": {
             "description": "What to know before reporting; empty for none.",
             "type": "string"
@@ -26048,6 +26052,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "clear": {
+            "description": "Takes the saved sheet back: the participant is open again (*Offen*), and the status, the comment, the percents, the upgrades and the ratings are gone; status is UNSPECIFIED and the other values are not read. A participant without a sheet stays as she is.",
+            "type": "boolean"
+          },
           "comment": {
             "description": "The comment, at most 500 characters after trimming spaces; empty for none.",
             "type": "string"
@@ -26080,7 +26088,7 @@
             ]
           },
           "status": {
-            "description": "One of the six statuses; UNSPECIFIED is refused.",
+            "description": "One of the six statuses; UNSPECIFIED is refused, except with `clear`.",
             "enum": [
               "COMPLETION_STATUS_UNSPECIFIED",
               "COMPLETION_STATUS_COMPLETED",
@@ -28724,7 +28732,7 @@
             "type": "string"
           },
           "gridId": {
-            "description": "The time grid; empty for the default grid.",
+            "description": "The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no student stands in that one the grid with the most students.",
             "type": "string"
           },
           "weekday": {
@@ -28757,7 +28765,7 @@
             "type": "string"
           },
           "gridId": {
-            "description": "The time grid; empty for the default grid.",
+            "description": "The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no student stands in that one the grid with the most students.",
             "type": "string"
           },
           "weekday": {
@@ -31908,7 +31916,7 @@
             "description": "The date, inside an epoch."
           },
           "gridId": {
-            "description": "The time grid; empty for the default grid.",
+            "description": "The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no student stands in that one the grid with the most students.",
             "type": "string"
           }
         },
@@ -87525,7 +87533,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions": {
       "post": {
-        "description": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the saved completion changes nothing. The sheet saves each value as it is entered, from the first day of the epoch and also after its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its field; the other values of the entry and the other entries are saved. Saving tells nobody; only a change to REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from the state. Errors: PERMISSION_DENIED \"offering\" for a teacher who does not teach the offering (the school admin passes) and PERMISSION_DENIED \"permission denied\" for every other role; NOT_FOUND \"offering\"; INVALID_ARGUMENT \"idempotency_key\" (no UUID, or a key used before by another person or for another call), \"offering_id\", \"entries\" (none, more than 200 or a student twice) or \"status\" (UNSPECIFIED or unknown).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Module completion\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the saved completion changes nothing. The sheet saves each value as it is entered, from the first day of the epoch and also after its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its field; the other values of the entry and the other entries are saved. Saving tells nobody; only a change to REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from the state. An entry with `clear` takes a wrong sheet back with the same rights: it tells nobody, the to-do *Abmelden* of a *Bitte abmelden* goes with it, and who was told that the epoch is recorded is not told again. Errors: PERMISSION_DENIED \"offering\" for a teacher who does not teach the offering (the school admin passes) and PERMISSION_DENIED \"permission denied\" for every other role; NOT_FOUND \"offering\"; INVALID_ARGUMENT \"idempotency_key\" (no UUID, or a key used before by another person or for another call), \"offering_id\", \"entries\" (none, more than 200 or a student twice) or \"status\" (UNSPECIFIED without `clear`, a status with it, or unknown).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Module completion\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CompletionService_RecordCompletions",
         "parameters": [
           {
@@ -87565,7 +87573,8 @@
                         "percent": "\u003cnumber\u003e"
                       }
                     ],
-                    "rowVersion": "\u003cnumber\u003e"
+                    "rowVersion": "\u003cnumber\u003e",
+                    "clear": "\u003ctrue or false: ask the person\u003e"
                   }
                 ]
               },

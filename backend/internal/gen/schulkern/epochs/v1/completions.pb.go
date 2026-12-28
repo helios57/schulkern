@@ -758,7 +758,7 @@ type CompletionEntry struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The ID of the student (UUID); she must be a confirmed, non-trial participant of the offering.
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// One of the six statuses; UNSPECIFIED is refused.
+	// One of the six statuses; UNSPECIFIED is refused, except with `clear`.
 	Status CompletionStatus `protobuf:"varint,2,opt,name=status,proto3,enum=schulkern.epochs.v1.CompletionStatus" json:"status,omitempty"`
 	// The comment, at most 500 characters after trimming spaces; empty for none.
 	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
@@ -779,7 +779,10 @@ type CompletionEntry struct {
 	// The version of the sheet the caller read (CompletionRow.row_version, slice 2F.10). When another person saved the sheet since, the
 	// entry is not saved and comes back in `errors` with the field "sheet" and the code "stale", unless it equals what is saved; the other
 	// entries are saved. Unset: no check.
-	RowVersion    *int64 `protobuf:"varint,12,opt,name=row_version,json=rowVersion,proto3,oneof" json:"row_version,omitempty"`
+	RowVersion *int64 `protobuf:"varint,12,opt,name=row_version,json=rowVersion,proto3,oneof" json:"row_version,omitempty"`
+	// Takes the saved sheet back: the participant is open again (*Offen*), and the status, the comment, the percents, the upgrades and
+	// the ratings are gone; status is UNSPECIFIED and the other values are not read. A participant without a sheet stays as she is.
+	Clear         bool `protobuf:"varint,13,opt,name=clear,proto3" json:"clear,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -882,6 +885,13 @@ func (x *CompletionEntry) GetRowVersion() int64 {
 		return *x.RowVersion
 	}
 	return 0
+}
+
+func (x *CompletionEntry) GetClear() bool {
+	if x != nil {
+		return x.Clear
+	}
+	return false
 }
 
 // Asks to record the completions of some participants.
@@ -4695,7 +4705,7 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\tread_only\x18\x05 \x01(\bR\breadOnly\x126\n" +
 	"\x04rows\x18\x06 \x03(\v2\".schulkern.epochs.v1.CompletionRowR\x04rows\x12&\n" +
 	"\fpass_percent\x18\a \x01(\x05H\x00R\vpassPercent\x88\x01\x01B\x0f\n" +
-	"\r_pass_percentJ\x04\b\x03\x10\x04\"\xd6\x04\n" +
+	"\r_pass_percentJ\x04\b\x03\x10\x04\"\xec\x04\n" +
 	"\x0fCompletionEntry\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12=\n" +
@@ -4711,7 +4721,8 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"goalLevels\x128\n" +
 	"\bupgrades\x18\v \x03(\v2\x1c.schulkern.epochs.v1.UpgradeR\bupgrades\x12$\n" +
 	"\vrow_version\x18\f \x01(\x03H\x03R\n" +
-	"rowVersion\x88\x01\x01B\x10\n" +
+	"rowVersion\x88\x01\x01\x12\x14\n" +
+	"\x05clear\x18\r \x01(\bR\x05clearB\x10\n" +
 	"\x0e_tests_percentB\x16\n" +
 	"\x14_assignments_percentB\x13\n" +
 	"\x11_required_percentB\x0e\n" +

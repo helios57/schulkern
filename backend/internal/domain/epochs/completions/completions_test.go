@@ -774,7 +774,7 @@ func TestAStaleSheetIsRefusedAlone(t *testing.T) {
 		return nil
 	}
 	first, err := s.record(lukas, off, on(entry(ben, done, "von Lukas", nil, nil), 0))
-	if err != nil || len(first.Errors) != 0 || row(first.Completions, ben).RowVersion != 1 || row(first.Completions, tim).RowVersion != 0 {
+	if err != nil || len(first.Errors) != 0 || row(first.Completions, ben).RowVersion == 0 || row(first.Completions, tim).RowVersion != 0 {
 		t.Fatalf("the first save: %v %v", first, err)
 	}
 	// Ben's row was opened while nothing was recorded; its bad percent is not reported either, for nothing of the entry counts.
@@ -810,5 +810,71 @@ func TestAStaleSheetIsRefusedAlone(t *testing.T) {
 		if outs[0] == nil || outs[1] == nil || len(outs[0].Errors)+len(outs[1].Errors) != 1 {
 			t.Fatalf("round %d: %v %v", round, outs[0], outs[1])
 		}
+	}
+}
+
+// A wrong sheet is taken back (issue 572): the participant is open again everywhere, the to-do of *Bitte abmelden* goes with it, nobody is told,
+// and who was told that the epoch is recorded is not told again. The rights and the version are those of recording.
+func TestASheetIsTakenBack(t *testing.T) {
+	s := newSite(t)
+	ben, tim := s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
+	off := s.offering("Holzwerkstatt III", 4, 1, 2, ben, tim)
+	s.at(2026, 12, 15)
+	lukas := s.user("Lukas", "Meier")
+	clear := func(student string, version int64) *epochsv1.CompletionEntry {
+		return &epochsv1.CompletionEntry{StudentId: student, Clear: true, RowVersion: &version}
+	}
+	row := func(out *epochsv1.RecordCompletionsResponse, err error) *epochsv1.CompletionRow {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range out.GetCompletions().GetRows() {
+			if r.StudentId == ben {
+				return r
+			}
+		}
+		t.Fatal("no row")
+		return nil
+	}
+	notices := func() string { return s.count(`SELECT count(*) FROM notifications`) }
+	first := row(s.record(lukas, off, entry(ben, done, "gut", pct(80), nil)))
+	told := s.count(`SELECT coalesce(max(completions_notified_at)::text, '') FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id WHERE en.offering_id = $1::uuid AND pl.student_id = $2::uuid`, off, ben)
+	before := notices()
+	if told == "" {
+		t.Fatal("the only module of the epoch is recorded, and nobody was told")
+	}
+	// An older version, somebody who does not teach the offering, and a status beside clear change nothing.
+	if out, err := s.record(lukas, off, clear(ben, first.RowVersion-1)); err != nil || len(out.Errors) != 1 || out.Errors[0].Code != "stale" || row(out, err).Status != done {
+		t.Errorf("an older version: %v %v", out, err)
+	}
+	if _, err := s.record(s.user("Petra", "Lang"), off, clear(ben, first.RowVersion)); code(err) != codes.PermissionDenied {
+		t.Errorf("another teacher: %v", err)
+	}
+	if _, err := s.record(lukas, off, &epochsv1.CompletionEntry{StudentId: ben, Clear: true, Status: done}); code(err) != codes.InvalidArgument {
+		t.Errorf("clear with a status: %v", err)
+	}
+	s.clock.Advance(time.Minute)
+	out, err := s.record(lukas, off, clear(ben, first.RowVersion), clear(tim, 0))
+	if got := row(out, err); out.Saved != 1 || len(out.Errors) != 0 || got.Status != epochsv1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED || got.Comment != "" || got.TestsPercent != nil || got.RowVersion != 0 || !got.GoalsOpen {
+		t.Errorf("taken back: %v", out)
+	}
+	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1`, completions.EventType); n != "2" {
+		t.Errorf("live events: %s", n)
+	}
+	// Written again it is a new sheet: the version of the first one does not fit it, and nobody is told a second time.
+	again := row(s.record(lukas, off, entry(ben, not, "", nil, nil)))
+	if again.RowVersion == first.RowVersion {
+		t.Error("the new sheet has the version of the first one")
+	}
+	if notices() != before {
+		t.Errorf("notices: %s before, %s after", before, notices())
+	}
+	// *Bitte abmelden* taken back leaves nothing for the coach to do.
+	row(s.record(lukas, off, entry(ben, removal, "Falsch eingeschrieben.", nil, nil)))
+	before = notices()
+	row(s.record(lukas, off, &epochsv1.CompletionEntry{StudentId: ben, Clear: true}))
+	if n := s.count(`SELECT count(*) FROM module_completions mc JOIN enrolments en USING (enrolment_id) WHERE en.offering_id = $1::uuid`, off); n != "0" || notices() != before {
+		t.Errorf("%s sheets, notices %s before, %s after", n, before, notices())
 	}
 }
