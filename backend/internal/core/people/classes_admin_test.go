@@ -2,6 +2,7 @@ package people_test
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -287,6 +288,17 @@ func TestSaveClass_noCoach(t *testing.T) {
 	// An empty class needs no confirmation.
 	made := s.mustSaveClass(ctx, 3, &corev1.SaveClassRequest{Name: "Werkgruppe", ClassTeacherId: simon})
 	s.mustSaveClass(ctx, 4, &corev1.SaveClassRequest{ClassId: made.GetId(), Name: "Werkgruppe"})
+
+	// The numbers of a class do without the child kept from the caller: how many are in it, whom a teacher coaches, and why the class is not archived.
+	all := s.count(`SELECT count(*) FROM student_enrollments WHERE class_id = $1::uuid`, os89)
+	req = &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ConfirmNoCoach: true}
+	if got, err := s.saveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/SaveClass", req), 7, req); err != nil || got.GetClass().GetStudents() != int32(all-1) {
+		t.Errorf("the class of %d with somebody kept from the caller: %v %v", all, got, err)
+	}
+	arch := &corev1.ArchiveClassRequest{IdempotencyKey: key(8), ClassId: os89}
+	if _, err := s.svc.ArchiveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/ArchiveClass", arch), arch); code(err) != codes.FailedPrecondition || !strings.HasSuffix(err.Error(), fmt.Sprintf("class_in_use:%d", all-1)) {
+		t.Errorf("archiving it: %v", err)
+	}
 }
 
 // UJ-17.E47 (Go): a class with students is not archived; an empty one is, leaves the lists and comes back.

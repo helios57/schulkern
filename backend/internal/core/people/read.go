@@ -620,23 +620,23 @@ type TeacherRef struct {
 }
 
 // Classes returns the active classes of the school year of today, by name, then the archived ones, and the
-// teachers, by last name.
+// teachers, by last name. A command that answers with them counts no child kept from the caller (REQ-CUST-SAFE-012).
 func Classes(ctx context.Context, db Querier, today time.Time) (active, archived []Class, teachers []TeacherRef, err error) {
 	rows, err := db.Query(ctx, `
 		SELECT c.class_id::text, c.name, coalesce(t.user_id::text, ''), coalesce(t.first_name || ' ' || t.last_name, ''),
 		       coalesce(coalesce(c.site_id, `+firstSite+`)::text, ''), coalesce(o.source_value, ''),
-		       (SELECT count(*)::int FROM student_enrollments e WHERE e.class_id = c.class_id AND e.active_period @> $1::date),
+		       (SELECT count(*)::int FROM student_enrollments e WHERE e.class_id = c.class_id AND e.active_period @> $1::date AND e.student_id <> ALL($2::uuid[])),
 		       coalesce((SELECT array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FROM student_enrollments e
-		                 WHERE e.class_id = c.class_id AND e.active_period @> $1::date), '{}'),
+		                 WHERE e.class_id = c.class_id AND e.active_period @> $1::date AND e.student_id <> ALL($2::uuid[])), '{}'),
 		       '{}'::text[],
 		       (SELECT count(DISTINCT e.student_id)::int FROM student_enrollments e
-		        WHERE e.class_id = c.class_id AND e.active_period && daterange($1::date, NULL) AND e.coach_user_id IS NULL),
+		        WHERE e.class_id = c.class_id AND e.active_period && daterange($1::date, NULL) AND e.coach_user_id IS NULL AND e.student_id <> ALL($2::uuid[])),
 		       c.archived_at IS NOT NULL
 		FROM classes c JOIN released_years y USING (academic_year_id)
 		LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
 		LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
 		WHERE y.period @> $1::date
-		ORDER BY c.name COLLATE "und-x-icu", c.class_id`, today.Format(time.DateOnly))
+		ORDER BY c.name COLLATE "und-x-icu", c.class_id`, today.Format(time.DateOnly), append([]string{}, KeptBack(ctx)...))
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("people: listing classes: %w", err)
 	}
