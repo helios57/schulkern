@@ -485,7 +485,7 @@ export interface PrintLoginsResponse {
   fileName: string;
   /** The children of the class without a login: they have no page. */
   without: string[];
-  /** The children of the class whose logins the caller may not open: they have no page either. */
+  /** The caller's own children in the class: somebody else prints their pages. A child a pickup restriction keeps from the caller is named nowhere. */
   barred: string[];
 }
 

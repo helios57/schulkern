@@ -372,7 +372,7 @@ message PrintLoginsResponse {
   string file_name = 3;
   // The children of the class without a login: they have no page.
   repeated string without = 4;
-  // The children of the class whose logins the caller may not open: they have no page either.
+  // The caller's own children in the class: somebody else prints their pages. A child a pickup restriction keeps from the caller is named nowhere.
   repeated string barred = 5;
 }
 

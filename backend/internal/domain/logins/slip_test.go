@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
+	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // drawn is a line of text on a page of pdftest.Plain.
@@ -62,13 +64,15 @@ func TestPrint_nothingButTheLogins(t *testing.T) {
 	same(t, "the log", s.entries(), "PRINTED Lukas Meier/TEACHER Norah Lernplattform, Tipptrainer\nCHANGED Karin Tobler/SCHOOL_ADMIN Tim Lernplattform\n"+
 		"PRINTED Karin Tobler/SCHOOL_ADMIN Tim Lernplattform\nPRINTED Karin Tobler/SCHOOL_ADMIN Norah Lernplattform, Tipptrainer")
 
-	// A child somebody is kept from has no page in her pile, and she reads that it is missing.
-	s.bar("Karin Tobler", s.nora, "[2026-11-01,)")
-	out, err = s.svc.PrintLogins(karin, &loginsv1.PrintLoginsRequest{ClassId: class})
-	if s.ok(err); pages(pdftest.Plain(out.Data)) != 1 || strings.Join(out.Barred, ", ") != "Norah Keller" || bytes.Contains(pdftest.Plain(out.Data), pdf.Literal("Norah Keller")) {
+	// A child somebody is kept from has no page in her pile, and nothing says that she is in the class (REQ-CUST-SAFE-012).
+	_, guard := namedfx.Named(t, karin, s.pool, s.clock, s.nora)
+	req := &loginsv1.PrintLoginsRequest{ClassId: class}
+	out, err = s.svc.PrintLogins(guard(karin, "/schulkern.logins.v1.LoginsService/PrintLogins", req), req)
+	if s.ok(err); pages(pdftest.Plain(out.Data)) != 1 || len(out.Barred) != 0 || slices.Contains(out.Without, "Norah Keller") || bytes.Contains(pdftest.Plain(out.Data), pdf.Literal("Norah Keller")) {
 		t.Errorf("the pile of somebody who is kept from Nora: barred %v", out.Barred)
 	}
 	s.exec(`DELETE FROM pickup_restrictions`)
+	s.exec(`DELETE FROM guardians WHERE user_id = $1::uuid`, s.person("Karin Tobler"))
 
 	// Nor has her own child, whose logins she reads as its mother: the school prints them, not the family.
 	s.link("Karin Tobler", s.nora, true)
