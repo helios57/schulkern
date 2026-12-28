@@ -919,7 +919,16 @@ func (s *Service) RemoveChoreAssignment(ctx context.Context, req *corev1.RemoveC
 			if _, err := tx.Exec(ctx, `UPDATE chore_assignments SET last_week = $2 WHERE assignment_id = $1::uuid`, a.id, *checked); err != nil {
 				return err
 			}
-			if users, err = s.tell(ctx, tx, now, p, g, a, notify.KindChoreRemoved); err != nil {
+			// The checked weeks stay hers, and the notice names the school weeks that are taken off.
+			off, err := schoolWeeks(ctx, tx, checked.AddDate(0, 0, 7), a.last.AddDate(0, 0, 4))
+			if err != nil {
+				return err
+			}
+			rest := a
+			if len(off) > 0 {
+				rest.first = &off[0]
+			}
+			if users, err = s.tell(ctx, tx, now, p, g, rest, notify.KindChoreRemoved); err != nil {
 				return err
 			}
 			return s.touched(ctx, tx, now, g, a, users...)

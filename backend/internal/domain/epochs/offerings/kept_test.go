@@ -2,11 +2,15 @@ package offerings_test
 
 import (
 	"context"
+	"log/slog"
+	"slices"
 	"testing"
 
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/override"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
@@ -39,6 +43,16 @@ func TestCancelOffering_neverSaysWhetherAKeptChildIsInIt(t *testing.T) {
 	}
 	if n := s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, with); n != 1 {
 		t.Error("she lost her module")
+	}
+	// Whoever decides reads that the offering has enrolments where it has some.
+	list, err := override.NewService(s.pool, s.clk, slog.New(slog.DiscardHandler), s.svc.Overrides(), nil).ListOverrideRequests(admin, &corev1.ListOverrideRequestsRequest{})
+	if err != nil || len(list.Requests) != 2 {
+		t.Fatalf("the requests: %v %v", list, err)
+	}
+	for _, r := range list.Requests {
+		if want := r.TargetId == with; slices.Contains(r.Warnings, offerings.WarningHasEnrolments) != want {
+			t.Errorf("the warning, with her %v: %v", want, r.Warnings)
+		}
 	}
 }
 

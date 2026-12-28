@@ -317,6 +317,7 @@
   "offer.message.placeholder": "e.g. The workshop is taken on Tuesday.",
   "offer.message.help": "Appears in the notice with the old and the new time. No reason is needed: you can change your own offering at any time.",
   "offer.capacity": "{n} are already confirmed. Nobody loses the place.",
+  "offer.capacity.fits": "Fewer places need a reason here.",
   "offer.capacity.help": "The offering shows the note until places are free again. New requests go to the waitlist.",
   "offer.capacity.reason": "Reason",
   "offer.capacity.reason.error": "Nothing is saved without a reason.",

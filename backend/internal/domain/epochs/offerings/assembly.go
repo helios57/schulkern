@@ -33,11 +33,17 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 			return pgx.CollectRows(rows, pgx.RowTo[string])
 		},
 		Describe: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) (d override.Detail, err error) {
-			// The cancel ends every place: the confirmed participants go to none.
+			// The cancel ends every place: the confirmed participants go to none. A request about an offering without enrolments comes from somebody whom a
+			// pickup restriction names (Service.cancelIn), or they have ended since: its warning does not hold.
+			var enrolled int
 			err = db.QueryRow(ctx, `
 				SELECT m.title || coalesce(' · ' || o.group_label, ''),
-				       (SELECT count(*) FROM enrolments WHERE offering_id = o.offering_id AND status = 'CONFIRMED' AND NOT trial)::integer
-				FROM module_offerings o JOIN modules m ON m.module_id = o.module_id WHERE o.offering_id = $1::uuid`, r.TargetID).Scan(&d.Subject, &d.Before)
+				       (SELECT count(*) FROM enrolments WHERE offering_id = o.offering_id AND status = 'CONFIRMED' AND NOT trial)::integer,
+				       (SELECT count(*) FROM enrolments WHERE offering_id = o.offering_id AND status IN `+counted+`)::integer
+				FROM module_offerings o JOIN modules m ON m.module_id = o.module_id WHERE o.offering_id = $1::uuid`, r.TargetID).Scan(&d.Subject, &d.Before, &enrolled)
+			if enrolled == 0 {
+				d.Lapsed = []string{WarningHasEnrolments}
+			}
 			return d, err
 		},
 		// The series of the module, the plans of the enrolled students, then the offering with its series, are locked before the request, as

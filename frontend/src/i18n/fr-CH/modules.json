@@ -317,6 +317,7 @@
   "offer.message.placeholder": "p. ex. L’atelier est occupé le mardi.",
   "offer.message.help": "Figure dans la communication avec l’ancien et le nouvel horaire. Aucune justification n’est nécessaire : sa propre offre peut être modifiée à tout moment.",
   "offer.capacity": "{n} sont déjà confirmés. Personne ne perd sa place.",
+  "offer.capacity.fits": "Moins de places demandent ici une justification.",
   "offer.capacity.help": "L’offre affiche l’avis jusqu’à ce que des places se libèrent. Les nouvelles demandes vont sur la liste d’attente.",
   "offer.capacity.reason": "Justification",
   "offer.capacity.reason.error": "Sans justification, rien n’est enregistré.",

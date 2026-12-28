@@ -317,6 +317,7 @@
   "offer.message.placeholder": "p. es. Il laboratorio è occupato il martedì.",
   "offer.message.help": "Compare nella comunicazione con il vecchio e il nuovo orario. Non serve una motivazione: la propria offerta si può modificare in ogni momento.",
   "offer.capacity": "{n} sono già confermati. Nessuno perde il posto.",
+  "offer.capacity.fits": "Meno posti richiedono qui una motivazione.",
   "offer.capacity.help": "L’offerta mostra l’avviso finché non si liberano posti. Le nuove richieste vanno in lista d’attesa.",
   "offer.capacity.reason": "Motivazione",
   "offer.capacity.reason.error": "Senza motivazione non si salva.",

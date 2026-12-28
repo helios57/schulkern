@@ -592,8 +592,12 @@ export class OfferingEditPage {
   );
   /** *11 / 6: Mehr bestätigte Einschreibungen als Plätze.* */
   protected readonly capacityText = computed(() =>
-    this.i18n.t('modules.offer.capacity', { n: this.effect()?.confirmed ?? 0 }),
+    this.overfull()
+      ? this.i18n.t('modules.offer.capacity', { n: this.effect()?.confirmed ?? 0 })
+      : this.i18n.t('modules.offer.capacity.fits'),
   );
+  /** More are confirmed than the new maximum allows, as far as the reader's numbers say: the server may ask for a reason without it. */
+  protected readonly overfull = computed(() => (this.effect()?.confirmed ?? 0) > this.fields().maxParticipants);
 
   /** What the effect depends on (time, room, places, teachers): typing in the other fields asks the server nothing. */
   private readonly previewKey = computed(() => {

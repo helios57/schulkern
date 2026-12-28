@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/dates"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -223,12 +224,15 @@ func pick(list []*epochsv1.TeamPlace, asked, own, what string) (string, error) {
 }
 
 // lessonsOf are the offerings, those of a special day too, and the coachings of the day with whoever holds them. The offerings of the epoch and their holders
-// are those of teacher_days, whoever stands in is in lesson_substitutes.
+// are those of teacher_days, whoever stands in is in lesson_substitutes. In a command, whose tables hold every child, a personal offering of a child kept from
+// the caller is not among them, as on the page (REQ-CUST-SAFE-012).
 func lessonsOf(ctx context.Context, tx pgx.Tx, v *view, day time.Time) ([]*lesson, error) {
 	offerings, err := v.offerings(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
+	kept := people.KeptBack(ctx)
+	offerings = slices.DeleteFunc(offerings, func(o offering) bool { return slices.Contains(kept, o.Personal) })
 	r := &reader{ctx: ctx, db: tx}
 	type holder struct {
 		lesson, user string

@@ -26,11 +26,12 @@ const offering = Offering.fromPartial({
 
 type Method = { name: string; responseType: { fromPartial(value: object): unknown } };
 
-/** The teacher of an offering; `held` is what the server says of the way its cancel goes. It counts no enrolments. */
-async function teacher(held: boolean) {
+/** The teacher of an offering, who is asked for a reason for every maximum; `held` is what the server says of the way its cancel goes. It counts no enrolments. */
+async function teacher(held: boolean, confirmed = 0) {
   const sent: CancelOfferingRequest[] = [];
   const answers: Record<string, object> = {
     GetOffering: { offering },
+    UpdateOffering: { offering, warnings: ['CAPACITY'], effect: { confirmed } },
     GetModule: { module: { id: 'm', title: 'Töpfern', workloadTenths: 20 } },
   };
   const transport = {
@@ -118,6 +119,27 @@ describe('the cancel of an offering that counts nobody', () => {
       await at.settle();
       expect(at.find('cancel.requestInfo') !== null).toBe(held);
       expect(at.find('offeringEdit.cancelOffering.confirm') !== null).toBe(!held);
+    }
+  });
+});
+
+// REQ-CUST-SAFE-012: the server asks her for a reason for every lower maximum; that too many are confirmed is said only where her numbers say so.
+describe('the reason for fewer places', () => {
+  it('names the confirmed students only where they are more than the places', async () => {
+    for (const confirmed of [3, 9]) {
+      TestBed.resetTestingModule();
+      await teacher(true, confirmed);
+      const at = page(TestBed.createComponent(OfferingEditPage));
+      await at.settle();
+      const max = at.find<HTMLInputElement>('offeringEdit.max')!;
+      max.value = '8';
+      max.dispatchEvent(new Event('input'));
+      await at.settle();
+      expect(at.find('offeringEdit.capacity.reason')).not.toBeNull();
+      expect(at.find('offeringEdit.capacity.text')!.textContent).toContain(
+        confirmed > 8 ? '9 sind schon bestätigt' : 'Weniger Plätze brauchen hier eine Begründung.',
+      );
+      expect(at.find('offeringEdit.capacity.help') !== null).toBe(confirmed > 8);
     }
   });
 });

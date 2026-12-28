@@ -128,6 +128,10 @@ func (s *keptSchools) furnish(w *walkWorld) {
 			SELECT m.module_id, now.epoch_id, 3, 2, 2, 'RELEASED', now.released_at, now.created_at, now.updated_at, 'Woanders' FROM module_offerings now, modules m
 			WHERE now.offering_id = $1::uuid AND m.module_id <> now.module_id AND m.kind = 'GUIDED' AND m.archived_at IS NULL ORDER BY m.title LIMIT 1 RETURNING offering_id)
 		INSERT INTO module_offering_teachers (offering_id, user_id, lead) SELECT offering_id, $2::uuid, true FROM o`, w.ids["offering_id"][0], w.userID(seed.Lukas))
+	// One of somebody else at the time of her personal offering, in which its teacher can stand in.
+	w.exec(`WITH o AS (INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, status, released_at, created_at, updated_at, group_label)
+			SELECT module_id, epoch_id, 1, 4, 4, 'RELEASED', released_at, created_at, updated_at, 'Gleichzeitig' FROM module_offerings WHERE offering_id = $1::uuid RETURNING offering_id)
+		INSERT INTO module_offering_teachers (offering_id, user_id, lead) SELECT offering_id, $2::uuid, true FROM o`, w.ids["offering_id"][0], w.neutral["successor_user_id"])
 	// Both children go to the module she goes to here, and there is a grid of another site.
 	for _, p := range s.places {
 		w.exec(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at) SELECT $1::uuid, epoch_id, target_min_ws, target_max_ws, created_at, updated_at FROM epoch_plans
@@ -1227,6 +1231,8 @@ var keptRequests = map[string][]string{
 	"SaveTimeGrid":              {`{"expected_version":"{{SELECT version FROM school_settings}}","name":"Gitter","site_id":"{{SELECT site_id FROM sites WHERE name = 'Gitter'}}"}`},
 	"DeleteTimeGrid":            {`{"expected_version":"{{SELECT version FROM school_settings}}","grid_id":"{{SELECT time_grid_id FROM time_grids WHERE name = 'Nur hier'}}"}`},
 	"ArchiveClass":              {`{"class_id":"{class}"}`, `{"class_id":"{{SELECT class_id FROM classes WHERE name = 'Leer'}}"}`},
+	"SaveSubstitute":            {substitute(false), substitute(true)},
+	"SaveTeamMeeting":           {meeting(false), meeting(true)},
 	"CreateOffering":            {`{"module_id":"{module}","fields":{"epoch_id":"{epoch}","grid_id":"{grid}","weekday":4,"first_window":1,"last_window":1}}`},
 	"DeleteOfferingType":        {`{"id":"{{SELECT type_id FROM offering_types WHERE label = 'Unbenutzt'}}"}`},
 	"MoveYearReportPart":        {`{"template_id":"{{SELECT template_id FROM year_report_templates ORDER BY 1 LIMIT 1}}","part":1,"id":"{{SELECT section_id FROM year_report_sections WHERE template_id = (SELECT template_id FROM year_report_templates ORDER BY 1 LIMIT 1) ORDER BY position LIMIT 1}}","order_version":"{{SELECT order_version FROM year_report_templates ORDER BY template_id LIMIT 1}}"}`},
@@ -1243,12 +1249,20 @@ var keptRequests = map[string][]string{
 	"UpdateGuardianContact":     {`{"id":"{guardian}","address":{"street":"Weg","building_number":"1","postal_code":"3000","town":"Bern","country_code":"CH"},"phones":[{"kind":1,"number":"+41790001122"}]}`},
 }
 
+// substitute is the teacher of her personal offering for somebody else at its time, meeting a meeting then.
+func substitute(anyway bool) string {
+	return `{"date":` + next + `,"duty_id":"{{SELECT offering_id FROM module_offerings WHERE group_label = 'Gleichzeitig' LIMIT 1}}","replaced_id":"{successor_user}","person_id":"{coach_user}","anyway":` + strconv.FormatBool(anyway) + `}`
+}
+
+func meeting(anyway bool) string {
+	return `{"date":` + next + `,"title":"Rundgang","starts_at":"{{SELECT to_char(starts_at, 'HH24:MI') FROM time_windows WHERE grid_id = default_time_grid_id() AND weekday = 1 AND position = 4}}","user_ids":["{coach_user}"],"anyway":` + strconv.FormatBool(anyway) + `}`
+}
+
 // neverCarriedOut are the commands no request of this walk succeeds with, with the reason.
 var neverCarriedOut = map[string]string{
 	"/schulkern.core.v1.ChoreService/MarkChore":                                     aboutOne,
 	"/schulkern.core.v1.ChoreService/WaiveChore":                                    aboutOne,
 	"/schulkern.epochs.v1.SpecialDayService/SetOfferingCover":                       aState,
-	"/schulkern.epochs.v1.TeamDayService/SaveSubstitute":                            aState,
 	"/schulkern.health.v1.HealthService/ReadHealthInSingleCase":                     aboutOne,
 	"/schulkern.safety.v1.RollCallService/FinishRollCall":                           noAllClear,
 	"/schulkern.absences.v1.AbsenceService/ReportAbsence":                           aboutOne,

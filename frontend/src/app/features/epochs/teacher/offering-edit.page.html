@@ -430,7 +430,11 @@
             <span data-e2e="offeringEdit.capacity.text"
               ><span class="sk-strong sk-num">{{ capacityText() }}</span></span
             >
-            <span class="sk-sm">{{ i18n.t('modules.offer.capacity.help') }}</span>
+            @if (overfull()) {
+              <span class="sk-sm" data-e2e="offeringEdit.capacity.help">{{
+                i18n.t('modules.offer.capacity.help')
+              }}</span>
+            }
           }
           @if (low()) {
             <span class="sk-strong" data-e2e="offeringEdit.low">{{ i18n.t('modules.offer.form.low') }}</span>

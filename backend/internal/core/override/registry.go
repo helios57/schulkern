@@ -63,6 +63,8 @@ type Detail struct {
 	Subject string
 	// Before and After count what the request changes (the confirmed participants of an offering).
 	Before, After int32
+	// Lapsed are the warnings of the request that do not hold for whoever reads it while it is open.
+	Lapsed []string
 	// Facts are what the owner has to know to decide, in the kind's own order; the list alone shows them, never a notice.
 	Facts []string
 	// Answers are the answers the request changes, as they hold now and as they would be; none for a request without questions.

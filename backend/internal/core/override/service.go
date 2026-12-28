@@ -261,6 +261,7 @@ func (s *Service) message(ctx context.Context, db Querier, now time.Time, x row,
 	// What a request changes is read while it is open; a decided one has changed it already.
 	if x.Status == Pending {
 		m.CountBefore, m.CountAfter = d.Before, d.After
+		m.Warnings = slices.DeleteFunc(slices.Clone(m.Warnings), func(w string) bool { return slices.Contains(d.Lapsed, w) })
 		for _, a := range d.Answers {
 			m.Answers = append(m.Answers, &corev1.AnswerChange{Question: a.Question, Before: answerOf(a.Before), After: answerOf(a.After)})
 		}

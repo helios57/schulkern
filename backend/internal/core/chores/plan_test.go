@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/chores"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -833,6 +834,14 @@ func TestWeeks(t *testing.T) {
 		if n := s.count(`SELECT count(*) FROM notifications n JOIN users u USING (user_id) WHERE n.kind = 'core.chore_removed' AND u.email = $1`, email); n != 1 {
 			t.Errorf("%s: %d notices of the end", email, n)
 		}
+	}
+	// The notice names the week that is taken off, not the checked one.
+	var payload []byte
+	if err := s.pool.QueryRow(context.Background(), `SELECT payload FROM notifications WHERE kind = 'core.chore_removed' LIMIT 1`).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	if told, err := notify.ParseParams(payload); err != nil || told.Before != "44-44" {
+		t.Errorf("the notice names %q, %v", told.Before, err)
 	}
 	for _, paper := range []corev1.ChorePaper{corev1.ChorePaper_CHORE_PAPER_DAY, corev1.ChorePaper_CHORE_PAPER_CHORES} {
 		doc, err := s.svc.ExportChoreGrid(lukas, &corev1.ExportChoreGridRequest{ClassId: s.class("3./4. Klasse"), Paper: paper, Day: day(2026, 11, 3), FirstWeek: day(2026, 11, 2), LastWeek: day(2026, 11, 2)})
