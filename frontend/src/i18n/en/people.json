@@ -120,7 +120,7 @@
   "role.careHint": "List of the day and the children in care",
   "role.kitchenHint": "Kitchen list and weekly menu",
   "role.busHint": "Tours and the children on the bus",
-  "role.financeHint": "Invoices, lunch and salaries",
+  "role.financeHint": "Invoices and lunch",
   "role.dpoHint": "Audit logs, data requests and retention",
   "role.none": "No role",
   "role.later": "Begins later",

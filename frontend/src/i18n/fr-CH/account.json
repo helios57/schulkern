@@ -151,7 +151,7 @@
   "api.mode.write": "Lire et modifier",
   "api.roles": "Rôles",
   "api.roles.all": "tous les rôles",
-  "api.privacy": "Ce qu’un outil lit avec cette clé part chez le fournisseur de l’outil, souvent à l’étranger. Les données de santé, les données salariales et les actions avec confirmation ne passent jamais par une clé. Pour une reprise de données, travaille d’abord sur une copie.",
+  "api.privacy": "Ce qu’un outil lit avec cette clé part chez le fournisseur de l’outil, souvent à l’étranger. Les données de santé et les actions avec confirmation ne passent jamais par une clé. Pour une reprise de données, travaille d’abord sur une copie.",
   "api.create": "Créer une clé",
   "api.error.name": "Indique un nom, s’il te plaît.",
   "api.error.nameLong": "Au plus {max} caractères.",

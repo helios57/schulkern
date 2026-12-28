@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-28: payroll is not part of Schulkern (issues 575, 578)
+
+The owner decided that Schulkern has no payroll until further notice; existing software is looked at first. Payroll was planned as Phase 4 and nothing of it was built. Its 14 requirements, the journey `UJ-18` with 49 steps, its boards and its milestones 4A and 4B are out of the documents, and ADR-28 holds the decision. Schulkern keeps no salaries, bank accounts and AHV numbers of the team, so the statistics of the staff are exported without an AHV number. A personnel number and the file *Adressen des Teams* for a payroll program stay planned.
+
 ## 2026-12-28: special days with their own offerings (issue 562, wish 542)
 
 The school makes a special day, for example a project week, for chosen sites, levels, classes or children, with its own times and its own enrolment window. Every teacher enters her offerings and releases them herself. From the release of the special day on, the children it holds for have only its offerings on those days, beside the fixed blocks and their coaching appointments: in the week plan, the calendar, the day sheet, the emergency list and for who teaches whom; for everybody else the usual plan goes on. Children and parents get one notice. When a teacher is away from a usual offering that goes on, the school leadership lets it drop out on that day or names a substitute; an offering whose children are all at the special day drops out by itself, unless the school decides that it takes place. Changing an epoch names the special days that would lie outside of it. The line in the year report and the copy into the next year follow.

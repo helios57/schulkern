@@ -107,7 +107,6 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Tuition tariffs, sibling & income-based discounts, deposits
 - SIX QR-bill v2.4, `camt.054` auto-reconciliation, refunds via `pain.001`
 - Booking export for Banana and your fiduciary (Bexio/Abacus adapters on demand); 10-year GeBüV archive
-- Monthly payroll for a small staff: payslips, salary payment file, salary certificates with the tax office barcode
 - nDSG-grade privacy: encrypted health data, separated audit log, DSAR export
 - Microsoft Teams class teams, from lower secondary (OS) only, with consent
 - The school's own look: logo, colour, corners and font, changed live by the admin
@@ -165,7 +164,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **371** requirements · **19** journeys · **1524** tested steps · **15** personas · **31** ADRs | Traceability matrix |
+| 🗂️ Specification | **357** requirements · **18** journeys · **1475** tested steps · **15** personas · **31** ADRs | Traceability matrix |
 
 ---
 
@@ -298,8 +297,8 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 31 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
-| 📋 [`docs/requirements/`](docs/requirements/README.md) | 371 requirements in 14 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 19 journeys with 1524 tested steps (every screen action, also at phone width), traceability matrix |
+| 📋 [`docs/requirements/`](docs/requirements/README.md) | 357 requirements in 13 areas, conventions, definition of done, non-goals |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 18 journeys with 1475 tested steps (every screen action, also at phone width), traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 
@@ -315,7 +314,7 @@ schulkern/
 │   └── internal/
 │       ├── core/           auth · authz · people · theme · notifications · outbox & jobs · audit · adapters
 │       ├── domain/         epochs · schedules · learning · health · logins · weekplans · absences · meals · bus · care ·
-│       │                   safety · comm · finance · payroll · admissions · m365  (each switchable)
+│       │                   safety · comm · finance · admissions · m365  (each switchable)
 │       └── httpapi/ clock/ crypto/ pdf/ qrbill/ iso20022/ testfx/   shared libraries
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA
 ├── e2e/                Playwright journeys (UJ-01…UJ-19), incl. offline & restart tests
@@ -335,7 +334,6 @@ schulkern/
 | **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: sign-in link and password, then Microsoft and Google, permissions, people, roster import, settings, notifications, personal appearance |
 | **2** | 🎯 **Epoch modules: modules created and released by teachers, search and week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview, epoch and year reports as PDF → first test version** |
 | **3** | School fees and meals: tuition with QR-bills and bank reconciliation, the childcare cost certificate, lunch billed in advance, staff meals, kitchen view, so the school can retire its old databases |
-| **4** | Payroll: monthly salaries of the staff, payslips, salary payments, salary certificates and the AHV annual list, so the school can drop its old staff database too |
 | **5–10** | Theme studio, schedules & accounts · health, learning & daily operations · safety · communication · admissions · privacy & M365 |
 | **11** | Full import, incident response, benchmark → **v1.0** |
 

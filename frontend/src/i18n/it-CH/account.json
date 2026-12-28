@@ -151,7 +151,7 @@
   "api.mode.write": "Leggere e modificare",
   "api.roles": "Ruoli",
   "api.roles.all": "tutti i ruoli",
-  "api.privacy": "Ciò che uno strumento legge con questa chiave va al fornitore dello strumento, spesso all’estero. I dati sanitari, i dati salariali e le azioni con conferma non passano mai da una chiave. Per una migrazione dei dati lavora prima su una copia.",
+  "api.privacy": "Ciò che uno strumento legge con questa chiave va al fornitore dello strumento, spesso all’estero. I dati sanitari e le azioni con conferma non passano mai da una chiave. Per una migrazione dei dati lavora prima su una copia.",
   "api.create": "Crea una chiave",
   "api.error.name": "Indica un nome, per favore.",
   "api.error.nameLong": "Al massimo {max} caratteri.",

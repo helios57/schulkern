@@ -120,7 +120,7 @@
   "role.careHint": "Liste du jour et enfants de l’accueil",
   "role.kitchenHint": "Liste de cuisine et plan des menus",
   "role.busHint": "Tournées et enfants dans le bus",
-  "role.financeHint": "Factures, repas de midi et salaires",
+  "role.financeHint": "Factures et repas de midi",
   "role.dpoHint": "Journaux, demandes d’accès et conservation",
   "role.none": "Aucun rôle",
   "role.later": "Commence plus tard",

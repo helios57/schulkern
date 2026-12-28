@@ -36,7 +36,7 @@
 
 ### `UJ-07.S7` — Yearly Export for the Official Pupil Statistics
 1. **Action:** `UP-09` exports the pupil statistics with the reference date `2026-09-15` (screens: `Exports`).
-2. **Expected:** One CSV with a row per pupil enrolled on that date: name, birth date, sex, nationality, first language, home municipality (postal code and town of the household recorded on the enrollment), grade, class, curriculum status and AHV number (`UJ-17.S58`). Pupils who left before the date or enter after it are not in it. A second CSV for staff on the same date holds birth date, sex, nationality, first language and AHV number. The export is in the admin audit trail with the reference date and the number of rows, never with the AHV numbers.
+2. **Expected:** One CSV with a row per pupil enrolled on that date: name, birth date, sex, nationality, first language, home municipality (postal code and town of the household recorded on the enrollment), grade, class, curriculum status and AHV number (`UJ-17.S58`). Pupils who left before the date or enter after it are not in it. A second CSV for staff on the same date holds birth date, sex, nationality and first language, never an AHV number. The export is in the admin audit trail with the reference date and the number of rows, never with the AHV numbers.
 
 ### `UJ-07.S20` — Who Goes, Who Changes
 1. **Action:** On `2027-05-20` `UP-09` opens *Kinder* of 2027/28, narrows to *Basisstufe*, opens Ida Kälin and sets *Geht*; then she opens Mara Egli, who goes from the second Kindergarten year to the *1. Klasse*, and sets the coach *Petra Lang* (screens: `YearStudents`).

@@ -9,7 +9,7 @@
 - This file, /api/v1/openapi.json and /api/v1/methods.json need a session or a key: without one the answer is 401. Nothing here is public.
 - A key of the mode "read only" calls only the methods marked "read only"; every other is 403 read_only_key.
 - The roles listed with a method are the most that may call it; a service can narrow them further (a coach only for her own coachees, a teacher only for her own offerings).
-- Marked "browser only" is never done through a key (403 browser_only): the keys themselves, the live stream, sign-in methods and sessions, the school's API and sign-in settings, health data and payroll fields. Marked "step-up" asks for a second factor, which a key does not have (412 step_up_required): do it in the browser.
+- Marked "browser only" is never done through a key (403 browser_only): the keys themselves, the live stream, sign-in methods and sessions, the school's API and sign-in settings, and health data. Marked "step-up" asks for a second factor, which a key does not have (412 step_up_required): do it in the browser.
 
 ## Where to read
 

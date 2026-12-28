@@ -151,7 +151,7 @@
   "api.mode.write": "Read and change",
   "api.roles": "Roles",
   "api.roles.all": "all roles",
-  "api.privacy": "What a tool reads with this key goes to the tool’s provider, often abroad. Health data, payroll data and actions that need a confirmation never go through a key. For a data migration, work on a copy first.",
+  "api.privacy": "What a tool reads with this key goes to the tool’s provider, often abroad. Health data and actions that need a confirmation never go through a key. For a data migration, work on a copy first.",
   "api.create": "Create a key",
   "api.error.name": "Please enter a name.",
   "api.error.nameLong": "At most {max} characters.",

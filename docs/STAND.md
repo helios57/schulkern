@@ -122,7 +122,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Coach und Schulleitung ändern die Stufe eines Kindes für das laufende Schuljahr von Hand; Coach, Büro und Schulleitung schalten für einzelne Kinder die Angebote einer anderen Stufe am selben Standort bis Ende Schuljahr frei.
 - Mehrere Schüler:innen oder eine ganze Klasse lassen sich auf einmal einschreiben.
 - Jede Lehrperson liest die Pläne aller Schüler:innen, die Teilnehmerlisten (CSV und PDF) und die Einschreibungsübersicht, aber nur lesend: Ändern und einschreiben kann sie nur bei ihren Coachees, in ihren eigenen Angeboten und als Klassenlehrperson für ihre Klasse; ein anderes Kind in ein fremdes Angebot einschreiben kann sie nicht. Das Sekretariat liest nur den Katalog und die Einschreibungsübersicht; Verschieben, Absagen, Anlegen und Erinnerungen sind ihm verwehrt. Die Teilnehmerlisten und das Einschreiben im Namen eines Kindes bleiben ihm.
-- Coaches sehen die Epochenpläne ihrer Coachees in allen Epochen aller Schuljahre; die Pläne früherer Schuljahre nur zum Ansehen. Alle Lehrpersonen sehen die schulischen Angaben aller Kinder, weil alle für alle Kinder verantwortlich sind; Gesundheitsangaben, Lohn, Rechnungen und Sorgerecht bleiben geschützt.
+- Coaches sehen die Epochenpläne ihrer Coachees in allen Epochen aller Schuljahre; die Pläne früherer Schuljahre nur zum Ansehen. Alle Lehrpersonen sehen die schulischen Angaben aller Kinder, weil alle für alle Kinder verantwortlich sind; Gesundheitsangaben, Rechnungen und Sorgerecht bleiben geschützt.
 
 ### Mittagstisch (grösster Teil)
 
@@ -224,13 +224,14 @@ Diese kleineren Funktionen werden nach Absprache eingeschoben:
 ### Die Phasen danach
 
 1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten; vom Mittagstisch noch der Menüplan mit den Essen für Mitarbeitende und Gäste. Abos, einzelne Tage und das Küchentablet sind gebaut.
-2. **Phase 4, Lohn:** Ansätze pro Jahr, monatlicher Lohnlauf mit Freigabe, Lohnabrechnungen als PDF, Zahlungsdatei für die Bank, Quellensteuer-Liste, Lohnausweise und AHV-Jahresliste.
-3. **Phase 5, weitere Anmeldung:** Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
-4. **Phase 6, Absenzen, Bus, Betreuung und Berichte:** Lernberichte, Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
-5. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
-6. **Phase 8, Kommunikation:** es fehlen noch die Helferdienste.
-7. **Phase 9, Aufnahme und Austritt:** Anfragen, Schnuppertage, Warteliste und digitale Anmeldung neuer Kinder; Adress- und Sorgerechtsänderungen; Austritt während des Jahres.
-8. **Phase 10, Datenschutz:** Auskunft und Löschung, Aufbewahrungsfristen, Microsoft 365 für die Oberstufe (nur mit Einwilligung).
-9. **Phase 11, Version 1.0:** vollständiger Datenimport zum Start, Wechsel ins neue Schuljahr, Schülerlisten auf Anfrage, Ablauf bei Störungen.
+2. **Phase 5, weitere Anmeldung:** Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
+3. **Phase 6, Absenzen, Bus, Betreuung und Berichte:** Lernberichte, Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
+4. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
+5. **Phase 8, Kommunikation:** es fehlen noch die Helferdienste.
+6. **Phase 9, Aufnahme und Austritt:** Anfragen, Schnuppertage, Warteliste und digitale Anmeldung neuer Kinder; Adress- und Sorgerechtsänderungen; Austritt während des Jahres.
+7. **Phase 10, Datenschutz:** Auskunft und Löschung, Aufbewahrungsfristen, Microsoft 365 für die Oberstufe (nur mit Einwilligung).
+8. **Phase 11, Version 1.0:** vollständiger Datenimport zum Start, Wechsel ins neue Schuljahr, Schülerlisten auf Anfrage, Ablauf bei Störungen.
 
-Die Phasen 5 bis 10 folgen in dieser Reihenfolge; auf Wunsch der Schule kann sie sich noch ändern.
+Die Phasen 5 bis 10 folgen in dieser Reihenfolge; auf Wunsch der Schule kann sie sich noch ändern. Eine Phase 4 gibt es nicht.
+
+**Löhne** sind bis auf Weiteres nicht Teil von Schulkern (Entscheid vom 28.12.2026). Zuerst wird geprüft, ob es schon ein Lohnprogramm gibt, das passt; bis dahin bleiben die Löhne im heutigen Programm. Schulkern speichert vom Team keine Löhne, keine Bankkonten und keine AHV-Nummern. Geplant sind eine Personalnummer, die sich nie ändert, und die Datei «Adressen des Teams» für das Lohnprogramm.

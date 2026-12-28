@@ -27,7 +27,7 @@ claude mcp add --transport http schulkern https://schule.example.ch/mcp --header
 
 Claude Code then has five tools: `whoami` (who the key acts as, the school year and the school's date), `find_methods` (the calls this key may make), `describe_method` (purpose, rights, errors, example and the JSON Schema of a call) `call` (the call itself, exactly as `POST /api/v1/…`, with an `idempotency_key` for a command, and `dry_run` to only check) and `import_file` (the roster files of the old system, section 7). This guide, its sections on errors and warnings and on importing people, the glossary and the personas are its resources (`schulkern://guide/start`, `schulkern://guide/warnings`, `schulkern://guide/import`, `schulkern://guide/glossary`, `schulkern://personas`). Ask it first: *"Call whoami and tell me who you act as."* On *Konto › API-Zugang* the key's last use then names the channel (*· MCP* or *· API*).
 
-What a tool reads through a key goes to the provider of the tool, often abroad. Health data, payroll fields and actions that need a second factor never go through a key (section 4).
+What a tool reads through a key goes to the provider of the tool, often abroad. Health data and actions that need a second factor never go through a key (section 4).
 
 ## 2. How to Work: Read, Dry Run, Write, Check
 
@@ -62,7 +62,7 @@ An error is JSON `{ "code", "reason", "message", "next_step", "fields" }`; the H
 - The keys themselves, the live stream (`EventService/Subscribe`), the answer to an anonymous survey (`SurveyService/AnswerSurvey`) and the file of its results (`SurveyService/ExportSurveyResults`, a stream), the own sign-in methods, sessions and appearance, feedback of the test build, the school's API and sign-in settings: `403` `browser_only`.
 - Signing sessions out (`EndSession`, `EndAllSessions`), removing a passkey (`RemovePasskey`), a staff member's recovery (`OpenStaffRecovery`, `ApproveStaffRecovery`, `DeclineStaffRecovery`, `WithdrawStaffRecovery`) and creating keys: `403` `browser_only`.
 - Actions that need a second factor (`SetRoles`, `CreateStaff` with roles, `ApplyRoster`): `412` `step_up_required`. The calls are marked *Step-up: nur im Browser* in the documentation.
-- Health data and the sealed fields of payroll never leave the school through a key; a student's AHV number is left out of every answer to a key.
+- Health data never leaves the school through a key; a student's AHV number is left out of every answer to a key.
 
 A key stops at once when it expires, is revoked, the account is locked, the person signs every session out, or the school switches the API off or narrows it to the staff.
 

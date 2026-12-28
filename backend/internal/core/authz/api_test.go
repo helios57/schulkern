@@ -16,7 +16,7 @@ import (
 )
 
 // The marks of the personal API keys (slice 1D.20, API-AND-MCP §4): a read never carries an idempotency key, every
-// mark names an RPC of the generated code, and the health tier and payroll stay in the browser.
+// mark names an RPC of the generated code, and the health tier stays in the browser.
 func TestAPIMarks_readsAreReadsAndNameRealRPCs(t *testing.T) {
 	generated := generatedRPCs(t)
 	commands := map[string]bool{}
@@ -56,7 +56,7 @@ func TestAPIMarks_readsAreReadsAndNameRealRPCs(t *testing.T) {
 	if browserOnly != 243 {
 		t.Errorf("%d RPCs stay in the browser, want 243 (the keys, the holidays from a calendar file, the letter with the dates as a file, the children of the next school year, the stream, the own sign-in and passkeys, a recovery, the pushes to this device, sessions, appearance, feedback, the calendar links, those of other people, the catalog import, the answer to an anonymous survey and the file of its results, the lunch import, the shared tablets, the health data with its access log and the emergency list, the telephone list, the class list and the coach list with their files, the phone list of the parents for the staff and as a file, a round of conferences and its file, the notes of the conferences and short talks, the children's logins, their week plans, who is there with its week, the lunch list with its week, the alarms at the assembly point with their log, a child missing after one, the check-in of a half-day with its overview, the form of the families, the documents and the letters of the school, the communes with their confirmations, the lists the team puts together)", browserOnly)
 	}
-	for _, m := range []string{"/schulkern.health.v1.HealthService/GetHealthProfile", "/schulkern.payroll.v1.PayrollService/GetPayslip",
+	for _, m := range []string{"/schulkern.health.v1.HealthService/GetHealthProfile",
 		"/schulkern.account.v1.AccountService/CreateApiKey", "/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey"} {
 		if !authz.BrowserOnlyRPC(m) {
 			t.Errorf("%s goes through a key", m)

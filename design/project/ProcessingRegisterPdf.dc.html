@@ -30,7 +30,7 @@ a{color:inherit}
     <tbody><sc-for list="{{cats}}" as="c" hint-placeholder-count="9"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top"><strong>{{c.t}}</strong></td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.w}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.p}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.e}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.r}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.q}}</td></tr></sc-for></tbody>
   </table>
   <section aria-labelledby="pr-1" style="margin-top: 18px"><h2 id="pr-1" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Sicherheitsmassnahmen</h2>
-    <div>Verschlüsselte Verbindung, verschlüsselte Gesundheits- und Lohnfelder, zweiter Faktor für das Personal, Rechte nach Rolle und Beziehung, Protokoll der Zugriffe, stündliche Sicherung mit wöchentlichem Test.</div></section>
+    <div>Verschlüsselte Verbindung, verschlüsselte Gesundheitsfelder, zweiter Faktor für das Personal, Rechte nach Rolle und Beziehung, Protokoll der Zugriffe, stündliche Sicherung mit wöchentlichem Test.</div></section>
   <section aria-labelledby="pr-2" style="margin-top: 14px"><h2 id="pr-2" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Bekanntgabe ins Ausland</h2>
     <div>Nur Microsoft 365: EU und EFTA, Staaten mit angemessenem Datenschutz.</div></section>
   <div style="flex: 1"></div>
@@ -49,7 +49,6 @@ class Component extends DCLogic {
         {"t": "Gesundheit (besonders schützenswert)", "w": "Kinder", "p": "Kinder im Notfall schützen, nur mit Einwilligung", "e": "Klassenlehrperson, Coach, Vertretung, Hort, Leitung eines Ausflugs, im Notfall jede Lehrperson im Dienst, Sekretariat (Notfallkarten)", "r": "bis zum Widerruf, höchstens 1 Jahr nach dem Austritt", "q": "Hosting, Schweiz"},
         {"t": "Vorfälle und Medikamente", "w": "Kinder", "p": "Aufsichtspflicht nachweisen", "e": "Schulleitung, Betreuung", "r": "2 Jahre nach dem Austritt", "q": "Hosting, Schweiz"},
         {"t": "Rechnungen und Belege", "w": "Eltern, Personal", "p": "Buchführungspflicht erfüllen", "e": "Finanzstelle, Treuhand", "r": "10 Jahre nach dem Geschäftsjahr", "q": "Hosting, Schweiz"},
-        {"t": "Lohndaten", "w": "Personal", "p": "Löhne auszahlen und abrechnen", "e": "Finanzstelle, Ausgleichskasse, Steuerbehörde", "r": "10 Jahre nach dem Kalenderjahr", "q": "Hosting, Schweiz"},
         {"t": "Microsoft 365, ab OS 7", "w": "Kinder ab OS 7, Lehrpersonen", "p": "Gruppenarbeit in Modulen, nur mit Einwilligung", "e": "Lehrpersonen der Gruppe", "r": "bis zum Austritt oder Widerruf", "q": "Microsoft, EU und EFTA"},
         {"t": "Protokolle", "w": "alle Personen mit Konto", "p": "Änderungen und Zugriffe nachweisen", "e": "Schulleitung, Datenschutz", "r": "10 Jahre; Zugriffe auf Gesundheit 2 Jahre", "q": "Hosting, Schweiz"}
       ]

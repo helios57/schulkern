@@ -151,7 +151,7 @@
   "api.mode.write": "Lesen und ändern",
   "api.roles": "Rollen",
   "api.roles.all": "alle Rollen",
-  "api.privacy": "Was ein Werkzeug mit diesem Schlüssel liest, geht an den Anbieter des Werkzeugs, oft ins Ausland. Gesundheitsdaten, Lohndaten und Aktionen mit Bestätigung gehen nie über einen Schlüssel. Arbeite für eine Datenübernahme zuerst an einer Kopie.",
+  "api.privacy": "Was ein Werkzeug mit diesem Schlüssel liest, geht an den Anbieter des Werkzeugs, oft ins Ausland. Gesundheitsdaten und Aktionen mit Bestätigung gehen nie über einen Schlüssel. Arbeite für eine Datenübernahme zuerst an einer Kopie.",
   "api.create": "Schlüssel erstellen",
   "api.error.name": "Bitte einen Namen angeben.",
   "api.error.nameLong": "Höchstens {max} Zeichen.",
