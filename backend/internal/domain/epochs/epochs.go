@@ -55,6 +55,7 @@ type catalogServer struct {
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:       Name,
+		YearMoved:  special.YearMoved,
 		SchoolYear: feature.SchoolYear{Nothing: "every epoch, offering, plan and unlock belongs to one school year of its own; those of the next year are planned in it"},
 		Services:   []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc, &epochsv1.EnrolmentRuleService_ServiceDesc, &epochsv1.EpochCopyService_ServiceDesc, &epochsv1.PlanTextService_ServiceDesc, &epochsv1.PlanOverviewService_ServiceDesc, &epochsv1.EvaluationService_ServiceDesc, &epochsv1.SurveyService_ServiceDesc, &epochsv1.ReportService_ServiceDesc, &epochsv1.SpecialDayService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
@@ -227,6 +228,9 @@ func Feature() feature.Feature {
 				r.People.AddTaught(plans.Facts{})
 				// What a teacher who leaves hands to her successor (slice 5C.3).
 				r.People.AddLifecycle(offerings.Handover{})
+				r.People.AddLifecycle(special.Handover{})
+				// A child who changes the class or the level gives her place in a special day back (issue #562).
+				r.People.AddContacts(specialSvc)
 				// The appointments of children who are kept from the reader (REQ-CUST-SAFE-012).
 				r.People.AddHidden(plans.Hidden...)
 			}

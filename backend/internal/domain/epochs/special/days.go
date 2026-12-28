@@ -300,8 +300,9 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, actor st
 		return err
 	}
 	b := notify.NewBatch(actor, now)
-	if _, err := tx.Exec(ctx, `DELETE FROM special_enrolments en USING special_offerings o WHERE o.offering_id = en.offering_id AND o.special_day_id = $1::uuid
-		AND NOT en.student_id = ANY($2::uuid[])`, d.id, after); err != nil {
+	// Whom it holds for no more hears below that it ended for her, so not of her place as well.
+	ended := slices.DeleteFunc(slices.Clone(before), func(id string) bool { return slices.Contains(after, id) })
+	if _, err := settle(ctx, tx, now, b, d, ended); err != nil {
 		return err
 	}
 	list, err := offeringsOf(ctx, tx, d.id)
@@ -313,7 +314,7 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, actor st
 			return err
 		}
 	}
-	if err := settleCovers(ctx, tx, b, d); err != nil {
+	if err := settleCovers(ctx, tx, now, b, d); err != nil {
 		return err
 	}
 	if !d.released {
@@ -325,11 +326,9 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, actor st
 	}
 	windowMoved := !old.opens.Equal(d.opens) || !old.closes.Equal(d.closes)
 	moved := old.name != d.name || !old.first.Equal(d.first) || !old.last.Equal(d.last)
-	for _, id := range before {
-		if !slices.Contains(after, id) {
-			if err := s.tellDay(ctx, tx, now, b, old, id, KindEnded, ""); err != nil {
-				return err
-			}
+	for _, id := range ended {
+		if err := s.tellDay(ctx, tx, now, b, old, id, KindEnded, ""); err != nil {
+			return err
 		}
 	}
 	for _, id := range after {
@@ -531,7 +530,7 @@ func (s *Service) DeleteSpecialDay(ctx context.Context, req *epochsv1.DeleteSpec
 			return err
 		}
 		for _, c := range covers {
-			if err := c.tell(ctx, tx, b, gone); err != nil {
+			if err := c.tell(ctx, tx, now, b, gone); err != nil {
 				return err
 			}
 		}

@@ -7,6 +7,7 @@ package plans
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -457,4 +458,41 @@ func coachesAt(ctx context.Context, db querier, e catalog.Epoch, student string,
 		}
 	}
 	return false, nil
+}
+
+// CoachingDay is an agreed coaching appointment on a day. With is whom it is with: the coach for a child, the children for the coach.
+type CoachingDay struct {
+	Day                    time.Time
+	ID, Starts, Ends, With string
+}
+
+// CoachingDays lists the appointments of a child, or of a coach, on the days from first to last, as her usual week shows them (REQ-CUST-ACAD-054). The
+// other children of a group stay unnamed to the family; an appointment whose children the caller may not see is none.
+func CoachingDays(ctx context.Context, db querier, student, coach string, first, last time.Time) ([]CoachingDay, error) {
+	where, who := `a.coach_user_id = $3::uuid`, coach
+	if student != "" {
+		where, who = `EXISTS (SELECT 1 FROM coaching_appointment_students s WHERE s.appointment_id = a.appointment_id AND s.student_id = $3::uuid)`, student
+	}
+	list, err := shownIn(ctx, db, catalog.Epoch{Dates: catalog.Dates{First: first, Last: last}}, where, who)
+	if err != nil || len(list) == 0 {
+		return nil, err
+	}
+	off, err := holidays(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	var out []CoachingDay
+	for _, a := range list {
+		with := a.coachName
+		if student == "" {
+			with = strings.Join(a.names, ", ")
+		}
+		if len(a.students) == 0 {
+			continue
+		}
+		for _, d := range within(a.days(off), span{first, last}) {
+			out = append(out, CoachingDay{Day: d, ID: a.id, Starts: a.starts, Ends: a.ends, With: with})
+		}
+	}
+	return out, nil
 }

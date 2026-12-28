@@ -88,6 +88,120 @@ func (SpecialEnrolmentState) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_special_days_proto_rawDescGZIP(), []int{0}
 }
 
+// Whether something of a timetable takes place on a day.
+type DayLessonState int32
+
+const (
+	// Never sent.
+	DayLessonState_DAY_LESSON_STATE_UNSPECIFIED DayLessonState = 0
+	// It takes place, and she has it.
+	DayLessonState_DAY_LESSON_STATE_HELD DayLessonState = 1
+	// It does not take place: the school admin dropped it, or a special day covers it and nobody kept it.
+	DayLessonState_DAY_LESSON_STATE_DROPPED DayLessonState = 2
+	// It does not take place: all of its children are at a special day.
+	DayLessonState_DAY_LESSON_STATE_AWAY DayLessonState = 3
+	// Somebody else holds it for her.
+	DayLessonState_DAY_LESSON_STATE_COVERED DayLessonState = 4
+)
+
+// Enum value maps for DayLessonState.
+var (
+	DayLessonState_name = map[int32]string{
+		0: "DAY_LESSON_STATE_UNSPECIFIED",
+		1: "DAY_LESSON_STATE_HELD",
+		2: "DAY_LESSON_STATE_DROPPED",
+		3: "DAY_LESSON_STATE_AWAY",
+		4: "DAY_LESSON_STATE_COVERED",
+	}
+	DayLessonState_value = map[string]int32{
+		"DAY_LESSON_STATE_UNSPECIFIED": 0,
+		"DAY_LESSON_STATE_HELD":        1,
+		"DAY_LESSON_STATE_DROPPED":     2,
+		"DAY_LESSON_STATE_AWAY":        3,
+		"DAY_LESSON_STATE_COVERED":     4,
+	}
+)
+
+func (x DayLessonState) Enum() *DayLessonState {
+	p := new(DayLessonState)
+	*p = x
+	return p
+}
+
+func (x DayLessonState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (DayLessonState) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_epochs_v1_special_days_proto_enumTypes[1].Descriptor()
+}
+
+func (DayLessonState) Type() protoreflect.EnumType {
+	return &file_schulkern_epochs_v1_special_days_proto_enumTypes[1]
+}
+
+func (x DayLessonState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use DayLessonState.Descriptor instead.
+func (DayLessonState) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_special_days_proto_rawDescGZIP(), []int{1}
+}
+
+// What stands on a day beside the offerings and self modules.
+type DayLessonKind int32
+
+const (
+	// An offering or a self module.
+	DayLessonKind_DAY_LESSON_KIND_UNSPECIFIED DayLessonKind = 0
+	// A fixed block of a teacher's time grids; its title is the label.
+	DayLessonKind_DAY_LESSON_KIND_BLOCK DayLessonKind = 1
+	// An agreed coaching appointment; its title is with whom: the coach for the child and her family, her children for the coach.
+	DayLessonKind_DAY_LESSON_KIND_COACHING DayLessonKind = 2
+)
+
+// Enum value maps for DayLessonKind.
+var (
+	DayLessonKind_name = map[int32]string{
+		0: "DAY_LESSON_KIND_UNSPECIFIED",
+		1: "DAY_LESSON_KIND_BLOCK",
+		2: "DAY_LESSON_KIND_COACHING",
+	}
+	DayLessonKind_value = map[string]int32{
+		"DAY_LESSON_KIND_UNSPECIFIED": 0,
+		"DAY_LESSON_KIND_BLOCK":       1,
+		"DAY_LESSON_KIND_COACHING":    2,
+	}
+)
+
+func (x DayLessonKind) Enum() *DayLessonKind {
+	p := new(DayLessonKind)
+	*p = x
+	return p
+}
+
+func (x DayLessonKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (DayLessonKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_epochs_v1_special_days_proto_enumTypes[2].Descriptor()
+}
+
+func (DayLessonKind) Type() protoreflect.EnumType {
+	return &file_schulkern_epochs_v1_special_days_proto_enumTypes[2]
+}
+
+func (x DayLessonKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use DayLessonKind.Descriptor instead.
+func (DayLessonKind) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_special_days_proto_rawDescGZIP(), []int{2}
+}
+
 // A place a special day holds for: a site, a level, or a level at a site; without both every child of the school.
 type SpecialDayPlace struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -775,8 +889,12 @@ type SpecialClash struct {
 	SubstituteId string `protobuf:"bytes,9,opt,name=substitute_id,json=substituteId,proto3" json:"substitute_id,omitempty"`
 	// Her name.
 	SubstituteName string `protobuf:"bytes,10,opt,name=substitute_name,json=substituteName,proto3" json:"substitute_name,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The special day covers its level and site, and no child is in it: it does not take place unless it is kept or somebody holds it.
+	Covered bool `protobuf:"varint,11,opt,name=covered,proto3" json:"covered,omitempty"`
+	// It takes place although the special day covers it.
+	Kept          bool `protobuf:"varint,12,opt,name=kept,proto3" json:"kept,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SpecialClash) Reset() {
@@ -877,6 +995,20 @@ func (x *SpecialClash) GetSubstituteName() string {
 		return x.SubstituteName
 	}
 	return ""
+}
+
+func (x *SpecialClash) GetCovered() bool {
+	if x != nil {
+		return x.Covered
+	}
+	return false
+}
+
+func (x *SpecialClash) GetKept() bool {
+	if x != nil {
+		return x.Kept
+	}
+	return false
 }
 
 // Something at the same time in the room of an offering or with one of its teachers.
@@ -2392,8 +2524,10 @@ type SetOfferingCoverRequest struct {
 	Date *v1.LocalDate `protobuf:"bytes,4,opt,name=date,proto3" json:"date,omitempty"`
 	// It does not take place.
 	Dropped bool `protobuf:"varint,5,opt,name=dropped,proto3" json:"dropped,omitempty"`
-	// Who holds it instead (UUID); empty with dropped false takes the decision back.
-	SubstituteId  string `protobuf:"bytes,6,opt,name=substitute_id,json=substituteId,proto3" json:"substitute_id,omitempty"`
+	// Who holds it instead (UUID); empty with dropped and kept false takes the decision back.
+	SubstituteId string `protobuf:"bytes,6,opt,name=substitute_id,json=substituteId,proto3" json:"substitute_id,omitempty"`
+	// It takes place although the special day covers it (an offering without children).
+	Kept          bool `protobuf:"varint,7,opt,name=kept,proto3" json:"kept,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2468,6 +2602,13 @@ func (x *SetOfferingCoverRequest) GetSubstituteId() string {
 		return x.SubstituteId
 	}
 	return ""
+}
+
+func (x *SetOfferingCoverRequest) GetKept() bool {
+	if x != nil {
+		return x.Kept
+	}
+	return false
 }
 
 // The clashes as they are now.
@@ -2597,10 +2738,12 @@ type SpecialWeek struct {
 	WindowCloses *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=window_closes,json=windowCloses,proto3" json:"window_closes,omitempty"`
 	// Whether it is open now.
 	WindowOpen bool `protobuf:"varint,7,opt,name=window_open,json=windowOpen,proto3" json:"window_open,omitempty"`
-	// Its released offerings by day and time; of a teacher her own ones.
+	// Its released offerings by day and time; none for a teacher.
 	Offerings []*SpecialOffering `protobuf:"bytes,8,rep,name=offerings,proto3" json:"offerings,omitempty"`
 	// Whether the caller enrols the child.
-	CanEnrol      bool `protobuf:"varint,9,opt,name=can_enrol,json=canEnrol,proto3" json:"can_enrol,omitempty"`
+	CanEnrol bool `protobuf:"varint,9,opt,name=can_enrol,json=canEnrol,proto3" json:"can_enrol,omitempty"`
+	// Everything the child or the teacher has on its days, by day and time, also what does not take place.
+	Lessons       []*DayLesson `protobuf:"bytes,10,rep,name=lessons,proto3" json:"lessons,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2698,18 +2841,154 @@ func (x *SpecialWeek) GetCanEnrol() bool {
 	return false
 }
 
+func (x *SpecialWeek) GetLessons() []*DayLesson {
+	if x != nil {
+		return x.Lessons
+	}
+	return nil
+}
+
+// What a child or a teacher has on one day: the same answer as in the calendars and on the day sheet.
+type DayLesson struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The day.
+	Date *v1.LocalDate `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`
+	// The offering, of the epoch or of the special day, the self module, the time window of a block or the appointment (UUID).
+	LessonId string `protobuf:"bytes,2,opt,name=lesson_id,json=lessonId,proto3" json:"lesson_id,omitempty"`
+	// Its title.
+	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	// Its beginning, "HH:MM"; empty without a time.
+	StartsAt string `protobuf:"bytes,4,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	// Its end, "HH:MM"; empty without a time.
+	EndsAt string `protobuf:"bytes,5,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	// The room; empty for none.
+	RoomName string `protobuf:"bytes,6,opt,name=room_name,json=roomName,proto3" json:"room_name,omitempty"`
+	// An offering of a special day.
+	Special bool `protobuf:"varint,7,opt,name=special,proto3" json:"special,omitempty"`
+	// Whether it takes place.
+	State DayLessonState `protobuf:"varint,8,opt,name=state,proto3,enum=schulkern.epochs.v1.DayLessonState" json:"state,omitempty"`
+	// Who stands in for its teacher; empty for nobody.
+	SubstituteName string `protobuf:"bytes,9,opt,name=substitute_name,json=substituteName,proto3" json:"substitute_name,omitempty"`
+	// What it is, where it is nothing of a plan.
+	Kind          DayLessonKind `protobuf:"varint,10,opt,name=kind,proto3,enum=schulkern.epochs.v1.DayLessonKind" json:"kind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayLesson) Reset() {
+	*x = DayLesson{}
+	mi := &file_schulkern_epochs_v1_special_days_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayLesson) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayLesson) ProtoMessage() {}
+
+func (x *DayLesson) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_special_days_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayLesson.ProtoReflect.Descriptor instead.
+func (*DayLesson) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_special_days_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *DayLesson) GetDate() *v1.LocalDate {
+	if x != nil {
+		return x.Date
+	}
+	return nil
+}
+
+func (x *DayLesson) GetLessonId() string {
+	if x != nil {
+		return x.LessonId
+	}
+	return ""
+}
+
+func (x *DayLesson) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *DayLesson) GetStartsAt() string {
+	if x != nil {
+		return x.StartsAt
+	}
+	return ""
+}
+
+func (x *DayLesson) GetEndsAt() string {
+	if x != nil {
+		return x.EndsAt
+	}
+	return ""
+}
+
+func (x *DayLesson) GetRoomName() string {
+	if x != nil {
+		return x.RoomName
+	}
+	return ""
+}
+
+func (x *DayLesson) GetSpecial() bool {
+	if x != nil {
+		return x.Special
+	}
+	return false
+}
+
+func (x *DayLesson) GetState() DayLessonState {
+	if x != nil {
+		return x.State
+	}
+	return DayLessonState_DAY_LESSON_STATE_UNSPECIFIED
+}
+
+func (x *DayLesson) GetSubstituteName() string {
+	if x != nil {
+		return x.SubstituteName
+	}
+	return ""
+}
+
+func (x *DayLesson) GetKind() DayLessonKind {
+	if x != nil {
+		return x.Kind
+	}
+	return DayLessonKind_DAY_LESSON_KIND_UNSPECIFIED
+}
+
 // The special days.
 type GetSpecialWeekResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// They by their first day.
-	Weeks         []*SpecialWeek `protobuf:"bytes,1,rep,name=weeks,proto3" json:"weeks,omitempty"`
+	Weeks []*SpecialWeek `protobuf:"bytes,1,rep,name=weeks,proto3" json:"weeks,omitempty"`
+	// From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else.
+	Changes       []*DayLesson `protobuf:"bytes,2,rep,name=changes,proto3" json:"changes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetSpecialWeekResponse) Reset() {
 	*x = GetSpecialWeekResponse{}
-	mi := &file_schulkern_epochs_v1_special_days_proto_msgTypes[36]
+	mi := &file_schulkern_epochs_v1_special_days_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2721,7 +3000,7 @@ func (x *GetSpecialWeekResponse) String() string {
 func (*GetSpecialWeekResponse) ProtoMessage() {}
 
 func (x *GetSpecialWeekResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_special_days_proto_msgTypes[36]
+	mi := &file_schulkern_epochs_v1_special_days_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2734,12 +3013,19 @@ func (x *GetSpecialWeekResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSpecialWeekResponse.ProtoReflect.Descriptor instead.
 func (*GetSpecialWeekResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_special_days_proto_rawDescGZIP(), []int{36}
+	return file_schulkern_epochs_v1_special_days_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetSpecialWeekResponse) GetWeeks() []*SpecialWeek {
 	if x != nil {
 		return x.Weeks
+	}
+	return nil
+}
+
+func (x *GetSpecialWeekResponse) GetChanges() []*DayLesson {
+	if x != nil {
+		return x.Changes
 	}
 	return nil
 }
@@ -2753,7 +3039,7 @@ type SpecialDaysChanged struct {
 
 func (x *SpecialDaysChanged) Reset() {
 	*x = SpecialDaysChanged{}
-	mi := &file_schulkern_epochs_v1_special_days_proto_msgTypes[37]
+	mi := &file_schulkern_epochs_v1_special_days_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2765,7 +3051,7 @@ func (x *SpecialDaysChanged) String() string {
 func (*SpecialDaysChanged) ProtoMessage() {}
 
 func (x *SpecialDaysChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_special_days_proto_msgTypes[37]
+	mi := &file_schulkern_epochs_v1_special_days_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2778,7 +3064,7 @@ func (x *SpecialDaysChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpecialDaysChanged.ProtoReflect.Descriptor instead.
 func (*SpecialDaysChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_special_days_proto_rawDescGZIP(), []int{37}
+	return file_schulkern_epochs_v1_special_days_proto_rawDescGZIP(), []int{38}
 }
 
 var File_schulkern_epochs_v1_special_days_proto protoreflect.FileDescriptor
@@ -2845,7 +3131,7 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\awaiting\x18\t \x01(\x05R\awaiting\x12\x19\n" +
 	"\bcan_edit\x18\n" +
 	" \x01(\bR\acanEdit\x12@\n" +
-	"\x05state\x18\v \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\xd8\x02\n" +
+	"\x05state\x18\v \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\x86\x03\n" +
 	"\fSpecialClash\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x14\n" +
@@ -2858,7 +3144,9 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\adropped\x18\b \x01(\bR\adropped\x12#\n" +
 	"\rsubstitute_id\x18\t \x01(\tR\fsubstituteId\x12'\n" +
 	"\x0fsubstitute_name\x18\n" +
-	" \x01(\tR\x0esubstituteName\"k\n" +
+	" \x01(\tR\x0esubstituteName\x12\x18\n" +
+	"\acovered\x18\v \x01(\bR\acovered\x12\x12\n" +
+	"\x04kept\x18\f \x01(\bR\x04kept\"k\n" +
 	"\vSpecialBusy\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x122\n" +
 	"\x04date\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04date\x12\x12\n" +
@@ -2967,7 +3255,7 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"_\n" +
 	"\x1bSetSpecialEnrolmentResponse\x12@\n" +
-	"\x05state\x18\x01 \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\xfc\x01\n" +
+	"\x05state\x18\x01 \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\x90\x02\n" +
 	"\x17SetOfferingCoverRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12$\n" +
 	"\x0especial_day_id\x18\x02 \x01(\tR\fspecialDayId\x12\x1f\n" +
@@ -2975,7 +3263,8 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"offeringId\x122\n" +
 	"\x04date\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04date\x12\x18\n" +
 	"\adropped\x18\x05 \x01(\bR\adropped\x12#\n" +
-	"\rsubstitute_id\x18\x06 \x01(\tR\fsubstituteId\"W\n" +
+	"\rsubstitute_id\x18\x06 \x01(\tR\fsubstituteId\x12\x12\n" +
+	"\x04kept\x18\a \x01(\bR\x04kept\"W\n" +
 	"\x18SetOfferingCoverResponse\x12;\n" +
 	"\aclashes\x18\x01 \x03(\v2!.schulkern.epochs.v1.SpecialClashR\aclashes\"\x8c\x01\n" +
 	"\x15GetSpecialWeekRequest\x12\x19\n" +
@@ -2983,7 +3272,7 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x120\n" +
 	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\"\xab\x03\n" +
+	"\x05_view\"\xe5\x03\n" +
 	"\vSpecialWeek\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12;\n" +
@@ -2994,16 +3283,41 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\vwindow_open\x18\a \x01(\bR\n" +
 	"windowOpen\x12B\n" +
 	"\tofferings\x18\b \x03(\v2$.schulkern.epochs.v1.SpecialOfferingR\tofferings\x12\x1b\n" +
-	"\tcan_enrol\x18\t \x01(\bR\bcanEnrol\"P\n" +
+	"\tcan_enrol\x18\t \x01(\bR\bcanEnrol\x128\n" +
+	"\alessons\x18\n" +
+	" \x03(\v2\x1e.schulkern.epochs.v1.DayLessonR\alessons\"\xfb\x02\n" +
+	"\tDayLesson\x122\n" +
+	"\x04date\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04date\x12\x1b\n" +
+	"\tlesson_id\x18\x02 \x01(\tR\blessonId\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12\x1b\n" +
+	"\tstarts_at\x18\x04 \x01(\tR\bstartsAt\x12\x17\n" +
+	"\aends_at\x18\x05 \x01(\tR\x06endsAt\x12\x1b\n" +
+	"\troom_name\x18\x06 \x01(\tR\broomName\x12\x18\n" +
+	"\aspecial\x18\a \x01(\bR\aspecial\x129\n" +
+	"\x05state\x18\b \x01(\x0e2#.schulkern.epochs.v1.DayLessonStateR\x05state\x12'\n" +
+	"\x0fsubstitute_name\x18\t \x01(\tR\x0esubstituteName\x126\n" +
+	"\x04kind\x18\n" +
+	" \x01(\x0e2\".schulkern.epochs.v1.DayLessonKindR\x04kind\"\x8a\x01\n" +
 	"\x16GetSpecialWeekResponse\x126\n" +
-	"\x05weeks\x18\x01 \x03(\v2 .schulkern.epochs.v1.SpecialWeekR\x05weeks\"\x14\n" +
+	"\x05weeks\x18\x01 \x03(\v2 .schulkern.epochs.v1.SpecialWeekR\x05weeks\x128\n" +
+	"\achanges\x18\x02 \x03(\v2\x1e.schulkern.epochs.v1.DayLessonR\achanges\"\x14\n" +
 	"\x12SpecialDaysChanged*\xdb\x01\n" +
 	"\x15SpecialEnrolmentState\x12'\n" +
 	"#SPECIAL_ENROLMENT_STATE_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fSPECIAL_ENROLMENT_STATE_PENDING\x10\x01\x12%\n" +
 	"!SPECIAL_ENROLMENT_STATE_REQUESTED\x10\x02\x12%\n" +
 	"!SPECIAL_ENROLMENT_STATE_CONFIRMED\x10\x03\x12&\n" +
-	"\"SPECIAL_ENROLMENT_STATE_WAITLISTED\x10\x042\x94\v\n" +
+	"\"SPECIAL_ENROLMENT_STATE_WAITLISTED\x10\x04*\xa4\x01\n" +
+	"\x0eDayLessonState\x12 \n" +
+	"\x1cDAY_LESSON_STATE_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15DAY_LESSON_STATE_HELD\x10\x01\x12\x1c\n" +
+	"\x18DAY_LESSON_STATE_DROPPED\x10\x02\x12\x19\n" +
+	"\x15DAY_LESSON_STATE_AWAY\x10\x03\x12\x1c\n" +
+	"\x18DAY_LESSON_STATE_COVERED\x10\x04*i\n" +
+	"\rDayLessonKind\x12\x1f\n" +
+	"\x1bDAY_LESSON_KIND_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15DAY_LESSON_KIND_BLOCK\x10\x01\x12\x1c\n" +
+	"\x18DAY_LESSON_KIND_COACHING\x10\x022\x94\v\n" +
 	"\x11SpecialDayService\x12l\n" +
 	"\x0fListSpecialDays\x12+.schulkern.epochs.v1.ListSpecialDaysRequest\x1a,.schulkern.epochs.v1.ListSpecialDaysResponse\x12f\n" +
 	"\rGetSpecialDay\x12).schulkern.epochs.v1.GetSpecialDayRequest\x1a*.schulkern.epochs.v1.GetSpecialDayResponse\x12i\n" +
@@ -3030,129 +3344,137 @@ func file_schulkern_epochs_v1_special_days_proto_rawDescGZIP() []byte {
 	return file_schulkern_epochs_v1_special_days_proto_rawDescData
 }
 
-var file_schulkern_epochs_v1_special_days_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_epochs_v1_special_days_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
+var file_schulkern_epochs_v1_special_days_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_schulkern_epochs_v1_special_days_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_schulkern_epochs_v1_special_days_proto_goTypes = []any{
 	(SpecialEnrolmentState)(0),              // 0: schulkern.epochs.v1.SpecialEnrolmentState
-	(*SpecialDayPlace)(nil),                 // 1: schulkern.epochs.v1.SpecialDayPlace
-	(*SpecialDayTime)(nil),                  // 2: schulkern.epochs.v1.SpecialDayTime
-	(*SpecialDayOption)(nil),                // 3: schulkern.epochs.v1.SpecialDayOption
-	(*SpecialDayFields)(nil),                // 4: schulkern.epochs.v1.SpecialDayFields
-	(*SpecialDay)(nil),                      // 5: schulkern.epochs.v1.SpecialDay
-	(*SpecialOfferingFields)(nil),           // 6: schulkern.epochs.v1.SpecialOfferingFields
-	(*SpecialOffering)(nil),                 // 7: schulkern.epochs.v1.SpecialOffering
-	(*SpecialClash)(nil),                    // 8: schulkern.epochs.v1.SpecialClash
-	(*SpecialBusy)(nil),                     // 9: schulkern.epochs.v1.SpecialBusy
-	(*ListSpecialDaysRequest)(nil),          // 10: schulkern.epochs.v1.ListSpecialDaysRequest
-	(*SpecialEpoch)(nil),                    // 11: schulkern.epochs.v1.SpecialEpoch
-	(*ListSpecialDaysResponse)(nil),         // 12: schulkern.epochs.v1.ListSpecialDaysResponse
-	(*SpecialGrid)(nil),                     // 13: schulkern.epochs.v1.SpecialGrid
-	(*GetSpecialDayRequest)(nil),            // 14: schulkern.epochs.v1.GetSpecialDayRequest
-	(*GetSpecialDayResponse)(nil),           // 15: schulkern.epochs.v1.GetSpecialDayResponse
-	(*SaveSpecialDayRequest)(nil),           // 16: schulkern.epochs.v1.SaveSpecialDayRequest
-	(*SaveSpecialDayResponse)(nil),          // 17: schulkern.epochs.v1.SaveSpecialDayResponse
-	(*ReleaseSpecialDayRequest)(nil),        // 18: schulkern.epochs.v1.ReleaseSpecialDayRequest
-	(*ReleaseSpecialDayResponse)(nil),       // 19: schulkern.epochs.v1.ReleaseSpecialDayResponse
-	(*DeleteSpecialDayRequest)(nil),         // 20: schulkern.epochs.v1.DeleteSpecialDayRequest
-	(*DeleteSpecialDayResponse)(nil),        // 21: schulkern.epochs.v1.DeleteSpecialDayResponse
-	(*SaveSpecialOfferingRequest)(nil),      // 22: schulkern.epochs.v1.SaveSpecialOfferingRequest
-	(*SaveSpecialOfferingResponse)(nil),     // 23: schulkern.epochs.v1.SaveSpecialOfferingResponse
-	(*ReleaseSpecialOfferingRequest)(nil),   // 24: schulkern.epochs.v1.ReleaseSpecialOfferingRequest
-	(*ReleaseSpecialOfferingResponse)(nil),  // 25: schulkern.epochs.v1.ReleaseSpecialOfferingResponse
-	(*DeleteSpecialOfferingRequest)(nil),    // 26: schulkern.epochs.v1.DeleteSpecialOfferingRequest
-	(*DeleteSpecialOfferingResponse)(nil),   // 27: schulkern.epochs.v1.DeleteSpecialOfferingResponse
-	(*ListSpecialParticipantsRequest)(nil),  // 28: schulkern.epochs.v1.ListSpecialParticipantsRequest
-	(*SpecialParticipant)(nil),              // 29: schulkern.epochs.v1.SpecialParticipant
-	(*ListSpecialParticipantsResponse)(nil), // 30: schulkern.epochs.v1.ListSpecialParticipantsResponse
-	(*SetSpecialEnrolmentRequest)(nil),      // 31: schulkern.epochs.v1.SetSpecialEnrolmentRequest
-	(*SetSpecialEnrolmentResponse)(nil),     // 32: schulkern.epochs.v1.SetSpecialEnrolmentResponse
-	(*SetOfferingCoverRequest)(nil),         // 33: schulkern.epochs.v1.SetOfferingCoverRequest
-	(*SetOfferingCoverResponse)(nil),        // 34: schulkern.epochs.v1.SetOfferingCoverResponse
-	(*GetSpecialWeekRequest)(nil),           // 35: schulkern.epochs.v1.GetSpecialWeekRequest
-	(*SpecialWeek)(nil),                     // 36: schulkern.epochs.v1.SpecialWeek
-	(*GetSpecialWeekResponse)(nil),          // 37: schulkern.epochs.v1.GetSpecialWeekResponse
-	(*SpecialDaysChanged)(nil),              // 38: schulkern.epochs.v1.SpecialDaysChanged
-	(*v1.LocalDate)(nil),                    // 39: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),           // 40: google.protobuf.Timestamp
-	(v11.Role)(0),                           // 41: schulkern.core.v1.Role
+	(DayLessonState)(0),                     // 1: schulkern.epochs.v1.DayLessonState
+	(DayLessonKind)(0),                      // 2: schulkern.epochs.v1.DayLessonKind
+	(*SpecialDayPlace)(nil),                 // 3: schulkern.epochs.v1.SpecialDayPlace
+	(*SpecialDayTime)(nil),                  // 4: schulkern.epochs.v1.SpecialDayTime
+	(*SpecialDayOption)(nil),                // 5: schulkern.epochs.v1.SpecialDayOption
+	(*SpecialDayFields)(nil),                // 6: schulkern.epochs.v1.SpecialDayFields
+	(*SpecialDay)(nil),                      // 7: schulkern.epochs.v1.SpecialDay
+	(*SpecialOfferingFields)(nil),           // 8: schulkern.epochs.v1.SpecialOfferingFields
+	(*SpecialOffering)(nil),                 // 9: schulkern.epochs.v1.SpecialOffering
+	(*SpecialClash)(nil),                    // 10: schulkern.epochs.v1.SpecialClash
+	(*SpecialBusy)(nil),                     // 11: schulkern.epochs.v1.SpecialBusy
+	(*ListSpecialDaysRequest)(nil),          // 12: schulkern.epochs.v1.ListSpecialDaysRequest
+	(*SpecialEpoch)(nil),                    // 13: schulkern.epochs.v1.SpecialEpoch
+	(*ListSpecialDaysResponse)(nil),         // 14: schulkern.epochs.v1.ListSpecialDaysResponse
+	(*SpecialGrid)(nil),                     // 15: schulkern.epochs.v1.SpecialGrid
+	(*GetSpecialDayRequest)(nil),            // 16: schulkern.epochs.v1.GetSpecialDayRequest
+	(*GetSpecialDayResponse)(nil),           // 17: schulkern.epochs.v1.GetSpecialDayResponse
+	(*SaveSpecialDayRequest)(nil),           // 18: schulkern.epochs.v1.SaveSpecialDayRequest
+	(*SaveSpecialDayResponse)(nil),          // 19: schulkern.epochs.v1.SaveSpecialDayResponse
+	(*ReleaseSpecialDayRequest)(nil),        // 20: schulkern.epochs.v1.ReleaseSpecialDayRequest
+	(*ReleaseSpecialDayResponse)(nil),       // 21: schulkern.epochs.v1.ReleaseSpecialDayResponse
+	(*DeleteSpecialDayRequest)(nil),         // 22: schulkern.epochs.v1.DeleteSpecialDayRequest
+	(*DeleteSpecialDayResponse)(nil),        // 23: schulkern.epochs.v1.DeleteSpecialDayResponse
+	(*SaveSpecialOfferingRequest)(nil),      // 24: schulkern.epochs.v1.SaveSpecialOfferingRequest
+	(*SaveSpecialOfferingResponse)(nil),     // 25: schulkern.epochs.v1.SaveSpecialOfferingResponse
+	(*ReleaseSpecialOfferingRequest)(nil),   // 26: schulkern.epochs.v1.ReleaseSpecialOfferingRequest
+	(*ReleaseSpecialOfferingResponse)(nil),  // 27: schulkern.epochs.v1.ReleaseSpecialOfferingResponse
+	(*DeleteSpecialOfferingRequest)(nil),    // 28: schulkern.epochs.v1.DeleteSpecialOfferingRequest
+	(*DeleteSpecialOfferingResponse)(nil),   // 29: schulkern.epochs.v1.DeleteSpecialOfferingResponse
+	(*ListSpecialParticipantsRequest)(nil),  // 30: schulkern.epochs.v1.ListSpecialParticipantsRequest
+	(*SpecialParticipant)(nil),              // 31: schulkern.epochs.v1.SpecialParticipant
+	(*ListSpecialParticipantsResponse)(nil), // 32: schulkern.epochs.v1.ListSpecialParticipantsResponse
+	(*SetSpecialEnrolmentRequest)(nil),      // 33: schulkern.epochs.v1.SetSpecialEnrolmentRequest
+	(*SetSpecialEnrolmentResponse)(nil),     // 34: schulkern.epochs.v1.SetSpecialEnrolmentResponse
+	(*SetOfferingCoverRequest)(nil),         // 35: schulkern.epochs.v1.SetOfferingCoverRequest
+	(*SetOfferingCoverResponse)(nil),        // 36: schulkern.epochs.v1.SetOfferingCoverResponse
+	(*GetSpecialWeekRequest)(nil),           // 37: schulkern.epochs.v1.GetSpecialWeekRequest
+	(*SpecialWeek)(nil),                     // 38: schulkern.epochs.v1.SpecialWeek
+	(*DayLesson)(nil),                       // 39: schulkern.epochs.v1.DayLesson
+	(*GetSpecialWeekResponse)(nil),          // 40: schulkern.epochs.v1.GetSpecialWeekResponse
+	(*SpecialDaysChanged)(nil),              // 41: schulkern.epochs.v1.SpecialDaysChanged
+	(*v1.LocalDate)(nil),                    // 42: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),           // 43: google.protobuf.Timestamp
+	(v11.Role)(0),                           // 44: schulkern.core.v1.Role
 }
 var file_schulkern_epochs_v1_special_days_proto_depIdxs = []int32{
-	39, // 0: schulkern.epochs.v1.SpecialDayFields.first_day:type_name -> schulkern.common.v1.LocalDate
-	39, // 1: schulkern.epochs.v1.SpecialDayFields.last_day:type_name -> schulkern.common.v1.LocalDate
-	1,  // 2: schulkern.epochs.v1.SpecialDayFields.places:type_name -> schulkern.epochs.v1.SpecialDayPlace
-	2,  // 3: schulkern.epochs.v1.SpecialDayFields.times:type_name -> schulkern.epochs.v1.SpecialDayTime
-	40, // 4: schulkern.epochs.v1.SpecialDayFields.window_opens:type_name -> google.protobuf.Timestamp
-	40, // 5: schulkern.epochs.v1.SpecialDayFields.window_closes:type_name -> google.protobuf.Timestamp
-	4,  // 6: schulkern.epochs.v1.SpecialDay.fields:type_name -> schulkern.epochs.v1.SpecialDayFields
-	39, // 7: schulkern.epochs.v1.SpecialOfferingFields.days:type_name -> schulkern.common.v1.LocalDate
-	6,  // 8: schulkern.epochs.v1.SpecialOffering.fields:type_name -> schulkern.epochs.v1.SpecialOfferingFields
+	42, // 0: schulkern.epochs.v1.SpecialDayFields.first_day:type_name -> schulkern.common.v1.LocalDate
+	42, // 1: schulkern.epochs.v1.SpecialDayFields.last_day:type_name -> schulkern.common.v1.LocalDate
+	3,  // 2: schulkern.epochs.v1.SpecialDayFields.places:type_name -> schulkern.epochs.v1.SpecialDayPlace
+	4,  // 3: schulkern.epochs.v1.SpecialDayFields.times:type_name -> schulkern.epochs.v1.SpecialDayTime
+	43, // 4: schulkern.epochs.v1.SpecialDayFields.window_opens:type_name -> google.protobuf.Timestamp
+	43, // 5: schulkern.epochs.v1.SpecialDayFields.window_closes:type_name -> google.protobuf.Timestamp
+	6,  // 6: schulkern.epochs.v1.SpecialDay.fields:type_name -> schulkern.epochs.v1.SpecialDayFields
+	42, // 7: schulkern.epochs.v1.SpecialOfferingFields.days:type_name -> schulkern.common.v1.LocalDate
+	8,  // 8: schulkern.epochs.v1.SpecialOffering.fields:type_name -> schulkern.epochs.v1.SpecialOfferingFields
 	0,  // 9: schulkern.epochs.v1.SpecialOffering.state:type_name -> schulkern.epochs.v1.SpecialEnrolmentState
-	39, // 10: schulkern.epochs.v1.SpecialClash.date:type_name -> schulkern.common.v1.LocalDate
-	39, // 11: schulkern.epochs.v1.SpecialBusy.date:type_name -> schulkern.common.v1.LocalDate
-	39, // 12: schulkern.epochs.v1.SpecialEpoch.first_day:type_name -> schulkern.common.v1.LocalDate
-	39, // 13: schulkern.epochs.v1.SpecialEpoch.last_day:type_name -> schulkern.common.v1.LocalDate
-	5,  // 14: schulkern.epochs.v1.ListSpecialDaysResponse.days:type_name -> schulkern.epochs.v1.SpecialDay
-	11, // 15: schulkern.epochs.v1.ListSpecialDaysResponse.epochs:type_name -> schulkern.epochs.v1.SpecialEpoch
-	3,  // 16: schulkern.epochs.v1.ListSpecialDaysResponse.sites:type_name -> schulkern.epochs.v1.SpecialDayOption
-	3,  // 17: schulkern.epochs.v1.ListSpecialDaysResponse.levels:type_name -> schulkern.epochs.v1.SpecialDayOption
-	3,  // 18: schulkern.epochs.v1.ListSpecialDaysResponse.classes:type_name -> schulkern.epochs.v1.SpecialDayOption
-	3,  // 19: schulkern.epochs.v1.ListSpecialDaysResponse.students:type_name -> schulkern.epochs.v1.SpecialDayOption
-	13, // 20: schulkern.epochs.v1.ListSpecialDaysResponse.grids:type_name -> schulkern.epochs.v1.SpecialGrid
-	2,  // 21: schulkern.epochs.v1.SpecialGrid.times:type_name -> schulkern.epochs.v1.SpecialDayTime
-	5,  // 22: schulkern.epochs.v1.GetSpecialDayResponse.day:type_name -> schulkern.epochs.v1.SpecialDay
-	7,  // 23: schulkern.epochs.v1.GetSpecialDayResponse.offerings:type_name -> schulkern.epochs.v1.SpecialOffering
-	8,  // 24: schulkern.epochs.v1.GetSpecialDayResponse.clashes:type_name -> schulkern.epochs.v1.SpecialClash
-	3,  // 25: schulkern.epochs.v1.GetSpecialDayResponse.rooms:type_name -> schulkern.epochs.v1.SpecialDayOption
-	3,  // 26: schulkern.epochs.v1.GetSpecialDayResponse.teachers:type_name -> schulkern.epochs.v1.SpecialDayOption
-	4,  // 27: schulkern.epochs.v1.SaveSpecialDayRequest.fields:type_name -> schulkern.epochs.v1.SpecialDayFields
-	5,  // 28: schulkern.epochs.v1.SaveSpecialDayResponse.day:type_name -> schulkern.epochs.v1.SpecialDay
-	5,  // 29: schulkern.epochs.v1.ReleaseSpecialDayResponse.day:type_name -> schulkern.epochs.v1.SpecialDay
-	6,  // 30: schulkern.epochs.v1.SaveSpecialOfferingRequest.fields:type_name -> schulkern.epochs.v1.SpecialOfferingFields
-	7,  // 31: schulkern.epochs.v1.SaveSpecialOfferingResponse.offering:type_name -> schulkern.epochs.v1.SpecialOffering
-	9,  // 32: schulkern.epochs.v1.SaveSpecialOfferingResponse.busy:type_name -> schulkern.epochs.v1.SpecialBusy
-	7,  // 33: schulkern.epochs.v1.ReleaseSpecialOfferingResponse.offering:type_name -> schulkern.epochs.v1.SpecialOffering
+	42, // 10: schulkern.epochs.v1.SpecialClash.date:type_name -> schulkern.common.v1.LocalDate
+	42, // 11: schulkern.epochs.v1.SpecialBusy.date:type_name -> schulkern.common.v1.LocalDate
+	42, // 12: schulkern.epochs.v1.SpecialEpoch.first_day:type_name -> schulkern.common.v1.LocalDate
+	42, // 13: schulkern.epochs.v1.SpecialEpoch.last_day:type_name -> schulkern.common.v1.LocalDate
+	7,  // 14: schulkern.epochs.v1.ListSpecialDaysResponse.days:type_name -> schulkern.epochs.v1.SpecialDay
+	13, // 15: schulkern.epochs.v1.ListSpecialDaysResponse.epochs:type_name -> schulkern.epochs.v1.SpecialEpoch
+	5,  // 16: schulkern.epochs.v1.ListSpecialDaysResponse.sites:type_name -> schulkern.epochs.v1.SpecialDayOption
+	5,  // 17: schulkern.epochs.v1.ListSpecialDaysResponse.levels:type_name -> schulkern.epochs.v1.SpecialDayOption
+	5,  // 18: schulkern.epochs.v1.ListSpecialDaysResponse.classes:type_name -> schulkern.epochs.v1.SpecialDayOption
+	5,  // 19: schulkern.epochs.v1.ListSpecialDaysResponse.students:type_name -> schulkern.epochs.v1.SpecialDayOption
+	15, // 20: schulkern.epochs.v1.ListSpecialDaysResponse.grids:type_name -> schulkern.epochs.v1.SpecialGrid
+	4,  // 21: schulkern.epochs.v1.SpecialGrid.times:type_name -> schulkern.epochs.v1.SpecialDayTime
+	7,  // 22: schulkern.epochs.v1.GetSpecialDayResponse.day:type_name -> schulkern.epochs.v1.SpecialDay
+	9,  // 23: schulkern.epochs.v1.GetSpecialDayResponse.offerings:type_name -> schulkern.epochs.v1.SpecialOffering
+	10, // 24: schulkern.epochs.v1.GetSpecialDayResponse.clashes:type_name -> schulkern.epochs.v1.SpecialClash
+	5,  // 25: schulkern.epochs.v1.GetSpecialDayResponse.rooms:type_name -> schulkern.epochs.v1.SpecialDayOption
+	5,  // 26: schulkern.epochs.v1.GetSpecialDayResponse.teachers:type_name -> schulkern.epochs.v1.SpecialDayOption
+	6,  // 27: schulkern.epochs.v1.SaveSpecialDayRequest.fields:type_name -> schulkern.epochs.v1.SpecialDayFields
+	7,  // 28: schulkern.epochs.v1.SaveSpecialDayResponse.day:type_name -> schulkern.epochs.v1.SpecialDay
+	7,  // 29: schulkern.epochs.v1.ReleaseSpecialDayResponse.day:type_name -> schulkern.epochs.v1.SpecialDay
+	8,  // 30: schulkern.epochs.v1.SaveSpecialOfferingRequest.fields:type_name -> schulkern.epochs.v1.SpecialOfferingFields
+	9,  // 31: schulkern.epochs.v1.SaveSpecialOfferingResponse.offering:type_name -> schulkern.epochs.v1.SpecialOffering
+	11, // 32: schulkern.epochs.v1.SaveSpecialOfferingResponse.busy:type_name -> schulkern.epochs.v1.SpecialBusy
+	9,  // 33: schulkern.epochs.v1.ReleaseSpecialOfferingResponse.offering:type_name -> schulkern.epochs.v1.SpecialOffering
 	0,  // 34: schulkern.epochs.v1.SpecialParticipant.state:type_name -> schulkern.epochs.v1.SpecialEnrolmentState
-	29, // 35: schulkern.epochs.v1.ListSpecialParticipantsResponse.children:type_name -> schulkern.epochs.v1.SpecialParticipant
-	41, // 36: schulkern.epochs.v1.SetSpecialEnrolmentRequest.view:type_name -> schulkern.core.v1.Role
+	31, // 35: schulkern.epochs.v1.ListSpecialParticipantsResponse.children:type_name -> schulkern.epochs.v1.SpecialParticipant
+	44, // 36: schulkern.epochs.v1.SetSpecialEnrolmentRequest.view:type_name -> schulkern.core.v1.Role
 	0,  // 37: schulkern.epochs.v1.SetSpecialEnrolmentResponse.state:type_name -> schulkern.epochs.v1.SpecialEnrolmentState
-	39, // 38: schulkern.epochs.v1.SetOfferingCoverRequest.date:type_name -> schulkern.common.v1.LocalDate
-	8,  // 39: schulkern.epochs.v1.SetOfferingCoverResponse.clashes:type_name -> schulkern.epochs.v1.SpecialClash
-	41, // 40: schulkern.epochs.v1.GetSpecialWeekRequest.view:type_name -> schulkern.core.v1.Role
-	39, // 41: schulkern.epochs.v1.SpecialWeek.first_day:type_name -> schulkern.common.v1.LocalDate
-	39, // 42: schulkern.epochs.v1.SpecialWeek.last_day:type_name -> schulkern.common.v1.LocalDate
-	40, // 43: schulkern.epochs.v1.SpecialWeek.window_opens:type_name -> google.protobuf.Timestamp
-	40, // 44: schulkern.epochs.v1.SpecialWeek.window_closes:type_name -> google.protobuf.Timestamp
-	7,  // 45: schulkern.epochs.v1.SpecialWeek.offerings:type_name -> schulkern.epochs.v1.SpecialOffering
-	36, // 46: schulkern.epochs.v1.GetSpecialWeekResponse.weeks:type_name -> schulkern.epochs.v1.SpecialWeek
-	10, // 47: schulkern.epochs.v1.SpecialDayService.ListSpecialDays:input_type -> schulkern.epochs.v1.ListSpecialDaysRequest
-	14, // 48: schulkern.epochs.v1.SpecialDayService.GetSpecialDay:input_type -> schulkern.epochs.v1.GetSpecialDayRequest
-	16, // 49: schulkern.epochs.v1.SpecialDayService.SaveSpecialDay:input_type -> schulkern.epochs.v1.SaveSpecialDayRequest
-	18, // 50: schulkern.epochs.v1.SpecialDayService.ReleaseSpecialDay:input_type -> schulkern.epochs.v1.ReleaseSpecialDayRequest
-	20, // 51: schulkern.epochs.v1.SpecialDayService.DeleteSpecialDay:input_type -> schulkern.epochs.v1.DeleteSpecialDayRequest
-	22, // 52: schulkern.epochs.v1.SpecialDayService.SaveSpecialOffering:input_type -> schulkern.epochs.v1.SaveSpecialOfferingRequest
-	24, // 53: schulkern.epochs.v1.SpecialDayService.ReleaseSpecialOffering:input_type -> schulkern.epochs.v1.ReleaseSpecialOfferingRequest
-	26, // 54: schulkern.epochs.v1.SpecialDayService.DeleteSpecialOffering:input_type -> schulkern.epochs.v1.DeleteSpecialOfferingRequest
-	28, // 55: schulkern.epochs.v1.SpecialDayService.ListSpecialParticipants:input_type -> schulkern.epochs.v1.ListSpecialParticipantsRequest
-	31, // 56: schulkern.epochs.v1.SpecialDayService.SetSpecialEnrolment:input_type -> schulkern.epochs.v1.SetSpecialEnrolmentRequest
-	33, // 57: schulkern.epochs.v1.SpecialDayService.SetOfferingCover:input_type -> schulkern.epochs.v1.SetOfferingCoverRequest
-	35, // 58: schulkern.epochs.v1.SpecialDayService.GetSpecialWeek:input_type -> schulkern.epochs.v1.GetSpecialWeekRequest
-	12, // 59: schulkern.epochs.v1.SpecialDayService.ListSpecialDays:output_type -> schulkern.epochs.v1.ListSpecialDaysResponse
-	15, // 60: schulkern.epochs.v1.SpecialDayService.GetSpecialDay:output_type -> schulkern.epochs.v1.GetSpecialDayResponse
-	17, // 61: schulkern.epochs.v1.SpecialDayService.SaveSpecialDay:output_type -> schulkern.epochs.v1.SaveSpecialDayResponse
-	19, // 62: schulkern.epochs.v1.SpecialDayService.ReleaseSpecialDay:output_type -> schulkern.epochs.v1.ReleaseSpecialDayResponse
-	21, // 63: schulkern.epochs.v1.SpecialDayService.DeleteSpecialDay:output_type -> schulkern.epochs.v1.DeleteSpecialDayResponse
-	23, // 64: schulkern.epochs.v1.SpecialDayService.SaveSpecialOffering:output_type -> schulkern.epochs.v1.SaveSpecialOfferingResponse
-	25, // 65: schulkern.epochs.v1.SpecialDayService.ReleaseSpecialOffering:output_type -> schulkern.epochs.v1.ReleaseSpecialOfferingResponse
-	27, // 66: schulkern.epochs.v1.SpecialDayService.DeleteSpecialOffering:output_type -> schulkern.epochs.v1.DeleteSpecialOfferingResponse
-	30, // 67: schulkern.epochs.v1.SpecialDayService.ListSpecialParticipants:output_type -> schulkern.epochs.v1.ListSpecialParticipantsResponse
-	32, // 68: schulkern.epochs.v1.SpecialDayService.SetSpecialEnrolment:output_type -> schulkern.epochs.v1.SetSpecialEnrolmentResponse
-	34, // 69: schulkern.epochs.v1.SpecialDayService.SetOfferingCover:output_type -> schulkern.epochs.v1.SetOfferingCoverResponse
-	37, // 70: schulkern.epochs.v1.SpecialDayService.GetSpecialWeek:output_type -> schulkern.epochs.v1.GetSpecialWeekResponse
-	59, // [59:71] is the sub-list for method output_type
-	47, // [47:59] is the sub-list for method input_type
-	47, // [47:47] is the sub-list for extension type_name
-	47, // [47:47] is the sub-list for extension extendee
-	0,  // [0:47] is the sub-list for field type_name
+	42, // 38: schulkern.epochs.v1.SetOfferingCoverRequest.date:type_name -> schulkern.common.v1.LocalDate
+	10, // 39: schulkern.epochs.v1.SetOfferingCoverResponse.clashes:type_name -> schulkern.epochs.v1.SpecialClash
+	44, // 40: schulkern.epochs.v1.GetSpecialWeekRequest.view:type_name -> schulkern.core.v1.Role
+	42, // 41: schulkern.epochs.v1.SpecialWeek.first_day:type_name -> schulkern.common.v1.LocalDate
+	42, // 42: schulkern.epochs.v1.SpecialWeek.last_day:type_name -> schulkern.common.v1.LocalDate
+	43, // 43: schulkern.epochs.v1.SpecialWeek.window_opens:type_name -> google.protobuf.Timestamp
+	43, // 44: schulkern.epochs.v1.SpecialWeek.window_closes:type_name -> google.protobuf.Timestamp
+	9,  // 45: schulkern.epochs.v1.SpecialWeek.offerings:type_name -> schulkern.epochs.v1.SpecialOffering
+	39, // 46: schulkern.epochs.v1.SpecialWeek.lessons:type_name -> schulkern.epochs.v1.DayLesson
+	42, // 47: schulkern.epochs.v1.DayLesson.date:type_name -> schulkern.common.v1.LocalDate
+	1,  // 48: schulkern.epochs.v1.DayLesson.state:type_name -> schulkern.epochs.v1.DayLessonState
+	2,  // 49: schulkern.epochs.v1.DayLesson.kind:type_name -> schulkern.epochs.v1.DayLessonKind
+	38, // 50: schulkern.epochs.v1.GetSpecialWeekResponse.weeks:type_name -> schulkern.epochs.v1.SpecialWeek
+	39, // 51: schulkern.epochs.v1.GetSpecialWeekResponse.changes:type_name -> schulkern.epochs.v1.DayLesson
+	12, // 52: schulkern.epochs.v1.SpecialDayService.ListSpecialDays:input_type -> schulkern.epochs.v1.ListSpecialDaysRequest
+	16, // 53: schulkern.epochs.v1.SpecialDayService.GetSpecialDay:input_type -> schulkern.epochs.v1.GetSpecialDayRequest
+	18, // 54: schulkern.epochs.v1.SpecialDayService.SaveSpecialDay:input_type -> schulkern.epochs.v1.SaveSpecialDayRequest
+	20, // 55: schulkern.epochs.v1.SpecialDayService.ReleaseSpecialDay:input_type -> schulkern.epochs.v1.ReleaseSpecialDayRequest
+	22, // 56: schulkern.epochs.v1.SpecialDayService.DeleteSpecialDay:input_type -> schulkern.epochs.v1.DeleteSpecialDayRequest
+	24, // 57: schulkern.epochs.v1.SpecialDayService.SaveSpecialOffering:input_type -> schulkern.epochs.v1.SaveSpecialOfferingRequest
+	26, // 58: schulkern.epochs.v1.SpecialDayService.ReleaseSpecialOffering:input_type -> schulkern.epochs.v1.ReleaseSpecialOfferingRequest
+	28, // 59: schulkern.epochs.v1.SpecialDayService.DeleteSpecialOffering:input_type -> schulkern.epochs.v1.DeleteSpecialOfferingRequest
+	30, // 60: schulkern.epochs.v1.SpecialDayService.ListSpecialParticipants:input_type -> schulkern.epochs.v1.ListSpecialParticipantsRequest
+	33, // 61: schulkern.epochs.v1.SpecialDayService.SetSpecialEnrolment:input_type -> schulkern.epochs.v1.SetSpecialEnrolmentRequest
+	35, // 62: schulkern.epochs.v1.SpecialDayService.SetOfferingCover:input_type -> schulkern.epochs.v1.SetOfferingCoverRequest
+	37, // 63: schulkern.epochs.v1.SpecialDayService.GetSpecialWeek:input_type -> schulkern.epochs.v1.GetSpecialWeekRequest
+	14, // 64: schulkern.epochs.v1.SpecialDayService.ListSpecialDays:output_type -> schulkern.epochs.v1.ListSpecialDaysResponse
+	17, // 65: schulkern.epochs.v1.SpecialDayService.GetSpecialDay:output_type -> schulkern.epochs.v1.GetSpecialDayResponse
+	19, // 66: schulkern.epochs.v1.SpecialDayService.SaveSpecialDay:output_type -> schulkern.epochs.v1.SaveSpecialDayResponse
+	21, // 67: schulkern.epochs.v1.SpecialDayService.ReleaseSpecialDay:output_type -> schulkern.epochs.v1.ReleaseSpecialDayResponse
+	23, // 68: schulkern.epochs.v1.SpecialDayService.DeleteSpecialDay:output_type -> schulkern.epochs.v1.DeleteSpecialDayResponse
+	25, // 69: schulkern.epochs.v1.SpecialDayService.SaveSpecialOffering:output_type -> schulkern.epochs.v1.SaveSpecialOfferingResponse
+	27, // 70: schulkern.epochs.v1.SpecialDayService.ReleaseSpecialOffering:output_type -> schulkern.epochs.v1.ReleaseSpecialOfferingResponse
+	29, // 71: schulkern.epochs.v1.SpecialDayService.DeleteSpecialOffering:output_type -> schulkern.epochs.v1.DeleteSpecialOfferingResponse
+	32, // 72: schulkern.epochs.v1.SpecialDayService.ListSpecialParticipants:output_type -> schulkern.epochs.v1.ListSpecialParticipantsResponse
+	34, // 73: schulkern.epochs.v1.SpecialDayService.SetSpecialEnrolment:output_type -> schulkern.epochs.v1.SetSpecialEnrolmentResponse
+	36, // 74: schulkern.epochs.v1.SpecialDayService.SetOfferingCover:output_type -> schulkern.epochs.v1.SetOfferingCoverResponse
+	40, // 75: schulkern.epochs.v1.SpecialDayService.GetSpecialWeek:output_type -> schulkern.epochs.v1.GetSpecialWeekResponse
+	64, // [64:76] is the sub-list for method output_type
+	52, // [52:64] is the sub-list for method input_type
+	52, // [52:52] is the sub-list for extension type_name
+	52, // [52:52] is the sub-list for extension extendee
+	0,  // [0:52] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_special_days_proto_init() }
@@ -3167,8 +3489,8 @@ func file_schulkern_epochs_v1_special_days_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_special_days_proto_rawDesc), len(file_schulkern_epochs_v1_special_days_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   38,
+			NumEnums:      3,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

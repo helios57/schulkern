@@ -202,7 +202,10 @@ export class EpochsPage {
     () => this.epochs().find((e) => e.id === this.selected())?.number ?? this.epochs().length + 1,
   );
   protected readonly isNew = computed(() => !this.epochs().some((e) => e.id === this.selected()));
-  protected readonly errReason = computed(() => this.tried() && !!this.check().overlap && !this.reason().trim());
+  /** The released special days that the server found outside the new dates; empty until a save was held back. */
+  protected readonly specialOutside = signal<readonly string[]>([]);
+  protected readonly needsReason = computed(() => !!this.check().overlap || this.specialOutside().length > 0);
+  protected readonly errReason = computed(() => this.tried() && this.needsReason() && !this.reason().trim());
   /** The banner's sentence about the overlap. */
   protected readonly overlapText = computed(() => {
     const o = this.check().overlap;
@@ -428,6 +431,7 @@ export class EpochsPage {
     this.undoing.set(null);
     this.copySource.set('');
     this.reason.set('');
+    this.specialOutside.set([]);
     this.message.set('');
     this.tried.set(false);
     this.status.set(null);
@@ -437,6 +441,7 @@ export class EpochsPage {
 
   protected set(field: keyof EpochDraft, text: string): void {
     this.draft.update((d) => ({ ...d, [field]: text }));
+    this.specialOutside.set([]);
     this.yearError.set(null);
     this.tried.set(false);
     this.status.set(null);
@@ -467,7 +472,7 @@ export class EpochsPage {
       this.status.set({ key: 'epochs.prepare.overlap' });
       return;
     }
-    if (c.overlap && !this.reason().trim()) {
+    if (this.needsReason() && !this.reason().trim()) {
       this.status.set(null);
       return;
     }
@@ -478,11 +483,12 @@ export class EpochsPage {
         id: this.selected(),
         yearId: this.yearId(),
         dates: c.dates,
-        overrideReason: c.overlap ? this.reason().trim() : '',
+        overrideReason: this.needsReason() ? this.reason().trim() : '',
         message: this.tells() ? this.message().trim() : '',
       });
       if (!answer.epoch) {
-        // The server found an overlap the list did not show yet: the banner asks for the reason.
+        // The server found an overlap the list did not show yet, or a special day outside the dates: the banner asks for the reason.
+        this.specialOutside.set(answer.specialDays);
         await this.load(false);
         this.status.set(null);
         return;

@@ -81,48 +81,76 @@
   @if (page()!.clashes.length > 0) {
     <section class="sk-card sk-vstack" aria-labelledby="sp-clash" data-e2e="special.clashes">
       <h2 class="sk-h3 sk-m0" id="sp-clash">{{ i18n.t('special.clash.title') }}</h2>
-      <p class="sk-help sk-m0">{{ i18n.t('special.clash.help') }}</p>
-      <ul class="sk-list">
-        @for (c of page()!.clashes; track clashKey(c)) {
-          <li class="sk-sp-row" data-e2e="special.clash" [attr.data-day]="clashKey(c)">
-            <span class="sk-list-main">
-              <span class="sk-list-title" data-e2e="special.clash.title">{{ c.title }}</span>
-              <span class="sk-list-meta sk-num">{{ clashText(c) }}</span>
-              <span class="sk-list-meta" data-e2e="special.clash.children">{{
-                i18n.t(c.children === 1 ? 'special.clash.children.one' : 'special.clash.children', { n: c.children })
-              }}</span>
-            </span>
-            @if (!c.dropped && !c.substituteId) {
-              <span skChip tone="warn" data-e2e="special.clash.open"
-                ><sk-icon name="alert" />{{ i18n.t('special.clash.open') }}</span
-              >
+      @if (clashes().open.length > 0) {
+        <p class="sk-help sk-m0">{{ i18n.t('special.clash.help') }}</p>
+        <ul class="sk-list">
+          @for (c of clashes().open; track clashKey(c)) {
+            <ng-container [ngTemplateOutlet]="clash" [ngTemplateOutletContext]="{ $implicit: c }" />
+          }
+        </ul>
+      }
+      @if (clashes().covered.length > 0) {
+        <details class="sk-vstack" data-e2e="special.covered">
+          <summary class="sk-strong">
+            {{ i18n.t('special.covered.title', { n: clashes().covered.length }) }}
+          </summary>
+          <p class="sk-help">{{ i18n.t('special.covered.help') }}</p>
+          <ul class="sk-list">
+            @for (c of clashes().covered; track clashKey(c)) {
+              <ng-container [ngTemplateOutlet]="clash" [ngTemplateOutletContext]="{ $implicit: c }" />
             }
-            @if (page()!.canDecide && d.released) {
-              <select
-                class="sk-input sk-sp-choice"
-                [attr.aria-label]="i18n.t('special.clash.choose', { title: c.title })"
-                [skSaved]="c.dropped ? 'dropped' : c.substituteId"
-                #choice="skSaved"
-                [disabled]="busy()"
-                (change)="choice.until(cover(c, value($event)))"
-                data-e2e="special.clash.choice"
-              >
-                <option value="">{{ i18n.t('special.clash.none') }}</option>
+          </ul>
+        </details>
+      }
+      <ng-template #clash let-c>
+        <li class="sk-sp-row" data-e2e="special.clash" [attr.data-day]="clashKey(c)">
+          <span class="sk-list-main">
+            <span class="sk-list-title" data-e2e="special.clash.title">{{ c.title }}</span>
+            <span class="sk-list-meta sk-num">{{ clashText(c) }}</span>
+            <span class="sk-list-meta" data-e2e="special.clash.children">{{
+              c.children === 0
+                ? i18n.t('special.clash.children.none')
+                : i18n.t(c.children === 1 ? 'special.clash.children.one' : 'special.clash.children', { n: c.children })
+            }}</span>
+          </span>
+          @if (!c.covered && !choiceOf(c)) {
+            <span skChip tone="warn" data-e2e="special.clash.open"
+              ><sk-icon name="alert" />{{ i18n.t('special.clash.open') }}</span
+            >
+          }
+          @if (page()!.canDecide && d.released) {
+            <select
+              class="sk-input sk-sp-choice"
+              [attr.aria-label]="i18n.t('special.clash.choose', { title: c.title })"
+              [skSaved]="choiceOf(c)"
+              #choice="skSaved"
+              [disabled]="busy()"
+              (change)="choice.until(cover(c, value($event)))"
+              data-e2e="special.clash.choice"
+            >
+              <option value="">{{ i18n.t(c.covered ? 'special.clash.dropped' : 'special.clash.none') }}</option>
+              @if (c.covered) {
+                <option value="kept">{{ i18n.t('special.clash.kept') }}</option>
+              } @else {
                 <option value="dropped">{{ i18n.t('special.clash.dropped') }}</option>
+              }
+              @if (c.teacherNames.length > 0) {
                 @for (t of page()!.teachers; track t.id) {
                   <option [value]="t.id">
                     {{ i18n.t('special.clash.by', { name: t.name }) }}
                   </option>
                 }
-              </select>
-            } @else if (c.dropped || c.substituteName) {
-              <span skChip>{{
-                c.dropped ? i18n.t('special.clash.dropped') : i18n.t('special.clash.by', { name: c.substituteName })
-              }}</span>
-            }
-          </li>
-        }
-      </ul>
+              }
+            </select>
+          } @else if (c.covered || choiceOf(c)) {
+            <span skChip>{{
+              c.substituteName
+                ? i18n.t('special.clash.by', { name: c.substituteName })
+                : i18n.t(c.kept ? 'special.clash.kept' : 'special.clash.dropped')
+            }}</span>
+          }
+        </li>
+      </ng-template>
       @if (!d.released) {
         <p class="sk-help sk-m0" data-e2e="special.clash.later">{{ i18n.t('special.clash.later') }}</p>
       }

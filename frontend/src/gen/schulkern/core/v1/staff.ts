@@ -293,7 +293,7 @@ export interface StaffHandover {
 export interface HandoverItem {
   /**
    * What: "classes", "coachees", "deputies" (periods in which she stands in for a coach), or a feature's own kind
-   * ("offerings", "sheets" for offerings of an ended epoch whose completion sheet is still open, "modules").
+   * ("offerings", "sheets" for offerings of an ended epoch whose completion sheet is still open, "modules", "special_offerings").
    */
   kind: string;
   /** How many. */

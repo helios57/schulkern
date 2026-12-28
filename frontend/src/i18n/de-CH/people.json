@@ -278,6 +278,8 @@
   "exit.item.sheets": "{n} offene Abschlussbögen",
   "exit.item.module": "{n} Modul",
   "exit.item.modules": "{n} Module",
+  "exit.item.special": "{n} Angebot an einem Spezialtag",
+  "exit.item.specials": "{n} Angebote an Spezialtagen",
   "exit.item.deputy": "{n} Stellvertretung",
   "exit.item.deputies": "{n} Stellvertretungen",
   "exit.ends": "Endet",

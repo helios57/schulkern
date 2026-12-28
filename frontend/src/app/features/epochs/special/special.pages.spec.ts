@@ -5,7 +5,11 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Subject, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DayLesson,
+  DayLessonKind,
+  DayLessonState,
   GetSpecialDayResponse,
+  GetSpecialWeekResponse,
   ListSpecialDaysResponse,
   SpecialEnrolmentState,
   SpecialParticipant,
@@ -62,7 +66,17 @@ const page = (released: boolean) =>
         fields: { title: 'Hütte bauen', days: [day(8)], startsAt: '08:00', endsAt: '12:00', maxParticipants: 12 },
       },
     ],
-    clashes: [{ offeringId: 'u', date: day(8), title: 'Werken', children: 3, startsAt: '08:00', endsAt: '09:30' }],
+    clashes: [
+      {
+        offeringId: 'u',
+        date: day(8),
+        title: 'Werken',
+        children: 3,
+        startsAt: '08:00',
+        endsAt: '09:30',
+        teacherNames: ['Petra Lang'],
+      },
+    ],
   });
 
 describe('the pages of the special days', () => {
@@ -108,9 +122,14 @@ describe('the pages of the special days', () => {
       TestBed.overrideComponent(c, { set: { providers: [{ provide: SpecialDaysApi, useValue: api }] } });
   });
 
-  async function open(component: typeof SpecialDaysPage | typeof SpecialDayPage | typeof SpecialWeekCard, epoch = '') {
+  async function open(
+    component: typeof SpecialDaysPage | typeof SpecialDayPage | typeof SpecialWeekCard,
+    epoch = '',
+    team = false,
+  ) {
     const fixture = TestBed.createComponent<unknown>(component);
     if (epoch) fixture.componentRef.setInput('epochId', epoch);
+    if (team) fixture.componentRef.setInput('team', true);
     const el = fixture.nativeElement as HTMLElement;
     const all = (id: string) => [...el.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)];
     const text = (id: string) => all(id).map((x) => x.textContent?.replace(/\s+/g, ' ').trim());
@@ -128,7 +147,7 @@ describe('the pages of the special days', () => {
       await fixture.whenStable();
       expect(el.textContent).not.toBe('');
     });
-    return { all, text, click, fill };
+    return { el, all, text, click, fill };
   }
 
   it('lists the special days of the year, and says when they did not load', async () => {
@@ -152,18 +171,38 @@ describe('the pages of the special days', () => {
 
   it('drops a usual offering, names a substitute and takes the decision back', async () => {
     const p = await open(SpecialDayPage);
-    for (const [choice, dropped, by] of [
-      ['dropped', true, ''],
-      ['p', false, 'p'],
-      ['', false, ''],
+    for (const [choice, asked] of [
+      ['dropped', { dropped: true, kept: false }],
+      ['p', { substituteId: 'p' }],
+      ['', {}],
     ] as const) {
       await p.fill('special.clash.choice', choice);
-      expect(calls.cover).toHaveBeenLastCalledWith('d', expect.objectContaining({ offeringId: 'u' }), dropped, by);
+      expect(calls.cover).toHaveBeenLastCalledWith('d', expect.objectContaining({ offeringId: 'u' }), asked);
     }
     // One that was refused does not stay on the screen as if it held.
     calls.cover.mockRejectedValueOnce(new GrpcError(GrpcStatus.ABORTED, 'stale'));
     await p.fill('special.clash.choice', 'dropped');
     expect((p.all('special.clash.choice')[0] as HTMLSelectElement).value).toBe('');
+  });
+
+  it('keeps an offering without children that the special day covers, apart from what waits for a decision', async () => {
+    const covered = { offeringId: 'k', date: day(8), title: 'Umgebung', covered: true };
+    const base = page(true);
+    calls.get.mockResolvedValue(
+      GetSpecialDayResponse.fromPartial({ ...base, clashes: [{ ...base.clashes[0], covered: false }, covered] }),
+    );
+    const p = await open(SpecialDayPage);
+    expect(p.all('special.clash.open')).toHaveLength(1);
+    const list = p.all('special.covered')[0];
+    expect(list.textContent).toContain('Umgebung');
+    const choice = list.querySelector('select') as HTMLSelectElement;
+    expect([...choice.options].map((o) => o.value)).toEqual(['', 'kept']);
+    choice.value = 'kept';
+    choice.dispatchEvent(new Event('change'));
+    expect(calls.cover).toHaveBeenLastCalledWith('d', expect.objectContaining({ offeringId: 'k' }), {
+      dropped: false,
+      kept: true,
+    });
   });
 
   it('deletes only after a second click, and says why it was refused', async () => {
@@ -238,7 +277,8 @@ describe('the pages of the special days', () => {
         canEnrol: true,
         offerings: [{ id: 'o', fields: { title: 'Hütte bauen', days: [day(8)], startsAt: '08:00', endsAt: '12:00' } }],
       });
-    calls.weeks.mockResolvedValue([week(8)]);
+    const answer = (...weeks: SpecialWeek[]) => GetSpecialWeekResponse.fromPartial({ weeks });
+    calls.weeks.mockResolvedValue(answer(week(8)));
     const p = await open(SpecialWeekCard, 'e3');
     const choice = TestBed.inject(SpecialChoice);
     expect([choice.shown(), choice.today()]).toEqual(['', false]);
@@ -248,20 +288,109 @@ describe('the pages of the special days', () => {
     expect(p.all('special.slot')).toHaveLength(0);
     const chosen = week(8);
     chosen.offerings[0].state = CONFIRMED;
-    calls.weeks.mockResolvedValue([chosen]);
+    chosen.lessons = [lesson('o', 'Hütte bauen', { special: true })];
+    calls.weeks.mockResolvedValue(answer(chosen));
     (p.all('special.offering')[0].querySelector('button') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(p.text('special.slot.title')).toEqual(['Hütte bauen']));
     expect(calls.enrol).toHaveBeenCalledWith('o', '', true);
     await p.click('special.usual');
     expect(choice.shown()).toBe('');
 
-    calls.weeks.mockResolvedValue([week(1)]);
+    calls.weeks.mockResolvedValue(answer(week(1)));
     await open(SpecialWeekCard, 'e3');
     expect([choice.shown(), choice.today()]).toEqual(['d', true]);
   });
 
+  const lesson = (lessonId: string, title: string, more: Partial<DayLesson> = {}) =>
+    DayLesson.fromPartial({
+      date: day(8),
+      lessonId,
+      title,
+      startsAt: '08:00',
+      endsAt: '09:00',
+      state: DayLessonState.DAY_LESSON_STATE_HELD,
+      ...more,
+    });
+
+  it('shows a teacher everything she has on the days, also what does not take place or somebody else holds', async () => {
+    const w = SpecialWeek.fromPartial({
+      id: 'd',
+      name: 'Projektwoche',
+      firstDay: day(1),
+      lastDay: day(12),
+      lessons: [
+        lesson('a', 'Werken'),
+        lesson('b', 'Chor', { state: DayLessonState.DAY_LESSON_STATE_AWAY }),
+        lesson('c', 'Mathematik', { state: DayLessonState.DAY_LESSON_STATE_COVERED, substituteName: 'Ruth Ammann' }),
+        lesson('e', 'Theater', { state: DayLessonState.DAY_LESSON_STATE_DROPPED }),
+        lesson('o', 'Hütte bauen', { special: true, startsAt: '13:30', endsAt: '15:30' }),
+        lesson('w', 'Teamzeit', { kind: DayLessonKind.DAY_LESSON_KIND_BLOCK, startsAt: '16:00' }),
+        lesson('t', 'Emma Vogel', { kind: DayLessonKind.DAY_LESSON_KIND_COACHING, startsAt: '17:00' }),
+      ],
+    });
+    calls.weeks.mockResolvedValue(GetSpecialWeekResponse.fromPartial({ weeks: [w] }));
+    const p = await open(SpecialWeekCard, 'e3', true);
+    expect(p.text('special.slot.title')).toEqual([
+      'Werken',
+      'Chor',
+      'Mathematik',
+      'Theater',
+      'Hütte bauen',
+      'Teamzeit',
+      'special.coaching',
+    ]);
+    expect(p.text('special.slot.state')).toEqual([
+      'special.day.away',
+      'special.clash.by {"name":"Ruth Ammann"}',
+      'special.clash.dropped',
+    ]);
+    expect(p.all('special.slot.title').map((a) => a.getAttribute('href'))).toEqual([
+      '/modules/offering/a',
+      '/modules/offering/b',
+      '/modules/offering/c',
+      '/modules/offering/e',
+      '/modules/special/d',
+      null,
+      null,
+    ]);
+    expect(p.all('special.slot').at(-1)?.textContent).toContain('Emma Vogel');
+    expect(p.all('special.offerings')).toHaveLength(0);
+  });
+
+  it('says above the usual week what a special day of others changes', async () => {
+    calls.weeks.mockResolvedValue(
+      GetSpecialWeekResponse.fromPartial({
+        changes: [
+          lesson('a', 'Werken', { state: DayLessonState.DAY_LESSON_STATE_DROPPED }),
+          lesson('b', 'Chor', { substituteName: 'Ruth Ammann' }),
+        ],
+      }),
+    );
+    const p = await open(SpecialWeekCard, 'e3');
+    expect(p.text('special.change.title')).toEqual(['Werken', 'Chor']);
+    expect(p.text('special.change.what')).toEqual(['special.clash.dropped', 'special.clash.by {"name":"Ruth Ammann"}']);
+    expect(p.text('special.change.when')[0]).toBe('Mo, 08.03. · 08:00–09:00');
+    expect(TestBed.inject(SpecialChoice).changes()).toHaveLength(2);
+  });
+
+  it('takes no room without special days, and stays visible when they did not load', async () => {
+    calls.weeks.mockResolvedValue(GetSpecialWeekResponse.fromPartial({}));
+    const fixture = TestBed.createComponent(SpecialWeekCard);
+    fixture.componentRef.setInput('epochId', 'e3');
+    const host = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(host.classList).toContain('sk-sp-empty');
+    });
+    expect(host.hidden).toBe(false);
+    calls.weeks.mockRejectedValue(new Error('away'));
+    const p = await open(SpecialWeekCard, 'e3');
+    expect(p.text('special.failed')).toHaveLength(1);
+    expect(p.el.classList).not.toContain('sk-sp-empty');
+  });
+
   it('loads the special days of a week only while the epoch has one, or when one is released', async () => {
-    calls.weeks.mockResolvedValue([]);
+    calls.weeks.mockResolvedValue(GetSpecialWeekResponse.fromPartial({}));
     const events = new Subject<unknown>();
     TestBed.overrideProvider(EventStream, { useValue: { of: () => events, snapshots: new Subject() } });
     const fixture = TestBed.createComponent(SpecialSlot);

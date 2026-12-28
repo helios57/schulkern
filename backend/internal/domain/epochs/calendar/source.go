@@ -42,19 +42,16 @@ const studentSQL = reach + `,
 	FROM lessons l JOIN days USING (day) JOIN lesson_details(ARRAY(SELECT DISTINCT lesson_id FROM lessons)) d ON d.lesson_id = l.lesson_id
 	WHERE d.starts_at < d.ends_at ORDER BY l.day, d.starts_at, l.lesson_id`
 
-// teacherSQL is what a teacher holds on each date (teacher_lessons), and the fixed blocks of the time grids her offerings sit in and of the default grid.
+// teacherSQL is what a teacher holds on each date (teacher_lessons), and her fixed blocks (teacher_blocks).
 const teacherSQL = reach + `,
 	lessons AS (SELECT l.day, l.lesson_id FROM reach, teacher_lessons(ARRAY[$1::uuid], reach.first, reach.last) l WHERE reach.first <= reach.last)
 	SELECT l.lesson_id::text, d.title, d.room, l.day, (extract(epoch FROM d.starts_at) / 60)::int, (extract(epoch FROM d.ends_at) / 60)::int
 	FROM lessons l JOIN days USING (day) JOIN lesson_details(ARRAY(SELECT DISTINCT lesson_id FROM lessons)) d ON d.lesson_id = l.lesson_id
 	WHERE d.starts_at < d.ends_at
 	UNION ALL
-	SELECT w.time_window_id::text, w.label, '', days.day, (extract(epoch FROM w.starts_at) / 60)::int, (extract(epoch FROM w.ends_at) / 60)::int
-	FROM time_windows w JOIN days ON extract(isodow FROM days.day) = w.weekday JOIN epochs e ON e.active_period @> days.day AND upper(e.active_period) > $2::date
-	WHERE w.kind = 'FIXED' AND w.starts_at < w.ends_at
-	  AND w.grid_id IN (SELECT default_time_grid_id()
-	                    UNION SELECT o.grid_id FROM module_offering_teachers t JOIN module_offerings o ON o.offering_id = t.offering_id
-	                          WHERE t.user_id = $1::uuid AND o.status = 'RELEASED')
+	SELECT w.time_window_id::text, w.label, '', b.day, (extract(epoch FROM w.starts_at) / 60)::int, (extract(epoch FROM w.ends_at) / 60)::int
+	FROM reach, teacher_blocks($1::uuid, reach.first, reach.last) b JOIN time_windows w ON w.time_window_id = b.window_id
+	WHERE b.held AND reach.first <= reach.last
 	ORDER BY 4, 5, 1`
 
 // StudentEvents are what the student has at a fixed time, one event per date of the epochs that are not over.

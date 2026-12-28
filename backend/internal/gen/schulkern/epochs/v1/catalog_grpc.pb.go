@@ -78,7 +78,8 @@ type CatalogServiceClient interface {
 	// today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
 	// FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
 	// epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-	// answer names the overlap; with one the epoch is saved, marked as an override and audited. Two epochs with the same days are never made:
+	// answer names the overlap; with one the epoch is saved, marked as an override and audited. Dates that leave a released
+	// special day outside the epoch are the soft rule SPECIAL_DAYS_OUTSIDE: the answer names them, and whoever saves gives a reason (audited). Two epochs with the same days are never made:
 	// ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
 	// (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
 	// overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".
@@ -616,7 +617,8 @@ type CatalogServiceServer interface {
 	// today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
 	// FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
 	// epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-	// answer names the overlap; with one the epoch is saved, marked as an override and audited. Two epochs with the same days are never made:
+	// answer names the overlap; with one the epoch is saved, marked as an override and audited. Dates that leave a released
+	// special day outside the epoch are the soft rule SPECIAL_DAYS_OUTSIDE: the answer names them, and whoever saves gives a reason (audited). Two epochs with the same days are never made:
 	// ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
 	// (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
 	// overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".

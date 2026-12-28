@@ -51,6 +51,7 @@
   "error.reason": "Sans motif, rien n'est enregistré.",
   "warn.title": "Chevauchement avec l'époque {n}.",
   "warn.text": "L'époque {self} ({selfRange}) et l'époque {other} ({otherRange}) se dérouleraient en même temps du {from} au {to}. Adapter la date ou enregistrer avec un motif.",
+  "outside": "Avec ces dates, des journées spéciales publiées ne sont plus dans l'époque : {names}. Adapte les dates ou enregistre avec une justification, puis modifie les journées spéciales.",
   "reset": "Annuler les modifications",
   "save": "Enregistrer",
   "saveAnyway": "Enregistrer quand même",

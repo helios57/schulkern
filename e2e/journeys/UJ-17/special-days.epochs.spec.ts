@@ -1,15 +1,22 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
+import { downloadedFile, parseIcs, timed } from '../../fixtures/calendar';
 import { withRpc } from '../../fixtures/catalog';
 import { LEO } from '../../fixtures/enrol-rules';
 import { signIn, useSession } from '../../fixtures/login';
 import {
+  EMMA,
+  EMPTY,
   USUAL,
   WEEK_NAME,
+  coachingOn,
+  coachingWithEmma,
+  emptyOffering,
   enrolSpecial,
   hut,
   mirjamIn,
   releasedWeek,
+  silviaIn,
   specialDay,
   specialWorld,
 } from '../../fixtures/special-days';
@@ -25,6 +32,31 @@ const about = (texts: string[]) => texts.filter((n) => n.includes(WEEK_NAME));
 async function showLeo(page: Page, name: 'plan' | 'week'): Promise<void> {
   await page.goto(`/${name}`);
   await page.getByTestId(`${name}.child`).filter({ hasText: LEO.firstName }).click();
+}
+
+/**
+ * The offerings and fixed blocks that the week on the page says take place from 9 to 13 November are what the calendar file of the page has. An agreed
+ * coaching appointment stands in the week alone: no calendar has one, on a usual day either.
+ */
+async function sameAsCalendar(page: Page): Promise<void> {
+  const shown = await page.getByTestId('special.day').evaluateAll((days) =>
+    days.flatMap((d) =>
+      [...d.querySelectorAll('[data-e2e="special.slot"]:not(.sk-sp-off):not([data-kind="coaching"])')].map((slot) => {
+        const text = (name: string) => slot.querySelector(`[data-e2e="special.slot.${name}"]`)?.textContent?.trim();
+        return `${d.getAttribute('data-day')} ${text('time')} ${text('title')}`;
+      }),
+    ),
+  );
+  const { events } = parseIcs(await downloadedFile(page));
+  const clock = (t: string) => `${t.slice(9, 11)}:${t.slice(11, 13)}`;
+  const held = timed(events)
+    .filter((e) => e.start >= '20261109' && e.start < '20261114')
+    .map((e) => {
+      const day = `${e.start.slice(0, 4)}-${e.start.slice(4, 6)}-${e.start.slice(6, 8)}`;
+      return `${day} ${clock(e.start)}–${clock(e.end)} ${e.summary}`;
+    });
+  expect(held.length).toBeGreaterThan(0);
+  expect(shown.sort()).toEqual(held.sort());
 }
 
 test.describe('UJ-17 special days', () => {
@@ -170,13 +202,15 @@ test.describe('UJ-17 special days', () => {
 
   test('the school admin decides what happens to the usual offering whose teacher is away @UJ-17.S233 @phone', async ({
     page,
+    newPage,
     newTab,
     server,
+    mail,
     shot,
   }) => {
-    const world = await releasedWeek(server, page);
+    const world = await releasedWeek(server, page, (admin, _, w) => emptyOffering(admin, w.epochId));
     await page.goto(`/modules/special/${world.id}`);
-    const clash = page.getByTestId('special.clash');
+    const clash = page.getByTestId('special.clash').filter({ hasText: USUAL });
     await expect(clash).toHaveCount(1);
     await expect(clash.getByTestId('special.clash.title')).toHaveText(USUAL);
     await expect(clash).toContainText(PETRA.name);
@@ -189,9 +223,33 @@ test.describe('UJ-17 special days', () => {
     // It is saved: another tab of hers shows it.
     const beside = await newTab();
     await beside.goto(`/modules/special/${world.id}`);
-    await expect(beside.getByTestId('special.clash.choice')).toHaveValue('dropped');
+    const saved = beside.getByTestId('special.clash').filter({ hasText: USUAL });
+    await expect(saved.getByTestId('special.clash.choice')).toHaveValue('dropped');
     await expect(beside.getByTestId('special.clash.open')).toHaveCount(0);
     await expect(clash.getByTestId('special.clash.choice')).toHaveValue('dropped');
+
+    // An offering without children that the special week covers is dropped unless she keeps it; nothing about it is open.
+    const covered = beside.getByTestId('special.covered');
+    await covered.locator('summary').click();
+    const empty = covered.getByTestId('special.clash').filter({ hasText: EMPTY });
+    await expect(empty).toHaveCount(1);
+    await expect(empty.getByTestId('special.clash.children')).toHaveText('Ohne Kinder');
+    await expect(empty.getByTestId('special.clash.choice')).toHaveValue('');
+    await empty.getByTestId('special.clash.choice').selectOption({ label: 'Findet statt' });
+    await expect(page.getByTestId('special.covered').getByTestId('special.clash.choice')).toHaveValue('kept');
+    await shot('UJ-17.S233', 'SpecialDays', beside);
+
+    // Emma has no special week: above her usual one it says what drops out, and it is not next.
+    await server.clock.set('2026-11-09T07:00:00+01:00');
+    const silvia = await newPage();
+    await silviaIn(silvia, server, mail);
+    await silvia.goto('/week');
+    await expect(silvia.getByTestId('special.change.title')).toHaveText([USUAL]);
+    await expect(silvia.getByTestId('special.change.when')).toContainText('Mo, 09.11.');
+    await expect(silvia.getByTestId('special.change.what')).toHaveText('Fällt aus');
+    await expect(silvia.getByTestId('special.switch')).toHaveCount(0);
+    await expect(silvia.getByTestId('week.next.none')).toBeVisible();
+    await shot('UJ-17.S233', 'SpecialWeek', silvia);
   });
 
   test('Petra enrols a child in her offering and finds the special week in her own timetable @UJ-17.S234 @phone', async ({
@@ -201,7 +259,7 @@ test.describe('UJ-17 special days', () => {
     mail,
     shot,
   }) => {
-    const world = await releasedWeek(server, page);
+    const world = await releasedWeek(server, page, coachingOn);
     const petra = await newPage();
     await signIn(petra, server, mail, PETRA.email);
     await petra.goto(`/modules/special/${world.id}`);
@@ -216,10 +274,28 @@ test.describe('UJ-17 special days', () => {
     // Weeks later she signs in again.
     await server.clock.set('2026-11-09T08:00:00+01:00');
     await signIn(petra, server, mail, PETRA.email);
+    await withRpc(petra, server, (rpc) => coachingWithEmma(rpc, world.emma));
     await petra.goto('/week');
     await expect(petra.getByTestId('special.name')).toHaveText(WEEK_NAME);
-    await expect(petra.getByTestId('special.slot.title')).toHaveText(['Hütte bauen', 'Hütte bauen']);
     await expect(petra.getByTestId('week.timetable')).toHaveCount(0);
+    // Emma goes on in the usual offering, so both stand there, and in the calendar too.
+    const monday = petra.locator('[data-e2e="special.day"][data-day="2026-11-09"]').getByTestId('special.slot');
+    await expect(monday).toHaveCount(2);
+    const agreed = petra.locator('[data-e2e="special.day"][data-day="2026-11-10"] [data-kind="coaching"]');
+    await expect(agreed.getByTestId('special.slot.title')).toHaveText('Coaching');
+    await expect(agreed.getByTestId('special.slot.time')).toHaveText('14:00–14:30');
+    await expect(agreed).toContainText(EMMA);
+    await sameAsCalendar(petra);
+    // The school admin lets it drop out while Petra looks: her page says so live, and the calendar has it no more.
+    await useSession(page, 'karin');
+    await page.goto(`/modules/special/${world.id}`);
+    await page
+      .getByTestId('special.clash')
+      .filter({ hasText: USUAL })
+      .getByTestId('special.clash.choice')
+      .selectOption({ label: 'Fällt aus' });
+    await expect(monday.filter({ hasText: USUAL }).getByTestId('special.slot.state')).toHaveText('Fällt aus');
+    await sameAsCalendar(petra);
     await shot('UJ-17.S234', 'SpecialWeek', petra);
   });
 
@@ -242,6 +318,19 @@ test.describe('UJ-17 special days', () => {
     await expect(page.getByTestId('special.dates')).toHaveText('09.11.–12.11.2026');
     await server.quiesce();
     expect(about(await noticeList(mirjam))).toHaveLength(2);
+
+    // An epoch that would end before the special week is held back with its name.
+    await page.goto('/modules/epochs');
+    await page.getByRole('button', { name: 'Epoche 2 bearbeiten' }).click();
+    await expect(page.getByTestId('epochs.form.title')).toHaveText('Epoche 2 bearbeiten');
+    await page.getByTestId('epochs.end').fill('06.11.2026');
+    await page.getByTestId('epochs.clFrom').fill('02.11.2026');
+    await page.getByTestId('epochs.clTo').fill('06.11.2026');
+    await page.getByTestId('epochs.save').click();
+    await expect(page.getByTestId('epochs.outside')).toContainText(`${WEEK_NAME} (09.11.2026–12.11.2026)`);
+    await expect(page.getByTestId('epochs.save')).toHaveText('Trotzdem speichern');
+    await shot('UJ-17.S235', 'Epochs');
+    await page.goto(`/modules/special/${world.id}`);
 
     await showLeo(mirjam, 'plan');
     await expect(mirjam.getByTestId('special.pick')).toBeVisible();

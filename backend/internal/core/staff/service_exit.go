@@ -47,7 +47,7 @@ func (s *Service) exitAnswer(ctx context.Context, db people.Querier, x *Exit) (*
 	rows, err := db.Query(ctx, `
 		SELECT u.first_name || ' ' || u.last_name, p.taker_id::text, p.kind, p.count, p.names FROM staff_exit_parts p JOIN users u ON u.user_id = p.taker_id
 		WHERE p.exit_id = $1::uuid ORDER BY min(p.taken_at) OVER (PARTITION BY p.taker_id), p.taker_id,
-		      array_position(ARRAY['classes', 'coachees', 'deputies', 'offerings', 'sheets', 'modules'], p.kind), p.kind`, x.ID)
+		      array_position(ARRAY['classes', 'coachees', 'deputies', 'offerings', 'sheets', 'modules', 'special_offerings'], p.kind), p.kind`, x.ID)
 	if err != nil {
 		return nil, fmt.Errorf("staff: reading a handover: %w", err)
 	}

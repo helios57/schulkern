@@ -51,6 +51,7 @@
   "error.reason": "Without a reason nothing is saved.",
   "warn.title": "Overlaps with epoch {n}.",
   "warn.text": "Epoch {self} ({selfRange}) and epoch {other} ({otherRange}) would run at the same time from {from} to {to}. Change the date or save with a reason.",
+  "outside": "With these dates, released special days are no longer inside the epoch: {names}. Change the dates, or save with a reason and then change the special days.",
   "reset": "Discard",
   "save": "Save",
   "saveAnyway": "Save anyway",

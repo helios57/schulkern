@@ -76,6 +76,106 @@ export function specialEnrolmentStateToJSON(object: SpecialEnrolmentState): stri
   }
 }
 
+/** Whether something of a timetable takes place on a day. */
+export enum DayLessonState {
+  /** DAY_LESSON_STATE_UNSPECIFIED - Never sent. */
+  DAY_LESSON_STATE_UNSPECIFIED = 0,
+  /** DAY_LESSON_STATE_HELD - It takes place, and she has it. */
+  DAY_LESSON_STATE_HELD = 1,
+  /** DAY_LESSON_STATE_DROPPED - It does not take place: the school admin dropped it, or a special day covers it and nobody kept it. */
+  DAY_LESSON_STATE_DROPPED = 2,
+  /** DAY_LESSON_STATE_AWAY - It does not take place: all of its children are at a special day. */
+  DAY_LESSON_STATE_AWAY = 3,
+  /** DAY_LESSON_STATE_COVERED - Somebody else holds it for her. */
+  DAY_LESSON_STATE_COVERED = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function dayLessonStateFromJSON(object: any): DayLessonState {
+  switch (object) {
+    case 0:
+    case "DAY_LESSON_STATE_UNSPECIFIED":
+      return DayLessonState.DAY_LESSON_STATE_UNSPECIFIED;
+    case 1:
+    case "DAY_LESSON_STATE_HELD":
+      return DayLessonState.DAY_LESSON_STATE_HELD;
+    case 2:
+    case "DAY_LESSON_STATE_DROPPED":
+      return DayLessonState.DAY_LESSON_STATE_DROPPED;
+    case 3:
+    case "DAY_LESSON_STATE_AWAY":
+      return DayLessonState.DAY_LESSON_STATE_AWAY;
+    case 4:
+    case "DAY_LESSON_STATE_COVERED":
+      return DayLessonState.DAY_LESSON_STATE_COVERED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return DayLessonState.UNRECOGNIZED;
+  }
+}
+
+export function dayLessonStateToJSON(object: DayLessonState): string {
+  switch (object) {
+    case DayLessonState.DAY_LESSON_STATE_UNSPECIFIED:
+      return "DAY_LESSON_STATE_UNSPECIFIED";
+    case DayLessonState.DAY_LESSON_STATE_HELD:
+      return "DAY_LESSON_STATE_HELD";
+    case DayLessonState.DAY_LESSON_STATE_DROPPED:
+      return "DAY_LESSON_STATE_DROPPED";
+    case DayLessonState.DAY_LESSON_STATE_AWAY:
+      return "DAY_LESSON_STATE_AWAY";
+    case DayLessonState.DAY_LESSON_STATE_COVERED:
+      return "DAY_LESSON_STATE_COVERED";
+    case DayLessonState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** What stands on a day beside the offerings and self modules. */
+export enum DayLessonKind {
+  /** DAY_LESSON_KIND_UNSPECIFIED - An offering or a self module. */
+  DAY_LESSON_KIND_UNSPECIFIED = 0,
+  /** DAY_LESSON_KIND_BLOCK - A fixed block of a teacher's time grids; its title is the label. */
+  DAY_LESSON_KIND_BLOCK = 1,
+  /** DAY_LESSON_KIND_COACHING - An agreed coaching appointment; its title is with whom: the coach for the child and her family, her children for the coach. */
+  DAY_LESSON_KIND_COACHING = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function dayLessonKindFromJSON(object: any): DayLessonKind {
+  switch (object) {
+    case 0:
+    case "DAY_LESSON_KIND_UNSPECIFIED":
+      return DayLessonKind.DAY_LESSON_KIND_UNSPECIFIED;
+    case 1:
+    case "DAY_LESSON_KIND_BLOCK":
+      return DayLessonKind.DAY_LESSON_KIND_BLOCK;
+    case 2:
+    case "DAY_LESSON_KIND_COACHING":
+      return DayLessonKind.DAY_LESSON_KIND_COACHING;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return DayLessonKind.UNRECOGNIZED;
+  }
+}
+
+export function dayLessonKindToJSON(object: DayLessonKind): string {
+  switch (object) {
+    case DayLessonKind.DAY_LESSON_KIND_UNSPECIFIED:
+      return "DAY_LESSON_KIND_UNSPECIFIED";
+    case DayLessonKind.DAY_LESSON_KIND_BLOCK:
+      return "DAY_LESSON_KIND_BLOCK";
+    case DayLessonKind.DAY_LESSON_KIND_COACHING:
+      return "DAY_LESSON_KIND_COACHING";
+    case DayLessonKind.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** A place a special day holds for: a site, a level, or a level at a site; without both every child of the school. */
 export interface SpecialDayPlace {
   /** The site (UUID); empty is every site. */
@@ -230,6 +330,10 @@ export interface SpecialClash {
   substituteId: string;
   /** Her name. */
   substituteName: string;
+  /** The special day covers its level and site, and no child is in it: it does not take place unless it is kept or somebody holds it. */
+  covered: boolean;
+  /** It takes place although the special day covers it. */
+  kept: boolean;
 }
 
 /** Something at the same time in the room of an offering or with one of its teachers. */
@@ -486,8 +590,10 @@ export interface SetOfferingCoverRequest {
     | undefined;
   /** It does not take place. */
   dropped: boolean;
-  /** Who holds it instead (UUID); empty with dropped false takes the decision back. */
+  /** Who holds it instead (UUID); empty with dropped and kept false takes the decision back. */
   substituteId: string;
+  /** It takes place although the special day covers it (an offering without children). */
+  kept: boolean;
 }
 
 /** The clashes as they are now. */
@@ -530,16 +636,46 @@ export interface SpecialWeek {
     | undefined;
   /** Whether it is open now. */
   windowOpen: boolean;
-  /** Its released offerings by day and time; of a teacher her own ones. */
+  /** Its released offerings by day and time; none for a teacher. */
   offerings: SpecialOffering[];
   /** Whether the caller enrols the child. */
   canEnrol: boolean;
+  /** Everything the child or the teacher has on its days, by day and time, also what does not take place. */
+  lessons: DayLesson[];
+}
+
+/** What a child or a teacher has on one day: the same answer as in the calendars and on the day sheet. */
+export interface DayLesson {
+  /** The day. */
+  date:
+    | LocalDate
+    | undefined;
+  /** The offering, of the epoch or of the special day, the self module, the time window of a block or the appointment (UUID). */
+  lessonId: string;
+  /** Its title. */
+  title: string;
+  /** Its beginning, "HH:MM"; empty without a time. */
+  startsAt: string;
+  /** Its end, "HH:MM"; empty without a time. */
+  endsAt: string;
+  /** The room; empty for none. */
+  roomName: string;
+  /** An offering of a special day. */
+  special: boolean;
+  /** Whether it takes place. */
+  state: DayLessonState;
+  /** Who stands in for its teacher; empty for nobody. */
+  substituteName: string;
+  /** What it is, where it is nothing of a plan. */
+  kind: DayLessonKind;
 }
 
 /** The special days. */
 export interface GetSpecialWeekResponse {
   /** They by their first day. */
   weeks: SpecialWeek[];
+  /** From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else. */
+  changes: DayLesson[];
 }
 
 /** Something of the special days changed: open pages read them again. */
@@ -1807,6 +1943,8 @@ function createBaseSpecialClash(): SpecialClash {
     dropped: false,
     substituteId: "",
     substituteName: "",
+    covered: false,
+    kept: false,
   };
 }
 
@@ -1841,6 +1979,12 @@ export const SpecialClash: MessageFns<SpecialClash> = {
     }
     if (message.substituteName !== "") {
       writer.uint32(82).string(message.substituteName);
+    }
+    if (message.covered !== false) {
+      writer.uint32(88).bool(message.covered);
+    }
+    if (message.kept !== false) {
+      writer.uint32(96).bool(message.kept);
     }
     return writer;
   },
@@ -1938,6 +2082,22 @@ export const SpecialClash: MessageFns<SpecialClash> = {
             message.substituteName = reader.string();
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.covered = reader.bool();
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.kept = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1986,6 +2146,8 @@ export const SpecialClash: MessageFns<SpecialClash> = {
         : isSet(object.substitute_name)
         ? globalThis.String(object.substitute_name)
         : "",
+      covered: isSet(object.covered) ? globalThis.Boolean(object.covered) : false,
+      kept: isSet(object.kept) ? globalThis.Boolean(object.kept) : false,
     };
   },
 
@@ -2021,6 +2183,12 @@ export const SpecialClash: MessageFns<SpecialClash> = {
     if (message.substituteName !== "") {
       obj.substituteName = message.substituteName;
     }
+    if (message.covered !== false) {
+      obj.covered = message.covered;
+    }
+    if (message.kept !== false) {
+      obj.kept = message.kept;
+    }
     return obj;
   },
 
@@ -2039,6 +2207,8 @@ export const SpecialClash: MessageFns<SpecialClash> = {
     message.dropped = object.dropped ?? false;
     message.substituteId = object.substituteId ?? "";
     message.substituteName = object.substituteName ?? "";
+    message.covered = object.covered ?? false;
+    message.kept = object.kept ?? false;
     return message;
   },
 };
@@ -4595,7 +4765,15 @@ export const SetSpecialEnrolmentResponse: MessageFns<SetSpecialEnrolmentResponse
 };
 
 function createBaseSetOfferingCoverRequest(): SetOfferingCoverRequest {
-  return { idempotencyKey: "", specialDayId: "", offeringId: "", date: undefined, dropped: false, substituteId: "" };
+  return {
+    idempotencyKey: "",
+    specialDayId: "",
+    offeringId: "",
+    date: undefined,
+    dropped: false,
+    substituteId: "",
+    kept: false,
+  };
 }
 
 export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
@@ -4617,6 +4795,9 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
     }
     if (message.substituteId !== "") {
       writer.uint32(50).string(message.substituteId);
+    }
+    if (message.kept !== false) {
+      writer.uint32(56).bool(message.kept);
     }
     return writer;
   },
@@ -4682,6 +4863,14 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
             message.substituteId = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.kept = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4718,6 +4907,7 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
         : isSet(object.substitute_id)
         ? globalThis.String(object.substitute_id)
         : "",
+      kept: isSet(object.kept) ? globalThis.Boolean(object.kept) : false,
     };
   },
 
@@ -4741,6 +4931,9 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
     if (message.substituteId !== "") {
       obj.substituteId = message.substituteId;
     }
+    if (message.kept !== false) {
+      obj.kept = message.kept;
+    }
     return obj;
   },
 
@@ -4755,6 +4948,7 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
     message.date = (object.date !== undefined && object.date !== null) ? LocalDate.fromPartial(object.date) : undefined;
     message.dropped = object.dropped ?? false;
     message.substituteId = object.substituteId ?? "";
+    message.kept = object.kept ?? false;
     return message;
   },
 };
@@ -4950,6 +5144,7 @@ function createBaseSpecialWeek(): SpecialWeek {
     windowOpen: false,
     offerings: [],
     canEnrol: false,
+    lessons: [],
   };
 }
 
@@ -4981,6 +5176,9 @@ export const SpecialWeek: MessageFns<SpecialWeek> = {
     }
     if (message.canEnrol !== false) {
       writer.uint32(72).bool(message.canEnrol);
+    }
+    for (const v of message.lessons) {
+      DayLesson.encode(v!, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -5070,6 +5268,14 @@ export const SpecialWeek: MessageFns<SpecialWeek> = {
             message.canEnrol = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.lessons.push(DayLesson.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5119,6 +5325,9 @@ export const SpecialWeek: MessageFns<SpecialWeek> = {
         : isSet(object.can_enrol)
         ? globalThis.Boolean(object.can_enrol)
         : false,
+      lessons: globalThis.Array.isArray(object?.lessons)
+        ? object.lessons.map((e: any) => DayLesson.fromJSON(e))
+        : [],
     };
   },
 
@@ -5151,6 +5360,9 @@ export const SpecialWeek: MessageFns<SpecialWeek> = {
     if (message.canEnrol !== false) {
       obj.canEnrol = message.canEnrol;
     }
+    if (message.lessons?.length) {
+      obj.lessons = message.lessons.map((e) => DayLesson.toJSON(e));
+    }
     return obj;
   },
 
@@ -5172,18 +5384,266 @@ export const SpecialWeek: MessageFns<SpecialWeek> = {
     message.windowOpen = object.windowOpen ?? false;
     message.offerings = object.offerings?.map((e) => SpecialOffering.fromPartial(e)) || [];
     message.canEnrol = object.canEnrol ?? false;
+    message.lessons = object.lessons?.map((e) => DayLesson.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDayLesson(): DayLesson {
+  return {
+    date: undefined,
+    lessonId: "",
+    title: "",
+    startsAt: "",
+    endsAt: "",
+    roomName: "",
+    special: false,
+    state: 0,
+    substituteName: "",
+    kind: 0,
+  };
+}
+
+export const DayLesson: MessageFns<DayLesson> = {
+  encode(message: DayLesson, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.date !== undefined) {
+      LocalDate.encode(message.date, writer.uint32(10).fork()).join();
+    }
+    if (message.lessonId !== "") {
+      writer.uint32(18).string(message.lessonId);
+    }
+    if (message.title !== "") {
+      writer.uint32(26).string(message.title);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(34).string(message.startsAt);
+    }
+    if (message.endsAt !== "") {
+      writer.uint32(42).string(message.endsAt);
+    }
+    if (message.roomName !== "") {
+      writer.uint32(50).string(message.roomName);
+    }
+    if (message.special !== false) {
+      writer.uint32(56).bool(message.special);
+    }
+    if (message.state !== 0) {
+      writer.uint32(64).int32(message.state);
+    }
+    if (message.substituteName !== "") {
+      writer.uint32(74).string(message.substituteName);
+    }
+    if (message.kind !== 0) {
+      writer.uint32(80).int32(message.kind);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DayLesson {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDayLesson();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.date = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.lessonId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.endsAt = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.roomName = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.special = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.substituteName = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DayLesson {
+    return {
+      date: isSet(object.date) ? LocalDate.fromJSON(object.date) : undefined,
+      lessonId: isSet(object.lessonId)
+        ? globalThis.String(object.lessonId)
+        : isSet(object.lesson_id)
+        ? globalThis.String(object.lesson_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      endsAt: isSet(object.endsAt)
+        ? globalThis.String(object.endsAt)
+        : isSet(object.ends_at)
+        ? globalThis.String(object.ends_at)
+        : "",
+      roomName: isSet(object.roomName)
+        ? globalThis.String(object.roomName)
+        : isSet(object.room_name)
+        ? globalThis.String(object.room_name)
+        : "",
+      special: isSet(object.special) ? globalThis.Boolean(object.special) : false,
+      state: isSet(object.state) ? dayLessonStateFromJSON(object.state) : 0,
+      substituteName: isSet(object.substituteName)
+        ? globalThis.String(object.substituteName)
+        : isSet(object.substitute_name)
+        ? globalThis.String(object.substitute_name)
+        : "",
+      kind: isSet(object.kind) ? dayLessonKindFromJSON(object.kind) : 0,
+    };
+  },
+
+  toJSON(message: DayLesson): unknown {
+    const obj: any = {};
+    if (message.date !== undefined) {
+      obj.date = LocalDate.toJSON(message.date);
+    }
+    if (message.lessonId !== "") {
+      obj.lessonId = message.lessonId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.endsAt !== "") {
+      obj.endsAt = message.endsAt;
+    }
+    if (message.roomName !== "") {
+      obj.roomName = message.roomName;
+    }
+    if (message.special !== false) {
+      obj.special = message.special;
+    }
+    if (message.state !== 0) {
+      obj.state = dayLessonStateToJSON(message.state);
+    }
+    if (message.substituteName !== "") {
+      obj.substituteName = message.substituteName;
+    }
+    if (message.kind !== 0) {
+      obj.kind = dayLessonKindToJSON(message.kind);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DayLesson>): DayLesson {
+    return DayLesson.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DayLesson>): DayLesson {
+    const message = createBaseDayLesson();
+    message.date = (object.date !== undefined && object.date !== null) ? LocalDate.fromPartial(object.date) : undefined;
+    message.lessonId = object.lessonId ?? "";
+    message.title = object.title ?? "";
+    message.startsAt = object.startsAt ?? "";
+    message.endsAt = object.endsAt ?? "";
+    message.roomName = object.roomName ?? "";
+    message.special = object.special ?? false;
+    message.state = object.state ?? 0;
+    message.substituteName = object.substituteName ?? "";
+    message.kind = object.kind ?? 0;
     return message;
   },
 };
 
 function createBaseGetSpecialWeekResponse(): GetSpecialWeekResponse {
-  return { weeks: [] };
+  return { weeks: [], changes: [] };
 }
 
 export const GetSpecialWeekResponse: MessageFns<GetSpecialWeekResponse> = {
   encode(message: GetSpecialWeekResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.weeks) {
       SpecialWeek.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.changes) {
+      DayLesson.encode(v!, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -5209,6 +5669,14 @@ export const GetSpecialWeekResponse: MessageFns<GetSpecialWeekResponse> = {
             message.weeks.push(SpecialWeek.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.changes.push(DayLesson.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5224,6 +5692,7 @@ export const GetSpecialWeekResponse: MessageFns<GetSpecialWeekResponse> = {
   fromJSON(object: any): GetSpecialWeekResponse {
     return {
       weeks: globalThis.Array.isArray(object?.weeks) ? object.weeks.map((e: any) => SpecialWeek.fromJSON(e)) : [],
+      changes: globalThis.Array.isArray(object?.changes) ? object.changes.map((e: any) => DayLesson.fromJSON(e)) : [],
     };
   },
 
@@ -5231,6 +5700,9 @@ export const GetSpecialWeekResponse: MessageFns<GetSpecialWeekResponse> = {
     const obj: any = {};
     if (message.weeks?.length) {
       obj.weeks = message.weeks.map((e) => SpecialWeek.toJSON(e));
+    }
+    if (message.changes?.length) {
+      obj.changes = message.changes.map((e) => DayLesson.toJSON(e));
     }
     return obj;
   },
@@ -5241,6 +5713,7 @@ export const GetSpecialWeekResponse: MessageFns<GetSpecialWeekResponse> = {
   fromPartial(object: DeepPartial<GetSpecialWeekResponse>): GetSpecialWeekResponse {
     const message = createBaseGetSpecialWeekResponse();
     message.weeks = object.weeks?.map((e) => SpecialWeek.fromPartial(e)) || [];
+    message.changes = object.changes?.map((e) => DayLesson.fromPartial(e)) || [];
     return message;
   },
 };
@@ -5423,7 +5896,8 @@ export const SpecialDayServiceDefinition = {
     /**
      * Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
      * place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-     * INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash;
+     * An offering without children whose level and site the special day covers does not take place unless it is kept, which its teachers hear.
+     * INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering), "kept" (an offering with children, or with another decision); NOT_FOUND "special_day", "offering" when there is no such clash;
      * FAILED_PRECONDITION "not_released" while the special day is a draft.
      */
     setOfferingCover: {
@@ -5435,8 +5909,10 @@ export const SpecialDayServiceDefinition = {
       options: {},
     },
     /**
-     * The released special days of a child in an epoch with their offerings and her enrolments: whoever reads her plan. Without a child a teacher gets the
-     * released special days in which she holds an offering, with her own offerings alone. INVALID_ARGUMENT "epoch_id" or "student_id"; PERMISSION_DENIED "student".
+     * The released special days of a child in an epoch with their offerings, her enrolments and what she has on each of their days, and what changes in her
+     * usual week because of them: whoever reads her plan. Without a child a teacher gets the released special days that change her week: she holds an offering
+     * in one, stands in for somebody, or an offering of hers does not take place or is held by somebody else; with everything she has on their days.
+     * INVALID_ARGUMENT "epoch_id" or "student_id"; PERMISSION_DENIED "student".
      */
     getSpecialWeek: {
       name: "GetSpecialWeek",

@@ -15,6 +15,22 @@
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="special.failed"><sk-icon name="alert" />{{ i18n.t('special.failed') }}</p>
 }
+@if (ready() && !shown() && changes().length > 0) {
+  <section class="sk-card sk-vstack" aria-labelledby="sp-changes" data-e2e="special.changes">
+    <h2 class="sk-h3 sk-m0" id="sp-changes">{{ i18n.t('special.changes') }}</h2>
+    <ul class="sk-list">
+      @for (c of changes(); track c.key) {
+        <li data-e2e="special.change">
+          <span class="sk-list-main">
+            <span class="sk-list-title" lang="de" data-e2e="special.change.title">{{ c.title }}</span>
+            <span class="sk-list-meta sk-num" data-e2e="special.change.when">{{ c.when }}</span>
+          </span>
+          <span skChip data-e2e="special.change.what">{{ c.what }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}
 @if (ready() && shown(); as w) {
   <section class="sk-vstack" aria-labelledby="sp-week" data-e2e="special.week">
     <h2 class="sk-h2 sk-m0" id="sp-week" data-e2e="special.name">{{ w.name }}</h2>
@@ -30,23 +46,21 @@
           [attr.data-day]="d.key"
         >
           <h3 class="sk-sm sk-strong sk-m0">{{ d.name }}</h3>
-          @for (o of d.offerings; track o.id) {
-            <div class="sk-slot sk-sp-slot" data-e2e="special.slot">
-              <span class="sk-xs sk-num" data-e2e="special.slot.time">{{ hours(o.fields) }}</span>
-              @if (own()) {
-                <a class="sk-strong" [routerLink]="['/modules/special', w.id]" data-e2e="special.slot.title">{{
-                  o.fields?.title
-                }}</a>
+          @for (x of d.slots; track x.id) {
+            <div class="sk-slot sk-sp-slot" [class.sk-sp-off]="x.off" [attr.data-kind]="x.kind" data-e2e="special.slot">
+              <span class="sk-xs sk-num" data-e2e="special.slot.time">{{ x.time }}</span>
+              @if (x.link.length > 0) {
+                <a class="sk-strong sk-sp-title" [routerLink]="x.link" data-e2e="special.slot.title">{{ x.title }}</a>
               } @else {
-                <span class="sk-strong" data-e2e="special.slot.title">{{ o.fields?.title }}</span>
+                <span class="sk-strong sk-sp-title" data-e2e="special.slot.title">{{ x.title }}</span>
               }
-              <span class="sk-xs">{{ place(o) }}</span>
-              @if (!own() && look(o); as s) {
-                <span class="sk-xs sk-strong" data-e2e="special.slot.state">{{ i18n.t(s.key) }}</span>
+              <span class="sk-xs">{{ x.place }}</span>
+              @if (x.state) {
+                <span class="sk-xs sk-strong" data-e2e="special.slot.state">{{ x.state }}</span>
               }
             </div>
           } @empty {
-            <p class="sk-sm sk-muted sk-m0">{{ i18n.t(own() ? 'special.day.free' : 'special.day.none') }}</p>
+            <p class="sk-sm sk-muted sk-m0">{{ i18n.t(team() ? 'special.day.free' : 'special.day.none') }}</p>
           }
         </section>
       }
@@ -54,7 +68,7 @@
     @if (said()) {
       <p class="sk-error" role="alert" data-e2e="special.said"><sk-icon name="alert" />{{ said() }}</p>
     }
-    @if (!own()) {
+    @if (!team()) {
       <section class="sk-vstack" aria-labelledby="sp-choose" data-e2e="special.offerings">
         <div>
           <h3 class="sk-h3 sk-m0" id="sp-choose">{{ i18n.t('special.offerings') }}</h3>

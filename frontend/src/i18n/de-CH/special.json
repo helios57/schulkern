@@ -79,8 +79,8 @@
   "offer.waiting": "{n} warten",
   "busy.room": "Das Zimmer ist gleichzeitig belegt: {title}, {day}",
   "busy.teacher": "Eine Lehrperson hat gleichzeitig: {title}, {day}",
-  "clash.title": "Lehrperson fehlt im üblichen Plan",
-  "clash.help": "Diese Angebote gehen für andere Kinder weiter, aber die Lehrperson ist am Spezialtag.",
+  "clash.title": "Übliche Angebote an diesen Tagen",
+  "clash.help": "Diese Angebote gehen weiter, aber die Lehrperson ist am Spezialtag.",
   "clash.children.one": "Geht für 1 Kind weiter",
   "clash.children": "Geht für {n} Kinder weiter",
   "clash.open": "Offen",
@@ -129,5 +129,12 @@
   "error.closed": "Die Einschreibung ist geschlossen. Bitte wende dich an die Lehrperson oder den Coach.",
   "error.full": "Es ist kein Platz mehr frei.",
   "error.over": "Dieser Spezialtag ist vorbei.",
-  "error.substitute": "Bitte wähle eine andere Person für die Vertretung."
+  "error.substitute": "Bitte wähle eine andere Person für die Vertretung.",
+  "changes": "Änderungen wegen eines Spezialtags",
+  "day.away": "Fällt aus: Alle Kinder sind am Spezialtag",
+  "clash.kept": "Findet statt",
+  "clash.children.none": "Ohne Kinder",
+  "covered.title": "Angebote ohne Kinder ({n})",
+  "covered.help": "Der Spezialtag gilt für ihre Stufe und ihren Standort. Sie fallen aus, ausser du lässt sie stattfinden.",
+  "coaching": "Coaching"
 }

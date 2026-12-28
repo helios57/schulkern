@@ -200,7 +200,7 @@ func TestRenderers(t *testing.T) {
 	child.Sight.Guardian = true
 	seen := map[string]bool{}
 	for kind, r := range special.Renderers() {
-		for _, after := range []string{"", "x", "gone", "on", "CONFIRMED", "WAITLISTED"} {
+		for _, after := range []string{"", "x", "gone", "on", "kept", "unkept", "CONFIRMED", "WAITLISTED"} {
 			for _, before := range []string{"", "12.10.2026"} {
 				for _, l := range i18n.Locales {
 					v := notify.View{Kind: kind, RelatedID: "d", Student: child, Params: notify.Params{Subject: "Hütte", Before: before, After: after, From: "von", Until: "bis", Message: "Ruth"}}

@@ -278,6 +278,8 @@
   "exit.item.sheets": "{n} fiches de clôture ouvertes",
   "exit.item.module": "{n} module",
   "exit.item.modules": "{n} modules",
+  "exit.item.special": "{n} offre d'une journée spéciale",
+  "exit.item.specials": "{n} offres de journées spéciales",
   "exit.item.deputy": "{n} remplacement",
   "exit.item.deputies": "{n} remplacements",
   "exit.ends": "Prend fin",

@@ -98,19 +98,25 @@ CREATE TABLE special_enrolments (
 CREATE INDEX special_enrolments_student_idx ON special_enrolments (student_id);
 COMMENT ON TABLE special_enrolments IS 'retention: ACADEMIC (the enrolments in the offerings of a special day)';
 
--- An offering of the epoch that its teacher cannot hold on a day of a special day: it does not take place, or somebody else holds it.
+-- What the school admin decided about an offering of the epoch on a day of a special day: it does not take place (DROPPED), somebody else holds it
+-- (SUBSTITUTE), or it takes place although the special day covers it and no child is in it (KEPT).
 CREATE TABLE offering_covers (
     offering_id    uuid        NOT NULL REFERENCES module_offerings (offering_id) ON DELETE CASCADE,
     day            date        NOT NULL,
     special_day_id uuid        NOT NULL REFERENCES special_days (special_day_id) ON DELETE CASCADE,
+    decision       text        NOT NULL CHECK (decision IN ('DROPPED', 'SUBSTITUTE', 'KEPT')),
     substitute_id  uuid        REFERENCES users (user_id) ON DELETE CASCADE,
     decided_by     uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     decided_at     timestamptz NOT NULL,
-    PRIMARY KEY (offering_id, day)
+    PRIMARY KEY (offering_id, day),
+    CHECK ((decision = 'SUBSTITUTE') = (substitute_id IS NOT NULL))
 );
 CREATE INDEX offering_covers_day_idx ON offering_covers (day);
 CREATE INDEX offering_covers_special_idx ON offering_covers (special_day_id);
 COMMENT ON TABLE offering_covers IS 'retention: ACADEMIC (what an offering does on a day its teacher is at a special day)';
+
+-- Who stands in for the teacher of an offering on a day: every reader asks this view, and special.decide is the one writer.
+CREATE VIEW offering_substitutes AS SELECT offering_id, day, substitute_id AS user_id FROM offering_covers WHERE decision = 'SUBSTITUTE';
 
 -- The functions name no schema and set no search path: what is hidden from a reader (a pickup restriction, a quiet enrolment) is hidden in them too.
 
@@ -133,74 +139,6 @@ CREATE FUNCTION special_day_of(p_student uuid, p_day date) RETURNS uuid LANGUAGE
     ORDER BY r.rank, d.released_at, d.special_day_id LIMIT 1
 $$;
 
--- Whether an offering of the epoch takes place on one of its days: nobody cancelled it for that day, and not all of its children are at a special day.
-CREATE FUNCTION offering_held(p_offering uuid, p_day date) RETURNS boolean LANGUAGE sql STABLE AS $$
-    SELECT NOT EXISTS (SELECT 1 FROM offering_covers c WHERE c.offering_id = p_offering AND c.day = p_day AND c.substitute_id IS NULL)
-       AND (NOT EXISTS (SELECT 1 FROM special_days d WHERE d.released_at IS NOT NULL AND p_day BETWEEN d.first_day AND d.last_day)
-            OR NOT EXISTS (SELECT 1 FROM enrolments en WHERE en.offering_id = p_offering AND en.status = 'CONFIRMED')
-            OR EXISTS (SELECT 1 FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-                       WHERE en.offering_id = p_offering AND en.status = 'CONFIRMED' AND special_day_of(pl.student_id, p_day) IS NULL))
-$$;
-
--- What children have on the days from p_first to p_last (NULL for all children): the one answer for the day sheet, the check-in, the calendars and the
--- emergency list. kind: OFFERING (a confirmed place in a released offering with a weekday, a trial too), SELF (an approved self module with a time) or SPECIAL.
-CREATE FUNCTION student_lessons(p_students uuid[], p_first date, p_last date)
-RETURNS TABLE (day date, student_id uuid, lesson_id uuid, kind text, trial boolean) LANGUAGE sql STABLE AS $$
-    WITH days AS (SELECT g::date AS day, extract(isodow FROM g)::integer AS weekday FROM generate_series(p_first, p_last, interval '1 day') g),
-    usual AS (
-        SELECT d.day, pl.student_id, o.offering_id AS lesson_id, 'OFFERING' AS kind, en.trial
-        FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN epochs e ON e.epoch_id = pl.epoch_id
-        JOIN module_offerings o ON o.offering_id = en.offering_id AND o.status = 'RELEASED'
-        JOIN days d ON d.weekday = o.weekday AND e.active_period @> d.day
-        WHERE en.status = 'CONFIRMED' AND e.active_period && daterange(p_first, p_last, '[]') AND (p_students IS NULL OR pl.student_id = ANY(p_students))
-          AND NOT EXISTS (SELECT 1 FROM offering_covers c WHERE c.offering_id = o.offering_id AND c.day = d.day AND c.substitute_id IS NULL)
-        UNION ALL
-        SELECT d.day, s.student_id, s.self_module_id, 'SELF', false
-        FROM self_modules s JOIN epochs e ON e.epoch_id = s.epoch_id JOIN days d ON d.weekday = s.weekday AND e.active_period @> d.day
-        WHERE s.state = 'APPROVED' AND e.active_period && daterange(p_first, p_last, '[]') AND (p_students IS NULL OR s.student_id = ANY(p_students))),
-    special AS (
-        SELECT x.day, en.student_id, o.offering_id AS lesson_id, o.special_day_id
-        FROM special_enrolments en JOIN special_offerings o ON o.offering_id = en.offering_id AND o.released
-        JOIN special_offering_days x ON x.offering_id = o.offering_id AND x.day BETWEEN p_first AND p_last
-        WHERE en.status = 'CONFIRMED' AND (p_students IS NULL OR en.student_id = ANY(p_students))),
-    -- Each child is asked once for each day that lies in some released special day.
-    theirs AS MATERIALIZED (
-        SELECT x.day, x.student_id, special_day_of(x.student_id, x.day) AS special_day_id
-        FROM (SELECT u.day, u.student_id FROM usual u UNION SELECT s.day, s.student_id FROM special s) x
-        WHERE EXISTS (SELECT 1 FROM special_days d WHERE d.released_at IS NOT NULL AND x.day BETWEEN d.first_day AND d.last_day))
-    SELECT u.day, u.student_id, u.lesson_id, u.kind, u.trial
-    FROM usual u LEFT JOIN theirs t ON t.day = u.day AND t.student_id = u.student_id WHERE t.special_day_id IS NULL
-    UNION ALL
-    SELECT s.day, s.student_id, s.lesson_id, 'SPECIAL', false
-    FROM special s JOIN theirs t ON t.day = s.day AND t.student_id = s.student_id AND t.special_day_id = s.special_day_id
-$$;
-
--- What the team holds on the days from p_first to p_last (NULL for everybody): her offerings that take place and that nobody holds for her, those she holds
--- for somebody, and her released offerings of released special days.
-CREATE FUNCTION teacher_lessons(p_users uuid[], p_first date, p_last date)
-RETURNS TABLE (day date, user_id uuid, lesson_id uuid, kind text) LANGUAGE sql STABLE AS $$
-    WITH days AS (SELECT g::date AS day, extract(isodow FROM g)::integer AS weekday FROM generate_series(p_first, p_last, interval '1 day') g)
-    SELECT d.day, t.user_id, o.offering_id, 'OFFERING'
-    FROM module_offering_teachers t JOIN module_offerings o ON o.offering_id = t.offering_id AND o.status = 'RELEASED' JOIN epochs e ON e.epoch_id = o.epoch_id
-    JOIN days d ON d.weekday = o.weekday AND e.active_period @> d.day
-    WHERE (p_users IS NULL OR t.user_id = ANY(p_users)) AND e.active_period && daterange(p_first, p_last, '[]')
-      AND offering_held(o.offering_id, d.day)
-      AND NOT EXISTS (SELECT 1 FROM offering_covers c JOIN special_offerings x ON x.special_day_id = c.special_day_id
-                      JOIN special_offering_days xd ON xd.offering_id = x.offering_id AND xd.day = c.day
-                      JOIN special_offering_teachers xt ON xt.offering_id = x.offering_id AND xt.user_id = t.user_id
-                      WHERE c.offering_id = o.offering_id AND c.day = d.day AND c.substitute_id IS NOT NULL)
-    UNION ALL
-    SELECT c.day, c.substitute_id, c.offering_id, 'OFFERING'
-    FROM offering_covers c JOIN module_offerings o ON o.offering_id = c.offering_id AND o.status = 'RELEASED'
-    WHERE c.substitute_id IS NOT NULL AND c.day BETWEEN p_first AND p_last AND (p_users IS NULL OR c.substitute_id = ANY(p_users)) AND offering_held(c.offering_id, c.day)
-    UNION ALL
-    SELECT x.day, t.user_id, o.offering_id, 'SPECIAL'
-    FROM special_offering_teachers t JOIN special_offerings o ON o.offering_id = t.offering_id AND o.released
-    JOIN special_days s ON s.special_day_id = o.special_day_id AND s.released_at IS NOT NULL
-    JOIN special_offering_days x ON x.offering_id = o.offering_id AND x.day BETWEEN p_first AND p_last
-    WHERE p_users IS NULL OR t.user_id = ANY(p_users)
-$$;
-
 -- The title, the time, the room, the site and the colour of the subject of such lessons; a time that is not known is NULL.
 CREATE FUNCTION lesson_details(p_lessons uuid[])
 RETURNS TABLE (lesson_id uuid, title text, starts_at time, ends_at time, room text, site_id uuid, colour smallint) LANGUAGE sql STABLE AS $$
@@ -219,4 +157,130 @@ RETURNS TABLE (lesson_id uuid, title text, starts_at time, ends_at time, room te
            CASE WHEN o.room_id IS NOT NULL THEN offering_site_id(NULL, o.room_id) END, NULL
     FROM special_offerings o LEFT JOIN rooms r ON r.room_id = o.room_id
     WHERE o.offering_id = ANY(p_lessons)
+$$;
+
+-- Whether a special day covers the level and the site of an offering of the epoch: the grid says the level, the room or the grid the site. Classes and
+-- single children cover neither.
+CREATE FUNCTION special_day_covers(p_special uuid, p_offering uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT EXISTS (SELECT 1 FROM module_offerings o LEFT JOIN time_grids g ON g.time_grid_id = o.grid_id JOIN special_day_places x ON x.special_day_id = p_special
+                   WHERE o.offering_id = p_offering AND (x.site_id IS NULL OR x.site_id = offering_site_id(o.grid_id, o.room_id)) AND (x.level_id IS NULL OR x.level_id = g.level_id))
+$$;
+
+-- What an offering of the epoch does on one of its days: HELD; DROPPED, by a decision, or because no child is in it, a special day covers its level and
+-- site and nobody keeps it; AWAY, all of its children are at a special day.
+CREATE FUNCTION offering_on(p_offering uuid, p_day date) RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT CASE
+        WHEN EXISTS (SELECT 1 FROM offering_covers c WHERE c.offering_id = p_offering AND c.day = p_day AND c.decision = 'DROPPED') THEN 'DROPPED'
+        WHEN NOT EXISTS (SELECT 1 FROM special_days d WHERE d.released_at IS NOT NULL AND p_day BETWEEN d.first_day AND d.last_day) THEN 'HELD'
+        WHEN NOT EXISTS (SELECT 1 FROM enrolments en WHERE en.offering_id = p_offering AND en.status = 'CONFIRMED') THEN
+            CASE WHEN EXISTS (SELECT 1 FROM offering_covers c WHERE c.offering_id = p_offering AND c.day = p_day)
+                   OR NOT EXISTS (SELECT 1 FROM special_days d JOIN module_offerings o ON o.offering_id = p_offering AND o.epoch_id = d.epoch_id
+                                  WHERE d.released_at IS NOT NULL AND p_day BETWEEN d.first_day AND d.last_day AND special_day_covers(d.special_day_id, p_offering))
+                 THEN 'HELD' ELSE 'DROPPED' END
+        WHEN EXISTS (SELECT 1 FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+                     WHERE en.offering_id = p_offering AND en.status = 'CONFIRMED' AND special_day_of(pl.student_id, p_day) IS NULL) THEN 'HELD'
+        ELSE 'AWAY' END
+$$;
+CREATE FUNCTION offering_held(p_offering uuid, p_day date) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT offering_on(p_offering, p_day) = 'HELD' $$;
+
+-- The special day because of which an offering of the epoch is not as usual on a day: the one of the decision, of its children, or that covers it.
+CREATE FUNCTION special_day_behind(p_offering uuid, p_day date) RETURNS uuid LANGUAGE sql STABLE AS $$
+    SELECT coalesce((SELECT c.special_day_id FROM offering_covers c WHERE c.offering_id = p_offering AND c.day = p_day),
+        (SELECT x.special FROM (SELECT special_day_of(pl.student_id, p_day) AS special FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+                                WHERE en.offering_id = p_offering AND en.status = 'CONFIRMED') x WHERE x.special IS NOT NULL ORDER BY 1 LIMIT 1),
+        (SELECT d.special_day_id FROM special_days d WHERE d.released_at IS NOT NULL AND p_day BETWEEN d.first_day AND d.last_day
+           AND special_day_covers(d.special_day_id, p_offering) ORDER BY 1 LIMIT 1))
+$$;
+
+-- What children have on the days from p_first to p_last (NULL for all children), also what does not take place: the one definition behind their week and
+-- student_lessons. kind: OFFERING (a confirmed place in a released offering with a weekday, a trial too), SELF (an approved self module with a time) or
+-- SPECIAL. state: HELD, or DROPPED by a decision. On a special day that holds for her a child has nothing of her usual plan.
+CREATE FUNCTION student_days(p_students uuid[], p_first date, p_last date)
+RETURNS TABLE (day date, student_id uuid, lesson_id uuid, kind text, trial boolean, state text) LANGUAGE sql STABLE AS $$
+    WITH days AS (SELECT g::date AS day, extract(isodow FROM g)::integer AS weekday FROM generate_series(p_first, p_last, interval '1 day') g),
+    usual AS (
+        SELECT d.day, pl.student_id, o.offering_id AS lesson_id, 'OFFERING' AS kind, en.trial, CASE WHEN c.offering_id IS NULL THEN 'HELD' ELSE 'DROPPED' END AS state
+        FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN epochs e ON e.epoch_id = pl.epoch_id
+        JOIN module_offerings o ON o.offering_id = en.offering_id AND o.status = 'RELEASED'
+        JOIN days d ON d.weekday = o.weekday AND e.active_period @> d.day
+        LEFT JOIN offering_covers c ON c.offering_id = o.offering_id AND c.day = d.day AND c.decision = 'DROPPED'
+        WHERE en.status = 'CONFIRMED' AND e.active_period && daterange(p_first, p_last, '[]') AND (p_students IS NULL OR pl.student_id = ANY(p_students))
+        UNION ALL
+        SELECT d.day, s.student_id, s.self_module_id, 'SELF', false, 'HELD'
+        FROM self_modules s JOIN epochs e ON e.epoch_id = s.epoch_id JOIN days d ON d.weekday = s.weekday AND e.active_period @> d.day
+        WHERE s.state = 'APPROVED' AND e.active_period && daterange(p_first, p_last, '[]') AND (p_students IS NULL OR s.student_id = ANY(p_students))),
+    special AS (
+        SELECT x.day, en.student_id, o.offering_id AS lesson_id, o.special_day_id
+        FROM special_enrolments en JOIN special_offerings o ON o.offering_id = en.offering_id AND o.released
+        JOIN special_offering_days x ON x.offering_id = o.offering_id AND x.day BETWEEN p_first AND p_last
+        WHERE en.status = 'CONFIRMED' AND (p_students IS NULL OR en.student_id = ANY(p_students))),
+    -- Each child is asked once for each day that lies in some released special day.
+    theirs AS MATERIALIZED (
+        SELECT x.day, x.student_id, special_day_of(x.student_id, x.day) AS special_day_id
+        FROM (SELECT u.day, u.student_id FROM usual u UNION SELECT s.day, s.student_id FROM special s) x
+        WHERE EXISTS (SELECT 1 FROM special_days d WHERE d.released_at IS NOT NULL AND x.day BETWEEN d.first_day AND d.last_day))
+    SELECT u.day, u.student_id, u.lesson_id, u.kind, u.trial, u.state
+    FROM usual u LEFT JOIN theirs t ON t.day = u.day AND t.student_id = u.student_id WHERE t.special_day_id IS NULL
+    UNION ALL
+    SELECT s.day, s.student_id, s.lesson_id, 'SPECIAL', false, 'HELD'
+    FROM special s JOIN theirs t ON t.day = s.day AND t.student_id = s.student_id AND t.special_day_id = s.special_day_id
+$$;
+
+-- What takes place of it: the answer for the day sheet, the check-in, the calendars and the emergency list.
+CREATE FUNCTION student_lessons(p_students uuid[], p_first date, p_last date)
+RETURNS TABLE (day date, student_id uuid, lesson_id uuid, kind text, trial boolean) LANGUAGE sql STABLE AS $$
+    SELECT x.day, x.student_id, x.lesson_id, x.kind, x.trial FROM student_days(p_students, p_first, p_last) x WHERE x.state = 'HELD'
+$$;
+
+-- What the team has on the days from p_first to p_last (NULL for everybody), also what does not take place: the one definition behind her week and
+-- teacher_lessons. Her offerings with what they do (offering_on), COVERED when somebody stands in while she holds a special offering at that time; those she
+-- holds for somebody (stands_in); and her released offerings of released special days.
+CREATE FUNCTION teacher_days(p_users uuid[], p_first date, p_last date)
+RETURNS TABLE (day date, user_id uuid, lesson_id uuid, kind text, state text, stands_in boolean) LANGUAGE sql STABLE AS $$
+    WITH days AS (SELECT g::date AS day, extract(isodow FROM g)::integer AS weekday FROM generate_series(p_first, p_last, interval '1 day') g)
+    SELECT d.day, t.user_id, o.offering_id, 'OFFERING', CASE WHEN h.state = 'HELD' AND EXISTS (
+               SELECT 1 FROM offering_substitutes c JOIN special_offering_days xd ON xd.day = c.day JOIN special_offerings x ON x.offering_id = xd.offering_id
+               JOIN special_days s ON s.special_day_id = x.special_day_id AND s.released_at IS NOT NULL
+               JOIN special_offering_teachers xt ON xt.offering_id = x.offering_id AND xt.user_id = t.user_id
+               JOIN LATERAL lesson_details(ARRAY[c.offering_id]) l ON l.starts_at < x.ends_at AND x.starts_at < l.ends_at
+               WHERE c.offering_id = o.offering_id AND c.day = d.day) THEN 'COVERED' ELSE h.state END, false
+    FROM module_offering_teachers t JOIN module_offerings o ON o.offering_id = t.offering_id AND o.status = 'RELEASED' JOIN epochs e ON e.epoch_id = o.epoch_id
+    JOIN days d ON d.weekday = o.weekday AND e.active_period @> d.day CROSS JOIN LATERAL (SELECT offering_on(o.offering_id, d.day) AS state) h
+    WHERE (p_users IS NULL OR t.user_id = ANY(p_users)) AND e.active_period && daterange(p_first, p_last, '[]')
+    UNION ALL
+    SELECT c.day, c.user_id, c.offering_id, 'OFFERING', offering_on(c.offering_id, c.day), true
+    FROM offering_substitutes c JOIN module_offerings o ON o.offering_id = c.offering_id AND o.status = 'RELEASED'
+    WHERE c.day BETWEEN p_first AND p_last AND (p_users IS NULL OR c.user_id = ANY(p_users))
+    UNION ALL
+    SELECT x.day, t.user_id, o.offering_id, 'SPECIAL', 'HELD', false
+    FROM special_offering_teachers t JOIN special_offerings o ON o.offering_id = t.offering_id AND o.released
+    JOIN special_days s ON s.special_day_id = o.special_day_id AND s.released_at IS NOT NULL
+    JOIN special_offering_days x ON x.offering_id = o.offering_id AND x.day BETWEEN p_first AND p_last
+    WHERE p_users IS NULL OR t.user_id = ANY(p_users)
+$$;
+
+-- What takes place of it and she holds herself.
+CREATE FUNCTION teacher_lessons(p_users uuid[], p_first date, p_last date)
+RETURNS TABLE (day date, user_id uuid, lesson_id uuid, kind text) LANGUAGE sql STABLE AS $$
+    SELECT x.day, x.user_id, x.lesson_id, x.kind FROM teacher_days(p_users, p_first, p_last) x WHERE x.state = 'HELD'
+$$;
+
+-- Whether the released special days of a day together hold for every level at every site of a time grid.
+CREATE FUNCTION special_day_covers_grid(p_grid uuid, p_day date) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT NOT EXISTS (
+        SELECT 1 FROM time_grids g LEFT JOIN sites s ON g.site_id IS NULL OR s.site_id = g.site_id LEFT JOIN school_levels l ON g.level_id IS NULL OR l.level_id = g.level_id
+        WHERE g.time_grid_id = p_grid AND NOT EXISTS (
+            SELECT 1 FROM special_days d JOIN special_day_places x ON x.special_day_id = d.special_day_id
+            WHERE d.released_at IS NOT NULL AND p_day BETWEEN d.first_day AND d.last_day AND (x.site_id IS NULL OR x.site_id = s.site_id) AND (x.level_id IS NULL OR x.level_id = l.level_id)))
+$$;
+
+-- The fixed blocks of a teacher on the school days of the epochs: those of the default grid and of the grids of her offerings. One takes place unless
+-- special_day_covers_grid. The one definition behind her week and her calendar.
+CREATE FUNCTION teacher_blocks(p_user uuid, p_first date, p_last date) RETURNS TABLE (day date, window_id uuid, held boolean) LANGUAGE sql STABLE AS $$
+    SELECT d.day, w.time_window_id, NOT special_day_covers_grid(w.grid_id, d.day)
+    FROM (SELECT x AS day FROM school_days(p_first, p_last) x) d JOIN time_windows w ON w.weekday = extract(isodow FROM d.day)
+    WHERE w.kind = 'FIXED' AND w.starts_at < w.ends_at AND EXISTS (SELECT 1 FROM epochs e WHERE e.active_period @> d.day)
+      AND w.grid_id IN (SELECT default_time_grid_id()
+                        UNION SELECT o.grid_id FROM module_offering_teachers t JOIN module_offerings o ON o.offering_id = t.offering_id
+                              WHERE t.user_id = p_user AND o.status = 'RELEASED')
 $$;

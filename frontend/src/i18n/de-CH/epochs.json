@@ -51,6 +51,7 @@
   "error.reason": "Ohne Begründung wird nicht gespeichert.",
   "warn.title": "Überschneidung mit Epoche {n}.",
   "warn.text": "Epoche {self} ({selfRange}) und Epoche {other} ({otherRange}) würden vom {from} bis {to} gleichzeitig laufen. Datum anpassen oder mit Begründung speichern.",
+  "outside": "Freigegebene Spezialtage liegen mit diesen Daten nicht mehr in der Epoche: {names}. Datum anpassen oder mit Begründung speichern und danach die Spezialtage ändern.",
   "reset": "Verwerfen",
   "save": "Speichern",
   "saveAnyway": "Trotzdem speichern",

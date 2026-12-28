@@ -14784,7 +14784,7 @@
             "type": "integer"
           },
           "kind": {
-            "description": "What: \"classes\", \"coachees\", \"deputies\" (periods in which she stands in for a coach), or a feature's own kind (\"offerings\", \"sheets\" for offerings of an ended epoch whose completion sheet is still open, \"modules\").",
+            "description": "What: \"classes\", \"coachees\", \"deputies\" (periods in which she stands in for a coach), or a feature's own kind (\"offerings\", \"sheets\" for offerings of an ended epoch whose completion sheet is still open, \"modules\", \"special_offerings\").",
             "type": "string"
           },
           "names": {
@@ -25921,6 +25921,64 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.DayLesson": {
+        "description": "What a child or a teacher has on one day: the same answer as in the calendars and on the day sheet.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "endsAt": {
+            "description": "Its end, \"HH:MM\"; empty without a time.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What it is, where it is nothing of a plan.",
+            "enum": [
+              "DAY_LESSON_KIND_UNSPECIFIED",
+              "DAY_LESSON_KIND_BLOCK",
+              "DAY_LESSON_KIND_COACHING"
+            ],
+            "type": "string"
+          },
+          "lessonId": {
+            "description": "The offering, of the epoch or of the special day, the self module, the time window of a block or the appointment (UUID).",
+            "type": "string"
+          },
+          "roomName": {
+            "description": "The room; empty for none.",
+            "type": "string"
+          },
+          "special": {
+            "description": "An offering of a special day.",
+            "type": "boolean"
+          },
+          "startsAt": {
+            "description": "Its beginning, \"HH:MM\"; empty without a time.",
+            "type": "string"
+          },
+          "state": {
+            "description": "Whether it takes place.",
+            "enum": [
+              "DAY_LESSON_STATE_UNSPECIFIED",
+              "DAY_LESSON_STATE_HELD",
+              "DAY_LESSON_STATE_DROPPED",
+              "DAY_LESSON_STATE_AWAY",
+              "DAY_LESSON_STATE_COVERED"
+            ],
+            "type": "string"
+          },
+          "substituteName": {
+            "description": "Who stands in for its teacher; empty for nobody.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.DaySheetAbsent": {
         "description": "A student who is reported absent on the date.",
         "properties": {
@@ -29269,6 +29327,13 @@
       "schulkern.epochs.v1.GetSpecialWeekResponse": {
         "description": "The special days.",
         "properties": {
+          "changes": {
+            "description": "From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.DayLesson"
+            },
+            "type": "array"
+          },
           "weeks": {
             "description": "They by their first day.",
             "items": {
@@ -34929,8 +34994,15 @@
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "When it was saved (the server's clock)."
           },
+          "specialDays": {
+            "description": "With SPECIAL_DAYS_OUTSIDE: the names of the released special days that would lie outside the epoch, with their days.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "warnings": {
-            "description": "Soft rules that held the save back (\"EPOCHS_OVERLAP\"); empty when it was saved.",
+            "description": "Soft rules that held the save back (\"EPOCHS_OVERLAP\", \"SPECIAL_DAYS_OUTSIDE\"); empty when it was saved.",
             "items": {
               "type": "string"
             },
@@ -36811,6 +36883,10 @@
             "description": "Repeats the same request without a second effect (UUID).",
             "type": "string"
           },
+          "kept": {
+            "description": "It takes place although the special day covers it (an offering without children).",
+            "type": "boolean"
+          },
           "offeringId": {
             "description": "The offering of the epoch (UUID).",
             "type": "string"
@@ -36820,7 +36896,7 @@
             "type": "string"
           },
           "substituteId": {
-            "description": "Who holds it instead (UUID); empty with dropped false takes the decision back.",
+            "description": "Who holds it instead (UUID); empty with dropped and kept false takes the decision back.",
             "type": "string"
           }
         },
@@ -37037,6 +37113,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "covered": {
+            "description": "The special day covers its level and site, and no child is in it: it does not take place unless it is kept or somebody holds it.",
+            "type": "boolean"
+          },
           "date": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day."
@@ -37048,6 +37128,10 @@
           "endsAt": {
             "description": "Its end, \"HH:MM\".",
             "type": "string"
+          },
+          "kept": {
+            "description": "It takes place although the special day covers it.",
+            "type": "boolean"
           },
           "offeringId": {
             "description": "The offering of the epoch (UUID).",
@@ -37445,12 +37529,19 @@
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "Its last day."
           },
+          "lessons": {
+            "description": "Everything the child or the teacher has on its days, by day and time, also what does not take place.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.DayLesson"
+            },
+            "type": "array"
+          },
           "name": {
             "description": "Its name.",
             "type": "string"
           },
           "offerings": {
-            "description": "Its released offerings by day and time; of a teacher her own ones.",
+            "description": "Its released offerings by day and time; none for a teacher.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialOffering"
             },
@@ -82578,7 +82669,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch": {
       "post": {
-        "description": "Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only. A change of the dates of an epoch with released offerings tells their students, guardians and teachers (old -\u003e new, with the optional message); an epoch without released offerings tells nobody (PROFILES §3). INVALID_ARGUMENT names the field: \"idempotency_key\" (no UUID, or used by another command), \"id\", \"year_id\" (no UUID, not the year of today or the next one, or another year than the one of the epoch to change), \"override_reason\" (over 500 characters), \"message\" (over 200), \"dates\" (a date or the time is missing or impossible), \"end\" (the end lies before the start), \"closing_week\" (not inside the epoch, or its end before its start), \"enrolment_window\" (it closes before it opens), \"outside_year\" (a day outside the school year), \"window_before_year\" (the enrolment window of a year that is not the year of today yet opens before the year of today ends). NOT_FOUND \"epoch\" for an unknown id; FAILED_PRECONDITION \"no_year\" without a school year to put a new epoch in. An overlap with another epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the answer names the overlap; with one the epoch is saved, marked as an override and audited. Two epochs with the same days are never made: ALREADY_EXISTS \"epoch\". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year (FAILED_PRECONDITION \"year_not_released\"), until an offering of the epoch was released (FAILED_PRECONDITION \"released\") and never over an overlap (PERMISSION_DENIED \"overlap\"); everyone else is PERMISSION_DENIED \"preparer\". The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: prepare, copy, take the children along\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only. A change of the dates of an epoch with released offerings tells their students, guardians and teachers (old -\u003e new, with the optional message); an epoch without released offerings tells nobody (PROFILES §3). INVALID_ARGUMENT names the field: \"idempotency_key\" (no UUID, or used by another command), \"id\", \"year_id\" (no UUID, not the year of today or the next one, or another year than the one of the epoch to change), \"override_reason\" (over 500 characters), \"message\" (over 200), \"dates\" (a date or the time is missing or impossible), \"end\" (the end lies before the start), \"closing_week\" (not inside the epoch, or its end before its start), \"enrolment_window\" (it closes before it opens), \"outside_year\" (a day outside the school year), \"window_before_year\" (the enrolment window of a year that is not the year of today yet opens before the year of today ends). NOT_FOUND \"epoch\" for an unknown id; FAILED_PRECONDITION \"no_year\" without a school year to put a new epoch in. An overlap with another epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the answer names the overlap; with one the epoch is saved, marked as an override and audited. Dates that leave a released special day outside the epoch are the soft rule SPECIAL_DAYS_OUTSIDE: the answer names them, and whoever saves gives a reason (audited). Two epochs with the same days are never made: ALREADY_EXISTS \"epoch\". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year (FAILED_PRECONDITION \"year_not_released\"), until an offering of the epoch was released (FAILED_PRECONDITION \"released\") and never over an overlap (PERMISSION_DENIED \"overlap\"); everyone else is PERMISSION_DENIED \"preparer\". The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: prepare, copy, take the children along\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_SaveEpoch",
         "parameters": [
           {
@@ -82711,7 +82802,8 @@
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": [
-          "EPOCHS_OVERLAP"
+          "EPOCHS_OVERLAP",
+          "SPECIAL_DAYS_OUTSIDE"
         ]
       }
     },
@@ -94454,7 +94546,7 @@
     },
     "/api/v1/schulkern.epochs.v1.SpecialDayService/GetSpecialWeek": {
       "post": {
-        "description": "The released special days of a child in an epoch with their offerings and her enrolments: whoever reads her plan. Without a child a teacher gets the released special days in which she holds an offering, with her own offerings alone. INVALID_ARGUMENT \"epoch_id\" or \"student_id\"; PERMISSION_DENIED \"student\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The released special days of a child in an epoch with their offerings, her enrolments and what she has on each of their days, and what changes in her usual week because of them: whoever reads her plan. Without a child a teacher gets the released special days that change her week: she holds an offering in one, stands in for somebody, or an offering of hers does not take place or is held by somebody else; with everything she has on their days. INVALID_ARGUMENT \"epoch_id\" or \"student_id\"; PERMISSION_DENIED \"student\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SpecialDayService_GetSpecialWeek",
         "requestBody": {
           "content": {
@@ -94498,7 +94590,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The released special days of a child in an epoch with their offerings and her enrolments: whoever reads her plan.",
+        "summary": "The released special days of a child in an epoch with their offerings, her enrolments and what she has on each of their days, and what changes in her usual week because of them: whoever reads her plan.",
         "tags": [
           "SpecialDayService"
         ],
@@ -95092,7 +95184,7 @@
     },
     "/api/v1/schulkern.epochs.v1.SpecialDayService/SetOfferingCover": {
       "post": {
-        "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. INVALID_ARGUMENT \"idempotency_key\", \"date\", \"substitute\" (no teacher, or one of the offering); NOT_FOUND \"special_day\", \"offering\" when there is no such clash; FAILED_PRECONDITION \"not_released\" while the special day is a draft.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. An offering without children whose level and site the special day covers does not take place unless it is kept, which its teachers hear. INVALID_ARGUMENT \"idempotency_key\", \"date\", \"substitute\" (no teacher, or one of the offering), \"kept\" (an offering with children, or with another decision); NOT_FOUND \"special_day\", \"offering\" when there is no such clash; FAILED_PRECONDITION \"not_released\" while the special day is a draft.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SpecialDayService_SetOfferingCover",
         "parameters": [
           {
@@ -95118,7 +95210,8 @@
                   "day": "\u003cnumber\u003e"
                 },
                 "dropped": "\u003ctrue or false: ask the person\u003e",
-                "substituteId": "\u003cid from a List... answer\u003e"
+                "substituteId": "\u003cid from a List... answer\u003e",
+                "kept": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SetOfferingCoverRequest"
@@ -95173,6 +95266,7 @@
           "idempotency_key",
           "date",
           "substitute",
+          "kept",
           "special_day",
           "offering",
           "not_released"

@@ -49,11 +49,14 @@ service SpecialDayService {
   rpc SetSpecialEnrolment(SetSpecialEnrolmentRequest) returns (SetSpecialEnrolmentResponse);
   // Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
   // place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-  // INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash;
+  // An offering without children whose level and site the special day covers does not take place unless it is kept, which its teachers hear.
+  // INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering), "kept" (an offering with children, or with another decision); NOT_FOUND "special_day", "offering" when there is no such clash;
   // FAILED_PRECONDITION "not_released" while the special day is a draft.
   rpc SetOfferingCover(SetOfferingCoverRequest) returns (SetOfferingCoverResponse);
-  // The released special days of a child in an epoch with their offerings and her enrolments: whoever reads her plan. Without a child a teacher gets the
-  // released special days in which she holds an offering, with her own offerings alone. INVALID_ARGUMENT "epoch_id" or "student_id"; PERMISSION_DENIED "student".
+  // The released special days of a child in an epoch with their offerings, her enrolments and what she has on each of their days, and what changes in her
+  // usual week because of them: whoever reads her plan. Without a child a teacher gets the released special days that change her week: she holds an offering
+  // in one, stands in for somebody, or an offering of hers does not take place or is held by somebody else; with everything she has on their days.
+  // INVALID_ARGUMENT "epoch_id" or "student_id"; PERMISSION_DENIED "student".
   rpc GetSpecialWeek(GetSpecialWeekRequest) returns (GetSpecialWeekResponse);
 }
 
@@ -211,6 +214,10 @@ message SpecialClash {
   string substitute_id = 9;
   // Her name.
   string substitute_name = 10;
+  // The special day covers its level and site, and no child is in it: it does not take place unless it is kept or somebody holds it.
+  bool covered = 11;
+  // It takes place although the special day covers it.
+  bool kept = 12;
 }
 
 // Something at the same time in the room of an offering or with one of its teachers.
@@ -455,8 +462,10 @@ message SetOfferingCoverRequest {
   schulkern.common.v1.LocalDate date = 4;
   // It does not take place.
   bool dropped = 5;
-  // Who holds it instead (UUID); empty with dropped false takes the decision back.
+  // Who holds it instead (UUID); empty with dropped and kept false takes the decision back.
   string substitute_id = 6;
+  // It takes place although the special day covers it (an offering without children).
+  bool kept = 7;
 }
 
 // The clashes as they are now.
@@ -491,16 +500,68 @@ message SpecialWeek {
   google.protobuf.Timestamp window_closes = 6;
   // Whether it is open now.
   bool window_open = 7;
-  // Its released offerings by day and time; of a teacher her own ones.
+  // Its released offerings by day and time; none for a teacher.
   repeated SpecialOffering offerings = 8;
   // Whether the caller enrols the child.
   bool can_enrol = 9;
+  // Everything the child or the teacher has on its days, by day and time, also what does not take place.
+  repeated DayLesson lessons = 10;
+}
+
+// Whether something of a timetable takes place on a day.
+enum DayLessonState {
+  // Never sent.
+  DAY_LESSON_STATE_UNSPECIFIED = 0;
+  // It takes place, and she has it.
+  DAY_LESSON_STATE_HELD = 1;
+  // It does not take place: the school admin dropped it, or a special day covers it and nobody kept it.
+  DAY_LESSON_STATE_DROPPED = 2;
+  // It does not take place: all of its children are at a special day.
+  DAY_LESSON_STATE_AWAY = 3;
+  // Somebody else holds it for her.
+  DAY_LESSON_STATE_COVERED = 4;
+}
+
+// What a child or a teacher has on one day: the same answer as in the calendars and on the day sheet.
+message DayLesson {
+  // The day.
+  schulkern.common.v1.LocalDate date = 1;
+  // The offering, of the epoch or of the special day, the self module, the time window of a block or the appointment (UUID).
+  string lesson_id = 2;
+  // Its title.
+  string title = 3;
+  // Its beginning, "HH:MM"; empty without a time.
+  string starts_at = 4;
+  // Its end, "HH:MM"; empty without a time.
+  string ends_at = 5;
+  // The room; empty for none.
+  string room_name = 6;
+  // An offering of a special day.
+  bool special = 7;
+  // Whether it takes place.
+  DayLessonState state = 8;
+  // Who stands in for its teacher; empty for nobody.
+  string substitute_name = 9;
+  // What it is, where it is nothing of a plan.
+  DayLessonKind kind = 10;
+}
+
+// What stands on a day beside the offerings and self modules.
+enum DayLessonKind {
+  // An offering or a self module.
+  DAY_LESSON_KIND_UNSPECIFIED = 0;
+  // A fixed block of a teacher's time grids; its title is the label.
+  DAY_LESSON_KIND_BLOCK = 1;
+  // An agreed coaching appointment; its title is with whom: the coach for the child and her family, her children for the coach.
+  DAY_LESSON_KIND_COACHING = 2;
 }
 
 // The special days.
 message GetSpecialWeekResponse {
   // They by their first day.
   repeated SpecialWeek weeks = 1;
+  // From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else.
+  repeated DayLesson changes = 2;
 }
 
 // Something of the special days changed: open pages read them again.

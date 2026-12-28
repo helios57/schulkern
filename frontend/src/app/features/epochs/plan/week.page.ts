@@ -213,12 +213,21 @@ export class MyWeekPage {
     const d = this.session.me()?.today;
     const wd = d ? weekdayOf(d.year, d.month, d.day) : 0;
     if (!m || !wd || !runsOn(m.grid.epoch, d)) return [];
-    const own = dayModules(m, wd).map((o) => ({
-      key: o.id,
-      title: offeringTitle(o),
-      time: o.startsAt,
-      meta: this.meta(o, true),
-    }));
+    // What a special day of others changes today: dropped is not next, and whoever stands in is named (issue 562).
+    const changed = this.special
+      .changes()
+      .filter((x) => x.date?.year === d?.year && x.date?.month === d?.month && x.date?.day === d?.day);
+    const own = dayModules(m, wd)
+      .map((o) => ({ o, change: changed.find((x) => x.lessonId === o.id) }))
+      .filter(({ change }) => !change || change.substituteName)
+      .map(({ o, change }) => ({
+        key: o.id,
+        title: offeringTitle(o),
+        time: o.startsAt,
+        meta: [this.meta(o, true), change ? this.i18n.t('plan.week.substitute', { name: change.substituteName }) : '']
+          .filter(Boolean)
+          .join(' · '),
+      }));
     // An approved self module with a window today (slice 2D.1).
     const selfs = m.selfModules
       .filter((s) => s.fields?.weekday === wd)

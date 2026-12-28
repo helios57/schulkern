@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -196,6 +197,35 @@ func TestSaveEpoch_overlapNeedsAReason(t *testing.T) {
 	other := session.WithPrincipal(context.Background(), session.Principal{UserID: "00000000-0000-4000-8000-ffffffffffff", SessionID: "s2", Roles: authz.RoleSchoolAdmin})
 	if _, err := s.svc.SaveEpoch(other, back); code(err) != codes.InvalidArgument || msg(err) != "idempotency_key" {
 		t.Errorf("a reused key: %v", err)
+	}
+}
+
+// New dates that leave a released special day outside its epoch are held back with its name until there is a reason; a draft is nobody's concern.
+func TestSaveEpoch_namesTheSpecialDaysOutside(t *testing.T) {
+	s := newSite(t)
+	id := s.list()[2].GetId()
+	add := func(name, first, last, released string) {
+		s.exec(`INSERT INTO special_days (epoch_id, name, first_day, last_day, window_opens, window_closes, in_year_report, draw_seed, released_at)
+			VALUES ($1::uuid, $2, $3::date, $4::date, '2027-01-04', '2027-01-08', true, 1, NULLIF($5, '')::timestamptz)`, id, name, first, last, released)
+	}
+	add("Projektwoche", "2027-02-15", "2027-02-19", "2027-01-04")
+	add("Entwurf", "2027-02-18", "2027-02-18", "")
+	dates := epoch3(time.February, 17)
+	dates.ClosingFirstDay, dates.ClosingLastDay = d(2027, 2, 8), d(2027, 2, 12)
+	req := &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: id, Dates: dates}
+	out, err := s.svc.SaveEpoch(s.admin, req)
+	if err != nil || out.Epoch != nil || !slices.Equal(out.Warnings, []string{catalog.WarningSpecialDays}) || !slices.Equal(out.SpecialDays, []string{"Projektwoche (15.02.2027–19.02.2027)"}) {
+		t.Fatalf("without a reason: %v %v", out, err)
+	}
+	if n := s.count(`SELECT count(*) FROM epochs WHERE upper(active_period) = '2027-02-18'`); n != 0 {
+		t.Error("saved without a reason")
+	}
+	req.OverrideReason = "Beschluss der Teamsitzung"
+	if out, err = s.svc.SaveEpoch(s.admin, req); err != nil || len(out.Warnings) != 0 || out.Epoch == nil || out.Epoch.Overridden {
+		t.Fatalf("with a reason: %v %v", out, err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'epoch' AND related_id = $1::uuid AND override AND reason = 'Beschluss der Teamsitzung'`, id); n != 1 {
+		t.Errorf("%d audit rows with the reason", n)
 	}
 }
 

@@ -111,6 +111,16 @@
   color: inherit;
 }
 
+/* It does not take place, or somebody else holds it: the words beside it say which. */
+.sk-sp-off > .sk-sp-title {
+  text-decoration: line-through;
+}
+
+/* Nothing to say about special days: the page has no gap for it. */
+.sk-vstack.sk-sp-empty {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .sk-sp-switch {
     display: flex;

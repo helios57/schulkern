@@ -109,6 +109,7 @@ var parts = []struct {
 	{"offerings", i18n.NoticePartOffering, i18n.NoticePartOfferings},
 	{"sheets", i18n.NoticePartSheet, i18n.NoticePartSheets},
 	{"modules", i18n.NoticePartModule, i18n.NoticePartModules},
+	{"special_offerings", i18n.NoticePartSpecial, i18n.NoticePartSpecials},
 	{"deputies", i18n.NoticePartDeputy, i18n.NoticePartDeputies},
 }
 

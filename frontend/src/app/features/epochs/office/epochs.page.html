@@ -371,25 +371,31 @@
                 }}</span>
                 {{ overlapText() }}
               </div>
-              @if (admin()) {
-                <sk-field
-                  [label]="i18n.t('epochs.form.reason')"
-                  [error]="errReason() ? i18n.t('epochs.error.reason') : undefined"
-                >
-                  <input
-                    skInput
-                    type="text"
-                    autocomplete="off"
-                    maxlength="500"
-                    [placeholder]="i18n.t('epochs.form.reason.placeholder')"
-                    [value]="reason()"
-                    (input)="reason.set(value($event))"
-                    data-e2e="epochs.reason"
-                  />
-                </sk-field>
-              }
             </div>
           </div>
+        }
+        @if (specialOutside().length > 0) {
+          <div class="sk-banner" role="alert" data-e2e="epochs.outside">
+            <sk-icon name="alert" />
+            <span>{{ i18n.t('epochs.outside', { names: specialOutside().join(', ') }) }}</span>
+          </div>
+        }
+        @if (specialOutside().length > 0 || (check().overlap && admin())) {
+          <sk-field
+            [label]="i18n.t('epochs.form.reason')"
+            [error]="errReason() ? i18n.t('epochs.error.reason') : undefined"
+          >
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              maxlength="500"
+              [placeholder]="i18n.t('epochs.form.reason.placeholder')"
+              [value]="reason()"
+              (input)="reason.set(value($event))"
+              data-e2e="epochs.reason"
+            />
+          </sk-field>
         }
 
         @if (locked()) {
@@ -417,7 +423,7 @@
           <div class="sk-actions">
             <button skButton (click)="reset()" data-e2e="epochs.reset">{{ i18n.t('epochs.reset') }}</button>
             <button skButton variant="primary" type="submit" [disabled]="saving() || locked()" data-e2e="epochs.save">
-              {{ i18n.t(check().overlap ? 'epochs.saveAnyway' : 'epochs.save') }}
+              {{ i18n.t(needsReason() ? 'epochs.saveAnyway' : 'epochs.save') }}
             </button>
           </div>
           <div class="sk-xs sk-muted" role="status" data-e2e="epochs.status">

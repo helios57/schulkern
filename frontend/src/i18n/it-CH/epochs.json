@@ -51,6 +51,7 @@
   "error.reason": "Senza motivazione non viene salvato nulla.",
   "warn.title": "Sovrapposizione con l'epoca {n}.",
   "warn.text": "L'epoca {self} ({selfRange}) e l'epoca {other} ({otherRange}) si svolgerebbero contemporaneamente dal {from} al {to}. Adeguare la data o salvare con una motivazione.",
+  "outside": "Con queste date delle giornate speciali pubblicate non sono più nell'epoca: {names}. Adatta le date o salva con una motivazione, poi modifica le giornate speciali.",
   "reset": "Scarta",
   "save": "Salva",
   "saveAnyway": "Salva comunque",

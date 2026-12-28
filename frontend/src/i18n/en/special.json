@@ -79,8 +79,8 @@
   "offer.waiting": "{n} waiting",
   "busy.room": "The room is taken at the same time: {title}, {day}",
   "busy.teacher": "A teacher has at the same time: {title}, {day}",
-  "clash.title": "A teacher is missing in the usual timetable",
-  "clash.help": "These offerings go on for other children, but the teacher is at the special day.",
+  "clash.title": "Usual offerings on these days",
+  "clash.help": "These offerings go on, but the teacher is at the special day.",
   "clash.children.one": "Goes on for 1 child",
   "clash.children": "Goes on for {n} children",
   "clash.open": "Open",
@@ -129,5 +129,12 @@
   "error.closed": "Enrolment is closed. Please ask the teacher or the coach.",
   "error.full": "There is no place left.",
   "error.over": "This special day is over.",
-  "error.substitute": "Please choose another person as substitute."
+  "error.substitute": "Please choose another person as substitute.",
+  "changes": "Changes because of a special day",
+  "day.away": "Cancelled: all children are at the special day",
+  "clash.kept": "Takes place",
+  "clash.children.none": "Without children",
+  "covered.title": "Offerings without children ({n})",
+  "covered.help": "The special day covers their level and site. They are cancelled unless you let them take place.",
+  "coaching": "Coaching"
 }

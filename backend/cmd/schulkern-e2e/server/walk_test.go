@@ -225,7 +225,7 @@ var openAnswers = map[string]map[string]string{
 	"/schulkern.epochs.v1.ModuleService/ListAllModules":                {markModule: "the catalog", markPersonal: "the catalog"},
 	"/schulkern.epochs.v1.ModuleService/ListMyModules":                 {markModule: "the catalog", markPersonal: "the catalog"},
 	"/schulkern.epochs.v1.ModuleService/GetModule":                     {markModule: "the catalog"},
-	"/schulkern.epochs.v1.SpecialDayService/GetSpecialDay":             {markSpecial: "the offering itself, without her", markRoom: "the rooms of the school"},
+	"/schulkern.epochs.v1.SpecialDayService/GetSpecialDay":             {markSpecial: "the offering itself, without her", markModule: "the offering of the epoch itself, without her", markRoom: "the rooms of the school"},
 	"/schulkern.epochs.v1.SpecialDayService/SetOfferingCover":          {markModule: "the offering of the epoch itself, without her"},
 	"/schulkern.epochs.v1.ModuleService/ArchiveModule":                 {markModule: "the catalog"},
 	"/schulkern.epochs.v1.ModuleService/RestoreModule":                 {markModule: "the catalog"},

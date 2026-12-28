@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import {
   GetSpecialDayResponse,
+  GetSpecialWeekResponse,
   ListSpecialDaysResponse,
   SaveSpecialOfferingResponse,
   SpecialClash,
@@ -14,7 +15,6 @@ import {
   SpecialOffering,
   SpecialOfferingFields,
   SpecialParticipant,
-  SpecialWeek,
 } from '../../../../gen/schulkern/epochs/v1/special_days';
 import { EventStream } from '../../../core/rpc/events';
 import { SPECIAL_EVENT } from './special-slot';
@@ -36,7 +36,11 @@ export class SpecialDaysApi {
   constructor() {
     const events = inject(EventStream, { optional: true });
     const bump = () => this.changes.update((n) => n + 1);
-    const subs = [events?.of(SPECIAL_EVENT).subscribe(bump), events?.snapshots.subscribe(bump)];
+    const subs = [
+      events?.of(SPECIAL_EVENT).subscribe(bump),
+      events?.of('schulkern.epochs.v1.CoachingAppointmentChanged').subscribe(bump),
+      events?.snapshots.subscribe(bump),
+    ];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 
@@ -61,10 +65,9 @@ export class SpecialDaysApi {
   }
 
   /** The released special days of a child in an epoch; without a child those a teacher holds an offering in. */
-  async weeks(epochId: string, studentId: string): Promise<SpecialWeek[]> {
+  async weeks(epochId: string, studentId: string): Promise<GetSpecialWeekResponse> {
     const request = { epochId, studentId };
-    return (await firstValueFrom(this.transport.request(this.service, this.service.methods.getSpecialWeek, request)))
-      .weeks;
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.getSpecialWeek, request));
   }
 
   save(day: Versioned | undefined, fields: SpecialDayFields): Promise<SpecialDay | undefined> {
@@ -139,10 +142,9 @@ export class SpecialDaysApi {
   cover(
     specialDayId: string,
     { offeringId, date }: { offeringId: string; date?: LocalDate },
-    dropped: boolean,
-    substituteId: string,
+    { dropped = false, kept = false, substituteId = '' }: { dropped?: boolean; kept?: boolean; substituteId?: string },
   ): Promise<SpecialClash[]> {
-    const input = { specialDayId, offeringId, date, dropped, substituteId };
+    const input = { specialDayId, offeringId, date, dropped, kept, substituteId };
     const { setOfferingCover } = this.service.methods;
     return this.send({ cover: input }, async (idempotencyKey) => {
       const request = { idempotencyKey, ...input };

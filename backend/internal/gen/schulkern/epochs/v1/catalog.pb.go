@@ -4821,14 +4821,16 @@ func (x *EpochOverlap) GetLastDay() *v1.LocalDate {
 // The saved epoch, or the soft-rule warnings that held the save back.
 type SaveEpochResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Soft rules that held the save back ("EPOCHS_OVERLAP"); empty when it was saved.
+	// Soft rules that held the save back ("EPOCHS_OVERLAP", "SPECIAL_DAYS_OUTSIDE"); empty when it was saved.
 	Warnings []string `protobuf:"bytes,1,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// With EPOCHS_OVERLAP: the overlap.
 	Overlap *EpochOverlap `protobuf:"bytes,2,opt,name=overlap,proto3" json:"overlap,omitempty"`
 	// The epoch as saved; unset when a warning held the save back.
 	Epoch *Epoch `protobuf:"bytes,3,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	// When it was saved (the server's clock).
-	SavedAt       *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=saved_at,json=savedAt,proto3" json:"saved_at,omitempty"`
+	SavedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=saved_at,json=savedAt,proto3" json:"saved_at,omitempty"`
+	// With SPECIAL_DAYS_OUTSIDE: the names of the released special days that would lie outside the epoch, with their days.
+	SpecialDays   []string `protobuf:"bytes,5,rep,name=special_days,json=specialDays,proto3" json:"special_days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4887,6 +4889,13 @@ func (x *SaveEpochResponse) GetEpoch() *Epoch {
 func (x *SaveEpochResponse) GetSavedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.SavedAt
+	}
+	return nil
+}
+
+func (x *SaveEpochResponse) GetSpecialDays() []string {
+	if x != nil {
+		return x.SpecialDays
 	}
 	return nil
 }
@@ -5225,12 +5234,13 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x125\n" +
 	"\x05dates\x18\x02 \x01(\v2\x1f.schulkern.epochs.v1.EpochDatesR\x05dates\x12;\n" +
 	"\tfirst_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
-	"\blast_day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\xd5\x01\n" +
+	"\blast_day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\xf8\x01\n" +
 	"\x11SaveEpochResponse\x12\x1a\n" +
 	"\bwarnings\x18\x01 \x03(\tR\bwarnings\x12;\n" +
 	"\aoverlap\x18\x02 \x01(\v2!.schulkern.epochs.v1.EpochOverlapR\aoverlap\x120\n" +
 	"\x05epoch\x18\x03 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x125\n" +
-	"\bsaved_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt*\x91\x01\n" +
+	"\bsaved_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\x12!\n" +
+	"\fspecial_days\x18\x05 \x03(\tR\vspecialDays*\x91\x01\n" +
 	"\n" +
 	"EpochState\x12\x1b\n" +
 	"\x17EPOCH_STATE_UNSPECIFIED\x10\x00\x12\x17\n" +

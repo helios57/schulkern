@@ -304,6 +304,7 @@
   "week.tab.reports": "Report",
   "week.next": "Up next",
   "week.today.none": "You have no module today.",
+  "week.substitute": "Substitute: {name}",
   "week.today.none.child": "{first} has no module today.",
   "week.open": "Still open",
   "week.position": "you are number {n}",

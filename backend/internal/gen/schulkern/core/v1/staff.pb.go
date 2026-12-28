@@ -1068,7 +1068,7 @@ func (x *StaffHandover) GetAccessOpen() bool {
 type HandoverItem struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// What: "classes", "coachees", "deputies" (periods in which she stands in for a coach), or a feature's own kind
-	// ("offerings", "sheets" for offerings of an ended epoch whose completion sheet is still open, "modules").
+	// ("offerings", "sheets" for offerings of an ended epoch whose completion sheet is still open, "modules", "special_offerings").
 	Kind string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
 	// How many.
 	Count int32 `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`

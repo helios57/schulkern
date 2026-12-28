@@ -304,6 +304,7 @@
   "week.tab.reports": "Valutazione",
   "week.next": "Prossimi",
   "week.today.none": "Oggi non hai moduli.",
+  "week.substitute": "Supplenza: {name}",
   "week.today.none.child": "Oggi {first} non ha moduli.",
   "week.open": "Ancora aperto",
   "week.position": "sei il numero {n}",

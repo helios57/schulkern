@@ -29,6 +29,9 @@ import (
 // WarningOverlap is the soft rule of two epochs of one year that overlap (PROTO-CONTRACTS §4).
 const WarningOverlap = "EPOCHS_OVERLAP"
 
+// WarningSpecialDays is the soft rule of a released special day that new dates would leave outside its epoch (REQ-CUST-ACAD-110).
+const WarningSpecialDays = "SPECIAL_DAYS_OUTSIDE"
+
 // AuditField is the field of an epoch's audit row (action SETTINGS_CHANGED, subject the school,
 // related the epoch): its dates before and after.
 const AuditField = "epoch"
@@ -292,9 +295,16 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 				return err
 			}
 		}
+		outside, err := specialOutside(ctx, tx, req.GetId(), d)
+		if err != nil {
+			return err
+		}
+		if len(outside) > 0 && reason == "" {
+			out.Warnings, out.SpecialDays = []string{WarningSpecialDays}, outside
+		}
 		if overlaps {
 			if reason == "" {
-				out.Warnings = []string{WarningOverlap}
+				out.Warnings = append([]string{WarningOverlap}, out.Warnings...)
 				out.Overlap = &epochsv1.EpochOverlap{
 					Number: int32(hit.Epoch.Number), Dates: datesProto(hit.Epoch.Dates), FirstDay: dateProto(hit.First), LastDay: dateProto(hit.Last),
 				}
@@ -302,6 +312,10 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 			}
 			o = Override{Reason: reason, By: p.UserID, At: now}
 		}
+		if len(out.Warnings) > 0 {
+			return errHeld
+		}
+		held := overlaps || len(outside) > 0
 		var after Epoch
 		if req.GetId() == "" {
 			after, err = Insert(ctx, tx, yearID, d, RandomSeed(), o)
@@ -328,7 +342,10 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		if err := ScheduleCompletionJobs(ctx, tx, now, moved); err != nil {
 			return err
 		}
-		was, is := "", auditJSON(after)
+		was, is, why := "", auditJSON(after), ""
+		if held {
+			why = reason
+		}
 		if req.GetId() != "" {
 			was = auditJSON(before)
 		}
@@ -336,7 +353,7 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 			if err := audit.Append(ctx, tx, now, audit.Entry{
 				ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
 				SubjectID: audit.SchoolID, RelatedID: after.ID, Field: AuditField, Before: was, After: is,
-				Reason: o.Reason, Override: o.Reason != "",
+				Reason: why, Override: why != "",
 			}); err != nil {
 				return err
 			}
@@ -370,6 +387,21 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	}
 	return nil, s.answered("saving", err)
+}
+
+// specialOutside names the released special days of an epoch that would not lie inside it with these dates, with their days.
+func specialOutside(ctx context.Context, tx pgx.Tx, epoch string, d Dates) ([]string, error) {
+	if epoch == "" {
+		return nil, nil
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT name || ' (' || to_char(first_day, 'DD.MM.YYYY') || CASE WHEN last_day > first_day THEN '–' || to_char(last_day, 'DD.MM.YYYY') ELSE '' END || ')'
+		FROM special_days WHERE epoch_id = $1::uuid AND released_at IS NOT NULL AND (first_day < $2::date OR last_day > $3::date) ORDER BY first_day, name`,
+		epoch, d.First.Format(time.DateOnly), d.Last.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 func invalidArgument(err error) error {

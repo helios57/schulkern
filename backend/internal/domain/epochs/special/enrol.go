@@ -95,19 +95,26 @@ func (s *Service) SetSpecialEnrolment(ctx context.Context, req *epochsv1.SetSpec
 		if command.Today(now).After(o.days[len(o.days)-1]) {
 			return command.Refused("over")
 		}
+		b := notify.NewBatch(p.UserID, now)
+		// Whoever belongs no more, for a reason no service told of, gives her place back before anybody asks for one.
+		if _, err := settle(ctx, tx, now, b, d, nil); err != nil {
+			return err
+		}
+		if o, err = findOffering(ctx, tx, o.id); err != nil {
+			return err
+		}
 		var held bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM special_offering_days x WHERE x.offering_id = $1::uuid AND special_day_rank($2::uuid, $3::uuid, x.day) IS NOT NULL)`,
 			o.id, d.id, student).Scan(&held); err != nil {
 			return err
 		}
-		if !held {
+		if !held && req.GetEnrolled() {
 			return command.Missing("student")
 		}
 		var is string
 		if err := tx.QueryRow(ctx, `SELECT status FROM special_enrolments WHERE offering_id = $1::uuid AND student_id = $2::uuid`, o.id, student).Scan(&is); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		b := notify.NewBatch(p.UserID, now)
 		e := entry{holds: holds, family: !onBehalf, before: now.Before(d.opens), inside: d.open(now), max: o.max, free: o.max - int(o.enrolled)}
 		if req.GetEnrolled() {
 			if is, err = s.enter(ctx, tx, now, b, p.UserID, d, o, student, is, e); err != nil {
@@ -268,6 +275,9 @@ func (s *Service) drawJob(ctx context.Context, job jobs.Job) error {
 
 func draw(ctx context.Context, tx pgx.Tx, now time.Time, d day) error {
 	b := notify.NewBatch("", now)
+	if _, err := settle(ctx, tx, now, b, d, nil); err != nil {
+		return err
+	}
 	list, err := offeringsOf(ctx, tx, d.id)
 	if err != nil {
 		return err

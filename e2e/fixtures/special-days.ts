@@ -7,7 +7,9 @@ import {
   SpecialOfferingFields,
 } from '../../frontend/src/gen/schulkern/epochs/v1/special_days';
 import { withRpc } from './catalog';
-import { setUpLevels, setUpSites } from './grids';
+import { saveCoaching } from './coaching';
+import { saveAppointment, weekly } from './coaching-appointments';
+import { addGrid, gridId as gridNamed, setUpLevels, setUpSites } from './grids';
 import type { Server } from './harness';
 import { signIn, useSession } from './login';
 import type { Mail } from './mail';
@@ -28,6 +30,8 @@ const day = (month: number, d: number) => ({ year: 2026, month, day: d });
 
 export const WEEK_NAME = 'Projektwoche Wald';
 export const USUAL = 'Holzwerkstatt I';
+/** An offering of the *Mittelstufe* in Spielhausen without a child. */
+export const EMPTY = 'Töpfern';
 export const EMMA = 'Emma Vogel';
 
 export interface SpecialWorld {
@@ -58,6 +62,43 @@ export async function specialWorld(server: Server, office: Page): Promise<Specia
   });
   await server.quiesce();
   return world;
+}
+
+/** *Töpfern* of Petra Lang on Wednesday in the grid of the *Mittelstufe* in Spielhausen, with nobody in it. */
+export async function emptyOffering(admin: RawRpc, epochId: string): Promise<void> {
+  const gridId = await addGrid(admin, 0);
+  await offer(admin, await moduleId(admin, EMPTY), PETRA.name, {
+    epochId,
+    gridId,
+    weekday: 3,
+    firstWindow: 1,
+    lastWindow: 1,
+  });
+}
+
+/** Coaching-Termine are on in the *Standardraster*. */
+export async function coachingOn(admin: RawRpc): Promise<void> {
+  const gridId = await gridNamed(admin, seed.grids.defaultName);
+  await saveCoaching(admin, {
+    gridId,
+    enabled: true,
+    windowIds: [],
+    maxPerWeek: 0,
+    notifyGuardians: false,
+    ownWindows: [],
+    colour: 0,
+  });
+}
+
+/** Petra Lang agrees with Emma, her coachee, on every Tuesday from 14:00 to 14:30. */
+export async function coachingWithEmma(petra: RawRpc, emma: string): Promise<void> {
+  const grid = await gridNamed(petra, seed.grids.defaultName);
+  const saved = await saveAppointment(petra, {
+    ...weekly(emma, grid, 2, '', [2026, 11, 10]),
+    startsAt: '14:00',
+    endsAt: '14:30',
+  });
+  if (!saved.appointment) throw new Error(`the appointment was held back: ${JSON.stringify(saved)}`);
 }
 
 /** «Projektwoche Wald» from 9 to 13 November for the *Mittelstufe* in Spielhausen, as a draft. */
@@ -162,3 +203,7 @@ export async function releasedWeek(
 /** Mirjam Keller, the mother of Leo and Nora. */
 export const mirjamIn = (page: Page, server: Server, mail: Mail) =>
   signIn(page, server, mail, seed.people.mirjam.email);
+
+/** Silvia Vogel, the mother of Emma. */
+export const silviaIn = (page: Page, server: Server, mail: Mail) =>
+  signIn(page, server, mail, seed.roster.guardians.find((g) => g.name === 'Silvia Vogel')!.email);

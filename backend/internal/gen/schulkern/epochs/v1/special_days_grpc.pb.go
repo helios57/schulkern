@@ -79,11 +79,14 @@ type SpecialDayServiceClient interface {
 	SetSpecialEnrolment(ctx context.Context, in *SetSpecialEnrolmentRequest, opts ...grpc.CallOption) (*SetSpecialEnrolmentResponse, error)
 	// Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
 	// place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-	// INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash;
+	// An offering without children whose level and site the special day covers does not take place unless it is kept, which its teachers hear.
+	// INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering), "kept" (an offering with children, or with another decision); NOT_FOUND "special_day", "offering" when there is no such clash;
 	// FAILED_PRECONDITION "not_released" while the special day is a draft.
 	SetOfferingCover(ctx context.Context, in *SetOfferingCoverRequest, opts ...grpc.CallOption) (*SetOfferingCoverResponse, error)
-	// The released special days of a child in an epoch with their offerings and her enrolments: whoever reads her plan. Without a child a teacher gets the
-	// released special days in which she holds an offering, with her own offerings alone. INVALID_ARGUMENT "epoch_id" or "student_id"; PERMISSION_DENIED "student".
+	// The released special days of a child in an epoch with their offerings, her enrolments and what she has on each of their days, and what changes in her
+	// usual week because of them: whoever reads her plan. Without a child a teacher gets the released special days that change her week: she holds an offering
+	// in one, stands in for somebody, or an offering of hers does not take place or is held by somebody else; with everything she has on their days.
+	// INVALID_ARGUMENT "epoch_id" or "student_id"; PERMISSION_DENIED "student".
 	GetSpecialWeek(ctx context.Context, in *GetSpecialWeekRequest, opts ...grpc.CallOption) (*GetSpecialWeekResponse, error)
 }
 
@@ -258,11 +261,14 @@ type SpecialDayServiceServer interface {
 	SetSpecialEnrolment(context.Context, *SetSpecialEnrolmentRequest) (*SetSpecialEnrolmentResponse, error)
 	// Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
 	// place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-	// INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash;
+	// An offering without children whose level and site the special day covers does not take place unless it is kept, which its teachers hear.
+	// INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering), "kept" (an offering with children, or with another decision); NOT_FOUND "special_day", "offering" when there is no such clash;
 	// FAILED_PRECONDITION "not_released" while the special day is a draft.
 	SetOfferingCover(context.Context, *SetOfferingCoverRequest) (*SetOfferingCoverResponse, error)
-	// The released special days of a child in an epoch with their offerings and her enrolments: whoever reads her plan. Without a child a teacher gets the
-	// released special days in which she holds an offering, with her own offerings alone. INVALID_ARGUMENT "epoch_id" or "student_id"; PERMISSION_DENIED "student".
+	// The released special days of a child in an epoch with their offerings, her enrolments and what she has on each of their days, and what changes in her
+	// usual week because of them: whoever reads her plan. Without a child a teacher gets the released special days that change her week: she holds an offering
+	// in one, stands in for somebody, or an offering of hers does not take place or is held by somebody else; with everything she has on their days.
+	// INVALID_ARGUMENT "epoch_id" or "student_id"; PERMISSION_DENIED "student".
 	GetSpecialWeek(context.Context, *GetSpecialWeekRequest) (*GetSpecialWeekResponse, error)
 	mustEmbedUnimplementedSpecialDayServiceServer()
 }

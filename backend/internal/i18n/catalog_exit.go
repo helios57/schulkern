@@ -49,6 +49,8 @@ const (
 	NoticePartOfferings Key = "notice.part.offerings"
 	NoticePartModule    Key = "notice.part.module"
 	NoticePartModules   Key = "notice.part.modules"
+	NoticePartSpecial   Key = "notice.part.special_offering"
+	NoticePartSpecials  Key = "notice.part.special_offerings"
 	// NoticeCoachLeaves stands with a coach change on an exit: {before} leaves, {after} takes over.
 	NoticeCoachLeaves Key = "notice.coach_leaves"
 )
@@ -92,6 +94,8 @@ func exitCatalogs() map[Locale]map[Key]string {
 			NoticePartOfferings:      "{n} Angebote",
 			NoticePartModule:         "{n} Modul",
 			NoticePartModules:        "{n} Module",
+			NoticePartSpecial:        "{n} Angebot an einem Spezialtag",
+			NoticePartSpecials:       "{n} Angebote an Spezialtagen",
 			NoticeCoachLeaves:        "{before} verlässt die Schule. {after} übernimmt.",
 		},
 		FrCH: {
@@ -130,6 +134,8 @@ func exitCatalogs() map[Locale]map[Key]string {
 			NoticePartOfferings:      "{n} offres",
 			NoticePartModule:         "{n} module",
 			NoticePartModules:        "{n} modules",
+			NoticePartSpecial:        "{n} offre d'une journée spéciale",
+			NoticePartSpecials:       "{n} offres de journées spéciales",
 			NoticeCoachLeaves:        "{before} quitte l’école. {after} prend la relève.",
 		},
 		ItCH: {
@@ -168,6 +174,8 @@ func exitCatalogs() map[Locale]map[Key]string {
 			NoticePartOfferings:      "{n} offerte",
 			NoticePartModule:         "{n} modulo",
 			NoticePartModules:        "{n} moduli",
+			NoticePartSpecial:        "{n} offerta di una giornata speciale",
+			NoticePartSpecials:       "{n} offerte di giornate speciali",
 			NoticeCoachLeaves:        "{before} lascia la scuola. Subentra {after}.",
 		},
 		En: {
@@ -206,6 +214,8 @@ func exitCatalogs() map[Locale]map[Key]string {
 			NoticePartOfferings:      "{n} offerings",
 			NoticePartModule:         "{n} module",
 			NoticePartModules:        "{n} modules",
+			NoticePartSpecial:        "{n} offering of a special day",
+			NoticePartSpecials:       "{n} offerings of special days",
 			NoticeCoachLeaves:        "{before} leaves the school. {after} takes over.",
 		},
 	}

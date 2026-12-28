@@ -304,6 +304,7 @@
   "week.tab.reports": "Bilan",
   "week.next": "À suivre",
   "week.today.none": "Aujourd'hui, tu n'as pas de module.",
+  "week.substitute": "Remplacement : {name}",
   "week.today.none.child": "Aujourd'hui, {first} n'a pas de module.",
   "week.open": "Encore en suspens",
   "week.position": "tu es numéro {n}",

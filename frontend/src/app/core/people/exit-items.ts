@@ -7,6 +7,7 @@ const ITEM_KEYS: Readonly<Record<string, [I18nKey, I18nKey]>> = {
   offerings: ['people.exit.item.offering', 'people.exit.item.offerings'],
   sheets: ['people.exit.item.sheet', 'people.exit.item.sheets'],
   modules: ['people.exit.item.module', 'people.exit.item.modules'],
+  special_offerings: ['people.exit.item.special', 'people.exit.item.specials'],
   deputies: ['people.exit.item.deputy', 'people.exit.item.deputies'],
 };
 

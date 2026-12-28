@@ -79,8 +79,8 @@
   "offer.waiting": "{n} en attente",
   "busy.room": "La salle est occupée en même temps : {title}, {day}",
   "busy.teacher": "Un enseignant a en même temps : {title}, {day}",
-  "clash.title": "Un enseignant manque dans l'horaire habituel",
-  "clash.help": "Ces offres continuent pour d'autres enfants, mais l'enseignant participe à la journée spéciale.",
+  "clash.title": "Offres habituelles ces jours-là",
+  "clash.help": "Ces offres continuent, mais la personne enseignante est à la journée spéciale.",
   "clash.children.one": "Continue pour 1 enfant",
   "clash.children": "Continue pour {n} enfants",
   "clash.open": "À régler",
@@ -129,5 +129,12 @@
   "error.closed": "L'inscription est fermée. Adresse-toi à l'enseignant ou au coach.",
   "error.full": "Il n'y a plus de place.",
   "error.over": "Cette journée spéciale est passée.",
-  "error.substitute": "Merci de choisir une autre personne pour le remplacement."
+  "error.substitute": "Merci de choisir une autre personne pour le remplacement.",
+  "changes": "Changements dus à une journée spéciale",
+  "day.away": "N'a pas lieu : tous les enfants sont à la journée spéciale",
+  "clash.kept": "A lieu",
+  "clash.children.none": "Sans enfants",
+  "covered.title": "Offres sans enfants ({n})",
+  "covered.help": "La journée spéciale couvre leur degré et leur site. Elles n'ont pas lieu, sauf si tu les maintiens.",
+  "coaching": "Coaching"
 }

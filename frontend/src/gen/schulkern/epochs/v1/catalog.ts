@@ -997,7 +997,7 @@ export interface EpochOverlap {
 
 /** The saved epoch, or the soft-rule warnings that held the save back. */
 export interface SaveEpochResponse {
-  /** Soft rules that held the save back ("EPOCHS_OVERLAP"); empty when it was saved. */
+  /** Soft rules that held the save back ("EPOCHS_OVERLAP", "SPECIAL_DAYS_OUTSIDE"); empty when it was saved. */
   warnings: string[];
   /** With EPOCHS_OVERLAP: the overlap. */
   overlap:
@@ -1008,7 +1008,11 @@ export interface SaveEpochResponse {
     | Epoch
     | undefined;
   /** When it was saved (the server's clock). */
-  savedAt: Date | undefined;
+  savedAt:
+    | Date
+    | undefined;
+  /** With SPECIAL_DAYS_OUTSIDE: the names of the released special days that would lie outside the epoch, with their days. */
+  specialDays: string[];
 }
 
 function createBaseListOfferingTypesRequest(): ListOfferingTypesRequest {
@@ -9060,7 +9064,7 @@ export const EpochOverlap: MessageFns<EpochOverlap> = {
 };
 
 function createBaseSaveEpochResponse(): SaveEpochResponse {
-  return { warnings: [], overlap: undefined, epoch: undefined, savedAt: undefined };
+  return { warnings: [], overlap: undefined, epoch: undefined, savedAt: undefined, specialDays: [] };
 }
 
 export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
@@ -9076,6 +9080,9 @@ export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
     }
     if (message.savedAt !== undefined) {
       Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(34).fork()).join();
+    }
+    for (const v of message.specialDays) {
+      writer.uint32(42).string(v!);
     }
     return writer;
   },
@@ -9125,6 +9132,14 @@ export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
             message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.specialDays.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -9147,6 +9162,11 @@ export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
         : isSet(object.saved_at)
         ? fromJsonTimestamp(object.saved_at)
         : undefined,
+      specialDays: globalThis.Array.isArray(object?.specialDays)
+        ? object.specialDays.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.special_days)
+        ? object.special_days.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -9164,6 +9184,9 @@ export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
     if (message.savedAt !== undefined) {
       obj.savedAt = message.savedAt.toISOString();
     }
+    if (message.specialDays?.length) {
+      obj.specialDays = message.specialDays;
+    }
     return obj;
   },
 
@@ -9178,6 +9201,7 @@ export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
       : undefined;
     message.epoch = (object.epoch !== undefined && object.epoch !== null) ? Epoch.fromPartial(object.epoch) : undefined;
     message.savedAt = object.savedAt ?? undefined;
+    message.specialDays = object.specialDays?.map((e) => e) || [];
     return message;
   },
 };
@@ -9219,7 +9243,8 @@ export const CatalogServiceDefinition = {
      * today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
      * FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
      * epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-     * answer names the overlap; with one the epoch is saved, marked as an override and audited. Two epochs with the same days are never made:
+     * answer names the overlap; with one the epoch is saved, marked as an override and audited. Dates that leave a released
+     * special day outside the epoch are the soft rule SPECIAL_DAYS_OUTSIDE: the answer names them, and whoever saves gives a reason (audited). Two epochs with the same days are never made:
      * ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
      * (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
      * overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".

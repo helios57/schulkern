@@ -232,7 +232,7 @@ func (s *Service) followOffering(ctx context.Context, tx pgx.Tx, now time.Time, 
 			return err
 		}
 	}
-	if err := settleCovers(ctx, tx, b, d); err != nil {
+	if err := settleCovers(ctx, tx, now, b, d); err != nil {
 		return err
 	}
 	return b.Close(ctx, tx)
@@ -383,7 +383,7 @@ func (s *Service) DeleteSpecialOffering(ctx context.Context, req *epochsv1.Delet
 		if _, err := tx.Exec(ctx, `DELETE FROM special_offerings WHERE offering_id = $1::uuid`, o.id); err != nil {
 			return fmt.Errorf("special: deleting an offering: %w", err)
 		}
-		if err := settleCovers(ctx, tx, b, d); err != nil {
+		if err := settleCovers(ctx, tx, now, b, d); err != nil {
 			return err
 		}
 		if err := b.Close(ctx, tx); err != nil {

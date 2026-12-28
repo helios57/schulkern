@@ -89,7 +89,7 @@
     </section>
   }
 
-  <sk-special-slot [epochId]="week()?.epoch?.id ?? ''" [there]="!!week()?.epoch?.specialDays" />
+  <sk-special-slot [team]="true" [epochId]="week()?.epoch?.id ?? ''" [there]="!!week()?.epoch?.specialDays" />
   @if (!special.shown()) {
     <section class="sk-card sk-vstack" aria-labelledby="tw-grid" data-e2e="week.timetable">
       <h2 class="sk-h3" id="tw-grid">{{ i18n.t('epochs.week.timetable') }}</h2>

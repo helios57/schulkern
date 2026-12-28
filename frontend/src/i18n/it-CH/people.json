@@ -278,6 +278,8 @@
   "exit.item.sheets": "{n} schede di chiusura aperte",
   "exit.item.module": "{n} modulo",
   "exit.item.modules": "{n} moduli",
+  "exit.item.special": "{n} offerta di una giornata speciale",
+  "exit.item.specials": "{n} offerte di giornate speciali",
   "exit.item.deputy": "{n} supplenza",
   "exit.item.deputies": "{n} supplenze",
   "exit.ends": "Termina",

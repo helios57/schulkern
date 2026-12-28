@@ -148,7 +148,7 @@
     </div>
   }
 
-  @if (runningToday() && !special.today()) {
+  @if (runningToday() && special.known() && !special.today()) {
     <section class="sk-card sk-vstack" aria-labelledby="mw-today" data-e2e="week.next">
       <div>
         <div class="sk-over" data-e2e="week.today">{{ today() }}</div>

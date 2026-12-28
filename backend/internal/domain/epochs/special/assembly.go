@@ -44,6 +44,8 @@ const (
 	placeRemoved    = "removed"
 	gone            = "gone"
 	on              = "on"
+	kept            = "kept"
+	unkept          = "unkept"
 )
 
 // Service implements SpecialDayService.
@@ -124,6 +126,16 @@ func Renderers() map[string]notify.Renderer {
 			}
 			return staff(v)
 		}, either(gone, i18n.NoticeSpecialDayGone, i18n.NoticeSpecialDayChanged)),
-		KindCover: text(false, func(notify.View) string { return "/modules/daysheet" }, either(gone, i18n.NoticeSpecialCoverGone, i18n.NoticeSpecialCover)),
+		KindCover: text(false, func(notify.View) string { return "/modules/daysheet" }, func(p notify.Params) i18n.Key {
+			switch p.After {
+			case kept:
+				return i18n.NoticeSpecialKept
+			case unkept:
+				return i18n.NoticeSpecialUnkept
+			case gone:
+				return i18n.NoticeSpecialCoverGone
+			}
+			return i18n.NoticeSpecialCover
+		}),
 	}
 }

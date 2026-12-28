@@ -263,7 +263,7 @@ message StaffHandover {
 // One kind of what goes to the successor.
 message HandoverItem {
   // What: "classes", "coachees", "deputies" (periods in which she stands in for a coach), or a feature's own kind
-  // ("offerings", "sheets" for offerings of an ended epoch whose completion sheet is still open, "modules").
+  // ("offerings", "sheets" for offerings of an ended epoch whose completion sheet is still open, "modules", "special_offerings").
   string kind = 1;
   // How many.
   int32 count = 2;

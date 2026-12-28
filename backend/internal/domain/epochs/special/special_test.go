@@ -299,7 +299,7 @@ func TestSpecialDay_takesThePlaceOfThePlan(t *testing.T) {
 		t.Errorf("Leo's week: %v", w)
 	}
 	refused[*epochsv1.GetSpecialWeekResponse](t, "another mother", codes.PermissionDenied, "student")(s.svc.GetSpecialWeek(s.as(leos), &epochsv1.GetSpecialWeekRequest{EpochId: s.epoch, StudentId: emma}))
-	if w := s.weeks(s.as(petra), ""); len(w) != 1 || w[0].Offerings[0].Fields.Title != "Hütte bauen" {
+	if w := s.weeks(s.as(petra), ""); len(w) != 1 || len(w[0].Offerings) != 0 || !strings.Contains(on(w[0].Lessons, 9), "08:00 Hütte bauen") {
 		t.Errorf("Petra's own week: %v", w)
 	}
 	for _, x := range []struct {

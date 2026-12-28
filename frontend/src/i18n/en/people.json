@@ -278,6 +278,8 @@
   "exit.item.sheets": "{n} open completion sheets",
   "exit.item.module": "{n} module",
   "exit.item.modules": "{n} modules",
+  "exit.item.special": "{n} offering of a special day",
+  "exit.item.specials": "{n} offerings of special days",
   "exit.item.deputy": "{n} deputy period",
   "exit.item.deputies": "{n} deputy periods",
   "exit.ends": "Ends",
