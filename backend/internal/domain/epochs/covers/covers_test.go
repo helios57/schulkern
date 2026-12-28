@@ -339,6 +339,30 @@ func TestFollow_entry(t *testing.T) {
 	}
 }
 
+// Whoever stands in for a coaching hears when it is removed, whole or from a day on; the entry of another lesson stays.
+func TestFollow_coachingRemoved(t *testing.T) {
+	for name, first := range map[string]string{"whole": "2026-11-09", "from the day on": "2026-10-26"} {
+		t.Run(name, func(t *testing.T) {
+			m := newMonday(t)
+			coaching := m.id(`INSERT INTO coaching_appointments (coach_user_id, grid_id, weekday, starts_at, ends_at, repeat, first_day, updated_at, row_version)
+				VALUES ($1::uuid, default_time_grid_id(), 1, '15:00', '15:45', 'WEEKLY', $2::date, $3, 1) RETURNING appointment_id::text`, m.petra, first, m.clock.Now())
+			m.exec(`INSERT INTO coaching_appointment_students VALUES ($1::uuid, $2::uuid)`, coaching, m.anna)
+			if err := m.enter(m.stand, ""); err != nil {
+				t.Fatal(err)
+			}
+			must[*epochsv1.SaveSubstituteResponse](t)(m.team().SaveSubstitute(m.admin, &epochsv1.SaveSubstituteRequest{IdempotencyKey: key(), Date: nine(), DutyId: coaching,
+				ReplacedId: m.petra, PersonId: m.stand, Anyway: true}))
+			m.quiet()
+			c := plans.NewCoachingService(plans.NewService(m.pool, m.clock, slog.New(slog.NewTextHandler(io.Discard, nil))))
+			must[*epochsv1.DeleteCoachingAppointmentResponse](t)(c.DeleteCoachingAppointment(m.admin, &epochsv1.DeleteCoachingAppointmentRequest{IdempotencyKey: key(),
+				AppointmentId: coaching, FromDay: nine()}))
+			if got := m.entered(); got != "1 1, out 2026-11-09|15:00–15:45" {
+				t.Error(got)
+			}
+		})
+	}
+}
+
 func (m *monday) changed(user string) {
 	m.t.Helper()
 	bg := context.Background()
