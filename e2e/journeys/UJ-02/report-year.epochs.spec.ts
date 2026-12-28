@@ -90,15 +90,16 @@ test.describe('UJ-02 the year report', () => {
 
     const file = await reportPdf(nora);
     const lines = pdfLines(file);
-    // The epochs stand below each other, each one whole on its page.
-    expect(pdfPages(file)).toBe(2);
+    // The epochs stand below each other, each one whole on its page; the explanation of the school takes its room above them.
+    expect(pdfPages(file)).toBe(3);
     for (const line of [
       'Jahresauswertung 2026/27',
       '26,5 WS',
       '25 WS',
       '93 % der WS abgeschlossen (19 von 20,5 WS)',
       '94 % der WS abgeschlossen (25 von 26,5 WS)',
-      'Seite 1 von 2',
+      'Erklärungen zur Modulabschluss-Übersicht',
+      'Seite 1 von 3',
     ]) {
       expect(lines).toContain(line);
     }
