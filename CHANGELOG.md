@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-28: the menu declares all 14 allergens (issue 322)
+
+The kitchen can declare sesame seeds for a dish, and the emergency card calls this allergy by the same name.
+
 ## 2026-12-28: payroll is not part of Schulkern (issues 575, 578)
 
 The owner decided that Schulkern has no payroll until further notice; existing software is looked at first. Payroll was planned as Phase 4 and nothing of it was built. Its 14 requirements, the journey `UJ-18` with 49 steps, its boards and its milestones 4A and 4B are out of the documents, and ADR-28 holds the decision. Schulkern keeps no salaries, bank accounts and AHV numbers of the team, so the statistics of the staff are exported without an AHV number. A personnel number and the file *Adressen des Teams* for a payroll program stay planned.

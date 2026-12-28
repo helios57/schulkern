@@ -57,13 +57,13 @@ describe('the weekly menu', () => {
   });
 });
 
-it('offers only groups with a name of their own, in every language', async () => {
+it('offers all 14 groups of the ordinance, each with a name of its own, in every language', async () => {
   const real = TestBed.inject(I18n);
   for (const locale of LOCALES) {
     await real.use(locale);
     await real.register('meals', mealsDictionary);
     const names = ALLERGENS.map((a) => allergenName(real, a));
     expect(names.filter((name) => name.includes('meals.') || /^\d*$/.test(name))).toEqual([]);
-    expect(new Set(names).size).toBe(ALLERGENS.length);
+    expect(new Set(names).size).toBe(14);
   }
 });

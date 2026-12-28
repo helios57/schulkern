@@ -17,6 +17,7 @@ const NAMES: Readonly<Partial<Record<number, I18nKey>>> = {
   8: 'meals.allergen.8',
   9: 'meals.allergen.9',
   10: 'meals.allergen.10',
+  11: 'meals.allergen.11',
   12: 'meals.allergen.12',
   13: 'meals.allergen.13',
   14: 'meals.allergen.14',
