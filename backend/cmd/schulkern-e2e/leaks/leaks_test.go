@@ -31,9 +31,3 @@ func TestSchoolYear_untilTheFirstDayWithoutARelease(t *testing.T) {
 	t.Parallel()
 	server.YearAnswersAsDaysGoBy(t)
 }
-
-// @UJ-10.E90
-func TestKept_aCommandNeverDependsOnWhereTheChildIs(t *testing.T) {
-	t.Parallel()
-	server.KeptCommands(t)
-}

@@ -175,7 +175,7 @@ func (s *keptSchools) furnish(w *walkWorld) {
 	unary(w.t, w.again(seed.Lukas), catalogService+"CancelOffering", &epochsv1.CancelOfferingRequest{IdempotencyKey: uuid.New().String(), OfferingId: w.ids["offering_id"][0], OverrideReason: "x"}, &epochsv1.CancelOfferingResponse{})
 	unary(w.t, w.again(seed.Karin), "/schulkern.account.v1.AccountService/GetPush", &accountv1.GetPushRequest{}, &accountv1.GetPushResponse{}) // the key of the installation
 	w.exec(`CREATE SCHEMA walk`)
-	w.exec(`CREATE TABLE walk.log (seq bigint GENERATED ALWAYS AS IDENTITY, tbl text, op text, before jsonb, after jsonb)`)
+	w.exec(`CREATE TABLE walk.log (seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, tbl text, op text, before jsonb, after jsonb)`)
 	w.exec(`CREATE TABLE walk.made (seq bigint GENERATED ALWAYS AS IDENTITY, id text PRIMARY KEY)`) // the order in which the records came, which no ID tells
 	w.exec(`CREATE FUNCTION walk.note() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN
 		INSERT INTO walk.log (tbl, op, before, after) VALUES (TG_TABLE_NAME, TG_OP, CASE WHEN TG_OP <> 'INSERT' THEN to_jsonb(OLD) END, CASE WHEN TG_OP <> 'DELETE' THEN to_jsonb(NEW) END);
@@ -302,20 +302,27 @@ var pageToken = regexp.MustCompile(`"([A-Za-z0-9_-]{40,})"`)
 
 // said is a text with the IDs that were made here numbered: the one place where the schools may differ, because each of them makes its own.
 func (w *keptWorld) said(text string) string {
-	text = fingerprint.ReplaceAllStringFunc(text, func(entry string) string {
-		if m := fingerprint.FindStringSubmatch(entry); !w.schools.known[m[2]] {
-			return m[1] + `"`
-		}
-		return entry
-	})
+	// A regular expression takes longer over an answer than the call, so it reads only the answers that hold its words.
+	if strings.Contains(text, `"fingerprint"`) {
+		text = fingerprint.ReplaceAllStringFunc(text, func(entry string) string {
+			if m := fingerprint.FindStringSubmatch(entry); !w.schools.known[m[2]] {
+				return m[1] + `"`
+			}
+			return entry
+		})
+	}
 	text = pageToken.ReplaceAllStringFunc(text, func(token string) string { // where the next page begins: a time and an ID
 		if raw, err := base64.RawURLEncoding.DecodeString(pageToken.FindStringSubmatch(token)[1]); err == nil {
 			return strconv.Quote(string(raw))
 		}
 		return token
 	})
-	text = contentSum.ReplaceAllString(text, `"contentSha256":""`)
-	text = anyWord.ReplaceAllString(text, "$1")
+	if strings.Contains(text, `"contentSha256"`) {
+		text = contentSum.ReplaceAllString(text, `"contentSha256":""`)
+	}
+	if strings.Contains(text, "Rundgang ") || strings.Contains(text, "neu.") {
+		text = anyWord.ReplaceAllString(text, "$1")
+	}
 	text = strings.ReplaceAll(strings.ReplaceAll(text, w.ready.URL, ""), w.ready.Database, "")
 	return eachID(text, func(id string) string {
 		if w.schools.known[id] {
@@ -570,8 +577,8 @@ func (w *keptWorld) changes() []change {
 	if err := w.onClone(func(ctx context.Context, conn *pgx.Conn) error {
 		rows, err := conn.Query(ctx, `
 			SELECT seq, tbl, op, coalesce(ARRAY(SELECT n.key FROM jsonb_each_text(before) o JOIN jsonb_each_text(after) n ON n.key = o.key AND n.value IS DISTINCT FROM o.value ORDER BY 1), '{}'),
-			       EXISTS (SELECT 1 FROM unnest($2::text[]) h WHERE strpos(coalesce(before, after)::text, h) > 0)
-			       AND NOT (op = 'INSERT' AND EXISTS (SELECT 1 FROM walk.log l WHERE l.seq < log.seq AND l.tbl = log.tbl AND l.op = 'DELETE' AND l.before = log.after))
+			       EXISTS (SELECT 1 FROM (SELECT coalesce(before, after)::text AS line OFFSET 0) x, unnest($2::text[]) h WHERE strpos(x.line, h) > 0)
+			       AND NOT (op = 'INSERT' AND EXISTS (SELECT 1 FROM walk.log l WHERE l.seq > $1 AND l.seq < log.seq AND l.tbl = log.tbl AND l.op = 'DELETE' AND l.before = log.after))
 			       AND NOT (op = 'DELETE' AND EXISTS (SELECT 1 FROM walk.log l WHERE l.seq > log.seq AND l.tbl = log.tbl AND l.op = 'INSERT' AND l.after = log.before)), -- a list that is written anew with her
 			       CASE WHEN tbl = 'notifications' AND op = 'INSERT' AND after ->> 'user_id' = $3 THEN (after - 'notification_id' - 'created_at')::text ELSE '' END
 			FROM walk.log WHERE seq > $1 ORDER BY seq`, w.since, w.schools.hers, w.reto)
@@ -645,6 +652,7 @@ func order(name string) int {
 
 // keptRole is somebody whom the restriction names, with what ties her to the child in both schools.
 type keptRole struct {
+	who   string
 	roles authz.Role
 	// other is the school beside keptHere.
 	other ban
@@ -653,23 +661,33 @@ type keptRole struct {
 	standsIn bool
 }
 
-var keptRoles = map[string]keptRole{
-	"a teacher who coaches her, has her in a module and stands in": {roles: authz.RoleTeacher, standsIn: true, ties: func(w *walkWorld) {
-		w.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid AND coach_user_id IS DISTINCT FROM $2::uuid`, w.mael, w.reto)
-		w.exec(`INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at) SELECT plan_id, $2::uuid, 'CONFIRMED', '2026-10-07', '2026-10-07' FROM enrolments WHERE enrolment_id = $1::uuid
-			AND NOT EXISTS (SELECT 1 FROM enrolments x WHERE x.offering_id = $2::uuid)`, w.ids["enrolment_id"][0], w.ids["offering_id"][1])
-	}},
-	"a class teacher": {roles: authz.RoleTeacher, ties: func(w *walkWorld) {
-		w.exec(`UPDATE classes SET class_teacher_user_id = $2::uuid WHERE class_id = $1::uuid AND class_teacher_user_id IS DISTINCT FROM $2::uuid`, w.neutral["class_id"], w.reto)
-		w.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id IN ($1::uuid, (SELECT student_id FROM students WHERE first_name = 'Noah' AND last_name = 'Stucki'))
-			AND coach_user_id IS DISTINCT FROM $2::uuid`, w.neutral["student_id"], w.reto)
-		w.exec(`INSERT INTO module_offering_teachers (offering_id, user_id, lead) SELECT offering_id, $1::uuid, false FROM module_offerings WHERE personal_for_student_id IS NULL ON CONFLICT DO NOTHING`, w.reto)
-	}},
-	"the school admin": {roles: authz.RoleSchoolAdmin},
-	"the secretary":    {roles: authz.RoleSecretary},
-	"the care staff":   {roles: authz.RoleCareStaff},
-	"finance, kitchen, driver and data protection": {roles: authz.RoleFinanceAdmin | authz.RoleKitchenStaff | authz.RoleBusDriver | authz.RoleDPOAuditor},
-	"a guardian": {roles: authz.RoleGuardian, other: keptAway},
+// The walks side by side, as many as CI has threads, each list one after the other: of parallel tests nobody knows which comes last, and the longest one
+// would then run alone.
+var keptRoles = [][]keptRole{
+	{
+		{who: "the school admin", roles: authz.RoleSchoolAdmin},
+	},
+	{
+		{who: "the secretary", roles: authz.RoleSecretary},
+		{who: "finance, kitchen, driver and data protection", roles: authz.RoleFinanceAdmin | authz.RoleKitchenStaff | authz.RoleBusDriver | authz.RoleDPOAuditor},
+	},
+	{
+		{who: "a teacher who coaches her, has her in a module and stands in", roles: authz.RoleTeacher, standsIn: true, ties: func(w *walkWorld) {
+			w.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid AND coach_user_id IS DISTINCT FROM $2::uuid`, w.mael, w.reto)
+			w.exec(`INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at) SELECT plan_id, $2::uuid, 'CONFIRMED', '2026-10-07', '2026-10-07' FROM enrolments WHERE enrolment_id = $1::uuid
+				AND NOT EXISTS (SELECT 1 FROM enrolments x WHERE x.offering_id = $2::uuid)`, w.ids["enrolment_id"][0], w.ids["offering_id"][1])
+		}},
+		{who: "the care staff", roles: authz.RoleCareStaff},
+	},
+	{
+		{who: "a class teacher", roles: authz.RoleTeacher, ties: func(w *walkWorld) {
+			w.exec(`UPDATE classes SET class_teacher_user_id = $2::uuid WHERE class_id = $1::uuid AND class_teacher_user_id IS DISTINCT FROM $2::uuid`, w.neutral["class_id"], w.reto)
+			w.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id IN ($1::uuid, (SELECT student_id FROM students WHERE first_name = 'Noah' AND last_name = 'Stucki'))
+				AND coach_user_id IS DISTINCT FROM $2::uuid`, w.neutral["student_id"], w.reto)
+			w.exec(`INSERT INTO module_offering_teachers (offering_id, user_id, lead) SELECT offering_id, $1::uuid, false FROM module_offerings WHERE personal_for_student_id IS NULL ON CONFLICT DO NOTHING`, w.reto)
+		}},
+		{who: "a guardian", roles: authz.RoleGuardian, other: keptAway},
+	},
 }
 
 // KeptCommands is the walk.
@@ -678,21 +696,25 @@ func KeptCommands(t *testing.T) {
 	var mu sync.Mutex
 	executed, refused := map[string]bool{}, map[string]map[string]bool{}
 	t.Run("in both schools", func(t *testing.T) {
-		for who, role := range keptRoles {
-			t.Run(who, func(t *testing.T) {
+		for i, roles := range keptRoles {
+			t.Run(strconv.Itoa(i+1), func(t *testing.T) {
 				t.Parallel()
-				w := &keptWalk{t: t, who: who, carried: map[string]bool{}, methods: methods, role: role, done: func(name, how string, ok bool) {
-					mu.Lock()
-					defer mu.Unlock()
-					if executed[name] = executed[name] || ok; !ok {
-						if refused[name] == nil {
-							refused[name] = map[string]bool{}
-						}
-						refused[name][how] = true
-					}
-				}}
-				w.start(schools)
-				w.all()
+				for _, role := range roles {
+					t.Run(role.who, func(t *testing.T) {
+						w := &keptWalk{t: t, who: role.who, carried: map[string]bool{}, methods: methods, role: role, done: func(name, how string, ok bool) {
+							mu.Lock()
+							defer mu.Unlock()
+							if executed[name] = executed[name] || ok; !ok {
+								if refused[name] == nil {
+									refused[name] = map[string]bool{}
+								}
+								refused[name][how] = true
+							}
+						}}
+						w.start(schools)
+						w.all()
+					})
+				}
 			})
 		}
 	})
@@ -732,6 +754,31 @@ type keptWalk struct {
 	done     func(name, how string, ok bool)
 	findings map[string]bool
 	calls    int
+	// told are the answers since something last happened in the schools: until then the same request gets the same answer and is not sent again.
+	told map[string]heard
+}
+
+// heard is what he was told.
+type heard struct {
+	code int
+	said string
+}
+
+// same is what two requests have in common that ask the same: everything but the key of the command.
+func same(name string, req [2]proto.Message) string {
+	out := name
+	for _, m := range req {
+		if fd := m.ProtoReflect().Descriptor().Fields().ByName("idempotency_key"); fd != nil {
+			m = proto.Clone(m)
+			m.ProtoReflect().Clear(fd)
+		}
+		data, err := proto.MarshalOptions{Deterministic: true}.Marshal(m)
+		if err != nil {
+			panic(err)
+		}
+		out += "\x00" + string(data)
+	}
+	return out
 }
 
 func (k *keptWalk) find(format string, args ...any) {
@@ -758,7 +805,7 @@ func (k *keptWalk) both(do func(i int, w *keptWorld)) {
 }
 
 func (k *keptWalk) start(s *keptSchools) {
-	k.findings = map[string]bool{}
+	k.findings, k.told = map[string]bool{}, map[string]heard{}
 	for i, kind := range []ban{keptHere, cmp.Or(k.role.other, keptMoved)} {
 		env := map[string]string{}
 		if k.role.standsIn {
@@ -769,6 +816,7 @@ func (k *keptWalk) start(s *keptSchools) {
 		k.schools[i] = &keptWorld{walkWorld: s.built[kind].on(h), schools: s, names: map[string]string{}}
 	}
 	k.both(func(_ int, w *keptWorld) {
+		w.exec(`SET jit = off`) // the database takes the log, which it has never counted, for a large table, and would compile the query of changes every time
 		if k.role.ties != nil {
 			k.role.ties(w.walkWorld)
 		}
@@ -799,6 +847,10 @@ func (k *keptWalk) ask(name string, reqs [2][]proto.Message, command bool) {
 
 // send sends a request in both schools and compares the answers and, of a command, what it did.
 func (k *keptWalk) send(name string, req [2]proto.Message, command bool) (int, string) {
+	key := same(name, req)
+	if before, ok := k.told[key]; ok {
+		return before.code, before.said
+	}
 	code := [2]int{-1, -1}
 	var said [2]string
 	where := fmt.Sprintf("%s(%s)", name, shortRequest(req[0]))
@@ -821,6 +873,7 @@ func (k *keptWalk) send(name string, req [2]proto.Message, command bool) (int, s
 	if (code[0] == codeInternal || code[1] == codeInternal) && !noFiles[name] {
 		k.find("%s ends in an internal error", where)
 	}
+	k.told[key] = heard{code[0], said[0]}
 	if !command {
 		return code[0], said[0]
 	}
@@ -830,6 +883,7 @@ func (k *keptWalk) send(name string, req [2]proto.Message, command bool) (int, s
 	if code[0] != 0 && code[1] != 0 {
 		return code[0], said[0]
 	}
+	clear(k.told)
 	var told [2]string
 	var changed [2][]change
 	k.both(func(j int, w *keptWorld) {
@@ -1061,14 +1115,21 @@ func (k *keptWalk) all() {
 			last = s
 		}
 		var reqs [2][]proto.Message
+		var happened [2]bool
 		k.both(func(j int, w *keptWorld) {
 			reqs[j] = w.asks(name, k.methods[name].input)
 			if k.role.ties != nil {
 				k.role.ties(w.walkWorld)
 			}
-			w.quiesce()
-			w.changes()
+			// Most requests are only written down, and what holds already is not tied again: then no job has anything to do.
+			if happened[j] = len(w.changes()) > 0 || realRequests[name] != nil; happened[j] {
+				w.quiesce()
+				w.changes()
+			}
 		})
+		if happened[0] || happened[1] {
+			clear(k.told)
+		}
 		k.ask(name, reqs, true)
 		if n := len(reqs[0]); !k.carried[name] && n == len(reqs[1]) {
 			from := []int{n - 3, n - 2, n/2 - 3}
