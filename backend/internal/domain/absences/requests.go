@@ -157,8 +157,8 @@ func settled(ctx context.Context, tx pgx.Tx, now time.Time, r override.Request) 
 func officeOf(roles authz.Role) func(ctx context.Context, db override.Querier, now time.Time, r override.Request) ([]string, error) {
 	return func(ctx context.Context, db override.Querier, now time.Time, _ override.Request) ([]string, error) {
 		rows, err := db.Query(ctx, `
-			SELECT user_id::text FROM users WHERE status <> 'LOCKED' AND roles_at(user_id, roles, $3) & CASE
-			    WHEN EXISTS (SELECT 1 FROM users WHERE status <> 'LOCKED' AND roles_at(user_id, roles, $3) & $1 <> 0) THEN $1 ELSE $2 END <> 0
+			SELECT user_id::text FROM users WHERE status <> 'LOCKED' AND roles & ($1::integer | $2::integer) <> 0 AND roles_at(user_id, roles, $3) & CASE
+			    WHEN EXISTS (SELECT 1 FROM users WHERE status <> 'LOCKED' AND roles & $1 <> 0 AND roles_at(user_id, roles, $3) & $1 <> 0) THEN $1 ELSE $2 END <> 0
 			ORDER BY user_id`, int32(roles), int32(authz.RoleSchoolAdmin), now)
 		if err != nil {
 			return nil, err
