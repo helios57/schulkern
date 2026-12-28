@@ -86,7 +86,8 @@ describe('VisitsPage', () => {
           provide: SessionStore,
           useValue: {
             view: signal(Role.ROLE_SCHOOL_ADMIN),
-            features: signal([]), chores: signal(false),
+            features: signal([]),
+            chores: signal(false),
             connected: signal(true),
             me: signal({ today }),
           },

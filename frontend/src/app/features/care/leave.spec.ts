@@ -29,7 +29,8 @@ describe('the groups of the care', () => {
           provide: SessionStore,
           useValue: {
             view: signal(Role.ROLE_SCHOOL_ADMIN),
-            features: signal([]), chores: signal(false),
+            features: signal([]),
+            chores: signal(false),
             connected: signal(true),
             me: signal({ today: { year: 2027, month: 1, day: 11 } }),
           },
