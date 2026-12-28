@@ -274,7 +274,7 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369, #322 | trips, care groups and urgent alarms |
 | A | Accidents, medication, outings, closure | #312, #315, #317, #318, #373 | an incident, who is told and what is logged |
 | B | Support plans | #255 | the document store |
-| B | Family changes | #249, #259, #263, #266, #270, #276, #280 | who belongs to a child, what ends, what is handed out and deleted |
+| B | Family changes | #249, #259, #263, #266, #270, #276, #280, #573 | who belongs to a child, what ends, what is handed out and deleted |
 | B | Checks and pass kinds, lists of the office | #203, #204, #206, #196, #202 | rounds over a class and lists after the list builder |
 | B | Admission | #301, #305, #308, #311, #314, #316, #292 | the application of a child, and who stays |
 | B | Release, volunteer shifts | #200, #201, #284, #300, #303, #291 | accounts, full import and operations |
