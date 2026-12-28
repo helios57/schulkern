@@ -75,4 +75,31 @@ describe('the calendar of a date field', () => {
     expect(finger.field.value).toBe('11.01.2027');
     expect(document.activeElement).not.toBe(finger.field);
   });
+
+  it('hears Escape and typing while it is still opening', async () => {
+    const { field } = await open(undefined, 'mouse', '#free');
+    const press = (key: string) =>
+      field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    press('Escape');
+    expect(document.querySelector('sk-calendar')).toBeNull();
+    let shown = 0;
+    const watch = new MutationObserver(() => shown++);
+    watch.observe(document.body, { childList: true });
+    const sheet = vi.fn();
+    document.body.addEventListener('keydown', (e) => e.key === 'Escape' && sheet());
+    for (const stop of [
+      () => press('Escape'),
+      () => field.dispatchEvent(new InputEvent('input', { inputType: 'insertText' })),
+    ]) {
+      shown = 0;
+      press('ArrowDown');
+      stop();
+      await vi.waitFor(() => expect(shown).toBeGreaterThan(0)); // it came
+      await vi.waitFor(() => expect(document.querySelector('sk-calendar')).toBeNull()); // and went by itself
+    }
+    expect(sheet).not.toHaveBeenCalled();
+    press('ArrowDown');
+    await vi.waitFor(() => expect(document.querySelector('sk-calendar')).not.toBeNull());
+    watch.disconnect();
+  });
 });

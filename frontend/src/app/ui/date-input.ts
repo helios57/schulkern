@@ -34,6 +34,8 @@ export class DateDots {
   private readonly input = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement;
   protected readonly open = signal<OpenCalendar | null>(null);
   private asked = false;
+  /** Whether she still wants the calendar that is opening: Escape and typing end that too. */
+  private wanted = false;
   private destroyed = false;
 
   constructor() {
@@ -43,6 +45,7 @@ export class DateDots {
     input.addEventListener(
       'input',
       (event) => {
+        this.wanted = false;
         this.open()?.close(); // she types on, or took a day
         if (event instanceof InputEvent && event.inputType.startsWith('delete')) return;
         if (input.type === 'date' || input.selectionStart !== input.value.length) return;
@@ -65,6 +68,12 @@ export class DateDots {
       void this.show(false, finger);
     });
     input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && this.asked && this.wanted) {
+        // An open calendar hears Escape itself; the sheet the field lies on stays open here too.
+        event.preventDefault();
+        event.stopPropagation();
+        this.wanted = false;
+      }
       if (event.key !== 'ArrowDown') return;
       event.preventDefault();
       void this.show(true, false);
@@ -82,7 +91,9 @@ export class DateDots {
   private async show(focus: boolean, byTouch: boolean): Promise<void> {
     // Asked for only now: the session knows the day, and a page without one has no calendar.
     const today = this.injector.get(SessionStore, null, { optional: true })?.me()?.today;
-    if (!today || this.input.disabled || this.input.readOnly || this.asked) return;
+    if (!today || this.input.disabled || this.input.readOnly) return;
+    this.wanted = true;
+    if (this.asked) return;
     this.asked = true;
     try {
       if (!this.open()) {
@@ -90,7 +101,7 @@ export class DateDots {
         if (this.destroyed) return;
         const opened = await openCalendar(this.input, today, this.injector, byTouch, () => this.open.set(null));
         this.open.set(opened);
-        if (this.destroyed) return opened.close();
+        if (this.destroyed || !this.wanted) return opened.close();
       }
       if (focus) this.open()?.focus();
     } catch (error) {
