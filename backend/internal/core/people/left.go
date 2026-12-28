@@ -2,6 +2,7 @@ package people
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/attending"
@@ -58,4 +59,15 @@ func RelationsHere(ctx context.Context, db Querier, here []Pupil, today time.Tim
 		}
 	}
 	return out, nil
+}
+
+// Hers are the children of here who may give the caller a place or a team, however they are hers: without those a pickup restriction keeps from her
+// (REQ-CUST-SAFE-012). A read does not find them anyway; a command runs on the real tables, and what it allows for the other children of a place would tell
+// where the child is.
+func Hers(ctx context.Context, here []Pupil) []Pupil {
+	kept := KeptBack(ctx)
+	if len(kept) == 0 {
+		return here
+	}
+	return slices.DeleteFunc(slices.Clone(here), func(x Pupil) bool { return slices.Contains(kept, x.ID) })
 }

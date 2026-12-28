@@ -126,6 +126,7 @@ type place struct{ site, level string }
 
 // teams says to whose team somebody belongs: that of every site and level where she teaches, coaches, leads a class or stands in for somebody, and
 // where the staff plan has her this week (REQ-CUST-GOV-055), which alone ties the care staff to a level.
+// A child whom a pickup restriction keeps from her puts her in none (people.Hers).
 func (s *Diagnoses) teams(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, c school) (func(pupil) bool, error) {
 	if p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) == 0 {
 		return func(pupil) bool { return false }, nil
@@ -138,7 +139,7 @@ func (s *Diagnoses) teams(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 		}
 		// Whom she teaches and coaches is asked for the day whose class a child has here.
 		hers := map[time.Time]map[string]bool{}
-		for _, x := range c.here {
+		for _, x := range people.Hers(ctx, c.here) {
 			if hers[x.Day] == nil {
 				if hers[x.Day], err = s.taughtOn(ctx, tx, now, x.Day, p.UserID); err != nil {
 					return nil, err

@@ -44,6 +44,7 @@ type school struct {
 	pool                 *pgxpool.Pool
 	clock                *clocktest.FakeClock
 	absent               *spans
+	hooks                *duty.Hooks // who stands in for whom
 	lernwil, spielhausen string
 	known                map[string]context.Context // who has called; nil where a test changes what somebody is
 }
@@ -80,7 +81,7 @@ func (s *school) plan(name, site string, parts ...int) {
 
 func newSchool(t *testing.T) *school {
 	t.Helper()
-	s := &school{t: t, pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(time.Date(2027, 1, 12, 14, 0, 0, 0, clock.Zurich)), absent: &spans{}}
+	s := &school{t: t, pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(time.Date(2027, 1, 12, 14, 0, 0, 0, clock.Zurich)), absent: &spans{}, hooks: &duty.Hooks{}}
 	s.spielhausen = s.text(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	s.lernwil = s.text(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
 	s.exec(`UPDATE classes SET site_id = CASE WHEN name IN ('Basisstufe', '3./4. Klasse') THEN $1::uuid ELSE $2::uuid END`, s.spielhausen, s.lernwil)

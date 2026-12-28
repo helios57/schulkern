@@ -13,7 +13,6 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
@@ -49,7 +48,7 @@ func (s *school) rollCalls(pool *pgxpool.Pool, keys *crypto.Keys) *safety.RollCa
 	p := &presence.Hooks{}
 	p.AddSource(s.absent)
 	s.presence = p
-	return safety.NewRollCalls(command.Runner{Feature: safety.Name, Pool: pool, Clock: s.clock, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}, onsite.NewHooks(p), &duty.Hooks{}, keys)
+	return safety.NewRollCalls(command.Runner{Feature: safety.Name, Pool: pool, Clock: s.clock, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}, onsite.NewHooks(p), s.hooks, keys)
 }
 
 func newCheckIn(t *testing.T, ticking, wait bool) *checkIn {

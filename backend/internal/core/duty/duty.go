@@ -15,6 +15,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 )
 
 // Querier reads in a transaction or the pool.
@@ -88,12 +89,20 @@ func SchoolDay(ctx context.Context, db Querier, day time.Time) (bool, error) {
 	return len(days) > 0, err
 }
 
-// StandsInFor returns the students of those the person stands in for now.
+// StandsInFor returns the students of those the caller stands in for now, in a command too without those a pickup restriction keeps from her
+// (people.KeptBack), so nothing that is allowed because of a child tells where that child is.
 func (h *Hooks) StandsInFor(ctx context.Context, db Querier, at time.Time, userID string) ([]string, error) {
 	if h == nil || h.Substitutions == nil {
 		return nil, nil
 	}
-	return h.Substitutions.StandsInFor(ctx, db, at, userID)
+	whom, err := h.Substitutions.StandsInFor(ctx, db, at, userID)
+	if err != nil {
+		return nil, err
+	}
+	if kept := people.KeptBack(ctx); len(kept) > 0 {
+		whom = slices.DeleteFunc(slices.Clone(whom), func(id string) bool { return slices.Contains(kept, id) })
+	}
+	return whom, nil
 }
 
 // Teaches reports whether the person teaches the student on the day.

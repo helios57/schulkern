@@ -179,7 +179,7 @@ func PlaceOf(x people.ListedStudent) Place { return Place{SiteID: x.SiteID, Leve
 
 // OwnPlaces are the places of a teacher, each a site with its level, never the one without the other: those of the children who are at the school (here,
 // people.WhoIsHere) whose class she has, whom she coaches, also as a deputy, for whom she stands in now, or who are among also, the children a feature knows
-// to be hers. A teacher without any of them has none.
+// to be hers. A teacher without any of them has none, and a child whom a pickup restriction keeps from her gives none (people.Hers). userID is the caller.
 func (r Reader) OwnPlaces(ctx context.Context, db people.Querier, here []people.Pupil, userID string, also map[string]bool) (map[Place]bool, error) {
 	mine, err := people.RelationsHere(ctx, db, here, r.today(), userID)
 	if err != nil {
@@ -190,7 +190,7 @@ func (r Reader) OwnPlaces(ctx context.Context, db people.Querier, here []people.
 		return nil, err
 	}
 	out := map[Place]bool{}
-	for _, x := range here {
+	for _, x := range people.Hers(ctx, here) {
 		if mine.Coachees[x.ID] || mine.ClassMembers[x.ID] || also[x.ID] || slices.Contains(stood, x.ID) {
 			out[PlaceOf(x.ListedStudent)] = true
 		}
@@ -469,8 +469,8 @@ func (r Reader) OwnPlace(ctx context.Context, db people.Querier, userID string) 
 			       coalesce(c.class_teacher_user_id = $1::uuid, false) AS own_class
 			FROM unnest($2::uuid[], $3::date[]) AS d (student_id, day) JOIN student_enrollments e ON e.student_id = d.student_id AND e.active_period @> d.day
 			JOIN classes c ON c.class_id = e.class_id
-			WHERE (c.class_teacher_user_id = $1::uuid OR e.coach_user_id = $1::uuid))
-		SELECT DISTINCT site, level FROM mine WHERE own_class OR NOT EXISTS (SELECT 1 FROM mine WHERE own_class)`, userID, students, days)
+			WHERE (c.class_teacher_user_id = $1::uuid OR e.coach_user_id = $1::uuid) AND NOT pickup_restricted(e.student_id, $1::uuid, daterange($4::date, NULL)))
+		SELECT DISTINCT site, level FROM mine WHERE own_class OR NOT EXISTS (SELECT 1 FROM mine WHERE own_class)`, userID, students, days, r.today().Format(time.DateOnly))
 	if err != nil {
 		return Scope{}, fmt.Errorf("lists: reading her children: %w", err)
 	}
