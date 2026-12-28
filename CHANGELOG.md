@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-28: no command tells about a kept child (issue 566)
+
+A test calls every command in two schools that differ only in where a child is whom a pickup restriction keeps from the caller, and the answers must be the same. It found numbers and a name that gave the child away (reminders of announcements, the cancel and the change of an offering, classes, dates, surveys, slips with logins), and two calls that ended in an error; all are corrected.
+
 ## 2026-12-28: small faults found by walking through the product (issue 572)
 
 A completion sheet can be taken back. After an absence is reported the page says first what the family still has to do, and below it what follows by itself. Plan and search name the child, and a guardian changes the child in the search. The epochs page opens on the next epoch, the day sheet on the reader's grid, and it says when nobody is in a grid. The start page of a teacher shows places asked for and the grid of offerings without a time. The office is called *Sekretariat* everywhere.
