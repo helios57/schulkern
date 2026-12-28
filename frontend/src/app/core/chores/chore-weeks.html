@@ -120,7 +120,7 @@
 <ul class="sk-ch-list" [attr.aria-label]="i18n.t('chores.view.people')">
   @for (s of found(); track s.studentId) {
     <li class="sk-card" data-e2e="chores.student">
-      <div class="sk-row">
+      <div class="sk-ch-head">
         <h3 class="sk-h3 sk-m0 sk-grow">{{ s.firstName }} {{ s.lastName }}</h3>
         @if (checks() && s.notDone > 0) {
           <span class="sk-list-meta sk-num" data-e2e="chores.notDone">{{

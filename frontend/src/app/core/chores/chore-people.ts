@@ -25,15 +25,17 @@ const NONE = '-';
   imports: [Chip, Field, Icon, Input, PeopleSearch, SavedChoice],
   template: `
     @if (plan().terms.length > 0) {
-      <sk-field class="sk-place-pick" [label]="i18n.t('chores.term.label')">
-        <select skInput (change)="term.emit(value($event))" data-e2e="chores.term">
-          @for (t of plan().terms; track t.id) {
-            <option [value]="t.id" [selected]="t.id === plan().termId">
-              {{ i18n.t('chores.term', { n: t.number }) }}
-            </option>
-          }
-        </select>
-      </sk-field>
+      <div class="sk-place-filter">
+        <sk-field class="sk-place-pick" [label]="i18n.t('chores.term.label')">
+          <select skInput (change)="term.emit(value($event))" data-e2e="chores.term">
+            @for (t of plan().terms; track t.id) {
+              <option [value]="t.id" [selected]="t.id === plan().termId">
+                {{ i18n.t('chores.term', { n: t.number }) }}
+              </option>
+            }
+          </select>
+        </sk-field>
+      </div>
     } @else {
       <div class="sk-card sk-empty" data-e2e="chores.noTerms">{{ i18n.t('chores.noTerms') }}</div>
     }
@@ -44,7 +46,7 @@ const NONE = '-';
       <ul class="sk-ch-list" [attr.aria-label]="i18n.t('chores.overview')">
         @for (x of overview(); track x.chore.id) {
           <li class="sk-card" data-e2e="chores.overview">
-            <div class="sk-row">
+            <div class="sk-ch-head">
               <h3 class="sk-h3 sk-m0 sk-grow">{{ x.chore.name }}</h3>
               @if (x.missing) {
                 <span skChip tone="warn" data-e2e="chores.missing"> <sk-icon name="alert" />{{ x.missing }} </span>

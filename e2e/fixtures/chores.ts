@@ -69,9 +69,9 @@ export async function choreList(
   }
 }
 
-/** Opens the chores through the menu. */
-export async function openChores(page: Page): Promise<void> {
-  await openEntry(page, 'daily');
+/** Opens the chores through the menu; with the epochs alone they are a tab beside the day sheet, whose entry it is. */
+export async function openChores(page: Page, entry = 'daily'): Promise<void> {
+  await openEntry(page, entry);
   await page.getByTestId('daily.tab-chores').click();
   await expect(page).toHaveURL(/\/chores/);
 }

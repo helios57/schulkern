@@ -56,7 +56,6 @@
 .sk-ch-step {
   display: flex;
   align-items: flex-end;
-  flex: 1 1 260px;
   max-width: 320px;
   min-width: 0;
   gap: 8px;
@@ -65,4 +64,16 @@
 .sk-ch-step > sk-field {
   flex: 1 1 0;
   min-width: 0;
+}
+
+.sk-ch-bar > .sk-ch-step {
+  flex: 1 1 260px;
+}
+
+/* The name of a chore, a child or a level with what stands beside it. */
+.sk-ch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
 }

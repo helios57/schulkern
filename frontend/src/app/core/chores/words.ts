@@ -117,6 +117,14 @@ export function refusalKey(message: string): I18nKey {
 
 export const refusalOf = (error: unknown): I18nKey => refusalKey(error instanceof GrpcError ? error.message : '');
 
+/** A day in the address of the page, "2027-01-11", and back; nothing for anything else. */
+export const isoOf = (d: LocalDate | undefined): string | null =>
+  d ? `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}` : null;
+export function dayOf(iso: string | null): LocalDate | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '');
+  return m ? { year: +m[1]!, month: +m[2]!, day: +m[3]! } : undefined;
+}
+
 /** What the page is narrowed to: always one list. */
 export interface Chosen {
   readonly sites: readonly Place[];

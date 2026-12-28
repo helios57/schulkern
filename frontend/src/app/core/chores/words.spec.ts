@@ -14,7 +14,18 @@ import { I18n } from '../i18n/i18n';
 import { choreDraft, choreErrors, choreOf } from './chore-items';
 import { withPeriod } from './chore-rules.page';
 import { choresDictionary } from './chores.i18n';
-import { choreLine, chosenList, nextWeekday, refusalKey, refusalOf, remark, weekNumber, whenText } from './words';
+import {
+  choreLine,
+  chosenList,
+  dayOf,
+  isoOf,
+  nextWeekday,
+  refusalKey,
+  refusalOf,
+  remark,
+  weekNumber,
+  whenText,
+} from './words';
 
 const day = (year: number, month: number, d: number) => ({ year, month, day: d });
 
@@ -57,6 +68,12 @@ describe('the words of the chores', () => {
     expect([day(2026, 12, 28), day(2027, 1, 4), day(2026, 9, 21)].map(weekNumber)).toEqual([53, 1, 39]);
     expect(nextWeekday(day(2027, 1, 15), 1)).toEqual(day(2027, 1, 18));
     expect(nextWeekday(day(2027, 1, 18), -1)).toEqual(day(2027, 1, 15));
+  });
+
+  it('writes a day into the address and reads it back', () => {
+    expect(isoOf(day(2027, 1, 5))).toBe('2027-01-05');
+    expect(dayOf('2027-01-05')).toEqual(day(2027, 1, 5));
+    expect([dayOf(null), dayOf('gestern'), isoOf(undefined)]).toEqual([undefined, undefined, null]);
   });
 
   it('knows why something was refused, and that something has changed', () => {

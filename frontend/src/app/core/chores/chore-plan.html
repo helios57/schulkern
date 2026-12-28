@@ -69,7 +69,7 @@
     <ul class="sk-ch-list" [attr.aria-label]="i18n.t('chores.title')">
       @for (x of duties(); track x.chore.id) {
         <li class="sk-card" data-e2e="chores.duty">
-          <div class="sk-row">
+          <div class="sk-ch-head">
             <div class="sk-grow sk-min0">
               <h3 class="sk-h3 sk-m0">{{ x.chore.name }}</h3>
               @if (x.line) {

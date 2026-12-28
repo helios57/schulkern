@@ -9,6 +9,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { GrpcError } from 'nggorpc';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import {
   ChoreClass,
@@ -27,14 +29,13 @@ import { value } from '../people/labels';
 import { LastChoice } from '../rpc/last-choice';
 import { Turns } from '../rpc/turns';
 import { DailyTabs } from '../shell/daily-tabs';
-import { WayBack } from '../way-back';
 import { ChoreItems } from './chore-items';
 import { ChorePeople } from './chore-people';
 import { ChorePlan } from './chore-plan';
 import { ChorePrint } from './chore-print';
 import { ChoreWeeks } from './chore-weeks';
 import { ChoresApi } from './chores.api';
-import { chosenList, refusalOf } from './words';
+import { chosenList, dayOf, isoOf, refusalOf } from './words';
 
 export type ChoresView = 'day' | 'people' | 'week' | 'items' | 'print';
 
@@ -81,18 +82,23 @@ export class ChoresPage {
   /** Why the last change was not saved. */
   protected readonly refused = signal<I18nKey | ''>('');
   protected readonly kept = new KeptChoice((c) => this.api.choose(c));
-  private readonly classId = signal('');
-  private readonly picked = signal<ChoresView | ''>('');
-  protected readonly day = signal<LocalDate | undefined>(undefined);
-  protected readonly termId = signal('');
-  protected readonly choreId = signal('');
+  /** What the page shows stands in its address, so it opens the same after a reload and on the way back; the site and the level are kept with the account. */
+  private readonly address = inject(ActivatedRoute).snapshot.queryParamMap;
+  private shown: Readonly<Record<string, string | null>> = Object.fromEntries(
+    this.address.keys.map((k) => [k, this.address.get(k)]),
+  );
+  private readonly classId = signal(this.address.get('class') ?? '');
+  private readonly picked = signal(this.address.get('view') ?? '');
+  protected readonly day = signal(dayOf(this.address.get('day')));
+  protected readonly termId = signal(this.address.get('epoch') ?? '');
+  protected readonly choreId = signal(this.address.get('chore') ?? '');
 
   protected readonly chosen = computed(() => chosenList(this.lists() ?? [], this.kept.picked(), this.classId()));
   protected readonly list = computed(() => this.chosen().list);
   protected readonly views = computed(() => VIEWS[this.list()?.rules?.period ?? 0] ?? []);
   protected readonly view = computed(() => {
-    const [all, picked] = [this.views(), this.picked()];
-    return picked && all.includes(picked) ? picked : all[0];
+    const all = this.views();
+    return all.find((v) => v === this.picked()) ?? all[0];
   });
   protected readonly byWeeks = computed(() => this.list()?.rules?.period === ChorePeriod.CHORE_PERIOD_WEEKS);
 
@@ -114,12 +120,20 @@ export class ChoresPage {
   private readonly reload = oneAtATime(() => this.read());
 
   constructor() {
-    const back = inject(WayBack);
-    back.keep('class', this.classId);
-    back.keep('view', this.picked);
-    back.keep('day', this.day);
-    back.keep('term', this.termId);
-    back.keep('chore', this.choreId);
+    const router = inject(Router);
+    effect(() => {
+      const queryParams = {
+        class: this.classId() || null,
+        view: this.picked() || null,
+        day: isoOf(this.day()),
+        epoch: this.termId() || null,
+        chore: this.choreId() || null,
+      };
+      if (Object.entries(queryParams).some(([k, v]) => v !== (this.shown[k] ?? null))) {
+        this.shown = queryParams;
+        void router.navigate([], { queryParams, replaceUrl: true });
+      }
+    });
     inject(DestroyRef).onDestroy(
       this.leave.watch({
         dirty: () => (this.items()?.form.dirty() || this.table()?.form.dirty()) ?? false,
@@ -140,6 +154,18 @@ export class ChoresPage {
     return this.leave.mayLeave();
   }
 
+  /** What of the address was no epoch of this list, or no day, is left out; the list then opens as it does without. */
+  private async readPlan(list: ChoreClass): Promise<GetChorePlanResponse> {
+    try {
+      return await this.api.plan(list, this.day(), this.termId());
+    } catch (error) {
+      if (!(error instanceof GrpcError) || !['term_id', 'day'].includes(error.message)) throw error;
+      this.day.set(undefined);
+      this.termId.set('');
+      return this.api.plan(list, undefined, '');
+    }
+  }
+
   private key(l: ChoreClass | undefined): string {
     return l ? `${l.classId} ${l.siteId} ${l.rules?.levelId} ${l.rules?.period}` : '';
   }
@@ -157,9 +183,7 @@ export class ChoresPage {
       if (list) {
         const of = this.key(list);
         this.answer.set(
-          this.byWeeks()
-            ? { of, weeks: await this.api.weeks(list) }
-            : { of, plan: await this.api.plan(list, this.day(), this.termId()) },
+          this.byWeeks() ? { of, weeks: await this.api.weeks(list) } : { of, plan: await this.readPlan(list) },
         );
       }
       this.failed.set(false);

@@ -30,7 +30,7 @@ test.describe('UJ-19 the chores of a level for the epoch', () => {
     );
 
     await useSession(page, 'lukas');
-    await openChores(page);
+    await openChores(page, 'daysheet');
     await page.getByTestId('chores.level').selectOption({ label: 'Primarschule' });
     await page.getByTestId('chores.view.items').click();
     const add = async (name: string, more: () => Promise<void>) => {

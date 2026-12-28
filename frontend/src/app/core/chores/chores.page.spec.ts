@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { GrpcError } from 'nggorpc';
 import {
   ChoreChecking,
@@ -225,6 +225,36 @@ describe('ChoresPage by the epoch', () => {
       { studentId: 'leo', termId: 't3', choreId: 'g' },
       { studentId: 'mael', termId: 't3', classId: '', siteId: '', levelId: 'o' },
     ]);
+  });
+});
+
+describe('the address of the page', () => {
+  it('holds what is shown, and an epoch that is none of the list opens the list as without', async () => {
+    const asked: (string | undefined)[] = [];
+    const page = await open(ChoresPage, {
+      lists: () => Promise.resolve(lists(EPOCH, NONE)),
+      plan: (_l: unknown, _d: unknown, term: string) => {
+        asked.push(term);
+        if (term === 'other') return Promise.reject(new GrpcError(3, 'term_id'));
+        return Promise.resolve(
+          GetChorePlanResponse.fromPartial({
+            rules: { levelId: 'o', period: EPOCH, checking: NONE },
+            day: today,
+            termId: term || 't3',
+            chores: [{ id: 'g', name: 'Garderobe' }],
+            terms: ['t3', 'other'].map((id, i) => ({ id, number: i + 3, lastDay: { year: 2027, month: 2, day: 19 } })),
+          }),
+        );
+      },
+    });
+    await page.click('chores.view.people');
+    const address = () => TestBed.inject(Router).url;
+    expect(address()).toBe('/?view=people');
+    await page.choose('chores.term', 'other');
+    expect(asked).toEqual(['', 'other', '']);
+    expect(page.all('chores.failed')).toHaveLength(0);
+    await page.choose('chores.term', 't3');
+    expect(address()).toBe('/?view=people&epoch=t3');
   });
 });
 
