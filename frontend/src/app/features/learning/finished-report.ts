@@ -9,8 +9,9 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { YearReport } from '../../../gen/schulkern/learning/v1/year_report';
+import { YearReport, YearReportVersion } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
+import { zurichDay, zurichTime } from '../../core/format/zurich-time';
 import { numericDate } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { saveFile } from '../../core/save-file';
@@ -87,7 +88,13 @@ const FAILED = {
           <div class="sk-actions">
             <!-- A version that is being corrected is not handed out any more. -->
             @if (!report().correcting) {
-              <button skButton variant="primary" [disabled]="busy()" (click)="pdf()" data-e2e="yr.finished.pdf">
+              <button
+                skButton
+                variant="primary"
+                [disabled]="busy()"
+                (click)="pdf(v.version)"
+                data-e2e="yr.finished.pdf"
+              >
                 <sk-icon name="download" />{{ i18n.t('learning.finished.pdf') }}
               </button>
             }
@@ -98,6 +105,31 @@ const FAILED = {
             }
           </div>
         </section>
+        @if (report().withdrawn.length > 0) {
+          <section class="sk-card sk-vstack" aria-labelledby="yr-t-wd" data-e2e="yr.withdrawn">
+            <h2 class="sk-h3 sk-m0" id="yr-t-wd">{{ i18n.t('learning.withdrawn') }}</h2>
+            <p class="sk-help sk-m0">{{ i18n.t('learning.withdrawn.help') }}</p>
+            @for (w of report().withdrawn; track w.version) {
+              <div class="sk-vstack sk-vstack--tight" data-e2e="yr.withdrawn.version">
+                <p class="sk-sm sk-m0">
+                  <span class="sk-strong">{{ i18n.t('learning.versionNo', { n: w.version }) }}</span> ·
+                  {{ withdrawnText(w) }}
+                </p>
+                @if (w.opens) {
+                  <button
+                    skButton
+                    class="sk-self-start"
+                    [disabled]="busy()"
+                    (click)="pdf(w.version)"
+                    data-e2e="yr.withdrawn.pdf"
+                  >
+                    <sk-icon name="download" />{{ i18n.t('learning.withdrawn.pdf', { n: w.version }) }}
+                  </button>
+                }
+              </div>
+            }
+          </section>
+        }
         @if (report().reading?.notes?.length) {
           <sk-yr-reading-notes [notes]="report().reading!.notes" data-e2e="yr.finished.notes" />
         }
@@ -154,13 +186,18 @@ export class FinishedReport {
     });
   }
 
-  protected async pdf(): Promise<void> {
+  protected withdrawnText(w: YearReportVersion): string {
+    const at = w.withdrawnAt!.toISOString();
+    const when = `${zurichDay(at)}, ${zurichTime(at)}`;
+    return w.withdrawnByName
+      ? this.i18n.t('learning.withdrawn.by', { name: w.withdrawnByName, when })
+      : this.i18n.t('learning.withdrawn.at', { when });
+  }
+
+  protected async pdf(version: number): Promise<void> {
     const r = this.report();
     await this.run('load', async () =>
-      saveFile(
-        this.document,
-        await this.api.reportFile(r.studentId, r.academicYearId, r.version!.version, this.session.view()),
-      ),
+      saveFile(this.document, await this.api.reportFile(r.studentId, r.academicYearId, version, this.session.view())),
     );
   }
 

@@ -105,6 +105,15 @@ export class FinishPanel {
     return this.i18n.t(one ? 'learning.finish.from.one' : 'learning.finish.from.other', { names, date });
   });
 
+  /** What becomes of the earlier version: with a day ahead the family reads nothing until then. */
+  protected readonly withdraws = computed(() => {
+    const p = this.plan();
+    if (!p?.withdrawsEarlier) return '';
+    return p.visibleFrom
+      ? this.i18n.t('learning.finish.withdraws.until', { date: numericDate(p.visibleFrom) })
+      : this.i18n.t('learning.finish.withdraws');
+  });
+
   protected gapText(g: YearReportGap): string {
     const end = END_GAPS[g.end];
     if (end) return this.i18n.t(end);
@@ -217,13 +226,13 @@ export class FinishPanel {
     }
     this.busy.set(true);
     const { studentId, academicYearId } = this.report();
-    const { contentSha256, visibleFrom } = p;
+    const { contentSha256, visibleFrom, withdrawsEarlier } = p;
     try {
       // Words that still wait belong to the report: they are saved first, or she lets them go herself.
       if (!(await this.leaving.mayLeave())) return;
       this.finishing.emit(true);
       await this.held().act(() =>
-        this.api.finish({ studentId, academicYearId, contentSha256, visibleFrom, overrideReason }),
+        this.api.finish({ studentId, academicYearId, contentSha256, visibleFrom, overrideReason, withdrawsEarlier }),
       );
     } catch (error) {
       this.finishing.emit(false);

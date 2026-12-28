@@ -994,6 +994,11 @@
         <ng-container [ngComponentOutlet]="panel" />
       }
 
+      <!-- Modulabschluss-Übersicht (slice 9B.52), the same -->
+      @if (overviewPanel(); as panel) {
+        <ng-container [ngComponentOutlet]="panel" />
+      }
+
       <!-- Halbtage (milestone 5B): the card of the feature schedules, only while it is on -->
       @if (halfDaysCard(); as card) {
         <ng-container [ngComponentOutlet]="card" />

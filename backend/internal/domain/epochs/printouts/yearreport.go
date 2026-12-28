@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/texts"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf"
@@ -17,18 +18,8 @@ import (
 const (
 	listSize  = 9.0
 	listLead  = 12.0
-	statusCol = 58.0
-	// epochLine is the height of an epoch in the overview, subjectLine that of a subject.
-	epochLine   = 27.0
-	subjectLine = 17.0
+	statusCol = 62.0
 )
-
-// soft is a colour mixed with white, for a surface that black text stands on.
-func soft(c pdf.RGB) pdf.RGB {
-	const share = 0.13
-	mix := func(v float64) float64 { return 1 - share*(1-v) }
-	return pdf.RGB{R: mix(c.R), G: mix(c.G), B: mix(c.B)}
-}
 
 // strongTint is the dark side of a subject's colour, for the part of a bar that is completed; grey for no colour.
 func strongTint(colour int32) pdf.RGB {
@@ -38,35 +29,32 @@ func strongTint(colour int32) pdf.RGB {
 	return oklch(0.6, 0.12, subjectHues[colour-1])
 }
 
-// colouredBoxes are the figures of a report on the soft colour of the school.
-func (s *sheet) colouredBoxes(list []box) {
-	const gap = 10.0
-	accent := Accent(s.c.ThemeCSS)
-	w := (sheetWidth - float64(len(list)-1)*gap) / float64(len(list))
-	texts, most := make([][]string, len(list)), 1
-	for i, b := range list {
-		texts[i] = pdf.Wrap(b.text, w-14, 8.5, false, 2)
-		most = max(most, len(texts[i]))
+// evaluation words the first part of a report; without a target and an average it says nothing of them.
+func (c Context) evaluation(r *epochsv1.YearReport, average *int32) *people.YearEvaluation {
+	byModules := r.Figures.GetByModules()
+	key := i18n.ReportSubjectsWS
+	if byModules {
+		key = i18n.ReportSubjectsModules
 	}
-	height := 43 + float64(most)*10
-	s.need(height + 8)
-	for i, b := range list {
-		x := pdf.Margin + float64(i)*(w+gap)
-		s.p.Fill(soft(accent), x, s.y-height, w, height)
-		s.p.Fill(accent, x, s.y-height, 3, height)
-		s.p.TextIn(false, 8.5, x+10, s.y-14, w-14, b.label)
-		s.p.TextColoured(accent, true, 16, x+10, s.y-32, w-14, b.value)
-		for n, l := range texts[i] {
-			s.p.TextIn(false, 8.5, x+10, s.y-46-float64(n)*10, w-14, l)
+	out := &people.YearEvaluation{EpochsTitle: c.t(i18n.ReportEpochs, nil), Epochs: c.spans(r.Epochs, byModules), SubjectsTitle: c.t(key, nil),
+		ModulesTitle: c.t(i18n.ReportAllModules, nil), Title: c.t(i18n.ReportYearTitle, map[string]string{"year": YearName(r.YearFirst, r.YearLast, "/")})}
+	for _, b := range c.figureBoxes(r.Figures, r.Target, average) {
+		out.Figures = append(out.Figures, pdf.Figure{Label: b.label, Value: b.value, Text: b.text})
+	}
+	for i, b := range c.subjectBars(r.Subjects, byModules) {
+		colour := r.Subjects[i].Colour
+		light, ok := Tint(colour)
+		if !ok {
+			light = pdf.RGB{R: 0.9, G: 0.9, B: 0.9}
 		}
+		out.Subjects = append(out.Subjects, pdf.Bar{Name: b.name, Value: b.value, Track: b.track, Fill: b.fill, Light: light, Strong: strongTint(colour)})
+		out.Colours = append(out.Colours, colour)
 	}
-	s.y -= height + 8
+	return out
 }
 
-// epochOverview draws a line per epoch in the colours of the school: its name and days, a bar with what is completed of the largest one, and the sums.
-func (s *sheet) epochOverview(epochs []*epochsv1.YearEpoch, byModules bool) {
-	const name, value, pad = 120.0, 178.0, 8.0
-	accent := Accent(s.c.ThemeCSS)
+// spans are the lines of the epochs; the longest bar is that of the epoch with the most.
+func (c Context) spans(epochs []*epochsv1.YearEpoch, byModules bool) []pdf.Span {
 	size := func(f *epochsv1.ReportFigures) (done, all int32) {
 		if byModules {
 			return f.GetCompletedModules(), f.GetModules()
@@ -79,31 +67,51 @@ func (s *sheet) epochOverview(epochs []*epochsv1.YearEpoch, byModules bool) {
 			longest = max(longest, all)
 		}
 	}
+	out := make([]pdf.Span, len(epochs))
 	for i, y := range epochs {
-		s.need(epochLine)
-		s.y -= epochLine
-		if i%2 == 0 {
-			s.p.Fill(soft(accent), pdf.Margin, s.y, sheetWidth, epochLine)
-		}
 		d := y.Epoch.GetDates()
-		s.p.TextColoured(accent, true, 10, pdf.Margin+pad, s.y+15, name-pad, s.c.n(i18n.ReportEpoch, y.Epoch.GetNumber()))
-		s.p.TextIn(false, 8, pdf.Margin+pad, s.y+5, name-pad, localDay(d.GetFirstDay())+"–"+localDay(d.GetLastDay()))
-		first, second := s.c.epochSums(y)
-		right := pdf.PageWidth - pdf.Margin - pad
-		s.p.TextRight(true, 9.5, right, s.y+15, value, first)
-		s.p.TextRight(false, 8, right, s.y+5, value, second)
-		done, all := size(y.Figures)
-		if !startedEpoch(y) || all == 0 {
-			continue
+		x := pdf.Span{Name: c.n(i18n.ReportEpoch, y.Epoch.GetNumber()), Days: localDay(d.GetFirstDay()) + "–" + localDay(d.GetLastDay())}
+		x.First, x.Second = c.epochSums(y)
+		if done, all := size(y.Figures); startedEpoch(y) && all > 0 {
+			x.Length, x.Done = float64(all)/float64(longest), float64(done)/float64(all)
 		}
-		room := (sheetWidth - name - value - 2*pad) * float64(all) / float64(longest)
-		s.p.Fill(pdf.RGB{R: 1, G: 1, B: 1}, pdf.Margin+name+pad, s.y+9, room, 9)
-		if done > 0 {
-			s.p.Fill(accent, pdf.Margin+name+pad, s.y+9, room*float64(done)/float64(all), 9)
-		}
-		s.p.Frame(accent, pdf.Margin+name+pad, s.y+9, room, 9, 0.6)
+		out[i] = x
+	}
+	return out
+}
+
+// first draws the first part of the evaluation.
+func (s *sheet) first(e *people.YearEvaluation) {
+	accent := Accent(s.c.ThemeCSS)
+	height := pdf.FiguresHeight(e.Figures, sheetWidth)
+	s.need(height + 8)
+	s.p.Figures(accent, pdf.Margin, s.y, sheetWidth, e.Figures)
+	s.y -= height + 8
+	s.heading(e.EpochsTitle, 2*pdf.SpanHeight)
+	for i, x := range e.Epochs {
+		s.need(pdf.SpanHeight)
+		s.y -= pdf.SpanHeight
+		s.p.Span(accent, pdf.Margin, s.y, sheetWidth, x, i%2 == 0)
 	}
 	s.y -= 4
+	if len(e.Subjects) == 0 {
+		return
+	}
+	s.heading(e.SubjectsTitle, 2*pdf.BarHeight)
+	for _, b := range e.Subjects {
+		s.need(pdf.BarHeight)
+		s.y -= pdf.BarHeight
+		s.p.Bar(pdf.Margin, s.y, sheetWidth, b)
+	}
+	s.y -= 4
+}
+
+// explain draws the text of the school in its box.
+func (s *sheet) explain(b *pdf.TextBox) {
+	if b == nil {
+		return
+	}
+	s.y = b.Draw(s.p, pdf.Margin, s.y-4, sheetWidth, pageFoot, func() (*pdf.Page, float64) { s.page(); return s.p, s.y }) - 4
 }
 
 // epochSums are the two lines at the right of an epoch: how much is completed and how far the epoch is.
@@ -128,38 +136,6 @@ func (c Context) epochSums(y *epochsv1.YearEpoch) (first, second string) {
 		second = strings.TrimSuffix(c.t(i18n.ReportRunning, nil)+" · "+second, " · ")
 	}
 	return first, second
-}
-
-// colouredSubjects are the sums by subject, one below the other, each in the colour of its subject.
-func (s *sheet) colouredSubjects(list []*epochsv1.SubjectFigures, byModules bool) {
-	if len(list) == 0 {
-		return
-	}
-	key := i18n.ReportSubjectsWS
-	if byModules {
-		key = i18n.ReportSubjectsModules
-	}
-	s.heading(s.c.t(key, nil), 2*subjectLine)
-	const name, value = 130.0, 90.0
-	for i, b := range s.c.subjectBars(list, byModules) {
-		s.need(subjectLine)
-		s.y -= subjectLine
-		s.p.TextIn(false, 9, pdf.Margin, s.y+5, name-6, b.name)
-		s.p.TextRight(false, 9, pdf.PageWidth-pdf.Margin, s.y+5, value, b.value)
-		if b.track == 0 {
-			continue
-		}
-		track, ok := Tint(list[i].Colour)
-		if !ok {
-			track = pdf.RGB{R: 0.9, G: 0.9, B: 0.9}
-		}
-		room := (sheetWidth - name - value - 8) * b.track
-		s.p.Fill(track, pdf.Margin+name, s.y+3, room, 10)
-		if b.fill > 0 {
-			s.p.Fill(strongTint(list[i].Colour), pdf.Margin+name, s.y+3, room*b.fill, 10)
-		}
-	}
-	s.y -= 4
 }
 
 // lists writes the modules of the epochs over the full width in black and white. With measure set nothing is drawn: height is what it would need.
@@ -267,14 +243,18 @@ func (c Context) overviewEpoch(y *epochsv1.YearEpoch) people.OverviewEpoch {
 	return out
 }
 
-// Overview are the lists of the epochs that have begun as rows, for the enclosure of the year report.
-func (c Context) Overview(epochs []*epochsv1.YearEpoch, year *epochsv1.ReportFigures, complete bool) *people.YearOverview {
-	whole := c.t(i18n.ReportYearSoFar, nil)
-	if complete {
-		whole = c.t(i18n.ReportWholeYear, nil)
+// Overview are the lists of the epochs that have begun as rows, for the enclosure of the year report; whole: with the first part of the evaluation, which
+// says nothing of a target, because a family reads it.
+func (c Context) Overview(r *epochsv1.YearReport, whole bool) *people.YearOverview {
+	year := c.t(i18n.ReportYearSoFar, nil)
+	if r.Complete {
+		year = c.t(i18n.ReportWholeYear, nil)
 	}
-	out := &people.YearOverview{Columns: c.overviewColumns(), Total: whole + ": " + c.share(year)}
-	for _, y := range epochs {
+	out := &people.YearOverview{Columns: c.overviewColumns(), Total: year + ": " + c.share(r.Figures), Explanation: r.Explanation}
+	if whole {
+		out.Evaluation = c.evaluation(r, nil)
+	}
+	for _, y := range r.Epochs {
 		if startedEpoch(y) {
 			out.Epochs = append(out.Epochs, c.overviewEpoch(y))
 		}
@@ -333,25 +313,27 @@ func (c Context) yearReport(r *epochsv1.YearReport) []*pdf.Page {
 	if !r.Complete {
 		s.preliminary(r.AsOf)
 	}
-	s.colouredBoxes(c.figureBoxes(r.Figures, r.Target, &r.AverageTenths))
+	first := c.evaluation(r, &r.AverageTenths)
+	s.first(first)
 
 	f := r.Figures
 	whole := c.t(i18n.ReportYearSoFar, nil)
 	if r.Complete {
 		whole = c.t(i18n.ReportWholeYear, nil)
 	}
-	s.heading(c.t(i18n.ReportEpochs, nil), 2*epochLine)
-	s.epochOverview(r.Epochs, f.GetByModules())
-	s.colouredSubjects(r.Subjects, f.GetByModules())
 
-	// The heading stands above the first epoch, which it takes along to the next page.
-	with := 2 * bodyLead
+	// The heading stands above the first epoch, which it takes along to the next page, with the box between them.
+	with, box := 2*bodyLead, texts.Box(r.Explanation)
+	if box != nil {
+		with += box.Height(sheetWidth) + 8
+	}
 	at := slices.IndexFunc(r.Epochs, startedEpoch)
 	if at >= 0 {
 		with += s.drawEpoch(r.Epochs[at], true)
 	}
-	s.heading(c.t(i18n.ReportAllModules, nil), with)
+	s.heading(first.ModulesTitle, min(with, pageRoom-20))
 	s.text("", c.t(i18n.ReportNotCompletedHint, nil))
+	s.explain(box)
 	for i, y := range r.Epochs {
 		if startedEpoch(y) {
 			s.epochList(y, i == at)
@@ -362,17 +344,17 @@ func (c Context) yearReport(r *epochsv1.YearReport) []*pdf.Page {
 	l.down(8)
 	l.text(true, whole)
 	l.text(false, c.share(f))
-	first := true
+	begun := false
 	for _, y := range r.Epochs {
 		for _, m := range y.Modules {
 			if !startedEpoch(y) || !notCompleted(m) || m.Comment == "" {
 				continue
 			}
-			if first {
+			if !begun {
 				s.need(3 * listLead)
 				l.down(8)
 				l.text(true, c.t(i18n.ReportNotCompleted, nil))
-				first = false
+				begun = true
 			}
 			l.text(false, c.moduleTitle(m)+" ("+c.n(i18n.ReportEpoch, y.Epoch.GetNumber())+"): "+m.Comment)
 		}

@@ -31612,6 +31612,12 @@
       "json": "studentsGridId",
       "type": "string",
       "description": "The time grid most of the caller's students use: her coachees, the students of the classes she is the class teacher of and those enrolled in her offerings of an epoch that has not ended; in the holidays the grid of their next enrolment. A tie goes to the default grid, then by name. Empty without such a student: the form of a new offering proposes a grid with it."
+     },
+     {
+      "name": "proposed_pass_percent",
+      "json": "proposedPassPercent",
+      "type": "int32",
+      "description": "The percentage for the completion that the form of a new offering proposes."
      }
     ]
    },
@@ -43583,6 +43589,80 @@
   {
    "service": "ReportService",
    "package": "schulkern.epochs.v1",
+   "name": "GetOverviewSettings",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/GetOverviewSettings",
+   "feature": "epochs",
+   "summary": "The explanation of the module overview and the percentage a new offering proposes (-103), for the school admin; PERMISSION_DENIED \"permission denied\" for everybody else, who reads the text with an overview.",
+   "description": "The explanation of the module overview and the percentage a new offering proposes (-103), for the school admin; PERMISSION_DENIED \"permission denied\" for everybody else, who reads the text with an overview.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetOverviewSettingsRequest",
+    "fullName": "schulkern.epochs.v1.GetOverviewSettingsRequest",
+    "description": "Asks for the settings.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetOverviewSettingsResponse",
+    "fullName": "schulkern.epochs.v1.GetOverviewSettingsResponse",
+    "description": "The settings.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "OverviewSettings",
+      "description": "What holds; while the school wrote no text, that of the program in the caller's language."
+     },
+     {
+      "name": "standard_title",
+      "json": "standardTitle",
+      "type": "string",
+      "description": "The title of the program, to begin again with."
+     },
+     {
+      "name": "standard_body",
+      "json": "standardBody",
+      "type": "string",
+      "description": "The text of the program."
+     },
+     {
+      "name": "placeholders",
+      "json": "placeholders",
+      "type": "string[]",
+      "description": "The words that can stand in braces."
+     },
+     {
+      "name": "shown",
+      "json": "shown",
+      "type": "FormattedText",
+      "description": "How the text looks."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetOverviewSettings"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
    "name": "GetSchoolStatistics",
    "path": "/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatistics",
    "feature": "epochs",
@@ -44079,6 +44159,154 @@
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"teacherUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/ListTeacherYear"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "PreviewOverviewSettings",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/PreviewOverviewSettings",
+   "feature": "epochs",
+   "summary": "How a text would look, with the placeholders filled; nothing is saved.",
+   "description": "How a text would look, with the placeholders filled; nothing is saved. For the school admin. Errors: INVALID_ARGUMENT as SaveOverviewSettings.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "PreviewOverviewSettingsRequest",
+    "fullName": "schulkern.epochs.v1.PreviewOverviewSettingsRequest",
+    "description": "Asks how a text would look.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "OverviewSettings",
+      "description": "What is typed; the version does not matter."
+     }
+    ]
+   },
+   "response": {
+    "name": "PreviewOverviewSettingsResponse",
+    "fullName": "schulkern.epochs.v1.PreviewOverviewSettingsResponse",
+    "description": "How it would look.",
+    "fields": [
+     {
+      "name": "shown",
+      "json": "shown",
+      "type": "FormattedText",
+      "description": "The text; absent when there would be no box."
+     }
+    ]
+   },
+   "example": {
+    "settings": {
+     "title": "Beispiel",
+     "body": "Beispiel",
+     "passPercent": 1,
+     "rowVersion": "1"
+    }
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"settings\":{\"title\":\"Beispiel\",\"body\":\"Beispiel\",\"passPercent\":1,\"rowVersion\":\"1\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/PreviewOverviewSettings"
+  },
+  {
+   "service": "ReportService",
+   "package": "schulkern.epochs.v1",
+   "name": "SaveOverviewSettings",
+   "path": "/api/v1/schulkern.epochs.v1.ReportService/SaveOverviewSettings",
+   "feature": "epochs",
+   "summary": "Saves both, for the school admin; it writes an audit row and tells nobody.",
+   "description": "Saves both, for the school admin; it writes an audit row and tells nobody. Finished year reports keep their text, and offerings their percentage. Errors: INVALID_ARGUMENT \"title\", \"body\", \"pass_percent\" or \"placeholder:\u003cword\u003e\" for one that does not exist; ABORTED \"stale\" when somebody else saved meanwhile.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED"
+   ],
+   "reasons": [
+    "title",
+    "body",
+    "pass_percent",
+    "placeholder:\u003cword\u003e",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveOverviewSettingsRequest",
+    "fullName": "schulkern.epochs.v1.SaveOverviewSettingsRequest",
+    "description": "Saves the settings.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "OverviewSettings",
+      "description": "The settings with the version they were opened with. The text of the program itself is stored as such and is read in every language."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveOverviewSettingsResponse",
+    "fullName": "schulkern.epochs.v1.SaveOverviewSettingsResponse",
+    "description": "The settings as they are now.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "OverviewSettings",
+      "description": "What holds."
+     },
+     {
+      "name": "shown",
+      "json": "shown",
+      "type": "FormattedText",
+      "description": "How the text looks."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "settings": {
+     "title": "\u003ctitle\u003e",
+     "body": "\u003cbody\u003e",
+     "passPercent": "\u003cnumber\u003e",
+     "rowVersion": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"title\":\"\u003ctitle\u003e\",\"body\":\"\u003cbody\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/SaveOverviewSettings"
   },
   {
    "service": "ReportService",
@@ -49803,6 +50031,12 @@
       "json": "visibleFrom",
       "type": "LocalDate",
       "description": "The first day the family reads it as the preview said; absent for at once. ABORTED \"stale\" when it is another one by now."
+     },
+     {
+      "name": "withdraws_earlier",
+      "json": "withdrawsEarlier",
+      "type": "bool",
+      "description": "Whether the preview said that the earlier version is taken back. ABORTED \"stale\" when it is chosen otherwise by now."
      }
     ]
    },
@@ -49828,9 +50062,10 @@
      "year": "\u003cnumber\u003e",
      "month": "\u003cnumber\u003e",
      "day": "\u003cnumber\u003e"
-    }
+    },
+    "withdrawsEarlier": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"contentSha256\":\"\u003ccontent sha256\u003e\",\"visibleFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/FinishYearReport"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"contentSha256\":\"\u003ccontent sha256\u003e\",\"visibleFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"withdrawsEarlier\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/FinishYearReport"
   },
   {
    "service": "YearReportService",
@@ -50042,7 +50277,7 @@
    "path": "/api/v1/schulkern.learning.v1.YearReportService/GetYearReportFile",
    "feature": "learning",
    "summary": "Reads a part of the PDF of a finished report.",
-   "description": "Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED \"year_report\", also for a version the caller may not read yet.",
+   "description": "Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED \"year_report\", also for a version the caller may not read yet; one that was taken back from the family opens for the school admin alone.",
    "command": false,
    "template": false,
    "notes": [],
@@ -50831,6 +51066,12 @@
       "json": "noSignature",
       "type": "bool",
       "description": "Who signs has stored no picture: there is room for a signature by hand. No reason is asked for it."
+     },
+     {
+      "name": "withdraws_earlier",
+      "json": "withdrawsEarlier",
+      "type": "bool",
+      "description": "Finishing takes the earlier version back from the family (SetYearReportWithdrawal)."
      }
     ]
    },
@@ -51768,6 +52009,83 @@
     "firstName": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/SetFirstNameForm"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
+   "name": "SetYearReportWithdrawal",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/SetYearReportWithdrawal",
+   "feature": "learning",
+   "summary": "Chooses, while a correction is open, whether finishing it takes the versions the family could read before back from it.",
+   "description": "Chooses, while a correction is open, whether finishing it takes the versions the family could read before back from it. Until then the family reads them. The child's coach (and deputy) and the school admin. FAILED_PRECONDITION \"not_correcting\" without an open correction, \"nothing_to_withdraw\" when the family could read no version.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.finish",
+    "row": "Year report: hand on for reading, finish, correct as a new version",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "not_correcting",
+    "nothing_to_withdraw"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetYearReportWithdrawalRequest",
+    "fullName": "schulkern.learning.v1.SetYearReportWithdrawalRequest",
+    "description": "Chooses whether an open correction takes the earlier version back.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year of the report."
+     },
+     {
+      "name": "withdraws_earlier",
+      "json": "withdrawsEarlier",
+      "type": "bool",
+      "description": "Take it back when the correction is finished."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetYearReportWithdrawalResponse",
+    "fullName": "schulkern.learning.v1.SetYearReportWithdrawalResponse",
+    "description": "Empty answer: it is chosen.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "academicYearId": "\u003cid from a List... answer\u003e",
+    "withdrawsEarlier": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"withdrawsEarlier\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/SetYearReportWithdrawal"
   },
   {
    "service": "YearReportService",
@@ -53440,6 +53758,12 @@
       "json": "signLine",
       "type": "string",
       "description": "The line above the signature."
+     },
+     {
+      "name": "encloses_year",
+      "json": "enclosesYear",
+      "type": "bool",
+      "description": "With encloses_overview: whether the whole yearly evaluation is enclosed."
      }
     ]
    },
@@ -53478,9 +53802,10 @@
     },
     "tellFamilies": "\u003ctrue or false: ask the person\u003e",
     "signer": "\u003cone of: YEAR_REPORT_SIGNER_NOBODY, YEAR_REPORT_SIGNER_LEADERSHIP, YEAR_REPORT_SIGNER_COACH\u003e",
-    "signLine": "\u003csign line\u003e"
+    "signLine": "\u003csign line\u003e",
+    "enclosesYear": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"templateId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"title\":\"\u003ctitle\u003e\",\"guide\":\"\u003cguide\u003e\",\"enclosesOverview\":\"\u003ctrue or false: ask the person\u003e\",\"visibleFrom\":{\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}},\"tellFamilies\":\"\u003ctrue or false: ask the person\u003e\",\"signer\":\"\u003cone of: YEAR_REPORT_SIGNER_NOBODY, YEAR_REPORT_SIGNER_LEADERSHIP, YEAR_REPORT_SIGNER_COACH\u003e\",\"signLine\":\"\u003csign line\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"templateId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"title\":\"\u003ctitle\u003e\",\"guide\":\"\u003cguide\u003e\",\"enclosesOverview\":\"\u003ctrue or false: ask the person\u003e\",\"visibleFrom\":{\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}},\"tellFamilies\":\"\u003ctrue or false: ask the person\u003e\",\"signer\":\"\u003cone of: YEAR_REPORT_SIGNER_NOBODY, YEAR_REPORT_SIGNER_LEADERSHIP, YEAR_REPORT_SIGNER_COACH\u003e\",\"signLine\":\"\u003csign line\u003e\",\"enclosesYear\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate"
   },
   {
    "service": "YearReportTemplateService",

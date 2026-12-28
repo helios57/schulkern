@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { TargetStanding, YearReport } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
+import { FormattedBox } from '../../../core/formatted-box';
 import { Icon } from '../../../ui/icon';
 import { amount, subjectBars, uncountedOf } from './report';
 import { ReportTiles } from './report-tiles';
@@ -13,7 +14,7 @@ import { epochBars, hasStarted, shareText, yearLists, yearTiles } from './year';
  */
 @Component({
   selector: 'sk-report-year',
-  imports: [Icon, ReportTiles],
+  imports: [FormattedBox, Icon, ReportTiles],
   templateUrl: './report-year.html',
   host: { class: 'sk-vstack sk-rp-year' },
   changeDetection: ChangeDetectionStrategy.OnPush,

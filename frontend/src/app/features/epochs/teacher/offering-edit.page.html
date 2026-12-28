@@ -510,7 +510,7 @@
                 max="100"
                 placeholder="–"
                 [value]="pass()"
-                (input)="pass.set(value($event)); status.set(null)"
+                (input)="typePass(value($event))"
                 data-e2e="offeringEdit.pass"
               />
             </sk-field>

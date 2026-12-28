@@ -284,6 +284,7 @@ a{color:inherit}
       <sc-if value="{{isYear}}" hint-placeholder-val="{{ false }}">
         <section aria-labelledby="rp-all" style="display: flex; flex-direction: column; gap: 10px">
           <h3 class="sk-h3" id="rp-all">Alle Module im Schuljahr</h3>
+          <div class="sk-card sk-vstack" style="gap: 4px"><p class="sk-strong" style="margin: 0">Erklärungen zur Modulabschluss-Übersicht</p><p class="sk-sm" style="margin: 0">Das Schuljahr an der Spiel-Schule wird in Einheiten von jeweils sieben bis acht Wochen unterteilt. Diese Einheit heisst Epoche. … Jedes Modul muss mit mindestens 60 % abgeschlossen oder das Produkt als genügend befunden werden.</p></div>
           <sc-for list="{{yearLists}}" as="y" hint-placeholder-count="3">
             <div class="sk-card" style="padding: 4px 12px">
               <button type="button" aria-expanded="{{y.isOpen}}" onClick="{{y.toggle}}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; width: 100%; min-height: 48px; padding: 4px 0; border: 0; background: transparent; color: var(--sk-text); font: inherit; text-align: left; cursor: pointer">

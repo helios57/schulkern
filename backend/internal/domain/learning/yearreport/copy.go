@@ -24,11 +24,11 @@ func (s *Templates) copyOf(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	}
 	t.moveDays(y.first.Year() - t.yearFirst.Year())
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO year_report_templates (academic_year_id, level_id, site_id, title, language, guide, team_teachers, team_care, encloses_overview, opens_on, remind_days, copied_from,
+		INSERT INTO year_report_templates (academic_year_id, level_id, site_id, title, language, guide, team_teachers, team_care, encloses_overview, encloses_year, opens_on, remind_days, copied_from,
 		       created_by, created_at, updated_by, updated_at, visible_from, signed_by, sign_line, dated_on, dated_month)
-		VALUES ($1::uuid, NULLIF($2, '')::uuid, NULLIF($3, '')::uuid, $4, $5, $6, $7, $8, $9, $10::date, $11, $12::uuid, $13::uuid, $14, $13::uuid, $14, $15::date, $16, $17, $18::date, $19) RETURNING template_id::text`,
+		VALUES ($1::uuid, NULLIF($2, '')::uuid, NULLIF($3, '')::uuid, $4, $5, $6, $7, $8, $9, $20, $10::date, $11, $12::uuid, $13::uuid, $14, $13::uuid, $14, $15::date, $16, $17, $18::date, $19) RETURNING template_id::text`,
 		y.id, level, site, t.title, string(t.language), t.guide, t.teamTeachers, t.teamCare, t.encloses, iso(t.opensOn), t.remindDays, t.id, p.UserID, now, dateOrNil(t.visibleFrom), t.signer, t.signLine,
-		dateOrNil(t.dated), t.datedMonth).Scan(&id); err != nil {
+		dateOrNil(t.dated), t.datedMonth, t.whole).Scan(&id); err != nil {
 		return "", nil, err
 	}
 	for i, sec := range t.live() {

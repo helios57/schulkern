@@ -43,7 +43,7 @@
   "template.help": "Zur Wahl stehen die Vorlagen, die nur sagen, was eine Gemeinde wissen darf: Vorname, Name, Geburtsdatum, Schuljahr oder letzter Schultag, und die Schule.",
   "lastGrade": "Wer nach der letzten Klassenstufe ({grade}) die Schule abschliesst, bekommt keine Austrittsbestätigung.",
   "lastGrade.change": "Klassenstufe ändern",
-  "noMail": "Schulkern schickt den Gemeinden noch keine E-Mails. Lade das PDF herunter, verschicke es selbst und halte es hier fest.",
+  "noMail": "Schulkern schickt den Gemeinden keine E-Mails. Lade das PDF herunter, verschicke es selbst und halte es hier fest.",
   "card": "Schulgemeinde",
   "card.none": "Keine Schulgemeinde",
   "confirmations": "Bestätigungen für die Gemeinden",

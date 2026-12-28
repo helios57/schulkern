@@ -374,8 +374,9 @@ func (y *year) subjectsTemplate(svc *yearreport.Templates) error {
 	if err != nil {
 		return err
 	}
-	title := SubjectsTitle
-	_, err = svc.SaveYearReportTemplate(y.as(y.admin), &learningv1.SaveYearReportTemplateRequest{IdempotencyKey: y.key(), TemplateId: t.GetTemplateId(), RowVersion: t.GetRowVersion(), Title: &title})
+	title, whole := SubjectsTitle, true // its reports enclose the whole yearly evaluation, those of the other templates the table alone
+	_, err = svc.SaveYearReportTemplate(y.as(y.admin), &learningv1.SaveYearReportTemplateRequest{IdempotencyKey: y.key(), TemplateId: t.GetTemplateId(), RowVersion: t.GetRowVersion(), Title: &title,
+		EnclosesOverview: &whole, EnclosesYear: &whole})
 	return err
 }
 

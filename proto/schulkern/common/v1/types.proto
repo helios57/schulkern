@@ -52,3 +52,27 @@ message StudentLevel {
   // epoch keeps the level it began with; else empty.
   string epoch_level_name = 11;
 }
+
+// A text of the school with its simple formatting, ready to be shown: the placeholders are filled, and there is no markup in it (REQ-CUST-ACAD-102).
+message FormattedText {
+  // The title; empty for none.
+  string title = 1;
+  // The paragraphs and the points of lists in their order.
+  repeated TextBlock blocks = 2;
+}
+
+// A paragraph, or a point of a list.
+message TextBlock {
+  // A point of a list.
+  bool bullet = 1;
+  // What it says, piece by piece.
+  repeated TextRun runs = 2;
+}
+
+// A piece of a paragraph.
+message TextRun {
+  // The words with their spaces.
+  string text = 1;
+  // In bold.
+  bool bold = 2;
+}

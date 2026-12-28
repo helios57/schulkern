@@ -244,7 +244,7 @@ describe('Bestätigungen für die Gemeinden', () => {
       open: () => refused(GrpcStatus.FAILED_PRECONDITION, 'incomplete'),
     });
     expect(p.text('confirmations.commune.name')).toEqual(['Ohne Schulgemeinde', 'Gemeinde Talwil']);
-    expect(p.text('confirmations.noMail')[0]).toContain('schickt den Gemeinden noch keine E-Mails');
+    expect(p.text('confirmations.noMail')[0]).toContain('schickt den Gemeinden keine E-Mails');
     expect(p.text('confirmations.state')).toEqual([
       '1 von 3 verschickt',
       'Verschickt',

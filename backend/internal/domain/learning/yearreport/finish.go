@@ -101,6 +101,7 @@ func (s *Reports) PreviewYearReport(ctx context.Context, req *learningv1.Preview
 		for _, g := range v.gaps() {
 			out.Gaps = append(out.Gaps, &learningv1.YearReportGap{Name: g.name, Responsible: g.responsible, Draft: g.draft, Feedback: g.feedback, End: g.end})
 		}
+		out.WithdrawsEarlier = v.child.report != nil && v.child.report.withdraws
 		out.NotRead, out.NoSignature = v.notRead(), v.end.stored.GetName() != "" && v.end.picture == nil
 		today := dayOf(now)
 		families, err := familiesOf(ctx, db, today, v.child.id)
@@ -161,7 +162,8 @@ func (s *Reports) FinishYearReport(ctx context.Context, req *learningv1.FinishYe
 		}
 		today := dayOf(now)
 		visible := v.template.firstVisible(today)
-		if sum != req.GetContentSha256() || iso(visible) != iso(sawDay(req.GetVisibleFrom(), today)) {
+		withdraws := v.child.report != nil && v.child.report.withdraws
+		if sum != req.GetContentSha256() || withdraws != req.GetWithdrawsEarlier() || iso(visible) != iso(sawDay(req.GetVisibleFrom(), today)) {
 			return errStale
 		}
 		gaps := v.gaps()
@@ -196,12 +198,17 @@ func (s *Reports) FinishYearReport(ctx context.Context, req *learningv1.FinishYe
 			reportID, next.number, raw, sum, pdfSHA, p.UserID, now, reason, iso(visible), content.GetLogoSha256(), signature); err != nil {
 			return err
 		}
-		if _, err := db.Exec(ctx, `UPDATE year_reports SET state = 'FINISHED', reader_user_id = NULL WHERE report_id = $1::uuid`, reportID); err != nil {
+		if _, err := db.Exec(ctx, `UPDATE year_reports SET state = 'FINISHED', reader_user_id = NULL, withdraws_earlier = false WHERE report_id = $1::uuid`, reportID); err != nil {
 			return err
 		}
 		if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.YearReportFinished, SubjectKind: audit.KindStudent,
 			SubjectID: v.child.id, RelatedID: v.year.id, Field: "year_report", After: versionWords(v.year.name, next.number), Reason: reason, Override: reason != ""}); err != nil {
 			return err
+		}
+		if withdraws {
+			if err := withdraw(ctx, db, now, p, v, reportID, next.number); err != nil {
+				return err
+			}
 		}
 		out.Version = int32(next.number)
 		if visible.After(today) {

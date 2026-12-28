@@ -61,6 +61,9 @@
 
 <section class="sk-vstack" aria-labelledby="ry-all">
   <h3 class="sk-h3" id="ry-all">{{ i18n.t('reports.year.all') }}</h3>
+  @if (report().explanation; as text) {
+    <sk-formatted-box [text]="text" />
+  }
   @for (y of lists(); track y.n) {
     <div class="sk-card sk-rp-fold" [attr.data-e2e]="`ry.list.${y.n}`">
       <button

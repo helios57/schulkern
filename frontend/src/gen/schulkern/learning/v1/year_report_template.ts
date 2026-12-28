@@ -704,7 +704,7 @@ export interface YearReportTemplate {
   language: string;
   /** The guide for the people who write. */
   guide: string;
-  /** The overview of the modules is enclosed. */
+  /** The overview of the modules is enclosed; with encloses_year the whole yearly evaluation. */
   enclosesOverview: boolean;
   /** The first day writers see the reports. */
   opensOn:
@@ -771,6 +771,8 @@ export interface YearReportTemplate {
    * language: "{ihr/sein/das}".
    */
   readyForms: string[];
+  /** With encloses_overview: the whole yearly evaluation is enclosed, not its table alone. */
+  enclosesYear: boolean;
 }
 
 /** Asks for one template. */
@@ -844,7 +846,11 @@ export interface SaveYearReportTemplateRequest {
     | YearReportSigner
     | undefined;
   /** The line above the signature. */
-  signLine?: string | undefined;
+  signLine?:
+    | string
+    | undefined;
+  /** With encloses_overview: whether the whole yearly evaluation is enclosed. */
+  enclosesYear?: boolean | undefined;
 }
 
 /** A day of the timeline of a template that may be empty. */
@@ -3471,6 +3477,7 @@ function createBaseYearReportTemplate(): YearReportTemplate {
     signLine: "",
     dated: undefined,
     readyForms: [],
+    enclosesYear: false,
   };
 }
 
@@ -3592,6 +3599,9 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     }
     for (const v of message.readyForms) {
       writer.uint32(298).string(v!);
+    }
+    if (message.enclosesYear !== false) {
+      writer.uint32(304).bool(message.enclosesYear);
     }
     return writer;
   },
@@ -3905,6 +3915,14 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
             message.readyForms.push(reader.string());
             continue;
           }
+          case 38: {
+            if (tag !== 304) {
+              break;
+            }
+
+            message.enclosesYear = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4060,6 +4078,11 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
         : globalThis.Array.isArray(object?.ready_forms)
         ? object.ready_forms.map((e: any) => globalThis.String(e))
         : [],
+      enclosesYear: isSet(object.enclosesYear)
+        ? globalThis.Boolean(object.enclosesYear)
+        : isSet(object.encloses_year)
+        ? globalThis.Boolean(object.encloses_year)
+        : false,
     };
   },
 
@@ -4176,6 +4199,9 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     if (message.readyForms?.length) {
       obj.readyForms = message.readyForms;
     }
+    if (message.enclosesYear !== false) {
+      obj.enclosesYear = message.enclosesYear;
+    }
     return obj;
   },
 
@@ -4231,6 +4257,7 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
       ? YearReportDate.fromPartial(object.dated)
       : undefined;
     message.readyForms = object.readyForms?.map((e) => e) || [];
+    message.enclosesYear = object.enclosesYear ?? false;
     return message;
   },
 };
@@ -4627,6 +4654,7 @@ function createBaseSaveYearReportTemplateRequest(): SaveYearReportTemplateReques
     tellFamilies: false,
     signer: undefined,
     signLine: undefined,
+    enclosesYear: undefined,
   };
 }
 
@@ -4664,6 +4692,9 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
     }
     if (message.signLine !== undefined) {
       writer.uint32(82).string(message.signLine);
+    }
+    if (message.enclosesYear !== undefined) {
+      writer.uint32(88).bool(message.enclosesYear);
     }
     return writer;
   },
@@ -4761,6 +4792,14 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
             message.signLine = reader.string();
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.enclosesYear = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4813,6 +4852,11 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
         : isSet(object.sign_line)
         ? globalThis.String(object.sign_line)
         : undefined,
+      enclosesYear: isSet(object.enclosesYear)
+        ? globalThis.Boolean(object.enclosesYear)
+        : isSet(object.encloses_year)
+        ? globalThis.Boolean(object.encloses_year)
+        : undefined,
     };
   },
 
@@ -4848,6 +4892,9 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
     if (message.signLine !== undefined) {
       obj.signLine = message.signLine;
     }
+    if (message.enclosesYear !== undefined) {
+      obj.enclosesYear = message.enclosesYear;
+    }
     return obj;
   },
 
@@ -4870,6 +4917,7 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
     message.tellFamilies = object.tellFamilies ?? false;
     message.signer = object.signer ?? undefined;
     message.signLine = object.signLine ?? undefined;
+    message.enclosesYear = object.enclosesYear ?? undefined;
     return message;
   },
 };

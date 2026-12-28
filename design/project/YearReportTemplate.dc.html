@@ -80,7 +80,7 @@ a{color:inherit}
 </sc-if><div class="sk-cols"><sc-if value="{{showList}}" hint-placeholder-val="{{ true }}">
 <div class="sk-vstack" style="flex: 3 1 440px; min-width: 0; gap: 14px">
   <section class="sk-card sk-form" aria-label="Titel und Beilage"><div class="sk-field"><label class="sk-label" for="yt-title">Titel des Berichts</label><input class="sk-input" id="yt-title" type="text" autocomplete="off" value="{{rtitle}}"><div class="sk-help">Oben im Bericht: Logo der Schule, «{{rtitle}} Mia Muster», Schuljahr 2026/27.</div></div><sc-if value="{{overview}}" hint-placeholder-val="{{ true }}">
-<label class="sk-check"><input type="checkbox" checked="{{encl}}"><span>Modulübersicht des Schuljahrs beilegen</span></label>
+<div class="sk-field"><label class="sk-label" for="yt-encl">Beilage zum Bericht</label><select class="sk-input" id="yt-encl"><option>Keine</option><option selected>Nur die Modulübersicht</option><option>Die ganze Jahresauswertung</option></select><div class="sk-help">Die ganze Jahresauswertung zeigt zuerst die Zahlen des Jahres, die Epochen und die Summen nach Fach, danach die Modulübersicht. Fertige Berichte behalten ihre Beilage.</div></div>
 </sc-if><sc-if value="{{noOverview}}" hint-placeholder-val="{{ true }}">
 <p class="sk-sm sk-muted" style="margin: 0">Eine Modulübersicht gibt es nur auf Stufen mit Abschlussblättern.</p>
 </sc-if></section>

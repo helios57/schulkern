@@ -417,7 +417,7 @@ message YearReportTemplate {
   string language = 7;
   // The guide for the people who write.
   string guide = 8;
-  // The overview of the modules is enclosed.
+  // The overview of the modules is enclosed; with encloses_year the whole yearly evaluation.
   bool encloses_overview = 9;
   // The first day writers see the reports.
   schulkern.common.v1.LocalDate opens_on = 10;
@@ -476,6 +476,8 @@ message YearReportTemplate {
   // The words with a form for her, for him and for a child with the first name instead of the pronoun, ready to put into a text of its
   // language: "{ihr/sein/das}".
   repeated string ready_forms = 37;
+  // With encloses_overview: the whole yearly evaluation is enclosed, not its table alone.
+  bool encloses_year = 38;
 }
 
 // Asks for one template.
@@ -536,6 +538,8 @@ message SaveYearReportTemplateRequest {
   optional YearReportSigner signer = 9;
   // The line above the signature.
   optional string sign_line = 10;
+  // With encloses_overview: whether the whole yearly evaluation is enclosed.
+  optional bool encloses_year = 11;
 }
 
 // A day of the timeline of a template that may be empty.

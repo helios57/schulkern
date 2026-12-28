@@ -8757,6 +8757,23 @@
         },
         "type": "object"
       },
+      "schulkern.common.v1.FormattedText": {
+        "description": "A text of the school with its simple formatting, ready to be shown: the placeholders are filled, and there is no markup in it.",
+        "properties": {
+          "blocks": {
+            "description": "The paragraphs and the points of lists in their order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.common.v1.TextBlock"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "The title; empty for none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.common.v1.ListSearch": {
         "description": "What somebody typed into the search field of a list with people, for a file of what she sees. The search itself is made on her page; the file holds the rows it left and names the word in its head. The word stands in no log, no audit row and no stored answer.",
         "properties": {
@@ -8840,6 +8857,37 @@
           },
           "yearName": {
             "description": "The name of the school year the manual level is valid for; empty when the level is not set by hand.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.common.v1.TextBlock": {
+        "description": "A paragraph, or a point of a list.",
+        "properties": {
+          "bullet": {
+            "description": "A point of a list.",
+            "type": "boolean"
+          },
+          "runs": {
+            "description": "What it says, piece by piece.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.common.v1.TextRun"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.common.v1.TextRun": {
+        "description": "A piece of a paragraph.",
+        "properties": {
+          "bold": {
+            "description": "In bold.",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "The words with their spaces.",
             "type": "string"
           }
         },
@@ -28448,6 +28496,40 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetOverviewSettingsRequest": {
+        "description": "Asks for the settings.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetOverviewSettingsResponse": {
+        "description": "The settings.",
+        "properties": {
+          "placeholders": {
+            "description": "The words that can stand in braces.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.OverviewSettings",
+            "description": "What holds; while the school wrote no text, that of the program in the caller's language."
+          },
+          "shown": {
+            "$ref": "#/components/schemas/schulkern.common.v1.FormattedText",
+            "description": "How the text looks."
+          },
+          "standardBody": {
+            "description": "The text of the program.",
+            "type": "string"
+          },
+          "standardTitle": {
+            "description": "The title of the program, to begin again with.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetPlacePriorityRequest": {
         "description": "Asks for the school's default.",
         "properties": {},
@@ -30519,6 +30601,11 @@
             },
             "type": "array"
           },
+          "proposedPassPercent": {
+            "description": "The percentage for the completion that the form of a new offering proposes.",
+            "format": "int32",
+            "type": "integer"
+          },
           "studentsGridId": {
             "description": "The time grid most of the caller's students use: her coachees, the students of the classes she is the class teacher of and those enrolled in her offerings of an epoch that has not ended; in the holidays the grid of their next enrolment. A tie goes to the default grid, then by name. Empty without such a student: the form of a new offering proposes a grid with it.",
             "type": "string"
@@ -32308,6 +32395,33 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.OverviewSettings": {
+        "description": "What the school says about the module overview, and what it asks for a completion.",
+        "properties": {
+          "body": {
+            "description": "The text (at most 4000 characters): every line is a paragraph, one that begins with \"- \" a point of a list, **words** are bold; {Schule} is the name of the school, {Mindestprozent} is pass_percent. Empty: there is no box.",
+            "type": "string"
+          },
+          "passPercent": {
+            "description": "What a new offering proposes as the percentage for its completion (1 to 100). Schulkern computes nothing with it.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rowVersion": {
+            "description": "The version for SaveOverviewSettings; 0 while nothing was saved.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "title": {
+            "description": "The title of the box (at most 120 characters).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.OwnCoachingWindow": {
         "description": "A coaching window that is no window of the grid.",
         "properties": {
@@ -32899,6 +33013,26 @@
           "week": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The Monday of the week."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.PreviewOverviewSettingsRequest": {
+        "description": "Asks how a text would look.",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.OverviewSettings",
+            "description": "What is typed; the version does not matter."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.PreviewOverviewSettingsResponse": {
+        "description": "How it would look.",
+        "properties": {
+          "shown": {
+            "$ref": "#/components/schemas/schulkern.common.v1.FormattedText",
+            "description": "The text; absent when there would be no box."
           }
         },
         "type": "object"
@@ -34479,6 +34613,34 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingType"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveOverviewSettingsRequest": {
+        "description": "Saves the settings.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.OverviewSettings",
+            "description": "The settings with the version they were opened with. The text of the program itself is stored as such and is read in every language."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveOverviewSettingsResponse": {
+        "description": "The settings as they are now.",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.OverviewSettings",
+            "description": "What holds."
+          },
+          "shown": {
+            "$ref": "#/components/schemas/schulkern.common.v1.FormattedText",
+            "description": "How the text looks."
           }
         },
         "type": "object"
@@ -37620,6 +37782,10 @@
             },
             "type": "array"
           },
+          "explanation": {
+            "$ref": "#/components/schemas/schulkern.common.v1.FormattedText",
+            "description": "What the school explains about the modules of the year; absent for no text."
+          },
           "figures": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.ReportFigures",
             "description": "The sums of the epochs that have started."
@@ -39699,6 +39865,10 @@
           "visibleFrom": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The first day the family reads it as the preview said; absent for at once. ABORTED \"stale\" when it is another one by now."
+          },
+          "withdrawsEarlier": {
+            "description": "Whether the preview said that the earlier version is taken back. ABORTED \"stale\" when it is chosen otherwise by now.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -40347,6 +40517,10 @@
           "visibleFrom": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The first day they read it, while that day lies ahead; absent: at once."
+          },
+          "withdrawsEarlier": {
+            "description": "Finishing takes the earlier version back from the family (SetYearReportWithdrawal).",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -41022,6 +41196,10 @@
             "description": "Whether the overview of the modules is enclosed.",
             "type": "boolean"
           },
+          "enclosesYear": {
+            "description": "With encloses_overview: whether the whole yearly evaluation is enclosed.",
+            "type": "boolean"
+          },
           "guide": {
             "description": "The guide.",
             "type": "string"
@@ -41255,6 +41433,33 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.learning.v1.SetYearReportWithdrawalRequest": {
+        "description": "Chooses whether an open correction takes the earlier version back.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          },
+          "withdrawsEarlier": {
+            "description": "Take it back when the correction is finished.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.SetYearReportWithdrawalResponse": {
+        "description": "Empty answer: it is chosen.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.learning.v1.StudentYearReport": {
         "description": "A finished report of a child.",
         "properties": {
@@ -41474,12 +41679,64 @@
             "description": "The caller reads and writes the whole report; else only fields of her own.",
             "type": "boolean"
           },
+          "withdrawn": {
+            "description": "The versions a correction took back from the family, the last one first; for the child's coach (and deputy) and the school admin.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportVersion"
+            },
+            "type": "array"
+          },
+          "withdrawsEarlier": {
+            "description": "Only with `can_finish`: the open correction takes the versions the family can read (`family_reads`) back once it is finished.",
+            "type": "boolean"
+          },
           "yearLine": {
             "description": "With `text`: \"Schuljahr 2026/27\" in the language of the report.",
             "type": "string"
           },
           "yearName": {
             "description": "The name of the school year.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportBar": {
+        "description": "The sum of a subject.",
+        "properties": {
+          "colour": {
+            "description": "The colour of the subject in the palette (1 to 12); 0 for none.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "fill": {
+            "description": "How much of the bar is filled, in thousandths.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "light": {
+            "description": "The light colour of the subject as 0xRRGGBB.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "The name of the subject.",
+            "type": "string"
+          },
+          "strong": {
+            "description": "The strong colour of the subject as 0xRRGGBB.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "track": {
+            "description": "How long its bar is, in thousandths of the longest one.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "value": {
+            "description": "\"4,5 von 6\".",
             "type": "string"
           }
         },
@@ -41746,6 +42003,81 @@
           "unreadable": {
             "description": "There is a picture, and it does not open now.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportEpochLine": {
+        "description": "An epoch in the evaluation.",
+        "properties": {
+          "days": {
+            "description": "Its first and last day.",
+            "type": "string"
+          },
+          "done": {
+            "description": "How much of the bar is filled, in thousandths.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "first": {
+            "description": "How much is completed.",
+            "type": "string"
+          },
+          "length": {
+            "description": "How long its bar is, in thousandths of the longest one; 0 for none.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "description": "\"Epoche 2\".",
+            "type": "string"
+          },
+          "second": {
+            "description": "The modules, or how far the epoch is.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportEvaluation": {
+        "description": "The figures, the epochs and the sums by subject of the yearly evaluation, in the language of the report.",
+        "properties": {
+          "epochs": {
+            "description": "Every epoch of the year.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportEpochLine"
+            },
+            "type": "array"
+          },
+          "epochsTitle": {
+            "description": "The heading above the epochs.",
+            "type": "string"
+          },
+          "figures": {
+            "description": "The figures of the year.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportFigure"
+            },
+            "type": "array"
+          },
+          "modulesTitle": {
+            "description": "The heading above the table of the modules.",
+            "type": "string"
+          },
+          "subjects": {
+            "description": "The sums by subject.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportBar"
+            },
+            "type": "array"
+          },
+          "subjectsTitle": {
+            "description": "The heading above the subjects.",
+            "type": "string"
+          },
+          "title": {
+            "description": "\"Jahresauswertung 2026/27\".",
+            "type": "string"
           }
         },
         "type": "object"
@@ -42032,6 +42364,24 @@
               "YEAR_REPORT_FIELD_PART_GENERAL",
               "YEAR_REPORT_FIELD_PART_PERSONAL"
             ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportFigure": {
+        "description": "A figure of the year.",
+        "properties": {
+          "label": {
+            "description": "\"Eingeschrieben\".",
+            "type": "string"
+          },
+          "text": {
+            "description": "\"12 Module\".",
+            "type": "string"
+          },
+          "value": {
+            "description": "\"24 WS\".",
             "type": "string"
           }
         },
@@ -42391,6 +42741,14 @@
               "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOverviewEpoch"
             },
             "type": "array"
+          },
+          "evaluation": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportEvaluation",
+            "description": "The first part of the yearly evaluation, when the whole of it is enclosed."
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/schulkern.common.v1.FormattedText",
+            "description": "What the school explains about it; absent for no text."
           },
           "note": {
             "description": "What the numbers are.",
@@ -42906,7 +43264,11 @@
             "description": "The date of its reports; absent while the school set none."
           },
           "enclosesOverview": {
-            "description": "The overview of the modules is enclosed.",
+            "description": "The overview of the modules is enclosed; with encloses_year the whole yearly evaluation.",
+            "type": "boolean"
+          },
+          "enclosesYear": {
+            "description": "With encloses_overview: the whole yearly evaluation is enclosed, not its table alone.",
             "type": "boolean"
           },
           "exampleTitle": {
@@ -43265,6 +43627,10 @@
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day it was finished."
           },
+          "opens": {
+            "description": "With withdrawn_at: the caller may open its PDF.",
+            "type": "boolean"
+          },
           "pdfSha256": {
             "description": "The SHA-256 of its PDF; empty for the family.",
             "type": "string"
@@ -43277,6 +43643,14 @@
           "visibleFrom": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The first day the family reads it; absent for a version it never reads."
+          },
+          "withdrawnAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "For the staff: when a correction took it back from the family; absent while it was not."
+          },
+          "withdrawnByName": {
+            "description": "For the staff: who finished that correction; empty when the account is gone.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -90804,6 +91178,70 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.ReportService/GetOverviewSettings": {
+      "post": {
+        "description": "The explanation of the module overview and the percentage a new offering proposes (-103), for the school admin; PERMISSION_DENIED \"permission denied\" for everybody else, who reads the text with an overview.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_GetOverviewSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetOverviewSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetOverviewSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The explanation of the module overview and the percentage a new offering proposes (-103), for the school admin; PERMISSION_DENIED \"permission denied\" for everybody else, who reads the text with an overview.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatistics": {
       "post": {
         "description": "The statistics of the whole school for an epoch or a school year, per student and per subject, for some grades or all, narrowed to a site, a level and a coach, for every teacher and the school admin. The figures are those of the students' reports; the students whose level has feedback stand apart. Errors: INVALID_ARGUMENT \"epoch_id\", \"year_id\", \"grades\" or \"choice\"; NOT_FOUND \"epoch\" or \"year\"; PERMISSION_DENIED \"permission denied\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -91204,6 +91642,167 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/PreviewOverviewSettings": {
+      "post": {
+        "description": "How a text would look, with the placeholders filled; nothing is saved. For the school admin. Errors: INVALID_ARGUMENT as SaveOverviewSettings.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_PreviewOverviewSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "settings": {
+                  "title": "Beispiel",
+                  "body": "Beispiel",
+                  "passPercent": 1,
+                  "rowVersion": "1"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.PreviewOverviewSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.PreviewOverviewSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "How a text would look, with the placeholders filled; nothing is saved.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReportService/SaveOverviewSettings": {
+      "post": {
+        "description": "Saves both, for the school admin; it writes an audit row and tells nobody. Finished year reports keep their text, and offerings their percentage. Errors: INVALID_ARGUMENT \"title\", \"body\", \"pass_percent\" or \"placeholder:\u003cword\u003e\" for one that does not exist; ABORTED \"stale\" when somebody else saved meanwhile.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReportService_SaveOverviewSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "settings": {
+                  "title": "\u003ctitle\u003e",
+                  "body": "\u003cbody\u003e",
+                  "passPercent": "\u003cnumber\u003e",
+                  "rowVersion": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveOverviewSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveOverviewSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves both, for the school admin; it writes an audit row and tells nobody.",
+        "tags": [
+          "ReportService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "title",
+          "body",
+          "pass_percent",
+          "placeholder:\u003cword\u003e",
+          "stale"
+        ],
+        "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -96311,7 +96910,8 @@
                   "year": "\u003cnumber\u003e",
                   "month": "\u003cnumber\u003e",
                   "day": "\u003cnumber\u003e"
-                }
+                },
+                "withdrawsEarlier": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.learning.v1.FinishYearReportRequest"
@@ -96523,7 +97123,7 @@
     },
     "/api/v1/schulkern.learning.v1.YearReportService/GetYearReportFile": {
       "post": {
-        "description": "Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED \"year_report\", also for a version the caller may not read yet.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, finished\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "description": "Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED \"year_report\", also for a version the caller may not read yet; one that was taken back from the family opens for the school admin alone.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, finished\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
         "operationId": "YearReportService_GetYearReportFile",
         "requestBody": {
           "content": {
@@ -98072,6 +98672,90 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.learning.v1.YearReportService/SetYearReportWithdrawal": {
+      "post": {
+        "description": "Chooses, while a correction is open, whether finishing it takes the versions the family could read before back from it. Until then the family reads them. The child's coach (and deputy) and the school admin. FAILED_PRECONDITION \"not_correcting\" without an open correction, \"nothing_to_withdraw\" when the family could read no version.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_SetYearReportWithdrawal",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e",
+                "withdrawsEarlier": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.SetYearReportWithdrawalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.SetYearReportWithdrawalResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Chooses, while a correction is open, whether finishing it takes the versions the family could read before back from it.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.finish",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "not_correcting",
+          "nothing_to_withdraw"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate": {
       "post": {
         "description": "Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin; INVALID_ARGUMENT \"template_id\" for any other template; FAILED_PRECONDITION \"finished\", \"correcting\" or \"reading\" while somebody reads it.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
@@ -99497,7 +100181,8 @@
                 },
                 "tellFamilies": "\u003ctrue or false: ask the person\u003e",
                 "signer": "\u003cone of: YEAR_REPORT_SIGNER_NOBODY, YEAR_REPORT_SIGNER_LEADERSHIP, YEAR_REPORT_SIGNER_COACH\u003e",
-                "signLine": "\u003csign line\u003e"
+                "signLine": "\u003csign line\u003e",
+                "enclosesYear": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportTemplateRequest"

@@ -71,6 +71,11 @@
     <div class="sk-notice-line" role="note" data-e2e="yr.finish.readers">
       <sk-icon name="bell" /><span>{{ readers() }}</span>
     </div>
+    @if (withdraws(); as text) {
+      <div class="sk-notice-line" role="note" data-e2e="yr.finish.withdraws">
+        <sk-icon name="info" /><span>{{ text }}</span>
+      </div>
+    }
     <!-- What went wrong stands beside the button she clicked. -->
     <ng-container [ngTemplateOutlet]="problem" />
     <div class="sk-actions">

@@ -21,7 +21,7 @@ import (
 // completion sheets the comments of the sheets.
 type OfferingTexts struct {
 	// Table computes the yearly evaluation (reports.Overview); without it there is no enclosure.
-	Table func(ctx context.Context, db catalog.DB, now time.Time, lang i18n.Locale, student, year string) (*people.YearOverview, error)
+	Table func(ctx context.Context, db catalog.DB, now time.Time, lang i18n.Locale, student, year string, whole bool) (*people.YearOverview, error)
 }
 
 var _ people.OfferingTexts = OfferingTexts{}
@@ -35,11 +35,11 @@ func (reading) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) 
 }
 
 // Overview is the table of the yearly evaluation of a student.
-func (o OfferingTexts) Overview(ctx context.Context, db people.Querier, now time.Time, lang i18n.Locale, student, year string) (*people.YearOverview, error) {
+func (o OfferingTexts) Overview(ctx context.Context, db people.Querier, now time.Time, lang i18n.Locale, student, year string, whole bool) (*people.YearOverview, error) {
 	if o.Table == nil {
 		return nil, nil
 	}
-	return o.Table(ctx, reading{db}, now, lang, student, year)
+	return o.Table(ctx, reading{db}, now, lang, student, year, whole)
 }
 
 // selfModules adds the approved self modules of the epochs that have begun, those of one title together.

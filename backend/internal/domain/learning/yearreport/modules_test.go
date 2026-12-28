@@ -53,8 +53,13 @@ func (l *lessons) OfYear(_ context.Context, _ people.Querier, _ time.Time, _ str
 	return out, nil
 }
 
-func (l *lessons) Overview(context.Context, people.Querier, time.Time, i18n.Locale, string, string) (*people.YearOverview, error) {
-	return l.table, nil
+func (l *lessons) Overview(_ context.Context, _ people.Querier, _ time.Time, _ i18n.Locale, _, _ string, whole bool) (*people.YearOverview, error) {
+	if l.table == nil || whole {
+		return l.table, nil
+	}
+	o := *l.table
+	o.Evaluation = nil
+	return &o, nil
 }
 
 func (l *lessons) TaughtIn(_ context.Context, _ people.Querier, _ time.Time, _, userID string) (map[string]bool, error) {

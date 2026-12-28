@@ -43,7 +43,7 @@
   "template.help": "Puoi scegliere i modelli che dicono solo ciò che un comune può sapere: nome, cognome, data di nascita, anno scolastico o ultimo giorno di scuola, e la scuola.",
   "lastGrade": "Chi termina la scuola dopo l'ultimo grado ({grade}) non riceve l'attestazione di uscita.",
   "lastGrade.change": "Modifica il grado",
-  "noMail": "Schulkern non invia ancora e-mail ai comuni. Scarica il PDF, invialo tu e annotalo qui.",
+  "noMail": "Schulkern non invia e-mail ai comuni. Scarica il PDF, invialo tu e annotalo qui.",
   "card": "Comune scolastico",
   "card.none": "Nessun comune scolastico",
   "confirmations": "Attestazioni per i comuni",

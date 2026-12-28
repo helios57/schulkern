@@ -83,6 +83,13 @@ const YEAR_REPORT_PARTS: Readonly<Record<string, I18nKey>> = {
   visible_from: 'people.audit.yearReport.visibleFrom',
 };
 
+/** What goes with the reports of a template (slice 9B.52). */
+const YEAR_REPORT_ENCLOSED: Readonly<Record<string, I18nKey>> = {
+  false: 'people.audit.reminders.none',
+  true: 'people.audit.yearReport.enclosure.overview',
+  year: 'people.audit.yearReport.enclosure.year',
+};
+
 /** The lists of the settings (slice 1B.2): an entry added, renamed or removed. */
 const LIST_ENTRIES: Readonly<Record<string, { added: I18nKey; renamed: I18nKey; removed: I18nKey }>> = {
   room: {
@@ -197,6 +204,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   // Slice 6B.3: the year report of a student as a version, and a correction of it.
   YEAR_REPORT_FINISHED: 'people.trail.action.YEAR_REPORT_FINISHED',
   YEAR_REPORT_CORRECTION: 'people.trail.action.YEAR_REPORT_CORRECTION',
+  YEAR_REPORT_WITHDRAWN: 'people.trail.action.YEAR_REPORT_WITHDRAWN',
   OFFERING_RELEASED: 'people.trail.action.OFFERING_RELEASED',
   OFFERING_CANCELLED: 'people.trail.action.OFFERING_CANCELLED',
   OFFERING_CHANGED: 'people.trail.action.OFFERING_CHANGED',
@@ -475,6 +483,16 @@ const EVALUATIONS: Readonly<Record<string, I18nKey>> = {
   FEEDBACK: 'people.audit.evaluation.feedback',
   FEEDBACK_YEAR_REPORT: 'people.audit.evaluation.year',
 };
+
+/** The explanation of the module overview as the audit trail holds it; undefined for a value it cannot read. */
+function explained(stored: string): { standard: boolean; title: string; body: string; percent: number } | undefined {
+  try {
+    const o = JSON.parse(stored) as { standard?: boolean; title?: string; body?: string; percent?: number };
+    return { standard: !!o.standard, title: o.title ?? '', body: o.body ?? '', percent: o.percent ?? 0 };
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * The levels of a change of the evaluations; none for a value it cannot read. A row names only what changed: the evaluation, whether the
@@ -1028,6 +1046,8 @@ export class AuditText {
     if (report) {
       const part = YEAR_REPORT_PARTS[report[1] ?? ''];
       const shown = (text: string) => {
+        const enclosed = report[1] === 'enclosure' && YEAR_REPORT_ENCLOSED[text];
+        if (enclosed) return this.i18n.t(enclosed);
         const [year, month, day] = report[1] === 'visible_from' ? text.split('-').map(Number) : [];
         return year && month && day ? numericDate({ year, month, day }) : text || this.i18n.t('people.none');
       };
@@ -1164,6 +1184,20 @@ export class AuditText {
       return this.i18n.t('people.audit.coaching', { grid: is.grid || was.grid, before: state(was), after: state(is) });
     }
     // Slice 2F.10: the reminders of open completions.
+    // Slice 9B.52: what the school explains about the module overview, and the percentage a completion asks for.
+    if (entry.field === 'overview_explanation') {
+      const text = (stored: string): string => {
+        const o = explained(stored);
+        if (!o) return this.i18n.t('people.none');
+        const words = o.standard
+          ? this.i18n.t('people.audit.overview.standard')
+          : o.body
+            ? `«${[o.title, o.body].filter(Boolean).join(': ')}»`
+            : this.i18n.t('people.audit.overview.none');
+        return `${words}, ${o.percent} %`;
+      };
+      return this.i18n.t('people.audit.overview', { before: text(entry.before), after: text(entry.after) });
+    }
     if (entry.field === 'completion_reminders') {
       const text = (stored: string): string => {
         const r = reminded(stored);
@@ -1386,7 +1420,8 @@ export class AuditText {
       case 'ENROLMENTS_EXPORTED':
         return this.i18n.t('people.trail.change.enrolmentsExported', this.enrolmentsExport(entry.after));
       case 'YEAR_REPORT_FINISHED':
-      case 'YEAR_REPORT_CORRECTION': {
+      case 'YEAR_REPORT_CORRECTION':
+      case 'YEAR_REPORT_WITHDRAWN': {
         const [year = '', version = ''] = entry.after.split('=');
         return this.i18n.t('people.trail.change.yearReport', { year, version });
       }

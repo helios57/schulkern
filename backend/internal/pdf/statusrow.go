@@ -8,7 +8,10 @@ type StatusRow struct {
 	Size, Lead     float64
 }
 
-func (r StatusRow) room() float64 { return r.Width - 4*r.Cell }
+// lastCol is what the fourth column takes more: it has the longest heading.
+const lastCol = 10.0
+
+func (r StatusRow) room() float64 { return r.Width - 4*r.Cell - lastCol }
 
 func (r StatusRow) lines(title string, bold bool) []string {
 	return Wrap(title, r.room()-4, r.Size, bold, 2)
@@ -25,7 +28,11 @@ func (r StatusRow) Draw(p *Page, y float64, title string, cells [4]string, bold 
 		p.TextIn(bold, r.Size, r.X, y-r.Size-float64(i)*r.Lead, r.room()-4, line)
 	}
 	for i, c := range cells {
-		p.TextRight(bold || (i == 3 && c != ""), r.Size, r.X+r.room()+float64(i+1)*r.Cell, y-r.Size, r.Cell+12, c)
+		right := r.X + r.room() + float64(i+1)*r.Cell
+		if i == 3 {
+			right += lastCol
+		}
+		p.TextRight(bold || (i == 3 && c != ""), r.Size, right, y-r.Size, r.Cell+12, c)
 	}
 	h := r.Height(title, bold)
 	p.Line(r.X, y-h, r.X+r.Width, y-h, 0.25)

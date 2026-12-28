@@ -43,7 +43,7 @@
   "template.help": "You can choose the templates that say only what a commune may know: first name, name, date of birth, school year or last school day, and the school.",
   "lastGrade": "Whoever finishes the school after the last grade ({grade}) gets no confirmation of leaving.",
   "lastGrade.change": "Change the grade",
-  "noMail": "Schulkern does not send emails to communes yet. Download the PDF, send it yourself and note it here.",
+  "noMail": "Schulkern does not send emails to communes. Download the PDF, send it yourself and note it here.",
   "card": "School commune",
   "card.none": "No school commune",
   "confirmations": "Confirmations for the communes",

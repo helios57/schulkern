@@ -1,15 +1,14 @@
 package letters
 
 import (
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
-	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/households"
+	"github.com/helios57/schulkern/backend/internal/core/texts"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -36,34 +35,10 @@ var (
 	words = []string{wordFirst, wordLast, wordBirth, wordClass, wordSchool, wordYear, wordSite, wordTrial, wordEntry, wordLastDay, wordGreeting, wordLeader, wordFunction, wordDate}
 	// fields are the words that a field of a child stands for.
 	fields = map[string]string{"core.birth_date": wordBirth, childdata.KeyClass: wordClass}
-	braces = regexp.MustCompile(`\{([^{}\n]*)\}`)
 )
 
 // used are the placeholders of the texts, each once; INVALID_ARGUMENT "placeholder:<word>" for one that does not exist.
-func used(texts ...string) ([]string, error) {
-	var out []string
-	for _, text := range texts {
-		for _, m := range braces.FindAllStringSubmatch(text, -1) {
-			if !slices.Contains(words, m[1]) {
-				return nil, command.Invalid("placeholder:" + m[1])
-			}
-			if !slices.Contains(out, m[1]) {
-				out = append(out, m[1])
-			}
-		}
-	}
-	return out, nil
-}
-
-// fill puts the values in the place of the words; a word without one stays in its braces.
-func fill(text string, values map[string]string) string {
-	return braces.ReplaceAllStringFunc(text, func(s string) string {
-		if v := values[s[1:len(s)-1]]; v != "" {
-			return v
-		}
-		return s
-	})
-}
+func used(written ...string) ([]string, error) { return texts.Used(words, written...) }
 
 // say is a text of the program in the language of the letter, with pairs of a name and what stands for it.
 func say(l i18n.Locale, key i18n.Key, pairs ...string) string {

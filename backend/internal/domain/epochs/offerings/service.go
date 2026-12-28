@@ -405,6 +405,11 @@ func (s *Service) ListMyOfferings(ctx context.Context, _ *epochsv1.ListMyOfferin
 			out.Epochs = append(out.Epochs, catalog.EpochProto(e, now))
 		}
 	}
+	asked, err := catalog.ReadOverviewSettings(ctx, s.pool)
+	if err != nil {
+		return nil, s.done("reading what a completion asks for", err)
+	}
+	out.ProposedPassPercent = int32(asked.PassPercent)
 	if err := s.startGrids(ctx, p, catalog.Day(now), out); err != nil {
 		return nil, s.done("finding the grid of the students", err)
 	}

@@ -79,7 +79,77 @@ service ReportService {
   // somebody changes it: her coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the
   // school year. It tells nobody. INVALID_ARGUMENT "student_id" or "idempotency_key"; PERMISSION_DENIED "coachee".
   rpc SetReportTargetPrint(SetReportTargetPrintRequest) returns (SetReportTargetPrintResponse);
+  // The explanation of the module overview and the percentage a new offering proposes (slice 9B.52; REQ-CUST-ACAD-102, -103; UJ-17.S215), for the
+  // school admin; PERMISSION_DENIED "permission denied" for everybody else, who reads the text with an overview.
+  rpc GetOverviewSettings(GetOverviewSettingsRequest) returns (GetOverviewSettingsResponse);
+  // How a text would look, with the placeholders filled; nothing is saved. For the school admin. Errors: INVALID_ARGUMENT as SaveOverviewSettings.
+  rpc PreviewOverviewSettings(PreviewOverviewSettingsRequest) returns (PreviewOverviewSettingsResponse);
+  // Saves both, for the school admin; it writes an audit row and tells nobody. Finished year reports keep their text, and offerings their percentage.
+  // Errors: INVALID_ARGUMENT "title", "body", "pass_percent" or "placeholder:<word>" for one that does not exist; ABORTED "stale" when somebody else
+  // saved meanwhile.
+  rpc SaveOverviewSettings(SaveOverviewSettingsRequest) returns (SaveOverviewSettingsResponse);
 }
+
+// What the school says about the module overview, and what it asks for a completion.
+message OverviewSettings {
+  // The title of the box (at most 120 characters).
+  string title = 1;
+  // The text (at most 4000 characters): every line is a paragraph, one that begins with "- " a point of a list, **words** are bold; {Schule} is the name of
+  // the school, {Mindestprozent} is pass_percent. Empty: there is no box.
+  string body = 2;
+  // What a new offering proposes as the percentage for its completion (1 to 100). Schulkern computes nothing with it.
+  int32 pass_percent = 3;
+  // The version for SaveOverviewSettings; 0 while nothing was saved.
+  int64 row_version = 4;
+}
+
+// Asks for the settings.
+message GetOverviewSettingsRequest {}
+
+// The settings.
+message GetOverviewSettingsResponse {
+  // What holds; while the school wrote no text, that of the program in the caller's language.
+  OverviewSettings settings = 1;
+  // The title of the program, to begin again with.
+  string standard_title = 2;
+  // The text of the program.
+  string standard_body = 3;
+  // The words that can stand in braces.
+  repeated string placeholders = 4;
+  // How the text looks.
+  schulkern.common.v1.FormattedText shown = 5;
+}
+
+// Asks how a text would look.
+message PreviewOverviewSettingsRequest {
+  // What is typed; the version does not matter.
+  OverviewSettings settings = 1;
+}
+
+// How it would look.
+message PreviewOverviewSettingsResponse {
+  // The text; absent when there would be no box.
+  schulkern.common.v1.FormattedText shown = 1;
+}
+
+// Saves the settings.
+message SaveOverviewSettingsRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // The settings with the version they were opened with. The text of the program itself is stored as such and is read in every language.
+  OverviewSettings settings = 2;
+}
+
+// The settings as they are now.
+message SaveOverviewSettingsResponse {
+  // What holds.
+  OverviewSettings settings = 1;
+  // How the text looks.
+  schulkern.common.v1.FormattedText shown = 2;
+}
+
+// Live event: the settings of the module overview changed.
+message OverviewSettingsChanged {}
 
 // What the evaluations are narrowed to; an empty part is all.
 message ReportChoice {
@@ -385,6 +455,8 @@ message YearReport {
   repeated SubjectFigures subjects = 15;
   // The target is printed on the PDFs of this student (SetReportTargetPrint).
   bool print_target = 16;
+  // What the school explains about the modules of the year (REQ-CUST-ACAD-102); absent for no text.
+  schulkern.common.v1.FormattedText explanation = 17;
 }
 
 // The request of GetYearReport.

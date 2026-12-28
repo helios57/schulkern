@@ -399,6 +399,8 @@ const (
 	// something was empty). YearReportCorrection: a correction of that version was begun.
 	YearReportFinished   Action = "YEAR_REPORT_FINISHED"
 	YearReportCorrection Action = "YEAR_REPORT_CORRECTION"
+	// YearReportWithdrawn: finishing a correction took this version back from the family.
+	YearReportWithdrawn Action = "YEAR_REPORT_WITHDRAWN"
 
 	// LoginServiceChanged: the school admin added, changed or removed a service of the children's logins (feature logins, issue #398; subject the
 	// school, field "login_service", before and after "<name> · <address> · <fields, a secret one with *>", empty for none). Whether uncovering and

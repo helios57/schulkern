@@ -229,7 +229,7 @@ func TestOfferingTexts_selfModules(t *testing.T) {
 	if len(self) != 1 || self[0].Title != "Wetterstation" || !slices.Equal(self[0].Epochs, []int{1, 2}) || len(self[0].Teachers) != 0 {
 		t.Errorf("%+v", self)
 	}
-	if o, err := (evaluation.OfferingTexts{}).Overview(context.Background(), w.pool, w.clock.Now(), "de-CH", w.ben, w.year); o != nil || err != nil {
+	if o, err := (evaluation.OfferingTexts{}).Overview(context.Background(), w.pool, w.clock.Now(), "de-CH", w.ben, w.year, true); o != nil || err != nil {
 		t.Errorf("a table that nobody computes: %v %v", o, err)
 	}
 }

@@ -26,19 +26,22 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ReportService_GetEpochReport_FullMethodName         = "/schulkern.epochs.v1.ReportService/GetEpochReport"
-	ReportService_GetYearReport_FullMethodName          = "/schulkern.epochs.v1.ReportService/GetYearReport"
-	ReportService_GetEpochReportPdf_FullMethodName      = "/schulkern.epochs.v1.ReportService/GetEpochReportPdf"
-	ReportService_GetYearReportPdf_FullMethodName       = "/schulkern.epochs.v1.ReportService/GetYearReportPdf"
-	ReportService_GetCoachStatistics_FullMethodName     = "/schulkern.epochs.v1.ReportService/GetCoachStatistics"
-	ReportService_GetCoachOverviewPdf_FullMethodName    = "/schulkern.epochs.v1.ReportService/GetCoachOverviewPdf"
-	ReportService_GetCoachReportsPdf_FullMethodName     = "/schulkern.epochs.v1.ReportService/GetCoachReportsPdf"
-	ReportService_GetSchoolStatistics_FullMethodName    = "/schulkern.epochs.v1.ReportService/GetSchoolStatistics"
-	ReportService_GetSchoolStatisticsPdf_FullMethodName = "/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf"
-	ReportService_ListTeacherYear_FullMethodName        = "/schulkern.epochs.v1.ReportService/ListTeacherYear"
-	ReportService_ExportTeacherYear_FullMethodName      = "/schulkern.epochs.v1.ReportService/ExportTeacherYear"
-	ReportService_SaveReportChoice_FullMethodName       = "/schulkern.epochs.v1.ReportService/SaveReportChoice"
-	ReportService_SetReportTargetPrint_FullMethodName   = "/schulkern.epochs.v1.ReportService/SetReportTargetPrint"
+	ReportService_GetEpochReport_FullMethodName          = "/schulkern.epochs.v1.ReportService/GetEpochReport"
+	ReportService_GetYearReport_FullMethodName           = "/schulkern.epochs.v1.ReportService/GetYearReport"
+	ReportService_GetEpochReportPdf_FullMethodName       = "/schulkern.epochs.v1.ReportService/GetEpochReportPdf"
+	ReportService_GetYearReportPdf_FullMethodName        = "/schulkern.epochs.v1.ReportService/GetYearReportPdf"
+	ReportService_GetCoachStatistics_FullMethodName      = "/schulkern.epochs.v1.ReportService/GetCoachStatistics"
+	ReportService_GetCoachOverviewPdf_FullMethodName     = "/schulkern.epochs.v1.ReportService/GetCoachOverviewPdf"
+	ReportService_GetCoachReportsPdf_FullMethodName      = "/schulkern.epochs.v1.ReportService/GetCoachReportsPdf"
+	ReportService_GetSchoolStatistics_FullMethodName     = "/schulkern.epochs.v1.ReportService/GetSchoolStatistics"
+	ReportService_GetSchoolStatisticsPdf_FullMethodName  = "/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf"
+	ReportService_ListTeacherYear_FullMethodName         = "/schulkern.epochs.v1.ReportService/ListTeacherYear"
+	ReportService_ExportTeacherYear_FullMethodName       = "/schulkern.epochs.v1.ReportService/ExportTeacherYear"
+	ReportService_SaveReportChoice_FullMethodName        = "/schulkern.epochs.v1.ReportService/SaveReportChoice"
+	ReportService_SetReportTargetPrint_FullMethodName    = "/schulkern.epochs.v1.ReportService/SetReportTargetPrint"
+	ReportService_GetOverviewSettings_FullMethodName     = "/schulkern.epochs.v1.ReportService/GetOverviewSettings"
+	ReportService_PreviewOverviewSettings_FullMethodName = "/schulkern.epochs.v1.ReportService/PreviewOverviewSettings"
+	ReportService_SaveOverviewSettings_FullMethodName    = "/schulkern.epochs.v1.ReportService/SaveOverviewSettings"
 )
 
 // ReportServiceClient is the client API for ReportService service.
@@ -107,6 +110,15 @@ type ReportServiceClient interface {
 	// somebody changes it: her coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the
 	// school year. It tells nobody. INVALID_ARGUMENT "student_id" or "idempotency_key"; PERMISSION_DENIED "coachee".
 	SetReportTargetPrint(ctx context.Context, in *SetReportTargetPrintRequest, opts ...grpc.CallOption) (*SetReportTargetPrintResponse, error)
+	// The explanation of the module overview and the percentage a new offering proposes (slice 9B.52; REQ-CUST-ACAD-102, -103; UJ-17.S215), for the
+	// school admin; PERMISSION_DENIED "permission denied" for everybody else, who reads the text with an overview.
+	GetOverviewSettings(ctx context.Context, in *GetOverviewSettingsRequest, opts ...grpc.CallOption) (*GetOverviewSettingsResponse, error)
+	// How a text would look, with the placeholders filled; nothing is saved. For the school admin. Errors: INVALID_ARGUMENT as SaveOverviewSettings.
+	PreviewOverviewSettings(ctx context.Context, in *PreviewOverviewSettingsRequest, opts ...grpc.CallOption) (*PreviewOverviewSettingsResponse, error)
+	// Saves both, for the school admin; it writes an audit row and tells nobody. Finished year reports keep their text, and offerings their percentage.
+	// Errors: INVALID_ARGUMENT "title", "body", "pass_percent" or "placeholder:<word>" for one that does not exist; ABORTED "stale" when somebody else
+	// saved meanwhile.
+	SaveOverviewSettings(ctx context.Context, in *SaveOverviewSettingsRequest, opts ...grpc.CallOption) (*SaveOverviewSettingsResponse, error)
 }
 
 type reportServiceClient struct {
@@ -247,6 +259,36 @@ func (c *reportServiceClient) SetReportTargetPrint(ctx context.Context, in *SetR
 	return out, nil
 }
 
+func (c *reportServiceClient) GetOverviewSettings(ctx context.Context, in *GetOverviewSettingsRequest, opts ...grpc.CallOption) (*GetOverviewSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetOverviewSettingsResponse)
+	err := c.cc.Invoke(ctx, ReportService_GetOverviewSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reportServiceClient) PreviewOverviewSettings(ctx context.Context, in *PreviewOverviewSettingsRequest, opts ...grpc.CallOption) (*PreviewOverviewSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PreviewOverviewSettingsResponse)
+	err := c.cc.Invoke(ctx, ReportService_PreviewOverviewSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reportServiceClient) SaveOverviewSettings(ctx context.Context, in *SaveOverviewSettingsRequest, opts ...grpc.CallOption) (*SaveOverviewSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveOverviewSettingsResponse)
+	err := c.cc.Invoke(ctx, ReportService_SaveOverviewSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ReportServiceServer is the server API for ReportService service.
 // All implementations must embed UnimplementedReportServiceServer
 // for forward compatibility.
@@ -313,6 +355,15 @@ type ReportServiceServer interface {
 	// somebody changes it: her coach, the coach's deputy during her period and the school admin; in the summer her coach at the end of the
 	// school year. It tells nobody. INVALID_ARGUMENT "student_id" or "idempotency_key"; PERMISSION_DENIED "coachee".
 	SetReportTargetPrint(context.Context, *SetReportTargetPrintRequest) (*SetReportTargetPrintResponse, error)
+	// The explanation of the module overview and the percentage a new offering proposes (slice 9B.52; REQ-CUST-ACAD-102, -103; UJ-17.S215), for the
+	// school admin; PERMISSION_DENIED "permission denied" for everybody else, who reads the text with an overview.
+	GetOverviewSettings(context.Context, *GetOverviewSettingsRequest) (*GetOverviewSettingsResponse, error)
+	// How a text would look, with the placeholders filled; nothing is saved. For the school admin. Errors: INVALID_ARGUMENT as SaveOverviewSettings.
+	PreviewOverviewSettings(context.Context, *PreviewOverviewSettingsRequest) (*PreviewOverviewSettingsResponse, error)
+	// Saves both, for the school admin; it writes an audit row and tells nobody. Finished year reports keep their text, and offerings their percentage.
+	// Errors: INVALID_ARGUMENT "title", "body", "pass_percent" or "placeholder:<word>" for one that does not exist; ABORTED "stale" when somebody else
+	// saved meanwhile.
+	SaveOverviewSettings(context.Context, *SaveOverviewSettingsRequest) (*SaveOverviewSettingsResponse, error)
 	mustEmbedUnimplementedReportServiceServer()
 }
 
@@ -361,6 +412,15 @@ func (UnimplementedReportServiceServer) SaveReportChoice(context.Context, *SaveR
 }
 func (UnimplementedReportServiceServer) SetReportTargetPrint(context.Context, *SetReportTargetPrintRequest) (*SetReportTargetPrintResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetReportTargetPrint not implemented")
+}
+func (UnimplementedReportServiceServer) GetOverviewSettings(context.Context, *GetOverviewSettingsRequest) (*GetOverviewSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOverviewSettings not implemented")
+}
+func (UnimplementedReportServiceServer) PreviewOverviewSettings(context.Context, *PreviewOverviewSettingsRequest) (*PreviewOverviewSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PreviewOverviewSettings not implemented")
+}
+func (UnimplementedReportServiceServer) SaveOverviewSettings(context.Context, *SaveOverviewSettingsRequest) (*SaveOverviewSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveOverviewSettings not implemented")
 }
 func (UnimplementedReportServiceServer) mustEmbedUnimplementedReportServiceServer() {}
 func (UnimplementedReportServiceServer) testEmbeddedByValue()                       {}
@@ -617,6 +677,60 @@ func _ReportService_SetReportTargetPrint_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ReportService_GetOverviewSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOverviewSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReportServiceServer).GetOverviewSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReportService_GetOverviewSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReportServiceServer).GetOverviewSettings(ctx, req.(*GetOverviewSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReportService_PreviewOverviewSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PreviewOverviewSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReportServiceServer).PreviewOverviewSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReportService_PreviewOverviewSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReportServiceServer).PreviewOverviewSettings(ctx, req.(*PreviewOverviewSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReportService_SaveOverviewSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveOverviewSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReportServiceServer).SaveOverviewSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReportService_SaveOverviewSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReportServiceServer).SaveOverviewSettings(ctx, req.(*SaveOverviewSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ReportService_ServiceDesc is the grpc.ServiceDesc for ReportService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -675,6 +789,18 @@ var ReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetReportTargetPrint",
 			Handler:    _ReportService_SetReportTargetPrint_Handler,
+		},
+		{
+			MethodName: "GetOverviewSettings",
+			Handler:    _ReportService_GetOverviewSettings_Handler,
+		},
+		{
+			MethodName: "PreviewOverviewSettings",
+			Handler:    _ReportService_PreviewOverviewSettings_Handler,
+		},
+		{
+			MethodName: "SaveOverviewSettings",
+			Handler:    _ReportService_SaveOverviewSettings_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

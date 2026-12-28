@@ -200,9 +200,14 @@ func (s *Service) GetCoachReportsPdf(ctx context.Context, req *epochsv1.GetCoach
 		}
 		data = printouts.EpochReports(pc, list, catalog.DateProto(g.period.year.First), catalog.DateProto(g.period.year.Last))
 	} else {
+		explanation, err := catalog.Explanation(ctx, s.db, pc.Locale)
+		if err != nil {
+			return nil, s.done("reading the explanation", err)
+		}
 		list := make([]*epochsv1.YearReport, len(students))
 		for i, id := range students {
 			list[i] = g.facts.yearReport(heads[id], g.period.year, g.period.epochs)
+			list[i].Explanation = explanation
 			if !prints[id] {
 				list[i].Target = nil
 			}

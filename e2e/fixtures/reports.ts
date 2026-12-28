@@ -3,15 +3,15 @@ import { expect } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { CoachServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/coach';
 import { ModuleKind, ModuleServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/modules';
-import { ReportServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/reports';
+import { OverviewSettings, ReportServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/reports';
 import { withRpc } from './catalog';
 import { type CoachWorld, coachWorld } from './coach';
 import { ATTENDED, DONE, WORK_MISSING, closingWeek, entry, record, recordAllBut } from './completions';
 import { answerOf, onTheDay, signedIn } from './evaluation';
 import { bytesOf, downloadOf } from './exports';
 import type { Server } from './harness';
-import type { RawRpc } from './rpc';
 import type { Mail } from './mail';
+import type { RawRpc } from './rpc';
 import { seed } from './seed';
 import { decideSelf, proposeSelf } from './self';
 import { createModule, epochOf, moduleId, offer, studentId } from './warnings';
@@ -172,4 +172,15 @@ export async function recordMael(
       entry(mael, status, status === WORK_MISSING ? { comment: MAELS_COMMENT } : {}),
     ]);
   }
+}
+
+/** The school admin saves the explanation of the module overview and the percentage (slice 9B.52); what is left out stays. */
+export async function saveOverview(admin: RawRpc, change: Partial<OverviewSettings>): Promise<void> {
+  const { settings } = await firstValueFrom(admin.transport.request(reports, reports.methods.getOverviewSettings, {}));
+  await firstValueFrom(
+    admin.transport.request(reports, reports.methods.saveOverviewSettings, {
+      idempotencyKey: crypto.randomUUID(),
+      settings: { ...settings!, ...change },
+    }),
+  );
 }

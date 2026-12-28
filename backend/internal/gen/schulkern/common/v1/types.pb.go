@@ -282,6 +282,171 @@ func (x *StudentLevel) GetEpochLevelName() string {
 	return ""
 }
 
+// A text of the school with its simple formatting, ready to be shown: the placeholders are filled, and there is no markup in it (REQ-CUST-ACAD-102).
+type FormattedText struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The title; empty for none.
+	Title string `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	// The paragraphs and the points of lists in their order.
+	Blocks        []*TextBlock `protobuf:"bytes,2,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormattedText) Reset() {
+	*x = FormattedText{}
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormattedText) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormattedText) ProtoMessage() {}
+
+func (x *FormattedText) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormattedText.ProtoReflect.Descriptor instead.
+func (*FormattedText) Descriptor() ([]byte, []int) {
+	return file_schulkern_common_v1_types_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *FormattedText) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *FormattedText) GetBlocks() []*TextBlock {
+	if x != nil {
+		return x.Blocks
+	}
+	return nil
+}
+
+// A paragraph, or a point of a list.
+type TextBlock struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A point of a list.
+	Bullet bool `protobuf:"varint,1,opt,name=bullet,proto3" json:"bullet,omitempty"`
+	// What it says, piece by piece.
+	Runs          []*TextRun `protobuf:"bytes,2,rep,name=runs,proto3" json:"runs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TextBlock) Reset() {
+	*x = TextBlock{}
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TextBlock) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TextBlock) ProtoMessage() {}
+
+func (x *TextBlock) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TextBlock.ProtoReflect.Descriptor instead.
+func (*TextBlock) Descriptor() ([]byte, []int) {
+	return file_schulkern_common_v1_types_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *TextBlock) GetBullet() bool {
+	if x != nil {
+		return x.Bullet
+	}
+	return false
+}
+
+func (x *TextBlock) GetRuns() []*TextRun {
+	if x != nil {
+		return x.Runs
+	}
+	return nil
+}
+
+// A piece of a paragraph.
+type TextRun struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The words with their spaces.
+	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// In bold.
+	Bold          bool `protobuf:"varint,2,opt,name=bold,proto3" json:"bold,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TextRun) Reset() {
+	*x = TextRun{}
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TextRun) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TextRun) ProtoMessage() {}
+
+func (x *TextRun) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TextRun.ProtoReflect.Descriptor instead.
+func (*TextRun) Descriptor() ([]byte, []int) {
+	return file_schulkern_common_v1_types_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *TextRun) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *TextRun) GetBold() bool {
+	if x != nil {
+		return x.Bold
+	}
+	return false
+}
+
 var File_schulkern_common_v1_types_proto protoreflect.FileDescriptor
 
 const file_schulkern_common_v1_types_proto_rawDesc = "" +
@@ -308,7 +473,16 @@ const file_schulkern_common_v1_types_proto_rawDesc = "" +
 	"\fnext_by_hand\x18\n" +
 	" \x01(\bR\n" +
 	"nextByHand\x12(\n" +
-	"\x10epoch_level_name\x18\v \x01(\tR\x0eepochLevelNameBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1;commonv1b\x06proto3"
+	"\x10epoch_level_name\x18\v \x01(\tR\x0eepochLevelName\"]\n" +
+	"\rFormattedText\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x126\n" +
+	"\x06blocks\x18\x02 \x03(\v2\x1e.schulkern.common.v1.TextBlockR\x06blocks\"U\n" +
+	"\tTextBlock\x12\x16\n" +
+	"\x06bullet\x18\x01 \x01(\bR\x06bullet\x120\n" +
+	"\x04runs\x18\x02 \x03(\v2\x1c.schulkern.common.v1.TextRunR\x04runs\"1\n" +
+	"\aTextRun\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
+	"\x04bold\x18\x02 \x01(\bR\x04boldBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1;commonv1b\x06proto3"
 
 var (
 	file_schulkern_common_v1_types_proto_rawDescOnce sync.Once
@@ -322,20 +496,25 @@ func file_schulkern_common_v1_types_proto_rawDescGZIP() []byte {
 	return file_schulkern_common_v1_types_proto_rawDescData
 }
 
-var file_schulkern_common_v1_types_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_schulkern_common_v1_types_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_schulkern_common_v1_types_proto_goTypes = []any{
-	(*LocalDate)(nil),    // 0: schulkern.common.v1.LocalDate
-	(*ListSearch)(nil),   // 1: schulkern.common.v1.ListSearch
-	(*StudentLevel)(nil), // 2: schulkern.common.v1.StudentLevel
+	(*LocalDate)(nil),     // 0: schulkern.common.v1.LocalDate
+	(*ListSearch)(nil),    // 1: schulkern.common.v1.ListSearch
+	(*StudentLevel)(nil),  // 2: schulkern.common.v1.StudentLevel
+	(*FormattedText)(nil), // 3: schulkern.common.v1.FormattedText
+	(*TextBlock)(nil),     // 4: schulkern.common.v1.TextBlock
+	(*TextRun)(nil),       // 5: schulkern.common.v1.TextRun
 }
 var file_schulkern_common_v1_types_proto_depIdxs = []int32{
 	0, // 0: schulkern.common.v1.StudentLevel.from_day:type_name -> schulkern.common.v1.LocalDate
 	0, // 1: schulkern.common.v1.StudentLevel.next_day:type_name -> schulkern.common.v1.LocalDate
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	4, // 2: schulkern.common.v1.FormattedText.blocks:type_name -> schulkern.common.v1.TextBlock
+	5, // 3: schulkern.common.v1.TextBlock.runs:type_name -> schulkern.common.v1.TextRun
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_common_v1_types_proto_init() }
@@ -349,7 +528,7 @@ func file_schulkern_common_v1_types_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_common_v1_types_proto_rawDesc), len(file_schulkern_common_v1_types_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

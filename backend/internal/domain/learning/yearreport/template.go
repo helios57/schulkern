@@ -147,8 +147,10 @@ type template struct {
 	title, guide, by                                 string
 	language                                         i18n.Locale
 	teamTeachers, teamCare, encloses                 bool
-	opensOn, yearFirst, yearLast                     time.Time
-	version, order                                   int64
+	// whole: with the overview goes the whole yearly evaluation.
+	whole                        bool
+	opensOn, yearFirst, yearLast time.Time
+	version, order               int64
 	// visibleFrom is the first day families read the finished reports; nil: at once.
 	visibleFrom *time.Time
 	sections    []*section
@@ -225,7 +227,7 @@ func loadTemplates(ctx context.Context, db Querier, now time.Time, ids []string)
 	out := map[string]*template{}
 	rows, err := db.Query(ctx, `
 		SELECT t.template_id::text, t.academic_year_id::text, y.name, lower(y.period), upper(y.period) - 1, coalesce(t.level_id::text, ''), coalesce(l.name, ''),
-		       coalesce(t.site_id::text, ''), coalesce(si.name, ''), t.title, t.language, t.guide, t.team_teachers, t.team_care, t.encloses_overview,
+		       coalesce(t.site_id::text, ''), coalesce(si.name, ''), t.title, t.language, t.guide, t.team_teachers, t.team_care, t.encloses_overview, t.encloses_year,
 		       t.opens_on, t.visible_from, t.row_version, t.order_version, coalesce(u.first_name || ' ' || u.last_name, ''), t.remind_days, t.signed_by, t.sign_line, t.dated_on, t.dated_month,
 		       coalesce((SELECT cy.name FROM year_report_templates ct JOIN academic_years cy USING (academic_year_id) WHERE ct.template_id = t.copied_from), '')
 		FROM year_report_templates t JOIN academic_years y USING (academic_year_id) LEFT JOIN users u ON u.user_id = t.updated_by
@@ -237,7 +239,7 @@ func loadTemplates(ctx context.Context, db Querier, now time.Time, ids []string)
 	for rows.Next() {
 		t := &template{stages: newStages()}
 		if err := rows.Scan(&t.id, &t.year, &t.yearName, &t.yearFirst, &t.yearLast, &t.levelID, &t.level, &t.siteID, &t.site, &t.title, &t.language, &t.guide,
-			&t.teamTeachers, &t.teamCare, &t.encloses, &t.opensOn, &t.visibleFrom, &t.version, &t.order, &t.by, &t.remindDays, &t.signer, &t.signLine, &t.dated, &t.datedMonth, &t.copiedFrom); err != nil {
+			&t.teamTeachers, &t.teamCare, &t.encloses, &t.whole, &t.opensOn, &t.visibleFrom, &t.version, &t.order, &t.by, &t.remindDays, &t.signer, &t.signLine, &t.dated, &t.datedMonth, &t.copiedFrom); err != nil {
 			rows.Close()
 			return nil, err
 		}

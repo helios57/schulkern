@@ -43,7 +43,7 @@
   "template.help": "Tu peux choisir les modèles qui ne disent que ce qu'une commune peut savoir : prénom, nom, date de naissance, année scolaire ou dernier jour d'école, et l'école.",
   "lastGrade": "Qui termine l'école après le dernier degré ({grade}) ne reçoit pas d'attestation de départ.",
   "lastGrade.change": "Modifier le degré",
-  "noMail": "Schulkern n'envoie pas encore d'e-mails aux communes. Télécharge le PDF, envoie-le toi-même et note-le ici.",
+  "noMail": "Schulkern n'envoie pas d'e-mails aux communes. Télécharge le PDF, envoie-le toi-même et note-le ici.",
   "card": "Commune scolaire",
   "card.none": "Pas de commune scolaire",
   "confirmations": "Attestations pour les communes",

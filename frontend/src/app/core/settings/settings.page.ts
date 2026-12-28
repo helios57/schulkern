@@ -373,6 +373,11 @@ export class SettingsPage {
     'epochs',
     async () => (await import('../../features/epochs/office/completion-reminders-panel')).CompletionRemindersPanel,
   );
+  /** *Modulabschluss-Übersicht*, the same (slice 9B.52; UJ-17.S215). */
+  protected readonly overviewPanel = this.cardOf(
+    'epochs',
+    async () => (await import('../../features/epochs/office/overview-settings-panel')).OverviewSettingsPanel,
+  );
   /** *Gesundheitsangaben*, the settings of the feature health: loaded only when it is on (slice 6A.1; ADR-24). */
   protected readonly healthPanel = this.cardOf(
     'health',

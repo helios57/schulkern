@@ -267,6 +267,9 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CoachService/SetCoachRemark":               ActionCoachPlans,
 	"/schulkern.epochs.v1.ReportService/SetReportTargetPrint":        ActionCoachPlans,
 	"/schulkern.epochs.v1.ReportService/SaveReportChoice":            ActionSchoolStatistics,
+	"/schulkern.epochs.v1.ReportService/GetOverviewSettings":         ActionSettings,
+	"/schulkern.epochs.v1.ReportService/PreviewOverviewSettings":     ActionSettings,
+	"/schulkern.epochs.v1.ReportService/SaveOverviewSettings":        ActionSettings,
 	// The offerings of another level for one student (slice 2D.13): her coach, the secretary and the school admin.
 	"/schulkern.epochs.v1.PlanService/SetGridUnlock":         ActionGridUnlock,
 	"/schulkern.epochs.v1.PlanService/UnlockGridForStudents": ActionGridUnlock,
@@ -455,6 +458,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.learning.v1.YearReportService/PreviewYearReport":                    ActionYearReportFinish,
 	"/schulkern.learning.v1.YearReportService/FinishYearReport":                     ActionYearReportFinish,
 	"/schulkern.learning.v1.YearReportService/CorrectYearReport":                    ActionYearReportFinish,
+	"/schulkern.learning.v1.YearReportService/SetYearReportWithdrawal":              ActionYearReportFinish,
 	"/schulkern.learning.v1.YearReportService/GetYearReportFile":                    ActionYearReportRead,
 	"/schulkern.learning.v1.YearReportService/ListMyYearReports":                    ActionYearReportFamily,
 	"/schulkern.learning.v1.YearReportService/GetFinishedYearReport":                ActionYearReportFamily,

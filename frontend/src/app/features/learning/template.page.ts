@@ -24,7 +24,7 @@ import {
 import { focusAfterRender } from '../../core/focus';
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
-import { checked, value } from '../../core/people/labels';
+import { value } from '../../core/people/labels';
 import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -42,7 +42,6 @@ import {
   ofModules,
   paragraphs,
   scopeText,
-  untick,
 } from './labels';
 import { LearningApi, Saved, refusalOf } from './learning.api';
 import { LeaveAsk, Leaving } from './leave';
@@ -55,6 +54,15 @@ import { TimelinePanel } from './timeline-panel';
 
 /** The most characters of the title of the report, a section and the guide (DATA-MODEL *Year Report*). */
 const MAX = { title: 60, section: 120, guide: 4000 };
+
+/** What goes with the reports of a template (REQ-CUST-ACAD-078). */
+const ENCLOSURES = ['none', 'overview', 'year'] as const;
+type Enclosure = (typeof ENCLOSURES)[number];
+const ENCLOSURE_NAME: Readonly<Record<Enclosure, I18nKey>> = {
+  none: 'learning.encloses.none',
+  overview: 'learning.encloses.overview',
+  year: 'learning.encloses.year',
+};
 
 const TABS = ['structure', 'people', 'timeline', 'guide'] as const;
 type Tab = (typeof TABS)[number];
@@ -288,11 +296,20 @@ export class YearReportTemplatePage {
   }
 
   protected async setEnclosure(event: Event): Promise<void> {
-    const enclosesOverview = checked(event);
+    const chosen = value(event) as Enclosure;
+    const [enclosesOverview, enclosesYear] = [chosen !== 'none', chosen === 'year'];
     const saved = await this.act((t) =>
-      this.api.saveTemplate({ templateId: t.templateId, rowVersion: t.rowVersion, enclosesOverview }).then(() => true),
+      this.api
+        .saveTemplate({ templateId: t.templateId, rowVersion: t.rowVersion, enclosesOverview, enclosesYear })
+        .then(() => true),
     );
-    if (!saved) untick(event, this.template()?.enclosesOverview === true);
+    const t = this.template();
+    if (!saved && t) (event.target as HTMLSelectElement).value = this.enclosureOf(t);
+  }
+  protected readonly enclosures = ENCLOSURES;
+  protected readonly enclosureName = ENCLOSURE_NAME;
+  protected enclosureOf(t: YearReportTemplate): Enclosure {
+    return t.enclosesYear ? 'year' : t.enclosesOverview ? 'overview' : 'none';
   }
 
   protected titleOf(t: YearReportTemplate): SavedText {

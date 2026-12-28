@@ -2,16 +2,19 @@ package yearreport
 
 import (
 	"context"
+	"math"
+	"strconv"
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	shared "github.com/helios57/schulkern/backend/internal/core/texts"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
-// The enclosure *Modulübersicht* (YEAR-REPORT §3a; slice 6B.6; REQ-CUST-ACAD-078; UJ-02.S98): the table of the yearly evaluation, which epochs computes
-// and gives as finished rows. A finished version keeps its own copy.
+// The enclosure (YEAR-REPORT §3a; REQ-CUST-ACAD-078; UJ-02.S98, S128): the table of the yearly evaluation, or the whole of it, which epochs computes
+// and gives ready to be drawn. A finished version keeps its own copy.
 
 var (
 	wordOverview     = texts{"Modulübersicht {year}", "Aperçu des modules {year}", "Panoramica dei moduli {year}", "Module overview {year}"}
@@ -30,7 +33,7 @@ func (s base) enclose(ctx context.Context, db Querier, now time.Time, v *view) e
 	if !v.template.encloses || texts == nil || v.final || v.child.report.correcting() {
 		return nil
 	}
-	o, err := texts.Overview(ctx, db, now, v.template.language, v.child.id, v.year.id)
+	o, err := texts.Overview(ctx, db, now, v.template.language, v.child.id, v.year.id, v.template.whole)
 	if err != nil || o == nil {
 		return err
 	}
@@ -47,7 +50,82 @@ func overviewProto(o *people.YearOverview, lang i18n.Locale, year string) *learn
 		}
 		out.Epochs = append(out.Epochs, x)
 	}
+	out.Explanation = o.Explanation
+	if e := o.Evaluation; e != nil {
+		x := &learningv1.YearReportEvaluation{Title: e.Title, EpochsTitle: e.EpochsTitle, SubjectsTitle: e.SubjectsTitle, ModulesTitle: e.ModulesTitle}
+		for _, f := range e.Figures {
+			x.Figures = append(x.Figures, &learningv1.YearReportFigure{Label: f.Label, Value: f.Value, Text: f.Text})
+		}
+		for _, y := range e.Epochs {
+			x.Epochs = append(x.Epochs, &learningv1.YearReportEpochLine{Name: y.Name, Days: y.Days, First: y.First, Second: y.Second, Length: thousandths(y.Length), Done: thousandths(y.Done)})
+		}
+		for i, b := range e.Subjects {
+			x.Subjects = append(x.Subjects, &learningv1.YearReportBar{Name: b.Name, Value: b.Value, Track: thousandths(b.Track), Fill: thousandths(b.Fill), Light: packed(b.Light),
+				Strong: packed(b.Strong), Colour: e.Colours[i]})
+		}
+		out.Evaluation = x
+	}
 	return out
+}
+
+func thousandths(f float64) int32 { return int32(math.Round(f * 1000)) }
+
+// packed is a colour as 0xRRGGBB, colour reads it back.
+func packed(c pdf.RGB) uint32 {
+	b := func(f float64) uint32 { return uint32(math.Round(f * 255)) }
+	return b(c.R)<<16 | b(c.G)<<8 | b(c.B)
+}
+
+func colour(v uint32) pdf.RGB {
+	return pdf.RGB{R: float64(v>>16&255) / 255, G: float64(v>>8&255) / 255, B: float64(v&255) / 255}
+}
+
+// enclosure is what goes with the reports of a template, as the audit trail names it.
+func (t *template) enclosure() string {
+	if t.encloses && t.whole {
+		return "year"
+	}
+	return strconv.FormatBool(t.encloses)
+}
+
+// evaluation draws the first part of the yearly evaluation.
+func (s *sheet) evaluation(e *learningv1.YearReportEvaluation) {
+	const gap = 12.0
+	accent, figures := colour(s.content.GetAccent()), make([]pdf.Figure, len(e.GetFigures()))
+	for i, f := range e.GetFigures() {
+		figures[i] = pdf.Figure{Label: f.GetLabel(), Value: f.GetValue(), Text: f.GetText()}
+	}
+	title := func(text string, with float64) {
+		s.y -= 8
+		s.room(bodyLead + with)
+		s.page().Text(true, subheadSize, pdf.Margin, s.y, text)
+		s.y -= 8
+	}
+	if len(figures) > 0 {
+		height := pdf.FiguresHeight(figures, textWidth)
+		s.room(height + gap)
+		s.page().Figures(accent, pdf.Margin, s.y+4, textWidth, figures)
+		s.y -= height + gap
+	}
+	title(e.GetEpochsTitle(), 2*pdf.SpanHeight)
+	for i, x := range e.GetEpochs() {
+		s.room(pdf.SpanHeight)
+		s.y -= pdf.SpanHeight
+		s.page().Span(accent, pdf.Margin, s.y, textWidth, pdf.Span{Name: x.GetName(), Days: x.GetDays(), First: x.GetFirst(), Second: x.GetSecond(),
+			Length: float64(x.GetLength()) / 1000, Done: float64(x.GetDone()) / 1000}, i%2 == 0)
+	}
+	s.y -= gap
+	if len(e.GetSubjects()) == 0 {
+		return
+	}
+	title(e.GetSubjectsTitle(), 2*pdf.BarHeight)
+	for _, b := range e.GetSubjects() {
+		s.room(pdf.BarHeight)
+		s.y -= pdf.BarHeight
+		s.page().Bar(pdf.Margin, s.y, textWidth, pdf.Bar{Name: b.GetName(), Value: b.GetValue(), Track: float64(b.GetTrack()) / 1000, Fill: float64(b.GetFill()) / 1000,
+			Light: colour(b.GetLight()), Strong: colour(b.GetStrong())})
+	}
+	s.y -= gap
 }
 
 // overview draws the enclosure on a page of its own, with the rows of the yearly evaluation (pdf.StatusRow).
@@ -70,8 +148,19 @@ func (s *sheet) overview(o *learningv1.YearReportOverview) {
 		s.room(row.Height(title, bold))
 		s.y -= row.Draw(s.page(), s.y+row.Size, title, four, bold)
 	}
-	line(true, headSize, 18, o.GetTitle())
+	if e := o.GetEvaluation(); e != nil {
+		line(true, headSize, 18, e.GetTitle())
+		s.evaluation(e)
+		s.y -= 8
+		s.room(6 * row.Lead)
+		line(true, subheadSize, bodyLead, e.GetModulesTitle())
+	} else {
+		line(true, headSize, 18, o.GetTitle())
+	}
 	line(false, 9, 13, o.GetNote())
+	if box := shared.Box(o.GetExplanation()); box != nil {
+		s.y = box.Draw(s.page(), pdf.Margin, s.y+4, textWidth, foot, func() (*pdf.Page, float64) { s.begin(); return s.page(), s.y }) - 8
+	}
 	var head, cells = "", []string(nil)
 	if c := o.GetColumns(); len(c) == 6 {
 		head, cells = c[0]+" · "+c[1], c[2:]

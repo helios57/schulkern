@@ -11,6 +11,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -102,6 +103,9 @@ func (s *Service) GetYearReportPdf(ctx context.Context, req *epochsv1.GetYearRep
 	pc, err := printouts.LoadContext(ctx, s.db, p.UserID, now)
 	if err != nil {
 		return nil, s.done("reading the school", err)
+	}
+	if r.Explanation, err = catalog.Explanation(ctx, s.db, pc.Locale); err != nil {
+		return nil, s.done("reading the explanation", err)
 	}
 	year := printouts.YearName(r.YearFirst, r.YearLast, "-")
 	file, err := pdfFile("jahresauswertung-"+year+".pdf", printouts.YearReport(pc, r), int(r.Figures.Modules))

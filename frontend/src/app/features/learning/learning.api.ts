@@ -255,6 +255,7 @@ export class LearningApi {
       title: undefined,
       guide: undefined,
       enclosesOverview: undefined,
+      enclosesYear: undefined,
       visibleFrom: undefined,
       signer: undefined,
       signLine: undefined,
@@ -601,6 +602,15 @@ export class LearningApi {
       (idempotencyKey) => this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
       undefined,
       `${version}`,
+    );
+  }
+
+  /** Chooses whether the open correction takes the earlier versions back from the family. */
+  async withdraw(studentId: string, academicYearId: string, withdrawsEarlier: boolean): Promise<void> {
+    const method = this.reportsOf.methods.setYearReportWithdrawal;
+    const request = { studentId, academicYearId, withdrawsEarlier };
+    await this.once(`withdraw ${studentId}`, request, (idempotencyKey) =>
+      this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
     );
   }
 

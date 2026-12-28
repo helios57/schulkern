@@ -287,6 +287,8 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.ReportService/GetCoachStatistics":                     true,
 	"/schulkern.epochs.v1.ReportService/GetSchoolStatistics":                    true,
 	"/schulkern.epochs.v1.ReportService/ListTeacherYear":                        true,
+	"/schulkern.epochs.v1.ReportService/GetOverviewSettings":                    true,
+	"/schulkern.epochs.v1.ReportService/PreviewOverviewSettings":                true,
 	"/schulkern.comm.v1.AnnouncementService/ListAnnouncements":                  true,
 	"/schulkern.comm.v1.AnnouncementService/GetAnnouncement":                    true,
 	"/schulkern.comm.v1.AnnouncementService/GetAnnouncementForm":                true,

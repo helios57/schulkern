@@ -26,6 +26,8 @@ const EVENTS = [
   'schulkern.epochs.v1.OfferingFeedbackChanged',
   // A module that does not count any more, or counts again.
   'schulkern.epochs.v1.OfferingChanged',
+  // What the school explains about the overview.
+  'schulkern.epochs.v1.OverviewSettingsChanged',
 ];
 
 /** Whether two choices name the same. */

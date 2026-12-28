@@ -36,7 +36,7 @@ test('the office keeps the communes, and what a mother names holds once the offi
   await page.goto('/settings');
   await page.getByTestId('settings.communes').click();
   await expect(page.getByTestId('communes.none')).toBeVisible();
-  await expect(page.getByTestId('communes.mail')).toContainText('schickt den Gemeinden noch keine E-Mails');
+  await expect(page.getByTestId('communes.mail')).toContainText('schickt den Gemeinden keine E-Mails');
   await page.getByTestId('communes.month').selectOption({ label: 'September' });
   await page.getByTestId('communes.day').selectOption('1');
   await expect(page.getByTestId('communes.template.school')).toContainText('Schulbestätigung');
@@ -78,7 +78,7 @@ test('the office keeps the communes, and what a mother names holds once the offi
   await openForm(mother, 'Mael');
   const commune = field(mother, 'core.commune');
   await expect(commune.getByTestId('form.field.note')).toHaveText(
-    'Die Schule schickt der Schulgemeinde jedes Jahr eine Schulbestätigung für Ihr Kind.',
+    'Die Schule schickt der Schulgemeinde jedes Jahr eine Schulbestätigung für Ihr Kind. Sie bekommen eine Kopie davon.',
   );
   await commune.getByTestId('form.field.edit').click();
   await commune.getByTestId('form.edit.choice').selectOption({ label: BERGWIL.name });
@@ -132,7 +132,7 @@ test('on the day the school set the confirmations are ready, and the office fini
   await expect(page.getByTestId('people.dashboard.confirmations.due')).toContainText('Schulbestätigungen');
   await shot('UJ-19.S55', 'Dashboard');
   await page.getByTestId('people.dashboard.confirmations.due').click();
-  await expect(page.getByTestId('confirmations.noMail')).toContainText('schickt den Gemeinden noch keine E-Mails');
+  await expect(page.getByTestId('confirmations.noMail')).toContainText('schickt den Gemeinden keine E-Mails');
   await expect(group(page, TALWIL.name).getByTestId('confirmations.child')).toHaveText([/Leo Keller/]);
 
   // Timo has no commune: the office gives him one here, and he stands with it.

@@ -150,12 +150,13 @@ func year() *epochsv1.YearReport {
 
 func TestYearReport(t *testing.T) {
 	r := year()
+	r.Explanation = catalog.OverviewSettings{PassPercent: 60}.Shown(i18n.DeCH, "Spiel-Schule")
 	doc := printouts.YearReport(newContext(i18n.DeCH), r)
 	golden(t, "report-year", doc)
 	all := lines(doc)
 	noCut(t, all)
 	has(t, all, "Jahresauswertung 2026/27", "Vorläufig · Stand 08.03.2027", "Ø pro Epoche", "Schuljahr bisher", "keine Auswertung", "Alle Module im Schuljahr",
-		"13 WS unter dem Ziel", "Nicht abgeschlossene Module", "geplant")
+		"13 WS unter dem Ziel", "Nicht abgeschlossene Module", "geplant", "nicht abgeschl.", "Erklärungen zur Modulabschluss-Übersicht")
 	r.Complete = true
 	for _, y := range r.Epochs {
 		y.State = epochsv1.ReportState_REPORT_STATE_ENDED

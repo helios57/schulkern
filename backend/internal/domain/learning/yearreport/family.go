@@ -213,8 +213,7 @@ func loadFinished(ctx context.Context, db Querier, today time.Time, students []s
 	rows, err := db.Query(ctx, `
 		SELECT r.report_id::text, r.student_id::text, s.first_name, r.academic_year_id::text, y.name, lower(y.period)
 		FROM year_reports r JOIN students s USING (student_id) JOIN academic_years y USING (academic_year_id)
-		WHERE r.student_id = ANY($1::uuid[]) AND EXISTS (SELECT 1 FROM year_report_versions v WHERE v.report_id = r.report_id AND v.visible_from <= $2::date)
-		ORDER BY y.period DESC, s.first_name, r.student_id`, students, iso(today))
+		WHERE r.student_id = ANY($1::uuid[]) ORDER BY y.period DESC, s.first_name, r.student_id`, students)
 	if err != nil {
 		return nil, err
 	}
@@ -417,6 +416,9 @@ func (s *Reports) fileOf(ctx context.Context, tx pgx.Tx, p session.Principal, no
 	versions := v.child.report.versions
 	for _, x := range slices.Backward(versions) {
 		if req.GetVersion() == 0 || int(req.GetVersion()) == x.number {
+			if x.withdrawn != nil && !p.Roles.Has(authz.RoleSchoolAdmin) {
+				return version{}, errDenied
+			}
 			return x, nil
 		}
 	}

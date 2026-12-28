@@ -191,5 +191,12 @@ func (s *Service) GetYearReport(ctx context.Context, req *epochsv1.GetYearReport
 	if guardian {
 		report.Target = nil
 	}
+	l, err := localeOf(ctx, s.db, p.UserID)
+	if err == nil {
+		report.Explanation, err = catalog.Explanation(ctx, s.db, l)
+	}
+	if err != nil {
+		return nil, s.done("reading the explanation", err)
+	}
 	return &epochsv1.GetYearReportResponse{Report: report}, nil
 }

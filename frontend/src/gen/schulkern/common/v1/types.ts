@@ -71,6 +71,30 @@ export interface StudentLevel {
   epochLevelName: string;
 }
 
+/** A text of the school with its simple formatting, ready to be shown: the placeholders are filled, and there is no markup in it (REQ-CUST-ACAD-102). */
+export interface FormattedText {
+  /** The title; empty for none. */
+  title: string;
+  /** The paragraphs and the points of lists in their order. */
+  blocks: TextBlock[];
+}
+
+/** A paragraph, or a point of a list. */
+export interface TextBlock {
+  /** A point of a list. */
+  bullet: boolean;
+  /** What it says, piece by piece. */
+  runs: TextRun[];
+}
+
+/** A piece of a paragraph. */
+export interface TextRun {
+  /** The words with their spaces. */
+  text: string;
+  /** In bold. */
+  bold: boolean;
+}
+
 function createBaseLocalDate(): LocalDate {
   return { year: 0, month: 0, day: 0 };
 }
@@ -538,6 +562,261 @@ export const StudentLevel: MessageFns<StudentLevel> = {
     message.nextName = object.nextName ?? "";
     message.nextByHand = object.nextByHand ?? false;
     message.epochLevelName = object.epochLevelName ?? "";
+    return message;
+  },
+};
+
+function createBaseFormattedText(): FormattedText {
+  return { title: "", blocks: [] };
+}
+
+export const FormattedText: MessageFns<FormattedText> = {
+  encode(message: FormattedText, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.title !== "") {
+      writer.uint32(10).string(message.title);
+    }
+    for (const v of message.blocks) {
+      TextBlock.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FormattedText {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFormattedText();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.blocks.push(TextBlock.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FormattedText {
+    return {
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      blocks: globalThis.Array.isArray(object?.blocks) ? object.blocks.map((e: any) => TextBlock.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: FormattedText): unknown {
+    const obj: any = {};
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.blocks?.length) {
+      obj.blocks = message.blocks.map((e) => TextBlock.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FormattedText>): FormattedText {
+    return FormattedText.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FormattedText>): FormattedText {
+    const message = createBaseFormattedText();
+    message.title = object.title ?? "";
+    message.blocks = object.blocks?.map((e) => TextBlock.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseTextBlock(): TextBlock {
+  return { bullet: false, runs: [] };
+}
+
+export const TextBlock: MessageFns<TextBlock> = {
+  encode(message: TextBlock, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.bullet !== false) {
+      writer.uint32(8).bool(message.bullet);
+    }
+    for (const v of message.runs) {
+      TextRun.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TextBlock {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTextBlock();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.bullet = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.runs.push(TextRun.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TextBlock {
+    return {
+      bullet: isSet(object.bullet) ? globalThis.Boolean(object.bullet) : false,
+      runs: globalThis.Array.isArray(object?.runs) ? object.runs.map((e: any) => TextRun.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: TextBlock): unknown {
+    const obj: any = {};
+    if (message.bullet !== false) {
+      obj.bullet = message.bullet;
+    }
+    if (message.runs?.length) {
+      obj.runs = message.runs.map((e) => TextRun.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TextBlock>): TextBlock {
+    return TextBlock.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TextBlock>): TextBlock {
+    const message = createBaseTextBlock();
+    message.bullet = object.bullet ?? false;
+    message.runs = object.runs?.map((e) => TextRun.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseTextRun(): TextRun {
+  return { text: "", bold: false };
+}
+
+export const TextRun: MessageFns<TextRun> = {
+  encode(message: TextRun, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.text !== "") {
+      writer.uint32(10).string(message.text);
+    }
+    if (message.bold !== false) {
+      writer.uint32(16).bool(message.bold);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TextRun {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTextRun();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.bold = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TextRun {
+    return {
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      bold: isSet(object.bold) ? globalThis.Boolean(object.bold) : false,
+    };
+  },
+
+  toJSON(message: TextRun): unknown {
+    const obj: any = {};
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.bold !== false) {
+      obj.bold = message.bold;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TextRun>): TextRun {
+    return TextRun.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TextRun>): TextRun {
+    const message = createBaseTextRun();
+    message.text = object.text ?? "";
+    message.bold = object.bold ?? false;
     return message;
   },
 };

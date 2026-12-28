@@ -241,6 +241,8 @@ export class OfferingEditPage {
   /** The offerings of the module that become G1 when this second group is saved. */
   private relabel: Offering[] = [];
   protected readonly pass = signal('');
+  /** What the school asks for a completion (REQ-CUST-ACAD-103): a new offering begins with it, until somebody types. */
+  private proposedPass = '';
   /** Weekly hours in tenths; 0 until the module is loaded. */
   protected readonly workload = signal(0);
   protected readonly second = signal('');
@@ -659,6 +661,8 @@ export class OfferingEditPage {
           this.gridPicked = true;
           this.topic.set('');
         }
+        this.proposedPass = from ? '' : String(mine.proposedPassPercent || '');
+        this.proposePass();
         const asked = this.route.queryParamMap.get('epoch');
         this.epochId.set(mine.epochs.find((e) => e.id === asked)?.id ?? nextEpoch(mine.epochs)?.id ?? '');
         if (from && module) {
@@ -703,7 +707,19 @@ export class OfferingEditPage {
     this.teacherId.set(owner);
     if (this.second() === owner) this.second.set('');
     this.proposeGrid();
+    this.proposePass();
     this.changed();
+  }
+
+  /** Only what ends with a completion begins with the percentage of the school. */
+  private proposePass(): void {
+    if (this.proposedPass) this.pass.set(this.noHours() ? '' : this.proposedPass);
+  }
+
+  protected typePass(text: string): void {
+    this.proposedPass = '';
+    this.pass.set(text);
+    this.status.set(null);
   }
 
   /** The office picks the teacher the offering is for: her students' grid. */
@@ -922,6 +938,7 @@ export class OfferingEditPage {
     const module = this.module();
     this.form.set(kind === module?.kind ? ModuleKind.MODULE_KIND_UNSPECIFIED : kind);
     this.typeId.set('');
+    this.proposePass();
     if (this.noHours()) this.workload.set(0);
     else if (this.workload() === 0) this.workload.set(module?.workloadTenths || WORKLOADS[0]!);
     if (this.needsTime()) this.noFixedTime.set(false);

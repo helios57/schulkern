@@ -1904,8 +1904,10 @@ type ListMyOfferingsResponse struct {
 	// teacher of and those enrolled in her offerings of an epoch that has not ended; in the holidays the grid of their next enrolment. A
 	// tie goes to the default grid, then by name. Empty without such a student: the form of a new offering proposes a grid with it.
 	StudentsGridId string `protobuf:"bytes,4,opt,name=students_grid_id,json=studentsGridId,proto3" json:"students_grid_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The percentage for the completion that the form of a new offering proposes (REQ-CUST-ACAD-103).
+	ProposedPassPercent int32 `protobuf:"varint,5,opt,name=proposed_pass_percent,json=proposedPassPercent,proto3" json:"proposed_pass_percent,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ListMyOfferingsResponse) Reset() {
@@ -1964,6 +1966,13 @@ func (x *ListMyOfferingsResponse) GetStudentsGridId() string {
 		return x.StudentsGridId
 	}
 	return ""
+}
+
+func (x *ListMyOfferingsResponse) GetProposedPassPercent() int32 {
+	if x != nil {
+		return x.ProposedPassPercent
+	}
+	return 0
 }
 
 // Asks for one offering.
@@ -4897,12 +4906,13 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"groupLabel\x12#\n" +
 	"\rteacher_names\x18\x04 \x03(\tR\fteacherNames\x12\x16\n" +
 	"\x06reason\x18\x05 \x01(\tR\x06reason\"\x18\n" +
-	"\x16ListMyOfferingsRequest\"\xf4\x01\n" +
+	"\x16ListMyOfferingsRequest\"\xa8\x02\n" +
 	"\x17ListMyOfferingsResponse\x12;\n" +
 	"\tofferings\x18\x01 \x03(\v2\x1d.schulkern.epochs.v1.OfferingR\tofferings\x122\n" +
 	"\x06epochs\x18\x02 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x12>\n" +
 	"\bteachers\x18\x03 \x03(\v2\".schulkern.epochs.v1.TeacherOptionR\bteachers\x12(\n" +
-	"\x10students_grid_id\x18\x04 \x01(\tR\x0estudentsGridId\"5\n" +
+	"\x10students_grid_id\x18\x04 \x01(\tR\x0estudentsGridId\x122\n" +
+	"\x15proposed_pass_percent\x18\x05 \x01(\x05R\x13proposedPassPercent\"5\n" +
 	"\x12GetOfferingRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\"\x9a\x01\n" +

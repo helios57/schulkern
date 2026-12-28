@@ -38,6 +38,7 @@ import { ReadingPanel } from './reading-panel';
 import { ReportField } from './report-field';
 import { SectionNotes } from './section-notes';
 import { queryParam, routeParam } from './params';
+import { Withdrawal } from './withdrawal';
 
 /**
  * The report of one child (board YearReport; slice 6B.2; REQ-CUST-ACAD-071, REQ-CUST-GOV-046; UJ-02.S82, S83, E80, E95): the sections as they will be
@@ -60,6 +61,7 @@ import { queryParam, routeParam } from './params';
     ReportField,
     RouterLink,
     SectionNotes,
+    Withdrawal,
   ],
   templateUrl: './report.page.html',
   host: { class: 'sk-page' },

@@ -554,6 +554,8 @@ message ListMyOfferingsResponse {
   // teacher of and those enrolled in her offerings of an epoch that has not ended; in the holidays the grid of their next enrolment. A
   // tie goes to the default grid, then by name. Empty without such a student: the form of a new offering proposes a grid with it.
   string students_grid_id = 4;
+  // The percentage for the completion that the form of a new offering proposes (REQ-CUST-ACAD-103).
+  int32 proposed_pass_percent = 5;
 }
 
 // Asks for one offering.

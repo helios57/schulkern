@@ -2,6 +2,14 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-28: the module overview of the year (issues 552, 553, 554 and 557)
+
+The school leadership writes what stands beside the module overview of the year, with a preview, paragraphs, lists, bold words and two placeholders. It is read in the evaluation, in its PDF and in the enclosure of the year report; an empty text shows nothing. What the school asks for a completion is a setting, 60 per cent at first, and a new offering begins with it.
+
+A template of the year report encloses the module overview alone or the whole evaluation of the year. The table has the column *nicht abgeschl.* Whoever corrects a finished report can withdraw the earlier version: once the new one is finished the family reads only that, and the school leadership keeps the old one.
+
+Questions answered by the owner on 2026-12-28: the school sends the confirmations to the communes without asking the parents, and the form tells them, with the copy they get (543). Schulkern sends no emails to communes, also none with a protected link (544). The federal data protection act applies to the school, and the periods and templates stay (545). Before the first real payroll the school calculates two months in parallel (546).
+
 ## 2026-12-27: the end of the year reports (issues 548, 549, 550 and 553)
 
 A year report can end with place, date, a line of the school, a signature and the name. The school says for each template who signs: nobody, the school leadership or the child's coach. Everybody who signs keeps the picture of the own signature in the account; without one there is room to sign by hand. What is finished keeps its end.

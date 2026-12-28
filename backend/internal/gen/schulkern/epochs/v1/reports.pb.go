@@ -266,6 +266,438 @@ func (SubjectGroup) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{3}
 }
 
+// What the school says about the module overview, and what it asks for a completion.
+type OverviewSettings struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The title of the box (at most 120 characters).
+	Title string `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	// The text (at most 4000 characters): every line is a paragraph, one that begins with "- " a point of a list, **words** are bold; {Schule} is the name of
+	// the school, {Mindestprozent} is pass_percent. Empty: there is no box.
+	Body string `protobuf:"bytes,2,opt,name=body,proto3" json:"body,omitempty"`
+	// What a new offering proposes as the percentage for its completion (1 to 100). Schulkern computes nothing with it.
+	PassPercent int32 `protobuf:"varint,3,opt,name=pass_percent,json=passPercent,proto3" json:"pass_percent,omitempty"`
+	// The version for SaveOverviewSettings; 0 while nothing was saved.
+	RowVersion    int64 `protobuf:"varint,4,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OverviewSettings) Reset() {
+	*x = OverviewSettings{}
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverviewSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverviewSettings) ProtoMessage() {}
+
+func (x *OverviewSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverviewSettings.ProtoReflect.Descriptor instead.
+func (*OverviewSettings) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *OverviewSettings) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *OverviewSettings) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+func (x *OverviewSettings) GetPassPercent() int32 {
+	if x != nil {
+		return x.PassPercent
+	}
+	return 0
+}
+
+func (x *OverviewSettings) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
+}
+
+// Asks for the settings.
+type GetOverviewSettingsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOverviewSettingsRequest) Reset() {
+	*x = GetOverviewSettingsRequest{}
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOverviewSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOverviewSettingsRequest) ProtoMessage() {}
+
+func (x *GetOverviewSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOverviewSettingsRequest.ProtoReflect.Descriptor instead.
+func (*GetOverviewSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{1}
+}
+
+// The settings.
+type GetOverviewSettingsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What holds; while the school wrote no text, that of the program in the caller's language.
+	Settings *OverviewSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	// The title of the program, to begin again with.
+	StandardTitle string `protobuf:"bytes,2,opt,name=standard_title,json=standardTitle,proto3" json:"standard_title,omitempty"`
+	// The text of the program.
+	StandardBody string `protobuf:"bytes,3,opt,name=standard_body,json=standardBody,proto3" json:"standard_body,omitempty"`
+	// The words that can stand in braces.
+	Placeholders []string `protobuf:"bytes,4,rep,name=placeholders,proto3" json:"placeholders,omitempty"`
+	// How the text looks.
+	Shown         *v1.FormattedText `protobuf:"bytes,5,opt,name=shown,proto3" json:"shown,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOverviewSettingsResponse) Reset() {
+	*x = GetOverviewSettingsResponse{}
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOverviewSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOverviewSettingsResponse) ProtoMessage() {}
+
+func (x *GetOverviewSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOverviewSettingsResponse.ProtoReflect.Descriptor instead.
+func (*GetOverviewSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetOverviewSettingsResponse) GetSettings() *OverviewSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *GetOverviewSettingsResponse) GetStandardTitle() string {
+	if x != nil {
+		return x.StandardTitle
+	}
+	return ""
+}
+
+func (x *GetOverviewSettingsResponse) GetStandardBody() string {
+	if x != nil {
+		return x.StandardBody
+	}
+	return ""
+}
+
+func (x *GetOverviewSettingsResponse) GetPlaceholders() []string {
+	if x != nil {
+		return x.Placeholders
+	}
+	return nil
+}
+
+func (x *GetOverviewSettingsResponse) GetShown() *v1.FormattedText {
+	if x != nil {
+		return x.Shown
+	}
+	return nil
+}
+
+// Asks how a text would look.
+type PreviewOverviewSettingsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What is typed; the version does not matter.
+	Settings      *OverviewSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewOverviewSettingsRequest) Reset() {
+	*x = PreviewOverviewSettingsRequest{}
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewOverviewSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewOverviewSettingsRequest) ProtoMessage() {}
+
+func (x *PreviewOverviewSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewOverviewSettingsRequest.ProtoReflect.Descriptor instead.
+func (*PreviewOverviewSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PreviewOverviewSettingsRequest) GetSettings() *OverviewSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+// How it would look.
+type PreviewOverviewSettingsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The text; absent when there would be no box.
+	Shown         *v1.FormattedText `protobuf:"bytes,1,opt,name=shown,proto3" json:"shown,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewOverviewSettingsResponse) Reset() {
+	*x = PreviewOverviewSettingsResponse{}
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewOverviewSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewOverviewSettingsResponse) ProtoMessage() {}
+
+func (x *PreviewOverviewSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewOverviewSettingsResponse.ProtoReflect.Descriptor instead.
+func (*PreviewOverviewSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *PreviewOverviewSettingsResponse) GetShown() *v1.FormattedText {
+	if x != nil {
+		return x.Shown
+	}
+	return nil
+}
+
+// Saves the settings.
+type SaveOverviewSettingsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID chosen by the client; a repeated request gets the first answer.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The settings with the version they were opened with. The text of the program itself is stored as such and is read in every language.
+	Settings      *OverviewSettings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveOverviewSettingsRequest) Reset() {
+	*x = SaveOverviewSettingsRequest{}
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveOverviewSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveOverviewSettingsRequest) ProtoMessage() {}
+
+func (x *SaveOverviewSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveOverviewSettingsRequest.ProtoReflect.Descriptor instead.
+func (*SaveOverviewSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SaveOverviewSettingsRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SaveOverviewSettingsRequest) GetSettings() *OverviewSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+// The settings as they are now.
+type SaveOverviewSettingsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What holds.
+	Settings *OverviewSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	// How the text looks.
+	Shown         *v1.FormattedText `protobuf:"bytes,2,opt,name=shown,proto3" json:"shown,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveOverviewSettingsResponse) Reset() {
+	*x = SaveOverviewSettingsResponse{}
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveOverviewSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveOverviewSettingsResponse) ProtoMessage() {}
+
+func (x *SaveOverviewSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveOverviewSettingsResponse.ProtoReflect.Descriptor instead.
+func (*SaveOverviewSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SaveOverviewSettingsResponse) GetSettings() *OverviewSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *SaveOverviewSettingsResponse) GetShown() *v1.FormattedText {
+	if x != nil {
+		return x.Shown
+	}
+	return nil
+}
+
+// Live event: the settings of the module overview changed.
+type OverviewSettingsChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OverviewSettingsChanged) Reset() {
+	*x = OverviewSettingsChanged{}
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverviewSettingsChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverviewSettingsChanged) ProtoMessage() {}
+
+func (x *OverviewSettingsChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverviewSettingsChanged.ProtoReflect.Descriptor instead.
+func (*OverviewSettingsChanged) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{7}
+}
+
 // What the evaluations are narrowed to; an empty part is all.
 type ReportChoice struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -281,7 +713,7 @@ type ReportChoice struct {
 
 func (x *ReportChoice) Reset() {
 	*x = ReportChoice{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[0]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -293,7 +725,7 @@ func (x *ReportChoice) String() string {
 func (*ReportChoice) ProtoMessage() {}
 
 func (x *ReportChoice) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[0]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -306,7 +738,7 @@ func (x *ReportChoice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportChoice.ProtoReflect.Descriptor instead.
 func (*ReportChoice) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{0}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ReportChoice) GetSiteId() string {
@@ -343,7 +775,7 @@ type ReportOption struct {
 
 func (x *ReportOption) Reset() {
 	*x = ReportOption{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[1]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -355,7 +787,7 @@ func (x *ReportOption) String() string {
 func (*ReportOption) ProtoMessage() {}
 
 func (x *ReportOption) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[1]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -368,7 +800,7 @@ func (x *ReportOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportOption.ProtoReflect.Descriptor instead.
 func (*ReportOption) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{1}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ReportOption) GetId() string {
@@ -405,7 +837,7 @@ type ReportFilter struct {
 
 func (x *ReportFilter) Reset() {
 	*x = ReportFilter{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[2]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -417,7 +849,7 @@ func (x *ReportFilter) String() string {
 func (*ReportFilter) ProtoMessage() {}
 
 func (x *ReportFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[2]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -430,7 +862,7 @@ func (x *ReportFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportFilter.ProtoReflect.Descriptor instead.
 func (*ReportFilter) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ReportFilter) GetSites() []*ReportOption {
@@ -481,7 +913,7 @@ type SaveReportChoiceRequest struct {
 
 func (x *SaveReportChoiceRequest) Reset() {
 	*x = SaveReportChoiceRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[3]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -493,7 +925,7 @@ func (x *SaveReportChoiceRequest) String() string {
 func (*SaveReportChoiceRequest) ProtoMessage() {}
 
 func (x *SaveReportChoiceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[3]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -506,7 +938,7 @@ func (x *SaveReportChoiceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveReportChoiceRequest.ProtoReflect.Descriptor instead.
 func (*SaveReportChoiceRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SaveReportChoiceRequest) GetIdempotencyKey() string {
@@ -532,7 +964,7 @@ type SaveReportChoiceResponse struct {
 
 func (x *SaveReportChoiceResponse) Reset() {
 	*x = SaveReportChoiceResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -544,7 +976,7 @@ func (x *SaveReportChoiceResponse) String() string {
 func (*SaveReportChoiceResponse) ProtoMessage() {}
 
 func (x *SaveReportChoiceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -557,7 +989,7 @@ func (x *SaveReportChoiceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveReportChoiceResponse.ProtoReflect.Descriptor instead.
 func (*SaveReportChoiceResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{12}
 }
 
 // The request of SetReportTargetPrint.
@@ -575,7 +1007,7 @@ type SetReportTargetPrintRequest struct {
 
 func (x *SetReportTargetPrintRequest) Reset() {
 	*x = SetReportTargetPrintRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -587,7 +1019,7 @@ func (x *SetReportTargetPrintRequest) String() string {
 func (*SetReportTargetPrintRequest) ProtoMessage() {}
 
 func (x *SetReportTargetPrintRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -600,7 +1032,7 @@ func (x *SetReportTargetPrintRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetReportTargetPrintRequest.ProtoReflect.Descriptor instead.
 func (*SetReportTargetPrintRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SetReportTargetPrintRequest) GetIdempotencyKey() string {
@@ -633,7 +1065,7 @@ type SetReportTargetPrintResponse struct {
 
 func (x *SetReportTargetPrintResponse) Reset() {
 	*x = SetReportTargetPrintResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -645,7 +1077,7 @@ func (x *SetReportTargetPrintResponse) String() string {
 func (*SetReportTargetPrintResponse) ProtoMessage() {}
 
 func (x *SetReportTargetPrintResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -658,7 +1090,7 @@ func (x *SetReportTargetPrintResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetReportTargetPrintResponse.ProtoReflect.Descriptor instead.
 func (*SetReportTargetPrintResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{14}
 }
 
 // The sums of some modules. Study time, trials and withdrawn modules are in none of them.
@@ -690,7 +1122,7 @@ type ReportFigures struct {
 
 func (x *ReportFigures) Reset() {
 	*x = ReportFigures{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -702,7 +1134,7 @@ func (x *ReportFigures) String() string {
 func (*ReportFigures) ProtoMessage() {}
 
 func (x *ReportFigures) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -715,7 +1147,7 @@ func (x *ReportFigures) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportFigures.ProtoReflect.Descriptor instead.
 func (*ReportFigures) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ReportFigures) GetModules() int32 {
@@ -807,7 +1239,7 @@ type ReportTarget struct {
 
 func (x *ReportTarget) Reset() {
 	*x = ReportTarget{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -819,7 +1251,7 @@ func (x *ReportTarget) String() string {
 func (*ReportTarget) ProtoMessage() {}
 
 func (x *ReportTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -832,7 +1264,7 @@ func (x *ReportTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportTarget.ProtoReflect.Descriptor instead.
 func (*ReportTarget) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ReportTarget) GetMinTenths() int32 {
@@ -901,7 +1333,7 @@ type ReportModule struct {
 
 func (x *ReportModule) Reset() {
 	*x = ReportModule{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -913,7 +1345,7 @@ func (x *ReportModule) String() string {
 func (*ReportModule) ProtoMessage() {}
 
 func (x *ReportModule) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -926,7 +1358,7 @@ func (x *ReportModule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportModule.ProtoReflect.Descriptor instead.
 func (*ReportModule) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ReportModule) GetEnrolmentId() string {
@@ -1030,7 +1462,7 @@ type UncountedModule struct {
 
 func (x *UncountedModule) Reset() {
 	*x = UncountedModule{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1042,7 +1474,7 @@ func (x *UncountedModule) String() string {
 func (*UncountedModule) ProtoMessage() {}
 
 func (x *UncountedModule) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1055,7 +1487,7 @@ func (x *UncountedModule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UncountedModule.ProtoReflect.Descriptor instead.
 func (*UncountedModule) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *UncountedModule) GetTitle() string {
@@ -1124,7 +1556,7 @@ type SubjectFigures struct {
 
 func (x *SubjectFigures) Reset() {
 	*x = SubjectFigures{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1136,7 +1568,7 @@ func (x *SubjectFigures) String() string {
 func (*SubjectFigures) ProtoMessage() {}
 
 func (x *SubjectFigures) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1149,7 +1581,7 @@ func (x *SubjectFigures) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubjectFigures.ProtoReflect.Descriptor instead.
 func (*SubjectFigures) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SubjectFigures) GetGroup() SubjectGroup {
@@ -1220,7 +1652,7 @@ type EpochReport struct {
 
 func (x *EpochReport) Reset() {
 	*x = EpochReport{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1232,7 +1664,7 @@ func (x *EpochReport) String() string {
 func (*EpochReport) ProtoMessage() {}
 
 func (x *EpochReport) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1245,7 +1677,7 @@ func (x *EpochReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EpochReport.ProtoReflect.Descriptor instead.
 func (*EpochReport) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *EpochReport) GetStudentId() string {
@@ -1370,7 +1802,7 @@ type CoachRemark struct {
 
 func (x *CoachRemark) Reset() {
 	*x = CoachRemark{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1382,7 +1814,7 @@ func (x *CoachRemark) String() string {
 func (*CoachRemark) ProtoMessage() {}
 
 func (x *CoachRemark) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1395,7 +1827,7 @@ func (x *CoachRemark) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoachRemark.ProtoReflect.Descriptor instead.
 func (*CoachRemark) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CoachRemark) GetText() string {
@@ -1451,7 +1883,7 @@ type YearEpoch struct {
 
 func (x *YearEpoch) Reset() {
 	*x = YearEpoch{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1463,7 +1895,7 @@ func (x *YearEpoch) String() string {
 func (*YearEpoch) ProtoMessage() {}
 
 func (x *YearEpoch) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1476,7 +1908,7 @@ func (x *YearEpoch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearEpoch.ProtoReflect.Descriptor instead.
 func (*YearEpoch) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *YearEpoch) GetEpoch() *Epoch {
@@ -1564,14 +1996,16 @@ type YearReport struct {
 	// The sums by subject of the epochs that have started.
 	Subjects []*SubjectFigures `protobuf:"bytes,15,rep,name=subjects,proto3" json:"subjects,omitempty"`
 	// The target is printed on the PDFs of this student (SetReportTargetPrint).
-	PrintTarget   bool `protobuf:"varint,16,opt,name=print_target,json=printTarget,proto3" json:"print_target,omitempty"`
+	PrintTarget bool `protobuf:"varint,16,opt,name=print_target,json=printTarget,proto3" json:"print_target,omitempty"`
+	// What the school explains about the modules of the year (REQ-CUST-ACAD-102); absent for no text.
+	Explanation   *v1.FormattedText `protobuf:"bytes,17,opt,name=explanation,proto3" json:"explanation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *YearReport) Reset() {
 	*x = YearReport{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1583,7 +2017,7 @@ func (x *YearReport) String() string {
 func (*YearReport) ProtoMessage() {}
 
 func (x *YearReport) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1596,7 +2030,7 @@ func (x *YearReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearReport.ProtoReflect.Descriptor instead.
 func (*YearReport) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *YearReport) GetStudentId() string {
@@ -1711,6 +2145,13 @@ func (x *YearReport) GetPrintTarget() bool {
 	return false
 }
 
+func (x *YearReport) GetExplanation() *v1.FormattedText {
+	if x != nil {
+		return x.Explanation
+	}
+	return nil
+}
+
 // The request of GetYearReport.
 type GetYearReportRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1726,7 +2167,7 @@ type GetYearReportRequest struct {
 
 func (x *GetYearReportRequest) Reset() {
 	*x = GetYearReportRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1738,7 +2179,7 @@ func (x *GetYearReportRequest) String() string {
 func (*GetYearReportRequest) ProtoMessage() {}
 
 func (x *GetYearReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1751,7 +2192,7 @@ func (x *GetYearReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearReportRequest.ProtoReflect.Descriptor instead.
 func (*GetYearReportRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GetYearReportRequest) GetStudentId() string {
@@ -1786,7 +2227,7 @@ type GetYearReportResponse struct {
 
 func (x *GetYearReportResponse) Reset() {
 	*x = GetYearReportResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1798,7 +2239,7 @@ func (x *GetYearReportResponse) String() string {
 func (*GetYearReportResponse) ProtoMessage() {}
 
 func (x *GetYearReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1811,7 +2252,7 @@ func (x *GetYearReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearReportResponse.ProtoReflect.Descriptor instead.
 func (*GetYearReportResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetYearReportResponse) GetReport() *YearReport {
@@ -1836,7 +2277,7 @@ type GetEpochReportPdfRequest struct {
 
 func (x *GetEpochReportPdfRequest) Reset() {
 	*x = GetEpochReportPdfRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1848,7 +2289,7 @@ func (x *GetEpochReportPdfRequest) String() string {
 func (*GetEpochReportPdfRequest) ProtoMessage() {}
 
 func (x *GetEpochReportPdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1861,7 +2302,7 @@ func (x *GetEpochReportPdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEpochReportPdfRequest.ProtoReflect.Descriptor instead.
 func (*GetEpochReportPdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetEpochReportPdfRequest) GetStudentId() string {
@@ -1896,7 +2337,7 @@ type GetEpochReportPdfResponse struct {
 
 func (x *GetEpochReportPdfResponse) Reset() {
 	*x = GetEpochReportPdfResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1908,7 +2349,7 @@ func (x *GetEpochReportPdfResponse) String() string {
 func (*GetEpochReportPdfResponse) ProtoMessage() {}
 
 func (x *GetEpochReportPdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1921,7 +2362,7 @@ func (x *GetEpochReportPdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEpochReportPdfResponse.ProtoReflect.Descriptor instead.
 func (*GetEpochReportPdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetEpochReportPdfResponse) GetFile() *ExportFile {
@@ -1946,7 +2387,7 @@ type GetYearReportPdfRequest struct {
 
 func (x *GetYearReportPdfRequest) Reset() {
 	*x = GetYearReportPdfRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1958,7 +2399,7 @@ func (x *GetYearReportPdfRequest) String() string {
 func (*GetYearReportPdfRequest) ProtoMessage() {}
 
 func (x *GetYearReportPdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1971,7 +2412,7 @@ func (x *GetYearReportPdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearReportPdfRequest.ProtoReflect.Descriptor instead.
 func (*GetYearReportPdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetYearReportPdfRequest) GetStudentId() string {
@@ -2006,7 +2447,7 @@ type GetYearReportPdfResponse struct {
 
 func (x *GetYearReportPdfResponse) Reset() {
 	*x = GetYearReportPdfResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[21]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2018,7 +2459,7 @@ func (x *GetYearReportPdfResponse) String() string {
 func (*GetYearReportPdfResponse) ProtoMessage() {}
 
 func (x *GetYearReportPdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[21]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2031,7 +2472,7 @@ func (x *GetYearReportPdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearReportPdfResponse.ProtoReflect.Descriptor instead.
 func (*GetYearReportPdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetYearReportPdfResponse) GetFile() *ExportFile {
@@ -2056,7 +2497,7 @@ type GetEpochReportRequest struct {
 
 func (x *GetEpochReportRequest) Reset() {
 	*x = GetEpochReportRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[22]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2068,7 +2509,7 @@ func (x *GetEpochReportRequest) String() string {
 func (*GetEpochReportRequest) ProtoMessage() {}
 
 func (x *GetEpochReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[22]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2081,7 +2522,7 @@ func (x *GetEpochReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEpochReportRequest.ProtoReflect.Descriptor instead.
 func (*GetEpochReportRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetEpochReportRequest) GetStudentId() string {
@@ -2122,7 +2563,7 @@ type GetEpochReportResponse struct {
 
 func (x *GetEpochReportResponse) Reset() {
 	*x = GetEpochReportResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[23]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2134,7 +2575,7 @@ func (x *GetEpochReportResponse) String() string {
 func (*GetEpochReportResponse) ProtoMessage() {}
 
 func (x *GetEpochReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[23]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2147,7 +2588,7 @@ func (x *GetEpochReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEpochReportResponse.ProtoReflect.Descriptor instead.
 func (*GetEpochReportResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GetEpochReportResponse) GetReport() *EpochReport {
@@ -2197,7 +2638,7 @@ type StatisticsPeriod struct {
 
 func (x *StatisticsPeriod) Reset() {
 	*x = StatisticsPeriod{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[24]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2209,7 +2650,7 @@ func (x *StatisticsPeriod) String() string {
 func (*StatisticsPeriod) ProtoMessage() {}
 
 func (x *StatisticsPeriod) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[24]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2222,7 +2663,7 @@ func (x *StatisticsPeriod) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatisticsPeriod.ProtoReflect.Descriptor instead.
 func (*StatisticsPeriod) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *StatisticsPeriod) GetYearId() string {
@@ -2279,7 +2720,7 @@ type StatisticsEpoch struct {
 
 func (x *StatisticsEpoch) Reset() {
 	*x = StatisticsEpoch{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[25]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2291,7 +2732,7 @@ func (x *StatisticsEpoch) String() string {
 func (*StatisticsEpoch) ProtoMessage() {}
 
 func (x *StatisticsEpoch) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[25]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2304,7 +2745,7 @@ func (x *StatisticsEpoch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatisticsEpoch.ProtoReflect.Descriptor instead.
 func (*StatisticsEpoch) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *StatisticsEpoch) GetNumber() int32 {
@@ -2373,7 +2814,7 @@ type StatisticsRow struct {
 
 func (x *StatisticsRow) Reset() {
 	*x = StatisticsRow{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[26]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2385,7 +2826,7 @@ func (x *StatisticsRow) String() string {
 func (*StatisticsRow) ProtoMessage() {}
 
 func (x *StatisticsRow) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[26]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2398,7 +2839,7 @@ func (x *StatisticsRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatisticsRow.ProtoReflect.Descriptor instead.
 func (*StatisticsRow) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *StatisticsRow) GetStudentId() string {
@@ -2499,7 +2940,7 @@ type FeedbackStatistics struct {
 
 func (x *FeedbackStatistics) Reset() {
 	*x = FeedbackStatistics{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[27]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2511,7 +2952,7 @@ func (x *FeedbackStatistics) String() string {
 func (*FeedbackStatistics) ProtoMessage() {}
 
 func (x *FeedbackStatistics) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[27]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2524,7 +2965,7 @@ func (x *FeedbackStatistics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedbackStatistics.ProtoReflect.Descriptor instead.
 func (*FeedbackStatistics) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *FeedbackStatistics) GetStudentId() string {
@@ -2599,7 +3040,7 @@ type StatisticsSummary struct {
 
 func (x *StatisticsSummary) Reset() {
 	*x = StatisticsSummary{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[28]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2611,7 +3052,7 @@ func (x *StatisticsSummary) String() string {
 func (*StatisticsSummary) ProtoMessage() {}
 
 func (x *StatisticsSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[28]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2624,7 +3065,7 @@ func (x *StatisticsSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatisticsSummary.ProtoReflect.Descriptor instead.
 func (*StatisticsSummary) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *StatisticsSummary) GetStudents() int32 {
@@ -2716,7 +3157,7 @@ type Statistics struct {
 
 func (x *Statistics) Reset() {
 	*x = Statistics{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[29]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2728,7 +3169,7 @@ func (x *Statistics) String() string {
 func (*Statistics) ProtoMessage() {}
 
 func (x *Statistics) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[29]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2741,7 +3182,7 @@ func (x *Statistics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Statistics.ProtoReflect.Descriptor instead.
 func (*Statistics) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *Statistics) GetState() ReportState {
@@ -2798,7 +3239,7 @@ type StatisticsCoach struct {
 
 func (x *StatisticsCoach) Reset() {
 	*x = StatisticsCoach{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[30]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2810,7 +3251,7 @@ func (x *StatisticsCoach) String() string {
 func (*StatisticsCoach) ProtoMessage() {}
 
 func (x *StatisticsCoach) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[30]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2823,7 +3264,7 @@ func (x *StatisticsCoach) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatisticsCoach.ProtoReflect.Descriptor instead.
 func (*StatisticsCoach) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *StatisticsCoach) GetUserId() string {
@@ -2880,7 +3321,7 @@ type GetCoachStatisticsRequest struct {
 
 func (x *GetCoachStatisticsRequest) Reset() {
 	*x = GetCoachStatisticsRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[31]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2892,7 +3333,7 @@ func (x *GetCoachStatisticsRequest) String() string {
 func (*GetCoachStatisticsRequest) ProtoMessage() {}
 
 func (x *GetCoachStatisticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[31]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2905,7 +3346,7 @@ func (x *GetCoachStatisticsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCoachStatisticsRequest.ProtoReflect.Descriptor instead.
 func (*GetCoachStatisticsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *GetCoachStatisticsRequest) GetCoachUserId() string {
@@ -2962,7 +3403,7 @@ type GetCoachStatisticsResponse struct {
 
 func (x *GetCoachStatisticsResponse) Reset() {
 	*x = GetCoachStatisticsResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[32]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2974,7 +3415,7 @@ func (x *GetCoachStatisticsResponse) String() string {
 func (*GetCoachStatisticsResponse) ProtoMessage() {}
 
 func (x *GetCoachStatisticsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[32]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2987,7 +3428,7 @@ func (x *GetCoachStatisticsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCoachStatisticsResponse.ProtoReflect.Descriptor instead.
 func (*GetCoachStatisticsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GetCoachStatisticsResponse) GetCoach() *StatisticsCoach {
@@ -3046,7 +3487,7 @@ type GetCoachOverviewPdfRequest struct {
 
 func (x *GetCoachOverviewPdfRequest) Reset() {
 	*x = GetCoachOverviewPdfRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[33]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3058,7 +3499,7 @@ func (x *GetCoachOverviewPdfRequest) String() string {
 func (*GetCoachOverviewPdfRequest) ProtoMessage() {}
 
 func (x *GetCoachOverviewPdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[33]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3071,7 +3512,7 @@ func (x *GetCoachOverviewPdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCoachOverviewPdfRequest.ProtoReflect.Descriptor instead.
 func (*GetCoachOverviewPdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{33}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *GetCoachOverviewPdfRequest) GetCoachUserId() string {
@@ -3127,7 +3568,7 @@ type GetCoachOverviewPdfResponse struct {
 
 func (x *GetCoachOverviewPdfResponse) Reset() {
 	*x = GetCoachOverviewPdfResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[34]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3139,7 +3580,7 @@ func (x *GetCoachOverviewPdfResponse) String() string {
 func (*GetCoachOverviewPdfResponse) ProtoMessage() {}
 
 func (x *GetCoachOverviewPdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[34]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3152,7 +3593,7 @@ func (x *GetCoachOverviewPdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCoachOverviewPdfResponse.ProtoReflect.Descriptor instead.
 func (*GetCoachOverviewPdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{34}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *GetCoachOverviewPdfResponse) GetFile() *ExportFile {
@@ -3183,7 +3624,7 @@ type GetCoachReportsPdfRequest struct {
 
 func (x *GetCoachReportsPdfRequest) Reset() {
 	*x = GetCoachReportsPdfRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[35]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3195,7 +3636,7 @@ func (x *GetCoachReportsPdfRequest) String() string {
 func (*GetCoachReportsPdfRequest) ProtoMessage() {}
 
 func (x *GetCoachReportsPdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[35]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3208,7 +3649,7 @@ func (x *GetCoachReportsPdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCoachReportsPdfRequest.ProtoReflect.Descriptor instead.
 func (*GetCoachReportsPdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{35}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *GetCoachReportsPdfRequest) GetCoachUserId() string {
@@ -3264,7 +3705,7 @@ type GetCoachReportsPdfResponse struct {
 
 func (x *GetCoachReportsPdfResponse) Reset() {
 	*x = GetCoachReportsPdfResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[36]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3276,7 +3717,7 @@ func (x *GetCoachReportsPdfResponse) String() string {
 func (*GetCoachReportsPdfResponse) ProtoMessage() {}
 
 func (x *GetCoachReportsPdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[36]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3289,7 +3730,7 @@ func (x *GetCoachReportsPdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCoachReportsPdfResponse.ProtoReflect.Descriptor instead.
 func (*GetCoachReportsPdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{36}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *GetCoachReportsPdfResponse) GetFile() *ExportFile {
@@ -3316,7 +3757,7 @@ type SubjectStatistics struct {
 
 func (x *SubjectStatistics) Reset() {
 	*x = SubjectStatistics{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[37]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3328,7 +3769,7 @@ func (x *SubjectStatistics) String() string {
 func (*SubjectStatistics) ProtoMessage() {}
 
 func (x *SubjectStatistics) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[37]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3341,7 +3782,7 @@ func (x *SubjectStatistics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubjectStatistics.ProtoReflect.Descriptor instead.
 func (*SubjectStatistics) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{37}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *SubjectStatistics) GetName() string {
@@ -3391,7 +3832,7 @@ type SchoolStatistics struct {
 
 func (x *SchoolStatistics) Reset() {
 	*x = SchoolStatistics{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[38]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3403,7 +3844,7 @@ func (x *SchoolStatistics) String() string {
 func (*SchoolStatistics) ProtoMessage() {}
 
 func (x *SchoolStatistics) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[38]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3416,7 +3857,7 @@ func (x *SchoolStatistics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SchoolStatistics.ProtoReflect.Descriptor instead.
 func (*SchoolStatistics) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{38}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *SchoolStatistics) GetPeriod() *StatisticsPeriod {
@@ -3473,7 +3914,7 @@ type GetSchoolStatisticsRequest struct {
 
 func (x *GetSchoolStatisticsRequest) Reset() {
 	*x = GetSchoolStatisticsRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[39]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3485,7 +3926,7 @@ func (x *GetSchoolStatisticsRequest) String() string {
 func (*GetSchoolStatisticsRequest) ProtoMessage() {}
 
 func (x *GetSchoolStatisticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[39]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3498,7 +3939,7 @@ func (x *GetSchoolStatisticsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSchoolStatisticsRequest.ProtoReflect.Descriptor instead.
 func (*GetSchoolStatisticsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{39}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetSchoolStatisticsRequest) GetEpochId() string {
@@ -3547,7 +3988,7 @@ type GetSchoolStatisticsResponse struct {
 
 func (x *GetSchoolStatisticsResponse) Reset() {
 	*x = GetSchoolStatisticsResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[40]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3559,7 +4000,7 @@ func (x *GetSchoolStatisticsResponse) String() string {
 func (*GetSchoolStatisticsResponse) ProtoMessage() {}
 
 func (x *GetSchoolStatisticsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[40]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3572,7 +4013,7 @@ func (x *GetSchoolStatisticsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSchoolStatisticsResponse.ProtoReflect.Descriptor instead.
 func (*GetSchoolStatisticsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{40}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *GetSchoolStatisticsResponse) GetStatistics() *SchoolStatistics {
@@ -3605,7 +4046,7 @@ type GetSchoolStatisticsPdfRequest struct {
 
 func (x *GetSchoolStatisticsPdfRequest) Reset() {
 	*x = GetSchoolStatisticsPdfRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[41]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3617,7 +4058,7 @@ func (x *GetSchoolStatisticsPdfRequest) String() string {
 func (*GetSchoolStatisticsPdfRequest) ProtoMessage() {}
 
 func (x *GetSchoolStatisticsPdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[41]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3630,7 +4071,7 @@ func (x *GetSchoolStatisticsPdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSchoolStatisticsPdfRequest.ProtoReflect.Descriptor instead.
 func (*GetSchoolStatisticsPdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{41}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *GetSchoolStatisticsPdfRequest) GetEpochId() string {
@@ -3693,7 +4134,7 @@ type GetSchoolStatisticsPdfResponse struct {
 
 func (x *GetSchoolStatisticsPdfResponse) Reset() {
 	*x = GetSchoolStatisticsPdfResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[42]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3705,7 +4146,7 @@ func (x *GetSchoolStatisticsPdfResponse) String() string {
 func (*GetSchoolStatisticsPdfResponse) ProtoMessage() {}
 
 func (x *GetSchoolStatisticsPdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[42]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3718,7 +4159,7 @@ func (x *GetSchoolStatisticsPdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSchoolStatisticsPdfResponse.ProtoReflect.Descriptor instead.
 func (*GetSchoolStatisticsPdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{42}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *GetSchoolStatisticsPdfResponse) GetFile() *ExportFile {
@@ -3741,7 +4182,7 @@ type YearTeacher struct {
 
 func (x *YearTeacher) Reset() {
 	*x = YearTeacher{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[43]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3753,7 +4194,7 @@ func (x *YearTeacher) String() string {
 func (*YearTeacher) ProtoMessage() {}
 
 func (x *YearTeacher) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[43]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3766,7 +4207,7 @@ func (x *YearTeacher) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearTeacher.ProtoReflect.Descriptor instead.
 func (*YearTeacher) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{43}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *YearTeacher) GetUserId() string {
@@ -3808,7 +4249,7 @@ type YearModule struct {
 
 func (x *YearModule) Reset() {
 	*x = YearModule{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[44]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3820,7 +4261,7 @@ func (x *YearModule) String() string {
 func (*YearModule) ProtoMessage() {}
 
 func (x *YearModule) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[44]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3833,7 +4274,7 @@ func (x *YearModule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearModule.ProtoReflect.Descriptor instead.
 func (*YearModule) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{44}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *YearModule) GetEpochId() string {
@@ -3905,7 +4346,7 @@ type OfferingText struct {
 
 func (x *OfferingText) Reset() {
 	*x = OfferingText{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[45]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3917,7 +4358,7 @@ func (x *OfferingText) String() string {
 func (*OfferingText) ProtoMessage() {}
 
 func (x *OfferingText) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[45]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3930,7 +4371,7 @@ func (x *OfferingText) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OfferingText.ProtoReflect.Descriptor instead.
 func (*OfferingText) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{45}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *OfferingText) GetOfferingId() string {
@@ -3966,7 +4407,7 @@ type YearStudent struct {
 
 func (x *YearStudent) Reset() {
 	*x = YearStudent{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[46]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3978,7 +4419,7 @@ func (x *YearStudent) String() string {
 func (*YearStudent) ProtoMessage() {}
 
 func (x *YearStudent) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[46]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3991,7 +4432,7 @@ func (x *YearStudent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearStudent.ProtoReflect.Descriptor instead.
 func (*YearStudent) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{46}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *YearStudent) GetStudentId() string {
@@ -4058,7 +4499,7 @@ type TeacherYear struct {
 
 func (x *TeacherYear) Reset() {
 	*x = TeacherYear{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[47]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4070,7 +4511,7 @@ func (x *TeacherYear) String() string {
 func (*TeacherYear) ProtoMessage() {}
 
 func (x *TeacherYear) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[47]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4083,7 +4524,7 @@ func (x *TeacherYear) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TeacherYear.ProtoReflect.Descriptor instead.
 func (*TeacherYear) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{47}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *TeacherYear) GetYearId() string {
@@ -4173,7 +4614,7 @@ type ListTeacherYearRequest struct {
 
 func (x *ListTeacherYearRequest) Reset() {
 	*x = ListTeacherYearRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[48]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4185,7 +4626,7 @@ func (x *ListTeacherYearRequest) String() string {
 func (*ListTeacherYearRequest) ProtoMessage() {}
 
 func (x *ListTeacherYearRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[48]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4198,7 +4639,7 @@ func (x *ListTeacherYearRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTeacherYearRequest.ProtoReflect.Descriptor instead.
 func (*ListTeacherYearRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{48}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ListTeacherYearRequest) GetTeacherUserId() string {
@@ -4240,7 +4681,7 @@ type ListTeacherYearResponse struct {
 
 func (x *ListTeacherYearResponse) Reset() {
 	*x = ListTeacherYearResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[49]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4252,7 +4693,7 @@ func (x *ListTeacherYearResponse) String() string {
 func (*ListTeacherYearResponse) ProtoMessage() {}
 
 func (x *ListTeacherYearResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[49]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4265,7 +4706,7 @@ func (x *ListTeacherYearResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTeacherYearResponse.ProtoReflect.Descriptor instead.
 func (*ListTeacherYearResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{49}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ListTeacherYearResponse) GetYear() *TeacherYear {
@@ -4292,7 +4733,7 @@ type ExportTeacherYearRequest struct {
 
 func (x *ExportTeacherYearRequest) Reset() {
 	*x = ExportTeacherYearRequest{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[50]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4304,7 +4745,7 @@ func (x *ExportTeacherYearRequest) String() string {
 func (*ExportTeacherYearRequest) ProtoMessage() {}
 
 func (x *ExportTeacherYearRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[50]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4317,7 +4758,7 @@ func (x *ExportTeacherYearRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportTeacherYearRequest.ProtoReflect.Descriptor instead.
 func (*ExportTeacherYearRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{50}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ExportTeacherYearRequest) GetTeacherUserId() string {
@@ -4361,7 +4802,7 @@ type ExportTeacherYearResponse struct {
 
 func (x *ExportTeacherYearResponse) Reset() {
 	*x = ExportTeacherYearResponse{}
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[51]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4373,7 +4814,7 @@ func (x *ExportTeacherYearResponse) String() string {
 func (*ExportTeacherYearResponse) ProtoMessage() {}
 
 func (x *ExportTeacherYearResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[51]
+	mi := &file_schulkern_epochs_v1_reports_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4386,7 +4827,7 @@ func (x *ExportTeacherYearResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportTeacherYearResponse.ProtoReflect.Descriptor instead.
 func (*ExportTeacherYearResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{51}
+	return file_schulkern_epochs_v1_reports_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ExportTeacherYearResponse) GetFile() *ExportFile {
@@ -4407,7 +4848,31 @@ var File_schulkern_epochs_v1_reports_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_reports_proto_rawDesc = "" +
 	"\n" +
-	"!schulkern/epochs/v1/reports.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\x1a!schulkern/epochs/v1/catalog.proto\x1a%schulkern/epochs/v1/completions.proto\x1a!schulkern/epochs/v1/exports.proto\x1a!schulkern/epochs/v1/modules.proto\"f\n" +
+	"!schulkern/epochs/v1/reports.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\x1a!schulkern/epochs/v1/catalog.proto\x1a%schulkern/epochs/v1/completions.proto\x1a!schulkern/epochs/v1/exports.proto\x1a!schulkern/epochs/v1/modules.proto\"\x80\x01\n" +
+	"\x10OverviewSettings\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
+	"\x04body\x18\x02 \x01(\tR\x04body\x12!\n" +
+	"\fpass_percent\x18\x03 \x01(\x05R\vpassPercent\x12\x1f\n" +
+	"\vrow_version\x18\x04 \x01(\x03R\n" +
+	"rowVersion\"\x1c\n" +
+	"\x1aGetOverviewSettingsRequest\"\x8a\x02\n" +
+	"\x1bGetOverviewSettingsResponse\x12A\n" +
+	"\bsettings\x18\x01 \x01(\v2%.schulkern.epochs.v1.OverviewSettingsR\bsettings\x12%\n" +
+	"\x0estandard_title\x18\x02 \x01(\tR\rstandardTitle\x12#\n" +
+	"\rstandard_body\x18\x03 \x01(\tR\fstandardBody\x12\"\n" +
+	"\fplaceholders\x18\x04 \x03(\tR\fplaceholders\x128\n" +
+	"\x05shown\x18\x05 \x01(\v2\".schulkern.common.v1.FormattedTextR\x05shown\"c\n" +
+	"\x1ePreviewOverviewSettingsRequest\x12A\n" +
+	"\bsettings\x18\x01 \x01(\v2%.schulkern.epochs.v1.OverviewSettingsR\bsettings\"[\n" +
+	"\x1fPreviewOverviewSettingsResponse\x128\n" +
+	"\x05shown\x18\x01 \x01(\v2\".schulkern.common.v1.FormattedTextR\x05shown\"\x89\x01\n" +
+	"\x1bSaveOverviewSettingsRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12A\n" +
+	"\bsettings\x18\x02 \x01(\v2%.schulkern.epochs.v1.OverviewSettingsR\bsettings\"\x9b\x01\n" +
+	"\x1cSaveOverviewSettingsResponse\x12A\n" +
+	"\bsettings\x18\x01 \x01(\v2%.schulkern.epochs.v1.OverviewSettingsR\bsettings\x128\n" +
+	"\x05shown\x18\x02 \x01(\v2\".schulkern.common.v1.FormattedTextR\x05shown\"\x19\n" +
+	"\x17OverviewSettingsChanged\"f\n" +
 	"\fReportChoice\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\"\n" +
@@ -4518,7 +4983,7 @@ const file_schulkern_epochs_v1_reports_proto_rawDesc = "" +
 	"\afigures\x18\x04 \x01(\v2\".schulkern.epochs.v1.ReportFiguresR\afigures\x12=\n" +
 	"\x06target\x18\x05 \x01(\v2!.schulkern.epochs.v1.ReportTargetB\x02\x18\x01R\x06target\x12;\n" +
 	"\amodules\x18\x06 \x03(\v2!.schulkern.epochs.v1.ReportModuleR\amodules\x12B\n" +
-	"\tuncounted\x18\a \x03(\v2$.schulkern.epochs.v1.UncountedModuleR\tuncounted\"\xbe\x05\n" +
+	"\tuncounted\x18\a \x03(\v2$.schulkern.epochs.v1.UncountedModuleR\tuncounted\"\x84\x06\n" +
 	"\n" +
 	"YearReport\x12\x1d\n" +
 	"\n" +
@@ -4542,7 +5007,8 @@ const file_schulkern_epochs_v1_reports_proto_rawDesc = "" +
 	"\x0eaverage_tenths\x18\r \x01(\x05R\raverageTenths\x129\n" +
 	"\x06target\x18\x0e \x01(\v2!.schulkern.epochs.v1.ReportTargetR\x06target\x12?\n" +
 	"\bsubjects\x18\x0f \x03(\v2#.schulkern.epochs.v1.SubjectFiguresR\bsubjects\x12!\n" +
-	"\fprint_target\x18\x10 \x01(\bR\vprintTarget\"\x89\x01\n" +
+	"\fprint_target\x18\x10 \x01(\bR\vprintTarget\x12D\n" +
+	"\vexplanation\x18\x11 \x01(\v2\".schulkern.common.v1.FormattedTextR\vexplanation\"\x89\x01\n" +
 	"\x14GetYearReportRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x17\n" +
@@ -4792,7 +5258,7 @@ const file_schulkern_epochs_v1_reports_proto_rawDesc = "" +
 	"\x19SUBJECT_GROUP_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15SUBJECT_GROUP_SUBJECT\x10\x01\x12\x16\n" +
 	"\x12SUBJECT_GROUP_NONE\x10\x02\x12\x16\n" +
-	"\x12SUBJECT_GROUP_SELF\x10\x032\xfd\v\n" +
+	"\x12SUBJECT_GROUP_SELF\x10\x032\xfb\x0e\n" +
 	"\rReportService\x12i\n" +
 	"\x0eGetEpochReport\x12*.schulkern.epochs.v1.GetEpochReportRequest\x1a+.schulkern.epochs.v1.GetEpochReportResponse\x12f\n" +
 	"\rGetYearReport\x12).schulkern.epochs.v1.GetYearReportRequest\x1a*.schulkern.epochs.v1.GetYearReportResponse\x12r\n" +
@@ -4806,7 +5272,10 @@ const file_schulkern_epochs_v1_reports_proto_rawDesc = "" +
 	"\x0fListTeacherYear\x12+.schulkern.epochs.v1.ListTeacherYearRequest\x1a,.schulkern.epochs.v1.ListTeacherYearResponse\x12r\n" +
 	"\x11ExportTeacherYear\x12-.schulkern.epochs.v1.ExportTeacherYearRequest\x1a..schulkern.epochs.v1.ExportTeacherYearResponse\x12o\n" +
 	"\x10SaveReportChoice\x12,.schulkern.epochs.v1.SaveReportChoiceRequest\x1a-.schulkern.epochs.v1.SaveReportChoiceResponse\x12{\n" +
-	"\x14SetReportTargetPrint\x120.schulkern.epochs.v1.SetReportTargetPrintRequest\x1a1.schulkern.epochs.v1.SetReportTargetPrintResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
+	"\x14SetReportTargetPrint\x120.schulkern.epochs.v1.SetReportTargetPrintRequest\x1a1.schulkern.epochs.v1.SetReportTargetPrintResponse\x12x\n" +
+	"\x13GetOverviewSettings\x12/.schulkern.epochs.v1.GetOverviewSettingsRequest\x1a0.schulkern.epochs.v1.GetOverviewSettingsResponse\x12\x84\x01\n" +
+	"\x17PreviewOverviewSettings\x123.schulkern.epochs.v1.PreviewOverviewSettingsRequest\x1a4.schulkern.epochs.v1.PreviewOverviewSettingsResponse\x12{\n" +
+	"\x14SaveOverviewSettings\x120.schulkern.epochs.v1.SaveOverviewSettingsRequest\x1a1.schulkern.epochs.v1.SaveOverviewSettingsResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
 
 var (
 	file_schulkern_epochs_v1_reports_proto_rawDescOnce sync.Once
@@ -4821,201 +5290,224 @@ func file_schulkern_epochs_v1_reports_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_reports_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_schulkern_epochs_v1_reports_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
+var file_schulkern_epochs_v1_reports_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
 var file_schulkern_epochs_v1_reports_proto_goTypes = []any{
-	(ReportState)(0),                       // 0: schulkern.epochs.v1.ReportState
-	(TargetStanding)(0),                    // 1: schulkern.epochs.v1.TargetStanding
-	(UncountedReason)(0),                   // 2: schulkern.epochs.v1.UncountedReason
-	(SubjectGroup)(0),                      // 3: schulkern.epochs.v1.SubjectGroup
-	(*ReportChoice)(nil),                   // 4: schulkern.epochs.v1.ReportChoice
-	(*ReportOption)(nil),                   // 5: schulkern.epochs.v1.ReportOption
-	(*ReportFilter)(nil),                   // 6: schulkern.epochs.v1.ReportFilter
-	(*SaveReportChoiceRequest)(nil),        // 7: schulkern.epochs.v1.SaveReportChoiceRequest
-	(*SaveReportChoiceResponse)(nil),       // 8: schulkern.epochs.v1.SaveReportChoiceResponse
-	(*SetReportTargetPrintRequest)(nil),    // 9: schulkern.epochs.v1.SetReportTargetPrintRequest
-	(*SetReportTargetPrintResponse)(nil),   // 10: schulkern.epochs.v1.SetReportTargetPrintResponse
-	(*ReportFigures)(nil),                  // 11: schulkern.epochs.v1.ReportFigures
-	(*ReportTarget)(nil),                   // 12: schulkern.epochs.v1.ReportTarget
-	(*ReportModule)(nil),                   // 13: schulkern.epochs.v1.ReportModule
-	(*UncountedModule)(nil),                // 14: schulkern.epochs.v1.UncountedModule
-	(*SubjectFigures)(nil),                 // 15: schulkern.epochs.v1.SubjectFigures
-	(*EpochReport)(nil),                    // 16: schulkern.epochs.v1.EpochReport
-	(*CoachRemark)(nil),                    // 17: schulkern.epochs.v1.CoachRemark
-	(*YearEpoch)(nil),                      // 18: schulkern.epochs.v1.YearEpoch
-	(*YearReport)(nil),                     // 19: schulkern.epochs.v1.YearReport
-	(*GetYearReportRequest)(nil),           // 20: schulkern.epochs.v1.GetYearReportRequest
-	(*GetYearReportResponse)(nil),          // 21: schulkern.epochs.v1.GetYearReportResponse
-	(*GetEpochReportPdfRequest)(nil),       // 22: schulkern.epochs.v1.GetEpochReportPdfRequest
-	(*GetEpochReportPdfResponse)(nil),      // 23: schulkern.epochs.v1.GetEpochReportPdfResponse
-	(*GetYearReportPdfRequest)(nil),        // 24: schulkern.epochs.v1.GetYearReportPdfRequest
-	(*GetYearReportPdfResponse)(nil),       // 25: schulkern.epochs.v1.GetYearReportPdfResponse
-	(*GetEpochReportRequest)(nil),          // 26: schulkern.epochs.v1.GetEpochReportRequest
-	(*GetEpochReportResponse)(nil),         // 27: schulkern.epochs.v1.GetEpochReportResponse
-	(*StatisticsPeriod)(nil),               // 28: schulkern.epochs.v1.StatisticsPeriod
-	(*StatisticsEpoch)(nil),                // 29: schulkern.epochs.v1.StatisticsEpoch
-	(*StatisticsRow)(nil),                  // 30: schulkern.epochs.v1.StatisticsRow
-	(*FeedbackStatistics)(nil),             // 31: schulkern.epochs.v1.FeedbackStatistics
-	(*StatisticsSummary)(nil),              // 32: schulkern.epochs.v1.StatisticsSummary
-	(*Statistics)(nil),                     // 33: schulkern.epochs.v1.Statistics
-	(*StatisticsCoach)(nil),                // 34: schulkern.epochs.v1.StatisticsCoach
-	(*GetCoachStatisticsRequest)(nil),      // 35: schulkern.epochs.v1.GetCoachStatisticsRequest
-	(*GetCoachStatisticsResponse)(nil),     // 36: schulkern.epochs.v1.GetCoachStatisticsResponse
-	(*GetCoachOverviewPdfRequest)(nil),     // 37: schulkern.epochs.v1.GetCoachOverviewPdfRequest
-	(*GetCoachOverviewPdfResponse)(nil),    // 38: schulkern.epochs.v1.GetCoachOverviewPdfResponse
-	(*GetCoachReportsPdfRequest)(nil),      // 39: schulkern.epochs.v1.GetCoachReportsPdfRequest
-	(*GetCoachReportsPdfResponse)(nil),     // 40: schulkern.epochs.v1.GetCoachReportsPdfResponse
-	(*SubjectStatistics)(nil),              // 41: schulkern.epochs.v1.SubjectStatistics
-	(*SchoolStatistics)(nil),               // 42: schulkern.epochs.v1.SchoolStatistics
-	(*GetSchoolStatisticsRequest)(nil),     // 43: schulkern.epochs.v1.GetSchoolStatisticsRequest
-	(*GetSchoolStatisticsResponse)(nil),    // 44: schulkern.epochs.v1.GetSchoolStatisticsResponse
-	(*GetSchoolStatisticsPdfRequest)(nil),  // 45: schulkern.epochs.v1.GetSchoolStatisticsPdfRequest
-	(*GetSchoolStatisticsPdfResponse)(nil), // 46: schulkern.epochs.v1.GetSchoolStatisticsPdfResponse
-	(*YearTeacher)(nil),                    // 47: schulkern.epochs.v1.YearTeacher
-	(*YearModule)(nil),                     // 48: schulkern.epochs.v1.YearModule
-	(*OfferingText)(nil),                   // 49: schulkern.epochs.v1.OfferingText
-	(*YearStudent)(nil),                    // 50: schulkern.epochs.v1.YearStudent
-	(*TeacherYear)(nil),                    // 51: schulkern.epochs.v1.TeacherYear
-	(*ListTeacherYearRequest)(nil),         // 52: schulkern.epochs.v1.ListTeacherYearRequest
-	(*ListTeacherYearResponse)(nil),        // 53: schulkern.epochs.v1.ListTeacherYearResponse
-	(*ExportTeacherYearRequest)(nil),       // 54: schulkern.epochs.v1.ExportTeacherYearRequest
-	(*ExportTeacherYearResponse)(nil),      // 55: schulkern.epochs.v1.ExportTeacherYearResponse
-	(ModuleKind)(0),                        // 56: schulkern.epochs.v1.ModuleKind
-	(CompletionStatus)(0),                  // 57: schulkern.epochs.v1.CompletionStatus
-	(*v1.LocalDate)(nil),                   // 58: schulkern.common.v1.LocalDate
-	(*Epoch)(nil),                          // 59: schulkern.epochs.v1.Epoch
-	(v11.Role)(0),                          // 60: schulkern.core.v1.Role
-	(*ExportFile)(nil),                     // 61: schulkern.epochs.v1.ExportFile
-	(*v1.ListSearch)(nil),                  // 62: schulkern.common.v1.ListSearch
+	(ReportState)(0),                        // 0: schulkern.epochs.v1.ReportState
+	(TargetStanding)(0),                     // 1: schulkern.epochs.v1.TargetStanding
+	(UncountedReason)(0),                    // 2: schulkern.epochs.v1.UncountedReason
+	(SubjectGroup)(0),                       // 3: schulkern.epochs.v1.SubjectGroup
+	(*OverviewSettings)(nil),                // 4: schulkern.epochs.v1.OverviewSettings
+	(*GetOverviewSettingsRequest)(nil),      // 5: schulkern.epochs.v1.GetOverviewSettingsRequest
+	(*GetOverviewSettingsResponse)(nil),     // 6: schulkern.epochs.v1.GetOverviewSettingsResponse
+	(*PreviewOverviewSettingsRequest)(nil),  // 7: schulkern.epochs.v1.PreviewOverviewSettingsRequest
+	(*PreviewOverviewSettingsResponse)(nil), // 8: schulkern.epochs.v1.PreviewOverviewSettingsResponse
+	(*SaveOverviewSettingsRequest)(nil),     // 9: schulkern.epochs.v1.SaveOverviewSettingsRequest
+	(*SaveOverviewSettingsResponse)(nil),    // 10: schulkern.epochs.v1.SaveOverviewSettingsResponse
+	(*OverviewSettingsChanged)(nil),         // 11: schulkern.epochs.v1.OverviewSettingsChanged
+	(*ReportChoice)(nil),                    // 12: schulkern.epochs.v1.ReportChoice
+	(*ReportOption)(nil),                    // 13: schulkern.epochs.v1.ReportOption
+	(*ReportFilter)(nil),                    // 14: schulkern.epochs.v1.ReportFilter
+	(*SaveReportChoiceRequest)(nil),         // 15: schulkern.epochs.v1.SaveReportChoiceRequest
+	(*SaveReportChoiceResponse)(nil),        // 16: schulkern.epochs.v1.SaveReportChoiceResponse
+	(*SetReportTargetPrintRequest)(nil),     // 17: schulkern.epochs.v1.SetReportTargetPrintRequest
+	(*SetReportTargetPrintResponse)(nil),    // 18: schulkern.epochs.v1.SetReportTargetPrintResponse
+	(*ReportFigures)(nil),                   // 19: schulkern.epochs.v1.ReportFigures
+	(*ReportTarget)(nil),                    // 20: schulkern.epochs.v1.ReportTarget
+	(*ReportModule)(nil),                    // 21: schulkern.epochs.v1.ReportModule
+	(*UncountedModule)(nil),                 // 22: schulkern.epochs.v1.UncountedModule
+	(*SubjectFigures)(nil),                  // 23: schulkern.epochs.v1.SubjectFigures
+	(*EpochReport)(nil),                     // 24: schulkern.epochs.v1.EpochReport
+	(*CoachRemark)(nil),                     // 25: schulkern.epochs.v1.CoachRemark
+	(*YearEpoch)(nil),                       // 26: schulkern.epochs.v1.YearEpoch
+	(*YearReport)(nil),                      // 27: schulkern.epochs.v1.YearReport
+	(*GetYearReportRequest)(nil),            // 28: schulkern.epochs.v1.GetYearReportRequest
+	(*GetYearReportResponse)(nil),           // 29: schulkern.epochs.v1.GetYearReportResponse
+	(*GetEpochReportPdfRequest)(nil),        // 30: schulkern.epochs.v1.GetEpochReportPdfRequest
+	(*GetEpochReportPdfResponse)(nil),       // 31: schulkern.epochs.v1.GetEpochReportPdfResponse
+	(*GetYearReportPdfRequest)(nil),         // 32: schulkern.epochs.v1.GetYearReportPdfRequest
+	(*GetYearReportPdfResponse)(nil),        // 33: schulkern.epochs.v1.GetYearReportPdfResponse
+	(*GetEpochReportRequest)(nil),           // 34: schulkern.epochs.v1.GetEpochReportRequest
+	(*GetEpochReportResponse)(nil),          // 35: schulkern.epochs.v1.GetEpochReportResponse
+	(*StatisticsPeriod)(nil),                // 36: schulkern.epochs.v1.StatisticsPeriod
+	(*StatisticsEpoch)(nil),                 // 37: schulkern.epochs.v1.StatisticsEpoch
+	(*StatisticsRow)(nil),                   // 38: schulkern.epochs.v1.StatisticsRow
+	(*FeedbackStatistics)(nil),              // 39: schulkern.epochs.v1.FeedbackStatistics
+	(*StatisticsSummary)(nil),               // 40: schulkern.epochs.v1.StatisticsSummary
+	(*Statistics)(nil),                      // 41: schulkern.epochs.v1.Statistics
+	(*StatisticsCoach)(nil),                 // 42: schulkern.epochs.v1.StatisticsCoach
+	(*GetCoachStatisticsRequest)(nil),       // 43: schulkern.epochs.v1.GetCoachStatisticsRequest
+	(*GetCoachStatisticsResponse)(nil),      // 44: schulkern.epochs.v1.GetCoachStatisticsResponse
+	(*GetCoachOverviewPdfRequest)(nil),      // 45: schulkern.epochs.v1.GetCoachOverviewPdfRequest
+	(*GetCoachOverviewPdfResponse)(nil),     // 46: schulkern.epochs.v1.GetCoachOverviewPdfResponse
+	(*GetCoachReportsPdfRequest)(nil),       // 47: schulkern.epochs.v1.GetCoachReportsPdfRequest
+	(*GetCoachReportsPdfResponse)(nil),      // 48: schulkern.epochs.v1.GetCoachReportsPdfResponse
+	(*SubjectStatistics)(nil),               // 49: schulkern.epochs.v1.SubjectStatistics
+	(*SchoolStatistics)(nil),                // 50: schulkern.epochs.v1.SchoolStatistics
+	(*GetSchoolStatisticsRequest)(nil),      // 51: schulkern.epochs.v1.GetSchoolStatisticsRequest
+	(*GetSchoolStatisticsResponse)(nil),     // 52: schulkern.epochs.v1.GetSchoolStatisticsResponse
+	(*GetSchoolStatisticsPdfRequest)(nil),   // 53: schulkern.epochs.v1.GetSchoolStatisticsPdfRequest
+	(*GetSchoolStatisticsPdfResponse)(nil),  // 54: schulkern.epochs.v1.GetSchoolStatisticsPdfResponse
+	(*YearTeacher)(nil),                     // 55: schulkern.epochs.v1.YearTeacher
+	(*YearModule)(nil),                      // 56: schulkern.epochs.v1.YearModule
+	(*OfferingText)(nil),                    // 57: schulkern.epochs.v1.OfferingText
+	(*YearStudent)(nil),                     // 58: schulkern.epochs.v1.YearStudent
+	(*TeacherYear)(nil),                     // 59: schulkern.epochs.v1.TeacherYear
+	(*ListTeacherYearRequest)(nil),          // 60: schulkern.epochs.v1.ListTeacherYearRequest
+	(*ListTeacherYearResponse)(nil),         // 61: schulkern.epochs.v1.ListTeacherYearResponse
+	(*ExportTeacherYearRequest)(nil),        // 62: schulkern.epochs.v1.ExportTeacherYearRequest
+	(*ExportTeacherYearResponse)(nil),       // 63: schulkern.epochs.v1.ExportTeacherYearResponse
+	(*v1.FormattedText)(nil),                // 64: schulkern.common.v1.FormattedText
+	(ModuleKind)(0),                         // 65: schulkern.epochs.v1.ModuleKind
+	(CompletionStatus)(0),                   // 66: schulkern.epochs.v1.CompletionStatus
+	(*v1.LocalDate)(nil),                    // 67: schulkern.common.v1.LocalDate
+	(*Epoch)(nil),                           // 68: schulkern.epochs.v1.Epoch
+	(v11.Role)(0),                           // 69: schulkern.core.v1.Role
+	(*ExportFile)(nil),                      // 70: schulkern.epochs.v1.ExportFile
+	(*v1.ListSearch)(nil),                   // 71: schulkern.common.v1.ListSearch
 }
 var file_schulkern_epochs_v1_reports_proto_depIdxs = []int32{
-	5,   // 0: schulkern.epochs.v1.ReportFilter.sites:type_name -> schulkern.epochs.v1.ReportOption
-	5,   // 1: schulkern.epochs.v1.ReportFilter.levels:type_name -> schulkern.epochs.v1.ReportOption
-	5,   // 2: schulkern.epochs.v1.ReportFilter.coaches:type_name -> schulkern.epochs.v1.ReportOption
-	4,   // 3: schulkern.epochs.v1.ReportFilter.choice:type_name -> schulkern.epochs.v1.ReportChoice
-	4,   // 4: schulkern.epochs.v1.ReportFilter.asked:type_name -> schulkern.epochs.v1.ReportChoice
-	4,   // 5: schulkern.epochs.v1.SaveReportChoiceRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
-	1,   // 6: schulkern.epochs.v1.ReportTarget.standing:type_name -> schulkern.epochs.v1.TargetStanding
-	56,  // 7: schulkern.epochs.v1.ReportModule.kind:type_name -> schulkern.epochs.v1.ModuleKind
-	57,  // 8: schulkern.epochs.v1.ReportModule.status:type_name -> schulkern.epochs.v1.CompletionStatus
-	2,   // 9: schulkern.epochs.v1.UncountedModule.reason:type_name -> schulkern.epochs.v1.UncountedReason
-	58,  // 10: schulkern.epochs.v1.UncountedModule.ended_on:type_name -> schulkern.common.v1.LocalDate
-	57,  // 11: schulkern.epochs.v1.UncountedModule.status:type_name -> schulkern.epochs.v1.CompletionStatus
-	3,   // 12: schulkern.epochs.v1.SubjectFigures.group:type_name -> schulkern.epochs.v1.SubjectGroup
-	11,  // 13: schulkern.epochs.v1.SubjectFigures.figures:type_name -> schulkern.epochs.v1.ReportFigures
-	59,  // 14: schulkern.epochs.v1.EpochReport.epoch:type_name -> schulkern.epochs.v1.Epoch
-	0,   // 15: schulkern.epochs.v1.EpochReport.state:type_name -> schulkern.epochs.v1.ReportState
-	11,  // 16: schulkern.epochs.v1.EpochReport.figures:type_name -> schulkern.epochs.v1.ReportFigures
-	12,  // 17: schulkern.epochs.v1.EpochReport.target:type_name -> schulkern.epochs.v1.ReportTarget
-	13,  // 18: schulkern.epochs.v1.EpochReport.modules:type_name -> schulkern.epochs.v1.ReportModule
-	14,  // 19: schulkern.epochs.v1.EpochReport.uncounted:type_name -> schulkern.epochs.v1.UncountedModule
-	15,  // 20: schulkern.epochs.v1.EpochReport.subjects:type_name -> schulkern.epochs.v1.SubjectFigures
-	58,  // 21: schulkern.epochs.v1.EpochReport.as_of:type_name -> schulkern.common.v1.LocalDate
-	17,  // 22: schulkern.epochs.v1.EpochReport.remark:type_name -> schulkern.epochs.v1.CoachRemark
-	58,  // 23: schulkern.epochs.v1.CoachRemark.written_on:type_name -> schulkern.common.v1.LocalDate
-	59,  // 24: schulkern.epochs.v1.YearEpoch.epoch:type_name -> schulkern.epochs.v1.Epoch
-	0,   // 25: schulkern.epochs.v1.YearEpoch.state:type_name -> schulkern.epochs.v1.ReportState
-	11,  // 26: schulkern.epochs.v1.YearEpoch.figures:type_name -> schulkern.epochs.v1.ReportFigures
-	12,  // 27: schulkern.epochs.v1.YearEpoch.target:type_name -> schulkern.epochs.v1.ReportTarget
-	13,  // 28: schulkern.epochs.v1.YearEpoch.modules:type_name -> schulkern.epochs.v1.ReportModule
-	14,  // 29: schulkern.epochs.v1.YearEpoch.uncounted:type_name -> schulkern.epochs.v1.UncountedModule
-	58,  // 30: schulkern.epochs.v1.YearReport.year_first:type_name -> schulkern.common.v1.LocalDate
-	58,  // 31: schulkern.epochs.v1.YearReport.year_last:type_name -> schulkern.common.v1.LocalDate
-	58,  // 32: schulkern.epochs.v1.YearReport.as_of:type_name -> schulkern.common.v1.LocalDate
-	18,  // 33: schulkern.epochs.v1.YearReport.epochs:type_name -> schulkern.epochs.v1.YearEpoch
-	11,  // 34: schulkern.epochs.v1.YearReport.figures:type_name -> schulkern.epochs.v1.ReportFigures
-	12,  // 35: schulkern.epochs.v1.YearReport.target:type_name -> schulkern.epochs.v1.ReportTarget
-	15,  // 36: schulkern.epochs.v1.YearReport.subjects:type_name -> schulkern.epochs.v1.SubjectFigures
-	60,  // 37: schulkern.epochs.v1.GetYearReportRequest.view:type_name -> schulkern.core.v1.Role
-	19,  // 38: schulkern.epochs.v1.GetYearReportResponse.report:type_name -> schulkern.epochs.v1.YearReport
-	60,  // 39: schulkern.epochs.v1.GetEpochReportPdfRequest.view:type_name -> schulkern.core.v1.Role
-	61,  // 40: schulkern.epochs.v1.GetEpochReportPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	60,  // 41: schulkern.epochs.v1.GetYearReportPdfRequest.view:type_name -> schulkern.core.v1.Role
-	61,  // 42: schulkern.epochs.v1.GetYearReportPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	60,  // 43: schulkern.epochs.v1.GetEpochReportRequest.view:type_name -> schulkern.core.v1.Role
-	16,  // 44: schulkern.epochs.v1.GetEpochReportResponse.report:type_name -> schulkern.epochs.v1.EpochReport
-	58,  // 45: schulkern.epochs.v1.GetEpochReportResponse.year_first:type_name -> schulkern.common.v1.LocalDate
-	58,  // 46: schulkern.epochs.v1.GetEpochReportResponse.year_last:type_name -> schulkern.common.v1.LocalDate
-	59,  // 47: schulkern.epochs.v1.GetEpochReportResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	58,  // 48: schulkern.epochs.v1.StatisticsPeriod.year_first:type_name -> schulkern.common.v1.LocalDate
-	58,  // 49: schulkern.epochs.v1.StatisticsPeriod.year_last:type_name -> schulkern.common.v1.LocalDate
-	59,  // 50: schulkern.epochs.v1.StatisticsPeriod.epochs:type_name -> schulkern.epochs.v1.Epoch
-	0,   // 51: schulkern.epochs.v1.StatisticsEpoch.state:type_name -> schulkern.epochs.v1.ReportState
-	11,  // 52: schulkern.epochs.v1.StatisticsEpoch.figures:type_name -> schulkern.epochs.v1.ReportFigures
-	12,  // 53: schulkern.epochs.v1.StatisticsEpoch.target:type_name -> schulkern.epochs.v1.ReportTarget
-	11,  // 54: schulkern.epochs.v1.StatisticsRow.figures:type_name -> schulkern.epochs.v1.ReportFigures
-	12,  // 55: schulkern.epochs.v1.StatisticsRow.target:type_name -> schulkern.epochs.v1.ReportTarget
-	29,  // 56: schulkern.epochs.v1.StatisticsRow.epochs:type_name -> schulkern.epochs.v1.StatisticsEpoch
-	0,   // 57: schulkern.epochs.v1.Statistics.state:type_name -> schulkern.epochs.v1.ReportState
-	58,  // 58: schulkern.epochs.v1.Statistics.as_of:type_name -> schulkern.common.v1.LocalDate
-	30,  // 59: schulkern.epochs.v1.Statistics.rows:type_name -> schulkern.epochs.v1.StatisticsRow
-	31,  // 60: schulkern.epochs.v1.Statistics.feedback:type_name -> schulkern.epochs.v1.FeedbackStatistics
-	32,  // 61: schulkern.epochs.v1.Statistics.summary:type_name -> schulkern.epochs.v1.StatisticsSummary
-	58,  // 62: schulkern.epochs.v1.StatisticsCoach.deputy_until:type_name -> schulkern.common.v1.LocalDate
-	4,   // 63: schulkern.epochs.v1.GetCoachStatisticsRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
-	34,  // 64: schulkern.epochs.v1.GetCoachStatisticsResponse.coach:type_name -> schulkern.epochs.v1.StatisticsCoach
-	34,  // 65: schulkern.epochs.v1.GetCoachStatisticsResponse.coaches:type_name -> schulkern.epochs.v1.StatisticsCoach
-	28,  // 66: schulkern.epochs.v1.GetCoachStatisticsResponse.period:type_name -> schulkern.epochs.v1.StatisticsPeriod
-	33,  // 67: schulkern.epochs.v1.GetCoachStatisticsResponse.statistics:type_name -> schulkern.epochs.v1.Statistics
-	6,   // 68: schulkern.epochs.v1.GetCoachStatisticsResponse.filter:type_name -> schulkern.epochs.v1.ReportFilter
-	4,   // 69: schulkern.epochs.v1.GetCoachOverviewPdfRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
-	62,  // 70: schulkern.epochs.v1.GetCoachOverviewPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
-	61,  // 71: schulkern.epochs.v1.GetCoachOverviewPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	4,   // 72: schulkern.epochs.v1.GetCoachReportsPdfRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
-	62,  // 73: schulkern.epochs.v1.GetCoachReportsPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
-	61,  // 74: schulkern.epochs.v1.GetCoachReportsPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	3,   // 75: schulkern.epochs.v1.SubjectStatistics.group:type_name -> schulkern.epochs.v1.SubjectGroup
-	11,  // 76: schulkern.epochs.v1.SubjectStatistics.figures:type_name -> schulkern.epochs.v1.ReportFigures
-	28,  // 77: schulkern.epochs.v1.SchoolStatistics.period:type_name -> schulkern.epochs.v1.StatisticsPeriod
-	33,  // 78: schulkern.epochs.v1.SchoolStatistics.statistics:type_name -> schulkern.epochs.v1.Statistics
-	41,  // 79: schulkern.epochs.v1.SchoolStatistics.subjects:type_name -> schulkern.epochs.v1.SubjectStatistics
-	6,   // 80: schulkern.epochs.v1.SchoolStatistics.filter:type_name -> schulkern.epochs.v1.ReportFilter
-	4,   // 81: schulkern.epochs.v1.GetSchoolStatisticsRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
-	42,  // 82: schulkern.epochs.v1.GetSchoolStatisticsResponse.statistics:type_name -> schulkern.epochs.v1.SchoolStatistics
-	4,   // 83: schulkern.epochs.v1.GetSchoolStatisticsPdfRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
-	62,  // 84: schulkern.epochs.v1.GetSchoolStatisticsPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
-	61,  // 85: schulkern.epochs.v1.GetSchoolStatisticsPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	57,  // 86: schulkern.epochs.v1.YearModule.status:type_name -> schulkern.epochs.v1.CompletionStatus
-	48,  // 87: schulkern.epochs.v1.YearStudent.modules:type_name -> schulkern.epochs.v1.YearModule
-	58,  // 88: schulkern.epochs.v1.TeacherYear.year_first:type_name -> schulkern.common.v1.LocalDate
-	58,  // 89: schulkern.epochs.v1.TeacherYear.year_last:type_name -> schulkern.common.v1.LocalDate
-	59,  // 90: schulkern.epochs.v1.TeacherYear.epochs:type_name -> schulkern.epochs.v1.Epoch
-	47,  // 91: schulkern.epochs.v1.TeacherYear.teacher:type_name -> schulkern.epochs.v1.YearTeacher
-	47,  // 92: schulkern.epochs.v1.TeacherYear.teachers:type_name -> schulkern.epochs.v1.YearTeacher
-	50,  // 93: schulkern.epochs.v1.TeacherYear.students:type_name -> schulkern.epochs.v1.YearStudent
-	49,  // 94: schulkern.epochs.v1.TeacherYear.general_texts:type_name -> schulkern.epochs.v1.OfferingText
-	51,  // 95: schulkern.epochs.v1.ListTeacherYearResponse.year:type_name -> schulkern.epochs.v1.TeacherYear
-	61,  // 96: schulkern.epochs.v1.ExportTeacherYearResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	26,  // 97: schulkern.epochs.v1.ReportService.GetEpochReport:input_type -> schulkern.epochs.v1.GetEpochReportRequest
-	20,  // 98: schulkern.epochs.v1.ReportService.GetYearReport:input_type -> schulkern.epochs.v1.GetYearReportRequest
-	22,  // 99: schulkern.epochs.v1.ReportService.GetEpochReportPdf:input_type -> schulkern.epochs.v1.GetEpochReportPdfRequest
-	24,  // 100: schulkern.epochs.v1.ReportService.GetYearReportPdf:input_type -> schulkern.epochs.v1.GetYearReportPdfRequest
-	35,  // 101: schulkern.epochs.v1.ReportService.GetCoachStatistics:input_type -> schulkern.epochs.v1.GetCoachStatisticsRequest
-	37,  // 102: schulkern.epochs.v1.ReportService.GetCoachOverviewPdf:input_type -> schulkern.epochs.v1.GetCoachOverviewPdfRequest
-	39,  // 103: schulkern.epochs.v1.ReportService.GetCoachReportsPdf:input_type -> schulkern.epochs.v1.GetCoachReportsPdfRequest
-	43,  // 104: schulkern.epochs.v1.ReportService.GetSchoolStatistics:input_type -> schulkern.epochs.v1.GetSchoolStatisticsRequest
-	45,  // 105: schulkern.epochs.v1.ReportService.GetSchoolStatisticsPdf:input_type -> schulkern.epochs.v1.GetSchoolStatisticsPdfRequest
-	52,  // 106: schulkern.epochs.v1.ReportService.ListTeacherYear:input_type -> schulkern.epochs.v1.ListTeacherYearRequest
-	54,  // 107: schulkern.epochs.v1.ReportService.ExportTeacherYear:input_type -> schulkern.epochs.v1.ExportTeacherYearRequest
-	7,   // 108: schulkern.epochs.v1.ReportService.SaveReportChoice:input_type -> schulkern.epochs.v1.SaveReportChoiceRequest
-	9,   // 109: schulkern.epochs.v1.ReportService.SetReportTargetPrint:input_type -> schulkern.epochs.v1.SetReportTargetPrintRequest
-	27,  // 110: schulkern.epochs.v1.ReportService.GetEpochReport:output_type -> schulkern.epochs.v1.GetEpochReportResponse
-	21,  // 111: schulkern.epochs.v1.ReportService.GetYearReport:output_type -> schulkern.epochs.v1.GetYearReportResponse
-	23,  // 112: schulkern.epochs.v1.ReportService.GetEpochReportPdf:output_type -> schulkern.epochs.v1.GetEpochReportPdfResponse
-	25,  // 113: schulkern.epochs.v1.ReportService.GetYearReportPdf:output_type -> schulkern.epochs.v1.GetYearReportPdfResponse
-	36,  // 114: schulkern.epochs.v1.ReportService.GetCoachStatistics:output_type -> schulkern.epochs.v1.GetCoachStatisticsResponse
-	38,  // 115: schulkern.epochs.v1.ReportService.GetCoachOverviewPdf:output_type -> schulkern.epochs.v1.GetCoachOverviewPdfResponse
-	40,  // 116: schulkern.epochs.v1.ReportService.GetCoachReportsPdf:output_type -> schulkern.epochs.v1.GetCoachReportsPdfResponse
-	44,  // 117: schulkern.epochs.v1.ReportService.GetSchoolStatistics:output_type -> schulkern.epochs.v1.GetSchoolStatisticsResponse
-	46,  // 118: schulkern.epochs.v1.ReportService.GetSchoolStatisticsPdf:output_type -> schulkern.epochs.v1.GetSchoolStatisticsPdfResponse
-	53,  // 119: schulkern.epochs.v1.ReportService.ListTeacherYear:output_type -> schulkern.epochs.v1.ListTeacherYearResponse
-	55,  // 120: schulkern.epochs.v1.ReportService.ExportTeacherYear:output_type -> schulkern.epochs.v1.ExportTeacherYearResponse
-	8,   // 121: schulkern.epochs.v1.ReportService.SaveReportChoice:output_type -> schulkern.epochs.v1.SaveReportChoiceResponse
-	10,  // 122: schulkern.epochs.v1.ReportService.SetReportTargetPrint:output_type -> schulkern.epochs.v1.SetReportTargetPrintResponse
-	110, // [110:123] is the sub-list for method output_type
-	97,  // [97:110] is the sub-list for method input_type
-	97,  // [97:97] is the sub-list for extension type_name
-	97,  // [97:97] is the sub-list for extension extendee
-	0,   // [0:97] is the sub-list for field type_name
+	4,   // 0: schulkern.epochs.v1.GetOverviewSettingsResponse.settings:type_name -> schulkern.epochs.v1.OverviewSettings
+	64,  // 1: schulkern.epochs.v1.GetOverviewSettingsResponse.shown:type_name -> schulkern.common.v1.FormattedText
+	4,   // 2: schulkern.epochs.v1.PreviewOverviewSettingsRequest.settings:type_name -> schulkern.epochs.v1.OverviewSettings
+	64,  // 3: schulkern.epochs.v1.PreviewOverviewSettingsResponse.shown:type_name -> schulkern.common.v1.FormattedText
+	4,   // 4: schulkern.epochs.v1.SaveOverviewSettingsRequest.settings:type_name -> schulkern.epochs.v1.OverviewSettings
+	4,   // 5: schulkern.epochs.v1.SaveOverviewSettingsResponse.settings:type_name -> schulkern.epochs.v1.OverviewSettings
+	64,  // 6: schulkern.epochs.v1.SaveOverviewSettingsResponse.shown:type_name -> schulkern.common.v1.FormattedText
+	13,  // 7: schulkern.epochs.v1.ReportFilter.sites:type_name -> schulkern.epochs.v1.ReportOption
+	13,  // 8: schulkern.epochs.v1.ReportFilter.levels:type_name -> schulkern.epochs.v1.ReportOption
+	13,  // 9: schulkern.epochs.v1.ReportFilter.coaches:type_name -> schulkern.epochs.v1.ReportOption
+	12,  // 10: schulkern.epochs.v1.ReportFilter.choice:type_name -> schulkern.epochs.v1.ReportChoice
+	12,  // 11: schulkern.epochs.v1.ReportFilter.asked:type_name -> schulkern.epochs.v1.ReportChoice
+	12,  // 12: schulkern.epochs.v1.SaveReportChoiceRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
+	1,   // 13: schulkern.epochs.v1.ReportTarget.standing:type_name -> schulkern.epochs.v1.TargetStanding
+	65,  // 14: schulkern.epochs.v1.ReportModule.kind:type_name -> schulkern.epochs.v1.ModuleKind
+	66,  // 15: schulkern.epochs.v1.ReportModule.status:type_name -> schulkern.epochs.v1.CompletionStatus
+	2,   // 16: schulkern.epochs.v1.UncountedModule.reason:type_name -> schulkern.epochs.v1.UncountedReason
+	67,  // 17: schulkern.epochs.v1.UncountedModule.ended_on:type_name -> schulkern.common.v1.LocalDate
+	66,  // 18: schulkern.epochs.v1.UncountedModule.status:type_name -> schulkern.epochs.v1.CompletionStatus
+	3,   // 19: schulkern.epochs.v1.SubjectFigures.group:type_name -> schulkern.epochs.v1.SubjectGroup
+	19,  // 20: schulkern.epochs.v1.SubjectFigures.figures:type_name -> schulkern.epochs.v1.ReportFigures
+	68,  // 21: schulkern.epochs.v1.EpochReport.epoch:type_name -> schulkern.epochs.v1.Epoch
+	0,   // 22: schulkern.epochs.v1.EpochReport.state:type_name -> schulkern.epochs.v1.ReportState
+	19,  // 23: schulkern.epochs.v1.EpochReport.figures:type_name -> schulkern.epochs.v1.ReportFigures
+	20,  // 24: schulkern.epochs.v1.EpochReport.target:type_name -> schulkern.epochs.v1.ReportTarget
+	21,  // 25: schulkern.epochs.v1.EpochReport.modules:type_name -> schulkern.epochs.v1.ReportModule
+	22,  // 26: schulkern.epochs.v1.EpochReport.uncounted:type_name -> schulkern.epochs.v1.UncountedModule
+	23,  // 27: schulkern.epochs.v1.EpochReport.subjects:type_name -> schulkern.epochs.v1.SubjectFigures
+	67,  // 28: schulkern.epochs.v1.EpochReport.as_of:type_name -> schulkern.common.v1.LocalDate
+	25,  // 29: schulkern.epochs.v1.EpochReport.remark:type_name -> schulkern.epochs.v1.CoachRemark
+	67,  // 30: schulkern.epochs.v1.CoachRemark.written_on:type_name -> schulkern.common.v1.LocalDate
+	68,  // 31: schulkern.epochs.v1.YearEpoch.epoch:type_name -> schulkern.epochs.v1.Epoch
+	0,   // 32: schulkern.epochs.v1.YearEpoch.state:type_name -> schulkern.epochs.v1.ReportState
+	19,  // 33: schulkern.epochs.v1.YearEpoch.figures:type_name -> schulkern.epochs.v1.ReportFigures
+	20,  // 34: schulkern.epochs.v1.YearEpoch.target:type_name -> schulkern.epochs.v1.ReportTarget
+	21,  // 35: schulkern.epochs.v1.YearEpoch.modules:type_name -> schulkern.epochs.v1.ReportModule
+	22,  // 36: schulkern.epochs.v1.YearEpoch.uncounted:type_name -> schulkern.epochs.v1.UncountedModule
+	67,  // 37: schulkern.epochs.v1.YearReport.year_first:type_name -> schulkern.common.v1.LocalDate
+	67,  // 38: schulkern.epochs.v1.YearReport.year_last:type_name -> schulkern.common.v1.LocalDate
+	67,  // 39: schulkern.epochs.v1.YearReport.as_of:type_name -> schulkern.common.v1.LocalDate
+	26,  // 40: schulkern.epochs.v1.YearReport.epochs:type_name -> schulkern.epochs.v1.YearEpoch
+	19,  // 41: schulkern.epochs.v1.YearReport.figures:type_name -> schulkern.epochs.v1.ReportFigures
+	20,  // 42: schulkern.epochs.v1.YearReport.target:type_name -> schulkern.epochs.v1.ReportTarget
+	23,  // 43: schulkern.epochs.v1.YearReport.subjects:type_name -> schulkern.epochs.v1.SubjectFigures
+	64,  // 44: schulkern.epochs.v1.YearReport.explanation:type_name -> schulkern.common.v1.FormattedText
+	69,  // 45: schulkern.epochs.v1.GetYearReportRequest.view:type_name -> schulkern.core.v1.Role
+	27,  // 46: schulkern.epochs.v1.GetYearReportResponse.report:type_name -> schulkern.epochs.v1.YearReport
+	69,  // 47: schulkern.epochs.v1.GetEpochReportPdfRequest.view:type_name -> schulkern.core.v1.Role
+	70,  // 48: schulkern.epochs.v1.GetEpochReportPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	69,  // 49: schulkern.epochs.v1.GetYearReportPdfRequest.view:type_name -> schulkern.core.v1.Role
+	70,  // 50: schulkern.epochs.v1.GetYearReportPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	69,  // 51: schulkern.epochs.v1.GetEpochReportRequest.view:type_name -> schulkern.core.v1.Role
+	24,  // 52: schulkern.epochs.v1.GetEpochReportResponse.report:type_name -> schulkern.epochs.v1.EpochReport
+	67,  // 53: schulkern.epochs.v1.GetEpochReportResponse.year_first:type_name -> schulkern.common.v1.LocalDate
+	67,  // 54: schulkern.epochs.v1.GetEpochReportResponse.year_last:type_name -> schulkern.common.v1.LocalDate
+	68,  // 55: schulkern.epochs.v1.GetEpochReportResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	67,  // 56: schulkern.epochs.v1.StatisticsPeriod.year_first:type_name -> schulkern.common.v1.LocalDate
+	67,  // 57: schulkern.epochs.v1.StatisticsPeriod.year_last:type_name -> schulkern.common.v1.LocalDate
+	68,  // 58: schulkern.epochs.v1.StatisticsPeriod.epochs:type_name -> schulkern.epochs.v1.Epoch
+	0,   // 59: schulkern.epochs.v1.StatisticsEpoch.state:type_name -> schulkern.epochs.v1.ReportState
+	19,  // 60: schulkern.epochs.v1.StatisticsEpoch.figures:type_name -> schulkern.epochs.v1.ReportFigures
+	20,  // 61: schulkern.epochs.v1.StatisticsEpoch.target:type_name -> schulkern.epochs.v1.ReportTarget
+	19,  // 62: schulkern.epochs.v1.StatisticsRow.figures:type_name -> schulkern.epochs.v1.ReportFigures
+	20,  // 63: schulkern.epochs.v1.StatisticsRow.target:type_name -> schulkern.epochs.v1.ReportTarget
+	37,  // 64: schulkern.epochs.v1.StatisticsRow.epochs:type_name -> schulkern.epochs.v1.StatisticsEpoch
+	0,   // 65: schulkern.epochs.v1.Statistics.state:type_name -> schulkern.epochs.v1.ReportState
+	67,  // 66: schulkern.epochs.v1.Statistics.as_of:type_name -> schulkern.common.v1.LocalDate
+	38,  // 67: schulkern.epochs.v1.Statistics.rows:type_name -> schulkern.epochs.v1.StatisticsRow
+	39,  // 68: schulkern.epochs.v1.Statistics.feedback:type_name -> schulkern.epochs.v1.FeedbackStatistics
+	40,  // 69: schulkern.epochs.v1.Statistics.summary:type_name -> schulkern.epochs.v1.StatisticsSummary
+	67,  // 70: schulkern.epochs.v1.StatisticsCoach.deputy_until:type_name -> schulkern.common.v1.LocalDate
+	12,  // 71: schulkern.epochs.v1.GetCoachStatisticsRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
+	42,  // 72: schulkern.epochs.v1.GetCoachStatisticsResponse.coach:type_name -> schulkern.epochs.v1.StatisticsCoach
+	42,  // 73: schulkern.epochs.v1.GetCoachStatisticsResponse.coaches:type_name -> schulkern.epochs.v1.StatisticsCoach
+	36,  // 74: schulkern.epochs.v1.GetCoachStatisticsResponse.period:type_name -> schulkern.epochs.v1.StatisticsPeriod
+	41,  // 75: schulkern.epochs.v1.GetCoachStatisticsResponse.statistics:type_name -> schulkern.epochs.v1.Statistics
+	14,  // 76: schulkern.epochs.v1.GetCoachStatisticsResponse.filter:type_name -> schulkern.epochs.v1.ReportFilter
+	12,  // 77: schulkern.epochs.v1.GetCoachOverviewPdfRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
+	71,  // 78: schulkern.epochs.v1.GetCoachOverviewPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
+	70,  // 79: schulkern.epochs.v1.GetCoachOverviewPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	12,  // 80: schulkern.epochs.v1.GetCoachReportsPdfRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
+	71,  // 81: schulkern.epochs.v1.GetCoachReportsPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
+	70,  // 82: schulkern.epochs.v1.GetCoachReportsPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	3,   // 83: schulkern.epochs.v1.SubjectStatistics.group:type_name -> schulkern.epochs.v1.SubjectGroup
+	19,  // 84: schulkern.epochs.v1.SubjectStatistics.figures:type_name -> schulkern.epochs.v1.ReportFigures
+	36,  // 85: schulkern.epochs.v1.SchoolStatistics.period:type_name -> schulkern.epochs.v1.StatisticsPeriod
+	41,  // 86: schulkern.epochs.v1.SchoolStatistics.statistics:type_name -> schulkern.epochs.v1.Statistics
+	49,  // 87: schulkern.epochs.v1.SchoolStatistics.subjects:type_name -> schulkern.epochs.v1.SubjectStatistics
+	14,  // 88: schulkern.epochs.v1.SchoolStatistics.filter:type_name -> schulkern.epochs.v1.ReportFilter
+	12,  // 89: schulkern.epochs.v1.GetSchoolStatisticsRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
+	50,  // 90: schulkern.epochs.v1.GetSchoolStatisticsResponse.statistics:type_name -> schulkern.epochs.v1.SchoolStatistics
+	12,  // 91: schulkern.epochs.v1.GetSchoolStatisticsPdfRequest.choice:type_name -> schulkern.epochs.v1.ReportChoice
+	71,  // 92: schulkern.epochs.v1.GetSchoolStatisticsPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
+	70,  // 93: schulkern.epochs.v1.GetSchoolStatisticsPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	66,  // 94: schulkern.epochs.v1.YearModule.status:type_name -> schulkern.epochs.v1.CompletionStatus
+	56,  // 95: schulkern.epochs.v1.YearStudent.modules:type_name -> schulkern.epochs.v1.YearModule
+	67,  // 96: schulkern.epochs.v1.TeacherYear.year_first:type_name -> schulkern.common.v1.LocalDate
+	67,  // 97: schulkern.epochs.v1.TeacherYear.year_last:type_name -> schulkern.common.v1.LocalDate
+	68,  // 98: schulkern.epochs.v1.TeacherYear.epochs:type_name -> schulkern.epochs.v1.Epoch
+	55,  // 99: schulkern.epochs.v1.TeacherYear.teacher:type_name -> schulkern.epochs.v1.YearTeacher
+	55,  // 100: schulkern.epochs.v1.TeacherYear.teachers:type_name -> schulkern.epochs.v1.YearTeacher
+	58,  // 101: schulkern.epochs.v1.TeacherYear.students:type_name -> schulkern.epochs.v1.YearStudent
+	57,  // 102: schulkern.epochs.v1.TeacherYear.general_texts:type_name -> schulkern.epochs.v1.OfferingText
+	59,  // 103: schulkern.epochs.v1.ListTeacherYearResponse.year:type_name -> schulkern.epochs.v1.TeacherYear
+	70,  // 104: schulkern.epochs.v1.ExportTeacherYearResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	34,  // 105: schulkern.epochs.v1.ReportService.GetEpochReport:input_type -> schulkern.epochs.v1.GetEpochReportRequest
+	28,  // 106: schulkern.epochs.v1.ReportService.GetYearReport:input_type -> schulkern.epochs.v1.GetYearReportRequest
+	30,  // 107: schulkern.epochs.v1.ReportService.GetEpochReportPdf:input_type -> schulkern.epochs.v1.GetEpochReportPdfRequest
+	32,  // 108: schulkern.epochs.v1.ReportService.GetYearReportPdf:input_type -> schulkern.epochs.v1.GetYearReportPdfRequest
+	43,  // 109: schulkern.epochs.v1.ReportService.GetCoachStatistics:input_type -> schulkern.epochs.v1.GetCoachStatisticsRequest
+	45,  // 110: schulkern.epochs.v1.ReportService.GetCoachOverviewPdf:input_type -> schulkern.epochs.v1.GetCoachOverviewPdfRequest
+	47,  // 111: schulkern.epochs.v1.ReportService.GetCoachReportsPdf:input_type -> schulkern.epochs.v1.GetCoachReportsPdfRequest
+	51,  // 112: schulkern.epochs.v1.ReportService.GetSchoolStatistics:input_type -> schulkern.epochs.v1.GetSchoolStatisticsRequest
+	53,  // 113: schulkern.epochs.v1.ReportService.GetSchoolStatisticsPdf:input_type -> schulkern.epochs.v1.GetSchoolStatisticsPdfRequest
+	60,  // 114: schulkern.epochs.v1.ReportService.ListTeacherYear:input_type -> schulkern.epochs.v1.ListTeacherYearRequest
+	62,  // 115: schulkern.epochs.v1.ReportService.ExportTeacherYear:input_type -> schulkern.epochs.v1.ExportTeacherYearRequest
+	15,  // 116: schulkern.epochs.v1.ReportService.SaveReportChoice:input_type -> schulkern.epochs.v1.SaveReportChoiceRequest
+	17,  // 117: schulkern.epochs.v1.ReportService.SetReportTargetPrint:input_type -> schulkern.epochs.v1.SetReportTargetPrintRequest
+	5,   // 118: schulkern.epochs.v1.ReportService.GetOverviewSettings:input_type -> schulkern.epochs.v1.GetOverviewSettingsRequest
+	7,   // 119: schulkern.epochs.v1.ReportService.PreviewOverviewSettings:input_type -> schulkern.epochs.v1.PreviewOverviewSettingsRequest
+	9,   // 120: schulkern.epochs.v1.ReportService.SaveOverviewSettings:input_type -> schulkern.epochs.v1.SaveOverviewSettingsRequest
+	35,  // 121: schulkern.epochs.v1.ReportService.GetEpochReport:output_type -> schulkern.epochs.v1.GetEpochReportResponse
+	29,  // 122: schulkern.epochs.v1.ReportService.GetYearReport:output_type -> schulkern.epochs.v1.GetYearReportResponse
+	31,  // 123: schulkern.epochs.v1.ReportService.GetEpochReportPdf:output_type -> schulkern.epochs.v1.GetEpochReportPdfResponse
+	33,  // 124: schulkern.epochs.v1.ReportService.GetYearReportPdf:output_type -> schulkern.epochs.v1.GetYearReportPdfResponse
+	44,  // 125: schulkern.epochs.v1.ReportService.GetCoachStatistics:output_type -> schulkern.epochs.v1.GetCoachStatisticsResponse
+	46,  // 126: schulkern.epochs.v1.ReportService.GetCoachOverviewPdf:output_type -> schulkern.epochs.v1.GetCoachOverviewPdfResponse
+	48,  // 127: schulkern.epochs.v1.ReportService.GetCoachReportsPdf:output_type -> schulkern.epochs.v1.GetCoachReportsPdfResponse
+	52,  // 128: schulkern.epochs.v1.ReportService.GetSchoolStatistics:output_type -> schulkern.epochs.v1.GetSchoolStatisticsResponse
+	54,  // 129: schulkern.epochs.v1.ReportService.GetSchoolStatisticsPdf:output_type -> schulkern.epochs.v1.GetSchoolStatisticsPdfResponse
+	61,  // 130: schulkern.epochs.v1.ReportService.ListTeacherYear:output_type -> schulkern.epochs.v1.ListTeacherYearResponse
+	63,  // 131: schulkern.epochs.v1.ReportService.ExportTeacherYear:output_type -> schulkern.epochs.v1.ExportTeacherYearResponse
+	16,  // 132: schulkern.epochs.v1.ReportService.SaveReportChoice:output_type -> schulkern.epochs.v1.SaveReportChoiceResponse
+	18,  // 133: schulkern.epochs.v1.ReportService.SetReportTargetPrint:output_type -> schulkern.epochs.v1.SetReportTargetPrintResponse
+	6,   // 134: schulkern.epochs.v1.ReportService.GetOverviewSettings:output_type -> schulkern.epochs.v1.GetOverviewSettingsResponse
+	8,   // 135: schulkern.epochs.v1.ReportService.PreviewOverviewSettings:output_type -> schulkern.epochs.v1.PreviewOverviewSettingsResponse
+	10,  // 136: schulkern.epochs.v1.ReportService.SaveOverviewSettings:output_type -> schulkern.epochs.v1.SaveOverviewSettingsResponse
+	121, // [121:137] is the sub-list for method output_type
+	105, // [105:121] is the sub-list for method input_type
+	105, // [105:105] is the sub-list for extension type_name
+	105, // [105:105] is the sub-list for extension extendee
+	0,   // [0:105] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_reports_proto_init() }
@@ -5027,18 +5519,18 @@ func file_schulkern_epochs_v1_reports_proto_init() {
 	file_schulkern_epochs_v1_completions_proto_init()
 	file_schulkern_epochs_v1_exports_proto_init()
 	file_schulkern_epochs_v1_modules_proto_init()
-	file_schulkern_epochs_v1_reports_proto_msgTypes[9].OneofWrappers = []any{}
-	file_schulkern_epochs_v1_reports_proto_msgTypes[16].OneofWrappers = []any{}
-	file_schulkern_epochs_v1_reports_proto_msgTypes[18].OneofWrappers = []any{}
-	file_schulkern_epochs_v1_reports_proto_msgTypes[20].OneofWrappers = []any{}
-	file_schulkern_epochs_v1_reports_proto_msgTypes[22].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_reports_proto_msgTypes[17].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_reports_proto_msgTypes[24].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_reports_proto_msgTypes[26].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_reports_proto_msgTypes[28].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_reports_proto_msgTypes[30].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_reports_proto_rawDesc), len(file_schulkern_epochs_v1_reports_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   52,
+			NumMessages:   60,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

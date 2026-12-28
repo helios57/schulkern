@@ -328,6 +328,7 @@ export async function finishReport(rpc: RawRpc, studentId: string): Promise<void
       contentSha256: seen.contentSha256,
       visibleFrom: seen.visibleFrom,
       overrideReason: '',
+      withdrawsEarlier: seen.withdrawsEarlier,
     }),
   );
 }

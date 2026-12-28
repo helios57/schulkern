@@ -46,14 +46,19 @@ type version struct {
 	exception       bool
 	visible         *time.Time
 	told            *time.Time
-	content         *learningv1.StoredYearReport
+	// withdrawn: a correction took it back from the family.
+	withdrawn   *time.Time
+	withdrawnBy string
+	content     *learningv1.StoredYearReport
 }
 
-// readable reports whether the family may read the version on a day.
-func (v version) readable(today time.Time) bool { return v.visible != nil && !v.visible.After(today) }
+// readable reports whether the family may read the version on a day. It is the one place that says so: every read of the family asks it.
+func (v version) readable(today time.Time) bool {
+	return v.withdrawn == nil && v.visible != nil && !v.visible.After(today)
+}
 
 // forFamily counts the versions a family could read up to one: its number on their page and in the PDF. A version that was taken back before
-// its day is in no count of theirs; 0 for such a one.
+// its day is in no count of theirs; 0 for such a one. One that was withdrawn later keeps its number, so no other version ever stands at its address.
 func forFamily(all []version, number int) int {
 	n := 0
 	for _, v := range all {
@@ -71,7 +76,7 @@ func forFamily(all []version, number int) int {
 func familyReads(all []version, today time.Time) int {
 	n := 0
 	for _, v := range all {
-		if v.visible != nil && !v.visible.After(today) {
+		if v.readable(today) {
 			n = forFamily(all, v.number)
 		}
 	}
@@ -82,8 +87,8 @@ func familyReads(all []version, today time.Time) int {
 func loadVersions(ctx context.Context, db Querier, reports []string) (map[string][]version, error) {
 	rows, err := db.Query(ctx, `
 		SELECT v.report_id::text, v.version, v.content, v.content_checksum, v.pdf_sha256, coalesce(u.first_name || ' ' || u.last_name, ''), v.finished_at, v.override_reason IS NOT NULL,
-		       v.visible_from, v.told_at
-		FROM year_report_versions v LEFT JOIN users u ON u.user_id = v.finished_by WHERE v.report_id = ANY($1::uuid[]) ORDER BY v.report_id, v.version`, reports)
+		       v.visible_from, v.told_at, v.withdrawn_at, coalesce(w.first_name || ' ' || w.last_name, '')
+		FROM year_report_versions v LEFT JOIN users u ON u.user_id = v.finished_by LEFT JOIN users w ON w.user_id = v.withdrawn_by WHERE v.report_id = ANY($1::uuid[]) ORDER BY v.report_id, v.version`, reports)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +96,7 @@ func loadVersions(ctx context.Context, db Querier, reports []string) (map[string
 	var id string
 	var content []byte
 	var v version
-	_, err = pgx.ForEachRow(rows, []any{&id, &v.number, &content, &v.contentSHA, &v.pdf, &v.by, &v.finished, &v.exception, &v.visible, &v.told}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&id, &v.number, &content, &v.contentSHA, &v.pdf, &v.by, &v.finished, &v.exception, &v.visible, &v.told, &v.withdrawn, &v.withdrawnBy}, func() error {
 		v.content = &learningv1.StoredYearReport{}
 		if err := proto.Unmarshal(content, v.content); err != nil {
 			return errors.New("a finished report does not decode")

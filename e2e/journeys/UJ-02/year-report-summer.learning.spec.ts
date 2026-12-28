@@ -52,6 +52,7 @@ test('UJ-02 last year’s report is finished in the new school year by the coach
           contentSha256: '',
           visibleFrom: undefined,
           overrideReason: 'Ich.',
+          withdrawsEarlier: false,
         }),
       ),
     ),

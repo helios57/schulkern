@@ -34,8 +34,12 @@ service YearReportService {
   rpc FinishYearReport(FinishYearReportRequest) returns (FinishYearReportResponse);
   // Begins a correction with every text of the last version. FAILED_PRECONDITION "not_finished" when no finished version stands.
   rpc CorrectYearReport(CorrectYearReportRequest) returns (CorrectYearReportResponse);
+  // Chooses, while a correction is open, whether finishing it takes the versions the family could read before back from it (REQ-CUST-ACAD-075;
+  // UJ-02.S129, E114). Until then the family reads them. The child's coach (and deputy) and the school admin. FAILED_PRECONDITION "not_correcting" without
+  // an open correction, "nothing_to_withdraw" when the family could read no version.
+  rpc SetYearReportWithdrawal(SetYearReportWithdrawalRequest) returns (SetYearReportWithdrawalResponse);
   // Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED
-  // "year_report", also for a version the caller may not read yet.
+  // "year_report", also for a version the caller may not read yet; one that was taken back from the family opens for the school admin alone.
   rpc GetYearReportFile(GetYearReportFileRequest) returns (GetYearReportFileResponse);
   // Lists the finished reports of the caller's children, or her own, that she may read today. PERMISSION_DENIED for other roles.
   rpc ListMyYearReports(ListMyYearReportsRequest) returns (ListMyYearReportsResponse);
@@ -357,6 +361,10 @@ message YearReport {
   YearReportReading reading = 31;
   // With `text`: how it ends; absent when nobody signs.
   YearReportEnd end = 32;
+  // The versions a correction took back from the family, the last one first; for the child's coach (and deputy) and the school admin.
+  repeated YearReportVersion withdrawn = 33;
+  // Only with `can_finish`: the open correction takes the versions the family can read (`family_reads`) back once it is finished.
+  bool withdraws_earlier = 34;
 }
 
 // How a finished report ends.
@@ -407,6 +415,72 @@ message YearReportOverview {
   repeated YearReportOverviewEpoch epochs = 4;
   // How much of the year was completed, in words.
   string total = 5;
+  // What the school explains about it; absent for no text.
+  schulkern.common.v1.FormattedText explanation = 6;
+  // The first part of the yearly evaluation, when the whole of it is enclosed.
+  YearReportEvaluation evaluation = 7;
+}
+
+// The figures, the epochs and the sums by subject of the yearly evaluation, in the language of the report.
+message YearReportEvaluation {
+  // "Jahresauswertung 2026/27".
+  string title = 1;
+  // The figures of the year.
+  repeated YearReportFigure figures = 2;
+  // The heading above the epochs.
+  string epochs_title = 3;
+  // Every epoch of the year.
+  repeated YearReportEpochLine epochs = 4;
+  // The heading above the subjects.
+  string subjects_title = 5;
+  // The sums by subject.
+  repeated YearReportBar subjects = 6;
+  // The heading above the table of the modules.
+  string modules_title = 7;
+}
+
+// A figure of the year.
+message YearReportFigure {
+  // "Eingeschrieben".
+  string label = 1;
+  // "24 WS".
+  string value = 2;
+  // "12 Module".
+  string text = 3;
+}
+
+// An epoch in the evaluation.
+message YearReportEpochLine {
+  // "Epoche 2".
+  string name = 1;
+  // Its first and last day.
+  string days = 2;
+  // How much is completed.
+  string first = 3;
+  // The modules, or how far the epoch is.
+  string second = 4;
+  // How long its bar is, in thousandths of the longest one; 0 for none.
+  int32 length = 5;
+  // How much of the bar is filled, in thousandths.
+  int32 done = 6;
+}
+
+// The sum of a subject.
+message YearReportBar {
+  // The name of the subject.
+  string name = 1;
+  // "4,5 von 6".
+  string value = 2;
+  // How long its bar is, in thousandths of the longest one.
+  int32 track = 3;
+  // How much of the bar is filled, in thousandths.
+  int32 fill = 4;
+  // The light colour of the subject as 0xRRGGBB.
+  uint32 light = 5;
+  // The strong colour of the subject as 0xRRGGBB.
+  uint32 strong = 6;
+  // The colour of the subject in the palette (1 to 12); 0 for none.
+  int32 colour = 7;
 }
 
 // A paragraph of a finished report.
@@ -442,6 +516,12 @@ message YearReportVersion {
   // For the staff: which version it is for the family, as its page and the PDF count them; a version that was taken back before its day is
   // in no count of theirs. 0 for one the family never reads.
   int32 family_version = 7;
+  // For the staff: when a correction took it back from the family; absent while it was not.
+  google.protobuf.Timestamp withdrawn_at = 8;
+  // For the staff: who finished that correction; empty when the account is gone.
+  string withdrawn_by_name = 9;
+  // With withdrawn_at: the caller may open its PDF.
+  bool opens = 10;
 }
 
 // Asks for the reports of the school year.
@@ -938,6 +1018,8 @@ message PreviewYearReportResponse {
   bool not_read = 6;
   // Who signs has stored no picture: there is room for a signature by hand. No reason is asked for it.
   bool no_signature = 7;
+  // Finishing takes the earlier version back from the family (SetYearReportWithdrawal).
+  bool withdraws_earlier = 8;
 }
 
 // Finishes a report.
@@ -954,6 +1036,8 @@ message FinishYearReportRequest {
   string override_reason = 5;
   // The first day the family reads it as the preview said; absent for at once. ABORTED "stale" when it is another one by now.
   schulkern.common.v1.LocalDate visible_from = 6;
+  // Whether the preview said that the earlier version is taken back. ABORTED "stale" when it is chosen otherwise by now.
+  bool withdraws_earlier = 7;
 }
 
 // The finished version.
@@ -974,6 +1058,21 @@ message CorrectYearReportRequest {
 
 // Empty answer: the correction is open.
 message CorrectYearReportResponse {}
+
+// Chooses whether an open correction takes the earlier version back.
+message SetYearReportWithdrawalRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+  // Take it back when the correction is finished.
+  bool withdraws_earlier = 4;
+}
+
+// Empty answer: it is chosen.
+message SetYearReportWithdrawalResponse {}
 
 // Asks for a part of the PDF of a finished report.
 message GetYearReportFileRequest {

@@ -233,6 +233,7 @@ var notCarriedOut = map[string]string{
 	"/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders":                aSetting,
 	"/schulkern.epochs.v1.EvaluationService/SaveYearSummary":                        aSetting,
 	"/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog":           aSetting,
+	"/schulkern.epochs.v1.ReportService/SaveOverviewSettings":                       aSetting,
 	"/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule":                      aboutOne,
 	"/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule":                     aboutOne,
 	"/schulkern.epochs.v1.SurveyService/AnswerSurvey":                               aboutOne,

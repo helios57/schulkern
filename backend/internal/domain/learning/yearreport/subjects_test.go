@@ -254,7 +254,7 @@ func TestExtraFields(t *testing.T) {
 func TestOverview(t *testing.T) {
 	s := newSite(t)
 	l, id := s.bySubject()
-	l.table = &people.YearOverview{Columns: []string{"Modul", "Fach", "abgeschl.", "Upgrade", "besucht", "nicht"}, Total: "Ganzes Jahr: 80 %",
+	l.table = &people.YearOverview{Columns: []string{"Modul", "Fach", "abgeschl.", "Upgrade", "besucht", "nicht abgeschl."}, Total: "Ganzes Jahr: 80 %",
 		Epochs: []people.OverviewEpoch{{Name: "Epoche 1", Share: "80 % der WS abgeschlossen", Sums: [4]string{"4,0", "0,0", "0,0", "1,0"},
 			Rows: []people.OverviewRow{{Module: "Algebra", Subject: "Mathematik", Cells: [4]string{"4,0"}}, {Module: "Solar", Cells: [4]string{3: "1,0"}}}}}}
 	r := s.mustReport(coach, s.julia)

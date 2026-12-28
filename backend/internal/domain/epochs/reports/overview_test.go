@@ -2,6 +2,7 @@ package reports_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
@@ -25,7 +26,7 @@ func TestOverview(t *testing.T) {
 	overview := evaluation.OfferingTexts{Table: reports.Overview}
 	read := func(lang i18n.Locale) (names []string) {
 		t.Helper()
-		o, err := overview.Overview(context.Background(), s.pool, s.clock.Now(), lang, nora, year.YearId)
+		o, err := overview.Overview(context.Background(), s.pool, s.clock.Now(), lang, nora, year.YearId, false)
 		if err != nil || o == nil {
 			t.Fatalf("%v %v", o, err)
 		}
@@ -54,8 +55,30 @@ func TestOverview(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 	read(i18n.FrCH)
+	// The table alone has the explanation of the school and nothing of the first part; the whole evaluation has it, without a word of a target.
+	o, err := overview.Overview(context.Background(), s.pool, s.clock.Now(), i18n.DeCH, nora, year.YearId, false)
+	if err != nil || o.Evaluation != nil || !strings.Contains(o.Explanation.String(), "mindestens 60 %") || o.Columns[5] != "nicht abgeschl." {
+		t.Errorf("%v %v", o, err)
+	}
+	if o, err = overview.Overview(context.Background(), s.pool, s.clock.Now(), i18n.DeCH, nora, year.YearId, true); err != nil {
+		t.Fatal(err)
+	}
+	e := o.Evaluation
+	if e.Title != "Jahresauswertung 2026/27" || len(e.Figures) != 3 || len(e.Epochs) != len(year.Epochs) || len(e.Subjects) != len(year.Subjects) || len(e.Colours) != len(e.Subjects) {
+		t.Fatalf("%+v", e)
+	}
+	if got := e.Figures[0].Label + " " + e.Figures[1].Label + " " + e.Figures[2].Label; got != "Eingeschrieben Abgeschlossen Module" {
+		t.Error(got)
+	}
+	if x := e.Epochs[1]; x.Name != "Epoche 2" || x.First != "19 von 20,5 WS · 93 %" || x.Length != 1 || x.Done <= 0.9 {
+		t.Errorf("%+v", x)
+	}
+	s.exec(`INSERT INTO overview_settings (title, body, updated_at) VALUES ('', '', $1)`, s.clock.Now())
+	if o, err = overview.Overview(context.Background(), s.pool, s.clock.Now(), i18n.DeCH, nora, year.YearId, false); err != nil || o.Explanation != nil {
+		t.Errorf("an empty text has a box: %v %v", o.Explanation, err)
+	}
 	s.exec(`UPDATE level_evaluations SET mode = 'FEEDBACK'`)
-	if o, err := overview.Overview(context.Background(), s.pool, s.clock.Now(), i18n.DeCH, nora, year.YearId); o != nil || err != nil {
+	if o, err := overview.Overview(context.Background(), s.pool, s.clock.Now(), i18n.DeCH, nora, year.YearId, true); o != nil || err != nil {
 		t.Errorf("a level with feedback: %v %v", o, err)
 	}
 }

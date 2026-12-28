@@ -29,6 +29,7 @@ const (
 	YearReportService_PreviewYearReport_FullMethodName          = "/schulkern.learning.v1.YearReportService/PreviewYearReport"
 	YearReportService_FinishYearReport_FullMethodName           = "/schulkern.learning.v1.YearReportService/FinishYearReport"
 	YearReportService_CorrectYearReport_FullMethodName          = "/schulkern.learning.v1.YearReportService/CorrectYearReport"
+	YearReportService_SetYearReportWithdrawal_FullMethodName    = "/schulkern.learning.v1.YearReportService/SetYearReportWithdrawal"
 	YearReportService_GetYearReportFile_FullMethodName          = "/schulkern.learning.v1.YearReportService/GetYearReportFile"
 	YearReportService_ListMyYearReports_FullMethodName          = "/schulkern.learning.v1.YearReportService/ListMyYearReports"
 	YearReportService_GetFinishedYearReport_FullMethodName      = "/schulkern.learning.v1.YearReportService/GetFinishedYearReport"
@@ -77,8 +78,12 @@ type YearReportServiceClient interface {
 	FinishYearReport(ctx context.Context, in *FinishYearReportRequest, opts ...grpc.CallOption) (*FinishYearReportResponse, error)
 	// Begins a correction with every text of the last version. FAILED_PRECONDITION "not_finished" when no finished version stands.
 	CorrectYearReport(ctx context.Context, in *CorrectYearReportRequest, opts ...grpc.CallOption) (*CorrectYearReportResponse, error)
+	// Chooses, while a correction is open, whether finishing it takes the versions the family could read before back from it (REQ-CUST-ACAD-075;
+	// UJ-02.S129, E114). Until then the family reads them. The child's coach (and deputy) and the school admin. FAILED_PRECONDITION "not_correcting" without
+	// an open correction, "nothing_to_withdraw" when the family could read no version.
+	SetYearReportWithdrawal(ctx context.Context, in *SetYearReportWithdrawalRequest, opts ...grpc.CallOption) (*SetYearReportWithdrawalResponse, error)
 	// Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED
-	// "year_report", also for a version the caller may not read yet.
+	// "year_report", also for a version the caller may not read yet; one that was taken back from the family opens for the school admin alone.
 	GetYearReportFile(ctx context.Context, in *GetYearReportFileRequest, opts ...grpc.CallOption) (*GetYearReportFileResponse, error)
 	// Lists the finished reports of the caller's children, or her own, that she may read today. PERMISSION_DENIED for other roles.
 	ListMyYearReports(ctx context.Context, in *ListMyYearReportsRequest, opts ...grpc.CallOption) (*ListMyYearReportsResponse, error)
@@ -197,6 +202,16 @@ func (c *yearReportServiceClient) CorrectYearReport(ctx context.Context, in *Cor
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CorrectYearReportResponse)
 	err := c.cc.Invoke(ctx, YearReportService_CorrectYearReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) SetYearReportWithdrawal(ctx context.Context, in *SetYearReportWithdrawalRequest, opts ...grpc.CallOption) (*SetYearReportWithdrawalResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetYearReportWithdrawalResponse)
+	err := c.cc.Invoke(ctx, YearReportService_SetYearReportWithdrawal_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -438,8 +453,12 @@ type YearReportServiceServer interface {
 	FinishYearReport(context.Context, *FinishYearReportRequest) (*FinishYearReportResponse, error)
 	// Begins a correction with every text of the last version. FAILED_PRECONDITION "not_finished" when no finished version stands.
 	CorrectYearReport(context.Context, *CorrectYearReportRequest) (*CorrectYearReportResponse, error)
+	// Chooses, while a correction is open, whether finishing it takes the versions the family could read before back from it (REQ-CUST-ACAD-075;
+	// UJ-02.S129, E114). Until then the family reads them. The child's coach (and deputy) and the school admin. FAILED_PRECONDITION "not_correcting" without
+	// an open correction, "nothing_to_withdraw" when the family could read no version.
+	SetYearReportWithdrawal(context.Context, *SetYearReportWithdrawalRequest) (*SetYearReportWithdrawalResponse, error)
 	// Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED
-	// "year_report", also for a version the caller may not read yet.
+	// "year_report", also for a version the caller may not read yet; one that was taken back from the family opens for the school admin alone.
 	GetYearReportFile(context.Context, *GetYearReportFileRequest) (*GetYearReportFileResponse, error)
 	// Lists the finished reports of the caller's children, or her own, that she may read today. PERMISSION_DENIED for other roles.
 	ListMyYearReports(context.Context, *ListMyYearReportsRequest) (*ListMyYearReportsResponse, error)
@@ -528,6 +547,9 @@ func (UnimplementedYearReportServiceServer) FinishYearReport(context.Context, *F
 }
 func (UnimplementedYearReportServiceServer) CorrectYearReport(context.Context, *CorrectYearReportRequest) (*CorrectYearReportResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CorrectYearReport not implemented")
+}
+func (UnimplementedYearReportServiceServer) SetYearReportWithdrawal(context.Context, *SetYearReportWithdrawalRequest) (*SetYearReportWithdrawalResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetYearReportWithdrawal not implemented")
 }
 func (UnimplementedYearReportServiceServer) GetYearReportFile(context.Context, *GetYearReportFileRequest) (*GetYearReportFileResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetYearReportFile not implemented")
@@ -699,6 +721,24 @@ func _YearReportService_CorrectYearReport_Handler(srv interface{}, ctx context.C
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(YearReportServiceServer).CorrectYearReport(ctx, req.(*CorrectYearReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_SetYearReportWithdrawal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetYearReportWithdrawalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).SetYearReportWithdrawal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_SetYearReportWithdrawal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).SetYearReportWithdrawal(ctx, req.(*SetYearReportWithdrawalRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1107,6 +1147,10 @@ var YearReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CorrectYearReport",
 			Handler:    _YearReportService_CorrectYearReport_Handler,
+		},
+		{
+			MethodName: "SetYearReportWithdrawal",
+			Handler:    _YearReportService_SetYearReportWithdrawal_Handler,
 		},
 		{
 			MethodName: "GetYearReportFile",

@@ -671,9 +671,12 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CompletionService/SaveTimeEntry":              planBuilders,
 	"/schulkern.epochs.v1.CompletionService/DeleteTimeEntry":            planBuilders,
 	// The evaluation of an epoch (slice 2F.10): the reminders are a setting, the progress and *Eltern benachrichtigen* are the coach's.
-	"/schulkern.epochs.v1.CoachService/SetCoachRemark":        moduleWriters,
-	"/schulkern.epochs.v1.ReportService/SetReportTargetPrint": moduleWriters,
-	"/schulkern.epochs.v1.ReportService/SaveReportChoice":     moduleWriters,
+	"/schulkern.epochs.v1.CoachService/SetCoachRemark":           moduleWriters,
+	"/schulkern.epochs.v1.ReportService/SetReportTargetPrint":    moduleWriters,
+	"/schulkern.epochs.v1.ReportService/SaveReportChoice":        moduleWriters,
+	"/schulkern.epochs.v1.ReportService/GetOverviewSettings":     schoolAdmin,
+	"/schulkern.epochs.v1.ReportService/PreviewOverviewSettings": schoolAdmin,
+	"/schulkern.epochs.v1.ReportService/SaveOverviewSettings":    schoolAdmin,
 	// The reports (slice 2G.1): UP-01 her children, UP-03 her own, UP-04 every student (read-only), UP-09; the service decides whose.
 	"/schulkern.epochs.v1.ReportService/GetEpochReport":    reportReaders,
 	"/schulkern.epochs.v1.ReportService/GetYearReport":     reportReaders,
@@ -751,6 +754,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.learning.v1.YearReportService/PreviewYearReport":              yearReportFinishers,
 	"/schulkern.learning.v1.YearReportService/FinishYearReport":               yearReportFinishers,
 	"/schulkern.learning.v1.YearReportService/CorrectYearReport":              yearReportFinishers,
+	"/schulkern.learning.v1.YearReportService/SetYearReportWithdrawal":        yearReportFinishers,
 	"/schulkern.learning.v1.YearReportService/GetYearReportFile":              yearReportReaders,
 	"/schulkern.learning.v1.YearReportService/ListMyYearReports":              yearReportFamily,
 	"/schulkern.learning.v1.YearReportService/GetFinishedYearReport":          yearReportFamily,

@@ -7,7 +7,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
 // What the year report (feature learning) needs to know of the modules a student attended, and what was written about them
@@ -29,8 +31,9 @@ type OfferingTexts interface {
 	// may write. Another last writer of a year summary is told.
 	SavePersonal(ctx context.Context, tx pgx.Tx, now time.Time, by, studentID, moduleID, yearID, text string, version int64) (int64, error)
 	SaveGeneral(ctx context.Context, tx pgx.Tx, now time.Time, by, moduleID, yearID, text string, version int64) (int64, error)
-	// Overview is the table of the yearly evaluation of a student in the words of a language; nil on a level without completion sheets.
-	Overview(ctx context.Context, db Querier, now time.Time, lang i18n.Locale, studentID, yearID string) (*YearOverview, error)
+	// Overview is the table of the yearly evaluation of a student in the words of a language, whole: with the first part of the evaluation; nil on a level
+	// without completion sheets.
+	Overview(ctx context.Context, db Querier, now time.Time, lang i18n.Locale, studentID, yearID string, whole bool) (*YearOverview, error)
 }
 
 // YearOverview is the table of a student's modules of a school year as finished rows (REQ-CUST-ACAD-078): what does not count is not in it.
@@ -40,6 +43,23 @@ type YearOverview struct {
 	Epochs  []OverviewEpoch
 	// Total says how much of the year was completed.
 	Total string
+	// Explanation is what the school explains about it; nil for no text.
+	Explanation *commonv1.FormattedText
+	// Evaluation is nil for the table alone.
+	Evaluation *YearEvaluation
+}
+
+// YearEvaluation is the first part of the yearly evaluation, before the lists of the modules, as it is drawn.
+type YearEvaluation struct {
+	Title         string
+	Figures       []pdf.Figure
+	EpochsTitle   string
+	Epochs        []pdf.Span
+	SubjectsTitle string
+	Subjects      []pdf.Bar
+	// Colours are those of the subjects in the palette; 0 for none.
+	Colours      []int32
+	ModulesTitle string
 }
 
 // OverviewEpoch is an epoch that has begun.

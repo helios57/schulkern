@@ -1,0 +1,134 @@
+@if (ready()) {
+  <section class="sk-card sk-st-card" aria-labelledby="st-t-ovw" data-e2e="settings.overview">
+    <div class="sk-st-head">
+      <h2 class="sk-h3" id="st-t-ovw">
+        {{ i18n.t('epochs.overview.title') }} <span skChip>{{ i18n.t('epochs.bands.only') }}</span>
+      </h2>
+      @if (current() && !editing()) {
+        <button
+          skButton
+          variant="ghost"
+          class="sk-st-edit"
+          [attr.aria-label]="i18n.t('epochs.overview.edit')"
+          (click)="open()"
+          data-e2e="settings.overview.edit"
+        >
+          <sk-icon name="edit" />{{ i18n.t('settings.edit') }}
+        </button>
+      }
+    </div>
+    @if (failed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="settings.overview.loadFailed">
+        {{ i18n.t('epochs.overview.failed.load') }}
+      </p>
+    }
+    @if (!editing()) {
+      <p class="sk-help sk-m0">{{ i18n.t('epochs.overview.lead') }}</p>
+      @if (current(); as c) {
+        @if (c.shown; as text) {
+          <sk-formatted-box [text]="text" />
+        } @else {
+          <p class="sk-sm sk-m0" data-e2e="settings.overview.none">{{ i18n.t('epochs.overview.none') }}</p>
+        }
+        <dl class="sk-kv">
+          <dt>{{ i18n.t('epochs.overview.percent') }}</dt>
+          <dd class="sk-num" data-e2e="settings.overview.percent">{{ c.settings!.passPercent }} %</dd>
+        </dl>
+      }
+    } @else {
+      <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="settings.overview.form">
+        <sk-field [label]="i18n.t('epochs.overview.heading')" [error]="titleError()">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            [value]="title()"
+            (input)="type('title', value($event))"
+            data-e2e="settings.overview.heading"
+          />
+        </sk-field>
+        <sk-field
+          [label]="i18n.t('epochs.overview.text')"
+          [help]="i18n.t('epochs.overview.text.help')"
+          [error]="bodyError()"
+        >
+          <textarea
+            #area
+            skInput
+            rows="12"
+            [value]="body()"
+            (input)="type('body', value($event))"
+            data-e2e="settings.overview.text"
+          ></textarea>
+        </sk-field>
+        <fieldset class="sk-st-set">
+          <legend class="sk-label">{{ i18n.t('epochs.overview.placeholders') }}</legend>
+          <div class="sk-cluster">
+            @for (w of current()!.placeholders; track w) {
+              <button skButton type="button" (click)="insert(w)" data-e2e="settings.overview.placeholder">
+                {{ w }}
+              </button>
+            }
+          </div>
+        </fieldset>
+        @if (own()) {
+          <button
+            skButton
+            type="button"
+            variant="ghost"
+            class="sk-self-start"
+            (click)="standard()"
+            data-e2e="settings.overview.standard"
+          >
+            {{ i18n.t('epochs.overview.standard') }}
+          </button>
+        }
+        <sk-field
+          [label]="i18n.t('epochs.overview.percent.label')"
+          [help]="i18n.t('epochs.overview.percent.help')"
+          [error]="tried() && badPercent() ? i18n.t('epochs.overview.percent.error') : ''"
+        >
+          <input
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            class="sk-num"
+            [value]="percent()"
+            (input)="type('percent', value($event))"
+            data-e2e="settings.overview.percent.input"
+          />
+        </sk-field>
+        <div class="sk-vstack sk-vstack--tight" data-e2e="settings.overview.preview">
+          <span class="sk-label">{{ i18n.t('epochs.overview.preview') }}</span>
+          @if (shown(); as text) {
+            <sk-formatted-box [text]="text" />
+          } @else {
+            <p class="sk-sm sk-m0">{{ i18n.t('epochs.overview.none') }}</p>
+          }
+        </div>
+        @if (saveFailed()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.overview.failed">
+            {{ i18n.t(stale() ? 'epochs.overview.failed.stale' : 'epochs.overview.failed.save') }}
+          </p>
+          @if (stale() && current()?.shown; as text) {
+            <sk-formatted-box [text]="text" data-e2e="settings.overview.now" />
+          }
+        }
+        <div class="sk-actions">
+          <button skButton type="button" (click)="editing.set(false)" data-e2e="settings.overview.cancel">
+            {{ i18n.t('settings.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.overview.save">
+            {{ i18n.t('settings.save') }}
+          </button>
+        </div>
+      </form>
+    }
+    <div class="sk-xs sk-muted" role="status" data-e2e="settings.overview.saved">
+      @if (saved()) {
+        {{ i18n.t('epochs.overview.saved') }}
+      }
+    </div>
+  </section>
+}

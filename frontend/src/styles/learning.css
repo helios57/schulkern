@@ -419,8 +419,33 @@
 }
 
 .sk-yr-table th:first-child {
-  width: 44%;
+  width: 38%;
   text-align: left;
+}
+
+/* The epochs and the subjects of the enclosed evaluation: the name, how much, and a bar below both. */
+.sk-yr-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--sk-fs-sm);
+}
+
+.sk-yr-bars > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+}
+
+.sk-yr-bars > li > :nth-child(2) {
+  text-align: right;
+}
+
+.sk-yr-bars .sk-bar {
+  grid-column: 1 / -1;
 }
 
 .sk-yr-extra {

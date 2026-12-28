@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { ListSearch, LocalDate } from "../../common/v1/types";
+import { FormattedText, ListSearch, LocalDate } from "../../common/v1/types";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { Epoch } from "./catalog";
 import { CompletionStatus, completionStatusFromJSON, completionStatusToJSON } from "./completions";
@@ -238,6 +238,75 @@ export function subjectGroupToJSON(object: SubjectGroup): string {
     default:
       return "UNRECOGNIZED";
   }
+}
+
+/** What the school says about the module overview, and what it asks for a completion. */
+export interface OverviewSettings {
+  /** The title of the box (at most 120 characters). */
+  title: string;
+  /**
+   * The text (at most 4000 characters): every line is a paragraph, one that begins with "- " a point of a list, **words** are bold; {Schule} is the name of
+   * the school, {Mindestprozent} is pass_percent. Empty: there is no box.
+   */
+  body: string;
+  /** What a new offering proposes as the percentage for its completion (1 to 100). Schulkern computes nothing with it. */
+  passPercent: number;
+  /** The version for SaveOverviewSettings; 0 while nothing was saved. */
+  rowVersion: bigint;
+}
+
+/** Asks for the settings. */
+export interface GetOverviewSettingsRequest {
+}
+
+/** The settings. */
+export interface GetOverviewSettingsResponse {
+  /** What holds; while the school wrote no text, that of the program in the caller's language. */
+  settings:
+    | OverviewSettings
+    | undefined;
+  /** The title of the program, to begin again with. */
+  standardTitle: string;
+  /** The text of the program. */
+  standardBody: string;
+  /** The words that can stand in braces. */
+  placeholders: string[];
+  /** How the text looks. */
+  shown: FormattedText | undefined;
+}
+
+/** Asks how a text would look. */
+export interface PreviewOverviewSettingsRequest {
+  /** What is typed; the version does not matter. */
+  settings: OverviewSettings | undefined;
+}
+
+/** How it would look. */
+export interface PreviewOverviewSettingsResponse {
+  /** The text; absent when there would be no box. */
+  shown: FormattedText | undefined;
+}
+
+/** Saves the settings. */
+export interface SaveOverviewSettingsRequest {
+  /** UUID chosen by the client; a repeated request gets the first answer. */
+  idempotencyKey: string;
+  /** The settings with the version they were opened with. The text of the program itself is stored as such and is read in every language. */
+  settings: OverviewSettings | undefined;
+}
+
+/** The settings as they are now. */
+export interface SaveOverviewSettingsResponse {
+  /** What holds. */
+  settings:
+    | OverviewSettings
+    | undefined;
+  /** How the text looks. */
+  shown: FormattedText | undefined;
+}
+
+/** Live event: the settings of the module overview changed. */
+export interface OverviewSettingsChanged {
 }
 
 /** What the evaluations are narrowed to; an empty part is all. */
@@ -544,6 +613,8 @@ export interface YearReport {
   subjects: SubjectFigures[];
   /** The target is printed on the PDFs of this student (SetReportTargetPrint). */
   printTarget: boolean;
+  /** What the school explains about the modules of the year (REQ-CUST-ACAD-102); absent for no text. */
+  explanation: FormattedText | undefined;
 }
 
 /** The request of GetYearReport. */
@@ -1036,6 +1107,705 @@ export interface ExportTeacherYearResponse {
   /** The offset of the call that reads the next part; 0 when the file is complete. */
   next: number;
 }
+
+function createBaseOverviewSettings(): OverviewSettings {
+  return { title: "", body: "", passPercent: 0, rowVersion: 0n };
+}
+
+export const OverviewSettings: MessageFns<OverviewSettings> = {
+  encode(message: OverviewSettings, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.title !== "") {
+      writer.uint32(10).string(message.title);
+    }
+    if (message.body !== "") {
+      writer.uint32(18).string(message.body);
+    }
+    if (message.passPercent !== 0) {
+      writer.uint32(24).int32(message.passPercent);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(32).int64(message.rowVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OverviewSettings {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOverviewSettings();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.body = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.passPercent = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OverviewSettings {
+    return {
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      body: isSet(object.body) ? globalThis.String(object.body) : "",
+      passPercent: isSet(object.passPercent)
+        ? globalThis.Number(object.passPercent)
+        : isSet(object.pass_percent)
+        ? globalThis.Number(object.pass_percent)
+        : 0,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+    };
+  },
+
+  toJSON(message: OverviewSettings): unknown {
+    const obj: any = {};
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.body !== "") {
+      obj.body = message.body;
+    }
+    if (message.passPercent !== 0) {
+      obj.passPercent = Math.round(message.passPercent);
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OverviewSettings>): OverviewSettings {
+    return OverviewSettings.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OverviewSettings>): OverviewSettings {
+    const message = createBaseOverviewSettings();
+    message.title = object.title ?? "";
+    message.body = object.body ?? "";
+    message.passPercent = object.passPercent ?? 0;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    return message;
+  },
+};
+
+function createBaseGetOverviewSettingsRequest(): GetOverviewSettingsRequest {
+  return {};
+}
+
+export const GetOverviewSettingsRequest: MessageFns<GetOverviewSettingsRequest> = {
+  encode(_: GetOverviewSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetOverviewSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetOverviewSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): GetOverviewSettingsRequest {
+    return {};
+  },
+
+  toJSON(_: GetOverviewSettingsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetOverviewSettingsRequest>): GetOverviewSettingsRequest {
+    return GetOverviewSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<GetOverviewSettingsRequest>): GetOverviewSettingsRequest {
+    const message = createBaseGetOverviewSettingsRequest();
+    return message;
+  },
+};
+
+function createBaseGetOverviewSettingsResponse(): GetOverviewSettingsResponse {
+  return { settings: undefined, standardTitle: "", standardBody: "", placeholders: [], shown: undefined };
+}
+
+export const GetOverviewSettingsResponse: MessageFns<GetOverviewSettingsResponse> = {
+  encode(message: GetOverviewSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      OverviewSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    if (message.standardTitle !== "") {
+      writer.uint32(18).string(message.standardTitle);
+    }
+    if (message.standardBody !== "") {
+      writer.uint32(26).string(message.standardBody);
+    }
+    for (const v of message.placeholders) {
+      writer.uint32(34).string(v!);
+    }
+    if (message.shown !== undefined) {
+      FormattedText.encode(message.shown, writer.uint32(42).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetOverviewSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetOverviewSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = OverviewSettings.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.standardTitle = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.standardBody = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.placeholders.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.shown = FormattedText.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetOverviewSettingsResponse {
+    return {
+      settings: isSet(object.settings) ? OverviewSettings.fromJSON(object.settings) : undefined,
+      standardTitle: isSet(object.standardTitle)
+        ? globalThis.String(object.standardTitle)
+        : isSet(object.standard_title)
+        ? globalThis.String(object.standard_title)
+        : "",
+      standardBody: isSet(object.standardBody)
+        ? globalThis.String(object.standardBody)
+        : isSet(object.standard_body)
+        ? globalThis.String(object.standard_body)
+        : "",
+      placeholders: globalThis.Array.isArray(object?.placeholders)
+        ? object.placeholders.map((e: any) => globalThis.String(e))
+        : [],
+      shown: isSet(object.shown) ? FormattedText.fromJSON(object.shown) : undefined,
+    };
+  },
+
+  toJSON(message: GetOverviewSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = OverviewSettings.toJSON(message.settings);
+    }
+    if (message.standardTitle !== "") {
+      obj.standardTitle = message.standardTitle;
+    }
+    if (message.standardBody !== "") {
+      obj.standardBody = message.standardBody;
+    }
+    if (message.placeholders?.length) {
+      obj.placeholders = message.placeholders;
+    }
+    if (message.shown !== undefined) {
+      obj.shown = FormattedText.toJSON(message.shown);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetOverviewSettingsResponse>): GetOverviewSettingsResponse {
+    return GetOverviewSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetOverviewSettingsResponse>): GetOverviewSettingsResponse {
+    const message = createBaseGetOverviewSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? OverviewSettings.fromPartial(object.settings)
+      : undefined;
+    message.standardTitle = object.standardTitle ?? "";
+    message.standardBody = object.standardBody ?? "";
+    message.placeholders = object.placeholders?.map((e) => e) || [];
+    message.shown = (object.shown !== undefined && object.shown !== null)
+      ? FormattedText.fromPartial(object.shown)
+      : undefined;
+    return message;
+  },
+};
+
+function createBasePreviewOverviewSettingsRequest(): PreviewOverviewSettingsRequest {
+  return { settings: undefined };
+}
+
+export const PreviewOverviewSettingsRequest: MessageFns<PreviewOverviewSettingsRequest> = {
+  encode(message: PreviewOverviewSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      OverviewSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PreviewOverviewSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePreviewOverviewSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = OverviewSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PreviewOverviewSettingsRequest {
+    return { settings: isSet(object.settings) ? OverviewSettings.fromJSON(object.settings) : undefined };
+  },
+
+  toJSON(message: PreviewOverviewSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = OverviewSettings.toJSON(message.settings);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PreviewOverviewSettingsRequest>): PreviewOverviewSettingsRequest {
+    return PreviewOverviewSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PreviewOverviewSettingsRequest>): PreviewOverviewSettingsRequest {
+    const message = createBasePreviewOverviewSettingsRequest();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? OverviewSettings.fromPartial(object.settings)
+      : undefined;
+    return message;
+  },
+};
+
+function createBasePreviewOverviewSettingsResponse(): PreviewOverviewSettingsResponse {
+  return { shown: undefined };
+}
+
+export const PreviewOverviewSettingsResponse: MessageFns<PreviewOverviewSettingsResponse> = {
+  encode(message: PreviewOverviewSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.shown !== undefined) {
+      FormattedText.encode(message.shown, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PreviewOverviewSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePreviewOverviewSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.shown = FormattedText.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PreviewOverviewSettingsResponse {
+    return { shown: isSet(object.shown) ? FormattedText.fromJSON(object.shown) : undefined };
+  },
+
+  toJSON(message: PreviewOverviewSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.shown !== undefined) {
+      obj.shown = FormattedText.toJSON(message.shown);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PreviewOverviewSettingsResponse>): PreviewOverviewSettingsResponse {
+    return PreviewOverviewSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PreviewOverviewSettingsResponse>): PreviewOverviewSettingsResponse {
+    const message = createBasePreviewOverviewSettingsResponse();
+    message.shown = (object.shown !== undefined && object.shown !== null)
+      ? FormattedText.fromPartial(object.shown)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveOverviewSettingsRequest(): SaveOverviewSettingsRequest {
+  return { idempotencyKey: "", settings: undefined };
+}
+
+export const SaveOverviewSettingsRequest: MessageFns<SaveOverviewSettingsRequest> = {
+  encode(message: SaveOverviewSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.settings !== undefined) {
+      OverviewSettings.encode(message.settings, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveOverviewSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveOverviewSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.settings = OverviewSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveOverviewSettingsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      settings: isSet(object.settings) ? OverviewSettings.fromJSON(object.settings) : undefined,
+    };
+  },
+
+  toJSON(message: SaveOverviewSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.settings !== undefined) {
+      obj.settings = OverviewSettings.toJSON(message.settings);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveOverviewSettingsRequest>): SaveOverviewSettingsRequest {
+    return SaveOverviewSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveOverviewSettingsRequest>): SaveOverviewSettingsRequest {
+    const message = createBaseSaveOverviewSettingsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? OverviewSettings.fromPartial(object.settings)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveOverviewSettingsResponse(): SaveOverviewSettingsResponse {
+  return { settings: undefined, shown: undefined };
+}
+
+export const SaveOverviewSettingsResponse: MessageFns<SaveOverviewSettingsResponse> = {
+  encode(message: SaveOverviewSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      OverviewSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    if (message.shown !== undefined) {
+      FormattedText.encode(message.shown, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveOverviewSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveOverviewSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = OverviewSettings.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.shown = FormattedText.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveOverviewSettingsResponse {
+    return {
+      settings: isSet(object.settings) ? OverviewSettings.fromJSON(object.settings) : undefined,
+      shown: isSet(object.shown) ? FormattedText.fromJSON(object.shown) : undefined,
+    };
+  },
+
+  toJSON(message: SaveOverviewSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = OverviewSettings.toJSON(message.settings);
+    }
+    if (message.shown !== undefined) {
+      obj.shown = FormattedText.toJSON(message.shown);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveOverviewSettingsResponse>): SaveOverviewSettingsResponse {
+    return SaveOverviewSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveOverviewSettingsResponse>): SaveOverviewSettingsResponse {
+    const message = createBaseSaveOverviewSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? OverviewSettings.fromPartial(object.settings)
+      : undefined;
+    message.shown = (object.shown !== undefined && object.shown !== null)
+      ? FormattedText.fromPartial(object.shown)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseOverviewSettingsChanged(): OverviewSettingsChanged {
+  return {};
+}
+
+export const OverviewSettingsChanged: MessageFns<OverviewSettingsChanged> = {
+  encode(_: OverviewSettingsChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OverviewSettingsChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOverviewSettingsChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): OverviewSettingsChanged {
+    return {};
+  },
+
+  toJSON(_: OverviewSettingsChanged): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<OverviewSettingsChanged>): OverviewSettingsChanged {
+    return OverviewSettingsChanged.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<OverviewSettingsChanged>): OverviewSettingsChanged {
+    const message = createBaseOverviewSettingsChanged();
+    return message;
+  },
+};
 
 function createBaseReportChoice(): ReportChoice {
   return { siteId: "", levelId: "", coachUserId: "" };
@@ -3320,6 +4090,7 @@ function createBaseYearReport(): YearReport {
     target: undefined,
     subjects: [],
     printTarget: false,
+    explanation: undefined,
   };
 }
 
@@ -3372,6 +4143,9 @@ export const YearReport: MessageFns<YearReport> = {
     }
     if (message.printTarget !== false) {
       writer.uint32(128).bool(message.printTarget);
+    }
+    if (message.explanation !== undefined) {
+      FormattedText.encode(message.explanation, writer.uint32(138).fork()).join();
     }
     return writer;
   },
@@ -3517,6 +4291,14 @@ export const YearReport: MessageFns<YearReport> = {
             message.printTarget = reader.bool();
             continue;
           }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.explanation = FormattedText.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3591,6 +4373,7 @@ export const YearReport: MessageFns<YearReport> = {
         : isSet(object.print_target)
         ? globalThis.Boolean(object.print_target)
         : false,
+      explanation: isSet(object.explanation) ? FormattedText.fromJSON(object.explanation) : undefined,
     };
   },
 
@@ -3644,6 +4427,9 @@ export const YearReport: MessageFns<YearReport> = {
     if (message.printTarget !== false) {
       obj.printTarget = message.printTarget;
     }
+    if (message.explanation !== undefined) {
+      obj.explanation = FormattedText.toJSON(message.explanation);
+    }
     return obj;
   },
 
@@ -3676,6 +4462,9 @@ export const YearReport: MessageFns<YearReport> = {
       : undefined;
     message.subjects = object.subjects?.map((e) => SubjectFigures.fromPartial(e)) || [];
     message.printTarget = object.printTarget ?? false;
+    message.explanation = (object.explanation !== undefined && object.explanation !== null)
+      ? FormattedText.fromPartial(object.explanation)
+      : undefined;
     return message;
   },
 };
@@ -8635,6 +9424,40 @@ export const ReportServiceDefinition = {
       requestType: SetReportTargetPrintRequest as typeof SetReportTargetPrintRequest,
       requestStream: false,
       responseType: SetReportTargetPrintResponse as typeof SetReportTargetPrintResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The explanation of the module overview and the percentage a new offering proposes (slice 9B.52; REQ-CUST-ACAD-102, -103; UJ-17.S215), for the
+     * school admin; PERMISSION_DENIED "permission denied" for everybody else, who reads the text with an overview.
+     */
+    getOverviewSettings: {
+      name: "GetOverviewSettings",
+      requestType: GetOverviewSettingsRequest as typeof GetOverviewSettingsRequest,
+      requestStream: false,
+      responseType: GetOverviewSettingsResponse as typeof GetOverviewSettingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** How a text would look, with the placeholders filled; nothing is saved. For the school admin. Errors: INVALID_ARGUMENT as SaveOverviewSettings. */
+    previewOverviewSettings: {
+      name: "PreviewOverviewSettings",
+      requestType: PreviewOverviewSettingsRequest as typeof PreviewOverviewSettingsRequest,
+      requestStream: false,
+      responseType: PreviewOverviewSettingsResponse as typeof PreviewOverviewSettingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves both, for the school admin; it writes an audit row and tells nobody. Finished year reports keep their text, and offerings their percentage.
+     * Errors: INVALID_ARGUMENT "title", "body", "pass_percent" or "placeholder:<word>" for one that does not exist; ABORTED "stale" when somebody else
+     * saved meanwhile.
+     */
+    saveOverviewSettings: {
+      name: "SaveOverviewSettings",
+      requestType: SaveOverviewSettingsRequest as typeof SaveOverviewSettingsRequest,
+      requestStream: false,
+      responseType: SaveOverviewSettingsResponse as typeof SaveOverviewSettingsResponse,
       responseStream: false,
       options: {},
     },

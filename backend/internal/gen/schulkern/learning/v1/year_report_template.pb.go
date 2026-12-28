@@ -1714,7 +1714,7 @@ type YearReportTemplate struct {
 	Language string `protobuf:"bytes,7,opt,name=language,proto3" json:"language,omitempty"`
 	// The guide for the people who write.
 	Guide string `protobuf:"bytes,8,opt,name=guide,proto3" json:"guide,omitempty"`
-	// The overview of the modules is enclosed.
+	// The overview of the modules is enclosed; with encloses_year the whole yearly evaluation.
 	EnclosesOverview bool `protobuf:"varint,9,opt,name=encloses_overview,json=enclosesOverview,proto3" json:"encloses_overview,omitempty"`
 	// The first day writers see the reports.
 	OpensOn *v1.LocalDate `protobuf:"bytes,10,opt,name=opens_on,json=opensOn,proto3" json:"opens_on,omitempty"`
@@ -1772,7 +1772,9 @@ type YearReportTemplate struct {
 	Dated *YearReportDate `protobuf:"bytes,36,opt,name=dated,proto3" json:"dated,omitempty"`
 	// The words with a form for her, for him and for a child with the first name instead of the pronoun, ready to put into a text of its
 	// language: "{ihr/sein/das}".
-	ReadyForms    []string `protobuf:"bytes,37,rep,name=ready_forms,json=readyForms,proto3" json:"ready_forms,omitempty"`
+	ReadyForms []string `protobuf:"bytes,37,rep,name=ready_forms,json=readyForms,proto3" json:"ready_forms,omitempty"`
+	// With encloses_overview: the whole yearly evaluation is enclosed, not its table alone.
+	EnclosesYear  bool `protobuf:"varint,38,opt,name=encloses_year,json=enclosesYear,proto3" json:"encloses_year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2066,6 +2068,13 @@ func (x *YearReportTemplate) GetReadyForms() []string {
 	return nil
 }
 
+func (x *YearReportTemplate) GetEnclosesYear() bool {
+	if x != nil {
+		return x.EnclosesYear
+	}
+	return false
+}
+
 // Asks for one template.
 type GetYearReportTemplateRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2319,7 +2328,9 @@ type SaveYearReportTemplateRequest struct {
 	// Who signs.
 	Signer *YearReportSigner `protobuf:"varint,9,opt,name=signer,proto3,enum=schulkern.learning.v1.YearReportSigner,oneof" json:"signer,omitempty"`
 	// The line above the signature.
-	SignLine      *string `protobuf:"bytes,10,opt,name=sign_line,json=signLine,proto3,oneof" json:"sign_line,omitempty"`
+	SignLine *string `protobuf:"bytes,10,opt,name=sign_line,json=signLine,proto3,oneof" json:"sign_line,omitempty"`
+	// With encloses_overview: whether the whole yearly evaluation is enclosed.
+	EnclosesYear  *bool `protobuf:"varint,11,opt,name=encloses_year,json=enclosesYear,proto3,oneof" json:"encloses_year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2422,6 +2433,13 @@ func (x *SaveYearReportTemplateRequest) GetSignLine() string {
 		return *x.SignLine
 	}
 	return ""
+}
+
+func (x *SaveYearReportTemplateRequest) GetEnclosesYear() bool {
+	if x != nil && x.EnclosesYear != nil {
+		return *x.EnclosesYear
+	}
+	return false
 }
 
 // A day of the timeline of a template that may be empty.
@@ -4779,7 +4797,7 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\vrow_version\x18\x04 \x01(\x03R\n" +
 	"rowVersion\x12&\n" +
 	"\x0fupdated_by_name\x18\x05 \x01(\tR\rupdatedByName\x12\x1a\n" +
-	"\barchived\x18\x06 \x01(\bR\barchived\"\xc8\f\n" +
+	"\barchived\x18\x06 \x01(\bR\barchived\"\xed\f\n" +
 	"\x12YearReportTemplate\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\x12(\n" +
@@ -4825,7 +4843,8 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\tsign_line\x18# \x01(\tR\bsignLine\x12;\n" +
 	"\x05dated\x18$ \x01(\v2%.schulkern.learning.v1.YearReportDateR\x05dated\x12\x1f\n" +
 	"\vready_forms\x18% \x03(\tR\n" +
-	"readyForms\"?\n" +
+	"readyForms\x12#\n" +
+	"\rencloses_year\x18& \x01(\bR\fenclosesYear\"?\n" +
 	"\x1cGetYearReportTemplateRequest\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\"f\n" +
@@ -4840,7 +4859,7 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\tcopy_from\x18\x06 \x01(\tR\bcopyFrom\"C\n" +
 	" CreateYearReportTemplateResponse\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
-	"templateId\"\x8b\x04\n" +
+	"templateId\"\xc7\x04\n" +
 	"\x1dSaveYearReportTemplateRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\vtemplate_id\x18\x02 \x01(\tR\n" +
@@ -4854,13 +4873,15 @@ const file_schulkern_learning_v1_year_report_template_proto_rawDesc = "" +
 	"\rtell_families\x18\b \x01(\bR\ftellFamilies\x12D\n" +
 	"\x06signer\x18\t \x01(\x0e2'.schulkern.learning.v1.YearReportSignerH\x03R\x06signer\x88\x01\x01\x12 \n" +
 	"\tsign_line\x18\n" +
-	" \x01(\tH\x04R\bsignLine\x88\x01\x01B\b\n" +
+	" \x01(\tH\x04R\bsignLine\x88\x01\x01\x12(\n" +
+	"\rencloses_year\x18\v \x01(\bH\x05R\fenclosesYear\x88\x01\x01B\b\n" +
 	"\x06_titleB\b\n" +
 	"\x06_guideB\x14\n" +
 	"\x12_encloses_overviewB\t\n" +
 	"\a_signerB\f\n" +
 	"\n" +
-	"_sign_line\"A\n" +
+	"_sign_lineB\x10\n" +
+	"\x0e_encloses_year\"A\n" +
 	"\rYearReportDay\x120\n" +
 	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\"x\n" +
 	"\x1eSaveYearReportTemplateResponse\x12\x1f\n" +

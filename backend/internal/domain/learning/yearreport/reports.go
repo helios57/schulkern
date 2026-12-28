@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -310,6 +311,9 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 		if last, ok := c.report.last(); ok {
 			r.Version, r.Correcting = versionProto(last, c.report.versions, true), c.report.correcting()
 			r.FamilyReads = int32(familyReads(c.report.versions, dayOf(now)))
+			if v.rights.coach {
+				r.WithdrawsEarlier, r.Withdrawn = c.report.withdraws, withdrawnProto(c.report.versions, p.Roles.Has(authz.RoleSchoolAdmin))
+			}
 			r.Title, r.Language = last.content.GetTemplateTitle(), last.content.GetLanguage()
 			if v.rights.whole || v.final || v.rights.none() {
 				r.Overview = last.content.GetOverview()

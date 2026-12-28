@@ -105,6 +105,14 @@ func TestOfferings(t *testing.T) {
 	if err != nil || len(list.Offerings) != 0 || len(list.Epochs) != 5 {
 		t.Fatalf("Lukas's offerings before: %v %v", list, err)
 	}
+	// What a new offering proposes for its completion: 60 per cent until the school says otherwise (UJ-14.S44).
+	if list.ProposedPassPercent != 60 {
+		t.Errorf("it proposes %d", list.ProposedPassPercent)
+	}
+	s.exec(`INSERT INTO overview_settings (pass_percent, updated_at) VALUES (70, $1)`, s.clk.Now())
+	if list, err = s.svc.ListMyOfferings(lukas, &epochsv1.ListMyOfferingsRequest{}); err != nil || list.ProposedPassPercent != 70 {
+		t.Errorf("the school asks for 70: %v %v", list.GetProposedPassPercent(), err)
+	}
 	epoch2 := list.Epochs[1]
 	if epoch2.Number != 2 || epoch2.State != epochsv1.EpochState_EPOCH_STATE_ENROLMENT_OPEN {
 		t.Fatalf("Epoch 2: %v", epoch2)

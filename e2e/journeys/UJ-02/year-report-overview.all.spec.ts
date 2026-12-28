@@ -88,7 +88,9 @@ test('UJ-02 the last page of Nora’s report is the table of her evaluation; a c
     createTemplate(admin, 'Kindergarten', 'Spielhausen', YearReportStart.YEAR_REPORT_START_SUBJECTS),
   );
   await karin.goto(`/year-reports/templates/${id}`);
-  await expect(karin.getByTestId('yr.template.encloses')).toBeChecked();
+  await expect(karin.getByTestId('yr.template.encloses').locator('option:checked')).toHaveText(
+    'Nur die Modulübersicht',
+  );
   await expect(karin.getByTestId('yr.template.encloses.help')).toContainText('nur auf Stufen mit Abschlussblättern');
   await shot('UJ-02.S98', 'YearReportTemplate', karin);
   const miriam = await enter(await newPage(), server, mail, MIRIAM);

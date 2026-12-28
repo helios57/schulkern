@@ -129,6 +129,9 @@
             {{ i18n.t(r.familyReads > 0 ? 'learning.correction.family' : 'learning.correction.unread') }}</span
           >
         </div>
+        @if (r.canFinish && r.familyReads > 0) {
+          <sk-yr-withdrawal [held]="held" [report]="r" />
+        }
       }
       <div class="sk-cols">
         <div class="sk-vstack sk-yr-list" [inert]="locked()" data-e2e="yr.fields">
@@ -187,7 +190,9 @@
           @if (r.overview; as o) {
             <details class="sk-card sk-yr-chapter" data-e2e="yr.enclosure">
               <summary>
-                <h2 class="sk-h3 sk-m0 sk-grow sk-min0">{{ i18n.t('learning.enclosure', { title: o.title }) }}</h2>
+                <h2 class="sk-h3 sk-m0 sk-grow sk-min0">
+                  {{ i18n.t('learning.enclosure', { title: o.evaluation?.title || o.title }) }}
+                </h2>
                 <sk-icon name="chevron" />
               </summary>
               <p class="sk-help sk-m0">{{ i18n.t('learning.enclosure.help') }}</p>

@@ -206,7 +206,7 @@ func others(t *template, text string, mia facts) []string {
 func templateProto(t *template, school string, past bool, used map[string]int32, begun int32) *learningv1.YearReportTemplate {
 	l, mia := languages[t.language], example(t, school)
 	out := &learningv1.YearReportTemplate{TemplateId: t.id, AcademicYearId: t.year, YearName: t.yearName, LevelName: t.level, SiteName: t.site, Title: t.title,
-		Language: string(t.language), Guide: t.guide, EnclosesOverview: t.encloses, OpensOn: dateProto(t.opensOn), TeamTeachers: t.teamTeachers, TeamCare: t.teamCare,
+		Language: string(t.language), Guide: t.guide, EnclosesOverview: t.encloses, EnclosesYear: t.encloses && t.whole, OpensOn: dateProto(t.opensOn), TeamTeachers: t.teamTeachers, TeamCare: t.teamCare,
 		VisibleFrom: dateProtoOrNil(t.visibleFrom), Past: past, Reports: begun, ThreeForms: l.three, RowVersion: t.version, OrderVersion: t.order, UpdatedByName: t.by,
 		Stages: stagesProto(t), RemindDays: int32(t.remindDays), CopiedFromYear: t.copiedFrom, YearLine: l.schoolYear + " " + t.yearName, ExampleTitle: t.title + " " + mia.first + " " + mia.last,
 		Signer: signerProto[t.signer], SignLine: t.signLine, Dated: t.datedProto(), ReadyForms: l.ready}
@@ -627,8 +627,16 @@ func (s *Templates) SaveYearReportTemplate(ctx context.Context, req *learningv1.
 		if req.Guide != nil && guide != t.guide {
 			changes, t.guide = append(changes, change{"guide", t.guide, guide}), guide
 		}
-		if req.EnclosesOverview != nil && req.GetEnclosesOverview() != t.encloses {
-			changes, t.encloses = append(changes, change{"enclosure", strconv.FormatBool(t.encloses), strconv.FormatBool(!t.encloses)}), !t.encloses
+		enclosed := t.enclosure()
+		if req.EnclosesOverview != nil {
+			t.encloses = req.GetEnclosesOverview()
+		}
+		if req.EnclosesYear != nil {
+			t.whole = req.GetEnclosesYear()
+		}
+		t.whole = t.whole && t.encloses
+		if now := t.enclosure(); now != enclosed {
+			changes = append(changes, change{"enclosure", enclosed, now})
 		}
 		if req.Signer != nil && signer != t.signer {
 			changes, t.signer = append(changes, change{"signer", t.signer, signer}), signer
@@ -661,8 +669,8 @@ func (s *Templates) SaveYearReportTemplate(ctx context.Context, req *learningv1.
 			}
 		}
 		out.RowVersion++
-		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET title = $2, guide = $3, encloses_overview = $4, visible_from = $7::date, signed_by = $8, sign_line = $9, updated_by = $5::uuid, updated_at = $6, row_version = row_version + 1
-			WHERE template_id = $1::uuid`, t.id, t.title, t.guide, t.encloses, p.UserID, now, dateOrNil(t.visibleFrom), t.signer, t.signLine); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET title = $2, guide = $3, encloses_overview = $4, encloses_year = $10, visible_from = $7::date, signed_by = $8, sign_line = $9, updated_by = $5::uuid, updated_at = $6, row_version = row_version + 1
+			WHERE template_id = $1::uuid`, t.id, t.title, t.guide, t.encloses, p.UserID, now, dateOrNil(t.visibleFrom), t.signer, t.signLine, t.whole); err != nil {
 			return err
 		}
 		if moved {

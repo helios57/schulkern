@@ -12,6 +12,7 @@ import {
   YearReport,
   YearReportEndGap,
   YearReportGap,
+  YearReportOverview,
   YearReportPrint,
   YearReportPrintState,
   YearReportRow,
@@ -25,6 +26,8 @@ import { FinishPanel } from './finish-panel';
 import { FinishedReport } from './finished-report';
 import { Held } from './held';
 import { LearningApi } from './learning.api';
+import { OverviewTable } from './overview-table';
+import { Withdrawal } from './withdrawal';
 import { learningDictionary } from './learning.i18n';
 import { Leaving } from './leave';
 import { PrintCard } from './print-card';
@@ -245,6 +248,7 @@ describe('finishing a report', () => {
     gaps: Partial<YearReportGap>[];
     readers: string[];
     noSignature?: boolean;
+    withdrawsEarlier?: boolean;
   };
   let finished: { contentSha256: string; overrideReason: string }[];
   let refuse: Error | undefined;
@@ -265,6 +269,7 @@ describe('finishing a report', () => {
             gaps: server.gaps,
             readers: server.readers,
             noSignature: server.noSignature,
+            withdrawsEarlier: server.withdrawsEarlier,
             visibleFrom: day(2027, 6, 30),
           }),
         );
@@ -311,6 +316,17 @@ describe('finishing a report', () => {
     expect(page.text('yr.finish.error')[0]).not.toContain('Unterschrift');
   });
 
+  it('says what becomes of the earlier version, and finishes what it said', async () => {
+    server.withdrawsEarlier = true;
+    const page = await render(Host);
+    await page.click('yr.finish.open');
+    expect(page.text('yr.finish.withdraws')).toEqual([
+      'Die frühere Version wird sofort zurückgezogen, die neue liest die Familie erst ab 30.06.2027. Bis dahin liest sie keine.',
+    ]);
+    await page.click('yr.finish.go');
+    expect(finished).toMatchObject([{ withdrawsEarlier: true }]);
+  });
+
   it('says who changed what since the preview, and asks for it again', async () => {
     const page = await render(Host);
     await page.click('yr.finish.preview');
@@ -331,6 +347,7 @@ describe('finishing a report', () => {
         contentSha256: 'two',
         visibleFrom: day(2027, 6, 30),
         overrideReason: '',
+        withdrawsEarlier: false,
       },
     ]);
   });
@@ -436,6 +453,120 @@ describe('a finished report for the staff', () => {
     const without = await render(Host);
     expect([without.all('yr.end.signature').length, without.all('yr.end.room').length]).toEqual([0, 1]);
     expect(without.text('yr.end')[0]).toContain('lässt sich gerade nicht öffnen');
+  });
+});
+
+describe('withdrawing the earlier version', () => {
+  it('is chosen while the report is corrected, and stays as it was when it is not saved', async () => {
+    let report = YearReport.fromPartial({ studentId: 'julia', academicYearId: 'y27', familyReads: 1 });
+    const chosen: boolean[] = [];
+    let refuse = false;
+    api = {
+      withdraw: (_student: string, _year: string, withdraws: boolean) => {
+        if (refuse) return Promise.reject(new Error('offline'));
+        chosen.push(withdraws);
+        report = { ...report, withdrawsEarlier: withdraws };
+        return Promise.resolve();
+      },
+    };
+    @Component({
+      imports: [Withdrawal],
+      template: `<sk-yr-withdrawal [held]="held" [report]="held.value() ?? first" />`,
+    })
+    class Host {
+      readonly held = new Held<YearReport>(() => Promise.resolve(report));
+      readonly first = report;
+      constructor() {
+        void this.held.reload();
+      }
+    }
+    const page = await render(Host);
+    const box = () => page.all('yr.withdraw')[0] as HTMLInputElement;
+    await page.click('yr.withdraw');
+    expect(box().checked).toBe(true);
+    refuse = true;
+    await page.click('yr.withdraw');
+    expect(box().checked).toBe(true);
+    expect(page.text('yr.withdraw.failed')).toEqual(['Nicht gespeichert. Bitte noch einmal versuchen.']);
+    refuse = false;
+    await page.click('yr.withdraw');
+    expect(chosen).toEqual([true, false]);
+    expect(page.all('yr.withdraw.failed')).toEqual([]);
+  });
+
+  it('leaves the version with who and when, and a PDF for the leadership alone', async () => {
+    const withdrawn = (version: number, more: object) => ({
+      version,
+      withdrawnAt: new Date('2027-07-01T12:06:00Z'),
+      ...more,
+    });
+    const asked: number[] = [];
+    api = {
+      reportFile: (_s: string, _y: string, version: number) => {
+        asked.push(version);
+        return Promise.reject(new Error('offline'));
+      },
+    };
+    const report = YearReport.fromPartial({
+      studentId: 'julia',
+      version: { version: 3, familyVersion: 3, finishedOn: day(2027, 7, 1) },
+      withdrawn: [withdrawn(2, { withdrawnByName: 'Daniel Ryser', opens: true }), withdrawn(1, {})],
+    });
+    @Component({
+      imports: [FinishedReport],
+      template: `<sk-yr-finished [held]="held" [report]="report" [onCorrected]="nothing" />`,
+    })
+    class Host {
+      readonly held = new Held<YearReport>(() => Promise.resolve(report));
+      readonly report = report;
+      readonly nothing = () => undefined;
+    }
+    const page = await render(Host);
+    expect(page.text('yr.withdrawn.version')).toEqual([
+      'Version 2 · zurückgezogen von Daniel Ryser am 01.07.2027, 14:06 PDF der Version 2',
+      'Version 1 · zurückgezogen am 01.07.2027, 14:06',
+    ]);
+    await page.click('yr.withdrawn.pdf');
+    await page.click('yr.finished.pdf');
+    expect(asked).toEqual([2, 3]);
+  });
+});
+
+describe('the enclosure', () => {
+  it('shows the figures, the epochs and the subjects before the table when the whole evaluation is enclosed', async () => {
+    const overview = YearReportOverview.fromPartial({
+      note: 'In WS.',
+      columns: ['Modul', 'Fach', 'abgeschl.', 'Upgrade', 'besucht', 'nicht abgeschl.'],
+      epochs: [
+        { name: 'Epoche 1', rows: [{ module: 'Algebra', cells: ['4', '', '', ''] }], sums: ['4', '0', '0', '0'] },
+      ],
+      explanation: { title: 'Erklärungen', blocks: [{ runs: [{ text: 'Text.' }] }] },
+      evaluation: {
+        figures: [
+          { label: 'Eingeschrieben', value: '24 WS', text: '12 Module' },
+          { label: 'Module', value: '3' },
+        ],
+        epochsTitle: 'Epochen',
+        epochs: [{ name: 'Epoche 1', first: '19 von 24 WS', length: 1000, done: 800 }, { name: 'Epoche 2' }],
+        subjectsTitle: 'Nach Fach',
+        subjects: [{ name: 'Mathematik', value: '4 von 5', track: 500, fill: 800 }],
+        modulesTitle: 'Alle Module',
+      },
+    });
+    @Component({ imports: [OverviewTable], template: `<sk-yr-overview [overview]="overview" language="de-CH" />` })
+    class Host {
+      readonly overview = overview;
+    }
+    const page = await render(Host);
+    expect(page.text('yr.overview.figures')[0]).toContain('24 WS · 12 Module');
+    expect(page.all('yr.overview.epochs')[0]!.querySelectorAll('.sk-bar')).toHaveLength(1);
+    expect(page.text('yr.overview.subjects')[0]).toContain('Mathematik');
+    expect(page.text('box')).toEqual(['ErklärungenText.']);
+    overview.evaluation = undefined;
+    TestBed.resetTestingModule();
+    const without = await render(Host);
+    expect(without.all('yr.overview.figures')).toEqual([]);
+    expect(without.all('yr.overview.epoch')).toHaveLength(1);
   });
 });
 

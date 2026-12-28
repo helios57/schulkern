@@ -420,6 +420,8 @@ export interface ListMyOfferingsResponse {
    * tie goes to the default grid, then by name. Empty without such a student: the form of a new offering proposes a grid with it.
    */
   studentsGridId: string;
+  /** The percentage for the completion that the form of a new offering proposes (REQ-CUST-ACAD-103). */
+  proposedPassPercent: number;
 }
 
 /** Asks for one offering. */
@@ -3955,7 +3957,7 @@ export const ListMyOfferingsRequest: MessageFns<ListMyOfferingsRequest> = {
 };
 
 function createBaseListMyOfferingsResponse(): ListMyOfferingsResponse {
-  return { offerings: [], epochs: [], teachers: [], studentsGridId: "" };
+  return { offerings: [], epochs: [], teachers: [], studentsGridId: "", proposedPassPercent: 0 };
 }
 
 export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
@@ -3971,6 +3973,9 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
     }
     if (message.studentsGridId !== "") {
       writer.uint32(34).string(message.studentsGridId);
+    }
+    if (message.proposedPassPercent !== 0) {
+      writer.uint32(40).int32(message.proposedPassPercent);
     }
     return writer;
   },
@@ -4020,6 +4025,14 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
             message.studentsGridId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.proposedPassPercent = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4046,6 +4059,11 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
         : isSet(object.students_grid_id)
         ? globalThis.String(object.students_grid_id)
         : "",
+      proposedPassPercent: isSet(object.proposedPassPercent)
+        ? globalThis.Number(object.proposedPassPercent)
+        : isSet(object.proposed_pass_percent)
+        ? globalThis.Number(object.proposed_pass_percent)
+        : 0,
     };
   },
 
@@ -4063,6 +4081,9 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
     if (message.studentsGridId !== "") {
       obj.studentsGridId = message.studentsGridId;
     }
+    if (message.proposedPassPercent !== 0) {
+      obj.proposedPassPercent = Math.round(message.proposedPassPercent);
+    }
     return obj;
   },
 
@@ -4075,6 +4096,7 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
     message.epochs = object.epochs?.map((e) => Epoch.fromPartial(e)) || [];
     message.teachers = object.teachers?.map((e) => TeacherOption.fromPartial(e)) || [];
     message.studentsGridId = object.studentsGridId ?? "";
+    message.proposedPassPercent = object.proposedPassPercent ?? 0;
     return message;
   },
 };

@@ -98,7 +98,7 @@ func (s *site) finishAs(who, student, sum, reason string) error {
 
 func (s *site) finishOn(who, student, sum, reason string, day *commonv1.LocalDate) error {
 	_, err := s.reports.FinishYearReport(s.as(who), &learningv1.FinishYearReportRequest{IdempotencyKey: key(), StudentId: student, AcademicYearId: s.year(),
-		ContentSha256: sum, OverrideReason: reason, VisibleFrom: day})
+		ContentSha256: sum, OverrideReason: reason, VisibleFrom: day, WithdrawsEarlier: s.text(`SELECT coalesce(bool_or(withdraws_earlier), false)::text FROM year_reports WHERE student_id = $1::uuid`, student) == "true"})
 	return err
 }
 

@@ -25,6 +25,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/core/texts"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -484,7 +485,7 @@ func (s *Service) compose(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 			still = true
 		}
 	}
-	out.Title, out.Body = fill(out.Text.Title, values), fill(out.Text.Body, values)
+	out.Title, out.Body = texts.Fill(out.Text.Title, values), texts.Fill(out.Text.Body, values)
 	for _, x := range []struct {
 		open bool
 		what string

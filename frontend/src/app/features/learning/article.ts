@@ -69,7 +69,7 @@ export interface ArticleEnd {
         </footer>
       }
       @if (overview(); as o) {
-        <h3 class="sk-h3" data-e2e="yr.article.overview">{{ o.title }}</h3>
+        <h3 class="sk-h3" data-e2e="yr.article.overview">{{ o.evaluation?.title || o.title }}</h3>
         <sk-yr-overview [overview]="o" [language]="language()" />
       }
     </article>
@@ -87,7 +87,7 @@ export class YearReportArticle {
   /** The name of the school as it was then; without one the name it has now. */
   readonly school = input('');
   readonly sections = input.required<readonly ArticleSection[]>();
-  /** The enclosed table of the year's modules. */
+  /** What is enclosed of the yearly evaluation. */
   readonly overview = input<YearReportOverview>();
   /** Who signs, below the last text; without one it ends with that text. */
   readonly end = input<ArticleEnd>();

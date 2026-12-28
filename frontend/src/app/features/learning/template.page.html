@@ -111,17 +111,25 @@
                     e2e="yr.template.name"
                   />
                   @if (t.modulesOn) {
-                    <label class="sk-check">
-                      <input
-                        type="checkbox"
-                        [checked]="t.enclosesOverview"
+                    <div class="sk-field">
+                      <label class="sk-label" for="yt-encloses">{{ i18n.t('learning.encloses') }}</label>
+                      <select
+                        class="sk-input"
+                        id="yt-encloses"
+                        aria-describedby="yt-encloses-h"
                         (change)="setEnclosure($event)"
                         data-e2e="yr.template.encloses"
-                      /><span>{{ i18n.t('learning.encloses') }}</span>
-                    </label>
-                    <p class="sk-help sk-m0" data-e2e="yr.template.encloses.help">
-                      {{ i18n.t('learning.encloses.help') }}
-                    </p>
+                      >
+                        @for (e of enclosures; track e) {
+                          <option [value]="e" [selected]="e === enclosureOf(t)">
+                            {{ i18n.t(enclosureName[e]) }}
+                          </option>
+                        }
+                      </select>
+                      <span class="sk-help" id="yt-encloses-h" data-e2e="yr.template.encloses.help">
+                        {{ i18n.t('learning.encloses.help') }}
+                      </span>
+                    </div>
                   }
                 </section>
                 @for (s of sections(); track s.sectionId; let first = $first, last = $last) {

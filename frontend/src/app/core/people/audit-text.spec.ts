@@ -121,6 +121,24 @@ describe('the texts of the audit trail', () => {
     expect(text.change({ ...change, before: 'x' })).toContain('"before":"people.audit.reminders.none"');
   });
 
+  it('shows the explanation of the module overview and what a report encloses (slice 9B.52)', () => {
+    const change = entry({
+      action: 'SETTINGS_CHANGED',
+      override: false,
+      field: 'overview_explanation',
+      before: '{"standard":true,"percent":60}',
+      after: '{"title":"Titel","body":"Text","percent":70}',
+    });
+    expect(text.change(change)).toContain(
+      '"before":"people.audit.overview.standard, 60 %","after":"«Titel: Text», 70 %"',
+    );
+    expect(text.change({ ...change, after: '{"percent":65}' })).toContain('people.audit.overview.none, 65 %');
+    expect(text.change({ ...change, before: 'x' })).toContain('"before":"people.none"');
+    const enclosed = { ...change, field: 'year_report:enclosure:Mittelstufe', before: 'true', after: 'year' };
+    expect(text.change(enclosed)).toContain('"before":"people.audit.yearReport.enclosure.overview"');
+    expect(text.change({ ...enclosed, after: 'false' })).toContain('"after":"people.audit.reminders.none"');
+  });
+
   it('names the changed evaluations of the levels in words (slice 2F.12)', () => {
     const change = entry({
       action: 'SETTINGS_CHANGED',
