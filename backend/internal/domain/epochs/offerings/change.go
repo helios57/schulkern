@@ -13,6 +13,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
@@ -145,17 +146,17 @@ func OverriddenSQL(o string) string {
 
 // counts reads the students enrolled in an offering (a pending, requested, confirmed or waitlisted
 // enrolment) and the confirmed ones without trials.
-func counts(ctx context.Context, db querier, offeringID string) (enrolled, confirmed int, err error) {
+func counts(ctx context.Context, db querier, offeringID string, without []string) (enrolled, confirmed int, err error) {
 	err = db.QueryRow(ctx, `
 		SELECT count(*) FILTER (WHERE status IN `+counted+`)::integer,
 		       count(*) FILTER (WHERE status = 'CONFIRMED' AND NOT trial)::integer
-		FROM enrolments WHERE offering_id = $1::uuid`, offeringID).Scan(&enrolled, &confirmed)
+		FROM enrolments JOIN epoch_plans pl USING (plan_id) WHERE offering_id = $1::uuid AND pl.student_id <> ALL($2::uuid[])`, offeringID, append([]string{}, without...)).Scan(&enrolled, &confirmed)
 	return enrolled, confirmed, err
 }
 
 // clashingPlans lists the plans that hold the offering in the same real time as another of their active
 // choices (a pending, requested or confirmed enrolment) or an approved self module (touching ends do not
-// overlap): the double booking CLASH names, as the planner shows it.
+// overlap): the double booking CLASH names, as the planner shows it. The plan of a child kept from the caller is not among them (REQ-CUST-SAFE-012).
 func clashingPlans(ctx context.Context, db querier, offeringID string) (map[string]bool, error) {
 	rows, err := db.Query(ctx, `
 		WITH me AS (
@@ -176,7 +177,8 @@ func clashingPlans(ctx context.Context, db querier, offeringID string) (map[stri
 		       OR EXISTS (
 		        SELECT 1 FROM self_modules sm JOIN time_windows w ON w.weekday = sm.weekday AND w.grid_id = sm.grid_id AND w.position = sm.window_position
 		        WHERE sm.student_id = pl.student_id AND sm.epoch_id = pl.epoch_id AND sm.state = 'APPROVED'
-		          AND sm.weekday = me.weekday AND w.starts_at < me.e AND me.s < w.ends_at))`, offeringID)
+		          AND sm.weekday = me.weekday AND w.starts_at < me.e AND me.s < w.ends_at))
+		  AND pl.student_id <> ALL($2::uuid[])`, offeringID, append([]string{}, people.KeptBack(ctx)...))
 	if err != nil {
 		return nil, err
 	}

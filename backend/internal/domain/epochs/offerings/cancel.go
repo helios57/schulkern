@@ -88,7 +88,7 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	if r.status == Draft {
 		return status.Error(codes.FailedPrecondition, "draft")
 	}
-	enrolled, _, err := counts(ctx, tx, r.offering.Id)
+	enrolled, _, err := counts(ctx, tx, r.offering.Id, nil)
 	if err != nil {
 		return err
 	}
@@ -97,8 +97,7 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	held, seen := enrolled > 0, enrolled
 	if kept := people.KeptBack(ctx); len(kept) > 0 {
 		held = true
-		if err := tx.QueryRow(ctx, `SELECT count(*)::integer FROM enrolments en JOIN epoch_plans pl USING (plan_id)
-			WHERE en.offering_id = $1::uuid AND en.status IN `+counted+` AND pl.student_id <> ALL($2::uuid[])`, r.offering.Id, kept).Scan(&seen); err != nil {
+		if seen, _, err = counts(ctx, tx, r.offering.Id, kept); err != nil {
 			return err
 		}
 	}

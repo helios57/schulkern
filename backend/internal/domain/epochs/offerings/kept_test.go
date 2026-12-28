@@ -1,11 +1,13 @@
 package offerings_test
 
 import (
+	"context"
 	"testing"
 
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
@@ -37,5 +39,45 @@ func TestCancelOffering_neverSaysWhetherAKeptChildIsInIt(t *testing.T) {
 	}
 	if n := s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, with); n != 1 {
 		t.Error("she lost her module")
+	}
+}
+
+// REQ-CUST-SAFE-012: the change of an offering, its preview, and the settings after a save count the others only.
+func TestUpdateOffering_countsNoKeptChild(t *testing.T) {
+	s := newSite(t)
+	admin := s.as(s.only(authz.RoleSchoolAdmin, 0))
+	epoch, id := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`), s.released(admin, "G1", 0)
+	two := s.students(2)
+	for _, child := range two {
+		s.enrol(child, epoch, id, "CONFIRMED")
+	}
+	settings := s.settingsService()
+	uses := func(ctx context.Context) (n int32) {
+		got, err := settings.GetSchoolSettings(ctx, &corev1.GetSchoolSettingsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, w := range got.Settings.TimeWindows {
+			n += w.Enrolments
+		}
+		return n
+	}
+	got, err := s.svc.GetOffering(admin, &epochsv1.GetOfferingRequest{OfferingId: id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := uses(admin)
+	_, guard := namedfx.Named(t, admin, s.pool, s.clk, two[0])
+	for _, most := range []int32{0, 1} { // one place is enough for the one she reads of
+		req := &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: id, Fields: got.Offering.Fields, Preview: true}
+		req.Fields.MaxParticipants = most
+		ctx := guard(admin, "/schulkern.epochs.v1.CatalogService/UpdateOffering", req)
+		out, err := s.svc.UpdateOffering(ctx, req)
+		if err != nil || out.Effect.Enrolments != 1 || out.Effect.Confirmed != 1 || len(out.Warnings) != 0 {
+			t.Errorf("a maximum of %d: %v %v", most, out, err)
+		}
+		if n := uses(ctx); all == 0 || n >= all {
+			t.Errorf("the settings count %d enrolments, of %d", n, all)
+		}
 	}
 }

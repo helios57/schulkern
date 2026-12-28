@@ -58,12 +58,12 @@ func setSeriesMax(ctx context.Context, tx pgx.Tx, now time.Time, seriesID string
 
 // seriesConfirmed is the most confirmed students (not trials) any offering of the series holds: a maximum below it is a capacity
 // override as for an offering alone.
-func seriesConfirmed(ctx context.Context, db querier, seriesID string) (n int, err error) {
+func seriesConfirmed(ctx context.Context, db querier, seriesID string, without []string) (n int, err error) {
 	err = db.QueryRow(ctx, `
 		SELECT coalesce(max(c), 0)::integer FROM (
-		    SELECT count(*) FILTER (WHERE en.status = 'CONFIRMED' AND NOT en.trial) AS c
-		    FROM module_offerings o LEFT JOIN enrolments en ON en.offering_id = o.offering_id
-		    WHERE o.series_id = $1::uuid GROUP BY o.offering_id) x`, seriesID).Scan(&n)
+		    SELECT count(*) FILTER (WHERE en.status = 'CONFIRMED' AND NOT en.trial AND pl.student_id <> ALL($2::uuid[])) AS c
+		    FROM module_offerings o LEFT JOIN enrolments en ON en.offering_id = o.offering_id LEFT JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		    WHERE o.series_id = $1::uuid GROUP BY o.offering_id) x`, seriesID, append([]string{}, without...)).Scan(&n)
 	return n, err
 }
 

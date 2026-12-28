@@ -3,12 +3,14 @@ package offerings
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -43,6 +45,8 @@ func (s *Service) judgeForm(ctx context.Context, tx pgx.Tx, now time.Time, befor
 	if before.ModuleKind == after.ModuleKind || before.WorkloadTenths == after.WorkloadTenths || s.Places == nil {
 		return nil
 	}
+	kept := people.KeptBack(ctx) // the answer names the students, but nobody kept from the caller (REQ-CUST-SAFE-012)
+	plans = slices.DeleteFunc(slices.Clone(plans), func(p PlanHours) bool { return slices.Contains(kept, p.Student) })
 	out.HoursAfter, out.HoursStudents = after.WorkloadTenths, int32(len(plans))
 	then, err := s.Places.Hours(ctx, tx, now, before.Id)
 	if err != nil {
@@ -53,6 +57,9 @@ func (s *Service) judgeForm(ctx context.Context, tx pgx.Tx, now time.Time, befor
 		was[p.Student] = p
 	}
 	for _, p := range then {
+		if slices.Contains(kept, p.Student) {
+			continue
+		}
 		w := was[p.Student]
 		switch {
 		case w.Total >= p.Target && p.Total < p.Target:

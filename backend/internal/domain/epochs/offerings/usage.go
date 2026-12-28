@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 )
@@ -21,7 +22,8 @@ import (
 // the impact and the notice while its epoch is not over.
 type Usage struct{}
 
-// ListUses counts the uses in db (the settings' transaction or pool).
+// ListUses counts the uses in db (the settings' transaction or pool); the enrolments, which decide nothing, without those of a child kept from the caller
+// of a command (REQ-CUST-SAFE-012).
 func (Usage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (settings.Uses, error) {
 	out := settings.Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
 	rows, err := db.Query(ctx, `
@@ -46,8 +48,8 @@ func (Usage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (
 		SELECT 'enrolments', w.time_window_id::text, count(DISTINCT en.enrolment_id)::integer
 		FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday AND o.grid_id = w.grid_id AND w.position BETWEEN o.first_window AND o.last_window
 		JOIN enrolments en ON en.offering_id = o.offering_id AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED')
-		JOIN epochs e ON e.epoch_id = o.epoch_id
-		WHERE `+open+`
+		JOIN epochs e ON e.epoch_id = o.epoch_id JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		WHERE `+open+` AND pl.student_id <> ALL($2::uuid[])
 		GROUP BY w.time_window_id
 		UNION ALL
 		SELECT 'selfwindow', w.time_window_id::text, count(*)::integer
@@ -58,7 +60,7 @@ func (Usage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (
 		FROM time_windows w JOIN self_modules sm ON sm.weekday = w.weekday AND sm.grid_id = w.grid_id AND sm.window_position = w.position
 		JOIN epochs e ON e.epoch_id = sm.epoch_id
 		WHERE upper(e.active_period) > $1::date
-		GROUP BY w.time_window_id`, catalog.Day(now))
+		GROUP BY w.time_window_id`, catalog.Day(now), append([]string{}, people.KeptBack(ctx)...))
 	if err != nil {
 		return settings.Uses{}, fmt.Errorf("offerings: counting the uses of the settings: %w", err)
 	}

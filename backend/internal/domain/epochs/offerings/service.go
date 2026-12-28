@@ -1039,15 +1039,22 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if lead != "" && oldLead != "" && oldLead == f.second {
 			switched = append(switched, oldLead)
 		}
-		var enrolled, confirmed int
+		var enrolled, confirmed, places int // places: every confirmed student; the other two without a child kept from the caller (REQ-CUST-SAFE-012)
+		kept := people.KeptBack(ctx)
 		var clashed map[string]bool
 		if released {
-			if enrolled, confirmed, err = counts(ctx, tx, before.Id); err != nil {
+			if _, places, err = counts(ctx, tx, before.Id, nil); err != nil {
+				return err
+			}
+			if enrolled, confirmed, err = counts(ctx, tx, before.Id, kept); err != nil {
 				return err
 			}
 			// The maximum of a whole-year series is the same for all its offerings: it is judged against the fullest one.
 			if wholeYear {
-				if confirmed, err = seriesConfirmed(ctx, tx, before.Series.Id); err != nil {
+				if places, err = seriesConfirmed(ctx, tx, before.Series.Id, nil); err != nil {
+					return err
+				}
+				if confirmed, err = seriesConfirmed(ctx, tx, before.Series.Id, kept); err != nil {
 					return err
 				}
 			}
@@ -1144,7 +1151,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				out.Offering = before
 				return errHeld
 			}
-			if f.max == 0 || f.max >= confirmed {
+			if f.max == 0 || f.max >= places {
 				// The maximum is no longer below the confirmed students: the capacity override ends (the audit rows
 				// stay); a release override stays.
 				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET capacity_override_reason = NULL, capacity_override_by = NULL,

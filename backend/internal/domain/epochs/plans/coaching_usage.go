@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
@@ -37,8 +38,8 @@ func (CoachingUsage) ListUses(ctx context.Context, db settings.Querier, now time
 		SELECT 'window', a.window_id::text, count(*)::integer FROM coaching_appointments a WHERE a.window_id IS NOT NULL AND `+running+` GROUP BY a.window_id
 		UNION ALL
 		SELECT 'students', a.window_id::text, count(DISTINCT s.student_id)::integer FROM coaching_appointments a
-		JOIN coaching_appointment_students s ON s.appointment_id = a.appointment_id WHERE a.window_id IS NOT NULL AND `+running+` GROUP BY a.window_id`,
-		catalog.Day(now).Format(time.DateOnly))
+		JOIN coaching_appointment_students s ON s.appointment_id = a.appointment_id WHERE a.window_id IS NOT NULL AND s.student_id <> ALL($2::uuid[]) AND `+running+` GROUP BY a.window_id`,
+		catalog.Day(now).Format(time.DateOnly), append([]string{}, people.KeptBack(ctx)...))
 	if err != nil {
 		return settings.Uses{}, fmt.Errorf("plans: counting the coaching appointments of the settings: %w", err)
 	}
