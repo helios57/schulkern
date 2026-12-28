@@ -94,7 +94,7 @@ async function setup(answer: (r: GetLunchListRequest) => Partial<GetLunchListRes
   };
   const session = {
     view: signal(Role.ROLE_TEACHER),
-    features: signal(['meals']),
+    features: signal(['meals']), chores: signal(false),
     connected: signal(true),
     me: signal({ today: day(12) }),
   };

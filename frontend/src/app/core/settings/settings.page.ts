@@ -162,6 +162,14 @@ const DAILY_LINKS: readonly {
     title: 'settings.visits.title',
     hint: 'settings.visits.hint',
   },
+  {
+    feature: '',
+    id: 'settings.chores',
+    path: '/settings/chores',
+    icon: 'check',
+    title: 'settings.chores.title',
+    hint: 'settings.chores.hint',
+  },
 ];
 
 /**

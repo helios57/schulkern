@@ -31,6 +31,8 @@
   "missing.hint": "Chi lo sa subito, e quando i genitori",
   "visits.title": "Visite",
   "visits.hint": "I tipi di visite e quando il team viene avvisato.",
+  "chores.title": "Incarichi",
+  "chores.hint": "Come ogni livello assegna e controlla gli incarichi.",
   "theme.heading": "Aspetto della scuola",
   "theme.lead": "Vale per l’app, la pagina di accesso, le e-mail e i PDF. Dopo il salvataggio le modifiche appaiono a tutti entro 2 secondi, senza ricaricare.",
   "theme.preset": "Modello",

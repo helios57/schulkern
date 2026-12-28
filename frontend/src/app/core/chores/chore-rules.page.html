@@ -1,0 +1,112 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" [type]="null" routerLink="/settings">
+      <sk-icon name="back" />{{ i18n.t('settings.title') }}
+    </a>
+    <h1 class="sk-h1">{{ i18n.t('chores.title') }}</h1>
+  </div>
+</header>
+<sk-leave />
+@if (failed()) {
+  <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('settings.error.load') }}</p>
+}
+<p class="sk-help sk-m0">{{ i18n.t('chores.rules.help') }}</p>
+<sk-save-note
+  okId="chores.rules.saved"
+  badId="chores.rules.note"
+  [saved]="saved()"
+  [failed]="note()"
+  [stale]="form.stale.is()"
+  (reload)="reload()"
+/>
+@if (answer(); as a) {
+  @for (r of a.rules; track r.levelId) {
+    <section class="sk-card" [attr.aria-label]="r.levelName" data-e2e="chores.rules.level">
+      @if (form.draft(); as d) {
+        @if (d.levelId === r.levelId) {
+          <form
+            class="sk-form sk-dl-form"
+            [attr.inert]="form.saving() ? '' : null"
+            novalidate
+            (submit)="$event.preventDefault(); save()"
+            data-e2e="chores.rules.form"
+          >
+            <h2 class="sk-h2 sk-m0">{{ r.levelName }}</h2>
+            <sk-field [label]="i18n.t('chores.rules.group')" [help]="i18n.t('chores.rules.group.help')">
+              <select skInput (change)="form.set({ byLevel: value($event) === 'level' })" data-e2e="chores.rules.group">
+                <option value="class" [selected]="!d.byLevel">{{ i18n.t('chores.rules.byClass') }}</option>
+                <option value="level" [selected]="d.byLevel">{{ i18n.t('chores.rules.byLevel') }}</option>
+              </select>
+            </sk-field>
+            <sk-field [label]="i18n.t('chores.rules.period')">
+              <select skInput (change)="setPeriod(+value($event))" data-e2e="chores.rules.period">
+                @for (p of periods(); track p) {
+                  <option [value]="p" [selected]="p === d.period">{{ i18n.t(periodKey(p)) }}</option>
+                }
+              </select>
+            </sk-field>
+            <sk-field [label]="i18n.t('chores.rules.checking')">
+              <select skInput (change)="setChecking(+value($event))" data-e2e="chores.rules.checking">
+                @for (c of CHECKS[d.period]; track c) {
+                  <option [value]="c" [selected]="c === d.checking">
+                    {{ i18n.t(checkingKey(c)) }}
+                  </option>
+                }
+              </select>
+            </sk-field>
+            @if (d.checking === DAILY) {
+              <label class="sk-check">
+                <input
+                  type="checkbox"
+                  [checked]="d.again"
+                  (change)="form.set({ again: !d.again })"
+                  data-e2e="chores.rules.again"
+                />
+                {{ i18n.t('chores.rules.again') }}
+              </label>
+              <p class="sk-help sk-m0">{{ i18n.t('chores.rules.again.help') }}</p>
+            }
+            <label class="sk-check">
+              <input
+                type="checkbox"
+                [checked]="d.parents"
+                (change)="form.set({ parents: !d.parents })"
+                data-e2e="chores.rules.parents"
+              />
+              {{ i18n.t('chores.rules.parents') }}
+            </label>
+            <p class="sk-help sk-m0">{{ i18n.t('chores.rules.parents.help') }}</p>
+            <div class="sk-actions">
+              <button skButton (click)="form.close()" data-e2e="chores.rules.close">
+                {{ i18n.t('chores.cancel') }}
+              </button>
+              <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="chores.rules.save">
+                {{ i18n.t('chores.save') }}
+              </button>
+            </div>
+          </form>
+        }
+      }
+      @if (form.draft()?.levelId !== r.levelId) {
+        <div class="sk-row">
+          <div class="sk-grow sk-min0">
+            <h2 class="sk-h3 sk-m0">{{ r.levelName }}</h2>
+            <p class="sk-m0" data-e2e="chores.rules.line">{{ line(r) }}</p>
+          </div>
+          @if (!form.draft()) {
+            <button
+              skButton
+              (click)="edit(r)"
+              [attr.aria-label]="i18n.t('chores.change.label', { name: r.levelName })"
+              data-e2e="chores.rules.edit"
+            >
+              {{ i18n.t('chores.change') }}
+            </button>
+          }
+        </div>
+      }
+    </section>
+  } @empty {
+    <div class="sk-card sk-empty">{{ i18n.t('chores.rules.noLevels') }}</div>
+  }
+}

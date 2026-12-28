@@ -1,0 +1,159 @@
+@if (form.draft(); as d) {
+  <form
+    [attr.inert]="form.saving() ? '' : null"
+    class="sk-card sk-form sk-dl-form"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="chores.form"
+  >
+    <h2 class="sk-h2 sk-m0">{{ i18n.t(d.id ? 'chores.edit' : 'chores.add') }}</h2>
+    <sk-field [label]="i18n.t('chores.name')" [error]="wrong().name">
+      <input
+        skInput
+        type="text"
+        autocomplete="off"
+        [value]="d.name"
+        (input)="form.set({ name: value($event) })"
+        data-e2e="chores.name"
+      />
+    </sk-field>
+    <sk-field [label]="i18n.t('chores.note')">
+      <input
+        skInput
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        [value]="d.note"
+        (input)="form.set({ note: value($event) })"
+        data-e2e="chores.note"
+      />
+    </sk-field>
+    <fieldset class="sk-dl-set">
+      <legend class="sk-label">{{ i18n.t('chores.weekdays') }}</legend>
+      <div class="sk-seg sk-seg--wrap">
+        @for (w of weekdays(); track w.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="d.weekdays.includes(w.id)"
+            (click)="toggleDay(w.id)"
+            [attr.data-e2e]="`chores.weekday.${w.id}`"
+          >
+            {{ w.name }}
+          </button>
+        }
+      </div>
+      @if (wrong().weekdays; as text) {
+        <p class="sk-error"><sk-icon name="alert" />{{ text }}</p>
+      }
+    </fieldset>
+    <fieldset class="sk-dl-set">
+      <legend class="sk-label">{{ i18n.t('chores.parts') }}</legend>
+      <div class="sk-seg sk-seg--wrap">
+        @for (p of PARTS; track p.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="d.parts.includes(p.id)"
+            (click)="togglePart(p.id)"
+            [attr.data-e2e]="`chores.part.${p.id}`"
+          >
+            {{ i18n.t(p.key) }}
+          </button>
+        }
+      </div>
+    </fieldset>
+    <sk-field [label]="i18n.t('chores.seats')" [help]="i18n.t('chores.seats.help')" [error]="wrong().seats">
+      <input
+        skInput
+        class="sk-num"
+        type="text"
+        inputmode="numeric"
+        maxlength="2"
+        autocomplete="off"
+        [value]="d.seats"
+        (input)="form.set({ seats: value($event) })"
+        data-e2e="chores.seats"
+      />
+    </sk-field>
+    @if (kinds().length) {
+      <fieldset class="sk-dl-set">
+        <legend class="sk-label">{{ i18n.t('chores.kind') }}</legend>
+        @for (k of kinds(); track k) {
+          <label class="sk-check">
+            <input
+              type="radio"
+              name="chores-kind"
+              [checked]="d.kind === k"
+              (change)="form.set({ kind: k })"
+              [attr.data-e2e]="`chores.kind.${k}`"
+            />
+            {{ i18n.t(`chores.kind.${k}`) }}
+          </label>
+        }
+      </fieldset>
+    }
+    @if (removing()) {
+      <div class="sk-banner" role="alert">
+        <sk-icon name="alert" /><span class="sk-grow sk-min0">{{ i18n.t('chores.delete.ask') }}</span>
+      </div>
+      <div class="sk-actions">
+        <button skButton (click)="removing.set(false)">{{ i18n.t('chores.back') }}</button>
+        <button skButton variant="danger" (click)="remove()" data-e2e="chores.delete.sure">
+          {{ i18n.t('chores.delete') }}
+        </button>
+      </div>
+    } @else {
+      <div class="sk-actions">
+        @if (d.id) {
+          <button skButton variant="ghost" (click)="removing.set(true)" data-e2e="chores.delete">
+            <sk-icon name="trash" />{{ i18n.t('chores.delete') }}
+          </button>
+        }
+        <button skButton (click)="close()" data-e2e="chores.close">{{ i18n.t('chores.cancel') }}</button>
+        <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="chores.save">
+          {{ i18n.t('chores.save') }}
+        </button>
+      </div>
+    }
+  </form>
+} @else if (list().editable) {
+  <button skButton variant="primary" class="sk-self-start" (click)="edit()" data-e2e="chores.add">
+    <sk-icon name="plus" />{{ i18n.t('chores.add') }}
+  </button>
+}
+<sk-save-note
+  okId="chores.saved"
+  badId="chores.formNote"
+  [saved]="said()"
+  [failed]="note()"
+  [jump]="form.tried()"
+  [stale]="form.stale.is()"
+  (reload)="reload()"
+/>
+<ul class="sk-list" [attr.aria-label]="i18n.t('chores.view.items')">
+  @for (x of rows(); track x.c.id) {
+    <li class="sk-dl-item" data-e2e="chores.item">
+      <span class="sk-list-main">
+        <span class="sk-list-title">{{ x.c.name }}</span>
+        @if (x.line) {
+          <span class="sk-list-meta">{{ x.line }}</span>
+        }
+        @if (x.c.note) {
+          <span class="sk-list-meta">{{ x.c.note }}</span>
+        }
+      </span>
+      @if (list().editable && !form.draft()) {
+        <button
+          skButton
+          variant="ghost"
+          (click)="edit(x.c)"
+          [attr.aria-label]="i18n.t('chores.change.label', { name: x.c.name })"
+          data-e2e="chores.change"
+        >
+          {{ i18n.t('chores.change') }}
+        </button>
+      }
+    </li>
+  } @empty {
+    <li class="sk-muted" data-e2e="chores.none">{{ i18n.t('chores.none') }}</li>
+  }
+</ul>

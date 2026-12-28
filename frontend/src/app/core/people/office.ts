@@ -16,7 +16,7 @@ export function auditView(role: Role): boolean {
 const teacherView = (role: Role) => role === Role.ROLE_TEACHER;
 const guardianView = (role: Role) => role === Role.ROLE_GUARDIAN;
 const kitchenView = (role: Role) => role === Role.ROLE_KITCHEN_STAFF;
-const familyView = (role: Role) => role === Role.ROLE_STUDENT_OS || role === Role.ROLE_GUARDIAN;
+export const familyView = (role: Role) => role === Role.ROLE_STUDENT_OS || role === Role.ROLE_GUARDIAN;
 
 /** A guard that says which view it is for, for whoever asks without going there (OfflineReady). */
 export type ViewGuard = CanMatchFn & { readonly fits: (role: Role) => boolean };

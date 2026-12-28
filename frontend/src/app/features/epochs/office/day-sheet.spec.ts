@@ -151,6 +151,7 @@ describe('the Tagblatt page', () => {
       gradeLabels: [],
       yearReports: false,
       weekPlans: false,
+      chores: false,
       studyTimeName: '',
       roleNames: [],
     });

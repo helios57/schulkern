@@ -41,6 +41,8 @@ export const settingsRoutes: Routes = [
       },
       // The kinds of visits and the time of their reminder (slice 7B.8, board SettingsDaily).
       { path: 'visits', loadChildren: () => import('../visits/visits.routes').then((m) => m.visitSettingsRoutes) },
+      // How each level keeps its chores (issue 520, board ChoreList).
+      { path: 'chores', loadChildren: () => import('../chores/chores.routes').then((m) => m.choreRulesRoutes) },
       // The form of the families (slice 9B.18, board FormSettings).
       {
         path: 'family-form',

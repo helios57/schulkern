@@ -34,6 +34,7 @@ import type rounds from '../../../i18n/de-CH/rounds.json';
 import type requests from '../../../i18n/de-CH/requests.json';
 import type schoolyear from '../../../i18n/de-CH/schoolyear.json';
 import type schedules from '../../../i18n/de-CH/schedules.json';
+import type chores from '../../../i18n/de-CH/chores.json';
 import type visits from '../../../i18n/de-CH/visits.json';
 import type special from '../../../i18n/de-CH/special.json';
 import type weekplans from '../../../i18n/de-CH/weekplans.json';
@@ -82,6 +83,7 @@ interface Dictionaries {
   requests: typeof requests;
   rounds: typeof rounds;
   schedules: typeof schedules;
+  chores: typeof chores;
   visits: typeof visits;
   special: typeof special;
   weekplans: typeof weekplans;

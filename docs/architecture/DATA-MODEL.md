@@ -113,8 +113,9 @@ erDiagram
 
 | Table | Columns (besides id, `row_version` and the audit columns) | Rules |
 | :--- | :--- | :--- |
-| `chores` | `class_id`, `academic_year_id`, `name` (60), `note` (200), `archived_at` | `UNIQUE (class_id, academic_year_id, name)`; a chore with checks is archived, never deleted |
-| `chore_assignments` | `chore_id`, `student_id`, `first_week`, `last_week` (Mondays), override columns | The student belongs to the chore's class (service check); overlapping weeks for the same chore and student are a service warning, not a constraint (rule 7) |
+| `chore_rules` | `level_id`, `by_level`, `period` (`WEEKS`, `EPOCH`, `DAY`), `checking` (`NONE`, `WEEKLY`, `DAILY`), `parents`, `again` | How a level keeps its chores (`REQ-CUST-OPS-040`); no row: the defaults. `CHECK`s keep checking and period together. A school setting, retention `NONE` |
+| `chores` | `class_id` with `academic_year_id`, or `level_id` with `site_id`; `name` (60), `note` (200), `weekdays` and `parts` (bits), `seats` (0: any number), `stands_in`, `extra`, `archived_at` | The name is unique among those of the list that are not archived, and a list has one `extra`; a chore with checks or days is archived, never deleted |
+| `chore_assignments` | `chore_id`, `student_id`, one period: `first_week` and `last_week` (Mondays), `term_id` (an epoch; without a chore: expressly none) or `day`; for a day `skipped` (`NULL`: nothing said, which counts as done), `extra`, `again_of`, `waived`; override columns | The student belongs to the chore's list (service check); one row per student and epoch; numbers, free places and proposals are worked out at every read and stored nowhere; overlapping weeks for the same chore and student are a service warning, not a constraint (rule 7) |
 | `chore_checks` | `assignment_id`, `week_start`, `done`, `checked_by`, `checked_at` | `UNIQUE (assignment_id, week_start)`; `week_start` inside the assignment and not after the business week |
 | `pass_kinds` | `label` (30), `archived_at` | A school setting like `subjects`; seeded *GA*, *Halbtax*, *Regionalabo* |
 | `student_passes` | `student_id`, `kind_id`, `valid_from` (nullable), `valid_to` | `UNIQUE (student_id, kind_id)`, `CHECK (valid_from IS NULL OR valid_to >= valid_from)`; no number, no photo |

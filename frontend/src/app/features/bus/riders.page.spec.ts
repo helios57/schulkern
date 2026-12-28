@@ -47,7 +47,7 @@ describe('BusRidersPage', () => {
           provide: SessionStore,
           useValue: {
             view: signal(Role.ROLE_SECRETARY),
-            features: signal(['bus']),
+            features: signal(['bus']), chores: signal(false),
             connected: signal(true),
             me: signal({ today: { year: 2027, month: 1, day: 11 } }),
           },

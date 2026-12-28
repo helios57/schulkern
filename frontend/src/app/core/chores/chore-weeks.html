@@ -1,0 +1,181 @@
+@if (answer().chores.length === 0) {
+  <div class="sk-card sk-empty" data-e2e="chores.none">{{ i18n.t('chores.none') }}</div>
+}
+@if (form.draft(); as d) {
+  <form
+    [attr.inert]="form.saving() ? '' : null"
+    class="sk-card sk-form sk-dl-form"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="chores.giveForm"
+  >
+    <h2 class="sk-h2 sk-m0">{{ i18n.t('chores.giveWeeks') }}</h2>
+    <sk-field
+      [label]="i18n.t('chores.child')"
+      [error]="form.tried() && !d.studentId ? i18n.t('chores.error.child') : ''"
+    >
+      <select skInput (change)="set({ studentId: value($event) })" data-e2e="chores.weeks.child">
+        <option value="" [selected]="d.studentId === ''">{{ i18n.t('chores.pick') }}</option>
+        @for (s of answer().students; track s.studentId) {
+          <option [value]="s.studentId" [selected]="s.studentId === d.studentId">
+            {{ s.firstName }} {{ s.lastName }}
+          </option>
+        }
+      </select>
+    </sk-field>
+    <sk-field [label]="i18n.t('chores.chore')" [error]="form.tried() && !d.choreId ? i18n.t('chores.error.chore') : ''">
+      <select skInput (change)="set({ choreId: value($event) })" data-e2e="chores.weeks.chore">
+        <option value="" [selected]="d.choreId === ''">{{ i18n.t('chores.pick') }}</option>
+        @for (c of answer().chores; track c.id) {
+          <option [value]="c.id" [selected]="c.id === d.choreId">{{ c.name }}</option>
+        }
+      </select>
+    </sk-field>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('chores.firstWeek')">
+        <select skInput (change)="setFirst(+value($event))" data-e2e="chores.weeks.first">
+          @for (w of weeks(); track w.at) {
+            <option [value]="w.at" [selected]="w.at === d.first">{{ w.text }}</option>
+          }
+        </select>
+      </sk-field>
+      <sk-field [label]="i18n.t('chores.lastWeek')">
+        <select skInput (change)="set({ last: +value($event) })" data-e2e="chores.weeks.last">
+          @for (w of weeks(); track w.at) {
+            @if (w.at >= d.first) {
+              <option [value]="w.at" [selected]="w.at === d.last">{{ w.text }}</option>
+            }
+          }
+        </select>
+      </sk-field>
+    </div>
+    @if (overlap()) {
+      <sk-field [label]="i18n.t('chores.reason')">
+        <input
+          skInput
+          type="text"
+          maxlength="200"
+          autocomplete="off"
+          [value]="d.reason"
+          (input)="set({ reason: value($event) })"
+          data-e2e="chores.reason"
+        />
+      </sk-field>
+    }
+    <div class="sk-notice-line">
+      <sk-icon name="bell" /><span>{{
+        i18n.t(answer().rules?.parents ? 'chores.told.parents' : 'chores.told.child')
+      }}</span>
+    </div>
+    <div class="sk-actions">
+      <button skButton (click)="close()" data-e2e="chores.weeks.close">{{ i18n.t('chores.cancel') }}</button>
+      <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="chores.weeks.save">
+        {{ i18n.t(overlap() ? 'chores.saveAnyway' : 'chores.save') }}
+      </button>
+    </div>
+  </form>
+} @else if (answer().editable && answer().chores.length > 0 && weeks().length > 0) {
+  <button skButton variant="primary" class="sk-self-start" (click)="edit()" data-e2e="chores.weeks.give">
+    <sk-icon name="plus" />{{ i18n.t('chores.giveWeeks') }}
+  </button>
+}
+<sk-save-note
+  okId="chores.weeks.saved"
+  badId="chores.weeks.note"
+  [saved]="said()"
+  [failed]="note()"
+  [jump]="form.tried() && incomplete()"
+/>
+
+@if (weeks().length > 0) {
+  <div class="sk-dl-daybar">
+    <button
+      skButton
+      [disabled]="at() === 0"
+      (click)="pick(at() - 1)"
+      [attr.aria-label]="i18n.t('chores.week.before')"
+      data-e2e="chores.week.before"
+    >
+      <sk-icon name="back" />
+    </button>
+    <sk-field [label]="i18n.t('chores.week.label')">
+      <select skInput (change)="pick(+value($event))" data-e2e="chores.week">
+        @for (w of weeks(); track w.at) {
+          <option [value]="w.at" [selected]="w.at === at()">{{ w.text }}</option>
+        }
+      </select>
+    </sk-field>
+    <button
+      skButton
+      [disabled]="at() === weeks().length - 1"
+      (click)="pick(at() + 1)"
+      [attr.aria-label]="i18n.t('chores.week.after')"
+      data-e2e="chores.week.after"
+    >
+      <sk-icon name="chevron" />
+    </button>
+  </div>
+}
+<sk-people-search [search]="search" by="names" [shown]="found().length" [of]="answer().students.length" />
+<ul class="sk-ch-list" [attr.aria-label]="i18n.t('chores.view.people')">
+  @for (s of found(); track s.studentId) {
+    <li class="sk-card" data-e2e="chores.student">
+      <div class="sk-row">
+        <h3 class="sk-h3 sk-m0 sk-grow">{{ s.firstName }} {{ s.lastName }}</h3>
+        @if (checks() && s.notDone > 0) {
+          <span class="sk-list-meta sk-num" data-e2e="chores.notDone">{{
+            i18n.t('chores.notDone', { n: s.notDone })
+          }}</span>
+        }
+      </div>
+      <ul class="sk-ch-doers" [attr.aria-label]="nameOf(s)">
+        @for (a of here(s); track a.id) {
+          <li class="sk-ch-doer" data-e2e="chores.assignment">
+            <span class="sk-ch-name">
+              {{ a.choreName }}
+              <span class="sk-list-meta">{{ when(a) }}</span>
+            </span>
+            @if (checks() && begun() && answer().editable) {
+              <div class="sk-seg" role="group" [attr.aria-label]="both(s.firstName, a.choreName)">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="checked(a) === true"
+                  (click)="check(a, true)"
+                  data-e2e="chores.check.done"
+                >
+                  <sk-icon name="check" />{{ i18n.t('chores.done') }}
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="checked(a) === false"
+                  (click)="check(a, false)"
+                  data-e2e="chores.check.open"
+                >
+                  <sk-icon name="close" />{{ i18n.t('chores.not') }}
+                </button>
+              </div>
+            } @else if (checked(a) !== undefined) {
+              <span>{{ i18n.t(checked(a) ? 'chores.done' : 'chores.not') }}</span>
+            }
+            @if (answer().editable && !a.choreArchived) {
+              <button
+                skButton
+                variant="ghost"
+                (click)="remove(a)"
+                [attr.aria-label]="i18n.t('chores.remove.label', { name: s.firstName, chore: a.choreName })"
+                data-e2e="chores.weeks.remove"
+              >
+                <sk-icon name="trash" />
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="sk-ch-doer sk-muted">{{ i18n.t('chores.noneThisWeek') }}</li>
+        }
+      </ul>
+      @if (others(s); as text) {
+        <span class="sk-list-meta">{{ i18n.t('chores.others', { list: text }) }}</span>
+      }
+    </li>
+  }
+</ul>

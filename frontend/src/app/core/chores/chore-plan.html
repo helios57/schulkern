@@ -1,0 +1,219 @@
+<div class="sk-dl-daybar">
+  <button skButton (click)="move(-1)" [attr.aria-label]="i18n.t('chores.day.before')" data-e2e="chores.day.before">
+    <sk-icon name="back" />
+  </button>
+  <sk-field [label]="i18n.t('chores.day')">
+    <input
+      skInput
+      skDate
+      class="sk-num"
+      inputmode="numeric"
+      autocomplete="off"
+      [value]="date()"
+      (change)="typed($event)"
+      data-e2e="chores.day"
+    />
+  </sk-field>
+  <button skButton (click)="move(1)" [attr.aria-label]="i18n.t('chores.day.after')" data-e2e="chores.day.after">
+    <sk-icon name="chevron" />
+  </button>
+  <sk-field [label]="i18n.t('chores.chore')">
+    <select skInput (change)="choreId.set(value($event))" data-e2e="chores.chore">
+      <option value="" [selected]="choreId() === ''">{{ i18n.t('chores.chore.all') }}</option>
+      @for (c of plan().chores; track c.id) {
+        <option [value]="c.id" [selected]="c.id === choreId()">{{ c.name }}</option>
+      }
+    </select>
+  </sk-field>
+</div>
+
+@if (plan().chores.length === 0) {
+  <div class="sk-card sk-empty" data-e2e="chores.none">{{ i18n.t('chores.none') }}</div>
+} @else if (week()) {
+  <div class="sk-ch-days">
+    @for (d of days(); track d.name) {
+      <section class="sk-card sk-vstack" [attr.aria-label]="d.name" data-e2e="chores.week.day">
+        <h2 class="sk-h3 sk-m0">{{ d.name }}</h2>
+        @if (d.school) {
+          <dl class="sk-kv">
+            @for (x of d.duties; track x.chore.id) {
+              <dt>{{ x.chore.name }}</dt>
+              <dd>
+                {{ inWeek(x.duty) }}
+                @if (x.duty.free) {
+                  <span class="sk-muted">{{ i18n.t('chores.free', { n: x.duty.free }) }}</span>
+                }
+              </dd>
+            }
+          </dl>
+          <button skButton variant="ghost" class="sk-self-start" (click)="open.emit(d.day)" data-e2e="chores.week.open">
+            {{ i18n.t('chores.openDay') }}
+          </button>
+        } @else {
+          <p class="sk-muted sk-m0">{{ i18n.t('chores.noSchool') }}</p>
+        }
+      </section>
+    }
+  </div>
+} @else {
+  <section class="sk-vstack" [attr.aria-label]="title()">
+    <h2 class="sk-h2 sk-m0" data-e2e="chores.day.title">{{ title() }}</h2>
+    @if (!school()) {
+      <div class="sk-card sk-empty" data-e2e="chores.noSchool">{{ i18n.t('chores.noSchool') }}</div>
+    }
+    @if (daily() && school()) {
+      <p class="sk-help sk-m0">{{ i18n.t('chores.daily.help') }}</p>
+    }
+    <ul class="sk-ch-list" [attr.aria-label]="i18n.t('chores.title')">
+      @for (x of duties(); track x.chore.id) {
+        <li class="sk-card" data-e2e="chores.duty">
+          <div class="sk-row">
+            <div class="sk-grow sk-min0">
+              <h3 class="sk-h3 sk-m0">{{ x.chore.name }}</h3>
+              @if (x.line) {
+                <span class="sk-list-meta">{{ x.line }}</span>
+              }
+              @if (x.chore.note) {
+                <span class="sk-list-meta">{{ x.chore.note }}</span>
+              }
+            </div>
+            @if (x.duty.free) {
+              <span skChip tone="warn" data-e2e="chores.free">
+                <sk-icon name="alert" />{{ i18n.t('chores.free', { n: x.duty.free }) }}
+              </span>
+            }
+          </div>
+          <ul class="sk-ch-doers" [attr.aria-label]="x.chore.name">
+            @for (d of x.duty.doers; track d.studentId + d.assignmentId) {
+              <li class="sk-ch-doer" data-e2e="chores.doer">
+                <span class="sk-ch-name">{{ d.name }}</span>
+                @if (d.away) {
+                  <span skChip tone="neutral"><sk-icon name="minus" />{{ i18n.t('chores.away') }}</span>
+                }
+                @if (d.standsIn && !d.proposed) {
+                  <span skChip tone="primary"><sk-icon name="refresh" />{{ i18n.t('chores.stoodIn') }}</span>
+                }
+                @if (d.extra) {
+                  <span skChip tone="accent"><sk-icon name="plus" />{{ i18n.t('chores.extra') }}</span>
+                }
+                @if (d.proposed) {
+                  <span skChip tone="primary"><sk-icon name="info" />{{ i18n.t('chores.proposed') }}</span>
+                  @if (mine(d)) {
+                    <button
+                      skButton
+                      variant="soft"
+                      (click)="confirm(x.duty, d)"
+                      [attr.aria-label]="i18n.t('chores.confirm.label', { name: d.name, chore: x.chore.name })"
+                      data-e2e="chores.confirm"
+                    >
+                      <sk-icon name="check" />{{ i18n.t('chores.confirm') }}
+                    </button>
+                  }
+                } @else {
+                  @if (daily() && begun() && !d.away && mine(d)) {
+                    <div class="sk-seg" role="group" [attr.aria-label]="both(d.name, x.chore.name)">
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="d.state === DONE"
+                        (click)="mark(d, DONE)"
+                        data-e2e="chores.done"
+                      >
+                        <sk-icon name="check" />{{ i18n.t('chores.done') }}
+                      </button>
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="d.state === SKIPPED"
+                        (click)="mark(d, SKIPPED)"
+                        data-e2e="chores.skipped"
+                      >
+                        <sk-icon name="close" />{{ i18n.t('chores.skipped') }}
+                      </button>
+                    </div>
+                  }
+                  @if (d.owes && mine(d)) {
+                    <button skButton variant="ghost" (click)="waive(d)" data-e2e="chores.waive">
+                      {{ i18n.t('chores.waive') }}
+                    </button>
+                  }
+                  @if (mine(d) && (byDay() || d.standsIn)) {
+                    <button
+                      skButton
+                      variant="ghost"
+                      (click)="remove(d)"
+                      [attr.aria-label]="i18n.t('chores.remove.label', { name: d.name, chore: x.chore.name })"
+                      data-e2e="chores.remove"
+                    >
+                      <sk-icon name="trash" />
+                    </button>
+                  }
+                }
+              </li>
+            } @empty {
+              <li class="sk-ch-doer sk-muted">{{ i18n.t('chores.nobody') }}</li>
+            }
+          </ul>
+          @if (plan().editable && school() && (byDay() || !x.chore.standsIn)) {
+            <sk-field [label]="i18n.t(byDay() ? 'chores.give' : 'chores.giveIn')">
+              <select
+                skInput
+                [skSaved]="''"
+                #box="skSaved"
+                (change)="box.until(give(x.duty, value($event)))"
+                data-e2e="chores.give"
+              >
+                <option value="">{{ i18n.t('chores.give.pick') }}</option>
+                @for (p of offered(x.duty); track p.id) {
+                  <option [value]="p.id">{{ p.text }}</option>
+                }
+              </select>
+            </sk-field>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
+  @if (byDay() && school()) {
+    <section class="sk-vstack" [attr.aria-label]="i18n.t('chores.there')">
+      <h2 class="sk-h2 sk-m0">{{ i18n.t('chores.there') }}</h2>
+      @if (daily() && plan().terms.length > 0) {
+        <sk-field class="sk-place-pick" [label]="i18n.t('chores.counted')">
+          <select skInput (change)="term.emit(value($event))" data-e2e="chores.counted">
+            @if (!plan().termId) {
+              <option value="" selected>{{ i18n.t('chores.betweenTerms') }}</option>
+            }
+            @for (t of plan().terms; track t.id) {
+              <option [value]="t.id" [selected]="t.id === plan().termId">
+                {{ i18n.t('chores.term', { n: t.number }) }}
+              </option>
+            }
+          </select>
+        </sk-field>
+      }
+      <sk-people-search [search]="search" by="names" [shown]="found().length" [of]="there().length" />
+      <ul class="sk-list" [attr.aria-label]="i18n.t('chores.there')">
+        @for (p of found(); track p.studentId) {
+          <li data-e2e="chores.pupil">
+            <span class="sk-list-main">
+              <span class="sk-list-title">{{ p.firstName }} {{ p.lastName }}</span>
+              @if (note(p); as text) {
+                <span class="sk-list-meta">{{ text }}</span>
+              }
+              @if (counts(p); as text) {
+                <span class="sk-list-meta">{{ text }}</span>
+              }
+            </span>
+            @if (daily() && !p.ownChild) {
+              <span class="sk-num" data-e2e="chores.count">{{
+                p.count === 1 ? i18n.t('chores.count.one') : i18n.t('chores.count.n', { n: p.count })
+              }}</span>
+            }
+          </li>
+        }
+      </ul>
+      @if (away(); as names) {
+        <p class="sk-help sk-m0" data-e2e="chores.absent">{{ i18n.t('chores.absent', { names }) }}</p>
+      }
+    </section>
+  }
+}

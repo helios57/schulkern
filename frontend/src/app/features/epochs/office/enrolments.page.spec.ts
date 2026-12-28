@@ -48,6 +48,7 @@ describe('the enrolments page (slice 2D.12)', () => {
       gradeLabels: [],
       yearReports: false,
       weekPlans: false,
+      chores: false,
       studyTimeName: '',
       roleNames: [],
     });

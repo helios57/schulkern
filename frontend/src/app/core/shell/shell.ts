@@ -328,7 +328,9 @@ export class Shell {
     () => this.session.features().includes('meals') && this.session.view() === Role.ROLE_KITCHEN_STAFF,
   );
   /** *Alltag* or *Präsenz*: the pages of the daily features under one entry (design/AUTHORING §4; slice 6C.0). */
-  private readonly daily = computed(() => dailyEntry(this.session.view(), this.session.features()));
+  private readonly daily = computed(() =>
+    dailyEntry(this.session.view(), this.session.features(), this.session.chores()),
+  );
   /** The care staff's view starts on who may collect whom (slice 9B.2). */
   protected readonly care = computed(() => this.session.view() === Role.ROLE_CARE_STAFF);
   /** *Familienänderungen* of finance (slice 9B.2): while a feature sends invoices. */
@@ -389,14 +391,14 @@ export class Shell {
         link: daily.path,
         icon: 'clock',
         label: daily.label,
-        also: dailyTabs(this.session.view(), this.session.features()).map((t) => t.path),
+        also: dailyTabs(this.session.view(), this.session.features(), this.session.chores()).map((t) => t.path),
       },
       !daily &&
         (this.office() || this.teacher()) &&
         this.modules() && {
           id: 'daysheet',
           link: '/modules/daysheet',
-          also: ['/visits'],
+          also: ['/visits', '/chores'],
           icon: 'calendar',
           label: 'shell.nav.daysheet',
           short: 'shell.nav.daysheet.short',

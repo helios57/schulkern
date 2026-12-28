@@ -29,7 +29,7 @@ describe('the prepared urgent messages', () => {
           provide: SessionStore,
           useValue: {
             view: signal(Role.ROLE_SCHOOL_ADMIN),
-            features: signal([]),
+            features: signal([]), chores: signal(false),
             connected: signal(true),
             me: signal({ today: { year: 2027, month: 1, day: 11 } }),
           },

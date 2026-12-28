@@ -33,5 +33,7 @@ export class DailyTabs {
   protected readonly i18n = inject(I18n);
   private readonly session = inject(SessionStore);
   readonly current = input.required<DailyTab['id']>();
-  protected readonly tabs = computed(() => dailyTabs(this.session.view(), this.session.features()));
+  protected readonly tabs = computed(() =>
+    dailyTabs(this.session.view(), this.session.features(), this.session.chores()),
+  );
 }

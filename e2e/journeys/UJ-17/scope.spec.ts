@@ -66,7 +66,7 @@ test.describe('UJ-17 other roles are denied', () => {
   }) => {
     await useSession(page, 'andrea');
     // In core her menu holds Übersicht, Personen, Besuche and Termine; nothing else (no Start: the office starts there).
-    await expect(menu(page)).toHaveText(['Übersicht', 'Personen', 'Besuche', 'Termine']);
+    await expect(menu(page)).toHaveText(['Übersicht', 'Personen', 'Alltag', 'Termine']);
     await page.getByTestId('shell.nav.people').click();
     await expect(page).toHaveURL('/people');
     await expect(page.getByTestId('people.list.row').first()).toBeVisible();
@@ -155,7 +155,7 @@ test.describe('UJ-17 other roles are denied', () => {
 
     for (const [who, name, entries] of [
       // A teacher's *Besuche* are the announced visits (UJ-09.S87), her *Personen* are the lists of the children (UJ-17.S120), not the office's pages.
-      [page, lukas.name, ['Start', 'Besuche', 'Personen', 'Termine']],
+      [page, lukas.name, ['Start', 'Alltag', 'Personen', 'Termine']],
       [guardian, mirjam.name, ['Start', 'Termine']],
     ] as const) {
       // No office entry in the menu.

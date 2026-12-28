@@ -31,6 +31,8 @@
   "missing.hint": "Qui l'apprend tout de suite, et quand les parents",
   "visits.title": "Visites",
   "visits.hint": "Les types de visites et quand l'équipe est avertie.",
+  "chores.title": "Tâches",
+  "chores.hint": "Comment chaque degré attribue et contrôle ses tâches.",
   "theme.heading": "Apparence de l’école",
   "theme.lead": "Vaut pour l’application, la page de connexion, les e-mails et les PDF. Après l’enregistrement, les changements apparaissent chez tout le monde en moins de 2 secondes, sans recharger.",
   "theme.preset": "Modèle",

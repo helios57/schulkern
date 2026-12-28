@@ -31,6 +31,8 @@
   "missing.hint": "Who is told at once, and when the parents are",
   "visits.title": "Visits",
   "visits.hint": "The kinds of visits and when the team is reminded.",
+  "chores.title": "Chores",
+  "chores.hint": "How each level gives and checks its chores.",
   "theme.heading": "The school’s appearance",
   "theme.lead": "Applies to the app, the sign-in page, emails and PDF printouts. After saving, everyone sees the changes within 2 seconds, without reloading.",
   "theme.preset": "Preset",

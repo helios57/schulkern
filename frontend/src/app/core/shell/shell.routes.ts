@@ -8,6 +8,7 @@ import {
   careStart,
   auditOnly,
   familyChangesOnly,
+  familyOnly,
   listReaders,
   officeOnly,
   officeOrTeacher,
@@ -97,6 +98,17 @@ export const shellRoutes: Routes = [
         path: 'visits',
         canMatch: [listReaders],
         loadChildren: () => import('../visits/visits.routes').then((m) => withEnd(m.visitsRoutes)),
+      },
+      // The chores (issue 520, board ChoreList): a family's own, and the lists of the team.
+      {
+        path: 'chores/mine',
+        canMatch: [familyOnly],
+        loadChildren: () => import('../chores/chores.routes').then((m) => withEnd(m.myChoresRoutes)),
+      },
+      {
+        path: 'chores',
+        canMatch: [listReaders],
+        loadChildren: () => import('../chores/chores.routes').then((m) => withEnd(m.choresRoutes)),
       },
       // Who may collect which child (slice 9B.2): the care staff and the office.
       {

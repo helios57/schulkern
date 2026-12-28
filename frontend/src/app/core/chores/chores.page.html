@@ -1,0 +1,98 @@
+<header class="sk-pagehead">
+  <h1 class="sk-h1">{{ i18n.t('chores.title') }}</h1>
+</header>
+<sk-leave />
+<sk-daily-tabs current="chores" />
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="chores.failed">
+    <sk-icon name="alert" />{{ i18n.t('chores.error.load') }}
+  </p>
+  <button skButton class="sk-self-start" (click)="load()">{{ i18n.t('chores.retry') }}</button>
+}
+
+@if (lists(); as all) {
+  @if (all.length === 0) {
+    <div class="sk-card sk-empty" data-e2e="chores.noList">{{ i18n.t('chores.noList') }}</div>
+  }
+}
+@if (list(); as l) {
+  <div class="sk-place-filter" role="group" [attr.aria-label]="i18n.t('chores.filter')">
+    @if (chosen().sites.length > 1) {
+      <sk-field class="sk-place-pick" [label]="i18n.t('chores.site')">
+        <select
+          #site
+          skInput
+          (change)="pick({ siteId: value($event) }, site)"
+          [attr.data-kept]="kept.saved()"
+          data-e2e="chores.site"
+        >
+          @for (s of chosen().sites; track s.id) {
+            <option [value]="s.id" [selected]="s.id === chosen().place.siteId">{{ s.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    @if (chosen().levels.length > 1) {
+      <sk-field class="sk-place-pick" [label]="i18n.t('chores.level')">
+        <select
+          #level
+          skInput
+          (change)="pick({ levelId: value($event) }, level)"
+          [attr.data-kept]="kept.saved()"
+          data-e2e="chores.level"
+        >
+          @for (x of chosen().levels; track x.id) {
+            <option [value]="x.id" [selected]="x.id === chosen().place.levelId">{{ x.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    @if (l.classId && chosen().lists.length > 1) {
+      <sk-field class="sk-place-pick" [label]="i18n.t('chores.class')">
+        <select #class skInput (change)="pickClass(value($event), class)" data-e2e="chores.class">
+          @for (x of chosen().lists; track x.classId) {
+            <option [value]="x.classId" [selected]="x.classId === l.classId">{{ x.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+  </div>
+  @if (kept.failed()) {
+    <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('chores.notKept') }}</p>
+  }
+
+  <div class="sk-seg sk-seg--wrap" role="group" [attr.aria-label]="i18n.t('chores.views')">
+    @for (v of views(); track v) {
+      <button type="button" [attr.aria-pressed]="v === view()" (click)="show(v)" [attr.data-e2e]="`chores.view.${v}`">
+        {{ i18n.t(`chores.view.${v}`) }}
+      </button>
+    }
+  </div>
+
+  @if (refused(); as why) {
+    <p class="sk-save-bad" role="alert" data-e2e="chores.refused"><sk-icon name="alert" />{{ i18n.t(why) }}</p>
+  }
+
+  @if (view() === 'items' && (plan() || weeks())) {
+    <sk-chore-items [list]="l" [chores]="chores()" (saved)="load()" />
+  } @else if (view() === 'print' && (plan() || weeks())) {
+    <sk-chore-print [list]="l" [day]="plan()?.day" [weeks]="weeks()?.weeks ?? []" />
+  } @else if (plan(); as p) {
+    @if (view() === 'people') {
+      <sk-chore-people [list]="l" [plan]="p" [act]="act" (term)="showTerm($event)" />
+    } @else {
+      <sk-chore-plan
+        [plan]="p"
+        [week]="view() === 'week'"
+        [act]="act"
+        [(choreId)]="choreId"
+        (day)="showDay($event)"
+        (open)="openDay($event)"
+        (term)="showTerm($event)"
+      />
+    }
+  } @else if (weeks(); as w) {
+    <sk-chore-weeks [answer]="w" [act]="act" (saved)="load()" />
+  }
+}

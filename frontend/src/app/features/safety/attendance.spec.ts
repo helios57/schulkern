@@ -131,7 +131,7 @@ describe('AttendancePage', () => {
           provide: SessionStore,
           useValue: {
             view: signal(Role.ROLE_SCHOOL_ADMIN),
-            features: signal(['safety']),
+            features: signal(['safety']), chores: signal(false),
             connected: signal(true),
             me: signal({ today: { year: 2027, month: 1, day: 12 } }),
           },

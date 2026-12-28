@@ -84,6 +84,15 @@
       "path": "/people/staff-plan",
       "as": "andrea"
     },
+    "core/chores/chore-people": {
+      "path": "/chores"
+    },
+    "core/chores/chore-plan": {
+      "path": "/chores"
+    },
+    "core/chores/chore-weeks": {
+      "path": "/chores"
+    },
     "core/visits/visits.page": {
       "path": "/visits"
     },
@@ -281,7 +290,8 @@
       "core/family-form/forms.page",
       "core/permissions/permissions.page",
       "core/documents/my-documents.page",
-      "core/letters/my-letters.page"
+      "core/letters/my-letters.page",
+      "core/chores/my-chores.page"
     ],
     "settings, dates, modules, messages: its rows are no people": [
       "core/dates/dates.page",
@@ -290,6 +300,9 @@
       "core/settings/settings.page",
       "core/settings/theme.page",
       "core/settings/time-windows.page",
+      "core/chores/chores.page",
+      "core/chores/chore-items",
+      "core/chores/chore-rules.page",
       "core/visits/visit-settings.page",
       "features/bus/routes.page",
       "features/care/offers.page",
