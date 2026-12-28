@@ -265,7 +265,7 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | A | Special cases of enrolling that nobody needs go | #581 | series, priority grades, undo, and enrolling after the window; before the next row, which gets smaller by it |
 | A | Simpler parts, behaviour unchanged | #576 | changing offerings before the next row, enrolling before the row after it |
 | A | Offerings of the care team, any number of people, the graphic staff plan | #567, #569, #570 | rights that follow the offering, and the staff plan |
-| A | Leading a level | #568 (sensitive data after #571) | an assignment like the coach's, in three steps, with the own roles #438 and #439 |
+| A | Leading a level | #568 | an assignment like the coach's, in three steps, the sensitive data as a step of their own after the family can be shown as informed ([ADR-30](DECISIONS.md)), with the own roles #438 and #439 |
 | A | Chores | #520 with #205 | the chore lists with settings per level, after the check-in |
 | A | Pickup and missing | #306, #309, #370, #371, #372, #313, #289 | who may fetch a child, and what follows when one is missing |
 | A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369, #322 | trips, care groups and urgent alarms |
