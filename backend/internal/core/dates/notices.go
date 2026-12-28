@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 )
 
 // Category is the topic of the notices, for which a person chooses how the email comes (REQ-CUST-COMM-011).
@@ -40,6 +41,8 @@ type teller struct {
 	today time.Time
 	now   time.Time
 	told  int32
+	// unseen are the accounts told only about a child kept from whoever saves: nobody counts them for her (REQ-CUST-SAFE-012).
+	unseen map[string]bool
 }
 
 func newTeller(actor string, now time.Time) *teller {
@@ -58,6 +61,7 @@ func tell(ctx context.Context, tx pgx.Tx, actor string, now time.Time, before, a
 // about tells whom a date concerns that it is new, moved or is cancelled; before is nil for a new date, after for a removed one. news: a date tells those
 // it is newly for, all of them for a new date or a released draft (telling). What is over tells nobody.
 func (t *teller) about(ctx context.Context, tx pgx.Tx, before, after *Date, news bool) error {
+	t.unseen = map[string]bool{}
 	if before != nil && before.Draft {
 		before = nil
 	}
@@ -134,7 +138,11 @@ func (t *teller) add(ctx context.Context, tx pgx.Tx, kind string, params notify.
 		return nil
 	}
 	got, err := t.batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, Params: params}, who...)
-	t.told += int32(len(got))
+	for _, id := range got {
+		if !t.unseen[id] {
+			t.told++
+		}
+	}
 	return err
 }
 
@@ -166,15 +174,24 @@ func (t *teller) concerned(ctx context.Context, tx pgx.Tx, d Date) (map[string]b
 	if err != nil {
 		return nil, err
 	}
+	var unseen bool
 	rows, err = tx.Query(ctx, `
-		SELECT g.user_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		SELECT x.user_id, bool_and(x.student_id = ANY($3::uuid[])) FROM (
+		SELECT g.user_id::text, sg.student_id FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND NOT sg.info_only AND (sg.custody OR sg.academic_view)
 		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))
-		UNION SELECT user_id::text FROM students WHERE student_id = ANY($1::uuid[]) AND user_id IS NOT NULL`, append([]string{}, of[0]...), command.ISO(t.today))
+		UNION SELECT user_id::text, student_id FROM students WHERE student_id = ANY($1::uuid[]) AND user_id IS NOT NULL) x GROUP BY x.user_id`,
+		append([]string{}, of[0]...), command.ISO(t.today), append([]string{}, people.KeptBack(ctx)...))
 	if err != nil {
 		return nil, fmt.Errorf("dates: reading the families: %w", err)
 	}
-	if _, err := pgx.ForEachRow(rows, []any{&id}, func() error { out[id] = true; return nil }); err != nil {
+	if _, err := pgx.ForEachRow(rows, []any{&id, &unseen}, func() error {
+		if was, known := t.unseen[id]; !known || was { // told of the day before, or of the one after, for a child she sees
+			t.unseen[id] = unseen && !out[id]
+		}
+		out[id] = true
+		return nil
+	}); err != nil {
 		return nil, fmt.Errorf("dates: reading the families: %w", err)
 	}
 	return out, nil
