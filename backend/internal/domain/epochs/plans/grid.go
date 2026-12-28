@@ -15,9 +15,10 @@ import (
 )
 
 // sees is the SQL condition that the student ($student, a uuid expression) sees the offering o on the
-// day $today: its grid, her enrolment or her own personal offering (the SQL function student_sees_offering).
-func sees(student, today string) string {
-	return `student_sees_offering(` + student + `, o.offering_id, ` + today + `)`
+// day $today, for the offerings of the epoch $epoch: its grid, her enrolment or her own personal offering. The function
+// student_seen_offerings answers it for all of them at once; for one offering ask student_sees_offering, which says the same.
+func sees(student, epoch, today string) string {
+	return `o.offering_id IN (SELECT x FROM student_seen_offerings(` + student + `, ARRAY[` + epoch + `], ` + today + `) x)`
 }
 
 // studentGrid is the grid a student uses in an epoch: the one of her class's site on the day of the epoch nearest to

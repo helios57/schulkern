@@ -28,7 +28,7 @@ const MaxMessage = 200
 
 // moveTargets lists the offerings a participant of offeringID can be moved to: the other released groups of
 // its module and the released offerings that overlap it in real time on its weekday, in the same epoch (no
-// personal offering), the module's groups first. Only offerings the student sees (student_sees_offering, her grid);
+// personal offering), the module's groups first. Only offerings the student sees (student_seen_offerings, her grid);
 // without a student (the list of an offering) those that at least one of its confirmed participants sees.
 func moveTargets(ctx context.Context, db querier, today time.Time, offeringID, studentID string) ([]*epochsv1.MoveTarget, error) {
 	rows, err := db.Query(ctx, `
@@ -38,7 +38,13 @@ func moveTargets(ctx context.Context, db querier, today time.Time, offeringID, s
 		    FROM module_offerings o
 		    LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
 		    LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
-		    WHERE o.offering_id = $1::uuid)
+		    WHERE o.offering_id = $1::uuid),
+		movers AS (
+		    SELECT pp.student_id FROM enrolments pe JOIN epoch_plans pp ON pp.plan_id = pe.plan_id
+		    WHERE $2::text = '' AND pe.offering_id = $1::uuid AND pe.status = 'CONFIRMED' AND NOT pe.trial
+		    UNION ALL SELECT nullif($2::text, '')::uuid WHERE $2::text <> ''),
+		seen AS MATERIALIZED (
+		    SELECT v.offering_id FROM me CROSS JOIN movers CROSS JOIN LATERAL student_seen_offerings(movers.student_id, ARRAY[me.epoch_id], $3::date) AS v(offering_id))
 		SELECT x.offering_id::text, m.title || coalesce(' · ' || x.group_label, ''), coalesce(x.weekday, 0),
 		       coalesce(to_char(coalesce(x.starts_at, xf.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(x.ends_at, xl.ends_at), 'HH24:MI'), ''),
 		       (SELECT count(*) FROM enrolments c WHERE c.offering_id = x.offering_id AND c.status = 'CONFIRMED' AND NOT c.trial)::integer,
@@ -48,10 +54,7 @@ func moveTargets(ctx context.Context, db querier, today time.Time, offeringID, s
 		LEFT JOIN time_windows xf ON xf.weekday = x.weekday AND xf.grid_id = x.grid_id AND xf.position = x.first_window
 		LEFT JOIN time_windows xl ON xl.weekday = x.weekday AND xl.grid_id = x.grid_id AND xl.position = x.last_window
 		WHERE x.status = 'RELEASED' AND x.personal_for_student_id IS NULL
-		  AND CASE WHEN $2::text = '' THEN EXISTS (SELECT 1 FROM enrolments pe JOIN epoch_plans pp ON pp.plan_id = pe.plan_id
-		                                        WHERE pe.offering_id = me.offering_id AND pe.status = 'CONFIRMED' AND NOT pe.trial
-		                                          AND student_sees_offering(pp.student_id, x.offering_id, $3::date))
-		           ELSE student_sees_offering(nullif($2::text, '')::uuid, x.offering_id, $3::date) END
+		  AND x.offering_id IN (SELECT seen.offering_id FROM seen)
 		  AND (x.module_id = me.module_id
 		       OR (x.weekday = me.weekday AND coalesce(x.starts_at, xf.starts_at) < me.e AND me.s < coalesce(x.ends_at, xl.ends_at)))
 		ORDER BY x.module_id <> me.module_id, x.weekday NULLS LAST, coalesce(x.starts_at, xf.starts_at) NULLS LAST, lower(m.title), x.group_label NULLS FIRST, x.offering_id`,

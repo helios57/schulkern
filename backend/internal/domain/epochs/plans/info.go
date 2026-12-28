@@ -43,7 +43,7 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'
 		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
-		  AND `+sees("$2::uuid", "$3::date")+``, req.GetOfferingId(), student, catalog.Day(s.clock.Now()).Format(time.DateOnly)).
+		  AND student_sees_offering($2::uuid, o.offering_id, $3::date)`, req.GetOfferingId(), student, catalog.Day(s.clock.Now()).Format(time.DateOnly)).
 		Scan(&epochID, &moduleID, &out.Description, &out.CompletionCriteria, &out.LearningGoals, &out.AdditionalInfo, &room)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, status.Error(codes.NotFound, "offering")

@@ -160,7 +160,7 @@ func addOtherGrids(ctx context.Context, db catalog.DB, now time.Time, out *epoch
 		return err
 	}
 	seen, err := listReleased(ctx, db, e.ID, `o.personal_for_student_id IS NULL AND o.weekday IS NOT NULL AND o.grid_id <> $4::uuid
-		AND `+sees("$2::uuid", "$3::date"), student, catalog.Day(now).Format(time.DateOnly), own)
+		AND `+sees("$2::uuid", "$1::uuid", "$3::date"), student, catalog.Day(now).Format(time.DateOnly), own)
 	if err != nil {
 		return err
 	}

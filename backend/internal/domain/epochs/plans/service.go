@@ -346,7 +346,7 @@ func releasedOfferings(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }, epochID, studentID string, today time.Time) ([]*epochsv1.Offering, error) {
 	list, err := listReleased(ctx, db, epochID, `(o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
-		  AND `+sees("$2::uuid", "$3::date"), studentID, today.Format(time.DateOnly))
+		  AND `+sees("$2::uuid", "$1::uuid", "$3::date"), studentID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}
