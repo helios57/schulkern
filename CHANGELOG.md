@@ -2,6 +2,14 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-28: the team in the day sheet (issue 565, issue 561)
+
+Beside *Kinder* the day sheet has the view *Team*: who is there on a day and what they do, what is open and who is free, substitutes for a day, meetings and notes, on the screen and as a PDF. A substitute, a meeting or a new time of an offering asks before it is saved when the teacher already has something then or does not work then. Whoever stands in checks the module in on this day, also without being a teacher. The blocks are called W1, W2 and so on everywhere; fixed blocks have no number. Whose children a teacher marks *nicht da* follows from the staff plan.
+
+## 2026-12-28: chores by level (issue 520, issue 205)
+
+The school sets for each level whether a chore list belongs to a class or to a site and level, how long a chore lasts (school weeks, epoch, day), whether it is checked, how a skipped one is made up for and what parents see. Free places and who stands in are proposed; counts and skipped chores are read by the team only. The chores are deleted a year after the end of the school year.
+
 ## 2026-12-28: the menu declares all 14 allergens (issue 322)
 
 The kitchen can declare sesame seeds for a dish, and the emergency card calls this allergy by the same name.

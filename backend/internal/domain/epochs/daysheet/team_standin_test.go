@@ -27,6 +27,7 @@ func (s *teamSite) other(first, last string, role authz.Role) string {
 
 // UJ-17.E250: whoever stands in leaves the school, loses her role or has her account locked before the day: the lesson is open again, she counts nowhere, and
 // the office hears of it, she does not.
+// @UJ-17.E250
 func TestTeamDay_substituteLeaves(t *testing.T) {
 	for name, leave := range map[string]func(s *teamSite, tx pgx.Tx) error{
 		"her access ends": func(s *teamSite, tx pgx.Tx) error {
@@ -93,6 +94,7 @@ func TestTeamDay_substituteLeaves(t *testing.T) {
 
 // UJ-17.E251: a personal offering is on the page of everybody with its time, but what it is only for teachers, the office, the circle of its child and whoever
 // holds it; the PDF and the question about a time say the same.
+// @UJ-17.E251
 func TestTeamDay_personalOffering(t *testing.T) {
 	s := newTeam(t)
 	s.exec(`UPDATE module_offerings SET personal_for_student_id = $2::uuid, group_label = 'Noah allein' WHERE offering_id = $1::uuid`, s.math, s.noah)
@@ -138,6 +140,7 @@ func TestTeamDay_personalOffering(t *testing.T) {
 
 // UJ-17.E252: whoever is no teacher and stands in sees the participants of this one lesson on the day itself and checks them in, and nothing else opens to her:
 // not the day before or after, no other lesson, no mark, no sheet of the children, and nothing after the entry is taken back.
+// @UJ-17.E252
 func TestTeamDay_substituteWhoIsNoTeacher(t *testing.T) {
 	s := newTeam(t)
 	turnen := s.offering("Töpfern", 1, 5, 5)

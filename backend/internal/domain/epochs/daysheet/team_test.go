@@ -278,6 +278,7 @@ func TestTeamDay(t *testing.T) {
 }
 
 // UJ-17.S246 UJ-17.E245: an absence for a block or the day opens the lessons, names who is there and free, and says no reason; a stale page is refused.
+// @UJ-17.E245
 func TestTeamDay_away(t *testing.T) {
 	s := newTeam(t)
 	block := s.id(`SELECT to_char(starts_at, 'HH24:MI') || '-' || to_char(ends_at, 'HH24:MI') FROM time_windows WHERE time_window_id = $1::uuid`, s.window(1, 1))
@@ -372,6 +373,7 @@ func TestTeamDay_awayOutsideThePlan(t *testing.T) {
 }
 
 // UJ-17.S247 UJ-17.E246: the office enters a substitute for the day; she checks the module in on this day alone, she alone hears of it, and nothing blocks.
+// @UJ-17.E246
 func TestTeamDay_substitute(t *testing.T) {
 	s := newTeam(t)
 	s.exec(`DELETE FROM notifications`)
@@ -499,6 +501,7 @@ func TestTeamDay_keptChild(t *testing.T) {
 }
 
 // UJ-17.S248 UJ-17.E247: a meeting stands at everybody who takes part; a teacher enters her own ones, and nobody changes one of others.
+// @UJ-17.E247
 func TestTeamDay_meetings(t *testing.T) {
 	s := newTeam(t)
 	s.exec(`DELETE FROM notifications`)
@@ -663,6 +666,7 @@ func (x stands) StandsInFor(_ context.Context, _ duty.Querier, _ time.Time, user
 }
 
 // Before an offering is saved: what its teachers have at that time in any week of the epoch, and that they do not work then in every week.
+// @UJ-17.E249
 func TestTeamDay_offeringTime(t *testing.T) {
 	t.Parallel()
 	s := newTeam(t)
