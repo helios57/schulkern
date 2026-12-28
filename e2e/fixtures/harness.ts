@@ -341,7 +341,7 @@ export async function launchServer(
   try {
     // Taken before the test touches the server; the leak check compares against it. The control
     // listener leaves its own goroutines out of the count and keeps no connection open
-    // (cmd/schulkern-e2e/goroutines.go), so calls at once and calls in a row measure the same.
+    // (cmd/schulkern-e2e/server/goroutines.go), so calls at once and calls in a row measure the same.
     baseline = await stats();
   } catch (error) {
     if (running(child)) child.kill('SIGKILL');

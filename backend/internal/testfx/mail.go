@@ -34,7 +34,7 @@ const (
 // that mail. Mailpit is never cleared and never read as a whole, so parallel
 // tests do not see each other's mail; each test takes its own away at its end
 // (ForgetMail). The journey harness does the same with
-// the database name (cmd/schulkern-e2e/mail.go).
+// the database name (cmd/schulkern-e2e/server/mail.go).
 type Mailbox struct {
 	tag  string
 	smtp *notify.SMTP

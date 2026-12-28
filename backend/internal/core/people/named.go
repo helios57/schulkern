@@ -79,6 +79,7 @@ type (
 	keptOutKey struct{} // the children this very call reads without
 	keptForKey struct{} // the children kept from the caller of a command
 	askedKey   struct{} // the account of a caller from whom nobody was kept when her command began
+	readsKey   struct{} // the call only reads (authz.Reads)
 	familyKey  struct{} // the account of a member of the staff whose call runs as that of a family
 )
 
@@ -146,6 +147,7 @@ func Asking(ctx context.Context, do func(tx pgx.Tx) error) func(tx pgx.Tx) error
 // nothing else reads by the rules of the feature, like the RPCs of authz.OpenToNamed. Whoever is not known to be of the team reads as a family, so an
 // address without an account behind it (the calendar the office made for a child, an empty p) says no more than the family may read.
 func (x *Keeper) Reading(ctx context.Context, db Querier, p session.Principal) (context.Context, error) {
+	ctx = context.WithValue(ctx, readsKey{}, true)
 	if p.Device == "" && (p.Roles&family != 0 || !p.Roles.Staff()) {
 		ctx = context.WithValue(ctx, familyKey{}, familyID(p))
 	}
@@ -248,9 +250,10 @@ func (x *Keeper) hidden() map[string]Hidden {
 const keptConn = "schulkern.kept"
 
 type keptViews struct {
-	signature string // for whom: the children kept out, or familyViews
+	signature string // for whom they were written last: the children kept out, or familyViews
 	reader    string // the person who reads as a family, and the day
 	front     bool
+	named     bool // they keep out the children of the signature now
 }
 
 // familyViews is the signature of the views of a family: the same for every person, the setting schulkern.reader says who reads.
@@ -271,6 +274,10 @@ func viewsInFront(named bool, reader string) string {
 	return `SELECT set_config('schulkern.named', '` + is + `', false), set_config('schulkern.reader', '` + by + `', false), set_config('schulkern.day', '` + day +
 		`', false), set_config('search_path', 'pg_temp, public', false)`
 }
+
+// isNamed is whether somebody named reads: the views of a named person serve a family too, and then leave out only what no family sees yet. A connection that
+// was never told counts as hers.
+const isNamed = `current_setting('schulkern.named', true) IS DISTINCT FROM ''`
 
 // unseen is the condition of the rows of a table that the reader of the connection does not see as the family of a child.
 func unseen(h Hidden, as string) string {
@@ -501,7 +508,7 @@ func (s *schema) hides(name, as string, depth int, k idsSQL, more map[string]Hid
 // another child stays that child's.
 var masked = []string{"first_name", "last_name", "email"}
 
-// views writes the views of somebody named.
+// views writes the views of somebody named. They are the same tables with the same columns for everybody, so they also replace those of somebody else.
 func (s *schema) views(k keptOut, more map[string]Hidden) string {
 	var out strings.Builder
 	ids := k.text()
@@ -515,9 +522,9 @@ func (s *schema) views(k keptOut, more map[string]Hidden) string {
 			at := "t0." + quoted(c.name)
 			switch {
 			case name == "users" && slices.Contains(masked, c.name):
-				at, plain = `CASE WHEN `+in("t0.user_id", ids.users)+` THEN ''::`+c.typ+` ELSE `+at+` END AS `+quoted(c.name), false
+				at, plain = `CASE WHEN `+isNamed+` AND `+in("t0.user_id", ids.users)+` THEN ''::`+c.typ+` ELSE `+at+` END AS `+quoted(c.name), false
 			case c.typ == "uuid[]":
-				at, plain = `CASE WHEN `+at+` && `+ids.everybody+` THEN ARRAY(SELECT x FROM unnest(`+at+`) x WHERE NOT `+in("x", ids.everybody)+`) ELSE `+at+` END AS `+quoted(c.name), false
+				at, plain = `CASE WHEN `+isNamed+` AND `+at+` && `+ids.everybody+` THEN ARRAY(SELECT x FROM unnest(`+at+`) x WHERE NOT `+in("x", ids.everybody)+`) ELSE `+at+` END AS `+quoted(c.name), false
 			}
 			columns = append(columns, at)
 		}
@@ -525,9 +532,9 @@ func (s *schema) views(k keptOut, more map[string]Hidden) string {
 		if cond == "" && late == "" && plain {
 			continue
 		}
-		out.WriteString(`CREATE TEMP VIEW ` + quoted(name) + ` AS SELECT ` + strings.Join(columns, ", ") + ` FROM public.` + quoted(name) + ` t0`)
+		out.WriteString(`CREATE OR REPLACE TEMP VIEW ` + quoted(name) + ` AS SELECT ` + strings.Join(columns, ", ") + ` FROM public.` + quoted(name) + ` t0`)
 		if cond != "" {
-			out.WriteString(` WHERE (` + cond + `) IS NOT TRUE`)
+			out.WriteString(` WHERE (` + isNamed + ` AND (` + cond + `)) IS NOT TRUE`)
 			if late != "" {
 				out.WriteString(` AND (` + late + `) IS NOT TRUE`)
 			}

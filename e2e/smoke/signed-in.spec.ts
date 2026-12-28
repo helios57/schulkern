@@ -6,7 +6,7 @@ import { rawRpc } from '../fixtures/rpc';
 import { seed } from '../fixtures/seed';
 
 // Slice K3: the signed-in shell over NgGoRPC, and the raw RPC client of the denial steps.
-// (The steps of K3, UJ-01.E2–E4, are Go tests: backend/cmd/schulkern-e2e/socket_test.go.)
+// (The steps of K3, UJ-01.E2–E4, are Go tests: backend/cmd/schulkern-e2e/server/socket_test.go.)
 
 test.describe('signed-in shell', () => {
   test('talks NgGoRPC with a ticket and shows who is signed in, with the server day', async ({

@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // A4 portrait in points (1/72 inch).
@@ -296,6 +297,9 @@ func (c *counted) Write(b []byte) (int, error) {
 	return n, err
 }
 
+// packers are the writers that pack the pages: each takes more than a megabyte to set up, a page a few kilobytes.
+var packers = sync.Pool{New: func() any { return zlib.NewWriter(io.Discard) }}
+
 // assemble writes the document: catalog, pages, the two fonts, then each page and its content, and at the end the logo (nil
 // for none) and what else the pages show (shown, by page). landscape says which pages are turned.
 func assemble(w io.Writer, pages []*bytes.Buffer, logos []image.Image, shown [][]*Picture, landscape []bool, about About) error {
@@ -363,9 +367,11 @@ func assemble(w io.Writer, pages []*bytes.Buffer, logos []image.Image, shown [][
 		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R%s >>%s >> /Contents %d 0 R >>",
 			num(width), num(height), fonts, xobject, 6+2*i))
 		var z bytes.Buffer
-		w := zlib.NewWriter(&z)
+		w := packers.Get().(*zlib.Writer)
+		w.Reset(&z)
 		_, _ = w.Write(p.Bytes()) // a bytes.Buffer never fails
 		_ = w.Close()
+		packers.Put(w)
 		obj(fmt.Sprintf("<< /Length %d /Filter /FlateDecode >>\nstream\n%s\nendstream", z.Len(), z.String()))
 	}
 	for n, logo := range pictures {

@@ -79,6 +79,9 @@ func (x *Keeper) Guard(pool *pgxpool.Pool) func(ctx context.Context, method stri
 		if ok {
 			ctx = asFamily(ctx, p, method)
 		}
+		if authz.Reads(method) {
+			ctx = context.WithValue(ctx, readsKey{}, true)
+		}
 		if !ok || p.Device != "" || open && p.Roles == authz.RoleGuardian || authz.JudgesEverybody(method) {
 			return ctx, nil // a shared tablet is no person (ADR-23)
 		}
@@ -123,40 +126,36 @@ func (x *Keeper) Guard(pool *pgxpool.Pool) func(ctx context.Context, method stri
 
 // PrepareConn gives a read of somebody named a connection on which the children kept from her are not there: a temporary view stands in front of
 // every table about them. Every other call, also her own question who is kept from her, gets the tables: on a connection with views they go behind first.
-// They are built once for a connection and serve one person; for another one the connection is closed. A family gets one without what it does not see yet
-// (Hidden.Unseen), whose views serve every family. It is the PrepareConn of the pool.
+// They are built once for a connection, because building them takes longer than most calls: a family reads through those of somebody named too, which then leave
+// out only what no family sees yet (Hidden.Unseen), and for another person named they are written anew. A command of a family writes through its views, which
+// a masked column does not allow: it never gets those of somebody named, whose connection is closed. It is the PrepareConn of the pool.
 func (x *Keeper) PrepareConn(ctx context.Context, conn *pgx.Conn) (bool, error) {
 	k, named := ctx.Value(keptOutKey{}).(keptOut)
-	reader, want := x.familyOf(ctx), ""
-	switch {
-	case named:
-		want = k.signature()
-	case reader != "" && x.unseen():
-		want = familyViews
-	}
-	front := want != ""
+	reader := x.familyOf(ctx)
+	front := named || reader != "" && x.unseen()
 	have, _ := conn.PgConn().CustomData()[keptConn].(keptViews)
-	if have.front == front && (!front || have.signature == want && have.reader == reader) {
-		return true, nil
-	}
-	if front && have.signature != "" && have.signature != want {
+	if reads, _ := ctx.Value(readsKey{}).(bool); front && !named && !reads && have.signature != "" && have.signature != familyViews {
 		return false, nil
+	}
+	built := !front || have.signature != "" && (!named || have.signature == k.signature())
+	if built && have.front == front && (!front || have.named == named && have.reader == reader) {
+		return true, nil
 	}
 	sql := viewsBehind
 	if front {
 		sql = viewsInFront(named, reader)
-		if have.signature == "" {
-			s, err := x.schemaOf(ctx, conn)
-			if err != nil {
-				return false, err
-			}
-			if named {
-				sql = s.views(k, x.hidden()) + sql
-			} else {
-				sql = s.familyViews(x.hidden()) + sql
-			}
+		have.named, have.reader = named, reader
+	}
+	if !built {
+		s, err := x.schemaOf(ctx, conn)
+		if err != nil {
+			return false, err
 		}
-		have.signature, have.reader = want, reader
+		if named {
+			sql, have.signature = s.views(k, x.hidden())+sql, k.signature()
+		} else {
+			sql, have.signature = s.familyViews(x.hidden())+sql, familyViews
+		}
 	}
 	have.front = front
 	// Noted before it runs: a connection on which it failed is closed.

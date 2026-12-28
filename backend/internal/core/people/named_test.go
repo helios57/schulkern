@@ -21,7 +21,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // The one place that keeps a child from whoever a pickup restriction names (REQ-CUST-SAFE-012, UJ-10.E50): the guard before every RPC and the
@@ -468,7 +467,7 @@ func (v inView) GetView() corev1.Role { return corev1.Role(v) }
 func TestPrepareConn_unseen(t *testing.T) {
 	s := newSite(t)
 	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
-	_, mirjam := s.guardian("mirjam@example.ch")
+	mirjamGuardian, mirjam := s.guardian("mirjam@example.ch")
 	reto, retoUser := s.guardian("reto@example.ch")
 	_, sandraUser := s.guardian("sandra@example.ch")
 	s.exec(`CREATE TABLE drafts (draft_id int PRIMARY KEY, student_id uuid NOT NULL REFERENCES students (student_id), late boolean NOT NULL)`)
@@ -554,21 +553,51 @@ func TestPrepareConn_unseen(t *testing.T) {
 	if _, err := s.restricts(1, mael, reto, nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := sees(call(who(retoUser, teacher|mother), none, list)); got != "2" {
-		t.Errorf("somebody named, about his own child too: %s", got)
+	if _, err := s.restricts(2, leo, mirjamGuardian, nil); err != nil {
+		t.Fatal(err)
 	}
-	if got := sees(call(who(sandraUser, mother), none, mine)); got != "1 2 4" {
-		t.Errorf("a mother after him: %s", got)
-	}
-	// A table that is not there any more is an error, never the open table. The connection that served him is closed, and its session takes its own view away
-	// at its end, in the opposite order of the DROP: only when that is done does the DROP find no other lock.
-	testfx.Eventually(t, "one connection has a view of the table", func() bool {
-		var views int
-		if err := s.pool.QueryRow(context.Background(), `SELECT count(*) FROM pg_class WHERE relname = 'drafts' AND relkind = 'v'`).Scan(&views); err != nil {
+	// All of them share one connection, whatever views the one before needed: what each finds is her own school.
+	var first int
+	for i, c := range []struct {
+		what   string
+		p      session.Principal
+		method string
+		want   string
+	}{
+		{"a mother before anybody named", who(sandraUser, mother), mine, "1 2 4"},
+		{"somebody named, about his own child too", who(retoUser, teacher|mother), list, "2"},
+		{"a mother after him", who(sandraUser, mother), mine, "1 2 4"},
+		{"he again", who(retoUser, teacher|mother), list, "2"},
+		{"what he reads as a guardian", who(retoUser, mother), mine, "2 4"},
+		{"a colleague", who(sandraUser, teacher), list, "1 2 3 4"},
+		{"another person named", who(mirjam, teacher|mother), list, "3 4"},
+		{"he after her", who(retoUser, teacher|mother), list, "2"},
+		{"a teacher after them", who(sandraUser, teacher), list, "1 2 3 4"},
+		{"a mother at the end", who(sandraUser, mother), mine, "1 2 4"},
+	} {
+		ctx := call(c.p, none, c.method)
+		if got := sees(ctx); got != c.want {
+			t.Errorf("%s: %s, want %s", c.what, got, c.want)
+		}
+		var pid int
+		if err := pool.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
 			t.Fatal(err)
 		}
-		return views == 1
-	})
+		if i == 0 {
+			first = pid
+		} else if pid != first {
+			t.Errorf("%s: a new connection", c.what)
+		}
+	}
+	// A command of a family writes through its views, also a column that is masked for whom a restriction names; so it never gets his connection.
+	ctx := call(who(sandraUser, mother), none, invite)
+	if got := sees(ctx); got != "1 2 4" {
+		t.Errorf("a command of a mother after somebody named: %s", got)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE users SET first_name = first_name WHERE user_id = $1::uuid`, sandraUser); err != nil {
+		t.Errorf("she writes: %v", err)
+	}
+	// A table that is not there any more is an error, never the open table.
 	s.exec(`DROP TABLE drafts CASCADE`)
 	if _, err := pool.Exec(call(who(mirjam, mother), none, mine), `SELECT * FROM drafts`); err == nil {
 		t.Error("a missing table is read")

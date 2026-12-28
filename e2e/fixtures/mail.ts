@@ -4,7 +4,7 @@
  *
  * Every test server runs on a clone of the same fixture template, so a seeded persona has the same
  * address in every clone. What keeps the tests apart is the mail transport of the test build
- * (backend/cmd/schulkern-e2e/mail.go): it adds the name of the server's database, which is unique
+ * (backend/cmd/schulkern-e2e/server/mail.go): it adds the name of the server's database, which is unique
  * per server process, to the local part of every recipient. The fixture computes the same address
  * and reads only the mail that went to exactly that address:
  *
@@ -55,7 +55,7 @@ interface Detail {
 
 /**
  * The address the test build's transport writes to for a seed address. The same rule as
- * tagRecipient in backend/cmd/schulkern-e2e/mail.go; the smoke test holds the two together.
+ * tagRecipient in backend/cmd/schulkern-e2e/server/mail.go; the smoke test holds the two together.
  */
 export function taggedAddress(seedAddress: string, database: string): string {
   const match = /^([^\s@+<>,;"]+)@([^\s@+<>,;"]+)$/.exec(seedAddress);

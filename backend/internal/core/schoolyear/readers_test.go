@@ -53,8 +53,11 @@ var allowed = map[string]struct {
 	"internal/seed/demo_tworoles.go":                   {1, "the year of a class by its ID"},
 	"internal/seed/epochs.go":                          {1, "the year the seed has written"},
 	"internal/seed/year.go":                            {1, "the year the seed has written"},
-	"cmd/schulkern-e2e/schoolyear.go":                  {1, "the test build releases a year for a journey, until slice 11A.2d"},
-	"cmd/schulkern-e2e/fresh.go":                       {1, "the years of the fixture"},
+	"cmd/schulkern-e2e/server/schoolyear.go":           {1, "the test build releases a year for a journey, until slice 11A.2d"},
+	"cmd/schulkern-e2e/server/fresh.go":                {1, "the years of the fixture"},
+	"cmd/schulkern-e2e/server/harness.go":              {1, "a test asks for the year it has planned"},
+	"cmd/schulkern-e2e/server/quiet_leak.go":           {1, "a leak test asks with the years of the fixture"},
+	"cmd/schulkern-e2e/server/schoolyear_leak.go":      {1, "a leak test asks with the years of the fixture"},
 }
 
 var years = regexp.MustCompile(`\bacademic_years\b`)
