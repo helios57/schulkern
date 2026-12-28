@@ -3,16 +3,11 @@ package seed_test
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
-
-// townsDay is the reset whose towns and settings are looked at (checkTowns): inside the window of epoch 2.
-var townsDay = time.Date(2026, 10, 5, 10, 0, 0, 0, clock.Zurich)
 
 func scalar[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T {
 	t.Helper()

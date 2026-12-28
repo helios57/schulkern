@@ -101,6 +101,7 @@ var visitorSettings = [][2]string{
 	{"report_print_settings", `INSERT INTO report_print_settings (student_id, print_target, updated_at) SELECT student_id, false, now() FROM students LIMIT 1`},
 	{"reflection_catalogs", `INSERT INTO reflection_catalogs (version, payload, created_at) VALUES (1, '\x00', now())`},
 	{"completion_reminder_settings", `INSERT INTO completion_reminder_settings (count, first_days, second_days, third_days, updated_at) VALUES (1, 2, 3, 4, now())`},
+	{"overview_settings", `INSERT INTO overview_settings (title, body, pass_percent, updated_at) VALUES ('Titel der Besucher', 'Text der Besucher', 70, now())`},
 	{"level_evaluations", `UPDATE level_evaluations SET mode = 'COMPLETION_SHEET'`},
 	{"coach_deputies", `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) SELECT min(user_id::text)::uuid, max(user_id::text)::uuid, '[2026-10-01,2026-11-01)', now()
 		FROM demo_personas`},
