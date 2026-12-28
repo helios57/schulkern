@@ -413,6 +413,9 @@ func (s *Reports) fileOf(ctx context.Context, tx pgx.Tx, p session.Principal, no
 	if !v.readsFinished {
 		return version{}, errDenied
 	}
+	if v.child.report == nil { // the school admin asks for the report of a child who has none
+		return version{}, errDenied
+	}
 	versions := v.child.report.versions
 	for _, x := range slices.Backward(versions) {
 		if req.GetVersion() == 0 || int(req.GetVersion()) == x.number {
