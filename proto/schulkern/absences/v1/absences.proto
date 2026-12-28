@@ -182,6 +182,8 @@ message AbsenceEffect {
   string text = 2;
   // What to know before reporting; empty for none.
   string warning = 3;
+  // The family still has to do something herself, which `warning` says: nothing follows by itself here.
+  bool to_do = 4;
 }
 
 // What a report would mean.

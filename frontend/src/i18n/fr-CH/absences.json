@@ -31,6 +31,7 @@
   "school": "L'école vérifie ton annonce et t'appelle. D'ici là, rien ne change.",
   "effects": "Ce qui suit automatiquement",
   "effects.past": "Ce qui suit si le secrétariat confirme",
+  "tells": "Ce qu’il te reste à faire",
   "informed": "{names} en est informé·e, sans le motif ni la remarque.",
   "informed.other": "{names} en sont informés, sans le motif ni la remarque.",
   "send": "Annoncer l'absence de {name}",

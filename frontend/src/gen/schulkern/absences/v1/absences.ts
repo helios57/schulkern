@@ -257,6 +257,8 @@ export interface AbsenceEffect {
   text: string;
   /** What to know before reporting; empty for none. */
   warning: string;
+  /** The family still has to do something herself, which `warning` says: nothing follows by itself here. */
+  toDo: boolean;
 }
 
 /** What a report would mean. */
@@ -1500,7 +1502,7 @@ export const PreviewAbsenceRequest: MessageFns<PreviewAbsenceRequest> = {
 };
 
 function createBaseAbsenceEffect(): AbsenceEffect {
-  return { title: "", text: "", warning: "" };
+  return { title: "", text: "", warning: "", toDo: false };
 }
 
 export const AbsenceEffect: MessageFns<AbsenceEffect> = {
@@ -1513,6 +1515,9 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
     }
     if (message.warning !== "") {
       writer.uint32(26).string(message.warning);
+    }
+    if (message.toDo !== false) {
+      writer.uint32(32).bool(message.toDo);
     }
     return writer;
   },
@@ -1554,6 +1559,14 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
             message.warning = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.toDo = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1571,6 +1584,11 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
       title: isSet(object.title) ? globalThis.String(object.title) : "",
       text: isSet(object.text) ? globalThis.String(object.text) : "",
       warning: isSet(object.warning) ? globalThis.String(object.warning) : "",
+      toDo: isSet(object.toDo)
+        ? globalThis.Boolean(object.toDo)
+        : isSet(object.to_do)
+        ? globalThis.Boolean(object.to_do)
+        : false,
     };
   },
 
@@ -1585,6 +1603,9 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
     if (message.warning !== "") {
       obj.warning = message.warning;
     }
+    if (message.toDo !== false) {
+      obj.toDo = message.toDo;
+    }
     return obj;
   },
 
@@ -1596,6 +1617,7 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
     message.title = object.title ?? "";
     message.text = object.text ?? "";
     message.warning = object.warning ?? "";
+    message.toDo = object.toDo ?? false;
     return message;
   },
 };

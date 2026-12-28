@@ -47,12 +47,13 @@ export async function routeNord(page: Page, server: Server, seats: number, drive
 /** The stops of the timetable that holds. */
 export const stopsOf = (route: BusRoute) => route.timetables[0]!.stops;
 
-/** Sets the rides of a child from today on, as the office. */
+/** Sets the rides of a child from a day on (the start of the fixtures without one), as the office. */
 export async function rides(
   page: Page,
   server: Server,
   student: string,
   list: { weekday: number; direction: BusDirection; stopId: string }[],
+  fromDay = { year: 2027, month: 1, day: 11 },
 ): Promise<void> {
   await withRpc(page, server, async (rpc) => {
     const all = (await firstValueFrom(rpc.transport.request(bus, bus.methods.listBusRiders, { routeId: '' }))).riders;
@@ -64,7 +65,7 @@ export async function rides(
         SetStudentRidesRequest.fromPartial({
           idempotencyKey: crypto.randomUUID(),
           studentId: child.studentId,
-          fromDay: { year: 2027, month: 1, day: 11 },
+          fromDay,
           rides: list,
           version: child.version,
         }),

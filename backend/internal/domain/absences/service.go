@@ -219,7 +219,7 @@ func (s *Service) effects(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	}
 	lines, err := s.Presence.AbsenceEffects(ctx, tx, now, presence.AbsencePlan{StudentID: student, Days: plan, Locale: l, Reader: p.UserID})
 	for _, e := range lines {
-		out = append(out, &absencesv1.AbsenceEffect{Title: e.Title, Text: e.Text, Warning: e.Warning})
+		out = append(out, &absencesv1.AbsenceEffect{Title: e.Title, Text: e.Text, Warning: e.Warning, ToDo: e.ToDo})
 	}
 	return out, err
 }

@@ -158,24 +158,16 @@
         <sk-icon name="info" /><span>{{ i18n.t('absences.school') }}</span>
       </p>
     } @else if (preview(); as p) {
-      @if (p.effects.length > 0) {
+      @if (tells().length > 0) {
+        <section class="sk-vstack" aria-labelledby="absences-tells" data-e2e="absences.tells">
+          <h2 class="sk-h3 sk-m0" id="absences-tells">{{ i18n.t('absences.tells') }}</h2>
+          <ng-container [ngTemplateOutlet]="effects" [ngTemplateOutletContext]="{ $implicit: tells() }" />
+        </section>
+      }
+      @if (follows().length > 0) {
         <section class="sk-vstack" [attr.aria-label]="i18n.t('absences.effects')" data-e2e="absences.effects">
           <h2 class="sk-h3 sk-m0">{{ i18n.t(past() ? 'absences.effects.past' : 'absences.effects') }}</h2>
-          <ul class="sk-list">
-            @for (e of p.effects; track $index) {
-              <li class="sk-dl-item" data-e2e="absences.effect">
-                <span class="sk-list-main">
-                  <span class="sk-list-title">{{ e.title }}</span>
-                  <span class="sk-list-meta">{{ e.text }}</span>
-                  @if (e.warning) {
-                    <span class="sk-sm" data-e2e="absences.effect.warning"
-                      ><sk-icon name="alert" /> {{ e.warning }}</span
-                    >
-                  }
-                </span>
-              </li>
-            }
-          </ul>
+          <ng-container [ngTemplateOutlet]="effects" [ngTemplateOutletContext]="{ $implicit: follows() }" />
         </section>
       }
       @if (p.informed.length > 0) {
@@ -210,9 +202,10 @@
 }
 <sk-save-note okId="absences.saved" badId="absences.notSaved" [saved]="saved()" [failed]="notTaken()" />
 @if (todo().length > 0) {
+  <h2 class="sk-h3 sk-m0" data-e2e="absences.todo.title">{{ i18n.t('absences.tells') }}</h2>
   <div class="sk-banner" role="alert" data-e2e="absences.todo">
     <sk-icon name="alert" />
-    <ul class="sk-list">
+    <ul class="sk-list" [attr.aria-label]="i18n.t('absences.tells')">
       @for (e of todo(); track $index) {
         <li>
           <strong>{{ e.title }}</strong> {{ e.text }} {{ e.warning }}
@@ -220,6 +213,14 @@
       }
     </ul>
   </div>
+}
+@if (followed(); as f) {
+  <section class="sk-vstack" aria-labelledby="absences-followed" data-e2e="absences.followed">
+    <h2 class="sk-h3 sk-m0" id="absences-followed">
+      {{ i18n.t(f.past ? 'absences.effects.past' : 'absences.effects') }}
+    </h2>
+    <ng-container [ngTemplateOutlet]="effects" [ngTemplateOutletContext]="{ $implicit: f.effects }" />
+  </section>
 }
 @if (others().length > 0) {
   <div class="sk-actions">
@@ -300,3 +301,19 @@
     }
   </section>
 }
+
+<ng-template #effects let-list>
+  <ul class="sk-list">
+    @for (e of asEffects(list); track $index) {
+      <li class="sk-dl-item" data-e2e="absences.effect">
+        <span class="sk-list-main">
+          <span class="sk-list-title">{{ e.title }}</span>
+          <span class="sk-list-meta">{{ e.text }}</span>
+          @if (e.warning) {
+            <span class="sk-sm" data-e2e="absences.effect.warning"><sk-icon name="alert" /> {{ e.warning }}</span>
+          }
+        </span>
+      </li>
+    }
+  </ul>
+</ng-template>

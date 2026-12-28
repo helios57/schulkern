@@ -35,5 +35,6 @@ func (effects) AbsenceEffects(ctx context.Context, db presence.Querier, _ time.T
 		Title:   i18n.T(p.Locale, i18n.NoticeTopicBus, nil),
 		Text:    i18n.T(p.Locale, i18n.BusEffect, map[string]string{"lines": strings.Join(lines, ", ")}),
 		Warning: i18n.T(p.Locale, i18n.BusEffectTell, nil),
+		ToDo:    true,
 	}}, nil
 }

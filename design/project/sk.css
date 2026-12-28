@@ -146,6 +146,9 @@
 /* icon */
 .sk-i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
+/* a link without a class of its own, in the colour of the school; every class that sets a colour wins */
+a{color:var(--sk-primary-text)}
+
 /* focus */
 .sk :focus-visible{outline:3px solid var(--sk-focus);outline-offset:2px}
 
@@ -190,6 +193,9 @@
 .sk-banner{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid color-mix(in oklch,var(--sk-warn) 35%,transparent);
   border-radius:var(--sk-r);background:var(--sk-warn-soft);color:var(--sk-text);font-size:var(--sk-fs-sm)}
 .sk-banner .sk-i{color:var(--sk-warn);margin-top:1px}
+/* a list in a banner is part of its text: it takes the width that is left and wraps, without a frame of its own */
+.sk-banner > .sk-list{flex:1 1 0;min-width:0;border:0;border-radius:0;background:transparent;overflow-wrap:anywhere}
+.sk-banner > .sk-list > li{display:block;min-height:0;padding:0;border:0}
 .sk-toast{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--sk-r);background:var(--sk-text);color:var(--sk-bg);
   font-size:var(--sk-fs-sm);font-weight:650;box-shadow:var(--sk-shadow-2)}
 

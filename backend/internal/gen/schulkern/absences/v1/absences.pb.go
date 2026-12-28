@@ -710,7 +710,9 @@ type AbsenceEffect struct {
 	// What happens.
 	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	// What to know before reporting; empty for none.
-	Warning       string `protobuf:"bytes,3,opt,name=warning,proto3" json:"warning,omitempty"`
+	Warning string `protobuf:"bytes,3,opt,name=warning,proto3" json:"warning,omitempty"`
+	// The family still has to do something herself, which `warning` says: nothing follows by itself here.
+	ToDo          bool `protobuf:"varint,4,opt,name=to_do,json=toDo,proto3" json:"to_do,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -764,6 +766,13 @@ func (x *AbsenceEffect) GetWarning() string {
 		return x.Warning
 	}
 	return ""
+}
+
+func (x *AbsenceEffect) GetToDo() bool {
+	if x != nil {
+		return x.ToDo
+	}
+	return false
 }
 
 // What a report would mean.
@@ -2193,11 +2202,12 @@ const file_schulkern_absences_v1_absences_proto_rawDesc = "" +
 	"\x15PreviewAbsenceRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x126\n" +
-	"\x04days\x18\x02 \x01(\v2\".schulkern.absences.v1.AbsenceDaysR\x04days\"S\n" +
+	"\x04days\x18\x02 \x01(\v2\".schulkern.absences.v1.AbsenceDaysR\x04days\"h\n" +
 	"\rAbsenceEffect\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
-	"\awarning\x18\x03 \x01(\tR\awarning\"\x8e\x03\n" +
+	"\awarning\x18\x03 \x01(\tR\awarning\x12\x13\n" +
+	"\x05to_do\x18\x04 \x01(\bR\x04toDo\"\x8e\x03\n" +
 	"\x16PreviewAbsenceResponse\x122\n" +
 	"\x04days\x18\x01 \x03(\v2\x1e.schulkern.common.v1.LocalDateR\x04days\x12;\n" +
 	"\tpast_days\x18\x02 \x03(\v2\x1e.schulkern.common.v1.LocalDateR\bpastDays\x12C\n" +

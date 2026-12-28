@@ -31,6 +31,7 @@
   "school": "The school checks your report and calls you. Nothing changes until then.",
   "effects": "What follows by itself",
   "effects.past": "What follows when the office confirms",
+  "tells": "What you still have to do",
   "informed": "{names} is told, without the reason and the note.",
   "informed.other": "{names} are told, without the reason and the note.",
   "send": "Report {name} absent",

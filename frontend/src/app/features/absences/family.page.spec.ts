@@ -126,6 +126,26 @@ describe('the absences of a family', () => {
     expect(await left).toBe(true);
   });
 
+  it('keeps what she still has to do apart from what follows by itself, also when that has a warning', async () => {
+    const lunch = { title: 'Mittagstisch', text: 'Abgemeldet.', warning: 'Der Annahmeschluss ist vorbei.' };
+    const bus = { title: 'Schulbus', text: '', warning: 'Bitte sag dem Bus ab.', toDo: true };
+    const effects = [lunch, bus];
+    const page = await render({
+      preview: vi.fn(() => Promise.resolve(PreviewAbsenceResponse.fromPartial({ days: [day(12)], effects }))),
+      report: vi.fn(() =>
+        Promise.resolve(ReportAbsenceResponse.fromPartial({ absence: absence(), reported: [one(12)], effects })),
+      ),
+    });
+    expect(page.text('absences.effects')).toContain('Mittagstisch');
+    expect(page.text('absences.effects')).not.toContain('Schulbus');
+    expect(page.text('absences.tells')).toMatch(/^Das musst du noch tun ?Schulbus ?Bitte sag dem Bus ab\.$/);
+    await page.click('absences.send');
+    expect(page.text('absences.todo')).toBe('Schulbus Bitte sag dem Bus ab.');
+    expect(page.text('absences.followed')).toMatch(
+      /^Das folgt von selbst ?Mittagstisch ?Abgemeldet\. ?Der Annahmeschluss ist vorbei\.$/,
+    );
+  });
+
   it('names what does not follow by itself also when the check of the days failed', async () => {
     const page = await render({
       preview: vi.fn(failing),
@@ -134,7 +154,7 @@ describe('the absences of a family', () => {
           ReportAbsenceResponse.fromPartial({
             absence: absence(),
             reported: [one(12)],
-            effects: [{ title: 'Schulbus', text: '', warning: 'Bitte sag dem Bus ab.' }],
+            effects: [{ title: 'Schulbus', text: '', warning: 'Bitte sag dem Bus ab.', toDo: true }],
           }),
         ),
       ),
@@ -145,7 +165,7 @@ describe('the absences of a family', () => {
 
   it('opens on the next school day, waits for the check of the days, and offers the same days for the next child', async () => {
     let answer: (p: PreviewAbsenceResponse) => void = () => undefined;
-    const bus = { title: 'Schulbus', text: 'Fahrten: Route Nord.', warning: 'Bitte sag dem Bus ab.' };
+    const bus = { title: 'Schulbus', text: 'Fahrten: Route Nord.', warning: 'Bitte sag dem Bus ab.', toDo: true };
     const page = await render({
       preview: vi.fn(() => new Promise<PreviewAbsenceResponse>((resolve) => (answer = resolve))),
       report: vi.fn(() =>

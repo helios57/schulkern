@@ -524,6 +524,8 @@ type Effect struct {
 	Title, Text string
 	// Warning is what she should know before she reports (the cutoff of the lunch has passed); "" for none.
 	Warning string
+	// ToDo tells that nothing follows by itself: the Warning is what the family still has to do (telling the bus).
+	ToDo bool
 }
 
 // Effects is a feature that an absence touches.
