@@ -143,6 +143,8 @@ test('a mother and her daughter answer, and the office takes it over @UJ-17.S195
   );
   await expect(photos.getByTestId('permissions.answer.waits')).toBeVisible();
   await openPermissions(nora);
+  await expect(nora.getByTestId('permissions.lead')).toContainText('was für dich gilt');
+  await expect(page.getByTestId('permissions.lead')).toContainText('was für dein Kind gilt');
   // She is not asked about the village.
   await expect(topic(nora, VILLAGE.name)).toHaveCount(0);
   await choose(topic(nora, PHOTOS), 'Nicht erlaubt');

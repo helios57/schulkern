@@ -56,7 +56,9 @@
       </sk-field>
     </section>
   } @else if (all.length > 0) {
-    <p class="sk-m0">{{ i18n.t('permissions.lead') }}</p>
+    <p class="sk-m0" data-e2e="permissions.lead">
+      {{ i18n.t(all[0].self ? 'permissions.lead.self' : 'permissions.lead') }}
+    </p>
   }
   @for (r of rows(); track r.child.studentId) {
     <section class="sk-card sk-vstack" [attr.aria-labelledby]="`pm-${r.child.studentId}`" data-e2e="permissions.child">

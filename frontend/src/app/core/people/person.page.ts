@@ -483,7 +483,10 @@ export class PersonPage {
   }
 
   protected source(p: Person): string {
-    if (p.imported) return this.i18n.t('people.source.importedOn', { date: zurichDay(p.lastSyncedAt) });
+    if (p.imported)
+      return p.lastSyncedAt
+        ? this.i18n.t('people.source.importedOn', { date: zurichDay(p.lastSyncedAt) })
+        : this.i18n.t('people.source.imported');
     if (p.createdByName)
       return this.i18n.t('people.source.manualBy', { name: p.createdByName, date: zurichDay(p.createdAt) });
     return this.i18n.t('people.source.manual');

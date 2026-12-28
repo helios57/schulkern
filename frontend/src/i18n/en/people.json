@@ -92,6 +92,7 @@
   "source.import": "Import",
   "source.manual": "Manual",
   "source.importedOn": "Imported from the school administration · last sync {date}",
+  "source.imported": "Imported from the school administration",
   "source.manualBy": "Added by hand by {name} · {date}",
   "staff.classTeacher": "Class teacher {classes}",
   "staff.rolesCoach": "{roles} · coach of {n}",

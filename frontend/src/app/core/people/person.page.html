@@ -61,13 +61,15 @@
   @if (person(); as p) {
     @if (student() || guardian()) {
       <div class="sk-actions">
-        <a
-          skButton
-          routerLink="/people/classes"
-          [queryParams]="{ coach: p.coachUserId, student: p.id }"
-          data-e2e="people.person.changeCoach"
-          >{{ i18n.t('people.person.changeCoach') }}</a
-        >
+        @if (student()) {
+          <a
+            skButton
+            routerLink="/people/classes"
+            [queryParams]="{ coach: p.coachUserId, student: p.id }"
+            data-e2e="people.person.changeCoach"
+            >{{ i18n.t('people.person.changeCoach') }}</a
+          >
+        }
         <a skButton variant="primary" [routerLink]="['/people', p.id, 'edit']" data-e2e="people.person.edit"
           ><sk-icon name="edit" />{{ i18n.t('people.person.edit') }}</a
         >

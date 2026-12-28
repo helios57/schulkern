@@ -311,7 +311,7 @@ export class PeoplePage {
     this.picked.set(new Map());
     this.sent.set('');
     this.group.set(group);
-    this.search.text.set('');
+    // The word stays: whoever looks for a family goes from the children to the parents with the same name.
     this.classId.set('');
     this.siteId.set('');
     this.statusFilter.set(PersonStatus.PERSON_STATUS_UNSPECIFIED);

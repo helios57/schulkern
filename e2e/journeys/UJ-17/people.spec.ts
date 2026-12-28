@@ -212,6 +212,15 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(page.getByTestId('people.list.count')).toHaveText(`${kel.length} Treffer`);
     await shot('UJ-17.S3', 'People');
 
+    // The word stays when she goes on to the parents of the same name, and back.
+    await page.getByTestId('people.list.group.guardians').click();
+    await expect(page.getByTestId('people.list.search')).toHaveValue('kel');
+    await expect(names).toHaveText(
+      sortedNames(roster.guardians.map((g) => g.name).filter((n) => n.toLowerCase().includes('kel'))),
+    );
+    await page.getByTestId('people.list.group.students').click();
+    await expect(names).toHaveText(kel.map((s) => s.name));
+
     await page.getByTestId('people.list.class').selectOption({ label: 'OS 7/8' });
     const inClass = kel.filter((s) => s.class === 'OS 7/8');
     await expect(names).toHaveText(inClass.map((s) => s.name));
@@ -253,6 +262,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
       `${nora.class} · Klassenlehrperson ${nora.classTeacher}`,
     );
     await expect(page.getByTestId('people.person.coach')).toHaveText(nora.coach);
+    await expect(page.getByTestId('people.person.changeCoach')).toBeVisible();
     // Without the feature epochs (this project) the page shows no target band, plan state or plan link (UJ-17.S52).
     for (const id of ['target', 'state', 'open'])
       await expect(page.getByTestId(`people.person.plan.${id}`)).toHaveCount(0);
@@ -288,6 +298,8 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(page.getByTestId('people.person.account.status')).toHaveText('Aktiv');
     await expect(page.getByTestId('people.person.account.signIn')).toHaveText('Link per E-Mail');
     await expect(page.getByTestId('people.person.child')).toHaveCount(2);
+    // A coach is changed at a child, never at a parent.
+    await expect(page.getByTestId('people.person.changeCoach')).toHaveCount(0);
   });
 
   test('a student added by hand, with a new and a known guardian @UJ-17.S7 @phone', async ({
@@ -396,6 +408,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
       'Pflicht für Mitarbeitende · Noch nicht eingerichtet, wird bei der ersten Anmeldung eingerichtet',
     );
     await expect(page.getByTestId('people.person.source')).toHaveText('Manuell');
+    await expect(page.getByTestId('people.person.changeCoach')).toHaveCount(0);
     await shot('UJ-17.S9', 'PersonDetail');
 
     // Listed under Mitarbeitende.

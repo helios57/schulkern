@@ -3,6 +3,7 @@
   "back": "Account",
   "back.child": "Child",
   "lead": "Here you see what the school asks and what holds for your child. You can change an answer at any time. It holds once the office has taken it over.",
+  "lead.self": "Here you see what the school asks and what holds for you. You can change an answer at any time. It holds once the office has taken it over.",
   "own": "Your answers",
   "you": "You",
   "now": "Holds now:",

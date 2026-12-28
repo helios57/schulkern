@@ -92,6 +92,7 @@
   "source.import": "Import",
   "source.manual": "Manuale",
   "source.importedOn": "Import dall'amministrazione scolastica · ultimo allineamento {date}",
+  "source.imported": "Import dall'amministrazione scolastica",
   "source.manualBy": "Registrato a mano da {name} · {date}",
   "staff.classTeacher": "Docente di classe {classes}",
   "staff.rolesCoach": "{roles} · coach di {n}",
