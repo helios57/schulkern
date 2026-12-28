@@ -97,7 +97,7 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 		       CASE WHEN o.max_participants > 0 THEN offering_priority_grades(o.offering_id) ELSE '{}' END, r.priority_grades,
 		       o.max_participants > 0 AND o.settled_priority IS NOT NULL
 		FROM module_offerings o
-		JOIN module_offerings r ON r.offering_id = priority_offering(o.offering_id)
+		JOIN module_offerings r ON r.offering_id = CASE WHEN o.series_id IS NULL THEN o.offering_id ELSE priority_offering(o.offering_id) END
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN LATERAL (
 		    SELECT t.type_id, t.label, t.colour, t.own_text FROM offering_types t
