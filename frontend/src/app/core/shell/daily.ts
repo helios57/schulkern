@@ -1,6 +1,6 @@
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { I18nKey } from '../i18n/i18n';
-import { familyView, officeView } from '../people/office';
+import { familyView, officeView, staffMealView } from '../people/office';
 
 /** The live event of a change of a child's absences; the day sheet follows it too (slice 6C.2). */
 export const ABSENCES_EVENT = 'schulkern.absences.v1.AbsencesChanged';
@@ -39,6 +39,15 @@ export function dailyTabs(view: Role, features: readonly string[], chores = fals
     familyView(view) && chores && { id: 'ownChores', path: '/chores/mine', label: 'shell.daily.chores' },
     (office || teacher || view === Role.ROLE_CARE_STAFF) &&
       features.includes('meals') && { id: 'lunch', path: '/lunch', label: 'shell.daily.lunch' },
+    // Everybody else of the team reads who of the team does what (issue 565), not the sheet of the children.
+    !office &&
+      !teacher &&
+      staffMealView(view) &&
+      features.includes('epochs') && {
+        id: 'daysheet',
+        path: '/modules/daysheet/team',
+        label: 'shell.nav.daysheet',
+      },
   ];
   return all.filter((t) => t !== false);
 }

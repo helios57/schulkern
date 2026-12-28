@@ -75,7 +75,8 @@ type DaySheetServiceClient interface {
 	// file over 240 KiB.
 	GetDaySheetPdf(ctx context.Context, in *GetDaySheetPdfRequest, opts ...grpc.CallOption) (*GetDaySheetPdfResponse, error)
 	// The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's
-	// teachers and the office) or coaches a child who is there and who is missing (REQ-CUST-SAFE-016, #521). PERMISSION_DENIED "daysheet" for others; INVALID_ARGUMENT "date", "grid_id"; NOT_FOUND "grid";
+	// teachers and the office) or coaches a child who is there and who is missing (REQ-CUST-SAFE-016, #521). Whoever of the team is neither a teacher nor of the
+	// office gets the lessons alone in which she stands in, on the day itself (REQ-CUST-GOV-102). PERMISSION_DENIED "daysheet" for others; INVALID_ARGUMENT "date", "grid_id"; NOT_FOUND "grid";
 	// FAILED_PRECONDITION "outside_epoch", "weekend".
 	ListModuleCheckIns(ctx context.Context, in *ListModuleCheckInsRequest, opts ...grpc.CallOption) (*ListModuleCheckInsResponse, error)
 	// Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.
@@ -217,7 +218,8 @@ type DaySheetServiceServer interface {
 	// file over 240 KiB.
 	GetDaySheetPdf(context.Context, *GetDaySheetPdfRequest) (*GetDaySheetPdfResponse, error)
 	// The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's
-	// teachers and the office) or coaches a child who is there and who is missing (REQ-CUST-SAFE-016, #521). PERMISSION_DENIED "daysheet" for others; INVALID_ARGUMENT "date", "grid_id"; NOT_FOUND "grid";
+	// teachers and the office) or coaches a child who is there and who is missing (REQ-CUST-SAFE-016, #521). Whoever of the team is neither a teacher nor of the
+	// office gets the lessons alone in which she stands in, on the day itself (REQ-CUST-GOV-102). PERMISSION_DENIED "daysheet" for others; INVALID_ARGUMENT "date", "grid_id"; NOT_FOUND "grid";
 	// FAILED_PRECONDITION "outside_epoch", "weekend".
 	ListModuleCheckIns(context.Context, *ListModuleCheckInsRequest) (*ListModuleCheckInsResponse, error)
 	// Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.

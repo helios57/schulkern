@@ -282,7 +282,7 @@ func fullWeek(rows int, blocks ...[2]int32) *epochsv1.GetCoacheePlanResponse {
 	clock := func(row int32) string { return fmt.Sprintf("%02d:00", 6+row) }
 	for day := int32(1); day <= 5; day++ {
 		for r := int32(1); r <= int32(rows); r++ {
-			v.Grid.Windows = append(v.Grid.Windows, &epochsv1.GridWindow{Weekday: day, Position: r, Row: r, StartsAt: clock(r), EndsAt: clock(r + 1)})
+			v.Grid.Windows = append(v.Grid.Windows, &epochsv1.GridWindow{Weekday: day, Position: r, Number: r, Row: r, StartsAt: clock(r), EndsAt: clock(r + 1)})
 		}
 	}
 	for i, b := range blocks {

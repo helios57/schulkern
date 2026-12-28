@@ -351,6 +351,7 @@ export class Shell {
   /** What the view can open, in the order of the menu (design/AUTHORING §4); a feature adds its entry here. */
   private readonly menuEntries = computed<NavEntry[]>(() => {
     const daily = this.daily();
+    const sheet = dailyTabs(this.session.view(), this.session.features()).find((t) => t.id === 'daysheet');
     const all: (NavEntry | false)[] = [
       this.kitchen() && { id: 'kitchen', link: '/kitchen', icon: 'meal', label: 'shell.nav.kitchen', exact: true },
       this.kitchen() && { id: 'menu', link: '/kitchen/menu', icon: 'calendar', label: 'shell.nav.menu' },
@@ -394,10 +395,9 @@ export class Shell {
         also: dailyTabs(this.session.view(), this.session.features(), this.session.chores()).map((t) => t.path),
       },
       !daily &&
-        (this.office() || this.teacher()) &&
-        this.modules() && {
+        sheet !== undefined && {
           id: 'daysheet',
-          link: '/modules/daysheet',
+          link: sheet.path,
           also: ['/visits', '/chores'],
           icon: 'calendar',
           label: 'shell.nav.daysheet',

@@ -22,6 +22,7 @@ import {
   audienceText,
   childrenText,
   errorText,
+  blockHours,
   hours,
   iso,
   momentText,
@@ -93,7 +94,7 @@ export class SpecialDayPage {
 
   protected readonly times = computed(() =>
     (this.page()?.day?.fields?.times ?? [])
-      .map((t) => `${t.weekday ? this.i18n.t(WEEKDAY_KEYS[t.weekday]) + ' ' : ''}${hours(t)}`)
+      .map((t) => `${t.weekday ? this.i18n.t(WEEKDAY_KEYS[t.weekday]) + ' ' : ''}${blockHours(t)}`)
       .join(' · '),
   );
   protected readonly when = (o: SpecialOffering) =>

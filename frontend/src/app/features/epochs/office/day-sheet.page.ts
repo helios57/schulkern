@@ -12,6 +12,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { DailyTabs } from '../../../core/shell/daily-tabs';
 import { Icon } from '../../../ui/icon';
 import { PrintButton } from '../exports/print-button';
+import { SheetSwitch } from './sheet-switch';
 import { DaySheetApi, SheetQuery } from './day-sheet.api';
 import { ModuleChecks } from './module-checks';
 import {
@@ -51,7 +52,7 @@ const WEEKDAYS: readonly { n: number; key: I18nKey }[] = [
  */
 @Component({
   selector: 'sk-day-sheet-page',
-  imports: [DateDots, DailyTabs, Icon, ModuleChecks, PeopleSearch, PrintButton, RouterLink],
+  imports: [DateDots, DailyTabs, Icon, ModuleChecks, PeopleSearch, PrintButton, RouterLink, SheetSwitch],
   templateUrl: './day-sheet.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -242,7 +243,7 @@ export class DaySheetPage {
   protected readonly marksKnown = computed(() => this.marksOf() === this.date());
 
   protected windowOf(m: NotThereMark): string {
-    return `W${m.position}`;
+    return `W${m.number}`;
   }
 
   protected whenOf(m: NotThereMark): string {

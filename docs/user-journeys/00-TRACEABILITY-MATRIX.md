@@ -290,6 +290,11 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-092` | MUST | Who reads what in a list, and its numbers | `UP-04`, `UP-09`, `UP-07` | `UJ-17.S211`, `UJ-17.E210`, `UJ-17.E211`, `UJ-17.E212` |
 | `REQ-CUST-GOV-093` | MUST | Own fields of a list, filled in by the team | `UP-04`, `UP-12` | `UJ-17.S212`, `UJ-17.S214`, `UJ-17.E213`, `UJ-17.E216` |
 | `REQ-CUST-GOV-094` | MUST | Ask the parents | `UP-04`, `UP-01`, `UP-12` | `UJ-17.S213`, `UJ-17.E213`, `UJ-17.E214`, `UJ-17.E215` |
+| `REQ-CUST-GOV-100` | MUST | Day sheet of the team | `UP-12`, `UP-04`, `UP-09` | `UJ-17.S245`, `UJ-17.E248`, `UJ-17.E251` |
+| `REQ-CUST-GOV-101` | MUST | Somebody of the team is not there, and what is open | `UP-12`, `UP-04` | `UJ-17.S246`, `UJ-17.E245` |
+| `REQ-CUST-GOV-102` | MUST | A substitute for one lesson of one day | `UP-12`, `UP-04`, `UP-07` | `UJ-17.S247`, `UJ-17.S251`, `UJ-17.E246`, `UJ-17.E250`, `UJ-17.E252` |
+| `REQ-CUST-GOV-103` | MUST | Meetings and notes of the team | `UP-04`, `UP-12` | `UJ-17.S248`, `UJ-17.S249`, `UJ-17.E247`, `UJ-17.E248` |
+| `REQ-CUST-GOV-104` | MUST | The time of an offering is checked against the week of its teachers | `UP-04`, `UP-09` | `UJ-17.S250`, `UJ-17.S252`, `UJ-17.E249` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3`, `UJ-08.S1`, `UJ-08.S7`, `UJ-08.S31`, `UJ-08.S32` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6`, `UJ-08.S30`, `UJ-08.E30`, `UJ-08.E31`, `UJ-08.S32` |

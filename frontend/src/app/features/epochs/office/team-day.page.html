@@ -1,0 +1,490 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <h1 class="sk-h1 sk-m0" data-e2e="td.title">{{ i18n.t('epochs.ds.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.td.lead') }}</p>
+  </div>
+</header>
+<sk-daily-tabs current="daysheet" />
+<sk-sheet-switch current="team" />
+
+@if (error()) {
+  <p class="sk-error" role="alert" data-e2e="td.error"><sk-icon name="alert" />{{ error() }}</p>
+}
+@if (notSaved()) {
+  <p class="sk-error" role="alert" data-e2e="td.notSaved"><sk-icon name="alert" />{{ notSaved() }}</p>
+}
+
+@if (data(); as d) {
+  @if (!d.epoch) {
+    <p class="sk-sm sk-muted" data-e2e="td.noEpoch">{{ i18n.t('epochs.ds.noEpoch') }}</p>
+  } @else {
+    <section class="sk-card sk-vstack" [attr.aria-label]="i18n.t('epochs.ds.title')" data-e2e="td.choose">
+      <div class="sk-ds-grid">
+        @if (d.sites.length > 1) {
+          <div class="sk-field">
+            <label class="sk-label" for="td-site">{{ i18n.t('epochs.td.site') }}</label>
+            <select class="sk-input" id="td-site" (change)="pickPlace({ siteId: value($event) })" data-e2e="td.site">
+              @for (s of d.sites; track s.id) {
+                <option [value]="s.id" [selected]="s.id === d.siteId">{{ s.name }}</option>
+              }
+            </select>
+          </div>
+        }
+        @if (d.levels.length > 1) {
+          <div class="sk-field">
+            <label class="sk-label" for="td-level">{{ i18n.t('epochs.td.level') }}</label>
+            <select class="sk-input" id="td-level" (change)="pickPlace({ levelId: value($event) })" data-e2e="td.level">
+              @for (l of d.levels; track l.id) {
+                <option [value]="l.id" [selected]="l.id === d.levelId">{{ l.name }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="sk-field">
+          <label class="sk-label" for="td-epoch">{{ i18n.t('epochs.ds.epoch') }}</label>
+          <select class="sk-input" id="td-epoch" (change)="pickEpoch(value($event))" data-e2e="td.epoch">
+            @for (e of d.epochs; track e.id) {
+              <option [value]="e.id" [selected]="e.id === d.epoch.id">{{ epochName(e.number) }}</option>
+            }
+          </select>
+        </div>
+        <div class="sk-field">
+          <label class="sk-label" for="td-date">{{ i18n.t('epochs.ds.date') }}</label>
+          <input
+            skDate
+            class="sk-input"
+            id="td-date"
+            type="date"
+            [value]="date()"
+            [attr.min]="firstDay() || null"
+            [attr.max]="lastDay() || null"
+            (change)="pickDate(value($event))"
+            data-e2e="td.date"
+          />
+        </div>
+      </div>
+      <sk-print-button
+        [label]="i18n.t('epochs.td.pdf')"
+        [failure]="i18n.t('epochs.ds.pdf.failed')"
+        e2e="td.pdf"
+        [make]="make"
+      />
+    </section>
+
+    @if (d.open.length > 0) {
+      <section class="sk-card sk-vstack" aria-labelledby="td-open" data-e2e="td.open">
+        <h2 class="sk-h3 sk-m0" id="td-open">{{ i18n.t('epochs.td.open.title') }}</h2>
+        <ul class="sk-ds-list">
+          @for (o of d.open; track o.duty!.id) {
+            <li class="sk-ds-mark sk-vstack sk-vstack--tight" data-e2e="td.open.item">
+              <strong data-e2e="td.open.what">{{ whatAt(o.duty!) }}</strong>
+              <span class="sk-sm">{{ i18n.t('epochs.td.open.line', { names: o.away.join(', ') }) }}</span>
+              <span class="sk-sm" data-e2e="td.open.free">{{
+                o.free.length > 0 ? i18n.t('epochs.td.free', { names: names(o.free) }) : i18n.t('epochs.td.free.none')
+              }}</span>
+              @if (o.duty!.special) {
+                <span class="sk-sm" data-e2e="td.special">{{ i18n.t('epochs.td.special') }}</span>
+              } @else if (office() && editable()) {
+                <sk-substitute-choice
+                  at="open"
+                  [duty]="o.duty!"
+                  [what]="what(o.duty!)"
+                  [free]="o.free"
+                  [all]="d.substitutes"
+                  [busy]="busy()"
+                  (entered)="substitute('open', o.duty!, $event)"
+                />
+                @if (askedAt(`open-${o.duty!.id}`); as a) {
+                  <sk-save-anyway
+                    [warnings]="a.warnings"
+                    [busy]="busy()"
+                    (confirmed)="a.again()"
+                    (cancelled)="asked.set(undefined)"
+                  />
+                }
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (checksIn()) {
+      <section class="sk-vstack" aria-labelledby="td-checks" data-e2e="td.checks">
+        <h2 class="sk-h3 sk-m0" id="td-checks">{{ i18n.t('epochs.td.checks') }}</h2>
+        <sk-module-checks [date]="d.date!" gridId="" [search]="whole" />
+      </section>
+    }
+
+    <section class="sk-card sk-vstack" aria-labelledby="td-list" data-e2e="td.list">
+      <div class="sk-ex-head">
+        <h2 class="sk-h3 sk-m0" id="td-list">{{ i18n.t('epochs.td.table') }}</h2>
+        <span class="sk-chip sk-num" data-e2e="td.present">{{ present(d.present) }}</span>
+      </div>
+      @if (d.people.length === 0) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="td.none">{{ i18n.t('epochs.td.none') }}</p>
+      } @else {
+        <sk-people-search [search]="search" by="names" [shown]="people().length" [of]="d.people.length" />
+        <div class="sk-td-scroll" role="region" tabindex="0" aria-labelledby="td-list">
+          <table class="sk-table sk-td">
+            <thead>
+              <tr>
+                <th scope="col">{{ i18n.t('epochs.td.person') }}</th>
+                @for (w of d.windows; track w.id) {
+                  <th scope="col">
+                    {{ title(w) }}<br /><span class="sk-xs sk-num">{{ w.startsAt }}–{{ w.endsAt }}</span>
+                  </th>
+                }
+                <th scope="col">{{ i18n.t('epochs.td.remind') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of people(); track p.personId) {
+                <tr data-e2e="td.row" [attr.data-person]="p.personId" [class.sk-td-me]="p.me">
+                  <td class="sk-td-who">
+                    <strong data-e2e="td.name">{{ p.name }}</strong>
+                    @if (mayChange(p)) {
+                      <button
+                        skButton
+                        variant="ghost"
+                        [attr.aria-expanded]="person()?.id === p.personId"
+                        [attr.aria-label]="i18n.t('epochs.td.edit.label', { name: p.name })"
+                        (click)="open(p)"
+                        data-e2e="td.edit"
+                      >
+                        {{ i18n.t('epochs.td.edit') }}
+                      </button>
+                    }
+                  </td>
+                  @for (c of p.cells; track c.windowId; let i = $index) {
+                    <td
+                      class="sk-td-cell"
+                      [attr.data-look]="look(c)"
+                      [attr.data-label]="`${title(d.windows[i]!)} ${d.windows[i]!.startsAt}`"
+                      data-e2e="td.cell"
+                    >
+                      <div class="sk-td-duties">
+                        @if (stateText(c)) {
+                          <span class="sk-sm" data-e2e="td.state">{{ stateText(c) }}</span>&ngsp;
+                        }
+                        @if (freeNumber(c, d.windows[i]!); as n) {
+                          <span class="sk-muted sk-num" aria-hidden="true" data-e2e="td.number">{{ n }}</span>&ngsp;
+                        }
+                        @if (emptyText(c)) {
+                          <span class="sk-vh">{{ emptyText(c) }}</span>
+                        }
+                        @for (x of c.duties; track x.id) {
+                          <span
+                            class="sk-td-duty sk-subj sk-sm"
+                            [attr.data-colour]="x.elsewhere || x.substitutedBy ? null : x.colour || null"
+                            [class.sk-td-grey]="x.elsewhere || !!x.substitutedBy"
+                            data-e2e="td.duty"
+                          >
+                            <span>{{ what(x) }}</span>&ngsp;
+                            @for (s of signs(x); track s) {
+                              <strong class="sk-xs" [class.sk-td-warn]="x.open" data-e2e="td.sign">{{
+                                s
+                              }}</strong>&ngsp;
+                            }
+                            @if (x.warnings.length > 0) {
+                              <sk-warning-sign [warnings]="x.warnings" />
+                            }
+                          </span>
+                        }
+                      </div>
+                    </td>
+                  }
+                  <td [attr.data-label]="i18n.t('epochs.td.remind')" data-e2e="td.remind">
+                    <div class="sk-td-duties">
+                      @for (r of p.reminders; track $index) {
+                        <span class="sk-sm"
+                          >{{ reminder(r) }}
+                          @if (r.warnings.length > 0) {
+                            <sk-warning-sign [warnings]="r.warnings" />
+                          }
+                          @if (r.duty) {
+                            @for (s of signs(r.duty); track s) {
+                              <strong class="sk-xs" [class.sk-td-warn]="r.duty.open">{{ s }}</strong>
+                            }
+                            @if (r.duty.warnings.length > 0) {
+                              <sk-warning-sign [warnings]="r.duty.warnings" />
+                            }
+                          }
+                        </span>
+                      }
+                      @if (p.note) {
+                        <span class="sk-sm" data-e2e="td.personNote">{{ p.note }}</span>
+                      }
+                    </div>
+                  </td>
+                </tr>
+                @if (person(); as e) {
+                  @if (e.id === p.personId) {
+                    <tr class="sk-td-panel">
+                      <td [attr.colspan]="d.windows.length + 2" data-e2e="td.panel">
+                        <div class="sk-vstack">
+                          <fieldset class="sk-td-set sk-vstack sk-vstack--tight">
+                            <legend class="sk-label">{{ i18n.t('epochs.td.absent') }}</legend>
+                            @if (p.awayByPlan) {
+                              <p class="sk-sm sk-m0" data-e2e="td.longer">{{ i18n.t('epochs.td.longer') }}</p>
+                            }
+                            <div class="sk-td-checks">
+                              <label class="sk-check"
+                                ><input
+                                  type="checkbox"
+                                  [checked]="e.whole"
+                                  (change)="change({ whole: checked($event) })"
+                                  data-e2e="td.away.day"
+                                />{{ i18n.t('epochs.td.absent.day') }}</label
+                              >
+                              @if (!e.whole) {
+                                @for (w of d.windows; track w.id) {
+                                  <label class="sk-check"
+                                    ><input
+                                      type="checkbox"
+                                      [checked]="e.windows.includes(w.id)"
+                                      (change)="toggleWindow(w.id, checked($event))"
+                                      data-e2e="td.away.window"
+                                    />{{ title(w) }} {{ w.startsAt }}</label
+                                  >
+                                }
+                              }
+                            </div>
+                            <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.td.absent.help') }}</p>
+                            @if (newerMark(p, e); as theirs) {
+                              <sk-newer-text
+                                [text]="theirs"
+                                (taken)="takeMark(p)"
+                                (kept)="change({ seen: p.awaySeen })"
+                              />
+                            }
+                            <button
+                              skButton
+                              variant="primary"
+                              class="sk-self-start"
+                              [disabled]="busy()"
+                              (click)="saveAway(p)"
+                              data-e2e="td.away.save"
+                            >
+                              {{ i18n.t('epochs.td.absent.save') }}
+                            </button>
+                          </fieldset>
+                          @if (office()) {
+                            @for (x of held(p); track x.id) {
+                              @if (x.special) {
+                                <p class="sk-sm sk-m0">{{ whatAt(x) }}: {{ i18n.t('epochs.td.special') }}</p>
+                              } @else {
+                                <sk-substitute-choice
+                                  at="row"
+                                  [duty]="x"
+                                  [what]="whatAt(x)"
+                                  [free]="freeAt(x)"
+                                  [all]="d.substitutes"
+                                  [busy]="busy()"
+                                  (entered)="substitute('row', x, $event)"
+                                />
+                              }
+                              @if (askedAt(`row-${x.id}`); as a) {
+                                <sk-save-anyway
+                                  [warnings]="a.warnings"
+                                  [busy]="busy()"
+                                  (confirmed)="a.again()"
+                                  (cancelled)="asked.set(undefined)"
+                                />
+                              }
+                            }
+                          }
+                          @if (p.userId) {
+                            <div class="sk-field">
+                              <label class="sk-label" for="td-person-note">{{ i18n.t('epochs.td.note') }}</label>
+                              <input
+                                class="sk-input"
+                                id="td-person-note"
+                                maxlength="120"
+                                autocomplete="off"
+                                [value]="e.note"
+                                (input)="change({ note: value($event) })"
+                                data-e2e="td.note"
+                              />
+                            </div>
+                            @if (newer(e.noteVersion, p.noteVersion, e.note, p.note)) {
+                              <sk-newer-text
+                                [text]="p.note"
+                                (taken)="takeNote(p)"
+                                (kept)="change({ noteVersion: p.noteVersion })"
+                              />
+                            }
+                          }
+                          <div class="sk-actions">
+                            <button skButton (click)="open(p)" data-e2e="td.close">
+                              {{ i18n.t('epochs.td.close') }}
+                            </button>
+                            @if (p.userId) {
+                              <button skButton [disabled]="busy()" (click)="savePersonNote(p)" data-e2e="td.note.save">
+                                {{ i18n.t('epochs.td.note.save') }}
+                              </button>
+                            }
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="sk-xs sk-muted sk-m0" data-e2e="td.legend">{{ i18n.t('epochs.td.legend') }}</p>
+      }
+    </section>
+
+    <section class="sk-card sk-vstack" aria-labelledby="td-notes" data-e2e="td.notes">
+      <h2 class="sk-h3 sk-m0" id="td-notes">{{ i18n.t('epochs.td.notes') }}</h2>
+      @if (office() && editable()) {
+        <textarea
+          class="sk-input"
+          rows="3"
+          maxlength="500"
+          aria-labelledby="td-notes"
+          [value]="note()?.text ?? d.note"
+          (input)="writeNote(value($event))"
+          data-e2e="td.dayNote"
+        ></textarea>
+        @if (note(); as mine) {
+          @if (newer(mine.version, d.noteVersion, mine.text, d.note)) {
+            <sk-newer-text
+              [text]="d.note"
+              (taken)="note.set(undefined)"
+              (kept)="note.set({ text: mine.text, version: d.noteVersion })"
+            />
+          }
+        }
+        <button
+          skButton
+          class="sk-self-start"
+          [disabled]="busy() || note() === undefined"
+          (click)="saveNote()"
+          data-e2e="td.dayNote.save"
+        >
+          {{ i18n.t('epochs.td.note.save') }}
+        </button>
+      } @else {
+        <p class="sk-td-text sk-m0" data-e2e="td.dayNote.text">{{ d.note || i18n.t('epochs.td.notes.none') }}</p>
+      }
+    </section>
+
+    @if (editable()) {
+      <section class="sk-card sk-vstack" aria-labelledby="td-meetings" data-e2e="td.meetings">
+        <h2 class="sk-h3 sk-m0" id="td-meetings">{{ i18n.t('epochs.td.meetings') }}</h2>
+        @if (d.meetings.length > 0) {
+          <ul class="sk-list">
+            @for (m of d.meetings; track m.id) {
+              <li data-e2e="td.meeting">
+                <span class="sk-list-main">
+                  <span class="sk-list-title">{{ m.startsAt }} {{ m.title }}</span>
+                  <span class="sk-list-meta">{{ names(m.people) }}</span>
+                </span>
+                <button
+                  skButton
+                  variant="ghost"
+                  [attr.aria-label]="i18n.t('epochs.td.meeting.changeOne', { what: m.title })"
+                  (click)="changeMeeting(m)"
+                  data-e2e="td.meeting.change"
+                >
+                  {{ i18n.t('epochs.td.edit') }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @if (meeting(); as m) {
+          <form
+            class="sk-form"
+            novalidate
+            [attr.aria-label]="i18n.t(m.meetingId ? 'epochs.td.meeting.change' : 'epochs.td.meeting.new')"
+            (submit)="$event.preventDefault(); saveMeeting()"
+            data-e2e="td.meeting.form"
+          >
+            <div class="sk-field">
+              <label class="sk-label" for="td-m-title">{{ i18n.t('epochs.td.meeting.title') }}</label>
+              <input
+                class="sk-input"
+                id="td-m-title"
+                maxlength="100"
+                autocomplete="off"
+                [value]="m.title"
+                (input)="setMeeting({ title: value($event) })"
+                data-e2e="td.meeting.title"
+              />
+            </div>
+            <div class="sk-fieldrow">
+              <div class="sk-field">
+                <label class="sk-label" for="td-m-from">{{ i18n.t('epochs.td.meeting.from') }}</label>
+                <input
+                  class="sk-input sk-num"
+                  id="td-m-from"
+                  type="time"
+                  [value]="m.from"
+                  (input)="setMeeting({ from: value($event) })"
+                  data-e2e="td.meeting.from"
+                />
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="td-m-until">{{ i18n.t('epochs.td.meeting.until') }}</label>
+                <input
+                  class="sk-input sk-num"
+                  id="td-m-until"
+                  type="time"
+                  [value]="m.until"
+                  (input)="setMeeting({ until: value($event) })"
+                  data-e2e="td.meeting.until"
+                />
+              </div>
+            </div>
+            <sk-staff-picker
+              [legend]="i18n.t('epochs.td.meeting.who')"
+              [staff]="staff()"
+              [chosen]="m.people"
+              (picked)="setMeeting({ people: $event })"
+            />
+            <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.td.meeting.told') }}</p>
+            @for (x of d.meetings; track x.id) {
+              @if (x.id === m.meetingId && x.version !== m.version) {
+                <sk-newer-text
+                  [text]="`${x.startsAt} ${x.title}, ${names(x.people)}`"
+                  (taken)="changeMeeting(x)"
+                  (kept)="setMeeting({ version: x.version })"
+                />
+              }
+            }
+            @if (askedAt('meeting'); as a) {
+              <sk-save-anyway
+                [warnings]="a.warnings"
+                [busy]="busy()"
+                (confirmed)="a.again()"
+                (cancelled)="asked.set(undefined)"
+              />
+            }
+            <div class="sk-actions">
+              <button skButton (click)="meeting.set(undefined)">{{ i18n.t('epochs.td.close') }}</button>
+              @for (x of d.meetings; track x.id) {
+                @if (x.id === m.meetingId) {
+                  <button skButton [disabled]="busy()" (click)="removeMeeting(x)" data-e2e="td.meeting.remove">
+                    {{ i18n.t('epochs.td.meeting.remove') }}
+                  </button>
+                }
+              }
+              <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="td.meeting.save">
+                {{ i18n.t('epochs.td.meeting.save') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <button skButton class="sk-self-start" (click)="newMeeting()" data-e2e="td.meeting.new">
+            {{ i18n.t('epochs.td.meeting.new') }}
+          </button>
+        }
+      </section>
+    }
+  }
+}

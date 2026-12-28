@@ -204,6 +204,17 @@
                               >
                                 <sk-icon name="check" />{{ i18n.t('modules.offer.release') }}
                               </button>
+                              @if (unfit(); as u) {
+                                @if (u.id === o.id) {
+                                  <sk-save-anyway
+                                    [warnings]="u.warnings"
+                                    [busy]="busy()"
+                                    (confirmed)="release(m, o, true)"
+                                    (cancelled)="unfit.set(undefined)"
+                                    data-e2e="modules.card.unfit"
+                                  />
+                                }
+                              }
                             }
                             <a
                               skButton

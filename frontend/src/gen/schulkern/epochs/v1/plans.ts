@@ -233,6 +233,8 @@ export interface GridWindow {
    * extra window (position 0) has a line between them (#215).
    */
   row: number;
+  /** The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block and an extra window. */
+  number: number;
 }
 
 /** Asks for the week grid of a student: the time windows and the released offerings of an epoch. */
@@ -1296,7 +1298,7 @@ export interface GetSeriesEnrolmentsResponse {
 }
 
 function createBaseGridWindow(): GridWindow {
-  return { weekday: 0, position: 0, startsAt: "", endsAt: "", fixed: false, label: "", row: 0 };
+  return { weekday: 0, position: 0, startsAt: "", endsAt: "", fixed: false, label: "", row: 0, number: 0 };
 }
 
 export const GridWindow: MessageFns<GridWindow> = {
@@ -1321,6 +1323,9 @@ export const GridWindow: MessageFns<GridWindow> = {
     }
     if (message.row !== 0) {
       writer.uint32(56).int32(message.row);
+    }
+    if (message.number !== 0) {
+      writer.uint32(64).int32(message.number);
     }
     return writer;
   },
@@ -1394,6 +1399,14 @@ export const GridWindow: MessageFns<GridWindow> = {
             message.row = reader.int32();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.number = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1423,6 +1436,7 @@ export const GridWindow: MessageFns<GridWindow> = {
       fixed: isSet(object.fixed) ? globalThis.Boolean(object.fixed) : false,
       label: isSet(object.label) ? globalThis.String(object.label) : "",
       row: isSet(object.row) ? globalThis.Number(object.row) : 0,
+      number: isSet(object.number) ? globalThis.Number(object.number) : 0,
     };
   },
 
@@ -1449,6 +1463,9 @@ export const GridWindow: MessageFns<GridWindow> = {
     if (message.row !== 0) {
       obj.row = Math.round(message.row);
     }
+    if (message.number !== 0) {
+      obj.number = Math.round(message.number);
+    }
     return obj;
   },
 
@@ -1464,6 +1481,7 @@ export const GridWindow: MessageFns<GridWindow> = {
     message.fixed = object.fixed ?? false;
     message.label = object.label ?? "";
     message.row = object.row ?? 0;
+    message.number = object.number ?? 0;
     return message;
   },
 };

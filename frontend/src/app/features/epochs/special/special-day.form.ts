@@ -109,7 +109,7 @@ export class SpecialDayForm {
   }
 
   protected addTime(): void {
-    this.set({ times: [...this.draft().times, { weekday: 0, startsAt: '13:30', endsAt: '15:30' }] });
+    this.set({ times: [...this.draft().times, { weekday: 0, startsAt: '13:30', endsAt: '15:30', number: 0 }] });
   }
 
   /** Takes over the times of a time grid; they are the special day's own from then on. */

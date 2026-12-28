@@ -81,7 +81,7 @@ func (s RoundService) ListConferencePlans(ctx context.Context, _ *commv1.ListCon
 		rows, err := tx.Query(ctx, `
 			SELECT d.date_id::text, d.title, d.first_day, ARRAY(SELECT concat_ws(' · ', l.name, s.name) FROM school_date_places p LEFT JOIN school_levels l USING (level_id) LEFT JOIN sites s USING (site_id)
 			       WHERE p.date_id = d.date_id ORDER BY 1)
-			FROM school_dates d WHERE NOT d.draft AND d.first_day > $1::date ORDER BY d.first_day, d.title, d.date_id`, iso(dayOf(now)))
+			FROM school_dates d WHERE NOT d.draft AND NOT d.meeting AND d.first_day > $1::date ORDER BY d.first_day, d.title, d.date_id`, iso(dayOf(now)))
 		if err != nil {
 			return err
 		}

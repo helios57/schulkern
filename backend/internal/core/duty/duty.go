@@ -34,6 +34,13 @@ type Substitutions interface {
 	StandsInFor(ctx context.Context, db Querier, at time.Time, userID string) (studentIDs []string, err error)
 }
 
+// Lessons knows for which children somebody stands in on a day in one lesson alone, an offering or a coaching (REQ-CUST-GOV-102). She replaces nobody who is
+// responsible for them, so it opens what belongs to the lesson and nothing else: no health data, no contact persons, no files. Whoever takes over a class
+// for some days is a matter of Substitutions.
+type Lessons interface {
+	StandsInLesson(ctx context.Context, db Querier, day time.Time, userID string) (studentIDs []string, err error)
+}
+
 // Teaching knows whom somebody teaches on a day: the students of her lessons, whatever their class.
 type Teaching interface {
 	Teaches(ctx context.Context, db Querier, day time.Time, userID, studentID string) (bool, error)
@@ -53,6 +60,7 @@ type Taught struct {
 type Hooks struct {
 	Absences      Absences
 	Substitutions Substitutions
+	Lessons       Lessons
 	Teaching      Teaching
 }
 
@@ -89,8 +97,8 @@ func SchoolDay(ctx context.Context, db Querier, day time.Time) (bool, error) {
 	return len(days) > 0, err
 }
 
-// StandsInFor returns the students of those the caller stands in for now, in a command too without those a pickup restriction keeps from her
-// (people.KeptBack), so nothing that is allowed because of a child tells where that child is.
+// StandsInFor returns the students of those the person stands in for now, without those a pickup restriction keeps from her: nothing that is allowed because
+// of a child tells her where that child is, whatever the call. (people.KeptBack alone does not hold in a call that judges everybody, authz.JudgesEverybody.)
 func (h *Hooks) StandsInFor(ctx context.Context, db Querier, at time.Time, userID string) ([]string, error) {
 	if h == nil || h.Substitutions == nil {
 		return nil, nil
@@ -99,10 +107,36 @@ func (h *Hooks) StandsInFor(ctx context.Context, db Querier, at time.Time, userI
 	if err != nil {
 		return nil, err
 	}
-	if kept := people.KeptBack(ctx); len(kept) > 0 {
-		whom = slices.DeleteFunc(slices.Clone(whom), func(id string) bool { return slices.Contains(kept, id) })
+	return withoutKept(ctx, db, DayOf(at), userID, whom)
+}
+
+// StandsInLesson returns the children of the lessons in which the person stands in on the day, as StandsInFor without those kept from her.
+func (h *Hooks) StandsInLesson(ctx context.Context, db Querier, day time.Time, userID string) ([]string, error) {
+	if h == nil || h.Lessons == nil {
+		return nil, nil
 	}
-	return whom, nil
+	whom, err := h.Lessons.StandsInLesson(ctx, db, day, userID)
+	if err != nil {
+		return nil, err
+	}
+	return withoutKept(ctx, db, day, userID, whom)
+}
+
+// withoutKept leaves out the children whom a pickup restriction keeps from the person, on the day or later.
+func withoutKept(ctx context.Context, db Querier, day time.Time, userID string, whom []string) ([]string, error) {
+	if len(whom) == 0 || userID == "" {
+		return whom, nil
+	}
+	rows, err := db.Query(ctx, `SELECT x::text FROM unnest($1::uuid[]) x WHERE pickup_restricted(x, $2::uuid, daterange($3::date, NULL))`, whom, userID, day.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("duty: reading who is kept from a substitute: %w", err)
+	}
+	kept, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("duty: reading who is kept from a substitute: %w", err)
+	}
+	kept = append(kept, people.KeptBack(ctx)...)
+	return slices.DeleteFunc(slices.Clone(whom), func(id string) bool { return slices.Contains(kept, id) }), nil
 }
 
 // Teaches reports whether the person teaches the student on the day.

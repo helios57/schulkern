@@ -67,7 +67,7 @@ type Cover struct {
 	teachers     []string
 	// lesson: the offering still has a lesson on the day. students are the children it goes on for.
 	lesson bool
-	// left: who stands in is no teacher of the school any more on the day.
+	// left: who stands in is no teacher of the school any more on the day, or her account is locked.
 	left     bool
 	students []string
 }
@@ -97,7 +97,7 @@ var selectCovers = `
 	       coalesce(to_char(c.starts_at, 'HH24:MI'), ''), coalesce(to_char(c.ends_at, 'HH24:MI'), ''),
 	       ARRAY(SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = c.offering_id ORDER BY 1),
 	       o.status = 'RELEASED' AND coalesce(o.weekday = extract(isodow FROM c.day), false) AND e.active_period @> c.day,
-	       u.user_id IS NOT NULL AND NOT (` + TeachesSQL + `),
+	       u.user_id IS NOT NULL AND (u.status = 'LOCKED' OR NOT (` + TeachesSQL + `)),
 	       ARRAY(SELECT pl.student_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 	             WHERE en.offering_id = c.offering_id AND en.status = 'CONFIRMED' AND special_day_of(pl.student_id, c.day) IS NULL ORDER BY 1)
 	FROM offering_covers c JOIN module_offerings o ON o.offering_id = c.offering_id JOIN epochs e ON e.epoch_id = o.epoch_id
@@ -386,7 +386,8 @@ const noted = "schulkern.covers_changed"
 // Follow notes in the transaction that a usual offering changed. An offering nobody decided about needs nothing: whoever decides holds the offering (Hold), so
 // a decision made at this moment is seen here, or it sees the change.
 func Follow(ctx context.Context, db catalog.DB, now time.Time, offering string) error {
-	_, err := db.Exec(ctx, `SELECT set_config($1, 'yes', true) WHERE EXISTS (SELECT 1 FROM offering_covers WHERE offering_id = $2::uuid AND day >= $3::date)`,
+	_, err := db.Exec(ctx, `SELECT set_config($1, 'yes', true) WHERE EXISTS (SELECT 1 FROM offering_covers WHERE offering_id = $2::uuid AND day >= $3::date)
+		OR EXISTS (SELECT 1 FROM day_substitutions WHERE offering_id = $2::uuid AND day >= $3::date)`,
 		noted, offering, command.ISO(command.Today(now)))
 	return err
 }
@@ -410,7 +411,7 @@ func Finish(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) 
 	return SettleAll(ctx, db, now, b)
 }
 
-// SettleAll settles the special days that are not over.
+// SettleAll settles the special days that are not over, and then the entries of the view *Team* (SettleDays).
 func SettleAll(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
 	days, err := all(ctx, db, scanDay, selectDays+`WHERE last_day >= $1::date ORDER BY special_day_id FOR UPDATE`, command.ISO(command.Today(now)))
 	if err != nil {
@@ -427,7 +428,7 @@ func SettleAll(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batc
 			}
 		}
 	}
-	return nil
+	return SettleDays(ctx, db, now, b)
 }
 
 // SettleNow is SettleAll as the last step of the change of one thing, with the notices of its own.

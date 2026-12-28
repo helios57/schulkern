@@ -119,7 +119,7 @@
       <sk-field [label]="i18n.t('modules.offer.handOver')" [help]="i18n.t('modules.offer.handOver.help')">
         <select
           skInput
-          (change)="handOver.set(value($event)); status.set(null); noLead.set(false)"
+          (change)="handOver.set(value($event)); status.set(null); noLead.set(false); unfit.set([])"
           data-e2e="offeringEdit.handOver"
         >
           <option value="" [selected]="handOver() === ''">{{ i18n.t('modules.offer.teacher.keep') }}</option>
@@ -518,7 +518,11 @@
               />
             </sk-field>
             <sk-field [label]="i18n.t('modules.offer.second')" [help]="i18n.t('modules.offer.second.help')">
-              <select skInput (change)="second.set(value($event)); status.set(null)" data-e2e="offeringEdit.second">
+              <select
+                skInput
+                (change)="second.set(value($event)); status.set(null); unfit.set([])"
+                data-e2e="offeringEdit.second"
+              >
                 <option value="" [selected]="second() === ''">{{ i18n.t('modules.offer.second.none') }}</option>
                 @for (t of seconds(); track t.userId) {
                   <option [value]="t.userId" [selected]="second() === t.userId">{{ t.name }}</option>
@@ -642,6 +646,15 @@
 
     @if (preWindow() && !released()) {
       <p class="sk-sm sk-muted sk-m0" data-e2e="offeringEdit.preRelease">{{ i18n.t('modules.offer.preRelease') }}</p>
+    }
+    @if (unfit().length > 0) {
+      <sk-save-anyway
+        [warnings]="unfit()"
+        [busy]="saving()"
+        (confirmed)="saveAnyway()"
+        (cancelled)="unfit.set([])"
+        data-e2e="offeringEdit.unfit"
+      />
     }
     <div class="sk-vstack sk-vstack--tight">
       <div class="sk-actions">

@@ -192,6 +192,8 @@ export interface SpecialDayTime {
   startsAt: string;
   /** The end, "HH:MM". */
   endsAt: string;
+  /** The number people read ("W2"), counted by the start among the times of its day; in an answer only. */
+  number: number;
 }
 
 /** Something to choose from. */
@@ -776,7 +778,7 @@ export const SpecialDayPlace: MessageFns<SpecialDayPlace> = {
 };
 
 function createBaseSpecialDayTime(): SpecialDayTime {
-  return { weekday: 0, startsAt: "", endsAt: "" };
+  return { weekday: 0, startsAt: "", endsAt: "", number: 0 };
 }
 
 export const SpecialDayTime: MessageFns<SpecialDayTime> = {
@@ -789,6 +791,9 @@ export const SpecialDayTime: MessageFns<SpecialDayTime> = {
     }
     if (message.endsAt !== "") {
       writer.uint32(26).string(message.endsAt);
+    }
+    if (message.number !== 0) {
+      writer.uint32(32).int32(message.number);
     }
     return writer;
   },
@@ -830,6 +835,14 @@ export const SpecialDayTime: MessageFns<SpecialDayTime> = {
             message.endsAt = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.number = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -855,6 +868,7 @@ export const SpecialDayTime: MessageFns<SpecialDayTime> = {
         : isSet(object.ends_at)
         ? globalThis.String(object.ends_at)
         : "",
+      number: isSet(object.number) ? globalThis.Number(object.number) : 0,
     };
   },
 
@@ -869,6 +883,9 @@ export const SpecialDayTime: MessageFns<SpecialDayTime> = {
     if (message.endsAt !== "") {
       obj.endsAt = message.endsAt;
     }
+    if (message.number !== 0) {
+      obj.number = Math.round(message.number);
+    }
     return obj;
   },
 
@@ -880,6 +897,7 @@ export const SpecialDayTime: MessageFns<SpecialDayTime> = {
     message.weekday = object.weekday ?? 0;
     message.startsAt = object.startsAt ?? "";
     message.endsAt = object.endsAt ?? "";
+    message.number = object.number ?? 0;
     return message;
   },
 };

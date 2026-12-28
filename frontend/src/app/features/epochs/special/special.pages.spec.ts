@@ -53,7 +53,7 @@ const page = (released: boolean) =>
         firstDay: day(8),
         lastDay: day(12),
         classIds: ['c'],
-        times: [{ weekday: 0, startsAt: '08:00', endsAt: '12:00' }],
+        times: [{ weekday: 0, startsAt: '08:00', endsAt: '12:00', number: 1 }],
         windowOpens: new Date('2027-02-08T07:00:00Z'),
         windowCloses: new Date('2027-02-19T17:00:00Z'),
       },

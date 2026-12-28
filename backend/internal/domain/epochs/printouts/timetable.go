@@ -165,7 +165,7 @@ func Timetable(c Context, e catalog.Epoch, v *epochsv1.GetTimetableResponse) []b
 		last = max(last, s.GetRow())
 	}
 	for line := int32(1); line <= last; line++ {
-		label := "" // an extra window has none
+		var numbers []int32 // an extra window has none
 		var cards [5][]ttCard
 		var times [5]string
 		for wd := int32(1); wd <= 5; wd++ {
@@ -173,9 +173,7 @@ func Timetable(c Context, e catalog.Epoch, v *epochsv1.GetTimetableResponse) []b
 			if s == nil {
 				continue
 			}
-			if s.GetPosition() > 0 {
-				label = "W" + strconv.Itoa(int(s.GetPosition()))
-			}
+			numbers = append(numbers, s.GetNumber())
 			times[wd-1] = s.GetStartsAt() + "–" + s.GetEndsAt()
 			if s.GetFixedLabel() != "" {
 				k := ttCard{fixed: true}
@@ -192,7 +190,7 @@ func Timetable(c Context, e catalog.Epoch, v *epochsv1.GetTimetableResponse) []b
 				}
 			}
 		}
-		t.row(label, times, cards)
+		t.row(windowLabel(numbers), times, cards)
 	}
 	t.outside(v, byID)
 	return compose(t.pages, lh)

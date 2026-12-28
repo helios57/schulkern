@@ -265,7 +265,9 @@ type SpecialDayTime struct {
 	// The beginning, "HH:MM".
 	StartsAt string `protobuf:"bytes,2,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	// The end, "HH:MM".
-	EndsAt        string `protobuf:"bytes,3,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	EndsAt string `protobuf:"bytes,3,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	// The number people read ("W2"), counted by the start among the times of its day; in an answer only.
+	Number        int32 `protobuf:"varint,4,opt,name=number,proto3" json:"number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -319,6 +321,13 @@ func (x *SpecialDayTime) GetEndsAt() string {
 		return x.EndsAt
 	}
 	return ""
+}
+
+func (x *SpecialDayTime) GetNumber() int32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
 }
 
 // Something to choose from.
@@ -3074,11 +3083,12 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"&schulkern/epochs/v1/special_days.proto\x12\x13schulkern.epochs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"E\n" +
 	"\x0fSpecialDayPlace\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x19\n" +
-	"\blevel_id\x18\x02 \x01(\tR\alevelId\"`\n" +
+	"\blevel_id\x18\x02 \x01(\tR\alevelId\"x\n" +
 	"\x0eSpecialDayTime\x12\x18\n" +
 	"\aweekday\x18\x01 \x01(\x05R\aweekday\x12\x1b\n" +
 	"\tstarts_at\x18\x02 \x01(\tR\bstartsAt\x12\x17\n" +
-	"\aends_at\x18\x03 \x01(\tR\x06endsAt\"6\n" +
+	"\aends_at\x18\x03 \x01(\tR\x06endsAt\x12\x16\n" +
+	"\x06number\x18\x04 \x01(\x05R\x06number\"6\n" +
 	"\x10SpecialDayOption\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x96\x04\n" +

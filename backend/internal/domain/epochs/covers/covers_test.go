@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -22,12 +23,14 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/core/settings/settingsrpc"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/daysheet"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/special"
@@ -275,6 +278,149 @@ func TestFollow(t *testing.T) {
 				t.Errorf("the coach heard %q, Anna %q; want %q", a, b, x.coach)
 			}
 		})
+	}
+}
+
+// enter lets the office enter somebody at the usual offering on the view *Team* of the day sheet for Petra.
+func (m *monday) enter(person, seen string) error {
+	m.t.Helper()
+	_, err := m.team().SaveSubstitute(m.admin, &epochsv1.SaveSubstituteRequest{IdempotencyKey: key(), Date: nine(), DutyId: m.usual, ReplacedId: m.petra, PersonId: person, Seen: seen, Anyway: true})
+	return err
+}
+
+func (m *monday) team() *daysheet.TeamService {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	return daysheet.NewTeamService(daysheet.NewService(m.pool, m.clock, log), command.Runner{Pool: m.pool, Clock: m.clock, Log: log})
+}
+
+// entered is what an entry of the view *Team* became, and what whoever stood in heard of it.
+func (m *monday) entered() string {
+	m.t.Helper()
+	left := m.id(`SELECT count(*) || ' ' || (SELECT count(*) FROM teacher_days(ARRAY[$1::uuid], '2026-11-09', '2026-11-10') WHERE stands_in) FROM day_substitutions`, m.stand)
+	rows := must[pgx.Rows](m.t)(m.pool.Query(context.Background(), `SELECT payload FROM notifications WHERE user_id = $1::uuid AND kind = $2 ORDER BY notification_id`, m.stand, covers.KindSubstitute))
+	for _, raw := range must[[][]byte](m.t)(pgx.CollectRows(rows, pgx.RowTo[[]byte])) {
+		p := must[notify.Params](m.t)(notify.ParseParams(raw))
+		left += ", " + p.After + " " + p.Before
+	}
+	return left
+}
+
+// An entry of the view *Team* follows every change of its offering in the same transaction, and whoever stands in hears.
+func TestFollow_entry(t *testing.T) {
+	for name, x := range map[string]struct {
+		change func(m *monday)
+		want   string
+	}{
+		"another weekday": {func(m *monday) { m.update(m.fields(2, "", ""), "") }, "0 0, out 2026-11-09|08:30–09:30"},
+		"a new time":      {func(m *monday) { m.update(m.fields(1, "14:00", "15:00"), "") }, "1 1, in 2026-11-09|14:00–15:00"},
+		"the same again":  {func(m *monday) { m.update(m.fields(1, "", ""), "") }, "1 1"},
+		"cancelled": {func(m *monday) {
+			must[*epochsv1.CancelOfferingResponse](t)(m.off.CancelOffering(m.admin, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: m.usual}))
+		}, "0 0, out 2026-11-09|08:30–09:30"},
+		"other windows of the grid": {func(m *monday) { m.windows("08:35", "09:40") }, "1 1, in 2026-11-09|08:35–09:40"},
+		"dropped at a special day":  {func(m *monday) { m.decide(m.day, true, "") }, "0 0, out 2026-11-09|08:30–09:30"},
+		"a decision for the same":   {func(m *monday) { m.decide(m.day, false, m.other) }, "0 0, out 2026-11-09|08:30–09:30"},
+		"her account is locked": {func(m *monday) {
+			m.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, m.stand)
+			m.changed(m.stand)
+		}, "0 0"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := newMonday(t)
+			if err := m.enter(m.stand, ""); err != nil {
+				t.Fatal(err)
+			}
+			m.quiet()
+			x.change(m)
+			if got := m.entered(); got != x.want {
+				t.Errorf("%q, want %q", got, x.want)
+			}
+		})
+	}
+}
+
+func (m *monday) changed(user string) {
+	m.t.Helper()
+	bg := context.Background()
+	if err := pgx.BeginFunc(bg, m.pool, func(tx pgx.Tx) error { return m.svc.PeopleChanged(bg, tx, m.clock.Now(), user) }); err != nil {
+		m.t.Fatal(err)
+	}
+}
+
+// Somebody whose account is locked holds nothing for anybody: the decision of the special day goes, and the school admin decides again.
+func TestFollow_substituteLocked(t *testing.T) {
+	m := newMonday(t)
+	m.decide(m.day, false, m.stand)
+	m.quiet()
+	m.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, m.stand)
+	m.changed(m.stand)
+	if got := m.state(); got != "none stands in 0 Anna 09 events 1" {
+		t.Error(got)
+	}
+	if got := m.told(m.petra); got != "open 08:30–09:30" {
+		t.Errorf("Petra heard %q", got)
+	}
+}
+
+// The cancellation a teacher asked for is approved: that is no command of the offering, and the decision goes with it all the same.
+func TestFollow_cancellationApproved(t *testing.T) {
+	m := newMonday(t)
+	m.decide(m.day, false, m.stand)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	requests := override.NewService(m.pool, m.clock, log, m.off.Overrides(), nil)
+	petra := session.WithPrincipal(context.Background(), session.Principal{SessionID: "s", Roles: authz.RoleTeacher, UserID: m.petra})
+	asked := must[*epochsv1.CancelOfferingResponse](t)(m.off.CancelOffering(petra, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: m.usual, OverrideReason: "Lager"}))
+	if !asked.Requested {
+		t.Fatal("no request")
+	}
+	m.quiet()
+	must[*corev1.DecideOverrideRequestResponse](t)(requests.DecideOverrideRequest(m.admin, &corev1.DecideOverrideRequestRequest{IdempotencyKey: key(), RequestId: asked.RequestId, Approve: true, Reason: "gut"}))
+	if got := m.state(); got != "none stands in 0 Anna - events 1" {
+		t.Error(got)
+	}
+	if got := m.told(m.stand); got != "cover gone 08:30–09:30" {
+		t.Errorf("who stood in heard %q", got)
+	}
+}
+
+// The view *Team* on the day of a special day: Petra has her special offering, and who stands in by the decision is changed at the special day.
+func TestTeamDay_specialDay(t *testing.T) {
+	m := newMonday(t)
+	m.exec(`UPDATE special_offerings SET released = true`)
+	shown := func() string {
+		got := must[*epochsv1.GetTeamDayResponse](t)(m.team().GetTeamDay(m.admin, &epochsv1.GetTeamDayRequest{Date: nine()}))
+		var out []string
+		seen := map[string]bool{}
+		for _, p := range got.People {
+			var duties []*epochsv1.TeamDuty
+			for _, c := range p.Cells {
+				duties = append(duties, c.Duties...)
+			}
+			for _, d := range duties {
+				if p.PersonId != m.petra && p.PersonId != m.stand || d.Coaching || seen[p.PersonId+d.Id] {
+					continue
+				}
+				seen[p.PersonId+d.Id] = true
+				who := map[string]string{m.petra: "Petra", m.stand: "stand"}[p.PersonId]
+				out = append(out, fmt.Sprintf("%s %s %s special=%v sub=%v open=%v", who, d.Title, d.StartsAt, d.Special, d.SubstituteId == m.stand, d.Open))
+			}
+		}
+		slices.Sort(out)
+		return strings.Join(out, "\n")
+	}
+	const both = "Petra Hütte bauen 08:00 special=true sub=false open=false\nPetra Mathematik: Prozentrechnen 08:30 special="
+	if got := shown(); got != both+"false sub=false open=false" {
+		t.Errorf("before: %s", got)
+	}
+	m.decide(m.day, false, m.stand)
+	if got := shown(); got != both+"true sub=true open=false\nstand Mathematik: Prozentrechnen 08:30 special=true sub=true open=false" {
+		t.Errorf("with a decision: %s", got)
+	}
+	if err := m.enter(m.other, m.stand); status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "special_day" {
+		t.Errorf("another one here: %v", err)
+	}
+	if got := m.id(`SELECT count(*)::text FROM lesson_substitutes WHERE replaced_id = $1::uuid AND person_id = $2::uuid AND special`, m.petra, m.stand); got != "1" {
+		t.Errorf("%s times in the one source", got)
 	}
 }
 

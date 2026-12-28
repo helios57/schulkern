@@ -243,7 +243,9 @@ type GridWindow struct {
 	Label string `protobuf:"bytes,6,opt,name=label,proto3" json:"label,omitempty"`
 	// The line of the drawn week it stands in, 1, 2, … from the top: the windows of one position share a line on every weekday, and an
 	// extra window (position 0) has a line between them (#215).
-	Row           int32 `protobuf:"varint,7,opt,name=row,proto3" json:"row,omitempty"`
+	Row int32 `protobuf:"varint,7,opt,name=row,proto3" json:"row,omitempty"`
+	// The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block and an extra window.
+	Number        int32 `protobuf:"varint,8,opt,name=number,proto3" json:"number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -323,6 +325,13 @@ func (x *GridWindow) GetLabel() string {
 func (x *GridWindow) GetRow() int32 {
 	if x != nil {
 		return x.Row
+	}
+	return 0
+}
+
+func (x *GridWindow) GetNumber() int32 {
+	if x != nil {
+		return x.Number
 	}
 	return 0
 }
@@ -5055,7 +5064,7 @@ var File_schulkern_epochs_v1_plans_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\n" +
-	"\x1fschulkern/epochs/v1/plans.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\x1a!schulkern/epochs/v1/catalog.proto\x1a)schulkern/epochs/v1/enrolment_rules.proto\x1a!schulkern/epochs/v1/exports.proto\x1a!schulkern/epochs/v1/modules.proto\x1a#schulkern/epochs/v1/offerings.proto\x1a&schulkern/epochs/v1/self_modules.proto\"\xb6\x01\n" +
+	"\x1fschulkern/epochs/v1/plans.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\x1a!schulkern/epochs/v1/catalog.proto\x1a)schulkern/epochs/v1/enrolment_rules.proto\x1a!schulkern/epochs/v1/exports.proto\x1a!schulkern/epochs/v1/modules.proto\x1a#schulkern/epochs/v1/offerings.proto\x1a&schulkern/epochs/v1/self_modules.proto\"\xce\x01\n" +
 	"\n" +
 	"GridWindow\x12\x18\n" +
 	"\aweekday\x18\x01 \x01(\x05R\aweekday\x12\x1a\n" +
@@ -5064,7 +5073,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\aends_at\x18\x04 \x01(\tR\x06endsAt\x12\x14\n" +
 	"\x05fixed\x18\x05 \x01(\bR\x05fixed\x12\x14\n" +
 	"\x05label\x18\x06 \x01(\tR\x05label\x12\x10\n" +
-	"\x03row\x18\a \x01(\x05R\x03row\"\x89\x01\n" +
+	"\x03row\x18\a \x01(\x05R\x03row\x12\x16\n" +
+	"\x06number\x18\b \x01(\x05R\x06number\"\x89\x01\n" +
 	"\x12GetWeekGridRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +

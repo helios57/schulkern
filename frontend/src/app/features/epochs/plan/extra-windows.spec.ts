@@ -12,6 +12,7 @@ const window = (weekday: number, position: number, row: number, startsAt: string
   weekday,
   position,
   row,
+  number: position,
   startsAt,
   endsAt,
   fixed: false,

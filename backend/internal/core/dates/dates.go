@@ -78,6 +78,8 @@ type Date struct {
 	Together bool
 	// Team are the accounts of the team who are there (school_date_team). It leaves the server for the staff alone (ListSchoolDates).
 	Team []string
+	// Meeting: it was entered on the view *Team* of the day sheet and is for its Team alone (team_day.go).
+	Meeting bool
 }
 
 // Year is a school year; Last is its last day.
@@ -178,7 +180,7 @@ func telling(ctx context.Context, tx pgx.Tx, y Year, today time.Time) (fresh, re
 	}
 	var any bool
 	if err := tx.QueryRow(ctx, `
-		SELECT coalesce((SELECT dates_released FROM school_date_years WHERE academic_year_id = $1::uuid), false), EXISTS (SELECT 1 FROM school_dates WHERE academic_year_id = $1::uuid AND NOT draft)`,
+		SELECT coalesce((SELECT dates_released FROM school_date_years WHERE academic_year_id = $1::uuid), false), EXISTS (SELECT 1 FROM school_dates WHERE academic_year_id = $1::uuid AND NOT draft AND NOT meeting)`,
 		y.ID).Scan(&common, &any); err != nil {
 		return false, false, false, fmt.Errorf("dates: reading whether the dates are released: %w", err)
 	}
@@ -205,11 +207,11 @@ var dateColumns = `d.date_id::text, d.academic_year_id::text, d.kind_id::text, d
 	coalesce(to_char(d.starts_at, 'HH24:MI'), ''), coalesce(to_char(d.ends_at, 'HH24:MI'), ''), d.place, d.note, d.team_only, d.draft, d.row_version,
 	(SELECT day_off FROM date_kinds k WHERE k.kind_id = d.kind_id), coalesce(d.moved_from, '0001-01-01'), coalesce(d.moved_from_last, '0001-01-01'), coalesce(d.replaces::text, ''),
 	coalesce((SELECT h.row_version <> d.replaces_version FROM school_holidays h WHERE h.holiday_id = d.replaces), false), d.together, ` +
-	placesOf("school_date_places", "p.gone", "p.date_id = d.date_id") + `, ARRAY(SELECT t.user_id::text FROM school_date_team t WHERE t.date_id = d.date_id ORDER BY 1)`
+	placesOf("school_date_places", "p.gone", "p.date_id = d.date_id") + `, ARRAY(SELECT t.user_id::text FROM school_date_team t WHERE t.date_id = d.date_id ORDER BY 1), d.meeting`
 
 func scanDate(r pgx.CollectableRow) (d Date, err error) {
 	var places []string
-	err = r.Scan(&d.ID, &d.YearID, &d.KindID, &d.Title, &d.First, &d.Last, &d.Start, &d.End, &d.Place, &d.Note, &d.TeamOnly, &d.Draft, &d.Version, &d.DayOff, &d.MovedFrom, &d.MovedLast, &d.Replaces, &d.Outdated, &d.Together, &places, &d.Team)
+	err = r.Scan(&d.ID, &d.YearID, &d.KindID, &d.Title, &d.First, &d.Last, &d.Start, &d.End, &d.Place, &d.Note, &d.TeamOnly, &d.Draft, &d.Version, &d.DayOff, &d.MovedFrom, &d.MovedLast, &d.Replaces, &d.Outdated, &d.Together, &places, &d.Team, &d.Meeting)
 	d.Places = parsePlaces(places)
 	return d, err
 }
@@ -360,8 +362,13 @@ func visible(ctx context.Context, tx pgx.Tx, p session.Principal, today time.Tim
 		}
 	}
 	return slices.DeleteFunc(slices.Clone(list), func(d Date) bool {
-		return d.Draft || !(d.DayOff || len(names[d.ID]) > 0 || p.Roles.Staff() && (meet(d.Places, works) || slices.Contains(d.Team, p.UserID)))
+		return d.Draft || !(d.DayOff || len(names[d.ID]) > 0 || p.Roles.Staff() && d.forStaff(p.UserID, works))
 	}), names, nil
+}
+
+// forStaff reports whether a released date is for a member of the staff outside the office: where she works, or where she is entered; a meeting only there.
+func (d Date) forStaff(userID string, works []Place) bool {
+	return !d.Meeting && meet(d.Places, works) || slices.Contains(d.Team, userID)
 }
 
 // WorksAt is where the school admin entered that a member of the staff works: for a feature that shows the children of her sites and levels. Without an entry

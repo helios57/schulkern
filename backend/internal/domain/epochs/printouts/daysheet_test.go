@@ -137,7 +137,7 @@ func joined(items []item, windows, col int) string {
 func mondaySheet() printouts.SheetData {
 	d := printouts.SheetData{Epoch: 2, Weekday: 1, Date: time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)}
 	for i, w := range [][2]string{{"08:30", "09:30"}, {"09:45", "10:45"}, {"11:00", "12:00"}, {"13:30", "14:30"}, {"14:45", "15:45"}} {
-		d.Windows = append(d.Windows, printouts.SheetWindow{Position: i + 1, Start: w[0], End: w[1]})
+		d.Windows = append(d.Windows, printouts.SheetWindow{Number: i + 1, Start: w[0], End: w[1]})
 	}
 	row := func(name, class string, cells map[int][]printouts.SheetCell) printouts.SheetRow {
 		r := printouts.SheetRow{Name: name, Class: class, Staff: class == "", Cells: make([][]printouts.SheetCell, 5)}
@@ -284,7 +284,7 @@ func TestDaySheet_withoutDate(t *testing.T) {
 // overlaps with its real times; a trial is marked.
 func TestDaySheet_wednesdayAndOwnTime(t *testing.T) {
 	d := printouts.SheetData{Epoch: 3, Weekday: 3, Date: time.Date(2027, 1, 6, 0, 0, 0, 0, time.UTC), Windows: []printouts.SheetWindow{
-		{Position: 1, Start: "08:45", End: "09:45"}, {Position: 2, Start: "10:00", End: "11:00"}, {Position: 3, Start: "11:00", End: "11:45", Fixed: true, Label: "Coaching"}}}
+		{Number: 1, Start: "08:45", End: "09:45"}, {Number: 2, Start: "10:00", End: "11:00"}, {Number: 3, Start: "11:00", End: "11:45", Fixed: true, Label: "Coaching"}}}
 	d.Rows = []printouts.SheetRow{{Name: "Tim Aebi", Class: "OS 7/8", Cells: make([][]printouts.SheetCell, 3)}, {Name: "Elin Bucher", Class: "OS 7/8", Cells: make([][]printouts.SheetCell, 3)}}
 	d.Rows[0].Cells[0] = []printouts.SheetCell{{Title: "Holzwerkstatt III", Times: "08:45–10:15", Trial: true, Colour: 2}}
 	d.Rows[0].Cells[1] = []printouts.SheetCell{{Title: "Holzwerkstatt III", Times: "08:45–10:15", Trial: true, Colour: 2}}

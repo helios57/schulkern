@@ -38,7 +38,7 @@ func (CalendarSource) StudentEvents(ctx context.Context, db ical.DB, q ical.Aske
 	})
 }
 
-// TeacherEvents are the dates of the places where the member of the staff works and those she is entered on; the office has all. A calendar never says who is there: it
+// TeacherEvents are the dates of the places where the member of the staff works and those she is entered on; the office has all but the meetings of others. A calendar never says who is there: it
 // can be opened by anybody who has its address.
 func (c CalendarSource) TeacherEvents(ctx context.Context, db ical.DB, q ical.Asked, userID string) ([]ical.Event, error) {
 	var office bool
@@ -51,7 +51,7 @@ func (c CalendarSource) TeacherEvents(ctx context.Context, db ical.DB, q ical.As
 		return nil, err
 	}
 	return entries(ctx, db, q, func(_ string, list []Date) ([]Date, error) {
-		return slices.DeleteFunc(list, func(d Date) bool { return !office && !meet(d.Places, works) && !slices.Contains(d.Team, userID) }), nil
+		return slices.DeleteFunc(list, func(d Date) bool { return !(office && !d.Meeting) && !d.forStaff(userID, works) }), nil
 	})
 }
 

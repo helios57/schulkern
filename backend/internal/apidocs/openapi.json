@@ -26785,6 +26785,11 @@
             "description": "The label of a fixed block; empty for a module window.",
             "type": "string"
           },
+          "number": {
+            "description": "The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block.",
+            "format": "int32",
+            "type": "integer"
+          },
           "position": {
             "description": "1, 2, … within the weekday.",
             "format": "int32",
@@ -29459,6 +29464,65 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetOfferingTimeWarningsRequest": {
+        "description": "The time of an offering as it stands in the form.",
+        "properties": {
+          "endsAt": {
+            "description": "\"HH:MM\", after the start.",
+            "type": "string"
+          },
+          "epochId": {
+            "description": "The epoch (UUID).",
+            "type": "string"
+          },
+          "gridId": {
+            "description": "The grid (UUID); empty for the default one. Its site is where the offering takes place, unless the room has one.",
+            "type": "string"
+          },
+          "keepsLead": {
+            "description": "The form names no lead teacher: it stays the one of the offering, and for a new one it is the caller; she comes before teacher_ids.",
+            "type": "boolean"
+          },
+          "offeringId": {
+            "description": "The offering (UUID); empty for a new one.",
+            "type": "string"
+          },
+          "roomId": {
+            "description": "The room (UUID); empty for none.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "\"HH:MM\".",
+            "type": "string"
+          },
+          "teacherIds": {
+            "description": "The teachers the form names (UUID), in its order.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "weekday": {
+            "description": "1 Monday to 5 Friday.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetOfferingTimeWarningsResponse": {
+        "description": "What does not fit.",
+        "properties": {
+          "warnings": {
+            "description": "Each thing once, the lead teacher first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamWarning"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetOverviewSettingsRequest": {
         "description": "Asks for the settings.",
         "properties": {},
@@ -30442,6 +30506,154 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetTeamDayPdfRequest": {
+        "description": "Asks for the PDF.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.GetTeamDayRequest",
+            "description": "What the page shows."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetTeamDayPdfResponse": {
+        "description": "The PDF.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
+            "description": "The file; rows is the number of people on it."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetTeamDayRequest": {
+        "description": "Asks for the team of a day.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date; unset for today."
+          },
+          "epochId": {
+            "description": "The epoch; empty for the one that holds the date, or today.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level; empty for the reader's own one, else the first.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty for the reader's own one, else the first.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetTeamDayResponse": {
+        "description": "The team of a day.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date shown."
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
+            "description": "The epoch of the date; unset while the school has none."
+          },
+          "epochs": {
+            "description": "The epochs of the school year.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch"
+            },
+            "type": "array"
+          },
+          "levelId": {
+            "description": "The level shown.",
+            "type": "string"
+          },
+          "levels": {
+            "description": "The levels.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamPlace"
+            },
+            "type": "array"
+          },
+          "mayEnter": {
+            "description": "The reader enters *nicht da* of everybody, substitutes and the notes of the day.",
+            "type": "boolean"
+          },
+          "meetings": {
+            "description": "The meetings the reader may change, by time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamMeeting"
+            },
+            "type": "array"
+          },
+          "note": {
+            "description": "The notes of the day.",
+            "type": "string"
+          },
+          "noteVersion": {
+            "description": "For SaveTeamNote.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "open": {
+            "description": "What is open, by time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamOpen"
+            },
+            "type": "array"
+          },
+          "people": {
+            "description": "The team by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamPerson"
+            },
+            "type": "array"
+          },
+          "present": {
+            "description": "How many of them are there on the day, in at least one block.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "siteId": {
+            "description": "The site shown.",
+            "type": "string"
+          },
+          "sites": {
+            "description": "The sites; empty in a school without sites.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamPlace"
+            },
+            "type": "array"
+          },
+          "staff": {
+            "description": "The members of the staff with an account, to invite to a meeting.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamColleague"
+            },
+            "type": "array"
+          },
+          "substitutes": {
+            "description": "Everybody of the staff plan, for a substitute; only for the office.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamColleague"
+            },
+            "type": "array"
+          },
+          "windows": {
+            "description": "The windows and fixed blocks of the day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.DaySheetWindow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetTimeLogRequest": {
         "description": "Asks for the time log of a self module.",
         "properties": {
@@ -31093,6 +31305,11 @@
           "label": {
             "description": "The label of a fixed block, for example \"Coaching\"; empty for a module window.",
             "type": "string"
+          },
+          "number": {
+            "description": "The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block and an extra window.",
+            "format": "int32",
+            "type": "integer"
           },
           "position": {
             "description": "1, 2, … within the weekday.",
@@ -32884,6 +33101,11 @@
           "markedByName": {
             "description": "Who set the mark.",
             "type": "string"
+          },
+          "number": {
+            "description": "The number of the window, DaySheetWindow.number.",
+            "format": "int32",
+            "type": "integer"
           },
           "position": {
             "description": "The position of the window within the weekday.",
@@ -34971,6 +35193,33 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.RemoveTeamMeetingRequest": {
+        "description": "Removes a meeting.",
+        "properties": {
+          "expectedVersion": {
+            "description": "TeamMeeting.version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "meetingId": {
+            "description": "The meeting.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.RemoveTeamMeetingResponse": {
+        "description": "It is gone.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.epochs.v1.ReportChoice": {
         "description": "What the evaluations are narrowed to; an empty part is all.",
         "properties": {
@@ -36474,6 +36723,53 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SaveSubstituteRequest": {
+        "description": "Enters who stands in.",
+        "properties": {
+          "anyway": {
+            "description": "Store it in spite of the warnings.",
+            "type": "boolean"
+          },
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day, today or later."
+          },
+          "dutyId": {
+            "description": "TeamDuty.id.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "personId": {
+            "description": "Who stands in (TeamPerson.person_id); empty for nobody.",
+            "type": "string"
+          },
+          "replacedId": {
+            "description": "For whom, a teacher of the offering or the coach (TeamDuty.replaced_id). Each of several who are away can have a substitute of her own.",
+            "type": "string"
+          },
+          "seen": {
+            "description": "TeamDuty.substitute_id as the page showed it; empty for nobody.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveSubstituteResponse": {
+        "description": "What came of it.",
+        "properties": {
+          "warnings": {
+            "description": "What does not fit; then nothing is stored. Empty: it is stored.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamWarning"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SaveSurveyRequest": {
         "description": "Creates a survey or changes its days.",
         "properties": {
@@ -36563,6 +36859,132 @@
           "settings": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.SurveySettings",
             "description": "The settings."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveTeamMeetingRequest": {
+        "description": "Enters or changes a meeting.",
+        "properties": {
+          "anyway": {
+            "description": "Store it in spite of the warnings.",
+            "type": "boolean"
+          },
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "endsAt": {
+            "description": "The end, \"HH:MM\"; empty for none.",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "description": "TeamMeeting.version; 0 for a new one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "meetingId": {
+            "description": "The meeting; empty for a new one.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "The start, \"HH:MM\".",
+            "type": "string"
+          },
+          "title": {
+            "description": "What it is about.",
+            "type": "string"
+          },
+          "userIds": {
+            "description": "The accounts of everybody who takes part.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveTeamMeetingResponse": {
+        "description": "The meeting as stored.",
+        "properties": {
+          "id": {
+            "description": "The meeting.",
+            "type": "string"
+          },
+          "version": {
+            "description": "Its new version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "warnings": {
+            "description": "What does not fit; then nothing is stored.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamWarning"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveTeamNoteRequest": {
+        "description": "Saves a note.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day, today or later."
+          },
+          "expectedVersion": {
+            "description": "The version the page showed; 0 while nothing is stored.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level of the notes of the day.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site of the notes of the day.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text; empty for none.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The account whose note it is; empty for the notes of the day.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveTeamNoteResponse": {
+        "description": "The note as stored.",
+        "properties": {
+          "version": {
+            "description": "Its new version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           }
         },
         "type": "object"
@@ -37736,6 +38158,44 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SetTeamAwayRequest": {
+        "description": "Marks when somebody is *nicht da*.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day, today or later."
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "personId": {
+            "description": "TeamPerson.person_id; empty for the caller.",
+            "type": "string"
+          },
+          "seen": {
+            "description": "TeamPerson.away_seen as the page showed it.",
+            "type": "string"
+          },
+          "times": {
+            "description": "The times, when it is not the whole day; none for being there.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamTime"
+            },
+            "type": "array"
+          },
+          "wholeDay": {
+            "description": "The whole day.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetTeamAwayResponse": {
+        "description": "It is stored.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.epochs.v1.SetYearPlanningDateRequest": {
         "description": "Sets, moves or clears the date of the year planning.",
         "properties": {
@@ -38010,6 +38470,11 @@
           "endsAt": {
             "description": "The end, \"HH:MM\".",
             "type": "string"
+          },
+          "number": {
+            "description": "The number people read (\"W2\"), counted by the start among the times of its day; in an answer only.",
+            "format": "int32",
+            "type": "integer"
           },
           "startsAt": {
             "description": "The beginning, \"HH:MM\".",
@@ -39277,6 +39742,374 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.TeamCell": {
+        "description": "One block of a person.",
+        "properties": {
+          "duties": {
+            "description": "What she does in it.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamDuty"
+            },
+            "type": "array"
+          },
+          "place": {
+            "description": "Where she is when it is elsewhere: the site and the level by name.",
+            "type": "string"
+          },
+          "state": {
+            "description": "How she is in it.",
+            "enum": [
+              "TEAM_BLOCK_STATE_UNSPECIFIED",
+              "TEAM_BLOCK_STATE_OFF",
+              "TEAM_BLOCK_STATE_HERE",
+              "TEAM_BLOCK_STATE_ELSEWHERE",
+              "TEAM_BLOCK_STATE_AWAY"
+            ],
+            "type": "string"
+          },
+          "windowId": {
+            "description": "The window or fixed block (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TeamColleague": {
+        "description": "A colleague by name.",
+        "properties": {
+          "id": {
+            "description": "StaffPerson.id or the account, by the list.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The first name with the beginning of the last name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TeamDuty": {
+        "description": "An offering or a coaching of somebody on the day.",
+        "properties": {
+          "children": {
+            "description": "The first names of the children of a coaching, those the reader may know of.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "coaching": {
+            "description": "It is a coaching.",
+            "type": "boolean"
+          },
+          "colour": {
+            "description": "The colour of its Art, else of its subject (1–12), or that of the coachings; 0 neutral.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "elsewhere": {
+            "description": "It belongs to another site or level than the one shown.",
+            "type": "boolean"
+          },
+          "endsAt": {
+            "description": "The end, \"HH:MM\".",
+            "type": "string"
+          },
+          "id": {
+            "description": "The offering or the coaching appointment (UUID).",
+            "type": "string"
+          },
+          "open": {
+            "description": "Whoever holds it is absent and nobody stands in.",
+            "type": "boolean"
+          },
+          "replacedId": {
+            "description": "For whom a substitute is entered here (TeamPerson.person_id): the person of the row, or whom she stands in for; of what is open its first teacher or the coach.",
+            "type": "string"
+          },
+          "special": {
+            "description": "It is an offering of a special day, or a decision of a special day says who stands in: who holds it is changed there and not here.",
+            "type": "boolean"
+          },
+          "startsAt": {
+            "description": "The start, \"HH:MM\".",
+            "type": "string"
+          },
+          "substitute": {
+            "description": "The person of the row stands in for somebody.",
+            "type": "boolean"
+          },
+          "substituteId": {
+            "description": "The ID of whoever stands in for replaced_id, for SaveSubstituteRequest.seen; empty for nobody.",
+            "type": "string"
+          },
+          "substitutedBy": {
+            "description": "Who stands in for the person of the row; empty for nobody.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title of the offering with its group; empty for a coaching and when unnamed.",
+            "type": "string"
+          },
+          "unnamed": {
+            "description": "It is a personal offering of a child the reader is not close to: the title is empty.",
+            "type": "boolean"
+          },
+          "warnings": {
+            "description": "What does not fit for the person of the row.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamWarning"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TeamMeeting": {
+        "description": "A meeting of the day.",
+        "properties": {
+          "endsAt": {
+            "description": "The end, \"HH:MM\"; empty for none.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The meeting (UUID).",
+            "type": "string"
+          },
+          "mayChange": {
+            "description": "The reader may change it.",
+            "type": "boolean"
+          },
+          "people": {
+            "description": "Who takes part.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamColleague"
+            },
+            "type": "array"
+          },
+          "startsAt": {
+            "description": "The start, \"HH:MM\".",
+            "type": "string"
+          },
+          "title": {
+            "description": "What it is about.",
+            "type": "string"
+          },
+          "version": {
+            "description": "For SaveTeamMeeting.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TeamOpen": {
+        "description": "Something nobody holds because somebody is absent.",
+        "properties": {
+          "away": {
+            "description": "Who is absent.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "duty": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.TeamDuty",
+            "description": "What it is."
+          },
+          "free": {
+            "description": "Who is there at the time and not assigned, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamColleague"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TeamPerson": {
+        "description": "Somebody of the team.",
+        "properties": {
+          "awayByPlan": {
+            "description": "The staff plan has an absence of hers on the day, which this view does not change.",
+            "type": "boolean"
+          },
+          "awaySeen": {
+            "description": "The times at which she is marked *nicht da*, \"HH:MM–HH:MM\", or \"day\" for the whole day; for the office and in the own row: SetTeamAwayRequest.seen.",
+            "type": "string"
+          },
+          "cells": {
+            "description": "Her blocks in the order of the windows.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamCell"
+            },
+            "type": "array"
+          },
+          "me": {
+            "description": "It is the reader.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The first name with the beginning of the last name.",
+            "type": "string"
+          },
+          "note": {
+            "description": "Her short note.",
+            "type": "string"
+          },
+          "noteVersion": {
+            "description": "For SaveTeamNote.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "personId": {
+            "description": "The ID that the staff plan and SaveSubstitute take; empty for somebody who is in no staff plan.",
+            "type": "string"
+          },
+          "reminders": {
+            "description": "Her dates of the day, by time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamReminder"
+            },
+            "type": "array"
+          },
+          "userId": {
+            "description": "Her account; empty for somebody without a login.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TeamPlace": {
+        "description": "A site or level to choose from.",
+        "properties": {
+          "id": {
+            "description": "The ID (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TeamReminder": {
+        "description": "A date in the column *Erinnern*.",
+        "properties": {
+          "duty": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.TeamDuty",
+            "description": "A duty that stands in none of the blocks."
+          },
+          "endsAt": {
+            "description": "The end, \"HH:MM\"; empty for none.",
+            "type": "string"
+          },
+          "meetingId": {
+            "description": "The meeting to change; empty for a date of the school or a duty outside the blocks.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "The start, \"HH:MM\".",
+            "type": "string"
+          },
+          "title": {
+            "description": "What it is; empty for a coaching.",
+            "type": "string"
+          },
+          "warnings": {
+            "description": "What does not fit for the person of the row.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamWarning"
+            },
+            "type": "array"
+          },
+          "with": {
+            "description": "The others who take part.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TeamTime": {
+        "description": "A time of a day.",
+        "properties": {
+          "endsAt": {
+            "description": "The end, \"HH:MM\".",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "The start, \"HH:MM\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TeamWarning": {
+        "description": "What does not fit about an entry: the person has something else at that time, or does not work then by the staff plan. It never prevents anything.",
+        "properties": {
+          "away": {
+            "description": "She is *nicht da* then: marked on this view or absent by the staff plan.",
+            "type": "boolean"
+          },
+          "children": {
+            "description": "The first names of the children of the coaching she has, those the reader may know of.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Who, first and last name.",
+            "type": "string"
+          },
+          "outside": {
+            "description": "She does not work then; else she has something already.",
+            "type": "boolean"
+          },
+          "part": {
+            "description": "The part of the day, for outside.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
+          "place": {
+            "description": "Where she works then instead, for outside; empty for nowhere.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "When what she has begins, \"HH:MM\".",
+            "type": "string"
+          },
+          "title": {
+            "description": "What she has, its title; empty for a coaching and when unnamed.",
+            "type": "string"
+          },
+          "unnamed": {
+            "description": "What she has is a personal offering of a child the reader is not close to: the title is empty.",
+            "type": "boolean"
+          },
+          "weekday": {
+            "description": "The weekday, 1 Monday to 5 Friday, for outside.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.TickModuleRequest": {
         "description": "Ticks a child.",
         "properties": {
@@ -39438,6 +40271,11 @@
           "fixedLabel": {
             "description": "The label of a fixed block, for example \"Coaching\"; empty for a window that takes offerings.",
             "type": "string"
+          },
+          "number": {
+            "description": "The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block and an extra window.",
+            "format": "int32",
+            "type": "integer"
           },
           "offeringIds": {
             "description": "The offerings of the window, by title and group: those that take it, and those with an own time that overlaps it.",
@@ -87495,7 +88333,7 @@
     },
     "/api/v1/schulkern.epochs.v1.DaySheetService/FinishModule": {
       "post": {
-        "description": "*Fertig*: whoever is not ticked and not reported absent is missing. The module's teachers and each child's coach learn it, nobody else, and there is no deadline. ABORTED \"stale\" when other children are missing than the page said; otherwise the errors of TickModule.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Marking nicht da (per child, day and window)\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "*Fertig*: whoever is not ticked and not reported absent is missing. The module's teachers and each child's coach learn it, nobody else, and there is no deadline. ABORTED \"stale\" when other children are missing than the page said; otherwise the errors of TickModule.\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Check-in of a module\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "DaySheetService_FinishModule",
         "parameters": [
           {
@@ -87556,14 +88394,14 @@
         "tags": [
           "DaySheetService"
         ],
-        "x-schulkern-action": "epochs.daysheet.mark",
+        "x-schulkern-action": "epochs.daysheet.checkin",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "ABORTED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Marking nicht da (per child, day and window)",
+        "x-schulkern-profiles-row": "Check-in of a module",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "stale"
@@ -87571,6 +88409,10 @@
         "x-schulkern-roles": [
           "TEACHER",
           "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -87758,7 +88600,7 @@
     },
     "/api/v1/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns": {
       "post": {
-        "description": "The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missing (#521). PERMISSION_DENIED \"daysheet\" for others; INVALID_ARGUMENT \"date\", \"grid_id\"; NOT_FOUND \"grid\"; FAILED_PRECONDITION \"outside_epoch\", \"weekend\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Day sheet Tagblatt (PDF)\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missing (#521). Whoever of the team is neither a teacher nor of the office gets the lessons alone in which she stands in, on the day itself. PERMISSION_DENIED \"daysheet\" for others; INVALID_ARGUMENT \"date\", \"grid_id\"; NOT_FOUND \"grid\"; FAILED_PRECONDITION \"outside_epoch\", \"weekend\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Check-in of a module\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "DaySheetService_ListModuleCheckIns",
         "requestBody": {
           "content": {
@@ -87809,7 +88651,7 @@
         "tags": [
           "DaySheetService"
         ],
-        "x-schulkern-action": "epochs.daysheet.read",
+        "x-schulkern-action": "epochs.daysheet.checkin",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "PERMISSION_DENIED",
@@ -87819,7 +88661,7 @@
         ],
         "x-schulkern-command": false,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Day sheet Tagblatt (PDF)",
+        "x-schulkern-profiles-row": "Check-in of a module",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
           "daysheet",
@@ -87832,6 +88674,10 @@
         "x-schulkern-roles": [
           "TEACHER",
           "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -88021,7 +88867,7 @@
     },
     "/api/v1/schulkern.epochs.v1.DaySheetService/TickModule": {
       "post": {
-        "description": "Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn. INVALID_ARGUMENT \"offering_id\", \"student_id\", \"idempotency_key\"; NOT_FOUND \"offering\", \"student\"; PERMISSION_DENIED \"offering\"; FAILED_PRECONDITION \"done\" for taking back a tick of a finished check-in.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Marking nicht da (per child, day and window)\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn. INVALID_ARGUMENT \"offering_id\", \"student_id\", \"idempotency_key\"; NOT_FOUND \"offering\", \"student\"; PERMISSION_DENIED \"offering\"; FAILED_PRECONDITION \"done\" for taking back a tick of a finished check-in.\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Check-in of a module\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "DaySheetService_TickModule",
         "parameters": [
           {
@@ -88081,7 +88927,7 @@
         "tags": [
           "DaySheetService"
         ],
-        "x-schulkern-action": "epochs.daysheet.mark",
+        "x-schulkern-action": "epochs.daysheet.checkin",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "INVALID_ARGUMENT",
@@ -88091,7 +88937,7 @@
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Marking nicht da (per child, day and window)",
+        "x-schulkern-profiles-row": "Check-in of a module",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "offering_id",
@@ -88104,6 +88950,10 @@
         "x-schulkern-roles": [
           "TEACHER",
           "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -96352,7 +97202,8 @@
                     {
                       "weekday": "\u003cnumber\u003e",
                       "startsAt": "\u003cstarts at\u003e",
-                      "endsAt": "\u003cends at\u003e"
+                      "endsAt": "\u003cends at\u003e",
+                      "number": "\u003cnumber\u003e"
                     }
                   ],
                   "windowOpens": "\u003ctime, RFC 3339\u003e",
@@ -98079,6 +98930,813 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TeamDayService/GetOfferingTimeWarnings": {
+      "post": {
+        "description": "What does not fit about the time of an offering, asked before it is saved: a teacher of it has another offering or a coaching then, or does not work then by the staff plan on any of the days left in the epoch. Marks, absences and meetings of single days say nothing about a weekly time. Nothing is stored. Empty when no school day of the weekday is left. INVALID_ARGUMENT \"epoch_id\", \"weekday\", \"starts_at\", \"ends_at\", \"offering_id\", \"grid_id\", \"room_id\", \"teacher_ids\"; NOT_FOUND \"epoch\"; PERMISSION_DENIED \"team_day\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Day sheet, view Team\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TeamDayService_GetOfferingTimeWarnings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
+                "weekday": "\u003cnumber\u003e",
+                "startsAt": "\u003cstarts at\u003e",
+                "endsAt": "\u003cends at\u003e",
+                "gridId": "\u003cid from a List... answer\u003e",
+                "roomId": "\u003cid from a List... answer\u003e",
+                "teacherIds": [
+                  "\u003cid from a List... answer\u003e"
+                ],
+                "keepsLead": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetOfferingTimeWarningsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetOfferingTimeWarningsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What does not fit about the time of an offering, asked before it is saved: a teacher of it has another offering or a coaching then, or does not work then by the staff plan on any of the days left in the epoch.",
+        "tags": [
+          "TeamDayService"
+        ],
+        "x-schulkern-action": "epochs.teamday",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet, view Team",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "epoch_id",
+          "weekday",
+          "starts_at",
+          "ends_at",
+          "offering_id",
+          "grid_id",
+          "room_id",
+          "teacher_ids",
+          "epoch",
+          "team_day"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TeamDayService/GetTeamDay": {
+      "post": {
+        "description": "The team of a day at a site with a level: everybody who works there by the staff plan, with an offering or not, and whoever has something to do there besides, by name. Without a date it is today, or the first school day of the epoch asked for when that one does not hold today. INVALID_ARGUMENT \"epoch_id\", \"date\", \"site_id\", \"level_id\"; NOT_FOUND \"epoch\", \"site\", \"level\"; FAILED_PRECONDITION \"outside_epoch\", \"other_epoch\", \"weekend\" as in DaySheetService.GetDaySheet; PERMISSION_DENIED \"team_day\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Day sheet, view Team\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TeamDayService_GetTeamDay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "date": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetTeamDayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetTeamDayResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The team of a day at a site with a level: everybody who works there by the staff plan, with an offering or not, and whoever has something to do there besides, by name.",
+        "tags": [
+          "TeamDayService"
+        ],
+        "x-schulkern-action": "epochs.teamday",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet, view Team",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "epoch_id",
+          "date",
+          "site_id",
+          "level_id",
+          "epoch",
+          "site",
+          "level",
+          "outside_epoch",
+          "other_epoch",
+          "weekend",
+          "team_day"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TeamDayService/GetTeamDayPdf": {
+      "post": {
+        "description": "The same as an A4 portrait PDF in the caller's language, for the team alone. The errors of GetTeamDay, NOT_FOUND \"epoch\" while the school has none, and FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Day sheet, view Team\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TeamDayService_GetTeamDayPdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "day": {
+                  "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                  "date": {
+                    "year": 2027,
+                    "month": 1,
+                    "day": 11
+                  },
+                  "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                  "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetTeamDayPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetTeamDayPdfResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The same as an A4 portrait PDF in the caller's language, for the team alone.",
+        "tags": [
+          "TeamDayService"
+        ],
+        "x-schulkern-action": "epochs.teamday",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet, view Team",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "epoch",
+          "too_large"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TeamDayService/RemoveTeamMeeting": {
+      "post": {
+        "description": "Removes a meeting and tells the others. INVALID_ARGUMENT \"idempotency_key\"; NOT_FOUND \"meeting\"; ABORTED \"stale\"; PERMISSION_DENIED \"team_day\", \"others\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Day sheet, view Team\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TeamDayService_RemoveTeamMeeting",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "meetingId": "\u003cid from a List... answer\u003e",
+                "expectedVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.RemoveTeamMeetingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.RemoveTeamMeetingResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a meeting and tells the others.",
+        "tags": [
+          "TeamDayService"
+        ],
+        "x-schulkern-action": "epochs.teamday",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet, view Team",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "meeting",
+          "stale",
+          "team_day",
+          "others"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TeamDayService/SaveSubstitute": {
+      "post": {
+        "description": "Enters who stands in for one person at a lesson on one day, or nobody. Whoever stands in, and whoever does not any more, is told, without a reason and without the name of a child. The office alone. Whoever has something else at that time or does not work then: the answer holds the warnings and nothing is stored until the request says \"anyway\". INVALID_ARGUMENT \"date\" (a day that is over), \"duty_id\", \"replaced_id\", \"person_id\", \"idempotency_key\"; NOT_FOUND \"duty\" (it does not take place on the day), \"replaced\" (she does not hold it), \"person\" (nobody of the staff plan); FAILED_PRECONDITION \"own\" for whoever holds it anyway, \"special_day\" for what is arranged at a special day, and \"kept\" for a coaching of a child whom a pickup restriction keeps from her; ABORTED \"stale\" when somebody else changed it since; PERMISSION_DENIED \"team_day\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Day sheet, view Team\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TeamDayService_SaveSubstitute",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "date": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "dutyId": "\u003cid from a List... answer\u003e",
+                "personId": "\u003cid from a List... answer\u003e",
+                "seen": "\u003cseen\u003e",
+                "anyway": "\u003ctrue or false: ask the person\u003e",
+                "replacedId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSubstituteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSubstituteResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Enters who stands in for one person at a lesson on one day, or nobody.",
+        "tags": [
+          "TeamDayService"
+        ],
+        "x-schulkern-action": "epochs.teamday",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet, view Team",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "anyway",
+          "date",
+          "duty_id",
+          "replaced_id",
+          "person_id",
+          "idempotency_key",
+          "duty",
+          "replaced",
+          "person",
+          "own",
+          "special_day",
+          "kept",
+          "stale",
+          "team_day"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TeamDayService/SaveTeamMeeting": {
+      "post": {
+        "description": "Enters or changes a meeting with its people: a date for the team alone, which stands under *Termine* and in the calendars of those who take part. The office every one, everybody else of the staff those she takes part in before and after. The others are told. Warnings as in SaveSubstitute. INVALID_ARGUMENT \"date\" (a day that is over, more than a year ahead or in no school year), \"starts_at\", \"ends_at\", \"title\" (empty or more than 100 characters), \"user_ids\" (nobody, more than 200, or somebody who is not of the staff), \"idempotency_key\"; NOT_FOUND \"meeting\"; ABORTED \"stale\"; FAILED_PRECONDITION \"too_many\" (2000 in a school year); PERMISSION_DENIED \"team_day\", \"others\" for a meeting without herself.\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Day sheet, view Team\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TeamDayService_SaveTeamMeeting",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "meetingId": "\u003cid from a List... answer\u003e",
+                "expectedVersion": "\u003cnumber\u003e",
+                "date": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "startsAt": "\u003cstarts at\u003e",
+                "endsAt": "\u003cends at\u003e",
+                "title": "\u003ctitle\u003e",
+                "userIds": [
+                  "\u003cid from a List... answer\u003e"
+                ],
+                "anyway": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveTeamMeetingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveTeamMeetingResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Enters or changes a meeting with its people: a date for the team alone, which stands under *Termine* and in the calendars of those who take part.",
+        "tags": [
+          "TeamDayService"
+        ],
+        "x-schulkern-action": "epochs.teamday",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet, view Team",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "date",
+          "starts_at",
+          "ends_at",
+          "title",
+          "user_ids",
+          "idempotency_key",
+          "meeting",
+          "stale",
+          "too_many",
+          "team_day",
+          "others"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TeamDayService/SaveTeamNote": {
+      "post": {
+        "description": "Saves a note: the one of a person in her row, at most 120 characters, by herself or the office; or the one of the day at a site with a level, at most 500, by the office. Nobody is told. INVALID_ARGUMENT \"date\", \"text\", \"idempotency_key\"; NOT_FOUND \"person\", \"site\", \"level\"; ABORTED \"stale\"; PERMISSION_DENIED \"team_day\", \"others\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Day sheet, view Team\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TeamDayService_SaveTeamNote",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "date": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "userId": "\u003cid from a List... answer\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "levelId": "\u003cid from a List... answer\u003e",
+                "text": "\u003ctext\u003e",
+                "expectedVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveTeamNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveTeamNoteResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves a note: the one of a person in her row, at most 120 characters, by herself or the office; or the one of the day at a site with a level, at most 500, by the office.",
+        "tags": [
+          "TeamDayService"
+        ],
+        "x-schulkern-action": "epochs.teamday",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet, view Team",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "date",
+          "text",
+          "idempotency_key",
+          "person",
+          "site",
+          "level",
+          "stale",
+          "team_day",
+          "others"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TeamDayService/SetTeamAway": {
+      "post": {
+        "description": "Marks at which times of a day a person is *nicht da*, in place of what was marked. The mark is of this view alone: it is no absence of the staff plan, and neither the lunch, the alarm, the list of who is at the school nor the pay know it. The office everybody, everybody else herself. Nobody is told. INVALID_ARGUMENT \"date\" (a day that is over), \"times\" (over each other or without an end), \"idempotency_key\"; NOT_FOUND \"person\"; ABORTED \"stale\" when somebody else changed it since; PERMISSION_DENIED \"team_day\", \"others\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Day sheet, view Team\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TeamDayService_SetTeamAway",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "date": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "personId": "\u003cid from a List... answer\u003e",
+                "wholeDay": "\u003ctrue or false: ask the person\u003e",
+                "times": [
+                  {
+                    "startsAt": "\u003cstarts at\u003e",
+                    "endsAt": "\u003cends at\u003e"
+                  }
+                ],
+                "seen": "\u003cseen\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SetTeamAwayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SetTeamAwayResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Marks at which times of a day a person is *nicht da*, in place of what was marked.",
+        "tags": [
+          "TeamDayService"
+        ],
+        "x-schulkern-action": "epochs.teamday",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet, view Team",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "date",
+          "times",
+          "idempotency_key",
+          "person",
+          "stale",
+          "team_day",
+          "others"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -113856,6 +115514,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.TeacherService.",
       "name": "TeacherService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.TeamDayService.",
+      "name": "TeamDayService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.TimetableService.",

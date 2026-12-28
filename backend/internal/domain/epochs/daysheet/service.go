@@ -45,6 +45,11 @@ func (s *Service) facts(ctx context.Context, db catalog.DB, now time.Time, day t
 	if r.err != nil {
 		return nil, r.err
 	}
+	// Whoever stands in for a lesson of the day marks its children on that day (REQ-CUST-GOV-102).
+	instead, err := s.duty.StandsInLesson(ctx, db, day, user)
+	if err != nil {
+		return nil, err
+	}
 	coaches, err := coached(ctx, db, day, user)
 	if err != nil {
 		return nil, err
@@ -66,6 +71,9 @@ func (s *Service) facts(ctx context.Context, db catalog.DB, now time.Time, day t
 		out[x.ID] = authz.NotThereFacts{OwnPlace: !own[x.ID] && slices.ContainsFunc(places, func(at onsite.PlannedAt) bool {
 			return at.SiteID == x.SiteID && (at.LevelID == "" || at.LevelID == x.LevelID)
 		})}
+	}
+	for _, id := range instead {
+		teaches[id] = true
 	}
 	for id := range teaches {
 		f := out[id]
@@ -135,7 +143,7 @@ func (s *Service) GetDaySheet(ctx context.Context, req *epochsv1.GetDaySheetRequ
 		}
 	}
 	for _, w := range v.windows {
-		out.Windows = append(out.Windows, &epochsv1.DaySheetWindow{Id: w.ID, Position: int32(w.Position), StartsAt: w.Start, EndsAt: w.End, Fixed: w.Fixed, Label: w.Label})
+		out.Windows = append(out.Windows, &epochsv1.DaySheetWindow{Id: w.ID, Position: int32(w.Position), Number: int32(w.Number), StartsAt: w.Start, EndsAt: w.End, Fixed: w.Fixed, Label: w.Label})
 	}
 	for _, person := range v.people {
 		if person.Staff {
@@ -263,7 +271,7 @@ func inEpoch(ctx context.Context, db catalog.DB, day time.Time) (catalog.Epoch, 
 func marksList(ctx context.Context, db catalog.DB, day time.Time, student, window string) ([]*epochsv1.NotThereMark, error) {
 	r := &reader{ctx: ctx, db: db}
 	list := rows(r, `
-		SELECT m.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), m.window_id::text, w.position,
+		SELECT m.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), m.window_id::text, w.position, window_number(w.grid_id, w.weekday, w.position),
 		       coalesce(u.first_name || ' ' || u.last_name, ''), m.marked_at
 		FROM not_there_marks m
 		JOIN students st ON st.student_id = m.student_id
@@ -276,7 +284,7 @@ func marksList(ctx context.Context, db catalog.DB, day time.Time, student, windo
 		func(row pgx.CollectableRow) (*epochsv1.NotThereMark, error) {
 			m := &epochsv1.NotThereMark{}
 			var at time.Time
-			err := row.Scan(&m.StudentId, &m.StudentName, &m.ClassName, &m.WindowId, &m.Position, &m.MarkedByName, &at)
+			err := row.Scan(&m.StudentId, &m.StudentName, &m.ClassName, &m.WindowId, &m.Position, &m.Number, &m.MarkedByName, &at)
 			m.MarkedAt = timestamppb.New(at)
 			return m, err
 		}, dateText(day), student, window)

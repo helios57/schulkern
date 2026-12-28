@@ -87,7 +87,29 @@ type planBlock struct {
 	lane              int
 }
 
-// planRow is a line of the week: the windows of one position (W1, W2, …), or extra windows (no label).
+// windowNumber is what people read at windows that share a line or a column of the week: "4", or "4/5" when a fixed block shifts the number on some days;
+// "" when none of them has one.
+func windowNumber(numbers []int32) string {
+	list := slices.Clone(numbers)
+	slices.Sort(list)
+	var out []string
+	for _, n := range slices.Compact(list) {
+		if n > 0 {
+			out = append(out, strconv.Itoa(int(n)))
+		}
+	}
+	return strings.Join(out, "/")
+}
+
+// windowLabel is it with the letter: "W4".
+func windowLabel(numbers []int32) string {
+	if n := windowNumber(numbers); n != "" {
+		return "W" + n
+	}
+	return ""
+}
+
+// planRow is a line of the week: the windows of one position (W1, W2, …), or extra windows and fixed blocks (no label).
 type planRow struct {
 	row   int32
 	label string
@@ -155,15 +177,16 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse, waiting bool) pl
 	var out plan
 	windows := c.holding(v)
 	out.windows = windows
-	// The rows are the positions of the windows (W1, W2, …), whose windows have the times of their weekday, and the extra windows between.
+	// The rows are the positions of the windows, whose windows have the times of their weekday, and the extra windows between.
+	numbers := map[int32][]int32{}
 	for _, w := range windows {
-		r := planRow{row: w.Row}
-		if w.Position > 0 {
-			r.label = "W" + strconv.Itoa(int(w.Position))
+		if _, ok := numbers[w.Row]; !ok {
+			out.rows = append(out.rows, planRow{row: w.Row})
 		}
-		if !slices.Contains(out.rows, r) {
-			out.rows = append(out.rows, r)
-		}
+		numbers[w.Row] = append(numbers[w.Row], w.Number)
+	}
+	for i, r := range out.rows {
+		out.rows[i].label = windowLabel(numbers[r.row])
 	}
 	sort.Slice(out.rows, func(i, j int) bool { return out.rows[i].row < out.rows[j].row })
 	rowOf := out.rowOf

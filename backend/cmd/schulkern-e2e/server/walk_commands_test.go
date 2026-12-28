@@ -444,6 +444,12 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 		}
 		return []proto.Message{&commv1.CancelAnnouncementRequest{IdempotencyKey: uuid.New().String(), AnnouncementId: saved.Announcement.Id, Version: saved.Announcement.Version}}
 	},
+	"/schulkern.epochs.v1.TeamDayService/RemoveTeamMeeting": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		var made epochsv1.SaveTeamMeetingResponse
+		who.Unary("/schulkern.epochs.v1.TeamDayService/SaveTeamMeeting", &epochsv1.SaveTeamMeetingRequest{IdempotencyKey: uuid.New().String(), Date: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 23},
+			Title: "Rundgang", StartsAt: "16:00", UserIds: []string{w.neutral["user_id"]}, Anyway: true}, &made)
+		return []proto.Message{&epochsv1.RemoveTeamMeetingRequest{IdempotencyKey: uuid.New().String(), MeetingId: made.Id, ExpectedVersion: made.Version}}
+	},
 	"/schulkern.comm.v1.ConferenceService/PublishConferences": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&commv1.PublishConferencesRequest{IdempotencyKey: uuid.New().String(), TeacherId: w.neutral["teacher_id"],
 			Audience: &commv1.Audience{Kind: commv1.AudienceKind_AUDIENCE_KIND_CLASSES, Ids: []string{w.neutral["class_id"]}}, Day: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 11},

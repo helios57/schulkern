@@ -481,6 +481,15 @@ const ActionRuleOwner Action = "override.decide"
 // admin. Students, guardians and the rest are denied.
 const ActionDaySheet Action = "epochs.daysheet.read"
 
+// ActionTeamDay is the view *Team* of the day sheet (TeamDayService, #565): the PROFILES §3 row "Day sheet, view *Team*", R everybody of the staff but the
+// data protection auditor. The service decides who enters: the office everything, everybody else the meetings she takes part in, *nicht da* at herself and her own note.
+const ActionTeamDay Action = "epochs.teamday"
+
+// ActionModuleCheckIn is the check-in of a module (DaySheetService ListModuleCheckIns, TickModule and FinishModule): the PROFILES §3 row "Check-in of a module",
+// ✓ secretary and school admin, R every teacher and ◐ for the modules she holds on the day; everybody else of the staff but the data protection auditor ◐ only
+// for the lesson in which she stands in, on that day (the service decides, REQ-CUST-GOV-102). It opens nothing else about a child.
+const ActionModuleCheckIn Action = "epochs.daysheet.checkin"
+
 // ActionCatalogScope is saving the level and site that *Alle Module der Schule* and the offerings of an epoch are narrowed to
 // (CatalogService SetCatalogScope, slice 2E.8): the PROFILES §3 row "Narrow *Alle Module der Schule* and the offerings of an
 // epoch to one level at one site", ✓ every teacher and the school admin, each for her own choice. The secretary has no
@@ -930,7 +939,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionAttendance, ActionVisits, ActionEvacuation, ActionActOnMissing, ActionRollCall:
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSecretary|RoleSchoolAdmin) != 0
-	case ActionStaffOwn:
+	case ActionStaffOwn, ActionTeamDay, ActionModuleCheckIn:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
 	case ActionPeople, ActionEvacuationLog, ActionRollCallExport, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionHolidayFile, ActionPickupRead, ActionYearPrepare:
 		return s.Roles&Office != 0

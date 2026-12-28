@@ -118,8 +118,8 @@ export async function specialDay(admin: RawRpc, epochId: string): Promise<Specia
         lastDay: day(11, 13),
         places: [{ siteId, levelId }],
         times: [
-          { weekday: 0, startsAt: '08:00', endsAt: '12:00' },
-          { weekday: 0, startsAt: '13:30', endsAt: '15:30' },
+          { weekday: 0, startsAt: '08:00', endsAt: '12:00', number: 0 },
+          { weekday: 0, startsAt: '13:30', endsAt: '15:30', number: 0 },
         ],
         windowOpens: new Date('2026-10-05T08:00:00+02:00'),
         windowCloses: new Date('2026-10-16T18:00:00+02:00'),

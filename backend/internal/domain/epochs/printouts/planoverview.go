@@ -23,14 +23,17 @@ func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, week halfdays.
 	morning := true
 	for i := range pl.rows {
 		var column *epochsv1.PlanOverviewColumn
-		first := ""
+		first, numbers := "", []int32{}
 		for wd := 1; wd <= 5; wd++ {
 			if w := at[[2]int{wd, i}]; w != nil {
 				if column == nil {
 					column, first = &epochsv1.PlanOverviewColumn{Position: w.Position, StartsAt: w.StartsAt, EndsAt: w.EndsAt}, w.StartsAt
 				}
-				first = min(first, w.StartsAt)
+				first, numbers = min(first, w.StartsAt), append(numbers, w.Number)
 			}
+		}
+		if column != nil {
+			column.Number = windowNumber(numbers)
 		}
 		out.Columns = append(out.Columns, column)
 		if morning = morning && halfdays.BeforeNoon(first, parts.Noon); morning {

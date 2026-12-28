@@ -562,7 +562,9 @@ type PlanOverviewColumn struct {
 	// "HH:MM": the times on the first day that has the window.
 	StartsAt string `protobuf:"bytes,2,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	// "HH:MM".
-	EndsAt        string `protobuf:"bytes,3,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	EndsAt string `protobuf:"bytes,3,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	// The number of its windows as people read it (GridWindow.number), "4/5" when a fixed block shifts it on some days; empty for none.
+	Number        string `protobuf:"bytes,4,opt,name=number,proto3" json:"number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -614,6 +616,13 @@ func (x *PlanOverviewColumn) GetStartsAt() string {
 func (x *PlanOverviewColumn) GetEndsAt() string {
 	if x != nil {
 		return x.EndsAt
+	}
+	return ""
+}
+
+func (x *PlanOverviewColumn) GetNumber() string {
+	if x != nil {
+		return x.Number
 	}
 	return ""
 }
@@ -1426,11 +1435,12 @@ const file_schulkern_epochs_v1_plan_overview_proto_rawDesc = "" +
 	"\acolumns\x18\x01 \x03(\v2'.schulkern.epochs.v1.PlanOverviewColumnR\acolumns\x12\x18\n" +
 	"\amorning\x18\x02 \x01(\x05R\amorning\x128\n" +
 	"\x04days\x18\x03 \x03(\v2$.schulkern.epochs.v1.PlanOverviewDayR\x04days\x12B\n" +
-	"\bunplaced\x18\x04 \x03(\v2&.schulkern.epochs.v1.PlanOverviewEntryR\bunplaced\"f\n" +
+	"\bunplaced\x18\x04 \x03(\v2&.schulkern.epochs.v1.PlanOverviewEntryR\bunplaced\"~\n" +
 	"\x12PlanOverviewColumn\x12\x1a\n" +
 	"\bposition\x18\x01 \x01(\x05R\bposition\x12\x1b\n" +
 	"\tstarts_at\x18\x02 \x01(\tR\bstartsAt\x12\x17\n" +
-	"\aends_at\x18\x03 \x01(\tR\x06endsAt\"h\n" +
+	"\aends_at\x18\x03 \x01(\tR\x06endsAt\x12\x16\n" +
+	"\x06number\x18\x04 \x01(\tR\x06number\"h\n" +
 	"\x0fPlanOverviewDay\x12\x18\n" +
 	"\aweekday\x18\x01 \x01(\x05R\aweekday\x12;\n" +
 	"\x05cells\x18\x02 \x03(\v2%.schulkern.epochs.v1.PlanOverviewCellR\x05cells\"\xef\x01\n" +

@@ -74,6 +74,9 @@ export const offeringDays = (f: SpecialOfferingFields | undefined, locale: strin
 export const hours = (x: { startsAt: string; endsAt: string } | undefined): string =>
   x ? `${x.startsAt}–${x.endsAt}` : '';
 
+/** A time of a special day with the number of its block. */
+export const blockHours = (t: SpecialDayTime): string => `W${t.number} ${hours(t)}`;
+
 /** Room and teachers, as far as they are known. */
 export const placeText = (o: SpecialOffering): string =>
   [o.roomName, o.teacherNames.join(', ')].filter(Boolean).join(' · ');
@@ -143,7 +146,7 @@ export function dayDraft(day?: SpecialDay): DayDraft {
     places: [...(f?.places ?? [])],
     classIds: [...(f?.classIds ?? [])],
     studentIds: [...(f?.studentIds ?? [])],
-    times: f?.times.length ? [...f.times] : [{ weekday: 0, startsAt: '08:00', endsAt: '12:00' }],
+    times: f?.times.length ? [...f.times] : [{ weekday: 0, startsAt: '08:00', endsAt: '12:00', number: 0 }],
     opens: opens ? zurichDay(opens) : '',
     opensAt: opens ? zurichTime(opens) : '08:00',
     closes: closes ? zurichDay(closes) : '',

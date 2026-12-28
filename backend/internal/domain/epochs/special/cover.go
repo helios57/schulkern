@@ -105,6 +105,10 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 				return err
 			}
 		}
+		// An entry of the view Team for the same lesson gives way to the decision.
+		if err := covers.SettleDays(ctx, tx, now, b); err != nil {
+			return err
+		}
 		if err := b.Close(ctx, tx); err != nil {
 			return err
 		}

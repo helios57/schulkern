@@ -183,6 +183,7 @@ var noChild = map[string]string{
 	"epochs.offering_cancelled":        "an offering by its title, no child",
 	"epochs.offering_cancelled_plan":   "an offering by its title, no child",
 	"epochs.offering_changed":          "an offering by its title, no child",
+	"epochs.substitute":                "an offering by its title, no child",
 	"epochs.offerings_copied":          "an offering by its title, no child",
 	"epochs.offerings_created":         "an offering by its title, no child",
 	"epochs.offerings_imported":        "an offering by its title, no child",
@@ -236,6 +237,8 @@ var openAnswers = map[string]map[string]string{
 	"/schulkern.epochs.v1.CatalogService/ReleaseOffering":              {markModule: "the offering itself", markRoom: "the offering itself"},
 	"/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf":              {markModule: "the offerings of a day, without her"},
 	"/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns":          {markModule: "the offerings of a day, without her"},
+	"/schulkern.epochs.v1.TeamDayService/GetTeamDay":                   {markModule: "the offerings of a day, without her"},
+	"/schulkern.epochs.v1.TeamDayService/GetTeamDayPdf":                {markModule: "the offerings of a day, without her"},
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": {markModule: "the offering itself, without her", markRoom: "the offering itself, without her"},
 	"/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback":       {markModule: "the offering itself, without her"},
 	"/schulkern.epochs.v1.ExportService/ExportControlSheet":            {markModule: "the offering itself, without her", markRoom: "the offering itself, without her"},
@@ -606,6 +609,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"user_id": {w.sandraUser, lukasID}, "user_ids": {w.sandraUser}, "add_user_ids": {lukasID}, "remove_user_ids": {lukasID}, "guardian_id": {w.sandra}, "guardian_ids": {w.sandra}, "overwrite_ids": {}, "guardian_user_id": {w.sandraUser}, "target_id": student,
 		"for_user_id": {"", w.sandraUser}, "also_student_ids": student,
 		"epoch_id": {epoch}, "source_epoch_id": {epoch}, "target_epoch_id": {epoch}, "offering_id": {offering, personal}, "alternative_offering_id": {""}, "target_offering_id": {personal},
+		"duty_id": append([]string{offering, personal}, one(`SELECT appointment_id::text FROM coaching_appointments WHERE note = 'ZMARKCOACH'`)...), "teacher_ids": {lukasID}, "replaced_id": {lukasID},
 		"linked_offering_ids": {offering}, "module_id": {module}, "enrolment_id": {enrolled.Enrolment.Id},
 		"replace_enrolment_id": {""}, "instead_enrolment_id": {enrolled.Enrolment.Id}, "enrolment_ids": {enrolled.Enrolment.Id}, "appointment_id": one(`SELECT appointment_id::text FROM coaching_appointments WHERE note = 'ZMARKCOACH'`),
 		"announcement_id": {event.Announcement.Id, both.Announcement.Id}, "slot_id": {slot}, "booking_id": one(`SELECT booking_id::text FROM conference_bookings LIMIT 1`),
@@ -666,12 +670,12 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
 		"deputy_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "offer_id", "other_user_ids",
-		"suggestion_id", "copy_id"} {
+		"suggestion_id", "copy_id", "meeting_id"} {
 		w.ids[name] = []string{nobody}
 	}
 	w.neutral = map[string]string{"chore_id": w.ids["chore_id"][0], "term_id": epoch, "student_id": leo, "student_ids": leo, "guardian_id": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`), "guardian_ids": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`),
 		"user_id": lukasID, "user_ids": lukasID, "teacher_id": lukasID, "coach_user_id": lukasID, "teacher_user_id": lukasID, "class_teacher_id": lukasID, "successor_user_id": w.userID(seed.TeacherNamed("Lang").Person()),
-		"driver_user_id": w.userID(seed.Beat), "offering_id": offering, "module_id": module, "class_id": class, "class_ids": class, "epoch_id": epoch, "room_id": room, "subject_id": subject,
+		"driver_user_id": w.userID(seed.Beat), "offering_id": offering, "duty_id": offering, "module_id": module, "class_id": class, "class_ids": class, "epoch_id": epoch, "room_id": room, "subject_id": subject,
 		"service_id": service, "field_id": field, "route_id": line.Route.Id, "grid_id": w.text(`SELECT time_grid_id::text FROM time_grids WHERE is_default`), "level_id": w.ids["level_ids"][0], "level_ids": w.ids["level_ids"][0],
 		"kind_id": w.text(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`), "date_id": w.ids["date_id"][0], "academic_year_id": w.ids["academic_year_id"][0], "delegate_id": w.userID(seed.Lukas),
 		"visit_id": w.ids["visit_id"][0], "category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0],

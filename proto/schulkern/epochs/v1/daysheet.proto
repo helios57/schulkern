@@ -51,7 +51,8 @@ service DaySheetService {
   // file over 240 KiB.
   rpc GetDaySheetPdf(GetDaySheetPdfRequest) returns (GetDaySheetPdfResponse);
   // The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's
-  // teachers and the office) or coaches a child who is there and who is missing (REQ-CUST-SAFE-016, #521). PERMISSION_DENIED "daysheet" for others; INVALID_ARGUMENT "date", "grid_id"; NOT_FOUND "grid";
+  // teachers and the office) or coaches a child who is there and who is missing (REQ-CUST-SAFE-016, #521). Whoever of the team is neither a teacher nor of the
+  // office gets the lessons alone in which she stands in, on the day itself (REQ-CUST-GOV-102). PERMISSION_DENIED "daysheet" for others; INVALID_ARGUMENT "date", "grid_id"; NOT_FOUND "grid";
   // FAILED_PRECONDITION "outside_epoch", "weekend".
   rpc ListModuleCheckIns(ListModuleCheckInsRequest) returns (ListModuleCheckInsResponse);
   // Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.
@@ -89,6 +90,8 @@ message DaySheetWindow {
   bool fixed = 5;
   // The label of a fixed block; empty for a module window.
   string label = 6;
+  // The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block.
+  int32 number = 7;
 }
 
 // What a student attends in one window.
@@ -206,6 +209,8 @@ message NotThereMark {
   string marked_by_name = 6;
   // When it was set.
   google.protobuf.Timestamp marked_at = 7;
+  // The number of the window, DaySheetWindow.number.
+  int32 number = 8;
 }
 
 // Asks for the marks of one date.

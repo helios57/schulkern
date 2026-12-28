@@ -31,7 +31,8 @@ export class ModuleChecks {
 
   readonly date = input.required<LocalDate>();
   readonly gridId = input.required<string>();
-  readonly windowId = input.required<string>();
+  /** Empty for all that is there, wherever it stands: whoever stands in for the day and is no teacher. */
+  readonly windowId = input('');
   readonly search = input.required<ListSearch>();
 
   private readonly all = signal<readonly ModuleCheckIn[]>([]);
@@ -46,7 +47,7 @@ export class ModuleChecks {
 
   protected readonly modules = computed(() =>
     this.all()
-      .filter((m) => m.windowIds.includes(this.windowId()))
+      .filter((m) => !this.windowId() || m.windowIds.includes(this.windowId()))
       .map((m) => {
         const children = m.children.map((c) => {
           const here = this.unsaved().get(`${m.offeringId} ${c.studentId}`)?.here;

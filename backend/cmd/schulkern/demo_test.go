@@ -532,6 +532,19 @@ func TestDemo_signInGivesOnlyAPersonaAndExactlyItsRoles(t *testing.T) {
 	}
 }
 
+// demoTeamDay: the day sheet of the team has a colleague who is not there, an open lesson and one with a substitute, a meeting and notes (REQ-CUST-GOV-100 to -103).
+func demoTeamDay(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	var got string
+	if err := pool.QueryRow(context.Background(), `SELECT concat_ws(' ', (SELECT count(*) > 0 FROM team_away_marks), (SELECT count(*) FROM day_substitutions),
+		(SELECT count(*) FROM school_dates WHERE meeting), (SELECT count(*) FROM team_day_notes), (SELECT count(*) FROM team_person_notes))`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if want := "t 1 1 1 1"; got != want {
+		t.Errorf("the day sheet of the team: %s, want %s", got, want)
+	}
+}
+
 // demoListsOfLukas: whatever address his account has, the lists of the teacher are his own and never templates for all, and his Schulfest has its question to the
 // parents with answers (seed.WriteDemoChildLists).
 func demoListsOfLukas(t *testing.T, pool *pgxpool.Pool) {
@@ -570,6 +583,7 @@ func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
 	if r := schulkern(t, bin, bound, "demo-reset"); r.code != 0 {
 		t.Fatalf("demo-reset with testers: %d\n%s", r.code, r.output())
 	}
+	demoTeamDay(t, pool)
 	demoListsOfLukas(t, pool)
 	// Testers and the domain together are refused, and nothing changes.
 	both := resetEnv(db, strings.Join(bindings, ","), blobs)

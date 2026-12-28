@@ -7,6 +7,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { CatalogScope, Module, ModuleKind, OfferingLink } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
+import type { TeamWarning } from '../../../../gen/schulkern/epochs/v1/teamday';
 import { I18n } from '../../../core/i18n/i18n';
 import { WayBack } from '../../../core/way-back';
 import { value } from '../../../core/people/labels';
@@ -17,7 +18,9 @@ import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, meta, subjectName } from './labels';
 import { ALL_EPOCHS, EpochGroup, byModule, byline, epochGroups, firstEpoch, teachersOf } from './module-catalog';
 import { ModulesApi } from './modules.api';
+import { SaveAnyway } from '../office/team-warnings';
 import { CatalogScopeBar } from './scope';
+import { unfitTime } from './time-question';
 import { TeacherApi } from './teacher.api';
 import { ruleCount, rulesLine } from './rules';
 import { DAYS, colourOf, droppedWeeks, nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
@@ -40,7 +43,7 @@ const NO_SUBJECT = '-';
  */
 @Component({
   selector: 'sk-modules-page',
-  imports: [CatalogScopeBar, RouterLink, Button, Chip, Field, Input, Icon],
+  imports: [CatalogScopeBar, RouterLink, Button, Chip, Field, Input, Icon, SaveAnyway],
   templateUrl: './modules.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -294,9 +297,34 @@ export class ModulesPage {
     });
   }
 
+  /** The draft whose time does not fit its teachers: nothing is released before *Trotzdem speichern* (issue 565). */
+  protected readonly unfit = signal<{ readonly id: string; readonly warnings: readonly TeamWarning[] } | undefined>(
+    undefined,
+  );
+
   /** *Freigeben* on a draft's block; a warning opens the form, where a reason can be given. */
-  protected async release(m: Module, o: Offering): Promise<void> {
+  protected async release(m: Module, o: Offering, anyway = false): Promise<void> {
     await this.act(async () => {
+      this.unfit.set(undefined);
+      const f = o.fields;
+      if (!anyway && f && !f.noFixedTime) {
+        const request = {
+          offeringId: o.id,
+          epochId: f.epochId,
+          weekday: f.weekday,
+          startsAt: o.startsAt,
+          endsAt: o.endsAt,
+          gridId: f.gridId,
+          roomId: f.roomId,
+          teacherIds: f.secondTeacherId ? [f.secondTeacherId] : [],
+          keepsLead: true,
+        };
+        const warnings = await unfitTime(this.api, request, () => true);
+        if (warnings.length > 0) {
+          this.unfit.set({ id: o.id, warnings });
+          return;
+        }
+      }
       const answer = await this.api.releaseOffering(crypto.randomUUID(), o.id);
       if (answer.warnings.length > 0) {
         await this.router.navigate(['/modules', m.id, 'offer'], { queryParams: { offering: o.id } });

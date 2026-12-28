@@ -53,6 +53,8 @@ export interface TimetableSlot {
   offeringIds: string[];
   /** The line of the drawn week, from 1: the windows of one position share it on every weekday, an extra window has one between them. */
   row: number;
+  /** The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block and an extra window. */
+  number: number;
 }
 
 /** The timetable of one epoch and one grid. */
@@ -378,7 +380,7 @@ export const GetTimetableRequest: MessageFns<GetTimetableRequest> = {
 };
 
 function createBaseTimetableSlot(): TimetableSlot {
-  return { weekday: 0, position: 0, startsAt: "", endsAt: "", fixedLabel: "", offeringIds: [], row: 0 };
+  return { weekday: 0, position: 0, startsAt: "", endsAt: "", fixedLabel: "", offeringIds: [], row: 0, number: 0 };
 }
 
 export const TimetableSlot: MessageFns<TimetableSlot> = {
@@ -403,6 +405,9 @@ export const TimetableSlot: MessageFns<TimetableSlot> = {
     }
     if (message.row !== 0) {
       writer.uint32(56).int32(message.row);
+    }
+    if (message.number !== 0) {
+      writer.uint32(64).int32(message.number);
     }
     return writer;
   },
@@ -476,6 +481,14 @@ export const TimetableSlot: MessageFns<TimetableSlot> = {
             message.row = reader.int32();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.number = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -513,6 +526,7 @@ export const TimetableSlot: MessageFns<TimetableSlot> = {
         ? object.offering_ids.map((e: any) => globalThis.String(e))
         : [],
       row: isSet(object.row) ? globalThis.Number(object.row) : 0,
+      number: isSet(object.number) ? globalThis.Number(object.number) : 0,
     };
   },
 
@@ -539,6 +553,9 @@ export const TimetableSlot: MessageFns<TimetableSlot> = {
     if (message.row !== 0) {
       obj.row = Math.round(message.row);
     }
+    if (message.number !== 0) {
+      obj.number = Math.round(message.number);
+    }
     return obj;
   },
 
@@ -554,6 +571,7 @@ export const TimetableSlot: MessageFns<TimetableSlot> = {
     message.fixedLabel = object.fixedLabel ?? "";
     message.offeringIds = object.offeringIds?.map((e) => e) || [];
     message.row = object.row ?? 0;
+    message.number = object.number ?? 0;
     return message;
   },
 };

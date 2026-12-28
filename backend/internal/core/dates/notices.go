@@ -138,7 +138,7 @@ func (t *teller) add(ctx context.Context, tx pgx.Tx, kind string, params notify.
 	return err
 }
 
-// concerned are the accounts a released date is for: the staff who work there or are entered on it, the office always, and unless it is for the team alone the families of the
+// concerned are the accounts a released date is for: the staff who work there or are entered on it (a meeting: these alone), the office always, and unless it is for the team alone the families of the
 // children it holds for: the guardians with custody or the academic view, never one whom a pickup restriction names, and the child with an account.
 func (t *teller) concerned(ctx context.Context, tx pgx.Tx, d Date) (map[string]bool, error) {
 	out := map[string]bool{}
@@ -152,7 +152,7 @@ func (t *teller) concerned(ctx context.Context, tx pgx.Tx, d Date) (map[string]b
 	var office bool
 	var works []string
 	if _, err := pgx.ForEachRow(rows, []any{&id, &office, &works}, func() error {
-		if office || meet(d.Places, parsePlaces(works)) || slices.Contains(d.Team, id) {
+		if office && !d.Meeting || d.forStaff(id, parsePlaces(works)) {
 			out[id] = true
 		}
 		return nil

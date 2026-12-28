@@ -27,7 +27,7 @@ const (
 
 // SheetWindow is a column of the sheet: a time window of the weekday, or a fixed block with its label.
 type SheetWindow struct {
-	Position   int
+	Number     int
 	Start, End string
 	Fixed      bool
 	Label      string
@@ -201,7 +201,7 @@ func drawSheetHead(c Context, p *pdf.Page, d SheetData, y, width float64) {
 	p.Text(true, 8, left+sheetPad, bottom+sheetHeadHeight/2-3, c.t(i18n.ExportColName, nil))
 	for w, win := range d.Windows {
 		x := left + sheetNameWidth + float64(w)*width
-		label := "W" + strconv.Itoa(win.Position)
+		label := "W" + strconv.Itoa(win.Number)
 		if win.Fixed {
 			label = win.Label
 		}

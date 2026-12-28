@@ -7,7 +7,12 @@ import { checkDay, dayDraft, daysOf, errorText, gridTimes, shortDay, spanText, z
 const i18n = { t: (k: string) => k } as unknown as I18n;
 const march = (day: number, month = 3) => ({ year: 2027, month, day });
 const epochs = [SpecialEpoch.fromPartial({ id: 'e3', number: 3, firstDay: march(1, 2), lastDay: march(9, 4) })];
-const time = (weekday: number, startsAt: string, endsAt: string): SpecialDayTime => ({ weekday, startsAt, endsAt });
+const time = (weekday: number, startsAt: string, endsAt: string): SpecialDayTime => ({
+  weekday,
+  startsAt,
+  endsAt,
+  number: 0,
+});
 
 // REQ-CUST-ACAD-110 (UJ-17.S230): what the form of a special day sends, and what it asks for first.
 describe('the form of a special day', () => {

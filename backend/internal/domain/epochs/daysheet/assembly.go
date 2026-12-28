@@ -5,23 +5,61 @@ package daysheet
 
 import (
 	"log/slog"
+	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // RegisterTopic names the topic of the neutral email.
-func RegisterTopic() { notify.RegisterTopic(KindModuleMissing, i18n.NoticeTopicModuleMissing) }
+func RegisterTopic() {
+	notify.RegisterTopic(KindModuleMissing, i18n.NoticeTopicModuleMissing)
+	notify.RegisterTopic(covers.KindSubstitute, i18n.NoticeTopicTeamDay)
+}
+
+// NewTeamService returns the service of the view *Team* over the sheet of the children (#565).
+func NewTeamService(sheet *Service, run command.Runner) *TeamService {
+	run.Feature = "teamday"
+	return &TeamService{sheet: sheet, run: run}
+}
+
+// TeamRenderer renders the notice of a substitution: the day, the time and the title, never a reason or a child.
+func TeamRenderer() notify.Renderer {
+	return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
+		p := v.Params
+		t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicTeamDay, nil), Link: "/modules/daysheet/team"}
+		day, clock, _ := strings.Cut(p.Before, "|")
+		if d, err := time.Parse(time.DateOnly, day); err == nil {
+			day = printouts.Day(d)
+		}
+		what, key := p.Subject, i18n.NoticeSubstituteIn
+		if what == "" {
+			what = i18n.T(l, i18n.TeamSheetCoaching, nil)
+		}
+		switch p.After {
+		case covers.EnteredOut:
+			key = i18n.NoticeSubstituteOut
+		case covers.EnteredGone:
+			key = i18n.NoticeSubstituteGone
+		}
+		t.What = i18n.T(l, key, map[string]string{"name": p.Message, "what": what, "when": day + ", " + clock})
+		return t
+	}}
+}
 
 // Renderer renders the notice.
 func Renderer() notify.Renderer {
 	return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-		t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicModuleMissing, nil), Link: "/modules/daysheet"}
+		t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicModuleMissing, nil), Link: "/modules/daysheet?view=children"}
 		if v.Student == nil {
 			return t
 		}

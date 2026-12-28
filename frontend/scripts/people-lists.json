@@ -142,6 +142,9 @@
     "features/epochs/special/special-children": {
       "path": "/modules/special/:id"
     },
+    "features/epochs/office/team-day.page": {
+      "path": "/modules/daysheet/team"
+    },
     "features/epochs/reports/coach-reports.page": {
       "path": "/coachees/reports"
     },

@@ -76,7 +76,12 @@ func TestWriteDemoDaily(t *testing.T) {
 			if c.school && (notes != 2 || shared != 1 || talks != 2) {
 				t.Errorf("%d kinds of notes, %d shared, %d talks", notes, shared, talks)
 			}
-			if k := n(`SELECT (SELECT count(*) FROM notifications WHERE kind ~ '^(absences|bus|comm|meals|safety)\.|^core\.(staff_|visit)') + (SELECT count(*) FROM background_jobs WHERE encode(payload, 'escape') ~ '(absences|bus|comm|safety)\.|core\.(staff_|visit)')
+			// The day sheet of the team: a meeting and both kinds of notes; the lessons of the whole demo are asserted by demoTeamDay (cmd/schulkern).
+			meetings, written := n(`SELECT count(*) FROM school_dates WHERE meeting`), n(`SELECT (SELECT count(*) FROM team_day_notes) + (SELECT count(*) FROM team_person_notes)`)
+			if c.school && name != "at Christmas" && (meetings != 1 || written != 2) || !c.school && meetings+written != 0 {
+				t.Errorf("%d meetings, %d notes", meetings, written)
+			}
+			if k := n(`SELECT (SELECT count(*) FROM notifications WHERE kind ~ '^(absences|bus|comm|meals|safety)\.|^epochs\.substitute|^dates\.entered|^core\.(staff_|visit)') + (SELECT count(*) FROM background_jobs WHERE encode(payload, 'escape') ~ '(absences|bus|comm|safety)\.|core\.(staff_|visit)')
 				+ (SELECT count(*) FROM domain_events WHERE type ~ '\.(absences|bus|care|comm|safety)\.')`); k != 0 {
 				t.Errorf("%d notices, emails and events", k)
 			}

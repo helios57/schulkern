@@ -76,6 +76,8 @@ message TimetableSlot {
   repeated string offering_ids = 6;
   // The line of the drawn week, from 1: the windows of one position share it on every weekday, an extra window has one between them.
   int32 row = 7;
+  // The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block and an extra window.
+  int32 number = 8;
 }
 
 // The timetable of one epoch and one grid.

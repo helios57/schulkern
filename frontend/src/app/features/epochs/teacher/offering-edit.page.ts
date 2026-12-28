@@ -15,6 +15,7 @@ import {
   ProgrammeWeek,
   TeacherOption,
 } from '../../../../gen/schulkern/epochs/v1/offerings';
+import type { GetOfferingTimeWarningsRequest, TeamWarning } from '../../../../gen/schulkern/epochs/v1/teamday';
 import { StudentOption } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { GridPriority } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { injectOwnNavigation } from '../../../core/own-navigation';
@@ -32,8 +33,10 @@ import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
 import { artOf, copiedArt, gridsWithArt, movedArt, pickedArt, sameArt } from './arts';
 import { KINDS, WORKLOADS, hours, kindName, meta, noHours } from './labels';
+import { SaveAnyway } from '../office/team-warnings';
 import { PriorityChoice, complete } from '../priority';
 import { ModulesApi } from './modules.api';
+import { unfitTime } from './time-question';
 import { SeriesForm } from './series-form';
 import {
   DAYS,
@@ -110,7 +113,19 @@ interface WeekRow {
  */
 @Component({
   selector: 'sk-offering-edit-page',
-  imports: [RouterLink, Button, Chip, Field, Input, Icon, CancelPanel, PriorityChoice, SeriesForm, BackLink],
+  imports: [
+    RouterLink,
+    Button,
+    Chip,
+    Field,
+    Input,
+    Icon,
+    CancelPanel,
+    PriorityChoice,
+    SeriesForm,
+    BackLink,
+    SaveAnyway,
+  ],
   templateUrl: './offering-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -293,6 +308,11 @@ export class OfferingEditPage {
   protected readonly busy = signal<readonly BusyOffering[]>([]);
   /** The released offerings in the same room then: the release held back (ROOM_BUSY, slice 2A.8). */
   protected readonly roomBusy = signal<readonly BusyOffering[]>([]);
+  /** What does not fit about its time for its teachers: nothing is saved before *Trotzdem speichern* (issue 565). */
+  protected readonly unfit = signal<readonly TeamWarning[]>([]);
+  /** What *Trotzdem speichern* goes on with, and the time and teachers that need no question (any more). */
+  private asked: 'save' | 'release' = 'save';
+  private settled = '';
   /** It has no lead teacher: the release held back (NO_LEAD). */
   protected readonly noLead = signal(false);
   /** The children of a copy whose enrolment needs a reason: the release held back (TAKEN_ALONG, issue 559). */
@@ -766,6 +786,8 @@ export class OfferingEditPage {
   private take(o: Offering): void {
     this.offering.set(o);
     this.values(o);
+    // What stands in the week already needs no question until its time or its teachers change.
+    if (this.released()) this.settled = this.timeKey();
   }
 
   /**
@@ -856,6 +878,7 @@ export class OfferingEditPage {
   /** A change of the form: the line under the actions and a held-back warning no longer apply. */
   protected changed(): void {
     this.status.set(null);
+    this.unfit.set([]);
     this.busy.set([]);
     this.noLead.set(false);
     this.takenWarned.set([]);
@@ -949,6 +972,7 @@ export class OfferingEditPage {
     const kind = this.kind();
     if (o) this.typeId.set(movedArt(o, this.epochId(), id, this.typeId()));
     this.epochId.set(id);
+    this.unfit.set([]);
     if (kind !== this.kind()) {
       this.workload.set(this.keepsPast() ? o!.workloadTenths : (this.module()?.workloadTenths ?? 0));
       if (this.needsTime()) this.noFixedTime.set(false);
@@ -987,6 +1011,59 @@ export class OfferingEditPage {
   protected setType(id: string): void {
     this.typeId.set(pickedArt(id, this.taken(), this.keepsPast()));
     this.changed();
+  }
+
+  /** The time and the teachers of the form, as the question before saving needs them; null without a fixed time. */
+  private timeAsked(): GetOfferingTimeWarningsRequest | null {
+    const f = this.fields();
+    const first = this.chosen();
+    const last = this.chosenLast() ?? first;
+    const [startsAt, endsAt] = f.ownStart ? [f.ownStart, f.ownEnd] : [first?.startsAt, last?.endsAt];
+    if (f.noFixedTime || !startsAt || !endsAt) return null;
+    const lead = this.offering() ? this.handOver() : this.teacherId();
+    return {
+      offeringId: this.offering()?.id ?? '',
+      epochId: f.epochId,
+      weekday: f.weekday,
+      startsAt,
+      endsAt,
+      gridId: f.gridId,
+      roomId: f.roomId,
+      teacherIds: [lead, f.secondTeacherId].filter((id) => id !== ''),
+      keepsLead: lead === '',
+    };
+  }
+
+  /** What the answer depends on, the same before and after the form is saved. */
+  private timeKey(): string {
+    const f = this.fields();
+    const time = [f.weekday, f.firstWindow, f.lastWindow, f.ownStart, f.ownEnd];
+    return JSON.stringify([f.epochId, time, f.gridId, f.roomId, f.secondTeacherId, this.teacherId(), this.handOver()]);
+  }
+
+  /**
+   * Asks whether the time fits its teachers, once for each time and teachers: a saved offering whose time nobody touched asks nothing. What the release itself
+   * names with a reason, another offering of the teacher (TEACHER_BUSY), is no second question, neither then nor for the draft while it stands on the page.
+   */
+  private async fits(then: 'save' | 'release'): Promise<boolean> {
+    this.unfit.set([]);
+    const request = this.timeAsked();
+    if (!request || Object.keys(this.errors()).length > 0) return true;
+    const key = this.timeKey();
+    if (key === this.settled) return true;
+    const found = await unfitTime(this.api, request, () => then === 'release' || this.busy().length > 0);
+    // Another time chosen meanwhile is asked about itself.
+    if (key !== this.timeKey()) return this.fits(then);
+    if (found.length === 0) return true;
+    this.asked = then;
+    this.unfit.set(found);
+    return false;
+  }
+
+  protected async saveAnyway(): Promise<void> {
+    this.settled = this.timeKey();
+    this.unfit.set([]);
+    await (this.asked === 'release' ? this.release() : this.save());
   }
 
   /** Saves the form (creates the draft or changes the offering); false when it was not saved. */
@@ -1037,6 +1114,8 @@ export class OfferingEditPage {
     }
     this.relabel = [];
     this.take(saved);
+    // What was just saved was asked about, also with the new lead teacher.
+    this.settled = this.timeKey();
     if (!current) {
       await this.loadWeeks(saved.id);
       const queryParams = { offering: saved.id };
@@ -1052,6 +1131,7 @@ export class OfferingEditPage {
       return;
     }
     await this.run(async () => {
+      if (!(await this.fits('save'))) return;
       const saved = await this.write();
       if (saved)
         this.status.set(
@@ -1073,6 +1153,7 @@ export class OfferingEditPage {
       return;
     }
     await this.run(async () => {
+      if (!(await this.fits('release'))) return;
       const saved = await this.write();
       if (!saved) return;
       const answer = await this.api.releaseOffering(this.key, saved.id, warned ? this.reason().trim() : '');

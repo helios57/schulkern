@@ -23,7 +23,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
-import { daysOf, errorText, iso, shortDay, weekday } from './special';
+import { blockHours, daysOf, errorText, iso, shortDay, weekday } from './special';
 import { SpecialDaysApi } from './special-days.api';
 
 /** The form of an offering of a special day (REQ-CUST-ACAD-111): title, text, days, time, room, places and teachers. */
@@ -47,6 +47,7 @@ export class SpecialOfferingForm {
   readonly closed = output<void>();
 
   protected readonly value = value;
+  protected readonly blockHours = blockHours;
   protected readonly checked = checked;
   protected readonly draft = signal<SpecialOfferingFields>({
     title: '',

@@ -133,6 +133,8 @@ message PlanOverviewColumn {
   string starts_at = 2;
   // "HH:MM".
   string ends_at = 3;
+  // The number of its windows as people read it (GridWindow.number), "4/5" when a fixed block shifts it on some days; empty for none.
+  string number = 4;
 }
 
 // A day of the week.

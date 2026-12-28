@@ -9,7 +9,12 @@ describe('the daily area of the menu', () => {
     expect(ids(Role.ROLE_SECRETARY, ...all)).toEqual(['absences', 'daysheet', 'bus', 'visits', 'chores']);
     expect(ids(Role.ROLE_TEACHER, ...all)).toEqual(['absences', 'daysheet', 'visits', 'chores']);
     expect(ids(Role.ROLE_GUARDIAN, ...all)).toEqual(['absences']);
-    expect(ids(Role.ROLE_KITCHEN_STAFF, ...all)).toEqual([]);
+    // The rest of the team has the view *Team* of the day sheet (issue 565).
+    for (const view of [Role.ROLE_KITCHEN_STAFF, Role.ROLE_BUS_DRIVER, Role.ROLE_FINANCE_ADMIN])
+      expect(dailyTabs(view, all)).toEqual([
+        { id: 'daysheet', path: '/modules/daysheet/team', label: 'shell.nav.daysheet' },
+      ]);
+    for (const view of [Role.ROLE_STUDENT_OS, Role.ROLE_DPO_AUDITOR]) expect(ids(view, ...all)).toEqual([]);
     // The lunch is a page of the daily area for a family; the team has the lunch list there (slice 7B.7), the kitchen its own entry.
     expect(ids(Role.ROLE_GUARDIAN, ...all, 'meals')).toEqual(['absences', 'meals']);
     expect(ids(Role.ROLE_TEACHER, 'meals')).toEqual(['visits', 'chores', 'lunch']);
@@ -25,9 +30,10 @@ describe('the daily area of the menu', () => {
       'visits',
       'chores',
     ]);
-    expect(ids(Role.ROLE_CARE_STAFF, ...all, 'safety')).toEqual(['attendance', 'visits', 'chores']);
+    expect(ids(Role.ROLE_CARE_STAFF, ...all, 'safety')).toEqual(['attendance', 'visits', 'chores', 'daysheet']);
     expect(ids(Role.ROLE_GUARDIAN, ...all, 'safety')).toEqual(['absences']);
-    expect(ids(Role.ROLE_KITCHEN_STAFF, ...all, 'safety')).toEqual([]);
+    expect(ids(Role.ROLE_KITCHEN_STAFF, ...all, 'safety')).toEqual(['daysheet']);
+    expect(dailyEntry(Role.ROLE_KITCHEN_STAFF, all)).toBeUndefined();
   });
 
   it('has one entry, and the day sheet or the lunch alone keeps its own', () => {

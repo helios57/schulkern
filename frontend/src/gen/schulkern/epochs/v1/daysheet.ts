@@ -107,6 +107,8 @@ export interface DaySheetWindow {
   fixed: boolean;
   /** The label of a fixed block; empty for a module window. */
   label: string;
+  /** The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block. */
+  number: number;
 }
 
 /** What a student attends in one window. */
@@ -236,7 +238,11 @@ export interface NotThereMark {
   /** Who set the mark. */
   markedByName: string;
   /** When it was set. */
-  markedAt: Date | undefined;
+  markedAt:
+    | Date
+    | undefined;
+  /** The number of the window, DaySheetWindow.number. */
+  number: number;
 }
 
 /** Asks for the marks of one date. */
@@ -494,7 +500,7 @@ export const GetDaySheetRequest: MessageFns<GetDaySheetRequest> = {
 };
 
 function createBaseDaySheetWindow(): DaySheetWindow {
-  return { id: "", position: 0, startsAt: "", endsAt: "", fixed: false, label: "" };
+  return { id: "", position: 0, startsAt: "", endsAt: "", fixed: false, label: "", number: 0 };
 }
 
 export const DaySheetWindow: MessageFns<DaySheetWindow> = {
@@ -516,6 +522,9 @@ export const DaySheetWindow: MessageFns<DaySheetWindow> = {
     }
     if (message.label !== "") {
       writer.uint32(50).string(message.label);
+    }
+    if (message.number !== 0) {
+      writer.uint32(56).int32(message.number);
     }
     return writer;
   },
@@ -581,6 +590,14 @@ export const DaySheetWindow: MessageFns<DaySheetWindow> = {
             message.label = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.number = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -609,6 +626,7 @@ export const DaySheetWindow: MessageFns<DaySheetWindow> = {
         : "",
       fixed: isSet(object.fixed) ? globalThis.Boolean(object.fixed) : false,
       label: isSet(object.label) ? globalThis.String(object.label) : "",
+      number: isSet(object.number) ? globalThis.Number(object.number) : 0,
     };
   },
 
@@ -632,6 +650,9 @@ export const DaySheetWindow: MessageFns<DaySheetWindow> = {
     if (message.label !== "") {
       obj.label = message.label;
     }
+    if (message.number !== 0) {
+      obj.number = Math.round(message.number);
+    }
     return obj;
   },
 
@@ -646,6 +667,7 @@ export const DaySheetWindow: MessageFns<DaySheetWindow> = {
     message.endsAt = object.endsAt ?? "";
     message.fixed = object.fixed ?? false;
     message.label = object.label ?? "";
+    message.number = object.number ?? 0;
     return message;
   },
 };
@@ -1678,6 +1700,7 @@ function createBaseNotThereMark(): NotThereMark {
     position: 0,
     markedByName: "",
     markedAt: undefined,
+    number: 0,
   };
 }
 
@@ -1703,6 +1726,9 @@ export const NotThereMark: MessageFns<NotThereMark> = {
     }
     if (message.markedAt !== undefined) {
       Timestamp.encode(toTimestamp(message.markedAt), writer.uint32(58).fork()).join();
+    }
+    if (message.number !== 0) {
+      writer.uint32(64).int32(message.number);
     }
     return writer;
   },
@@ -1776,6 +1802,14 @@ export const NotThereMark: MessageFns<NotThereMark> = {
             message.markedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.number = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1821,6 +1855,7 @@ export const NotThereMark: MessageFns<NotThereMark> = {
         : isSet(object.marked_at)
         ? fromJsonTimestamp(object.marked_at)
         : undefined,
+      number: isSet(object.number) ? globalThis.Number(object.number) : 0,
     };
   },
 
@@ -1847,6 +1882,9 @@ export const NotThereMark: MessageFns<NotThereMark> = {
     if (message.markedAt !== undefined) {
       obj.markedAt = message.markedAt.toISOString();
     }
+    if (message.number !== 0) {
+      obj.number = Math.round(message.number);
+    }
     return obj;
   },
 
@@ -1862,6 +1900,7 @@ export const NotThereMark: MessageFns<NotThereMark> = {
     message.position = object.position ?? 0;
     message.markedByName = object.markedByName ?? "";
     message.markedAt = object.markedAt ?? undefined;
+    message.number = object.number ?? 0;
     return message;
   },
 };
@@ -3275,7 +3314,8 @@ export const DaySheetServiceDefinition = {
     },
     /**
      * The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's
-     * teachers and the office) or coaches a child who is there and who is missing (REQ-CUST-SAFE-016, #521). PERMISSION_DENIED "daysheet" for others; INVALID_ARGUMENT "date", "grid_id"; NOT_FOUND "grid";
+     * teachers and the office) or coaches a child who is there and who is missing (REQ-CUST-SAFE-016, #521). Whoever of the team is neither a teacher nor of the
+     * office gets the lessons alone in which she stands in, on the day itself (REQ-CUST-GOV-102). PERMISSION_DENIED "daysheet" for others; INVALID_ARGUMENT "date", "grid_id"; NOT_FOUND "grid";
      * FAILED_PRECONDITION "outside_epoch", "weekend".
      */
     listModuleCheckIns: {

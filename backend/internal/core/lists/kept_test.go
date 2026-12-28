@@ -11,7 +11,7 @@ import (
 )
 
 // UJ-10.E50: in a command, which runs on the real tables, a child whom a pickup restriction keeps from the teacher gives her no place, whether she coaches the
-// child or stands in for her.
+// child, stands in for her or a feature knows the child to be hers.
 func TestOwnPlaces_keptChild(t *testing.T) {
 	s := newSchool(t)
 	ruth, leo := s.as("Ruth Ammann"), s.student("Leo Keller")
@@ -23,17 +23,18 @@ func TestOwnPlaces_keptChild(t *testing.T) {
 	_, guard := namedfx.Named(t, ruth, s.pool, s.clock, leo)
 	command := guard(ruth, "/schulkern.core.v1.ContactListService/SetListScope", &corev1.SetListScopeRequest{})
 	r := lists.Reader{Now: s.clock.Now(), Duty: s.hooks}
-	check := func(why string) {
+	check := func(why string, also map[string]bool) {
 		t.Helper()
-		if got, err := r.OwnPlaces(command, s.pool, here, s.user("Ruth Ammann")); err != nil || len(got) != 0 {
+		if got, err := r.OwnPlaces(command, s.pool, here, s.user("Ruth Ammann"), also); err != nil || len(got) != 0 {
 			t.Errorf("%s: %v, %v", why, got, err)
 		}
 	}
+	check("an offering", map[string]bool{leo: true})
 	s.hooks.Substitutions = standsIn{s.user("Ruth Ammann"), leo}
-	check("a substitution")
+	check("a substitution", nil)
 	s.hooks.Substitutions = nil
 	s.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE student_id = $2::uuid`, s.user("Ruth Ammann"), leo)
-	check("a coachee")
+	check("a coachee", nil)
 	if at, err := r.OwnPlace(command, s.pool, s.user("Ruth Ammann")); err != nil || at != (lists.Scope{}) {
 		t.Errorf("the place a list opens with: %v, %v", at, err)
 	}

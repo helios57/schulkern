@@ -49,7 +49,7 @@ describe('Tagblatt (slice 2E.6)', () => {
   });
 
   it('labels a window by its position and a fixed block by its label', () => {
-    expect(windowLabel(DaySheetWindow.fromPartial({ position: 4 }))).toBe('W4');
+    expect(windowLabel(DaySheetWindow.fromPartial({ position: 5, number: 4 }))).toBe('W4');
     expect(windowLabel(DaySheetWindow.fromPartial({ position: 3, fixed: true, label: 'Coaching' }))).toBe('Coaching');
     expect(markKey('s', 'w')).toBe('s|w');
   });

@@ -26,8 +26,8 @@ func TestTimetable(t *testing.T) {
 	v := &epochsv1.GetTimetableResponse{GridId: "a", Grids: []*epochsv1.GridOption{{Id: "a", Name: "Oberstufe"}, {Id: "b", Name: "Mittelstufe"}},
 		Offerings: []*epochsv1.Offering{clay, own, dance, late, read},
 		Slots: []*epochsv1.TimetableSlot{
-			{Weekday: 2, Position: 1, Row: 1, StartsAt: "13:30", EndsAt: "14:30", OfferingIds: []string{clay.Id, own.Id, dance.Id}},
-			{Weekday: 2, Position: 2, Row: 2, StartsAt: "14:45", EndsAt: "15:45", OfferingIds: []string{clay.Id, own.Id}},
+			{Weekday: 2, Position: 1, Number: 1, Row: 1, StartsAt: "13:30", EndsAt: "14:30", OfferingIds: []string{clay.Id, own.Id, dance.Id}},
+			{Weekday: 2, Position: 2, Number: 2, Row: 2, StartsAt: "14:45", EndsAt: "15:45", OfferingIds: []string{clay.Id, own.Id}},
 			{Weekday: 3, Position: 2, Row: 2, StartsAt: "10:00", EndsAt: "11:00", FixedLabel: "Coaching"},
 			{Weekday: 4, Row: 3, StartsAt: "18:00", EndsAt: "19:00", OfferingIds: []string{late.Id}},
 		},
@@ -57,7 +57,7 @@ func TestTimetable(t *testing.T) {
 	v.Enrolments = nil
 
 	// Sixty offerings in one window: more than a page holds.
-	v.Offerings, v.Slots, v.UnplacedOfferingIds = nil, []*epochsv1.TimetableSlot{{Weekday: 1, Position: 1, Row: 1, StartsAt: "08:30", EndsAt: "09:30"}}, nil
+	v.Offerings, v.Slots, v.UnplacedOfferingIds = nil, []*epochsv1.TimetableSlot{{Weekday: 1, Position: 1, Number: 1, Row: 1, StartsAt: "08:30", EndsAt: "09:30"}}, nil
 	for i := range 60 {
 		o := offer("x"+strconv.Itoa(i), "Kurs "+strconv.Itoa(i+1), "Sport", 1, 1, "08:30", "09:30")
 		o.RoomName = "Zimmer " + strconv.Itoa(i)

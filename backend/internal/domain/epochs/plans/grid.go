@@ -57,14 +57,14 @@ func windowsOfGrid(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }, gridID string) ([]*epochsv1.GridWindow, error) {
 	rows, err := db.Query(ctx, `
-		SELECT weekday, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind = 'FIXED', coalesce(label, '')
+		SELECT weekday, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind = 'FIXED', coalesce(label, ''), window_number(grid_id, weekday, position)
 		FROM time_windows WHERE grid_id = $1::uuid ORDER BY weekday, position`, gridID)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.GridWindow, error) {
 		var w epochsv1.GridWindow
-		return &w, r.Scan(&w.Weekday, &w.Position, &w.StartsAt, &w.EndsAt, &w.Fixed, &w.Label)
+		return &w, r.Scan(&w.Weekday, &w.Position, &w.StartsAt, &w.EndsAt, &w.Fixed, &w.Label, &w.Number)
 	})
 }
 

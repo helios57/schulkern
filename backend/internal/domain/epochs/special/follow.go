@@ -52,7 +52,8 @@ func (s *Service) PhonesChanged(context.Context, pgx.Tx, time.Time, string) erro
 // PeopleChanged implements people.ContactObserver: the class or the level of a child changed, or her enrolment; or somebody who stands in may have left.
 func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, who ...string) error {
 	var child, standsIn bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = ANY($1::uuid[])), EXISTS (SELECT 1 FROM offering_covers WHERE substitute_id = ANY($1::uuid[]))`, who).
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = ANY($1::uuid[])), EXISTS (SELECT 1 FROM offering_covers WHERE substitute_id = ANY($1::uuid[]))
+		OR EXISTS (SELECT 1 FROM day_substitutions s JOIN staff_members m USING (member_id) WHERE m.user_id = ANY($1::uuid[]))`, who).
 		Scan(&child, &standsIn); err != nil {
 		return err
 	}

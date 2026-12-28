@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import dailyCss from '../../../styles/daily.css' with { loader: 'file' };
+import datesCss from '../../../styles/dates.css' with { loader: 'file' };
 import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import modulesCss from '../../../styles/modules.css' with { loader: 'file' };
 import planCss from '../../../styles/plan.css' with { loader: 'file' };
@@ -11,7 +12,7 @@ import specialCss from '../../../styles/special.css' with { loader: 'file' };
 import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import teacherCss from '../../../styles/teacher.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
-import { officeOnly, officeOrTeacher, officeView, teacherOrAdmin } from '../../core/people/office';
+import { officeOnly, officeOrTeacher, officeView, staffWeekOnly, teacherOrAdmin } from '../../core/people/office';
 import { peopleDictionary } from '../../core/people/people.i18n';
 import { adminOnly } from '../../core/settings/admin';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -24,6 +25,8 @@ import { EnrolmentsApi } from './office/enrolments.api';
 import { EpochCopiesApi } from './office/epoch-copies.api';
 import { CatalogImportApi } from './office/catalog-import.api';
 import { DaySheetApi } from './office/day-sheet.api';
+import { lastSheet } from './office/sheet-switch';
+import { TeamDayApi } from './office/team-day.api';
 import { KindsApi } from './office/kinds.api';
 import { modulesDictionary, planDictionary } from './plan/plan.i18n';
 import { ModulesApi } from './teacher/modules.api';
@@ -54,6 +57,18 @@ const officeToCatalog: CanActivateFn = (route) =>
  * 2G.6).
  */
 export const epochsRoutes: Routes = [
+  {
+    // *Tagblatt*, view *Team* (issue 565): the whole staff, also who has nothing else of the modules.
+    path: 'daysheet/team',
+    pathMatch: 'full',
+    canMatch: [staffWeekOnly],
+    providers: [TeamDayApi, DaySheetApi],
+    resolve: {
+      texts: () => inject(I18n).register('epochs', epochsDictionary),
+      styles: () => loadStyles(calendarsCss, epochsCss, dailyCss, datesCss),
+    },
+    loadComponent: () => import('./office/team-day.page').then((m) => m.TeamDayPage),
+  },
   {
     path: '',
     // The staff's area: for a family, whoever types the address, it matches nothing and ends on the start page (UJ-17.E7).
@@ -104,6 +119,7 @@ export const epochsRoutes: Routes = [
       {
         path: 'daysheet',
         canMatch: [officeOrTeacher],
+        canActivate: [lastSheet],
         resolve: { styles: () => loadStyles(dailyCss) },
         loadComponent: () => import('./office/day-sheet.page').then((m) => m.DaySheetPage),
       },

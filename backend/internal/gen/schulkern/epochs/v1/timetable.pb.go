@@ -116,7 +116,9 @@ type TimetableSlot struct {
 	// The offerings of the window, by title and group: those that take it, and those with an own time that overlaps it.
 	OfferingIds []string `protobuf:"bytes,6,rep,name=offering_ids,json=offeringIds,proto3" json:"offering_ids,omitempty"`
 	// The line of the drawn week, from 1: the windows of one position share it on every weekday, an extra window has one between them.
-	Row           int32 `protobuf:"varint,7,opt,name=row,proto3" json:"row,omitempty"`
+	Row int32 `protobuf:"varint,7,opt,name=row,proto3" json:"row,omitempty"`
+	// The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block and an extra window.
+	Number        int32 `protobuf:"varint,8,opt,name=number,proto3" json:"number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -196,6 +198,13 @@ func (x *TimetableSlot) GetOfferingIds() []string {
 func (x *TimetableSlot) GetRow() int32 {
 	if x != nil {
 		return x.Row
+	}
+	return 0
+}
+
+func (x *TimetableSlot) GetNumber() int32 {
+	if x != nil {
+		return x.Number
 	}
 	return 0
 }
@@ -1394,7 +1403,7 @@ const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x03 \x01(\tR\tstudentId\x120\n" +
 	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\"\xd1\x01\n" +
+	"\x05_view\"\xe9\x01\n" +
 	"\rTimetableSlot\x12\x18\n" +
 	"\aweekday\x18\x01 \x01(\x05R\aweekday\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x1b\n" +
@@ -1403,7 +1412,8 @@ const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"\vfixed_label\x18\x05 \x01(\tR\n" +
 	"fixedLabel\x12!\n" +
 	"\foffering_ids\x18\x06 \x03(\tR\vofferingIds\x12\x10\n" +
-	"\x03row\x18\a \x01(\x05R\x03row\"\x83\x04\n" +
+	"\x03row\x18\a \x01(\x05R\x03row\x12\x16\n" +
+	"\x06number\x18\b \x01(\x05R\x06number\"\x83\x04\n" +
 	"\x14GetTimetableResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x122\n" +
 	"\x06epochs\x18\x02 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x125\n" +

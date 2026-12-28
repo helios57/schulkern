@@ -255,6 +255,8 @@ message GridWindow {
   // The line of the drawn week it stands in, 1, 2, … from the top: the windows of one position share a line on every weekday, and an
   // extra window (position 0) has a line between them (#215).
   int32 row = 7;
+  // The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block and an extra window.
+  int32 number = 8;
 }
 
 // Asks for the week grid of a student: the time windows and the released offerings of an epoch.

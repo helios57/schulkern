@@ -50,7 +50,7 @@ func (s *Service) CopySchoolDates(ctx context.Context, req *corev1.CopySchoolDat
 		if err != nil {
 			return err
 		}
-		all = slices.DeleteFunc(all, func(d Date) bool { return d.DayOff })
+		all = slices.DeleteFunc(all, func(d Date) bool { return d.DayOff || d.Meeting })
 		if req.GetDateId() != "" && len(all) == 0 {
 			return command.Missing("date")
 		}

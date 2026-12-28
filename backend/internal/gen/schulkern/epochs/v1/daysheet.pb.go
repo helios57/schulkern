@@ -175,7 +175,9 @@ type DaySheetWindow struct {
 	// A fixed block (*Coaching*): it takes no mark.
 	Fixed bool `protobuf:"varint,5,opt,name=fixed,proto3" json:"fixed,omitempty"`
 	// The label of a fixed block; empty for a module window.
-	Label         string `protobuf:"bytes,6,opt,name=label,proto3" json:"label,omitempty"`
+	Label string `protobuf:"bytes,6,opt,name=label,proto3" json:"label,omitempty"`
+	// The number people read (W1, W2, …): only the module windows of the weekday count (window_number); 0 for a fixed block.
+	Number        int32 `protobuf:"varint,7,opt,name=number,proto3" json:"number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -250,6 +252,13 @@ func (x *DaySheetWindow) GetLabel() string {
 		return x.Label
 	}
 	return ""
+}
+
+func (x *DaySheetWindow) GetNumber() int32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
 }
 
 // What a student attends in one window.
@@ -863,7 +872,9 @@ type NotThereMark struct {
 	// Who set the mark.
 	MarkedByName string `protobuf:"bytes,6,opt,name=marked_by_name,json=markedByName,proto3" json:"marked_by_name,omitempty"`
 	// When it was set.
-	MarkedAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=marked_at,json=markedAt,proto3" json:"marked_at,omitempty"`
+	MarkedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=marked_at,json=markedAt,proto3" json:"marked_at,omitempty"`
+	// The number of the window, DaySheetWindow.number.
+	Number        int32 `protobuf:"varint,8,opt,name=number,proto3" json:"number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -945,6 +956,13 @@ func (x *NotThereMark) GetMarkedAt() *timestamppb.Timestamp {
 		return x.MarkedAt
 	}
 	return nil
+}
+
+func (x *NotThereMark) GetNumber() int32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
 }
 
 // Asks for the marks of one date.
@@ -1753,14 +1771,15 @@ const file_schulkern_epochs_v1_daysheet_proto_rawDesc = "" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x122\n" +
 	"\x04date\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04date\x12\x18\n" +
 	"\aweekday\x18\x03 \x01(\x05R\aweekday\x12\x17\n" +
-	"\agrid_id\x18\x04 \x01(\tR\x06gridId\"\x9e\x01\n" +
+	"\agrid_id\x18\x04 \x01(\tR\x06gridId\"\xb6\x01\n" +
 	"\x0eDaySheetWindow\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x1b\n" +
 	"\tstarts_at\x18\x03 \x01(\tR\bstartsAt\x12\x17\n" +
 	"\aends_at\x18\x04 \x01(\tR\x06endsAt\x12\x14\n" +
 	"\x05fixed\x18\x05 \x01(\bR\x05fixed\x12\x14\n" +
-	"\x05label\x18\x06 \x01(\tR\x05label\"\x85\x01\n" +
+	"\x05label\x18\x06 \x01(\tR\x05label\x12\x16\n" +
+	"\x06number\x18\a \x01(\x05R\x06number\"\x85\x01\n" +
 	"\fDaySheetCell\x12\x1b\n" +
 	"\twindow_id\x18\x01 \x01(\tR\bwindowId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
@@ -1807,7 +1826,7 @@ const file_schulkern_epochs_v1_daysheet_proto_rawDesc = "" +
 	"\x04date\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04date\x12\x1b\n" +
 	"\twindow_id\x18\x03 \x01(\tR\bwindowId\x12'\n" +
 	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\"\x17\n" +
-	"\x15ClearNotThereResponse\"\x87\x02\n" +
+	"\x15ClearNotThereResponse\"\x9f\x02\n" +
 	"\fNotThereMark\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12!\n" +
@@ -1817,7 +1836,8 @@ const file_schulkern_epochs_v1_daysheet_proto_rawDesc = "" +
 	"\twindow_id\x18\x04 \x01(\tR\bwindowId\x12\x1a\n" +
 	"\bposition\x18\x05 \x01(\x05R\bposition\x12$\n" +
 	"\x0emarked_by_name\x18\x06 \x01(\tR\fmarkedByName\x127\n" +
-	"\tmarked_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bmarkedAt\"I\n" +
+	"\tmarked_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bmarkedAt\x12\x16\n" +
+	"\x06number\x18\b \x01(\x05R\x06number\"I\n" +
 	"\x13ListNotThereRequest\x122\n" +
 	"\x04date\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04date\"O\n" +
 	"\x14ListNotThereResponse\x127\n" +

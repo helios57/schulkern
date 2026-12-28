@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -19,6 +20,12 @@ const Channel = "outbox_wakeup"
 // DB is what Append needs: the transaction of the change.
 type DB interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// Querier is a DB that reads too.
+type Querier interface {
+	DB
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
 // New is an event to append.

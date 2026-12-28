@@ -162,3 +162,141 @@
 .sk-dl-weekdays a {
   color: inherit;
 }
+
+/* The view *Team* of Tagblatt (issue 565): a row per person and a column per block. A colour never says anything alone: a word stands with it. The table scrolls
+   in its own frame, never the page. On a phone the own row stands first as a list of the whole day, and below it the others swipe from block to block. */
+/* What is only read aloud is placed absolutely: it belongs to the frame, or it would widen the page. */
+.sk-td-scroll {
+  position: relative;
+  overflow-x: auto;
+  container-type: inline-size;
+}
+
+@media screen and (max-width: 719px) {
+  .sk-td-scroll {
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 112px;
+  }
+
+  .sk-td,
+  .sk-td tbody {
+    display: block;
+    width: max-content;
+  }
+
+  .sk-td thead {
+    display: none;
+  }
+
+  .sk-td tr {
+    display: flex;
+    border-bottom: 1px solid var(--sk-border);
+  }
+
+  .sk-td td {
+    flex: none;
+    width: calc(100cqw - 112px);
+    padding: 8px;
+    border: 0;
+    scroll-snap-align: start;
+  }
+
+  .sk-td td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--sk-muted);
+    font-size: var(--sk-fs-xs);
+  }
+
+  .sk-td .sk-td-who {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 112px;
+    background: var(--sk-surface);
+    overflow-wrap: anywhere;
+    scroll-snap-align: none;
+  }
+
+  .sk-td .sk-td-me,
+  .sk-td .sk-td-panel {
+    position: sticky;
+    left: 0;
+    flex-direction: column;
+    width: 100cqw;
+    padding-bottom: 8px;
+  }
+
+  .sk-td .sk-td-me td,
+  .sk-td .sk-td-panel td {
+    position: static;
+    width: 100%;
+    scroll-snap-align: none;
+  }
+}
+
+.sk-td-sign {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sk-danger);
+  cursor: pointer;
+}
+
+.sk-td td {
+  vertical-align: top;
+}
+
+.sk-td-cell[data-look='off'] {
+  background: var(--sk-warn-soft);
+}
+
+.sk-td-cell[data-look='elsewhere'],
+.sk-td-cell[data-look='away'],
+.sk-td-grey {
+  background: var(--sk-sunken);
+}
+
+.sk-td-duties {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sk-td-duty {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  border-radius: var(--sk-r);
+  overflow-wrap: anywhere;
+}
+
+.sk-td-warn {
+  color: var(--sk-danger);
+}
+
+.sk-td-set {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sk-td-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.sk-td-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

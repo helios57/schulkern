@@ -23,6 +23,11 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/modules';
 import { EnrolmentRuleServiceDefinition, GridPriority } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { Offering, OfferingFields, ProgrammeWeek } from '../../../../gen/schulkern/epochs/v1/offerings';
+import {
+  GetOfferingTimeWarningsRequest,
+  TeamDayServiceDefinition,
+  TeamWarning,
+} from '../../../../gen/schulkern/epochs/v1/teamday';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
@@ -271,6 +276,13 @@ export class ModulesApi {
         teacherId: options.teacherId ?? '',
       }),
     );
+  }
+
+  /** What does not fit about the time of an offering for its teachers, asked before it is saved (issue 565). */
+  async timeWarnings(request: GetOfferingTimeWarningsRequest): Promise<TeamWarning[]> {
+    const service = TeamDayServiceDefinition;
+    return (await firstValueFrom(this.transport.request(service, service.methods.getOfferingTimeWarnings, request)))
+      .warnings;
   }
 
   /** Releases a draft; a reason releases it over TEACHER_BUSY. The answer names the warnings that held it back. */

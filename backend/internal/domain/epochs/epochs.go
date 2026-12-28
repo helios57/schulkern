@@ -57,8 +57,9 @@ func Feature() feature.Feature {
 	return feature.Feature{
 		Name:       Name,
 		YearMoved:  special.YearMoved,
+		Maintain:   daysheet.Maintain,
 		SchoolYear: feature.SchoolYear{Nothing: "every epoch, offering, plan and unlock belongs to one school year of its own; those of the next year are planned in it"},
-		Services:   []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc, &epochsv1.EnrolmentRuleService_ServiceDesc, &epochsv1.EpochCopyService_ServiceDesc, &epochsv1.PlanTextService_ServiceDesc, &epochsv1.PlanOverviewService_ServiceDesc, &epochsv1.EvaluationService_ServiceDesc, &epochsv1.SurveyService_ServiceDesc, &epochsv1.ReportService_ServiceDesc, &epochsv1.SpecialDayService_ServiceDesc},
+		Services:   []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.TeamDayService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc, &epochsv1.EnrolmentRuleService_ServiceDesc, &epochsv1.EpochCopyService_ServiceDesc, &epochsv1.PlanTextService_ServiceDesc, &epochsv1.PlanOverviewService_ServiceDesc, &epochsv1.EvaluationService_ServiceDesc, &epochsv1.SurveyService_ServiceDesc, &epochsv1.ReportService_ServiceDesc, &epochsv1.SpecialDayService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			planner := plans.NewService(r.Pool, r.Clock, r.Log)
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
@@ -113,7 +114,10 @@ func Feature() feature.Feature {
 			// The one-time import of the existing modules and offerings (slice 2E.4).
 			r.Service(&epochsv1.CatalogImportService_ServiceDesc, importer.NewService(r.Pool, r.Clock, r.Log))
 			// The day sheet *Tagblatt* and the marks *nicht da* (slice 2E.6).
-			r.Service(&epochsv1.DaySheetService_ServiceDesc, daysheet.NewService(r.Pool, r.Clock, r.Log).WithPresence(r.Presence).WithDuty(r.Duty).WithWake(r.WakeJobs))
+			sheet := daysheet.NewService(r.Pool, r.Clock, r.Log).WithPresence(r.Presence).WithDuty(r.Duty).WithWake(r.WakeJobs)
+			r.Service(&epochsv1.DaySheetService_ServiceDesc, sheet)
+			// The view *Team* of the day sheet (issue #565).
+			r.Service(&epochsv1.TeamDayService_ServiceDesc, daysheet.NewTeamService(sheet, command.Runner{Pool: r.Pool, Clock: r.Clock, Log: r.Log, Wake: r.WakeJobs}))
 			// At which other site a child has a module (slice 7B.3).
 			if r.Onsite != nil {
 				r.Onsite.AddPlaces(daysheet.Places{})
@@ -182,6 +186,7 @@ func Feature() feature.Feature {
 				r.Notices.FamilyWeek() // *Meine Woche* is the start page of a family
 				r.Notices.Register(plans.KindEnrolmentOpen, plans.Renderer())
 				r.Notices.Register(daysheet.KindModuleMissing, daysheet.Renderer())
+				r.Notices.Register(covers.KindSubstitute, daysheet.TeamRenderer())
 				r.Notices.Register(catalog.KindEpochChanged, catalog.Renderer())
 				r.Notices.Register(catalog.KindYearPlanningOpen, catalog.YearRenderer())
 				for _, renderers := range []map[string]notify.Renderer{
@@ -239,6 +244,7 @@ func Feature() feature.Feature {
 			// Whom a teacher teaches, for whoever asks (the allergies on a student's page, slice 6A.1).
 			if r.Duty != nil {
 				r.Duty.Teaching = daysheet.Teaching{}
+				r.Duty.Lessons = daysheet.Lessons{}
 			}
 			return nil
 		},

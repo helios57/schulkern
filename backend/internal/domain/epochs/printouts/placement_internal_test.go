@@ -38,7 +38,7 @@ func TestLayoutPlan_sharedCases(t *testing.T) {
 						}
 					}
 				}
-				grid.Windows = append(grid.Windows, &epochsv1.GridWindow{Weekday: number(f[0]), Position: number(f[1]), StartsAt: f[2], EndsAt: f[3], Fixed: len(f) > 4, Label: "Block", Row: row})
+				grid.Windows = append(grid.Windows, &epochsv1.GridWindow{Weekday: number(f[0]), Position: number(f[1]), Number: number(f[1]), StartsAt: f[2], EndsAt: f[3], Fixed: len(f) > 4, Label: "Block", Row: row})
 			}
 			plan := &epochsv1.Plan{}
 			ctx := Context{Locale: i18n.DeCH, Coaching: map[string][]*epochsv1.CoachingAppointment{}}

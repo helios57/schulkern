@@ -128,6 +128,7 @@ func rows[T any](r *reader, sql string, scan func(row pgx.CollectableRow) (T, er
 type window struct {
 	ID         string
 	Position   int
+	Number     int // window_number: what people read, 0 for a fixed block
 	Start, End string
 	Fixed      bool
 	Label      string
@@ -146,6 +147,8 @@ type offering struct {
 	Own             bool
 	Start, End      string
 	Subject, Art    int32
+	// Personal is the student whose personal offering it is, "" for none.
+	Personal string
 	// Special: an offering of a special day, which stands by its real times and is on every sheet.
 	Special bool
 }
@@ -339,9 +342,9 @@ func (v *view) pickGrid(ctx context.Context, db catalog.DB, gridID string) error
 	}
 	v.grid = v.grids[i]
 	v.windows = rows(r, `
-		SELECT time_window_id::text, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind = 'FIXED', coalesce(label, '')
+		SELECT time_window_id::text, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind = 'FIXED', coalesce(label, ''), window_number(grid_id, weekday, position)
 		FROM time_windows WHERE grid_id = $1::uuid AND weekday = $2 ORDER BY position`, func(row pgx.CollectableRow) (w window, err error) {
-		return w, row.Scan(&w.ID, &w.Position, &w.Start, &w.End, &w.Fixed, &w.Label)
+		return w, row.Scan(&w.ID, &w.Position, &w.Start, &w.End, &w.Fixed, &w.Label, &w.Number)
 	}, v.grid.ID, v.weekday)
 	return r.err
 }
@@ -378,7 +381,7 @@ func (v *view) offerings(ctx context.Context, db catalog.DB) ([]offering, error)
 		       m.title || CASE WHEN coalesce(o.group_label, '') <> '' THEN ' · ' || o.group_label ELSE '' END,
 		       o.grid_id::text, coalesce(o.first_window, 0), coalesce(o.last_window, 0), o.starts_at IS NOT NULL,
 		       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), ''),
-		       coalesce(s.colour, 0)
+		       coalesce(s.colour, 0), coalesce(o.personal_for_student_id::text, '')
 		FROM module_offerings o
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN subjects s ON s.subject_id = m.subject_id
@@ -386,7 +389,7 @@ func (v *view) offerings(ctx context.Context, db catalog.DB) ([]offering, error)
 		LEFT JOIN time_windows lw ON lw.grid_id = o.grid_id AND lw.weekday = o.weekday AND lw.position = o.last_window
 		WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED' AND o.weekday = $2 AND ($3::date IS NULL OR offering_held(o.offering_id, $3::date))`,
 		func(row pgx.CollectableRow) (o offering, err error) {
-			return o, row.Scan(&o.ID, &o.Title, &o.Grid, &o.First, &o.Last, &o.Own, &o.Start, &o.End, &o.Subject)
+			return o, row.Scan(&o.ID, &o.Title, &o.Grid, &o.First, &o.Last, &o.Own, &o.Start, &o.End, &o.Subject, &o.Personal)
 		}, v.epoch.ID, v.weekday, v.day())
 	if r.err != nil {
 		return nil, r.err
@@ -550,7 +553,7 @@ func (v *view) sheet(m marks) printouts.SheetData {
 		d.Grid = v.grid.Name
 	}
 	for _, w := range v.windows {
-		d.Windows = append(d.Windows, printouts.SheetWindow{Position: w.Position, Start: w.Start, End: w.End, Fixed: w.Fixed, Label: w.Label})
+		d.Windows = append(d.Windows, printouts.SheetWindow{Number: w.Number, Start: w.Start, End: w.End, Fixed: w.Fixed, Label: w.Label})
 	}
 	for _, p := range v.people {
 		row := printouts.SheetRow{Name: p.Name, Class: p.Class, Staff: p.Staff, Cells: make([][]printouts.SheetCell, len(v.windows))}

@@ -210,7 +210,7 @@ func placeTimetable(out *epochsv1.GetTimetableResponse, windows []*epochsv1.Grid
 		return cmp.Or(cmp.Compare(a.Weekday, b.Weekday), cmp.Compare(a.Row, b.Row))
 	})
 	for _, w := range windows {
-		slot := &epochsv1.TimetableSlot{Weekday: w.Weekday, Position: w.Position, Row: w.Row, StartsAt: w.StartsAt, EndsAt: w.EndsAt}
+		slot := &epochsv1.TimetableSlot{Weekday: w.Weekday, Position: w.Position, Number: w.Number, Row: w.Row, StartsAt: w.StartsAt, EndsAt: w.EndsAt}
 		out.Slots = append(out.Slots, slot)
 		if w.Fixed {
 			slot.FixedLabel = w.Label

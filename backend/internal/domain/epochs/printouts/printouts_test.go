@@ -229,7 +229,7 @@ func grid() []*epochsv1.GridWindow {
 	times := [][2]string{{"08:15", "09:45"}, {"10:00", "11:00"}, {"11:00", "11:45"}, {"13:30", "14:30"}, {"14:30", "15:45"}}
 	for day := int32(1); day <= 5; day++ {
 		for i, tm := range times {
-			x := &epochsv1.GridWindow{Weekday: day, Position: int32(i + 1), Row: int32(i + 1), StartsAt: tm[0], EndsAt: tm[1]}
+			x := &epochsv1.GridWindow{Weekday: day, Position: int32(i + 1), Number: int32(i + 1), Row: int32(i + 1), StartsAt: tm[0], EndsAt: tm[1]}
 			if i == 2 {
 				if day == 3 || day == 5 {
 					x.Fixed, x.Label = true, "Coaching"

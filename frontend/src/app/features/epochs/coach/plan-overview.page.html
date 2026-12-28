@@ -135,8 +135,8 @@
                   </th>
                   @for (x of w.columns; track $index) {
                     <th scope="col" [class.sk-po-noon]="noon(w, $index)" data-e2e="overview.column">
-                      @if (x.position) {
-                        <span class="sk-po-no">{{ x.position }}</span>
+                      @if (x.number) {
+                        <span class="sk-po-no">{{ x.number }}</span>
                       }
                       <span class="sk-po-time"> {{ x.startsAt }}–{{ x.endsAt }}</span>
                     </th>

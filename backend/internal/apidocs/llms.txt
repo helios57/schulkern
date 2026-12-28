@@ -569,13 +569,13 @@
 ### DaySheetService
 
 - /api/v1/schulkern.epochs.v1.DaySheetService/ClearNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes a mark, whoever set it: the row is deleted and nothing remains of it.
-- /api/v1/schulkern.epochs.v1.DaySheetService/FinishModule  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: *Fertig*: whoever is not ticked and not reported absent is missing.
+- /api/v1/schulkern.epochs.v1.DaySheetService/FinishModule  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: *Fertig*: whoever is not ticked and not reported absent is missing.
 - /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed b...
 - /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The day sheet as an A4 portrait PDF in the caller's language: one row per person, first the staff who teach a released offering that weekday (by last name), then every active student by class and name, one column per ...
-- /api/v1/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missin...
+- /api/v1/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missin...
 - /api/v1/schulkern.epochs.v1.DaySheetService/ListNotThere  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The marks of one date, by window and name, with who set each and when.
 - /api/v1/schulkern.epochs.v1.DaySheetService/SetNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Marks a student *nicht da* on a date in a time window (once per idempotency key; marking again changes nothing).
-- /api/v1/schulkern.epochs.v1.DaySheetService/TickModule  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.
+- /api/v1/schulkern.epochs.v1.DaySheetService/TickModule  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.
 
 ### EnrolmentAdminService
 
@@ -739,6 +739,17 @@
 - /api/v1/schulkern.epochs.v1.TeacherService/GetStudentWeekPlan  [read only; roles TEACHER,SCHOOL_ADMIN]: The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned), as her coach sees it, without actions; personal offerings included.
 - /api/v1/schulkern.epochs.v1.TeacherService/GetTeacherOffering  [read only; roles TEACHER,SCHOOL_ADMIN]: One released offering with its participants and its enrolments.
 - /api/v1/schulkern.epochs.v1.TeacherService/GetTeacherWeek  [read only; roles TEACHER,SCHOOL_ADMIN]: The teacher's week for an epoch (empty epoch_id: the first epoch of the school year that has not ended, else the last of the year; an epoch in its closing week yields to the next while the next one's enrolment window ...
+
+### TeamDayService
+
+- /api/v1/schulkern.epochs.v1.TeamDayService/GetOfferingTimeWarnings  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: What does not fit about the time of an offering, asked before it is saved: a teacher of it has another offering or a coaching then, or does not work then by the staff plan on any of the days left in the epoch.
+- /api/v1/schulkern.epochs.v1.TeamDayService/GetTeamDay  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The team of a day at a site with a level: everybody who works there by the staff plan, with an offering or not, and whoever has something to do there besides, by name.
+- /api/v1/schulkern.epochs.v1.TeamDayService/GetTeamDayPdf  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The same as an A4 portrait PDF in the caller's language, for the team alone.
+- /api/v1/schulkern.epochs.v1.TeamDayService/RemoveTeamMeeting  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Removes a meeting and tells the others.
+- /api/v1/schulkern.epochs.v1.TeamDayService/SaveSubstitute  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters who stands in for one person at a lesson on one day, or nobody.
+- /api/v1/schulkern.epochs.v1.TeamDayService/SaveTeamMeeting  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters or changes a meeting with its people: a date for the team alone, which stands under *Termine* and in the calendars of those who take part.
+- /api/v1/schulkern.epochs.v1.TeamDayService/SaveTeamNote  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Saves a note: the one of a person in her row, at most 120 characters, by herself or the office; or the one of the day at a site with a level, at most 500, by the office.
+- /api/v1/schulkern.epochs.v1.TeamDayService/SetTeamAway  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Marks at which times of a day a person is *nicht da*, in place of what was marked.
 
 ### TimetableService
 

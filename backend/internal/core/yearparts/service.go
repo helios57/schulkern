@@ -880,7 +880,7 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time) error {
 }
 
 // ToStaff sends an event without content to everybody who is of the staff today, each on her own scope: a family does not even learn that something changed.
-func ToStaff(ctx context.Context, tx pgx.Tx, now time.Time, event string) error {
+func ToStaff(ctx context.Context, tx outbox.Querier, now time.Time, event string) error {
 	list, err := accounts(ctx, tx, now, authz.StaffRoles)
 	if err != nil {
 		return err
@@ -903,7 +903,7 @@ func Admins(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
 	return accounts(ctx, tx, now, authz.RoleSchoolAdmin)
 }
 
-func accounts(ctx context.Context, tx pgx.Tx, now time.Time, roles authz.Role) ([]string, error) {
+func accounts(ctx context.Context, tx outbox.Querier, now time.Time, roles authz.Role) ([]string, error) {
 	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $1) & $2 <> 0 AND status <> 'LOCKED' ORDER BY user_id`, now, int32(roles))
 	if err != nil {
 		return nil, err

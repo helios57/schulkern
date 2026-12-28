@@ -176,6 +176,8 @@ func allowed(old *Date, d Date, k *corev1.DateKind, y Year) error {
 		return command.Invalid("kind_id")
 	case old != nil && !old.Draft && d.Draft && !d.DayOff:
 		return command.Refused("released")
+	case old != nil && old.Meeting && (d.Start == "" || !d.First.Equal(d.Last)): // a meeting stays one: on one day, at a time, for the team alone
+		return command.Invalid("starts_at")
 	case d.First.Before(y.First.Add(-around)) || d.First.After(y.Last.Add(around)):
 		return command.Invalid("first_day")
 	case d.Last.After(y.Last.Add(around)):
@@ -220,7 +222,7 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 		}
 		news := fresh
 		if old != nil {
-			d.Team = old.Team
+			d.Team, d.Meeting = old.Team, old.Meeting
 			d.Replaces, d.MovedFrom, d.MovedLast = old.Replaces, old.MovedFrom, old.MovedLast
 			if d.DayOff && old.Draft { // its release makes it a holiday (ReleaseSchoolDates)
 				d.Draft = true
@@ -233,6 +235,9 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 			} else if y.Released && !old.Draft && !(old.Last.Before(today) && d.Last.Before(today)) {
 				d.MovedFrom, d.MovedLast = settings.MovedFrom(old.MovedFrom, old.MovedLast, old.First, old.Last, d.First, d.Last)
 			}
+		}
+		if d.Meeting {
+			d.TeamOnly, d.Places = true, nil
 		}
 		if d.DayOff { // it is the calendar's, which knows a name, the days and a note, and holds for the whole school
 			d.Start, d.End, d.Place, d.Places, d.TeamOnly, d.Draft = "", "", "", nil, false, d.Draft && old != nil && old.Draft
@@ -267,10 +272,10 @@ func corrected(old Date, d *Date) *Date {
 	return &old
 }
 
-// room refuses one more row than a school year may have.
+// room refuses one more row than a school year may have; the meetings have a limit of their own (maxMeetings).
 func room(ctx context.Context, tx pgx.Tx, table, yearID string, more, limit int) error {
 	var n int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM `+table+` WHERE academic_year_id = $1::uuid`, yearID).Scan(&n); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM `+table+` WHERE academic_year_id = $1::uuid`+map[string]string{"school_dates": ` AND NOT meeting`}[table], yearID).Scan(&n); err != nil {
 		return err
 	}
 	if n+more > limit {
@@ -282,9 +287,9 @@ func room(ctx context.Context, tx pgx.Tx, table, yearID string, more, limit int)
 // Insert stores a new date (not a day off) with its places and gives it its ID.
 func Insert(ctx context.Context, tx pgx.Tx, d *Date) error {
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO school_dates (kind_id, title, first_day, last_day, starts_at, ends_at, place, note, team_only, draft, academic_year_id)
-		VALUES ($1::uuid, $2, $3::date, $4::date, NULLIF($5, '')::time, NULLIF($6, '')::time, $7, $8, $9, $10, $11::uuid) RETURNING date_id::text`,
-		d.KindID, d.Title, command.ISO(d.First), command.ISO(d.Last), d.Start, d.End, d.Place, d.Note, d.TeamOnly, d.Draft, d.YearID).Scan(&d.ID); err != nil {
+		INSERT INTO school_dates (kind_id, title, first_day, last_day, starts_at, ends_at, place, note, team_only, draft, academic_year_id, meeting)
+		VALUES ($1::uuid, $2, $3::date, $4::date, NULLIF($5, '')::time, NULLIF($6, '')::time, $7, $8, $9, $10, $11::uuid, $12) RETURNING date_id::text`,
+		d.KindID, d.Title, command.ISO(d.First), command.ISO(d.Last), d.Start, d.End, d.Place, d.Note, d.TeamOnly, d.Draft, d.YearID, d.Meeting).Scan(&d.ID); err != nil {
 		return err
 	}
 	return writePlaces(ctx, tx, `INSERT INTO school_date_places (date_id, site_id, level_id)`, d.ID, d.Places)

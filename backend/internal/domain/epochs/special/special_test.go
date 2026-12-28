@@ -2,6 +2,7 @@ package special_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"slices"
@@ -701,5 +702,20 @@ func TestSpecialDay_change(t *testing.T) {
 	must[*epochsv1.DeleteSpecialOfferingResponse](t)(s.svc.DeleteSpecialOffering(ruth, &epochsv1.DeleteSpecialOfferingRequest{IdempotencyKey: key(), OfferingId: hut.Id, RowVersion: hut.RowVersion + 1}))
 	if got := s.told(leos); got != "offering_changed" {
 		t.Errorf("gone: %q", got)
+	}
+}
+
+// The blocks of a special day are counted on each day by their start, as those of a week are; a time of every day has one number.
+func TestSpecialDay_numbers(t *testing.T) {
+	s := newSite(t)
+	f := s.week("OS 7/8")
+	f.Times = append(f.Times, &epochsv1.SpecialDayTime{StartsAt: "16:00", EndsAt: "17:00"}, &epochsv1.SpecialDayTime{Weekday: 1, StartsAt: "07:00", EndsAt: "07:45"})
+	d := must[*epochsv1.SpecialDay](t)(s.save(s.staff(authz.RoleSchoolAdmin), nil, f))
+	got := ""
+	for _, x := range d.Fields.Times {
+		got += fmt.Sprintf("%d %s W%d, ", x.Weekday, x.StartsAt, x.Number)
+	}
+	if got != "0 08:00 W2, 0 16:00 W3, 1 07:00 W1, 3 13:30 W2, " {
+		t.Error(got)
 	}
 }

@@ -49,7 +49,7 @@ export function refusalKey(message: string): I18nKey {
 
 /** "W1 08:30–09:30", or the label of a fixed block. */
 export function windowLabel(w: DaySheetWindow): string {
-  return w.fixed ? w.label : `W${w.position}`;
+  return w.fixed ? w.label : `W${w.number}`;
 }
 
 /** The classes of the students, in the order they appear. */

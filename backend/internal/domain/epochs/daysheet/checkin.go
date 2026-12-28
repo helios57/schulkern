@@ -12,6 +12,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
@@ -136,18 +137,47 @@ func checks(ctx context.Context, db catalog.DB, day time.Time) (map[string][2]st
 	return out, r.err
 }
 
-type teacherOf struct{ offering, id, name string }
+type teacherOf struct {
+	offering, id, name string
+	// teacher: she is a teacher of the school; whoever stands in need not be one.
+	teacher bool
+}
 
 // teachersOf are who holds the offerings on a day, with whoever stands in (teacher_lessons).
 func teachersOf(ctx context.Context, db catalog.DB, day time.Time, offerings []string) ([]teacherOf, error) {
 	r := &reader{ctx: ctx, db: db}
-	list := rows(r, `SELECT t.lesson_id::text, u.user_id::text, u.first_name || ' ' || u.last_name FROM teacher_lessons(NULL, $2::date, $2::date) t JOIN users u ON u.user_id = t.user_id
+	list := rows(r, `SELECT t.lesson_id::text, u.user_id::text, u.first_name || ' ' || u.last_name, roles_at(u.user_id, u.roles, $2::date + interval '12 hours') & $3 <> 0
+		FROM teacher_lessons(NULL, $2::date, $2::date) t JOIN users u ON u.user_id = t.user_id
 		WHERE t.lesson_id = ANY($1::uuid[]) ORDER BY u.last_name COLLATE "und-x-icu", u.first_name, u.user_id`,
 		func(q pgx.CollectableRow) (x teacherOf, err error) {
-			err = q.Scan(&x.offering, &x.id, &x.name)
+			err = q.Scan(&x.offering, &x.id, &x.name, &x.teacher)
 			return x, err
-		}, offerings, dateText(day))
+		}, offerings, dateText(day), int32(authz.RoleTeacher))
 	return list, r.err
+}
+
+// entered are the offerings in which somebody who is neither a teacher nor of the office stands in today by an entry of the view *Team*: their participants are
+// all she reads and checks in here, and only on the day itself (REQ-CUST-GOV-102). nil for a teacher and the office, who are not narrowed; PERMISSION_DENIED
+// "daysheet" for whoever has none.
+func entered(ctx context.Context, db catalog.DB, p session.Principal, now, day time.Time) (map[string]bool, error) {
+	if authz.Allow(command.Subject(p), authz.ActionDaySheet) {
+		return nil, nil
+	}
+	out := map[string]bool{}
+	if authz.Allow(command.Subject(p), authz.ActionModuleCheckIn) && day.Equal(catalog.Day(now)) {
+		r := &reader{ctx: ctx, db: db}
+		for _, id := range rows(r, `SELECT x.lesson_id::text FROM lesson_substitutes x JOIN module_offerings o ON o.offering_id = x.lesson_id WHERE x.day = $1::date AND x.user_id = $2::uuid`,
+			pgx.RowTo[string], dateText(day), p.UserID) {
+			out[id] = true
+		}
+		if r.err != nil {
+			return nil, r.err
+		}
+	}
+	if len(out) == 0 {
+		return nil, status.Error(codes.PermissionDenied, "daysheet")
+	}
+	return out, nil
 }
 
 // ListModuleCheckIns are the modules of a date. See the contract in daysheet.proto.
@@ -156,13 +186,18 @@ func (s *Service) ListModuleCheckIns(ctx context.Context, req *epochsv1.ListModu
 	if err != nil {
 		return nil, err
 	}
-	if err := readers(p); err != nil {
-		return nil, err
+	if !authz.Allow(command.Subject(p), authz.ActionModuleCheckIn) {
+		return nil, status.Error(codes.PermissionDenied, "daysheet")
 	}
+	day, _ := dayOf(req.GetDate())
 	if req.GetDate() == nil {
 		return nil, status.Error(codes.InvalidArgument, "date")
 	}
 	now := s.clock.Now()
+	only, err := entered(ctx, s.db, p, now, day)
+	if err != nil {
+		return nil, s.done("reading who stands in", err)
+	}
 	v, found, err := s.resolve(ctx, s.db, now, "", req.GetDate(), 0, req.GetGridId())
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
@@ -171,13 +206,14 @@ func (s *Service) ListModuleCheckIns(ctx context.Context, req *epochsv1.ListModu
 	if !found {
 		return out, nil
 	}
-	if out.Modules, err = s.modulesOf(ctx, p, v, now); err != nil {
+	if out.Modules, err = s.modulesOf(ctx, p, v, now, only); err != nil {
 		return nil, s.done("reading the modules of a date", err)
 	}
 	return out, nil
 }
 
-func (s *Service) modulesOf(ctx context.Context, p session.Principal, v *view, now time.Time) ([]*epochsv1.ModuleCheckIn, error) {
+// modulesOf are the modules of the date; only narrows them to those in which the reader stands in, also when they stand in no window of the grid.
+func (s *Service) modulesOf(ctx context.Context, p session.Principal, v *view, now time.Time, only map[string]bool) ([]*epochsv1.ModuleCheckIn, error) {
 	list, err := v.offerings(ctx, s.db)
 	if err != nil {
 		return nil, err
@@ -185,10 +221,13 @@ func (s *Service) modulesOf(ctx context.Context, p session.Principal, v *view, n
 	at := map[string][]int{}
 	list = slices.DeleteFunc(list, func(o offering) bool {
 		at[o.ID], _ = placed(o, v.grid.ID, v.windows)
+		if only != nil {
+			return !only[o.ID]
+		}
 		return len(at[o.ID]) == 0
 	})
 	slices.SortStableFunc(list, func(a, b offering) int {
-		if d := at[a.ID][0] - at[b.ID][0]; d != 0 {
+		if d := slices.Compare(at[a.ID], at[b.ID]); d != 0 {
 			return d
 		}
 		return strings.Compare(people.Sorted(a.Title), people.Sorted(b.Title))
@@ -248,7 +287,7 @@ func (s *Service) modulesOf(ctx context.Context, p session.Principal, v *view, n
 type held struct {
 	offering
 	epoch    string
-	teachers []string
+	teachers []string // who hears of who is missing
 	children []participant
 	done     bool
 }
@@ -259,10 +298,10 @@ func (s *Service) hold(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 	if !isUUID(id) {
 		return h, status.Error(codes.InvalidArgument, "offering_id")
 	}
-	if !authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionNotThere) {
-		return h, status.Error(codes.PermissionDenied, "daysheet")
-	}
 	today := catalog.Day(now)
+	if _, err := entered(ctx, tx, p, now, today); err != nil {
+		return h, err
+	}
 	e, err := inEpoch(ctx, tx, today)
 	if err != nil {
 		return h, err
@@ -280,10 +319,14 @@ func (s *Service) hold(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 	if err != nil {
 		return h, err
 	}
+	// Whoever stands in for the module today checks it in like its teachers (REQ-CUST-GOV-102), and hears of who is missing when she is a teacher.
+	mine := false
 	for _, t := range list {
-		h.teachers = append(h.teachers, t.id)
+		if mine = mine || t.id == p.UserID; t.teacher {
+			h.teachers = append(h.teachers, t.id)
+		}
 	}
-	if p.Roles&authz.Office == 0 && !slices.Contains(h.teachers, p.UserID) {
+	if p.Roles&authz.Office == 0 && !mine {
 		return h, status.Error(codes.PermissionDenied, "offering")
 	}
 	h.offering, h.epoch = offerings[i], e.ID

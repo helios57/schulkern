@@ -31,10 +31,10 @@ const nora = PlanOverviewChild.fromPartial({
   className: 'OS 7/8',
   week: {
     columns: [
-      { position: 1, startsAt: '08:30', endsAt: '09:30' },
-      { position: 2, startsAt: '09:45', endsAt: '10:45' },
+      { position: 1, number: '1', startsAt: '08:30', endsAt: '09:30' },
+      { position: 2, number: '2', startsAt: '09:45', endsAt: '10:45' },
       { position: 0, startsAt: '12:15', endsAt: '13:15' },
-      { position: 3, startsAt: '13:30', endsAt: '14:30' },
+      { position: 4, number: '3', startsAt: '13:30', endsAt: '14:30' },
     ],
     morning: 2,
     days: [

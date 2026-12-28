@@ -47,7 +47,7 @@
           [attr.aria-pressed]="t.startsAt === draft().startsAt && t.endsAt === draft().endsAt"
           data-e2e="special.offer.time"
         >
-          {{ t.startsAt }}–{{ t.endsAt }}
+          {{ blockHours(t) }}
         </button>
       }
     </div>

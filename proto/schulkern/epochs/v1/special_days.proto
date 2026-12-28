@@ -90,6 +90,8 @@ message SpecialDayTime {
   string starts_at = 2;
   // The end, "HH:MM".
   string ends_at = 3;
+  // The number people read ("W2"), counted by the start among the times of its day; in an answer only.
+  int32 number = 4;
 }
 
 // Something to choose from.

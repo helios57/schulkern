@@ -233,7 +233,7 @@ func TestModuleCheckIn_notice(t *testing.T) {
 	leo := &notify.Student{FirstName: "Leo", LastName: "Keller"}
 	for after, want := range map[string]string{"": "Leo Keller fehlt im Modul Prozentrechnen (10:15).", "here": "Leo Keller ist im Modul Prozentrechnen eingetroffen (10:15)."} {
 		got := daysheet.Renderer().Render(i18n.DeCH, notify.View{Student: leo, Params: notify.Params{Subject: "Prozentrechnen", Before: "10:15", After: after}})
-		if got.What != want || got.Link != "/modules/daysheet" {
+		if got.What != want || got.Link != "/modules/daysheet?view=children" {
 			t.Errorf("%q: %v", after, got)
 		}
 	}

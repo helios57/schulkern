@@ -126,6 +126,8 @@ export interface PlanOverviewColumn {
   startsAt: string;
   /** "HH:MM". */
   endsAt: string;
+  /** The number of its windows as people read it (GridWindow.number), "4/5" when a fixed block shifts it on some days; empty for none. */
+  number: string;
 }
 
 /** A day of the week. */
@@ -1176,7 +1178,7 @@ export const PlanOverviewWeek: MessageFns<PlanOverviewWeek> = {
 };
 
 function createBasePlanOverviewColumn(): PlanOverviewColumn {
-  return { position: 0, startsAt: "", endsAt: "" };
+  return { position: 0, startsAt: "", endsAt: "", number: "" };
 }
 
 export const PlanOverviewColumn: MessageFns<PlanOverviewColumn> = {
@@ -1189,6 +1191,9 @@ export const PlanOverviewColumn: MessageFns<PlanOverviewColumn> = {
     }
     if (message.endsAt !== "") {
       writer.uint32(26).string(message.endsAt);
+    }
+    if (message.number !== "") {
+      writer.uint32(34).string(message.number);
     }
     return writer;
   },
@@ -1230,6 +1235,14 @@ export const PlanOverviewColumn: MessageFns<PlanOverviewColumn> = {
             message.endsAt = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.number = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1255,6 +1268,7 @@ export const PlanOverviewColumn: MessageFns<PlanOverviewColumn> = {
         : isSet(object.ends_at)
         ? globalThis.String(object.ends_at)
         : "",
+      number: isSet(object.number) ? globalThis.String(object.number) : "",
     };
   },
 
@@ -1269,6 +1283,9 @@ export const PlanOverviewColumn: MessageFns<PlanOverviewColumn> = {
     if (message.endsAt !== "") {
       obj.endsAt = message.endsAt;
     }
+    if (message.number !== "") {
+      obj.number = message.number;
+    }
     return obj;
   },
 
@@ -1280,6 +1297,7 @@ export const PlanOverviewColumn: MessageFns<PlanOverviewColumn> = {
     message.position = object.position ?? 0;
     message.startsAt = object.startsAt ?? "";
     message.endsAt = object.endsAt ?? "";
+    message.number = object.number ?? "";
     return message;
   },
 };

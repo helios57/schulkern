@@ -132,8 +132,12 @@ func wireDay(ctx context.Context, tx pgx.Tx, now time.Time, d day) (*epochsv1.Sp
 	}
 	if f.Times, err = all(ctx, tx, func(r pgx.CollectableRow) (*epochsv1.SpecialDayTime, error) {
 		var t epochsv1.SpecialDayTime
-		return &t, r.Scan(&t.Weekday, &t.StartsAt, &t.EndsAt)
-	}, `SELECT weekday, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI') FROM special_day_times WHERE special_day_id = $1::uuid ORDER BY weekday, starts_at`, d.id); err != nil {
+		return &t, r.Scan(&t.Weekday, &t.StartsAt, &t.EndsAt, &t.Number)
+		// A time of every day has one number: the highest it has on a day.
+	}, `SELECT t.weekday, to_char(t.starts_at, 'HH24:MI'), to_char(t.ends_at, 'HH24:MI'),
+			(SELECT max(n) FROM (SELECT count(*) AS n FROM generate_series(1, 5) d JOIN special_day_times x ON x.special_day_id = t.special_day_id AND x.weekday IN (0, d)
+				WHERE t.weekday IN (0, d) AND x.starts_at <= t.starts_at GROUP BY d) y)::int
+		FROM special_day_times t WHERE t.special_day_id = $1::uuid ORDER BY t.weekday, t.starts_at`, d.id); err != nil {
 		return nil, err
 	}
 	children, err := audience(ctx, tx, d)
@@ -350,8 +354,8 @@ func choices(ctx context.Context, tx pgx.Tx, year string, epochs []catalog.Epoch
 		w := &epochsv1.SpecialGrid{Id: g.Id, Name: g.Name}
 		if w.Times, err = all(ctx, tx, func(r pgx.CollectableRow) (*epochsv1.SpecialDayTime, error) {
 			var t epochsv1.SpecialDayTime
-			return &t, r.Scan(&t.Weekday, &t.StartsAt, &t.EndsAt)
-		}, `SELECT weekday, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI') FROM time_windows WHERE grid_id = $1::uuid AND kind <> 'FIXED' ORDER BY weekday, starts_at`, g.Id); err != nil {
+			return &t, r.Scan(&t.Weekday, &t.StartsAt, &t.EndsAt, &t.Number)
+		}, `SELECT weekday, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), window_number(grid_id, weekday, position) FROM time_windows WHERE grid_id = $1::uuid AND kind <> 'FIXED' ORDER BY weekday, starts_at`, g.Id); err != nil {
 			return err
 		}
 		out.Grids = append(out.Grids, w)
@@ -576,7 +580,7 @@ type lesson struct {
 	special string
 }
 
-// The two sources of lessons: the SQL functions that the calendars, the day sheet and the emergency list ask as well (migration 0650).
+// The two sources of lessons: the SQL functions that the calendars, the day sheet and the emergency list ask as well (migrations 0650 and 0660).
 const (
 	ofStudent = `SELECT day, lesson_id, kind, state, false AS stands_in FROM student_days(ARRAY[$1::uuid], $2::date, $3::date)`
 	ofTeacher = `SELECT day, lesson_id, kind, state, stands_in FROM teacher_days(ARRAY[$1::uuid], $2::date, $3::date)`
@@ -598,10 +602,13 @@ func lessons(ctx context.Context, tx pgx.Tx, source, who string, first, last tim
 	}, `
 		WITH theirs AS MATERIALIZED (`+source+`), details AS MATERIALIZED (SELECT * FROM lesson_details(ARRAY(SELECT DISTINCT lesson_id FROM theirs)))
 		SELECT t.day, t.lesson_id::text, l.title, coalesce(to_char(l.starts_at, 'HH24:MI'), ''), coalesce(to_char(l.ends_at, 'HH24:MI'), ''), l.room, t.kind = 'SPECIAL', t.state,
-		       coalesce(u.first_name || ' ' || u.last_name, ''), o.other,
+		       coalesce(u.first_name || ' ' || u.last_name, e.name, ''), o.other,
 		       coalesce(so.special_day_id::text, CASE WHEN o.other THEN special_day_behind(t.lesson_id, t.day)::text END, '')
 		FROM theirs t JOIN details l ON l.lesson_id = t.lesson_id LEFT JOIN special_offerings so ON so.offering_id = t.lesson_id
 		LEFT JOIN offering_substitutes b ON b.offering_id = t.lesson_id AND b.day = t.day LEFT JOIN users u ON u.user_id = b.user_id
+		LEFT JOIN LATERAL (SELECT p.first_name || ' ' || p.last_name AS name FROM lesson_substitutes x
+			JOIN (SELECT user_id AS id, first_name, last_name FROM users UNION ALL SELECT member_id, first_name, last_name FROM staff_members WHERE user_id IS NULL) p ON p.id = x.person_id
+			WHERE x.lesson_id = t.lesson_id AND x.day = t.day AND x.replaced_id = $1::uuid AND NOT x.special LIMIT 1) e ON true
 		CROSS JOIN LATERAL (SELECT t.state <> 'HELD' OR t.stands_in OR b.user_id IS NOT NULL AS other) o
 		ORDER BY t.day, l.starts_at NULLS LAST, l.title COLLATE "und-x-icu", t.lesson_id`, who, command.ISO(first), command.ISO(last))
 }

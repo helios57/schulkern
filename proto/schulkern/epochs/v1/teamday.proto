@@ -1,0 +1,444 @@
+// The messages of TeamDayService (PROTO-CONTRACTS §3, epochs.v1): the view *Team* of the day sheet *Tagblatt* (#565; REQ-CUST-GOV-100 to -104; UJ-17.S245 to
+// S250, E245 to E249; board DaySheet): who of the team works on a day and who does what when, what is open because somebody is absent, who stands in, the
+// meetings and the notes of the day.
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/staff_plan.proto";
+import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/daysheet.proto";
+import "schulkern/epochs/v1/exports.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// The view *Team* of the day sheet. Authorization row (PROFILES §3) "Day sheet, view *Team*": R every member of the staff but the data protection auditor, ✓
+// secretary and school admin, who enter everything; ◐ everybody of the staff for the meetings she takes part in, for *nicht da* at herself and for her own
+// note. Guardians and students are PERMISSION_DENIED "team_day". *Nicht da* shows without any reason, and a child a pickup restriction keeps from the reader
+// is nowhere in an answer.
+service TeamDayService {
+  // The team of a day at a site with a level: everybody who works there by the staff plan, with an offering or not, and whoever has something to do there
+  // besides, by name. Without a date it is today, or the first school day of the epoch asked for when that one does not hold today. INVALID_ARGUMENT
+  // "epoch_id", "date", "site_id", "level_id"; NOT_FOUND "epoch", "site", "level"; FAILED_PRECONDITION "outside_epoch", "other_epoch", "weekend" as in
+  // DaySheetService.GetDaySheet; PERMISSION_DENIED "team_day".
+  rpc GetTeamDay(GetTeamDayRequest) returns (GetTeamDayResponse);
+  // The same as an A4 portrait PDF in the caller's language, for the team alone. The errors of GetTeamDay, NOT_FOUND "epoch" while the school has none, and
+  // FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+  rpc GetTeamDayPdf(GetTeamDayPdfRequest) returns (GetTeamDayPdfResponse);
+  // Marks at which times of a day a person is *nicht da*, in place of what was marked. The mark is of this view alone: it is no absence of the staff plan, and
+  // neither the lunch, the alarm, the list of who is at the school nor the pay know it. The office everybody, everybody else herself. Nobody is told.
+  // INVALID_ARGUMENT "date" (a day that is over), "times" (over each other or without an end), "idempotency_key"; NOT_FOUND "person"; ABORTED "stale" when
+  // somebody else changed it since; PERMISSION_DENIED "team_day", "others".
+  rpc SetTeamAway(SetTeamAwayRequest) returns (SetTeamAwayResponse);
+  // Enters who stands in for one person at a lesson on one day, or nobody. Whoever stands in, and whoever does not any more, is told, without a reason and without the name
+  // of a child. The office alone. Whoever has something else at that time or does not work then: the answer holds the warnings and nothing is stored until
+  // the request says "anyway". INVALID_ARGUMENT "date" (a day that is over), "duty_id", "replaced_id", "person_id", "idempotency_key"; NOT_FOUND "duty" (it does not
+  // take place on the day), "replaced" (she does not hold it), "person" (nobody of the staff plan); FAILED_PRECONDITION "own" for whoever holds it anyway, "special_day" for what is
+  // arranged at a special day, and "kept" for a coaching of a child whom a
+  // pickup restriction keeps from her; ABORTED "stale" when somebody else changed it since; PERMISSION_DENIED "team_day".
+  rpc SaveSubstitute(SaveSubstituteRequest) returns (SaveSubstituteResponse);
+  // Enters or changes a meeting with its people: a date for the team alone, which stands under *Termine* and in the calendars of those who take part. The
+  // office every one, everybody else of the staff those she takes part in before and after. The others are told. Warnings as in SaveSubstitute.
+  // INVALID_ARGUMENT "date" (a day that is over, more than a year ahead or in no school year), "starts_at", "ends_at", "title" (empty or more than 100
+  // characters), "user_ids" (nobody, more than 200, or somebody who is not of the staff), "idempotency_key"; NOT_FOUND "meeting"; ABORTED "stale";
+  // FAILED_PRECONDITION "too_many" (2000 in a school year); PERMISSION_DENIED "team_day", "others" for a meeting without herself.
+  rpc SaveTeamMeeting(SaveTeamMeetingRequest) returns (SaveTeamMeetingResponse);
+  // Removes a meeting and tells the others. INVALID_ARGUMENT "idempotency_key"; NOT_FOUND "meeting"; ABORTED "stale"; PERMISSION_DENIED "team_day", "others".
+  rpc RemoveTeamMeeting(RemoveTeamMeetingRequest) returns (RemoveTeamMeetingResponse);
+  // Saves a note: the one of a person in her row, at most 120 characters, by herself or the office; or the one of the day at a site with a level, at most
+  // 500, by the office. Nobody is told. INVALID_ARGUMENT "date", "text", "idempotency_key"; NOT_FOUND "person", "site", "level"; ABORTED "stale";
+  // PERMISSION_DENIED "team_day", "others".
+  rpc SaveTeamNote(SaveTeamNoteRequest) returns (SaveTeamNoteResponse);
+  // What does not fit about the time of an offering, asked before it is saved: a teacher of it has another offering or a coaching then, or does not work then
+  // by the staff plan on any of the days left in the epoch. Marks, absences and meetings of single days say nothing about a weekly time. Nothing is stored.
+  // Empty when no school day of the weekday is left. INVALID_ARGUMENT "epoch_id", "weekday", "starts_at", "ends_at", "offering_id",
+  // "grid_id", "room_id", "teacher_ids"; NOT_FOUND "epoch"; PERMISSION_DENIED "team_day".
+  rpc GetOfferingTimeWarnings(GetOfferingTimeWarningsRequest) returns (GetOfferingTimeWarningsResponse);
+}
+
+// The time of an offering as it stands in the form.
+message GetOfferingTimeWarningsRequest {
+  // The offering (UUID); empty for a new one.
+  string offering_id = 1;
+  // The epoch (UUID).
+  string epoch_id = 2;
+  // 1 Monday to 5 Friday.
+  int32 weekday = 3;
+  // "HH:MM".
+  string starts_at = 4;
+  // "HH:MM", after the start.
+  string ends_at = 5;
+  // The grid (UUID); empty for the default one. Its site is where the offering takes place, unless the room has one.
+  string grid_id = 6;
+  // The room (UUID); empty for none.
+  string room_id = 7;
+  // The teachers the form names (UUID), in its order.
+  repeated string teacher_ids = 8;
+  // The form names no lead teacher: it stays the one of the offering, and for a new one it is the caller; she comes before teacher_ids.
+  bool keeps_lead = 9;
+}
+
+// What does not fit.
+message GetOfferingTimeWarningsResponse {
+  // Each thing once, the lead teacher first.
+  repeated TeamWarning warnings = 1;
+}
+
+// Asks for the team of a day.
+message GetTeamDayRequest {
+  // The epoch; empty for the one that holds the date, or today.
+  string epoch_id = 1;
+  // The date; unset for today.
+  schulkern.common.v1.LocalDate date = 2;
+  // The site; empty for the reader's own one, else the first.
+  string site_id = 3;
+  // The level; empty for the reader's own one, else the first.
+  string level_id = 4;
+}
+
+// How somebody is in a block.
+enum TeamBlockState {
+  // She is in no staff plan at all, so nobody knows.
+  TEAM_BLOCK_STATE_UNSPECIFIED = 0;
+  // She does not work then (yellow).
+  TEAM_BLOCK_STATE_OFF = 1;
+  // She is there; without a duty she is not assigned (white).
+  TEAM_BLOCK_STATE_HERE = 2;
+  // She is at work at another site or with another level (grey).
+  TEAM_BLOCK_STATE_ELSEWHERE = 3;
+  // She would be there and is absent.
+  TEAM_BLOCK_STATE_AWAY = 4;
+}
+
+// An offering or a coaching of somebody on the day.
+message TeamDuty {
+  // The offering or the coaching appointment (UUID).
+  string id = 1;
+  // The title of the offering with its group; empty for a coaching and when unnamed.
+  string title = 2;
+  // It is a coaching.
+  bool coaching = 3;
+  // The first names of the children of a coaching, those the reader may know of.
+  repeated string children = 4;
+  // The start, "HH:MM".
+  string starts_at = 5;
+  // The end, "HH:MM".
+  string ends_at = 6;
+  // The colour of its Art, else of its subject (1–12), or that of the coachings; 0 neutral.
+  int32 colour = 7;
+  // It belongs to another site or level than the one shown.
+  bool elsewhere = 8;
+  // The person of the row stands in for somebody.
+  bool substitute = 9;
+  // Who stands in for the person of the row; empty for nobody.
+  string substituted_by = 10;
+  // Whoever holds it is absent and nobody stands in.
+  bool open = 11;
+  // The ID of whoever stands in for replaced_id, for SaveSubstituteRequest.seen; empty for nobody.
+  string substitute_id = 12;
+  // What does not fit for the person of the row.
+  repeated TeamWarning warnings = 13;
+  // For whom a substitute is entered here (TeamPerson.person_id): the person of the row, or whom she stands in for; of what is open its first teacher or
+  // the coach.
+  string replaced_id = 14;
+  // It is a personal offering of a child the reader is not close to: the title is empty.
+  bool unnamed = 15;
+  // It is an offering of a special day, or a decision of a special day says who stands in: who holds it is changed there and not here.
+  bool special = 16;
+}
+
+// What does not fit about an entry: the person has something else at that time, or does not work then by the staff plan. It never prevents anything.
+message TeamWarning {
+  // Who, first and last name.
+  string name = 1;
+  // She does not work then; else she has something already.
+  bool outside = 2;
+  // The part of the day, for outside.
+  schulkern.core.v1.DayPart part = 3;
+  // The weekday, 1 Monday to 5 Friday, for outside.
+  int32 weekday = 4;
+  // Where she works then instead, for outside; empty for nowhere.
+  string place = 5;
+  // When what she has begins, "HH:MM".
+  string starts_at = 6;
+  // What she has, its title; empty for a coaching and when unnamed.
+  string title = 7;
+  // The first names of the children of the coaching she has, those the reader may know of.
+  repeated string children = 8;
+  // She is *nicht da* then: marked on this view or absent by the staff plan.
+  bool away = 9;
+  // What she has is a personal offering of a child the reader is not close to: the title is empty.
+  bool unnamed = 10;
+}
+
+// One block of a person.
+message TeamCell {
+  // The window or fixed block (UUID).
+  string window_id = 1;
+  // How she is in it.
+  TeamBlockState state = 2;
+  // Where she is when it is elsewhere: the site and the level by name.
+  string place = 3;
+  // What she does in it.
+  repeated TeamDuty duties = 4;
+}
+
+// A date in the column *Erinnern*.
+message TeamReminder {
+  // The start, "HH:MM".
+  string starts_at = 1;
+  // The end, "HH:MM"; empty for none.
+  string ends_at = 2;
+  // What it is; empty for a coaching.
+  string title = 3;
+  // The others who take part.
+  repeated string with = 4;
+  // The meeting to change; empty for a date of the school or a duty outside the blocks.
+  string meeting_id = 5;
+  // A duty that stands in none of the blocks.
+  TeamDuty duty = 6;
+  // What does not fit for the person of the row.
+  repeated TeamWarning warnings = 7;
+}
+
+// Somebody of the team.
+message TeamPerson {
+  // The ID that the staff plan and SaveSubstitute take; empty for somebody who is in no staff plan.
+  string person_id = 1;
+  // Her account; empty for somebody without a login.
+  string user_id = 2;
+  // The first name with the beginning of the last name.
+  string name = 3;
+  // It is the reader.
+  bool me = 4;
+  // Her blocks in the order of the windows.
+  repeated TeamCell cells = 5;
+  // Her dates of the day, by time.
+  repeated TeamReminder reminders = 6;
+  // Her short note.
+  string note = 7;
+  // For SaveTeamNote.
+  int64 note_version = 8;
+  // The times at which she is marked *nicht da*, "HH:MM–HH:MM", or "day" for the whole day; for the office and in the own row: SetTeamAwayRequest.seen.
+  string away_seen = 9;
+  // The staff plan has an absence of hers on the day, which this view does not change.
+  bool away_by_plan = 10;
+}
+
+// A colleague by name.
+message TeamColleague {
+  // StaffPerson.id or the account, by the list.
+  string id = 1;
+  // The first name with the beginning of the last name.
+  string name = 2;
+}
+
+// Something nobody holds because somebody is absent.
+message TeamOpen {
+  // What it is.
+  TeamDuty duty = 1;
+  // Who is absent.
+  repeated string away = 2;
+  // Who is there at the time and not assigned, by name.
+  repeated TeamColleague free = 3;
+}
+
+// A meeting of the day.
+message TeamMeeting {
+  // The meeting (UUID).
+  string id = 1;
+  // The start, "HH:MM".
+  string starts_at = 2;
+  // The end, "HH:MM"; empty for none.
+  string ends_at = 3;
+  // What it is about.
+  string title = 4;
+  // Who takes part.
+  repeated TeamColleague people = 5;
+  // The reader may change it.
+  bool may_change = 6;
+  // For SaveTeamMeeting.
+  int64 version = 7;
+}
+
+// A site or level to choose from.
+message TeamPlace {
+  // The ID (UUID).
+  string id = 1;
+  // The name.
+  string name = 2;
+}
+
+// The team of a day.
+message GetTeamDayResponse {
+  // The epochs of the school year.
+  repeated Epoch epochs = 1;
+  // The epoch of the date; unset while the school has none.
+  Epoch epoch = 2;
+  // The date shown.
+  schulkern.common.v1.LocalDate date = 3;
+  // The sites; empty in a school without sites.
+  repeated TeamPlace sites = 4;
+  // The levels.
+  repeated TeamPlace levels = 5;
+  // The site shown.
+  string site_id = 6;
+  // The level shown.
+  string level_id = 7;
+  // The windows and fixed blocks of the day.
+  repeated DaySheetWindow windows = 8;
+  // The team by name.
+  repeated TeamPerson people = 9;
+  // How many of them are there on the day, in at least one block.
+  int32 present = 10;
+  // What is open, by time.
+  repeated TeamOpen open = 11;
+  // The meetings the reader may change, by time.
+  repeated TeamMeeting meetings = 12;
+  // The notes of the day.
+  string note = 13;
+  // For SaveTeamNote.
+  int64 note_version = 14;
+  // The reader enters *nicht da* of everybody, substitutes and the notes of the day.
+  bool may_enter = 15;
+  // The members of the staff with an account, to invite to a meeting.
+  repeated TeamColleague staff = 16;
+  // Everybody of the staff plan, for a substitute; only for the office.
+  repeated TeamColleague substitutes = 17;
+}
+
+// Asks for the PDF.
+message GetTeamDayPdfRequest {
+  // What the page shows.
+  GetTeamDayRequest day = 1;
+}
+
+// The PDF.
+message GetTeamDayPdfResponse {
+  // The file; rows is the number of people on it.
+  ExportFile file = 1;
+}
+
+// A time of a day.
+message TeamTime {
+  // The start, "HH:MM".
+  string starts_at = 1;
+  // The end, "HH:MM".
+  string ends_at = 2;
+}
+
+// Marks when somebody is *nicht da*.
+message SetTeamAwayRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The day, today or later.
+  schulkern.common.v1.LocalDate date = 2;
+  // TeamPerson.person_id; empty for the caller.
+  string person_id = 3;
+  // The whole day.
+  bool whole_day = 4;
+  // The times, when it is not the whole day; none for being there.
+  repeated TeamTime times = 5;
+  // TeamPerson.away_seen as the page showed it.
+  string seen = 6;
+}
+
+// It is stored.
+message SetTeamAwayResponse {}
+
+// Enters who stands in.
+message SaveSubstituteRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The day, today or later.
+  schulkern.common.v1.LocalDate date = 2;
+  // TeamDuty.id.
+  string duty_id = 3;
+  // Who stands in (TeamPerson.person_id); empty for nobody.
+  string person_id = 4;
+  // TeamDuty.substitute_id as the page showed it; empty for nobody.
+  string seen = 5;
+  // Store it in spite of the warnings.
+  bool anyway = 6;
+  // For whom, a teacher of the offering or the coach (TeamDuty.replaced_id). Each of several who are away can have a substitute of her own.
+  string replaced_id = 7;
+}
+
+// What came of it.
+message SaveSubstituteResponse {
+  // What does not fit; then nothing is stored. Empty: it is stored.
+  repeated TeamWarning warnings = 1;
+}
+
+// Enters or changes a meeting.
+message SaveTeamMeetingRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The meeting; empty for a new one.
+  string meeting_id = 2;
+  // TeamMeeting.version; 0 for a new one.
+  int64 expected_version = 3;
+  // The day.
+  schulkern.common.v1.LocalDate date = 4;
+  // The start, "HH:MM".
+  string starts_at = 5;
+  // The end, "HH:MM"; empty for none.
+  string ends_at = 6;
+  // What it is about.
+  string title = 7;
+  // The accounts of everybody who takes part.
+  repeated string user_ids = 8;
+  // Store it in spite of the warnings.
+  bool anyway = 9;
+}
+
+// The meeting as stored.
+message SaveTeamMeetingResponse {
+  // The meeting.
+  string id = 1;
+  // Its new version.
+  int64 version = 2;
+  // What does not fit; then nothing is stored.
+  repeated TeamWarning warnings = 3;
+}
+
+// Removes a meeting.
+message RemoveTeamMeetingRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The meeting.
+  string meeting_id = 2;
+  // TeamMeeting.version.
+  int64 expected_version = 3;
+}
+
+// It is gone.
+message RemoveTeamMeetingResponse {}
+
+// Saves a note.
+message SaveTeamNoteRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The day, today or later.
+  schulkern.common.v1.LocalDate date = 2;
+  // The account whose note it is; empty for the notes of the day.
+  string user_id = 3;
+  // The site of the notes of the day.
+  string site_id = 4;
+  // The level of the notes of the day.
+  string level_id = 5;
+  // The text; empty for none.
+  string text = 6;
+  // The version the page showed; 0 while nothing is stored.
+  int64 expected_version = 7;
+}
+
+// The note as stored.
+message SaveTeamNoteResponse {
+  // Its new version.
+  int64 version = 1;
+}
+
+// The live event of a change of the view (scopes: the accounts of the staff). It says nothing: open pages read again.
+message TeamDayChanged {}

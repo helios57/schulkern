@@ -60,6 +60,8 @@ var actionRows = map[Action]string{
 	ActionEnrolmentsWrite:       "Move, add to the waitlist, cancel an offering with enrolments",
 	ActionStudentLevel:          "A student's level by hand from a day of the school year on",
 	ActionDaySheet:              "Day sheet Tagblatt (PDF)",
+	ActionTeamDay:               "Day sheet, view Team",
+	ActionModuleCheckIn:         "Check-in of a module",
 	ActionNotThere:              "Marking nicht da (per child, day and window)",
 	ActionCatalogScope:          "Narrow Alle Module der Schule and the offerings of an epoch to one level at one site",
 	ActionCompletionRecord:      "Module completion",

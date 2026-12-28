@@ -96,7 +96,7 @@ test.describe('UJ-17 special days', () => {
     await expect(page.getByTestId('special.dates')).toHaveText('09.11.–13.11.2026');
     await expect(page.getByTestId('special.audience')).toContainText('Mittelstufe');
     await expect(page.getByTestId('special.audience')).toContainText('Spielhausen');
-    await expect(page.getByTestId('special.times')).toHaveText('08:00–12:00 · 13:30–15:30');
+    await expect(page.getByTestId('special.times')).toHaveText('W1 08:00–12:00 · W2 13:30–15:30');
     await expect(page.getByTestId('special.windowText')).toHaveText('05.10.2026, 08:00 – 16.10.2026, 18:00');
     await expect(page.getByTestId('special.report')).toHaveText('Ja');
     await page.goto('/modules/special');
