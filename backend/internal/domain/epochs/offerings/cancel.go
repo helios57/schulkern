@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -91,24 +92,34 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	if err != nil {
 		return err
 	}
+	// Whoever a pickup restriction names is answered without the child, and cancels every offering like one with enrolments, so that it never
+	// tells whether the child is in it, and nobody loses a module by her click (REQ-CUST-SAFE-012).
+	held, seen := enrolled > 0, enrolled
+	if kept := people.KeptBack(ctx); len(kept) > 0 {
+		held = true
+		if err := tx.QueryRow(ctx, `SELECT count(*)::integer FROM enrolments en JOIN epoch_plans pl USING (plan_id)
+			WHERE en.offering_id = $1::uuid AND en.status IN `+counted+` AND pl.student_id <> ALL($2::uuid[])`, r.offering.Id, kept).Scan(&seen); err != nil {
+			return err
+		}
+	}
 	// The plain confirmation of an offering nobody held when the page opened: enrolments that came in since
 	// hold it back and are counted, for everyone who asks.
-	if req.GetOnlyIfEmpty() && enrolled > 0 {
-		out.Enrolments = int32(enrolled)
+	if req.GetOnlyIfEmpty() && held {
+		out.Enrolments = int32(seen)
 		out.Offering = r.offering
 		return errHeld
 	}
 	// An offering with enrolments is the school admin's to cancel: a teacher's cancel is a request to her (slice 2D.5, UJ-14.E4).
-	if enrolled > 0 && !p.Roles.Has(authz.RoleSchoolAdmin) {
-		return s.askToCancel(ctx, tx, now, p, r.offering, enrolled, reason, message, req.GetPreview(), out)
+	if held && !p.Roles.Has(authz.RoleSchoolAdmin) {
+		return s.askToCancel(ctx, tx, now, p, r.offering, seen, reason, message, req.GetPreview(), out)
 	}
 	// Students lose a running module only when it holds enrolments: an empty offering is cancelled without a word.
 	var started bool
 	if err := tx.QueryRow(ctx, `SELECT $3 AND lower(active_period) <= $2::date FROM epochs WHERE epoch_id = $1::uuid`,
-		r.offering.Fields.EpochId, catalog.Day(now).Format(time.DateOnly), enrolled > 0).Scan(&started); err != nil {
+		r.offering.Fields.EpochId, catalog.Day(now).Format(time.DateOnly), held).Scan(&started); err != nil {
 		return err
 	}
-	out.Enrolments = int32(enrolled)
+	out.Enrolments = int32(seen)
 	if started {
 		out.Warnings = []string{WarningEpochStarted}
 	}
