@@ -1,6 +1,7 @@
 {
   "go": {
     "cmd/schulkern": 246,
+    "cmd/schulkern-e2e/kept": 260,
     "cmd/schulkern-e2e/leaks": 132,
     "cmd/schulkern-e2e/server": 316,
     "internal/apidocs": 8,
