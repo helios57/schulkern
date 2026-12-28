@@ -261,6 +261,7 @@ func TestSetStudentLevel_noticeTexts(t *testing.T) {
 
 // setLevelFrom sets a level by hand from a day on ("" resets).
 func (s *site) setLevelFrom(ctx context.Context, n int, student, level string, from *commonv1.LocalDate) (*corev1.SetStudentLevelResponse, error) {
+	defer s.byHandOrGrade()
 	return s.svc.SetStudentLevel(ctx, &corev1.SetStudentLevelRequest{IdempotencyKey: key(n), StudentId: student, LevelId: level, FromDay: from})
 }
 
