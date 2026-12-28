@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-28: faster pages and queries (issue 563)
+
+With a school of 570 children all reading calls together take 6.5 s; before they took 24.2 s in the first measurement and 17.6 s in the second one. Calls above 100 ms: 8, before 53 and 46. The slowest ones were the week overview of the coaches as a PDF (2.6 s, now 0.2 s), the list of the permissions (1.0 s, now 0.03 s) and the enrolments of an offering (0.9 s, now 0.01 s). What the pages show is unchanged. `ci/speed.sh` repeats the measurement.
+
 ## 2026-12-28: *nicht da* for the own site and level (issue 561)
 
 A teacher marks every child of the own site and level as *nicht da* on the day sheet, not only participants and coachees, and takes away a mark there that somebody else set. Site and level belong together: they are where the teacher has a class, coachees or offerings or stands in for somebody.

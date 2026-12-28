@@ -266,7 +266,9 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | Lane | Bundle | Issues | What they share |
 | :---: | :--- | :--- | :--- |
 | A | Team view and marks | #565, #561 | the day sheet and the staff plan |
-| A | Offerings of the care team | #567 with #566 | rights that follow the offering, and the walk over every command |
+| A | The walk over every command | #566 | the leak tests |
+| A | Offerings of the care team, any number of people, the graphic staff plan | #567, #569, #570 | rights that follow the offering, and the staff plan |
+| A | Leading a level | #568 (sensitive data after #571) | an assignment like the coach's, in three steps, with the own roles #438 and #439 |
 | A | Chores | #520 with #205 | the chore lists with settings per level, after the check-in |
 | A | Pickup and missing | #306, #309, #370, #371, #372, #313, #289 | who may fetch a child, and what follows when one is missing |
 | A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369, #322 | trips, care groups and urgent alarms |
@@ -314,7 +316,7 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | `backend/web/` | Embedded frontend build (placeholder directory so `go vet` works without a build) |
 | `frontend/` | Angular 22 app: `src/app/core/` (shell, auth, rpc, i18n, theme, notifications), `src/app/ui/` (components of [design/README §5](../design/README.md)), `src/app/features/{people,settings,account,epochs}/`, `src/styles/tokens.css`, `src/gen/`, `src/i18n/{de-CH,fr-CH,it-CH,en}/` |
 | `e2e/` | Playwright: `fixtures/` (harness client, login, clock, mail, shot, raw RPC client), `journeys/UJ-xx/`, `steps.tsv`, `playwright.config.ts` |
-| `ci/` | `gates.sh` (host entry) and `gates-inner.sh`, `dev.sh`, `profile.sh` + `profile-baseline.tsv`, `selftest.sh`, `steps.mjs` (step list and gate), `budgets.json`, `toolchain/Dockerfile`, the single checks (dependency list, import graph, no-`now()`, colour literals, locale parity, log scanner) |
+| `ci/` | `gates.sh` (host entry) and `gates-inner.sh`, `dev.sh`, `profile.sh` + `profile-baseline.tsv`, `speed.sh` + `speed-compare.sh` + `speed-baseline.tsv`, `selftest.sh`, `steps.mjs` (step list and gate), `budgets.json`, `toolchain/Dockerfile`, the single checks (dependency list, import graph, no-`now()`, colour literals, locale parity, log scanner) |
 | `deploy/compose.yaml`, `deploy/compose.production.yaml`, `deploy/Dockerfile`, `deploy/k8s/{base,components,overlays/test,overlays/production}/` | Local services; a school's own server (Docker Compose, the partner school's production); image; kustomize manifests for the test and demo instance on the owner's cluster |
 | `tools/go.mod` | Go tools (`govulncheck`, `buf` plugins) |
 | `.github/workflows/` | `gates.yml`, `image.yml`, `rehearsal.yml`, `nightly.yml` |
