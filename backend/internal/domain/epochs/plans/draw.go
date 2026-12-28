@@ -412,6 +412,9 @@ func (s *Service) tellUnplaced(ctx context.Context, tx pgx.Tx, b *notify.Batch, 
 // confirmed the plan (quietFamily); the office for a student without a coach.
 func (s *Service) hearsResult(ctx context.Context, tx pgx.Tx, now time.Time, student, offering string) ([]string, error) {
 	alone, err := onlyCoach(ctx, tx, now, student)
+	if err == nil && !alone {
+		alone, err = isQuiet(ctx, tx, student, offering)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -481,10 +484,10 @@ func coachOf(ctx context.Context, tx interface {
 	var coach *string
 	err := tx.QueryRow(ctx, `SELECT `+catalog.CoachSQL("$1::uuid", "$2::date")+`::text`,
 		student, catalog.Day(now).Format(time.DateOnly)).Scan(&coach)
-	if errors.Is(err, pgx.ErrNoRows) || coach == nil {
-		return "", nil
+	if err != nil || coach == nil {
+		return "", err
 	}
-	return *coach, err
+	return *coach, nil
 }
 
 // offeringChanged tells everyone who sees the offering that its places changed, and with them who teaches whom.

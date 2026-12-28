@@ -62,6 +62,8 @@ const ROLE_KEYS: Record<string, 'shell.role.SCHOOL_ADMIN' | 'epochs.od.wait.role
 })
 export class OfferingDetailPage {
   protected readonly i18n = inject(I18n);
+  /** The lists to download are those of a released offering. */
+  protected readonly released = OfferingStatus.OFFERING_STATUS_RELEASED;
   private readonly api = inject(ModulesApi);
   private readonly enrolments = inject(EnrolmentsApi);
   private readonly session = inject(SessionStore);

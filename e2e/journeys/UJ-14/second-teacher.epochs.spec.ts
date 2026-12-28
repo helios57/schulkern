@@ -5,6 +5,7 @@ import { OfferingFields } from '../../../frontend/src/gen/schulkern/epochs/v1/of
 import { ModuleFields, ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
+import { openEpochs } from '../../fixtures/epoch-groups';
 import { withRpc } from '../../fixtures/catalog';
 import { OS8, enrolWithNote } from '../../fixtures/decide';
 import { signIn, simonEmail, useSession } from '../../fixtures/login';
@@ -84,7 +85,7 @@ test.describe('UJ-14 a second teacher', () => {
     const holz = page
       .getByTestId('modules.card')
       .filter({ has: page.getByTestId('modules.card.title').getByText('Holzwerkstatt I', { exact: true }) });
-    await holz.getByTestId('modules.card.change').click();
+    await (await openEpochs(holz)).getByTestId('modules.card.change').click();
     await page.getByTestId('offeringEdit.min').fill('6');
     await page.getByTestId('offeringEdit.max').fill('12');
     await page.getByTestId('offeringEdit.more').click();
@@ -113,7 +114,7 @@ test.describe('UJ-14 a second teacher', () => {
     await expect(his.getByTestId('modules.card.offering')).toHaveCount(1);
     await expect(his.getByTestId('modules.card.people')).toHaveCount(1);
     await expect(his.getByTestId('modules.card.edit')).toHaveCount(0);
-    await his.getByTestId('modules.card.people').click();
+    await (await openEpochs(his)).getByTestId('modules.card.people').click();
     await expect(simon.getByTestId('tm.title')).toHaveText('Holzwerkstatt I · G2');
     await expect(simon.getByTestId('tm.participants.none')).toBeVisible();
     // A student enrols with a warning (the module asks for an agreement); Simon sees it and decides it.

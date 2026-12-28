@@ -528,6 +528,10 @@ func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPla
 		if err != nil {
 			return err
 		}
+		// From now on the family sees what came with a copy (REQ-CUST-ACAD-104).
+		if _, err := tx.Exec(ctx, `UPDATE enrolments SET quiet = false WHERE plan_id = $1::uuid AND quiet`, planID); err != nil {
+			return err
+		}
 		if low {
 			if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.PlanConfirmedOverride,
 				SubjectKind: audit.KindStudent, SubjectID: req.GetStudentId(), RelatedID: planID, Field: WarnWorkloadLow,

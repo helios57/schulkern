@@ -21,7 +21,7 @@ import (
 
 // ratedSQL is the condition that an enrolment en in an offering o of a module m is rated in the survey of the epoch: confirmed, no
 // trial, released, and neither study time nor a self module.
-const ratedSQL = `(en.status = 'CONFIRMED' AND NOT en.trial AND o.status = 'RELEASED' AND ` + modules.LivedKind + ` NOT IN ('STUDY_TIME', 'SELF'))`
+const ratedSQL = `(en.status = 'CONFIRMED' AND NOT en.trial AND NOT en.quiet AND o.status = 'RELEASED' AND ` + modules.LivedKind + ` NOT IN ('STUDY_TIME', 'SELF'))`
 
 // askedStudent is a student the survey asks, or who has answered it.
 type askedStudent struct {

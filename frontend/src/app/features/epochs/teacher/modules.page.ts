@@ -15,7 +15,7 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, meta, subjectName } from './labels';
-import { ALL_EPOCHS, byModule, byline, elsewhere, firstEpoch, teachersOf } from './module-catalog';
+import { ALL_EPOCHS, EpochGroup, byModule, byline, epochGroups, firstEpoch, teachersOf } from './module-catalog';
 import { ModulesApi } from './modules.api';
 import { CatalogScopeBar } from './scope';
 import { TeacherApi } from './teacher.api';
@@ -29,7 +29,7 @@ const NO_SUBJECT = '-';
 
 /**
  * The teacher's modules (board Modules; slice 2A.2, UJ-14.S1, S14, E21): *Meine Module* as cards with
- * one block per offering in the next epoch (slice 2A.4: draft or released, with time, room and
+ * the offerings by epoch, only the running one open (issue 540), and one block per offering in the next epoch (slice 2A.4: draft or released, with time, room and
  * places and the action to offer or change it; slice 2A.6: group, topic, *Freigeben* on a draft, a
  * cancelled one, and *Aus Epoche n übernehmen* or *Mit anderer Zeit anbieten* from the latest
  * earlier epoch, UJ-14.S10), and *Alle Module der Schule* to look
@@ -113,7 +113,10 @@ export class ModulesPage {
     byline(
       this.i18n,
       m,
-      teachersOf([...this.released().filter((o) => o.moduleId === m.id), ...this.elsewhereOf(m), ...this.activeOf(m)]),
+      teachersOf([
+        ...this.released().filter((o) => o.moduleId === m.id),
+        ...this.groupsOf(m).flatMap((g) => g.own.filter((o) => o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED)),
+      ]),
     );
 
   /** The school's subjects (the settings' list), then *ohne Fach*. */
@@ -173,15 +176,45 @@ export class ModulesPage {
       .sort((a, b) => (a.fields?.groupLabel ?? '').localeCompare(b.fields?.groupLabel ?? '', 'de'));
   }
 
-  /** Her offerings of a module in the other epochs of the school year, one line each with the way to it (report 480). */
-  protected elsewhereOf(m: Module): Offering[] {
-    return elsewhere(this.offerings(), m.id, this.epochs(), this.next()?.id);
+  /** *Modul angeboten in*: its offerings by epoch (issue 540). */
+  protected groupsOf(m: Module): EpochGroup[] {
+    return epochGroups(m.id, this.epochs(), this.offerings(), this.teaches() ? this.released() : [], this.next()?.id);
   }
 
-  /** "Epoche 2 · Mo 13:30–14:30 · Entwurf". */
+  /** The epochs a person opened or folded, by module and epoch: she finds them so when she comes back. */
+  private readonly folds = signal<Readonly<Record<string, boolean>>>({});
+
+  protected isOpen(m: Module, g: EpochGroup): boolean {
+    return this.folds()[`${m.id}:${g.epoch.id}`] ?? g.open;
+  }
+
+  protected fold(m: Module, epochId: string, open: boolean): void {
+    this.folds.update((all) => ({ ...all, [`${m.id}:${epochId}`]: open }));
+  }
+
+  protected toggled(m: Module, g: EpochGroup, event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    if (open !== this.isOpen(m, g)) this.fold(m, g.epoch.id, open);
+  }
+
+  /** "Epoche 1: 12 Angebote, vorbei". */
+  protected groupText(g: EpochGroup): string {
+    const text = this.i18n.t(g.count === 1 ? 'modules.epochGroup.one' : 'modules.epochGroup.many', {
+      n: g.epoch.number,
+      count: g.count,
+    });
+    if (g.over) return `${text}, ${this.i18n.t('modules.epochGroup.over')}`;
+    return g.running ? `${text}, ${this.i18n.t('modules.epochGroup.running')}` : text;
+  }
+
+  /** Who gives an offering: said where somebody else does, alone or with her. */
+  protected givenBy(names: readonly string[]): string {
+    return this.i18n.t('modules.by.teachers', { names: names.join(', ') });
+  }
+
+  /** "Mo 13:30–14:30 · Entwurf". */
   protected otherText(o: Offering): string {
     return [
-      this.i18n.t('modules.offer.epochName', { n: o.epochNumber }),
       slotText(this.i18n, o),
       o.fields?.groupLabel ?? '',
       o.status === OfferingStatus.OFFERING_STATUS_DRAFT ? this.i18n.t('modules.state.draft') : '',
@@ -221,20 +254,43 @@ export class ModulesPage {
   }
 
   /** *Aus Epoche n übernehmen*: a draft for the next epoch with the same values but the topic. */
-  protected async copy(m: Module, from: Offering, into: Epoch): Promise<void> {
+  protected async copy(m: Module, from: Offering, into: Epoch, withEnrolments: boolean): Promise<void> {
     await this.act(async () => {
-      const answer = await this.api.copyOffering(crypto.randomUUID(), from.id, into.id).catch((error: unknown) => {
-        // The module has become an *Angebot* since, which needs a time (UJ-14.E38).
-        if (error instanceof GrpcError && error.message === 'offer_needs_time')
-          this.failedText.set(this.i18n.t('modules.offer.copy.needsTime', { title: m.title, n: from.epochNumber }));
-        throw error;
-      });
+      const answer = await this.api
+        .copyOffering(crypto.randomUUID(), from.id, into.id, withEnrolments)
+        .catch((error: unknown) => {
+          // The module has become an *Angebot* since, which needs a time (UJ-14.E38).
+          if (error instanceof GrpcError && error.message === 'offer_needs_time')
+            this.failedText.set(this.i18n.t('modules.offer.copy.needsTime', { title: m.title, n: from.epochNumber }));
+          if (error instanceof GrpcError && error.message === 'other_year')
+            this.failedText.set(this.i18n.t('epochs.copy.otherYear'));
+          throw error;
+        });
       const copied = answer.offering;
       if (copied) {
         this.offerings.update((list) => [...list, copied]);
         this.toast.set(this.i18n.t('modules.offer.copied', { title: m.title, n: from.epochNumber }));
-        this.hint.set(droppedWeeks(this.i18n, into.number, answer.targetWeeks, answer.droppedWeeks));
+        this.fold(m, into.id, true);
+        this.hint.set(
+          [
+            withEnrolments ? this.i18n.t('modules.offer.copy.taken', { n: answer.taken, out: answer.notTaken }) : '',
+            droppedWeeks(this.i18n, into.number, answer.targetWeeks, answer.droppedWeeks),
+          ]
+            .filter(Boolean)
+            .join(' '),
+        );
       }
+    });
+  }
+
+  /** The modules whose offering is taken over with its enrolments (issue 559). */
+  protected readonly taking = signal<ReadonlySet<string>>(new Set());
+
+  protected take(moduleId: string): void {
+    this.taking.update((all) => {
+      const next = new Set(all);
+      if (!next.delete(moduleId)) next.add(moduleId);
+      return next;
     });
   }
 
@@ -249,6 +305,8 @@ export class ModulesPage {
       const released = answer.offering;
       if (released) this.offerings.update((list) => list.map((x) => (x.id === released.id ? released : x)));
       this.toast.set(this.i18n.t('modules.offer.releasedToast', { title: m.title }));
+      if (answer.enrolled + answer.notTaken > 0)
+        this.hint.set(this.i18n.t('modules.offer.taken.enrolled', { n: answer.enrolled, out: answer.notTaken }));
     });
   }
 
@@ -277,6 +335,7 @@ export class ModulesPage {
     wayBack.keep('modules.subject', this.subject);
     wayBack.keep('modules.kind', this.kind);
     wayBack.keep('modules.epoch', this.epochChoice);
+    wayBack.keep('modules.folds', this.folds);
     void this.load();
     // The offerings load again with every OfferingChanged event (live).
     // The subjects with their colours and the school's modules too (slice 2A.11: a colour restyles live).

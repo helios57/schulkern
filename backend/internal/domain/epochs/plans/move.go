@@ -141,7 +141,8 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 		// A place the draw gave her as the alternative of a waitlisted offering stays that alternative at the target:
 		// the waitlist row points to it and it carries the same draw run, so a promotion leaves it as it would the original.
 		var run string
-		if err := tx.QueryRow(ctx, `SELECT coalesce(draw_run_id::text, '') FROM enrolments WHERE enrolment_id = $1::uuid`, enrolment).Scan(&run); err != nil {
+		var quiet bool // what came with a copy stays unseen by the family at the new place too
+		if err := tx.QueryRow(ctx, `SELECT coalesce(draw_run_id::text, ''), quiet FROM enrolments WHERE enrolment_id = $1::uuid`, enrolment).Scan(&run, &quiet); err != nil {
 			return err
 		}
 		if run != "" {
@@ -185,15 +186,15 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 		}
 		if existing == "" {
 			_, err = tx.Exec(ctx, `
-				INSERT INTO enrolments (plan_id, offering_id, status, warnings, entered_by, created_at, updated_at, draw_run_id)
-				VALUES ($1::uuid, $2::uuid, 'CONFIRMED', $3, $4::uuid, $5, $5, NULLIF($6, '')::uuid)`, planID, target, warnings, p.UserID, now, run)
+				INSERT INTO enrolments (plan_id, offering_id, status, warnings, entered_by, created_at, updated_at, draw_run_id, quiet)
+				VALUES ($1::uuid, $2::uuid, 'CONFIRMED', $3, $4::uuid, $5, $5, NULLIF($6, '')::uuid, $7)`, planID, target, warnings, p.UserID, now, run, quiet)
 		} else {
 			_, err = tx.Exec(ctx, `
 				UPDATE enrolments SET status = 'CONFIRMED', warnings = $2, trial = false, student_note = NULL, alternative_offering_id = NULL,
 				       draw_position = NULL, draw_run_id = NULLIF($5, '')::uuid, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
 				       decision_comment = NULL, override_reason = NULL, override_by = NULL, override_at = NULL,
-				       entered_by = $3::uuid, updated_at = $4, row_version = row_version + 1
-				WHERE enrolment_id = $1::uuid`, existing, warnings, p.UserID, now, run)
+				       entered_by = $3::uuid, updated_at = $4, quiet = $6, row_version = row_version + 1
+				WHERE enrolment_id = $1::uuid`, existing, warnings, p.UserID, now, run, quiet)
 		}
 		if err != nil {
 			return err

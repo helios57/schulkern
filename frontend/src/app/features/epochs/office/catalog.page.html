@@ -21,6 +21,11 @@
       data-e2e="catalog.modules"
       >{{ i18n.t('epochs.catalog.modules') }}</a
     >
+    @if (prepares() && !admin()) {
+      <a skButton routerLink="/modules/epochs" data-e2e="catalog.prepare"
+        ><sk-icon name="calendar" />{{ i18n.t('epochs.prepare.link') }}</a
+      >
+    }
     @if (admin()) {
       <a skButton routerLink="/surveys" data-e2e="catalog.surveys">{{ i18n.t('epochs.catalog.surveys') }}</a>
       <a skButton routerLink="/modules/import" data-e2e="catalog.import"

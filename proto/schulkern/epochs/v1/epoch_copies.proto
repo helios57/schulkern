@@ -1,0 +1,240 @@
+// The messages of EpochCopyService (PROTO-CONTRACTS §3, epochs.v1): the copy of a whole epoch, the children a copy takes along until its drafts
+// are released, and the persons who prepare epochs (issue #559; REQ-CUST-ACAD-104, -105; DATA-MODEL §4, "Children Taken Along With a Copy";
+// boards Epochs and TakenAlong).
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// Copies of epochs and offerings that take the children along. Nothing of it reaches a family: the children stand beside the drafts, and the
+// release of a draft (CatalogService.ReleaseOffering) enrols them. A call without a session is UNAUTHENTICATED "no session"; students, guardians
+// and everybody without a right of PROFILES §3 are PERMISSION_DENIED.
+service EpochCopyService {
+  // Which epochs were filled by a copy, by whom and when, and who prepares epochs. For the school admin and the named persons; everyone else is
+  // PERMISSION_DENIED "preparer".
+  rpc ListEpochCopies(ListEpochCopiesRequest) returns (ListEpochCopiesResponse);
+  // Takes the copy of a whole epoch back (once per idempotency key): its drafts and the children taken along with them go, also drafts somebody
+  // edited since; what somebody made herself stays, and the epoch can be copied into again. Who copied and the school admin, everyone else is
+  // PERMISSION_DENIED "preparer". The teachers of the drafts and the coaches of the children are told. INVALID_ARGUMENT "idempotency_key" or
+  // "epoch_id"; NOT_FOUND "copy" for an epoch without a copy; FAILED_PRECONDITION "released" once an offering of the copy was released.
+  rpc UndoEpochCopy(UndoEpochCopyRequest) returns (UndoEpochCopyResponse);
+  // Names the persons who prepare epochs beside the school admin, the whole list at once (the school admin, once per idempotency key): they make
+  // an epoch of a released school year, enter its days until its first offering is released, copy an epoch into it once and take their own copy
+  // back, and nothing else. Whoever is added or removed is told. INVALID_ARGUMENT "idempotency_key" or "user_ids" (malformed, or nobody of the
+  // team who can sign in).
+  rpc SaveEpochPreparers(SaveEpochPreparersRequest) returns (SaveEpochPreparersResponse);
+  // The children taken along with the copied offerings of an epoch, and those who were not, with the reason. The school admin and the named
+  // persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child, and a child a pickup
+  // restriction keeps from the reader, is left out. INVALID_ARGUMENT "epoch_id", NOT_FOUND "epoch".
+  rpc GetTakenAlong(GetTakenAlongRequest) returns (GetTakenAlongResponse);
+  // Takes a child out of a draft, or adds one (once per idempotency key): the readers of the row may. A child who cannot come along is not
+  // added, and the answer says why. Nobody is told: it is preparation. INVALID_ARGUMENT "idempotency_key", "offering_id" or "student_id";
+  // NOT_FOUND "offering" or "student"; FAILED_PRECONDITION "released" once the offering is no draft, "level_off" when its level copies no
+  // enrolments.
+  rpc ChangeTakenAlong(ChangeTakenAlongRequest) returns (ChangeTakenAlongResponse);
+}
+
+// Why a child was not taken along.
+enum NotTakenReason {
+  // Not stated.
+  NOT_TAKEN_REASON_UNSPECIFIED = 0;
+  // She is not at the school in the epoch.
+  NOT_TAKEN_REASON_LEFT = 1;
+  // She does not see the offering: another level or site.
+  NOT_TAKEN_REASON_OTHER_GRID = 2;
+  // She is not there at that half-day; weekday and afternoon say which.
+  NOT_TAKEN_REASON_HALF_DAY = 3;
+  // The module has a rule on the grade that she does not meet.
+  NOT_TAKEN_REASON_GRADE = 4;
+  // She has another module at that time.
+  NOT_TAKEN_REASON_CLASH = 5;
+  // Her level copies no enrolments.
+  NOT_TAKEN_REASON_LEVEL = 6;
+  // The offering belongs to a whole-year series, which is enrolled as a whole.
+  NOT_TAKEN_REASON_SERIES = 7;
+  // Her coach has confirmed her plan of the epoch already: a confirmed plan is not changed by a copy.
+  NOT_TAKEN_REASON_PLAN_CONFIRMED = 8;
+}
+
+// The state of a child taken along.
+enum TakenState {
+  // Not stated.
+  TAKEN_STATE_UNSPECIFIED = 0;
+  // She comes along: the release of the draft enrols her.
+  TAKEN_STATE_LISTED = 1;
+  // Somebody took her out.
+  TAKEN_STATE_REMOVED = 2;
+  // She did not come along; the reason says why.
+  TAKEN_STATE_DROPPED = 3;
+  // The release enrolled her.
+  TAKEN_STATE_ENROLLED = 4;
+}
+
+// The copy of a whole epoch.
+message EpochCopy {
+  // The epoch that was filled (UUID).
+  string epoch_id = 1;
+  // The number of the epoch that was copied.
+  int32 source_number = 2;
+  // Who copied; empty when the account is gone.
+  string copied_by_name = 3;
+  // The day of the copy.
+  schulkern.common.v1.LocalDate copied_on = 4;
+  // The time of the copy, "HH:MM".
+  string copied_at = 5;
+  // Whether the children were taken along.
+  bool with_enrolments = 6;
+  // How many offerings of the copy there are.
+  int32 offerings = 7;
+  // How many of them somebody edited since.
+  int32 edited = 8;
+  // An offering of the copy was released: it cannot be taken back any more.
+  bool released = 9;
+  // The caller may take it back.
+  bool can_undo = 10;
+}
+
+// A person who prepares epochs, or could be named.
+message EpochPreparer {
+  // The account (UUID).
+  string user_id = 1;
+  // "Petra Lang".
+  string name = 2;
+}
+
+// Asks for the copies.
+message ListEpochCopiesRequest {}
+
+// The copies and the persons.
+message ListEpochCopiesResponse {
+  // One per epoch that was filled by a copy.
+  repeated EpochCopy copies = 1;
+  // The persons who prepare epochs, by name.
+  repeated EpochPreparer preparers = 2;
+  // Whom the school admin can name, by name; empty for everyone else.
+  repeated EpochPreparer candidates = 3;
+  // Some level copies enrolments, so the copy *mit Einschreibungen* is offered.
+  bool enrolments_possible = 4;
+  // The caller is the school admin, who sets everything of the page; else she prepares epochs and nothing else.
+  bool admin = 5;
+}
+
+// Takes the copy of an epoch back.
+message UndoEpochCopyRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+  string idempotency_key = 1;
+  // The epoch that was filled (UUID).
+  string epoch_id = 2;
+}
+
+// What went.
+message UndoEpochCopyResponse {
+  // How many drafts went.
+  int32 removed = 1;
+  // How many of them somebody had edited.
+  int32 edited = 2;
+}
+
+// Names the persons who prepare epochs.
+message SaveEpochPreparersRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+  string idempotency_key = 1;
+  // The accounts (UUIDs), the whole list; empty for nobody.
+  repeated string user_ids = 2;
+}
+
+// The persons after the call.
+message SaveEpochPreparersResponse {
+  // By name.
+  repeated EpochPreparer preparers = 1;
+}
+
+// A child of the list.
+message TakenChild {
+  // The student (UUID).
+  string student_id = 1;
+  // "Mia Sommer".
+  string name = 2;
+  // The class; empty without one.
+  string class_name = 3;
+  // Whether she comes along.
+  TakenState state = 4;
+  // With DROPPED: why not.
+  NotTakenReason reason = 5;
+  // With HALF_DAY: the weekday, 1 for Monday to 5; 0 otherwise.
+  int32 weekday = 6;
+  // With HALF_DAY: the afternoon, else the morning.
+  bool afternoon = 7;
+}
+
+// An offering of the epoch with its children.
+message TakenOffering {
+  // The offering (UUID).
+  string offering_id = 1;
+  // The module with its group ("Theater · G1").
+  string title = 2;
+  // 1 for Monday to 5, 0 without a fixed time.
+  int32 weekday = 3;
+  // "13:30", empty without a fixed time.
+  string starts_at = 4;
+  // "15:10", empty without a fixed time.
+  string ends_at = 5;
+  // Its teachers.
+  repeated string teacher_names = 6;
+  // It is no draft any more: its children are enrolled and the list changes no more.
+  bool released = 7;
+  // The caller sees every child of it and adds others; else she sees the children she coaches.
+  bool can_add = 8;
+  // Its children by name: those who come along, those taken out and those who do not come along.
+  repeated TakenChild children = 9;
+}
+
+// Asks for the children of an epoch.
+message GetTakenAlongRequest {
+  // The epoch (UUID).
+  string epoch_id = 1;
+}
+
+// The children of an epoch.
+message GetTakenAlongResponse {
+  // The number of the epoch.
+  int32 epoch_number = 1;
+  // The offerings with children, in the order of the week; for whoever may add children also a draft whose level copies enrolments and that has none.
+  repeated TakenOffering offerings = 2;
+}
+
+// Takes a child out or adds one.
+message ChangeTakenAlongRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+  string idempotency_key = 1;
+  // The draft (UUID).
+  string offering_id = 2;
+  // The student (UUID).
+  string student_id = 3;
+  // She comes along; false takes her out.
+  bool taken = 4;
+}
+
+// The child after the call.
+message ChangeTakenAlongResponse {
+  // As she stands now; DROPPED with the reason when she cannot come along, and then nothing was changed.
+  TakenChild child = 1;
+}
+
+// The payload of the live event schulkern.epochs.v1.EpochCopyChanged (scopes office and teachers): the clients read the copies and the children
+// taken along again.
+message EpochCopyChanged {
+  // The epoch (UUID).
+  string epoch_id = 1;
+}
+
+// A child whose enrolment at the release needs a reason.
+message TakenWarning {
+  // "Mia Sommer".
+  string name = 1;
+  // The warnings of her enrolment, for example RULE_PREREQUISITE, WINDOW_CLOSED or CAPACITY.
+  repeated string warnings = 2;
+}

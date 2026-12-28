@@ -10,6 +10,7 @@ interface Rule {
   name: string;
   student: boolean;
   guardians: boolean;
+  copyEnrolments: boolean;
 }
 
 // REQ-CUST-ACAD-085 (UJ-02.S101): each choice is saved at once and alone; one that was not saved goes back.
@@ -20,11 +21,16 @@ describe('who enrols, the setting', () => {
   let settle: () => Promise<void>;
 
   beforeEach(async () => {
-    held = { levelId: 'o', name: 'Oberstufe', student: true, guardians: true };
+    held = { levelId: 'o', name: 'Oberstufe', student: true, guardians: true, copyEnrolments: false };
     request.mockReset();
     request.mockImplementation((_s: unknown, method: { name: string }, req: Partial<Rule>) => {
       if (method.name === 'SaveEnrolmentRule')
-        held = { ...held, student: req.student ?? held.student, guardians: req.guardians ?? held.guardians };
+        held = {
+          ...held,
+          student: req.student ?? held.student,
+          guardians: req.guardians ?? held.guardians,
+          copyEnrolments: req.copyEnrolments ?? held.copyEnrolments,
+        };
       return of({ rules: [held] });
     });
     TestBed.configureTestingModule({
@@ -61,6 +67,20 @@ describe('who enrols, the setting', () => {
     expect(sent()).toEqual({ levelId: 'o', student: undefined, guardians: false });
     expect([who().value, parents().checked]).toEqual(['coach', false]);
     expect(el.querySelector('[data-e2e="enrolRules.status"]')!.textContent).toContain('saved');
+  });
+
+  // REQ-CUST-ACAD-104 (UJ-17.S216)
+  it('says for a level whether a copy may take the enrolments along', async () => {
+    const copy = () => el.querySelector<HTMLSelectElement>('[data-e2e="enrolRules.copy"]')!;
+    copy().value = 'possible';
+    copy().dispatchEvent(new Event('change'));
+    await settle();
+    expect(request.mock.calls.at(-1)![2]).toMatchObject({ levelId: 'o', copyEnrolments: true });
+    request.mockImplementationOnce(() => throwError(() => new Error('offline')));
+    copy().value = 'never';
+    copy().dispatchEvent(new Event('change'));
+    await settle();
+    expect(copy().value).toBe('possible');
   });
 
   it('goes back to what holds when it was not saved', async () => {

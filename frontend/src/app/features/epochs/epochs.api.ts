@@ -55,17 +55,19 @@ export class EpochsApi {
     );
   }
 
-  /** Copies the offerings of one epoch into another as drafts. */
+  /** Copies the offerings of one epoch into another as drafts, on demand with the children enrolled there (issue 559). */
   copyEpochOfferings(
     idempotencyKey: string,
     sourceEpochId: string,
     targetEpochId: string,
+    withEnrolments = false,
   ): Promise<CopyEpochOfferingsResponse> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.copyEpochOfferings, {
         idempotencyKey,
         sourceEpochId,
         targetEpochId,
+        withEnrolments,
       }),
     );
   }

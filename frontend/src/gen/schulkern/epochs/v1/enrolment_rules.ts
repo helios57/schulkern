@@ -117,6 +117,8 @@ export interface EnrolmentRule {
   student: boolean;
   /** Eltern dürfen einschreiben*: the guardians enrol a child who does not enrol herself. */
   guardians: boolean;
+  /** Einschreibungen kopieren: möglich*: a copy of an offering of this level may take the children along (REQ-CUST-ACAD-104). */
+  copyEnrolments: boolean;
 }
 
 /** Asks for the rules of every level. */
@@ -140,7 +142,11 @@ export interface SaveEnrolmentRuleRequest {
     | boolean
     | undefined;
   /** Whether her guardians may enrol; unset leaves it. */
-  guardians?: boolean | undefined;
+  guardians?:
+    | boolean
+    | undefined;
+  /** Whether a copy may take the enrolments along; unset leaves it. */
+  copyEnrolments?: boolean | undefined;
 }
 
 /** The rules after the call. */
@@ -577,7 +583,7 @@ export const SavePlacePriorityResponse: MessageFns<SavePlacePriorityResponse> = 
 };
 
 function createBaseEnrolmentRule(): EnrolmentRule {
-  return { levelId: "", name: "", student: false, guardians: false };
+  return { levelId: "", name: "", student: false, guardians: false, copyEnrolments: false };
 }
 
 export const EnrolmentRule: MessageFns<EnrolmentRule> = {
@@ -593,6 +599,9 @@ export const EnrolmentRule: MessageFns<EnrolmentRule> = {
     }
     if (message.guardians !== false) {
       writer.uint32(32).bool(message.guardians);
+    }
+    if (message.copyEnrolments !== false) {
+      writer.uint32(40).bool(message.copyEnrolments);
     }
     return writer;
   },
@@ -642,6 +651,14 @@ export const EnrolmentRule: MessageFns<EnrolmentRule> = {
             message.guardians = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.copyEnrolments = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -664,6 +681,11 @@ export const EnrolmentRule: MessageFns<EnrolmentRule> = {
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       student: isSet(object.student) ? globalThis.Boolean(object.student) : false,
       guardians: isSet(object.guardians) ? globalThis.Boolean(object.guardians) : false,
+      copyEnrolments: isSet(object.copyEnrolments)
+        ? globalThis.Boolean(object.copyEnrolments)
+        : isSet(object.copy_enrolments)
+        ? globalThis.Boolean(object.copy_enrolments)
+        : false,
     };
   },
 
@@ -681,6 +703,9 @@ export const EnrolmentRule: MessageFns<EnrolmentRule> = {
     if (message.guardians !== false) {
       obj.guardians = message.guardians;
     }
+    if (message.copyEnrolments !== false) {
+      obj.copyEnrolments = message.copyEnrolments;
+    }
     return obj;
   },
 
@@ -693,6 +718,7 @@ export const EnrolmentRule: MessageFns<EnrolmentRule> = {
     message.name = object.name ?? "";
     message.student = object.student ?? false;
     message.guardians = object.guardians ?? false;
+    message.copyEnrolments = object.copyEnrolments ?? false;
     return message;
   },
 };
@@ -819,7 +845,7 @@ export const ListEnrolmentRulesResponse: MessageFns<ListEnrolmentRulesResponse> 
 };
 
 function createBaseSaveEnrolmentRuleRequest(): SaveEnrolmentRuleRequest {
-  return { idempotencyKey: "", levelId: "", student: undefined, guardians: undefined };
+  return { idempotencyKey: "", levelId: "", student: undefined, guardians: undefined, copyEnrolments: undefined };
 }
 
 export const SaveEnrolmentRuleRequest: MessageFns<SaveEnrolmentRuleRequest> = {
@@ -835,6 +861,9 @@ export const SaveEnrolmentRuleRequest: MessageFns<SaveEnrolmentRuleRequest> = {
     }
     if (message.guardians !== undefined) {
       writer.uint32(32).bool(message.guardians);
+    }
+    if (message.copyEnrolments !== undefined) {
+      writer.uint32(40).bool(message.copyEnrolments);
     }
     return writer;
   },
@@ -884,6 +913,14 @@ export const SaveEnrolmentRuleRequest: MessageFns<SaveEnrolmentRuleRequest> = {
             message.guardians = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.copyEnrolments = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -910,6 +947,11 @@ export const SaveEnrolmentRuleRequest: MessageFns<SaveEnrolmentRuleRequest> = {
         : "",
       student: isSet(object.student) ? globalThis.Boolean(object.student) : undefined,
       guardians: isSet(object.guardians) ? globalThis.Boolean(object.guardians) : undefined,
+      copyEnrolments: isSet(object.copyEnrolments)
+        ? globalThis.Boolean(object.copyEnrolments)
+        : isSet(object.copy_enrolments)
+        ? globalThis.Boolean(object.copy_enrolments)
+        : undefined,
     };
   },
 
@@ -927,6 +969,9 @@ export const SaveEnrolmentRuleRequest: MessageFns<SaveEnrolmentRuleRequest> = {
     if (message.guardians !== undefined) {
       obj.guardians = message.guardians;
     }
+    if (message.copyEnrolments !== undefined) {
+      obj.copyEnrolments = message.copyEnrolments;
+    }
     return obj;
   },
 
@@ -939,6 +984,7 @@ export const SaveEnrolmentRuleRequest: MessageFns<SaveEnrolmentRuleRequest> = {
     message.levelId = object.levelId ?? "";
     message.student = object.student ?? undefined;
     message.guardians = object.guardians ?? undefined;
+    message.copyEnrolments = object.copyEnrolments ?? undefined;
     return message;
   },
 };
@@ -1089,7 +1135,7 @@ export const EnrolmentRuleServiceDefinition = {
     /**
      * Changes who enrols the students of one level (once per idempotency key): only the fields the request carries. It holds from now on;
      * what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors:
-     * INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (neither field); NOT_FOUND "level".
+     * INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (no field); NOT_FOUND "level".
      */
     saveEnrolmentRule: {
       name: "SaveEnrolmentRule",

@@ -63,7 +63,7 @@ const (
 // offerings" (GetOffering also for students and guardians).
 type CatalogServiceClient interface {
 	// The epochs of a school year by number, and the years to choose from: the one that holds today (the
-	// default) or the one after it (year_id). School admin only. INVALID_ARGUMENT "year_id" for an ID that is
+	// default) or the one after it (year_id). The school admin and the persons she named to prepare epochs. INVALID_ARGUMENT "year_id" for an ID that is
 	// no UUID or names neither of those two years.
 	ListEpochs(ctx context.Context, in *ListEpochsRequest, opts ...grpc.CallOption) (*ListEpochsResponse, error)
 	// Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only.
@@ -78,7 +78,10 @@ type CatalogServiceClient interface {
 	// today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
 	// FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
 	// epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-	// answer names the overlap; with one the epoch is saved, marked as an override and audited.
+	// answer names the overlap; with one the epoch is saved, marked as an override and audited. Two epochs with the same days are never made:
+	// ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
+	// (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
+	// overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".
 	// The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
 	// the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
 	SaveEpoch(ctx context.Context, in *SaveEpochRequest, opts ...grpc.CallOption) (*SaveEpochResponse, error)
@@ -151,6 +154,9 @@ type CatalogServiceClient interface {
 	// the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
 	// (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
 	// one reason covers both. Saving a draft is never held back.
+	// The children a copy takes along (REQ-CUST-ACAD-104) are checked again and enrolled in the same transaction, CONFIRMED and unseen by their
+	// families until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is
+	// closed, a rule, over the maximum) holds the release back as TAKEN_ALONG until there is a reason.
 	ReleaseOffering(ctx context.Context, in *ReleaseOfferingRequest, opts ...grpc.CallOption) (*ReleaseOfferingResponse, error)
 	// Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
 	// teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme
@@ -160,7 +166,9 @@ type CatalogServiceClient interface {
 	// "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*: it is offered
 	// anew with a time instead).
 	// NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED "not_teacher" for a teacher who does not
-	// teach it; FAILED_PRECONDITION "module_archived" for an archived module.
+	// teach it; FAILED_PRECONDITION "module_archived" for an archived module, and "other_year" with with_enrolments for an epoch of another
+	// school year than the one that holds today. With with_enrolments the children come along as in CopyEpochOfferings. It does not count as the
+	// one copy of an epoch.
 	CopyOffering(ctx context.Context, in *CopyOfferingRequest, opts ...grpc.CallOption) (*CopyOfferingResponse, error)
 	// Cancels a released offering (*Angebot absagen*).
 	// The teachers of it and the school admin. INVALID_ARGUMENT "offering_id", "idempotency_key",
@@ -238,10 +246,15 @@ type CatalogServiceClient interface {
 	// Copies every offering of one epoch that is not cancelled and whose module is not archived into
 	// another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
 	// One without a fixed time whose module has become an *Angebot* is left out and named in left_out; the
-	// others are copied. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
+	// others are copied. Each teacher of the copies gets one notice for the run. The school admin and the persons she named
+	// (EpochCopyService.SaveEpochPreparers); everyone else is PERMISSION_DENIED "preparer". Once per target epoch: a second copy is
+	// FAILED_PRECONDITION "copied" (EpochCopyService.ListEpochCopies says who and when) until the first is taken back. With with_enrolments the
+	// children enrolled in the source come along where the level of the offering allows it (EnrolmentRule.copy_enrolments): they stand beside the
+	// drafts, their coaches get one notice, and the release of each draft enrols them.
 	// INVALID_ARGUMENT "source_epoch_id" (not a UUID or no such epoch), "target_epoch_id" (not a UUID, no
 	// such epoch, or the same as the source) and "idempotency_key"; FAILED_PRECONDITION "no_offerings" for
-	// a source without any offering to copy.
+	// a source without any offering to copy, "other_year" with with_enrolments for an epoch of another school year than the one that holds
+	// today, "year_not_released" for a named person in a year in preparation.
 	CopyEpochOfferings(ctx context.Context, in *CopyEpochOfferingsRequest, opts ...grpc.CallOption) (*CopyEpochOfferingsResponse, error)
 	// The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose first
 	// and last name together contain the text (case does not matter, the text is trimmed), by name, at most
@@ -588,7 +601,7 @@ func (c *catalogServiceClient) SaveCoachingSettings(ctx context.Context, in *Sav
 // offerings" (GetOffering also for students and guardians).
 type CatalogServiceServer interface {
 	// The epochs of a school year by number, and the years to choose from: the one that holds today (the
-	// default) or the one after it (year_id). School admin only. INVALID_ARGUMENT "year_id" for an ID that is
+	// default) or the one after it (year_id). The school admin and the persons she named to prepare epochs. INVALID_ARGUMENT "year_id" for an ID that is
 	// no UUID or names neither of those two years.
 	ListEpochs(context.Context, *ListEpochsRequest) (*ListEpochsResponse, error)
 	// Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only.
@@ -603,7 +616,10 @@ type CatalogServiceServer interface {
 	// today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
 	// FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
 	// epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-	// answer names the overlap; with one the epoch is saved, marked as an override and audited.
+	// answer names the overlap; with one the epoch is saved, marked as an override and audited. Two epochs with the same days are never made:
+	// ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
+	// (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
+	// overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".
 	// The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
 	// the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
 	SaveEpoch(context.Context, *SaveEpochRequest) (*SaveEpochResponse, error)
@@ -676,6 +692,9 @@ type CatalogServiceServer interface {
 	// the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
 	// (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
 	// one reason covers both. Saving a draft is never held back.
+	// The children a copy takes along (REQ-CUST-ACAD-104) are checked again and enrolled in the same transaction, CONFIRMED and unseen by their
+	// families until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is
+	// closed, a rule, over the maximum) holds the release back as TAKEN_ALONG until there is a reason.
 	ReleaseOffering(context.Context, *ReleaseOfferingRequest) (*ReleaseOfferingResponse, error)
 	// Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
 	// teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme
@@ -685,7 +704,9 @@ type CatalogServiceServer interface {
 	// "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*: it is offered
 	// anew with a time instead).
 	// NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED "not_teacher" for a teacher who does not
-	// teach it; FAILED_PRECONDITION "module_archived" for an archived module.
+	// teach it; FAILED_PRECONDITION "module_archived" for an archived module, and "other_year" with with_enrolments for an epoch of another
+	// school year than the one that holds today. With with_enrolments the children come along as in CopyEpochOfferings. It does not count as the
+	// one copy of an epoch.
 	CopyOffering(context.Context, *CopyOfferingRequest) (*CopyOfferingResponse, error)
 	// Cancels a released offering (*Angebot absagen*).
 	// The teachers of it and the school admin. INVALID_ARGUMENT "offering_id", "idempotency_key",
@@ -763,10 +784,15 @@ type CatalogServiceServer interface {
 	// Copies every offering of one epoch that is not cancelled and whose module is not archived into
 	// another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
 	// One without a fixed time whose module has become an *Angebot* is left out and named in left_out; the
-	// others are copied. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
+	// others are copied. Each teacher of the copies gets one notice for the run. The school admin and the persons she named
+	// (EpochCopyService.SaveEpochPreparers); everyone else is PERMISSION_DENIED "preparer". Once per target epoch: a second copy is
+	// FAILED_PRECONDITION "copied" (EpochCopyService.ListEpochCopies says who and when) until the first is taken back. With with_enrolments the
+	// children enrolled in the source come along where the level of the offering allows it (EnrolmentRule.copy_enrolments): they stand beside the
+	// drafts, their coaches get one notice, and the release of each draft enrols them.
 	// INVALID_ARGUMENT "source_epoch_id" (not a UUID or no such epoch), "target_epoch_id" (not a UUID, no
 	// such epoch, or the same as the source) and "idempotency_key"; FAILED_PRECONDITION "no_offerings" for
-	// a source without any offering to copy.
+	// a source without any offering to copy, "other_year" with with_enrolments for an epoch of another school year than the one that holds
+	// today, "year_not_released" for a named person in a year in preparation.
 	CopyEpochOfferings(context.Context, *CopyEpochOfferingsRequest) (*CopyEpochOfferingsResponse, error)
 	// The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose first
 	// and last name together contain the text (case does not matter, the text is trimmed), by name, at most

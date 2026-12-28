@@ -67,7 +67,7 @@ func countsOf(t *testing.T, pool *pgxpool.Pool) yearCounts {
 	rows, err := pool.Query(ctx, `
 		SELECT count(*) FILTER (WHERE o.status = 'RELEASED'), count(*) FILTER (WHERE o.status = 'RELEASED' AND m.kind = 'STUDY_TIME')
 		FROM epochs e LEFT JOIN module_offerings o ON o.epoch_id = e.epoch_id LEFT JOIN modules m ON m.module_id = o.module_id
-		WHERE year_released(e.academic_year_id)
+		WHERE year_released(e.academic_year_id) AND e.number <= 5
 		GROUP BY e.number ORDER BY e.number`)
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +98,7 @@ func checkGrids(t *testing.T, pool *pgxpool.Pool) {
 		FROM epochs e CROSS JOIN time_grids g
 		LEFT JOIN module_offerings o ON o.epoch_id = e.epoch_id AND o.grid_id = g.time_grid_id
 		LEFT JOIN modules m ON m.module_id = o.module_id
-		WHERE year_released(e.academic_year_id)
+		WHERE year_released(e.academic_year_id) AND e.number <= 5
 		GROUP BY g.time_grid_id, g.name, e.number, e.active_period ORDER BY g.name, e.number`, seed.UpperGrid.Name)
 	if err != nil {
 		t.Fatal(err)
@@ -205,6 +205,15 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 				t.Fatalf("%d students, %d epochs", first.students, len(first.released))
 			}
 			checkGrids(t, pool)
+			// An epoch to copy into, short and empty, while the last one has not begun, and Petra Lang prepares epochs (REQ-CUST-ACAD-105).
+			spare := "0 Lang"
+			if tc.now.Before(catalog.StartOf(last, 0)) {
+				spare = "1 Lang"
+			}
+			if got := one[string](t, pool, `SELECT concat_ws(' ', (SELECT count(*) FROM epochs e WHERE year_released(e.academic_year_id) AND e.number = 6
+				AND NOT EXISTS (SELECT 1 FROM module_offerings o WHERE o.epoch_id = e.epoch_id)), (SELECT string_agg(u.last_name, ' ') FROM epoch_preparers JOIN users u USING (user_id)))`); got != spare {
+				t.Errorf("an epoch to copy into and who prepares epochs: %s, want %s", got, spare)
+			}
 			checkNextYear(t, pool)
 			t.Logf("offerings per epoch %v, plans %d, enrolments %d", first.released, first.plans, first.enrolments)
 			// Study time in every module window, and several offerings in each.

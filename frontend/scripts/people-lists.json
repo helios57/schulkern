@@ -127,6 +127,9 @@
     "features/epochs/office/offering-detail.page": {
       "path": "/modules/offerings/:id"
     },
+    "features/epochs/office/taken-along.page": {
+      "path": "/modules/taken/:id"
+    },
     "features/epochs/reports/coach-reports.page": {
       "path": "/coachees/reports"
     },
@@ -375,6 +378,7 @@
     ],
     "a choice of people in a form, with a field of its own where it is long": [
       "features/comm/conference-form",
+      "features/epochs/office/epoch-preparers",
       "features/epochs/office/several-panel",
       "features/epochs/plan/grid-unlock-several",
       "core/people/coach-deputies"

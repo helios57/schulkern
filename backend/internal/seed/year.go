@@ -155,6 +155,9 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	if eps, err = y.firstWindow(eps); err != nil {
 		return err
 	}
+	if eps, err = y.spareEpoch(eps); err != nil {
+		return err
+	}
 	townGrid, err := y.towns(ctx)
 	if err != nil {
 		return fmt.Errorf("towns: %w", err)
@@ -216,6 +219,43 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 		return fmt.Errorf("lunch: %w", err)
 	}
 	return y.tidy()
+}
+
+// DemoPreparer is the teacher who prepares epochs beside the school admin in the demo (issue #559; REQ-CUST-ACAD-105).
+const DemoPreparer = "Lang"
+
+// spareDays are the days of the short epoch at the end of the demo's school year.
+const spareDays = 12
+
+// spareEpoch names who prepares epochs and, while the last epoch has not begun, takes the last two weeks of the school year from it for a short epoch
+// without offerings: the one a visitor copies an epoch into. The epochs it returns are those the seed fills.
+func (y *year) spareEpoch(eps []catalog.Epoch) ([]catalog.Epoch, error) {
+	if _, err := y.tx.Exec(y.ctx, `INSERT INTO epoch_preparers (user_id, named_by, named_at) VALUES ($1::uuid, $2::uuid, $3)`,
+		y.teachers[DemoPreparer], y.admin.UserID, y.now); err != nil {
+		return nil, fmt.Errorf("who prepares the epochs: %w", err)
+	}
+	last := eps[len(eps)-1]
+	if last.StatusAt(y.now).State != catalog.Planned {
+		return eps, nil
+	}
+	spare := last.Dates
+	spare.First = mondayFrom(last.Last.AddDate(0, 0, 1-spareDays))
+	d := last.Dates
+	d.Last = spare.First.AddDate(0, 0, -3)
+	d.ClosingFirst, d.ClosingLast = d.Last.AddDate(0, 0, -4), d.Last
+	if err := y.saveEpoch(last.ID, d); err != nil {
+		return nil, fmt.Errorf("epoch %d: %w", last.Number, err)
+	}
+	spare.EnrolLast = spare.First.AddDate(0, 0, -17)
+	spare.EnrolFirst = spare.EnrolLast.AddDate(0, 0, -11)
+	if err := y.saveEpoch("", spare); err != nil {
+		return nil, fmt.Errorf("the short epoch: %w", err)
+	}
+	all, err := catalog.List(y.ctx, y.tx, last.YearID)
+	if err != nil {
+		return nil, err
+	}
+	return all[:len(eps)], nil
 }
 
 // moduleWindows are the windows of a weekday of a grid as the settings take them, all for offerings.

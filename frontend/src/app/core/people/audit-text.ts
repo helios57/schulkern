@@ -1014,6 +1014,16 @@ export class AuditText {
         { level: level ?? '' },
       );
     }
+    // Issue 559: whether a copy may take the enrolments of a level along, who prepares epochs, and a copy taken back ("3 → 4").
+    if (entry.field === 'epoch_copy_enrolments') {
+      const [, level, on] = /^(.*): (true|false)$/.exec(entry.after) ?? [];
+      return this.i18n.t(on === 'true' ? 'people.audit.enrol.copy.on' : 'people.audit.enrol.copy.off', {
+        level: level ?? '',
+      });
+    }
+    if (entry.field === 'epoch_preparers')
+      return this.i18n.t('people.audit.epochPreparers', { before: entry.before || '–', after: entry.after || '–' });
+    if (entry.field === 'epoch_copy') return this.i18n.t('people.audit.epochCopyUndone', { epochs: entry.before });
     // Issue 518: whether a level works with week plans, and the areas of its template, as "<level>: true · <areas>".
     if (entry.field === 'week_plan_level') {
       const [level = ''] = entry.after.split(/: (?:true|false) · /);

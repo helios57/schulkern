@@ -69,6 +69,9 @@ var DemoLevels = []GridLevel{{"Basisstufe", 0, 4}, {"Mittelstufe", 5, 8}, {"Ober
 // (head of the partner school, 2026-12-22, issue #423; REQ-CUST-ACAD-085).
 var DemoEnrolsHerself = map[string]bool{"Oberstufe": true}
 
+// DemoCopiesEnrolments are the levels of the demo whose enrolments a copy of an epoch may take along (issue #559; REQ-CUST-ACAD-104).
+var DemoCopiesEnrolments = map[string]bool{"Basisstufe": true, "Mittelstufe": true}
+
 // DemoOverviews are the levels of the demo with the overview of the week plans (wish #457; REQ-CUST-ACAD-091).
 var DemoOverviews = []string{"Mittelstufe"}
 

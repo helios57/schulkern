@@ -93,6 +93,7 @@ test.describe('UJ-14 offering on a time grid', () => {
       const made = await firstValueFrom(
         rpc.transport.request(catalog, catalog.methods.copyOffering, {
           idempotencyKey: crypto.randomUUID(),
+          withEnrolments: false,
           offeringId: source.id,
           epochId: epoch4.id,
         }),

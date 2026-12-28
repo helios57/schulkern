@@ -31,6 +31,7 @@ const EnrolmentRulesEventType = "schulkern.epochs.v1.EnrolmentRulesChanged"
 const (
 	EnrolStudentAuditField   = "epoch_enrol_student"
 	EnrolGuardiansAuditField = "epoch_enrol_guardians"
+	CopyEnrolmentsAuditField = "epoch_copy_enrolments"
 )
 
 // EnrolmentRuleService implements EnrolmentRuleService on the feature's plans.
@@ -63,6 +64,10 @@ func (s *Service) quietFamily(ctx context.Context, tx pgx.Tx, now time.Time, stu
 		return s.family(ctx, tx, now, student)
 	}
 	coach, err := onlyCoach(ctx, tx, now, student)
+	if err == nil && !coach && offering != "" {
+		// What came with a copy is quiet at every level until the coach confirms the plan (REQ-CUST-ACAD-104).
+		coach, err = isQuiet(ctx, tx, student, offering)
+	}
 	if err != nil || !coach {
 		return nil, err
 	}
@@ -137,24 +142,24 @@ func ruleListOf(ctx context.Context, db catalog.DB) ([]*epochsv1.EnrolmentRule, 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := db.Query(ctx, `SELECT level_id::text, student, guardians FROM level_enrolment_rules`)
+	rows, err := db.Query(ctx, `SELECT level_id::text, student, guardians, copy_enrolments FROM level_enrolment_rules`)
 	if err != nil {
 		return nil, err
 	}
-	type rule struct{ student, guardians bool }
+	type rule struct{ student, guardians, copy bool }
 	set := map[string]rule{}
 	var id string
 	var r rule
-	if _, err := pgx.ForEachRow(rows, []any{&id, &r.student, &r.guardians}, func() error { set[id] = r; return nil }); err != nil {
+	if _, err := pgx.ForEachRow(rows, []any{&id, &r.student, &r.guardians, &r.copy}, func() error { set[id] = r; return nil }); err != nil {
 		return nil, err
 	}
 	out := make([]*epochsv1.EnrolmentRule, 0, len(levels))
 	for _, l := range levels {
 		r, ok := set[l.ID]
 		if !ok {
-			r = rule{true, true}
+			r = rule{student: true, guardians: true}
 		}
-		out = append(out, &epochsv1.EnrolmentRule{LevelId: l.ID, Name: l.Name, Student: r.student, Guardians: r.guardians})
+		out = append(out, &epochsv1.EnrolmentRule{LevelId: l.ID, Name: l.Name, Student: r.student, Guardians: r.guardians, CopyEnrolments: r.copy})
 	}
 	return out, nil
 }
@@ -187,7 +192,7 @@ func (r *EnrolmentRuleService) SaveEnrolmentRule(ctx context.Context, req *epoch
 	if !isUUID(req.GetLevelId()) {
 		return nil, status.Error(codes.InvalidArgument, "level_id")
 	}
-	if req.Student == nil && req.Guardians == nil {
+	if req.Student == nil && req.Guardians == nil && req.CopyEnrolments == nil {
 		return nil, status.Error(codes.InvalidArgument, "rule")
 	}
 	out := &epochsv1.SaveEnrolmentRuleResponse{}
@@ -210,7 +215,8 @@ func (r *EnrolmentRuleService) SaveEnrolmentRule(ctx context.Context, req *epoch
 			field string
 			now   *bool
 			want  *bool
-		}{{EnrolStudentAuditField, &rule.Student, req.Student}, {EnrolGuardiansAuditField, &rule.Guardians, req.Guardians}} {
+		}{{EnrolStudentAuditField, &rule.Student, req.Student}, {EnrolGuardiansAuditField, &rule.Guardians, req.Guardians},
+			{CopyEnrolmentsAuditField, &rule.CopyEnrolments, req.CopyEnrolments}} {
 			if f.want == nil || *f.want == *f.now {
 				continue
 			}
@@ -224,7 +230,7 @@ func (r *EnrolmentRuleService) SaveEnrolmentRule(ctx context.Context, req *epoch
 		if !changed {
 			return nil
 		}
-		if err := SetEnrolmentRule(ctx, tx, now, p.UserID, rule.LevelId, rule.Student, rule.Guardians); err != nil {
+		if err := SetEnrolmentRule(ctx, tx, now, p.UserID, rule); err != nil {
 			return err
 		}
 		// A message without fields always marshals.
@@ -356,10 +362,10 @@ func SetPlacePriority(ctx context.Context, tx pgx.Tx, rule epochsv1.PriorityRule
 }
 
 // SetEnrolmentRule writes who enrols the students of a level, by a person or "" for the demo's seed.
-func SetEnrolmentRule(ctx context.Context, tx pgx.Tx, now time.Time, by, level string, student, guardians bool) error {
+func SetEnrolmentRule(ctx context.Context, tx pgx.Tx, now time.Time, by string, r *epochsv1.EnrolmentRule) error {
 	_, err := tx.Exec(ctx, `
-		INSERT INTO level_enrolment_rules (level_id, student, guardians, updated_by, updated_at) VALUES ($1::uuid, $2, $3, NULLIF($4, '')::uuid, $5)
+		INSERT INTO level_enrolment_rules (level_id, student, guardians, updated_by, updated_at, copy_enrolments) VALUES ($1::uuid, $2, $3, NULLIF($4, '')::uuid, $5, $6)
 		ON CONFLICT (level_id) DO UPDATE SET student = EXCLUDED.student, guardians = EXCLUDED.guardians, updated_by = EXCLUDED.updated_by,
-		       updated_at = EXCLUDED.updated_at`, level, student, guardians, by, now)
+		       updated_at = EXCLUDED.updated_at, copy_enrolments = EXCLUDED.copy_enrolments`, r.LevelId, r.Student, r.Guardians, by, now, r.CopyEnrolments)
 	return err
 }

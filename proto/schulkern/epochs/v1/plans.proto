@@ -499,6 +499,9 @@ message Enrolment {
   string entered_by_name = 13;
   // A request to remove this enrolment after the window is open (slice 2D.4; UJ-15.E2): *Anfrage gesendet*.
   bool removal_requested = 14;
+  // It came with a copy of the offering, and the family sees it only once the coach confirms the plan (REQ-CUST-ACAD-104). Never sent to the
+  // family.
+  bool quiet = 15;
 }
 
 // The epoch plan of one student: its state, target band, total workload and enrolments.

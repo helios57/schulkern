@@ -164,12 +164,21 @@ func (s *Service) removedOnBehalf(ctx context.Context, tx pgx.Tx, p session.Prin
 
 // onBehalfSubmitted writes the audit row and the notices of a plan staff submitted for a student (the epoch's
 // number is Params.After of the notice).
-func (s *Service) onBehalfSubmitted(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, epoch string) error {
+func (s *Service) onBehalfSubmitted(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, planID, epoch string) error {
 	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SubmittedOnBehalf,
 		SubjectKind: audit.KindStudent, SubjectID: student, Field: "epoch", After: epoch}); err != nil {
 		return err
 	}
-	return s.tellBehalf(ctx, tx, p, now, student, "", epoch, outcomeBehalfSubmitted)
+	// A plan with enrolments that came with a copy is not the family's to see yet (REQ-CUST-ACAD-104): they hear of it when it is confirmed.
+	var unseen []string
+	if copied, err := hasQuiet(ctx, tx, planID); err != nil {
+		return err
+	} else if copied {
+		if unseen, err = s.family(ctx, tx, now, student); err != nil {
+			return err
+		}
+	}
+	return s.tellBehalf(ctx, tx, p, now, student, "", epoch, outcomeBehalfSubmitted, unseen...)
 }
 
 // tellBehalf writes the notice to the student's circle (herself, her guardians with custody or academic

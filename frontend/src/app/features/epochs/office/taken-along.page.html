@@ -1,0 +1,139 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="taken.epoch">{{ i18n.t('epochs.taken.over', { n: number() || '' }) }}</div>
+    <h1 class="sk-h1">{{ i18n.t('epochs.taken.title') }}</h1>
+  </div>
+  <div class="sk-actions">
+    <a sk-back skButton variant="ghost" routerLink="/modules/catalog" data-e2e="taken.back">{{
+      i18n.t('epochs.catalog.title')
+    }}</a>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="taken.failed">
+    <sk-icon name="alert" />{{ i18n.t('epochs.taken.failed') }}
+  </p>
+}
+
+@if (loaded() && !failed()) {
+  <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.taken.help') }}</p>
+  @if (offerings().length === 0) {
+    <div class="sk-empty sk-card" data-e2e="taken.empty">{{ i18n.t('epochs.taken.empty') }}</div>
+  } @else {
+    <sk-people-search [search]="search" [shown]="shown()" [of]="of()" />
+  }
+  @for (r of rows(); track r.o.offeringId) {
+    <section class="sk-card sk-vstack" [attr.aria-label]="r.o.title" data-e2e="taken.offering">
+      <div>
+        <div class="sk-cluster">
+          <h2 class="sk-h3 sk-m0" data-e2e="taken.offering.title">{{ r.o.title }}</h2>
+          <span skChip [tone]="r.o.released ? 'ok' : 'primary'" data-e2e="taken.offering.state"
+            ><sk-icon [name]="r.o.released ? 'check' : 'edit'" />{{
+              r.o.released ? i18n.t('epochs.taken.released') : i18n.t('modules.state.draft')
+            }}</span
+          >
+        </div>
+        <div class="sk-sm sk-muted sk-num">{{ line(r.o) }}</div>
+      </div>
+      <h3 class="sk-sm sk-strong sk-m0" data-e2e="taken.in.title">
+        {{ i18n.t(r.o.released ? 'epochs.taken.enrolled' : 'epochs.taken.coming', { n: r.in.length }) }}
+      </h3>
+      <ul class="sk-list">
+        @for (c of r.in; track c.studentId) {
+          <li data-e2e="taken.in">
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="taken.in.name">{{ c.name }}</span>
+              <span class="sk-list-sub">{{ c.className }}</span>
+            </span>
+            @if (!r.o.released) {
+              <button
+                skButton
+                variant="ghost"
+                type="button"
+                [disabled]="busy()"
+                [attr.aria-label]="i18n.t('epochs.taken.removeLabel', { name: c.name })"
+                (click)="change(r.o, c.studentId, c.name, false)"
+                data-e2e="taken.remove"
+              >
+                {{ i18n.t('epochs.taken.remove') }}
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="sk-sm sk-muted">{{ i18n.t('epochs.taken.nobody') }}</li>
+        }
+      </ul>
+      @if (r.out.length > 0) {
+        <h3 class="sk-sm sk-strong sk-m0" data-e2e="taken.out.title">
+          {{ i18n.t('epochs.taken.dropped', { n: r.out.length }) }}
+        </h3>
+        <ul class="sk-list">
+          @for (c of r.out; track c.studentId) {
+            <li data-e2e="taken.out">
+              <span class="sk-list-main">
+                <span class="sk-list-title" data-e2e="taken.out.name">{{ c.name }}</span>
+                <span class="sk-list-sub" data-e2e="taken.out.reason">{{ reason(c) }}</span>
+              </span>
+              @if (!r.o.released) {
+                <button
+                  skButton
+                  variant="ghost"
+                  type="button"
+                  [disabled]="busy()"
+                  [attr.aria-label]="i18n.t('epochs.taken.backLabel', { name: c.name })"
+                  (click)="change(r.o, c.studentId, c.name, true)"
+                  data-e2e="taken.again"
+                >
+                  {{ i18n.t('epochs.taken.back') }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (said(); as s) {
+        @if (s.offeringId === r.o.offeringId) {
+          <div class="sk-error" role="alert" data-e2e="taken.said">{{ s.text }}</div>
+        }
+      }
+      @if (r.o.canAdd && !r.o.released) {
+        @if (adding() === r.o.offeringId) {
+          <div class="sk-field">
+            <label class="sk-label" for="ta-add">{{ i18n.t('epochs.taken.add') }}</label>
+            <input
+              id="ta-add"
+              class="sk-input"
+              type="search"
+              autocomplete="off"
+              maxlength="100"
+              [placeholder]="i18n.t('epochs.taken.add.placeholder')"
+              (input)="find(value($event))"
+              data-e2e="taken.add.search"
+            />
+            <ul class="sk-list">
+              @for (s of found(); track s.studentId) {
+                <li>
+                  <button
+                    skButton
+                    class="sk-btn--block"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="change(r.o, s.studentId, s.name, true)"
+                    data-e2e="taken.add.pick"
+                  >
+                    {{ named(s) }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        } @else {
+          <button skButton class="sk-self-start" type="button" (click)="open(r.o)" data-e2e="taken.add">
+            <sk-icon name="plus" />{{ i18n.t('epochs.taken.add') }}
+          </button>
+        }
+      }
+    </section>
+  }
+}

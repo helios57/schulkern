@@ -55,6 +55,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - *Meine Module* zeigt die selbst geschriebenen Module und die, die man in diesem Schuljahr unterrichtet, mit dem Weg zu jedem Angebot. In den Listen steht, von wem ein Modul ist und wer es unterrichtet.
 - Regeln setzen, zum Beispiel Stufe oder Voraussetzung. Regeln warnen nur, sie blockieren nie.
 - Angebote für eine Epoche mit Zeit, Raum, Lehrpersonen und Platzzahl erstellen, freigeben und in die nächste Epoche kopieren.
+- **Epoche kopieren:** Wo die Schule es für eine Stufe erlaubt, kommen die Einschreibungen mit. Wer mitkommt und wer warum nicht, steht in einer Liste, die Lehrperson und Coach vor der Freigabe ändern können. Eine Epoche wird nur einmal kopiert, und die Kopie lässt sich rückgängig machen. Die Schulleitung bestimmt, wer Epochen vorbereitet.
 - Ein freigegebenes Angebot bleibt änderbar: Wird Zeit, Raum oder Lehrperson geändert, werden alle Eingeschriebenen, ihre Eltern und Coaches automatisch informiert.
 - Die Schulleitung sagt ein Angebot auch mit Eingeschriebenen ab oder teilt einzelne Schüler:innen in ein anderes Angebot um; alle Betroffenen werden informiert, ein bestätigter Plan bleibt bestätigt.
 - Wird die Platzzahl erhöht, rücken Wartende automatisch nach.

@@ -1558,5 +1558,9 @@
   "trail.change.confirmation_sent": "Bestätigung verschickt: {after}",
   "trail.change.confirmation_opened": "Bestätigung angesehen: {after}",
   "trail.change.confirmation_discarded": "Bestätigung nicht geschickt",
-  "trail.change.confirmation_restored": "Bestätigung zurückgenommen"
+  "trail.change.confirmation_restored": "Bestätigung zurückgenommen",
+  "audit.enrol.copy.on": "{level}: Einschreibungen kopieren möglich",
+  "audit.enrol.copy.off": "{level}: Einschreibungen kopieren nie",
+  "audit.epochPreparers": "Wer Epochen vorbereitet: {before} → {after}",
+  "audit.epochCopyUndone": "Kopie der Epoche rückgängig gemacht: {epochs}"
 }

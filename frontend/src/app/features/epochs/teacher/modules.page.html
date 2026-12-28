@@ -94,130 +94,199 @@
                 >
               }
             </div>
-            @for (o of m.archived ? [] : blocksOf(m); track o.id) {
-              <div class="sk-md-block" data-e2e="modules.card.offering">
-                <div class="sk-cluster">
-                  <span class="sk-over sk-md-grow">{{ i18n.t('modules.offer.epochName', { n: o.epochNumber }) }}</span>
-                  @if (o.status === draft) {
-                    <span skChip tone="primary" data-e2e="modules.card.state"
-                      ><sk-icon name="edit" />{{ i18n.t('modules.state.draft') }}</span
-                    >
-                  } @else if (o.status === cancelled) {
-                    <span skChip tone="danger" data-e2e="modules.card.state"
-                      ><sk-icon name="close" />{{ i18n.t('modules.state.cancelled') }}</span
-                    >
-                  } @else {
-                    <span skChip tone="ok" data-e2e="modules.card.state"
-                      ><sk-icon name="check" />{{ i18n.t('modules.state.released') }}</span
-                    >
+            @if (!m.archived && groupsOf(m); as groups) {
+              @if (groups.length > 0) {
+                <h3 class="sk-sm sk-strong sk-m0" data-e2e="modules.card.offered">
+                  {{ i18n.t('modules.offered.title') }}
+                </h3>
+              }
+              @for (g of groups; track g.epoch.id) {
+                <details
+                  class="sk-md-epoch"
+                  [open]="isOpen(m, g)"
+                  (toggle)="toggled(m, g, $event)"
+                  data-e2e="modules.card.epoch"
+                >
+                  <summary class="sk-sm" data-e2e="modules.card.epoch.name">{{ groupText(g) }}</summary>
+                  @if (g.epoch.id === next()?.id) {
+                    @for (o of g.own; track o.id) {
+                      <div class="sk-md-block" data-e2e="modules.card.offering">
+                        <div class="sk-cluster">
+                          @if (o.status === draft) {
+                            <span skChip tone="primary" data-e2e="modules.card.state"
+                              ><sk-icon name="edit" />{{ i18n.t('modules.state.draft') }}</span
+                            >
+                          } @else if (o.status === cancelled) {
+                            <span skChip tone="danger" data-e2e="modules.card.state"
+                              ><sk-icon name="close" />{{ i18n.t('modules.state.cancelled') }}</span
+                            >
+                          } @else {
+                            <span skChip tone="ok" data-e2e="modules.card.state"
+                              ><sk-icon name="check" />{{ i18n.t('modules.state.released') }}</span
+                            >
+                          }
+                        </div>
+                        @if (o.typeLabel || o.typeColour) {
+                          <div class="sk-cluster">
+                            <span
+                              class="sk-subj sk-xs"
+                              [attr.data-colour]="colourOf(o) || null"
+                              data-e2e="modules.card.type"
+                              >{{ o.typeLabel || kindName(o.moduleKind) }}</span
+                            >
+                          </div>
+                        }
+                        <div class="sk-cluster">
+                          <span class="sk-sm sk-strong sk-num" data-e2e="modules.card.time">{{ summaryText(o) }}</span>
+                          @if (o.fields?.ownStart) {
+                            <span skChip data-e2e="modules.card.own"
+                              ><sk-icon name="clock" />{{ i18n.t('modules.offer.own.mark') }}</span
+                            >
+                          }
+                        </div>
+                        @if (o.teacherNames.length > 1) {
+                          <div class="sk-xs" data-e2e="modules.card.given">{{ givenBy(o.teacherNames) }}</div>
+                        }
+                        @if (o.fields?.topic; as topic) {
+                          <div class="sk-xs" data-e2e="modules.card.topic">
+                            {{ i18n.t('modules.offer.topicLine', { topic }) }}
+                          </div>
+                        }
+                        <div class="sk-xs sk-muted sk-num" data-e2e="modules.card.place">
+                          {{ roomText(o) }} · {{ seatsText(o) }}
+                        </div>
+                        @if (o.status === draft && o.takenAlong > 0) {
+                          <a
+                            class="sk-xs"
+                            [routerLink]="['/modules/taken', o.fields?.epochId]"
+                            data-e2e="modules.card.taken"
+                            >{{
+                              i18n.t(o.takenAlong === 1 ? 'modules.offer.taken.one' : 'modules.offer.taken.many', {
+                                n: o.takenAlong,
+                              })
+                            }}</a
+                          >
+                        }
+                        @if (o.status !== draft && o.status !== cancelled && countsOf(o); as c) {
+                          <div class="sk-cluster">
+                            <span class="sk-xs sk-num" data-e2e="modules.card.requested">{{ c.places }}</span>
+                            @if (c.waiting) {
+                              <span skChip tone="warn" data-e2e="modules.card.waiting"
+                                ><sk-icon name="clock" />{{ c.waiting }}</span
+                              >
+                            }
+                          </div>
+                        }
+                        @if (o.status !== cancelled) {
+                          <div class="sk-md-actions">
+                            @if (o.status !== draft) {
+                              <a
+                                skButton
+                                variant="soft"
+                                class="sk-btn--block"
+                                [routerLink]="['/modules/offering', o.id]"
+                                data-e2e="modules.card.people"
+                                ><sk-icon name="people" />{{ i18n.t('epochs.tm.participants') }}</a
+                              >
+                            }
+                            @if (o.status === draft) {
+                              <button
+                                skButton
+                                variant="soft"
+                                class="sk-btn--block"
+                                type="button"
+                                [disabled]="busy()"
+                                (click)="release(m, o)"
+                                data-e2e="modules.card.release"
+                              >
+                                <sk-icon name="check" />{{ i18n.t('modules.offer.release') }}
+                              </button>
+                            }
+                            <a
+                              skButton
+                              variant="ghost"
+                              class="sk-btn--block"
+                              [routerLink]="['/modules', m.id, 'offer']"
+                              [queryParams]="{ offering: o.id }"
+                              data-e2e="modules.card.change"
+                              >{{
+                                o.status === draft
+                                  ? i18n.t('modules.offer.changeDraft')
+                                  : i18n.t('modules.offer.reopen')
+                              }}</a
+                            >
+                          </div>
+                        }
+                      </div>
+                    }
                   }
-                </div>
-                @if (o.typeLabel || o.typeColour) {
-                  <div class="sk-cluster">
-                    <span class="sk-subj sk-xs" [attr.data-colour]="colourOf(o) || null" data-e2e="modules.card.type">{{
-                      o.typeLabel || kindName(o.moduleKind)
-                    }}</span>
-                  </div>
-                }
-                <div class="sk-cluster">
-                  <span class="sk-sm sk-strong sk-num" data-e2e="modules.card.time">{{ summaryText(o) }}</span>
-                  @if (o.fields?.ownStart) {
-                    <span skChip data-e2e="modules.card.own"
-                      ><sk-icon name="clock" />{{ i18n.t('modules.offer.own.mark') }}</span
-                    >
-                  }
-                </div>
-                @if (o.fields?.topic; as topic) {
-                  <div class="sk-xs" data-e2e="modules.card.topic">
-                    {{ i18n.t('modules.offer.topicLine', { topic }) }}
-                  </div>
-                }
-                <div class="sk-xs sk-muted sk-num" data-e2e="modules.card.place">
-                  {{ roomText(o) }} · {{ seatsText(o) }}
-                </div>
-                @if (o.status !== draft && o.status !== cancelled && countsOf(o); as c) {
-                  <div class="sk-cluster">
-                    <span class="sk-xs sk-num" data-e2e="modules.card.requested">{{ c.places }}</span>
-                    @if (c.waiting) {
-                      <span skChip tone="warn" data-e2e="modules.card.waiting"
-                        ><sk-icon name="clock" />{{ c.waiting }}</span
-                      >
-                    }
-                  </div>
-                }
-                @if (o.status !== cancelled) {
-                  <div class="sk-md-actions">
-                    @if (o.status !== draft) {
-                      <a
-                        skButton
-                        variant="soft"
-                        class="sk-btn--block"
-                        [routerLink]="['/modules/offering', o.id]"
-                        data-e2e="modules.card.people"
-                        ><sk-icon name="people" />{{ i18n.t('epochs.tm.participants') }}</a
-                      >
-                    }
-                    @if (o.status === draft) {
-                      <button
-                        skButton
-                        variant="soft"
-                        class="sk-btn--block"
-                        type="button"
-                        [disabled]="busy()"
-                        (click)="release(m, o)"
-                        data-e2e="modules.card.release"
-                      >
-                        <sk-icon name="check" />{{ i18n.t('modules.offer.release') }}
-                      </button>
-                    }
-                    <a
-                      skButton
-                      variant="ghost"
-                      class="sk-btn--block"
-                      [routerLink]="['/modules', m.id, 'offer']"
-                      [queryParams]="{ offering: o.id }"
-                      data-e2e="modules.card.change"
-                      >{{
-                        o.status === draft ? i18n.t('modules.offer.changeDraft') : i18n.t('modules.offer.reopen')
-                      }}</a
-                    >
-                  </div>
-                }
-              </div>
-            }
-            @if (!m.archived && elsewhereOf(m); as list) {
-              @if (list.length > 0) {
-                <ul class="sk-list sk-md-others" data-e2e="modules.card.elsewhere">
-                  @for (o of list; track o.id) {
-                    <li data-e2e="modules.card.other">
-                      <span class="sk-list-main">
-                        <a
-                          class="sk-list-title sk-md-open sk-num"
-                          [routerLink]="o.status === draft ? ['/modules', m.id, 'offer'] : ['/modules/offering', o.id]"
-                          [queryParams]="o.status === draft ? { offering: o.id } : null"
-                          [attr.aria-label]="
-                            i18n.t('modules.offer.other.open', { title: m.title, offering: otherText(o) })
-                          "
-                          data-e2e="modules.card.other.open"
-                          >{{ otherText(o) }}</a
-                        >
-                      </span>
-                      @if (changeable(o)) {
-                        <a
-                          skButton
-                          variant="ghost"
-                          [routerLink]="['/modules', m.id, 'offer']"
-                          [queryParams]="{ offering: o.id }"
-                          [attr.aria-label]="
-                            i18n.t('modules.offer.other.change', { title: m.title, offering: otherText(o) })
-                          "
-                          data-e2e="modules.card.other.change"
-                          >{{ i18n.t('modules.offer.reopen') }}</a
-                        >
+                  @if (g.epoch.id !== next()?.id || g.others.length > 0) {
+                    <ul class="sk-list sk-md-others" data-e2e="modules.card.elsewhere">
+                      @for (o of g.epoch.id === next()?.id ? [] : g.own; track o.id) {
+                        <li data-e2e="modules.card.other">
+                          <span class="sk-list-main">
+                            <a
+                              class="sk-list-title sk-md-open sk-num"
+                              [routerLink]="
+                                o.status === draft ? ['/modules', m.id, 'offer'] : ['/modules/offering', o.id]
+                              "
+                              [queryParams]="o.status === draft ? { offering: o.id } : null"
+                              [attr.aria-label]="
+                                i18n.t('modules.offer.other.open', { title: m.title, offering: otherText(o) })
+                              "
+                              data-e2e="modules.card.other.open"
+                              >{{ otherText(o) }}</a
+                            >
+                            @if (o.teacherNames.length > 1) {
+                              <span class="sk-list-sub" data-e2e="modules.card.given">{{
+                                givenBy(o.teacherNames)
+                              }}</span>
+                            }
+                            @if (o.status === draft && o.takenAlong > 0) {
+                              <a
+                                class="sk-list-sub"
+                                [routerLink]="['/modules/taken', o.fields?.epochId]"
+                                data-e2e="modules.card.taken"
+                                >{{
+                                  i18n.t(o.takenAlong === 1 ? 'modules.offer.taken.one' : 'modules.offer.taken.many', {
+                                    n: o.takenAlong,
+                                  })
+                                }}</a
+                              >
+                            }
+                          </span>
+                          @if (changeable(o)) {
+                            <a
+                              skButton
+                              variant="ghost"
+                              [routerLink]="['/modules', m.id, 'offer']"
+                              [queryParams]="{ offering: o.id }"
+                              [attr.aria-label]="
+                                i18n.t('modules.offer.other.change', { title: m.title, offering: otherText(o) })
+                              "
+                              data-e2e="modules.card.other.change"
+                              >{{ i18n.t('modules.offer.reopen') }}</a
+                            >
+                          }
+                        </li>
                       }
-                    </li>
+                      @for (l of g.others; track l.offeringId) {
+                        <li data-e2e="modules.card.others">
+                          <span class="sk-list-main">
+                            <a
+                              class="sk-list-title sk-md-open sk-num"
+                              [routerLink]="['/modules/offering', l.offeringId]"
+                              [attr.aria-label]="linkLabel(m, l)"
+                              data-e2e="modules.card.others.open"
+                              >{{ linkName(l) }}</a
+                            >
+                            <span class="sk-list-sub" data-e2e="modules.card.given">{{ givenBy(l.teacherNames) }}</span>
+                          </span>
+                        </li>
+                      }
+                    </ul>
                   }
-                </ul>
+                </details>
               }
             }
             @if (m.editable && !m.archived && hasActive(m) && next(); as e) {
@@ -246,13 +315,23 @@
                 </div>
                 @if (next(); as e) {
                   <div class="sk-md-actions">
+                    @if (p.copiesEnrolments) {
+                      <label class="sk-check"
+                        ><input
+                          type="checkbox"
+                          [checked]="taking().has(m.id)"
+                          (change)="take(m.id)"
+                          data-e2e="modules.card.copy.with"
+                        />{{ i18n.t('modules.offer.copy.with') }}</label
+                      >
+                    }
                     <button
                       skButton
                       variant="soft"
                       class="sk-btn--block"
                       type="button"
                       [disabled]="busy()"
-                      (click)="copy(m, p, e)"
+                      (click)="copy(m, p, e, taking().has(m.id))"
                       data-e2e="modules.card.copy"
                     >
                       <sk-icon name="copy" />{{ i18n.t('modules.offer.copy', { n: p.epochNumber }) }}

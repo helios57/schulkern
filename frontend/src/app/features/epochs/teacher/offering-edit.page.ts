@@ -27,6 +27,7 @@ import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
+import { TakenWarning } from '../../../../gen/schulkern/epochs/v1/epoch_copies';
 import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
 import { artOf, copiedArt, gridsWithArt, movedArt, pickedArt, sameArt } from './arts';
@@ -69,6 +70,16 @@ const WEEK_LABELS: Record<WeekField, I18nKey> = {
   tasks: 'modules.weeks.tasks',
   handIn: 'modules.weeks.handIn',
   timeNeeded: 'modules.weeks.time',
+};
+
+/** Why the enrolment of a child taken along needs a reason (TakenWarning.warnings). */
+const TAKEN_WHY: Readonly<Record<string, I18nKey | undefined>> = {
+  RULE_GRADE: 'modules.offer.taken.why.grade',
+  RULE_PREREQUISITE: 'modules.offer.taken.why.prerequisite',
+  RULE_AGREEMENT: 'modules.offer.taken.why.agreement',
+  CLASH: 'modules.offer.taken.why.clash',
+  WINDOW_CLOSED: 'modules.offer.taken.why.closed',
+  CAPACITY: 'modules.offer.taken.why.capacity',
 };
 
 /** The longest text of a cell of the week programme. */
@@ -284,6 +295,9 @@ export class OfferingEditPage {
   protected readonly roomBusy = signal<readonly BusyOffering[]>([]);
   /** It has no lead teacher: the release held back (NO_LEAD). */
   protected readonly noLead = signal(false);
+  /** The children of a copy whose enrolment needs a reason: the release held back (TAKEN_ALONG, issue 559). */
+  protected readonly takenWarned = signal<readonly TakenWarning[]>([]);
+  protected readonly enrolledLine = signal('');
   /** The room the warning ROOM_BUSY names, as the server answered it. */
   private readonly busyRoom = signal('');
   protected readonly reason = signal('');
@@ -382,6 +396,14 @@ export class OfferingEditPage {
       this.i18n.t('modules.offer.roomBusy', { room: this.busyRoom(), title: b.moduleTitle }),
     ),
     ...(this.noLead() ? [this.i18n.t('modules.offer.noLead')] : []),
+    ...this.takenWarned().map((c) =>
+      this.i18n.t('modules.offer.taken.warn', {
+        name: c.name || this.i18n.t('modules.offer.taken.someone'),
+        why: [...new Set(c.warnings.map((w) => this.i18n.t(TAKEN_WHY[w] ?? 'modules.offer.taken.why.other')))].join(
+          ', ',
+        ),
+      }),
+    ),
   ]);
   protected readonly overLine = computed(() => {
     const m = this.module();
@@ -836,6 +858,7 @@ export class OfferingEditPage {
     this.status.set(null);
     this.busy.set([]);
     this.noLead.set(false);
+    this.takenWarned.set([]);
     this.roomBusy.set([]);
     this.triedReason.set(false);
   }
@@ -1059,10 +1082,17 @@ export class OfferingEditPage {
         this.roomBusy.set(answer.roomBusy);
         this.noLead.set(answer.warnings.includes('NO_LEAD'));
         this.busyRoom.set(answer.offering?.roomName ?? '');
+        this.takenWarned.set(answer.takenAlong);
         return;
       }
       if (answer.offering) {
         this.take(answer.offering);
+        this.takenWarned.set([]);
+        this.enrolledLine.set(
+          answer.enrolled + answer.notTaken > 0
+            ? this.i18n.t('modules.offer.taken.enrolled', { n: answer.enrolled, out: answer.notTaken })
+            : '',
+        );
         this.busy.set([]);
         this.roomBusy.set([]);
         this.noLead.set(false);

@@ -13,7 +13,8 @@ const EVENTS = ['schulkern.epochs.v1.EnrolmentRulesChanged', SETTINGS_CHANGED];
 
 /**
  * *Wer schreibt ein* (issue 423; REQ-CUST-ACAD-085; UJ-02.S101; board Epochs): the school admin sets for each level whether the student enrols
- * herself or only the coach does, and whether the parents may. Each change is saved at once and carries only itself.
+ * herself or only the coach does, whether the parents may, and whether a copy of an offering may take the enrolments along
+ * (issue 559; REQ-CUST-ACAD-104). Each change is saved at once and carries only itself.
  */
 @Component({
   selector: 'sk-enrolment-rules',
@@ -63,7 +64,7 @@ export class EnrolmentRules {
   protected async save(
     event: Event,
     levelId: string,
-    change: { student?: boolean; guardians?: boolean },
+    change: { student?: boolean; guardians?: boolean; copyEnrolments?: boolean },
   ): Promise<void> {
     if (this.saving()) return;
     const was = this.rules();
@@ -89,7 +90,15 @@ export class EnrolmentRules {
       // The control shows what was chosen; the bindings, unchanged by now, do not take it back.
       const rule = was.find((r) => r.levelId === levelId);
       const control = event.target as HTMLInputElement | HTMLSelectElement;
-      if (control instanceof HTMLSelectElement) control.value = rule?.student ? 'student' : 'coach';
+      if (control instanceof HTMLSelectElement)
+        control.value =
+          'copyEnrolments' in change
+            ? rule?.copyEnrolments
+              ? 'possible'
+              : 'never'
+            : rule?.student
+              ? 'student'
+              : 'coach';
       else control.checked = !!rule?.guardians;
     } finally {
       this.saving.set(false);

@@ -257,7 +257,7 @@ func tellChanged(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time,
 	family := map[string]bool{} // the circles of the enrolled students: families and coaches
 	today := catalog.Day(now)
 	for _, st := range students {
-		circle, err := catalog.CircleOf(ctx, tx, today, st)
+		circle, err := catalog.EnrolledCircle(ctx, tx, today, st, after.Id)
 		if err != nil {
 			return err
 		}

@@ -546,6 +546,10 @@ type Offering struct {
 	PriorityGrades []int32 `protobuf:"varint,38,rep,packed,name=priority_grades,json=priorityGrades,proto3" json:"priority_grades,omitempty"`
 	// Its places are settled, by a draw or because every request had one: the grades with priority stay as they were then.
 	PriorityFixed bool `protobuf:"varint,39,opt,name=priority_fixed,json=priorityFixed,proto3" json:"priority_fixed,omitempty"`
+	// A copy of it may take the children along, by the setting of its level (REQ-CUST-ACAD-104). Teachers and the office only.
+	CopiesEnrolments bool `protobuf:"varint,40,opt,name=copies_enrolments,json=copiesEnrolments,proto3" json:"copies_enrolments,omitempty"`
+	// A draft made by a copy: how many children come along when it is released. Teachers of it and the office only.
+	TakenAlong    int32 `protobuf:"varint,41,opt,name=taken_along,json=takenAlong,proto3" json:"taken_along,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -851,6 +855,20 @@ func (x *Offering) GetPriorityFixed() bool {
 		return x.PriorityFixed
 	}
 	return false
+}
+
+func (x *Offering) GetCopiesEnrolments() bool {
+	if x != nil {
+		return x.CopiesEnrolments
+	}
+	return false
+}
+
+func (x *Offering) GetTakenAlong() int32 {
+	if x != nil {
+		return x.TakenAlong
+	}
+	return 0
 }
 
 // The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;
@@ -1589,7 +1607,7 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\bpriority\x18\x14 \x01(\v2\".schulkern.epochs.v1.PlacePriorityR\bpriority\"^\n" +
 	"\rPlacePriority\x125\n" +
 	"\x04rule\x18\x01 \x01(\x0e2!.schulkern.epochs.v1.PriorityRuleR\x04rule\x12\x16\n" +
-	"\x06grades\x18\x02 \x03(\x05R\x06grades\"\x88\v\n" +
+	"\x06grades\x18\x02 \x03(\x05R\x06grades\"\xd6\v\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -1642,7 +1660,10 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\ano_lead\x18$ \x01(\bR\x06noLead\x12\x19\n" +
 	"\bown_text\x18% \x01(\bR\aownText\x12'\n" +
 	"\x0fpriority_grades\x18& \x03(\x05R\x0epriorityGrades\x12%\n" +
-	"\x0epriority_fixed\x18' \x01(\bR\rpriorityFixed\"\xe7\x01\n" +
+	"\x0epriority_fixed\x18' \x01(\bR\rpriorityFixed\x12+\n" +
+	"\x11copies_enrolments\x18( \x01(\bR\x10copiesEnrolments\x12\x1f\n" +
+	"\vtaken_along\x18) \x01(\x05R\n" +
+	"takenAlong\"\xe7\x01\n" +
 	"\x0eOfferingSeries\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vfirst_epoch\x18\x02 \x01(\x05R\n" +

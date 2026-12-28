@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { expect, test } from '../../fixtures';
+import { openEpochs } from '../../fixtures/epoch-groups';
 import { useSession } from '../../fixtures/login';
 import {
   JOURNEY_DAY,
@@ -63,7 +64,7 @@ async function editModule(lukas: Page): Promise<void> {
 /** Lukas opens the form of his released offering of Holzwerkstatt II. */
 async function editOffering(lukas: Page): Promise<void> {
   await lukas.getByTestId('shell.nav.modules').click();
-  await card(lukas, 'Holzwerkstatt II').getByTestId('modules.card.change').click();
+  await (await openEpochs(card(lukas, 'Holzwerkstatt II'))).getByTestId('modules.card.change').click();
   await expect(lukas.getByTestId('offeringEdit.saveChange')).toBeVisible();
 }
 

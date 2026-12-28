@@ -20,6 +20,12 @@ const (
 	NoticeOfferingsCreated Key = "notice.offerings_created"
 	NoticeOfferingCopied   Key = "notice.offering_copied"
 	NoticeOfferingsCopied  Key = "notice.offerings_copied"
+	// The children a copy takes along, the copy taken back, who prepares epochs (issue #559).
+	NoticeTakenAlong      Key = "notice.taken_along"
+	NoticeTakenDropped    Key = "notice.taken_dropped"
+	NoticeEpochCopyUndone Key = "notice.epoch_copy_undone"
+	NoticePreparerNamed   Key = "notice.preparer_named"
+	NoticePreparerRemoved Key = "notice.preparer_removed"
 	// A catalog import made drafts for a teacher (slice 2E.4): {n} offerings to check and release.
 	NoticeOfferingImported  Key = "notice.offering_imported"
 	NoticeOfferingsImported Key = "notice.offerings_imported"
@@ -197,6 +203,11 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeOfferingsCreated:  "{n} Angebote für dich erstellt.",
 			NoticeOfferingCopied:    "1 Angebot aus Epoche {epoch} für dich kopiert.",
 			NoticeOfferingsCopied:   "{n} Angebote aus Epoche {epoch} für dich kopiert.",
+			NoticeTakenAlong:        "Einschreibungen deiner Coachees in der Kopie für Epoche {epoch}: {n} übernommen, {not} nicht übernommen.",
+			NoticeTakenDropped:      "Bei der Freigabe von «{module}» nicht übernommene Einschreibungen deiner Coachees: {n}.",
+			NoticeEpochCopyUndone:   "Die Kopie von Epoche {source} nach Epoche {epoch} ist zurückgenommen, ihre Entwürfe sind gelöscht.",
+			NoticePreparerNamed:     "Du bereitest ab jetzt Epochen vor: Daten eintragen und Angebote kopieren.",
+			NoticePreparerRemoved:   "Du bereitest keine Epochen mehr vor.",
 			NoticeOfferingImported:  "1 Angebot für dich importiert. Bitte prüfen und freigeben.",
 			NoticeOfferingsImported: "{n} Angebote für dich importiert. Bitte prüfen und freigeben.",
 			NoticeTopicPlanChanged:  "Plan geändert",
@@ -315,6 +326,11 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeOfferingsCreated:  "{n} offres créées pour toi.",
 			NoticeOfferingCopied:    "1 offre copiée pour toi depuis l'époque {epoch}.",
 			NoticeOfferingsCopied:   "{n} offres copiées pour toi depuis l'époque {epoch}.",
+			NoticeTakenAlong:        "Inscriptions des élèves que tu accompagnes dans la copie pour l'époque {epoch} : {n} reprises, {not} non reprises.",
+			NoticeTakenDropped:      "Inscriptions des élèves que tu accompagnes non reprises à la publication de « {module} » : {n}.",
+			NoticeEpochCopyUndone:   "La copie de l'époque {source} vers l'époque {epoch} est annulée, ses brouillons sont supprimés.",
+			NoticePreparerNamed:     "Tu prépares désormais des époques : saisir les dates et copier les offres.",
+			NoticePreparerRemoved:   "Tu ne prépares plus d'époques.",
 			NoticeOfferingImported:  "1 offre importée pour toi. Merci de la vérifier et de la publier.",
 			NoticeOfferingsImported: "{n} offres importées pour toi. Merci de les vérifier et de les publier.",
 			NoticeTopicPlanChanged:  "Plan modifié",
@@ -433,6 +449,11 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeOfferingsCreated:  "{n} offerte create per te.",
 			NoticeOfferingCopied:    "1 offerta copiata per te dall'epoca {epoch}.",
 			NoticeOfferingsCopied:   "{n} offerte copiate per te dall'epoca {epoch}.",
+			NoticeTakenAlong:        "Iscrizioni degli allievi che accompagni nella copia per l'epoca {epoch}: {n} riprese, {not} non riprese.",
+			NoticeTakenDropped:      "Iscrizioni degli allievi che accompagni non riprese alla pubblicazione di «{module}»: {n}.",
+			NoticeEpochCopyUndone:   "La copia dall'epoca {source} all'epoca {epoch} è annullata, le sue bozze sono eliminate.",
+			NoticePreparerNamed:     "Da ora prepari le epoche: inserire le date e copiare le offerte.",
+			NoticePreparerRemoved:   "Non prepari più le epoche.",
 			NoticeOfferingImported:  "1 offerta importata per te. Controllala e pubblicala, per favore.",
 			NoticeOfferingsImported: "{n} offerte importate per te. Controllale e pubblicale, per favore.",
 			NoticeTopicPlanChanged:  "Piano modificato",
@@ -551,6 +572,11 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeOfferingsCreated:  "{n} offerings created for you.",
 			NoticeOfferingCopied:    "1 offering copied for you from epoch {epoch}.",
 			NoticeOfferingsCopied:   "{n} offerings copied for you from epoch {epoch}.",
+			NoticeTakenAlong:        "Enrolments of your coachees in the copy for epoch {epoch}: {n} taken along, {not} not taken along.",
+			NoticeTakenDropped:      "Enrolments of your coachees not taken along when «{module}» was released: {n}.",
+			NoticeEpochCopyUndone:   "The copy from epoch {source} to epoch {epoch} was taken back, its drafts are deleted.",
+			NoticePreparerNamed:     "You now prepare epochs: enter the dates and copy the offerings.",
+			NoticePreparerRemoved:   "You no longer prepare epochs.",
 			NoticeOfferingImported:  "1 offering imported for you. Please check and release it.",
 			NoticeOfferingsImported: "{n} offerings imported for you. Please check and release them.",
 			NoticeTopicPlanChanged:  "Plan changed",

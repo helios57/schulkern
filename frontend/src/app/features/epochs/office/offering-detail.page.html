@@ -32,7 +32,9 @@
   </div>
   @if (offering(); as o) {
     <div class="sk-actions">
-      <sk-list-downloads [offeringId]="o.id" />
+      @if (o.status === released) {
+        <sk-list-downloads [offeringId]="o.id" />
+      }
       @if (o.editable) {
         <a
           skButton

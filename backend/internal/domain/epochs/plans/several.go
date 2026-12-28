@@ -88,7 +88,7 @@ func (a *AdminService) EnrolStudents(ctx context.Context, req *epochsv1.EnrolStu
 	}
 	out := &epochsv1.EnrolStudentsResponse{}
 	err = a.s.command(ctx, p, req.GetIdempotencyKey(), "EnrolStudents", out, func(tx pgx.Tx, now time.Time) error {
-		return a.enrolRun(ctx, tx, p, now, req.GetOfferingId(), ids, reason, req.GetPreview(), out)
+		return a.enrolRun(ctx, tx, p, now, req.GetOfferingId(), ids, reason, runMode{preview: req.GetPreview()}, out)
 	})
 	if err != nil && !errors.Is(err, errPreview) {
 		return nil, a.s.done("enrolling several students", err)
@@ -112,13 +112,19 @@ type pupil struct {
 	pending bool
 	// owns: the class teacher coaches the student, so the warnings are hers.
 	owns bool
+	// quiet: the family does not see it before the coach confirms the plan (REQ-CUST-ACAD-104).
+	quiet bool
 	// over: the place is over the maximum, as the (at+1)th.
 	over bool
 	at   int
 }
 
+// runMode is how a run of enrolments goes: a preview writes nothing; a quiet run enrols the children of a copy at its release and tells nobody.
+type runMode struct{ preview, quiet bool }
+
 func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID string, ids []string,
-	reason string, preview bool, out *epochsv1.EnrolStudentsResponse) error {
+	reason string, mode runMode, out *epochsv1.EnrolStudentsResponse) error {
+	preview := mode.preview
 	today := catalog.Day(now).Format(time.DateOnly)
 	var epochID string
 	if err := tx.QueryRow(ctx, `SELECT epoch_id::text FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'`, offeringID).Scan(&epochID); errors.Is(err, pgx.ErrNoRows) {
@@ -194,7 +200,7 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		default:
 			eligible = append(eligible, id)
 		}
-		pupils[n] = &pupil{res: r}
+		pupils[n] = &pupil{res: r, quiet: mode.quiet}
 		out.Results = append(out.Results, r)
 	}
 	if !current {
@@ -356,6 +362,9 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		pu.res.Saved = true
 		told = append(told, pu)
 	}
+	if mode.quiet {
+		return nil // the release tells whom it concerns
+	}
 	if len(told) > 0 {
 		if err := a.tellRun(ctx, tx, p, now, l, told); err != nil {
 			return err
@@ -386,17 +395,17 @@ func (a *AdminService) saveOne(ctx context.Context, tx pgx.Tx, p session.Princip
 	if pu.enrolment == "" {
 		_, err = tx.Exec(ctx, `
 			INSERT INTO enrolments (plan_id, offering_id, status, warnings, entered_by, override_reason, override_by, override_at, student_note,
-			                        created_at, updated_at)
+			                        created_at, updated_at, quiet)
 			VALUES ($1::uuid, $2::uuid, $7, $3, $4::uuid, NULLIF($5, ''), CASE WHEN $5 <> '' THEN $4::uuid END,
-			        CASE WHEN $5 <> '' THEN $6::timestamptz END, NULLIF($8, ''), $6, $6)`, pu.plan, l.id, warnings, p.UserID, why, now, state, note)
+			        CASE WHEN $5 <> '' THEN $6::timestamptz END, NULLIF($8, ''), $6, $6, $9)`, pu.plan, l.id, warnings, p.UserID, why, now, state, note, pu.quiet)
 	} else {
 		_, err = tx.Exec(ctx, `
-			UPDATE enrolments SET status = $6, warnings = $2, trial = false, student_note = NULLIF($7, ''), alternative_offering_id = NULL,
+			UPDATE enrolments SET status = $6, warnings = $2, trial = false, quiet = $8, student_note = NULLIF($7, ''), alternative_offering_id = NULL,
 			       draw_position = NULL, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
 			       decision_comment = NULL, entered_by = $3::uuid, override_reason = NULLIF($4, ''),
 			       override_by = CASE WHEN $4 <> '' THEN $3::uuid END, override_at = CASE WHEN $4 <> '' THEN $5::timestamptz END,
 			       updated_at = $5, row_version = row_version + 1
-			WHERE enrolment_id = $1::uuid`, pu.enrolment, warnings, p.UserID, why, now, state, note)
+			WHERE enrolment_id = $1::uuid`, pu.enrolment, warnings, p.UserID, why, now, state, note, pu.quiet)
 	}
 	if err != nil {
 		return err

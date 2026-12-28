@@ -1,4 +1,5 @@
 import { expect, test } from '../../fixtures';
+import { openEpochs } from '../../fixtures/epoch-groups';
 import { ELIN } from '../../fixtures/decide';
 import { loginStudents } from '../../fixtures/enrol-admin';
 import { signInByLink, useSession } from '../../fixtures/login';
@@ -84,7 +85,7 @@ test.describe('UJ-14 Meine Module at a glance', () => {
     await shot('UJ-14.S19', 'Modules', lukas);
 
     // Teilnehmende opens the participant list of the offering.
-    await holz2.getByTestId('modules.card.people').click();
+    await (await openEpochs(holz2)).getByTestId('modules.card.people').click();
     await expect(lukas.getByTestId('tm.title')).toHaveText('Holzwerkstatt II');
     await expect(lukas.getByTestId('tm.asking')).toHaveCount(12);
     await shot('UJ-14.S19', 'TeacherModule', lukas);

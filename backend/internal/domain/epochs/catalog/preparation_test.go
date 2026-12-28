@@ -32,7 +32,13 @@ func TestEpochsOfAYearInPreparation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	planners, others := []authz.Role{authz.RoleTeacher, authz.RoleCareStaff, authz.RoleSecretary, authz.RoleSchoolAdmin}, []authz.Role{authz.RoleGuardian, authz.RoleStudentOS, authz.RoleFinanceAdmin, authz.RoleDPOAuditor}
+	// Who prepares the epochs of a released year (REQ-CUST-ACAD-105) does not read a year in preparation: that stays with the school admin.
+	var petra string
+	if err := s.pool.QueryRow(ctx, `INSERT INTO epoch_preparers (user_id, named_at) SELECT user_id, $1 FROM users WHERE last_name = 'Lang' RETURNING user_id::text`, s.clock.Now()).Scan(&petra); err != nil {
+		t.Fatal(err)
+	}
+	named := session.WithPrincipal(ctx, session.Principal{UserID: petra, SessionID: "s", Roles: authz.RoleTeacher})
+	planners, others := []authz.Role{authz.RoleSchoolAdmin}, []authz.Role{authz.RoleGuardian, authz.RoleStudentOS, authz.RoleFinanceAdmin, authz.RoleDPOAuditor}
 	for _, now := range []time.Time{at(2027, time.January, 11, 8, 0), at(2027, time.July, 20, 8, 0), at(2027, time.August, 20, 8, 0)} {
 		s.clock.Set(now)
 		current := now.Before(at(2027, time.July, 3, 0, 0))
@@ -45,15 +51,20 @@ func TestEpochsOfAYearInPreparation(t *testing.T) {
 				t.Errorf("%s, role %d, no year named: %v %v", now, role, got, err)
 			}
 		}
+		_, known := s.svc.ListEpochs(named, &epochsv1.ListEpochsRequest{YearId: next})
+		_, unknown := s.svc.ListEpochs(named, &epochsv1.ListEpochsRequest{YearId: key()})
+		if code(known) != code(unknown) || msg(known) != msg(unknown) || current && code(known) != codes.InvalidArgument {
+			t.Errorf("%s, the named person: %v, for an unknown year %v", now, known, unknown)
+		}
+		if got, err := s.svc.ListEpochs(named, &epochsv1.ListEpochsRequest{}); err != nil || got.YearId == next || slices.ContainsFunc(got.Years, func(y *epochsv1.EpochYear) bool { return y.Id == next }) {
+			t.Errorf("%s, the named person, no year named: %v %v", now, got, err)
+		}
+		for _, role := range append([]authz.Role{authz.RoleTeacher, authz.RoleSecretary}, others...) {
+			if _, err := s.svc.ListEpochs(as(role), &epochsv1.ListEpochsRequest{YearId: next}); code(err) != codes.PermissionDenied || msg(err) != "preparer" {
+				t.Errorf("%s, role %d lists the epochs: %v", now, role, err)
+			}
+		}
 		for _, role := range others {
-			_, known := s.svc.ListEpochs(as(role), &epochsv1.ListEpochsRequest{YearId: next})
-			_, unknown := s.svc.ListEpochs(as(role), &epochsv1.ListEpochsRequest{YearId: key()})
-			if code(known) != code(unknown) || msg(known) != msg(unknown) || current && code(known) != codes.InvalidArgument {
-				t.Errorf("%s, role %d: %v, for an unknown year %v", now, role, known, unknown)
-			}
-			if got, err := s.svc.ListEpochs(as(role), &epochsv1.ListEpochsRequest{}); err != nil || got.YearId == next || slices.ContainsFunc(got.Years, func(y *epochsv1.EpochYear) bool { return y.Id == next }) {
-				t.Errorf("%s, role %d, no year named: %v %v", now, role, got, err)
-			}
 			if _, err := catalog.Find(as(role), s.pool, saved.Epoch.Id); !errors.Is(err, catalog.ErrNotFound) {
 				t.Errorf("role %d finds the epoch: %v", role, err)
 			}

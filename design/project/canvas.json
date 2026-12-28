@@ -3649,6 +3649,21 @@
       "w": 390,
       "h": 844,
       "title": "Office: the confirmations for the communes (phone)"
+    },
+    "TakenAlong.dc.html": {
+      "x": 0,
+      "y": 143890,
+      "w": 1280,
+      "h": 1100,
+      "title": "Office: the children a copy takes along",
+      "expand": "fill"
+    },
+    "TakenAlongPhone.dc.html": {
+      "x": 1360,
+      "y": 143890,
+      "w": 390,
+      "h": 844,
+      "title": "Office: the children a copy takes along (phone)"
     }
   },
   "order": [

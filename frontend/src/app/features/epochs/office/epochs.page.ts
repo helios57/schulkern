@@ -1,8 +1,21 @@
 import { BackLink } from '../../../core/back-link';
 import { EnrolmentRules } from './enrolment-rules';
+import { EpochCopiesApi } from './epoch-copies.api';
+import { EpochPreparers } from './epoch-preparers';
+import { ListEpochCopiesResponse } from '../../../../gen/schulkern/epochs/v1/epoch_copies';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { PlacePrioritySetting } from './place-priority';
 import { PlanOverviewSetting } from './plan-overview-setting';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
@@ -45,7 +58,8 @@ interface StatusLine {
  * state that follows from the dates on the server's clock, and the form of the chosen epoch. An end
  * before the start and a closing week outside the epoch are refused; an overlap with another epoch
  * warns, and the school admin saves it only with a reason (EPOCHS_OVERLAP, ADR-23), which marks the
- * epoch and goes to the audit trail. *Verwerfen* drops unsaved input.
+ * epoch and goes to the audit trail. *Verwerfen* drops unsaved input. A person the school admin named (issue 559) has the list, the form and
+ * the copy, without the settings: the days until an offering is released, one copy of an epoch into another, and the undo of her own.
  */
 @Component({
   selector: 'sk-epochs-page',
@@ -58,6 +72,7 @@ interface StatusLine {
     Icon,
     Input,
     EnrolmentRules,
+    EpochPreparers,
     PlanOverviewSetting,
     PlacePrioritySetting,
     StudyTimeName,
@@ -71,6 +86,8 @@ interface StatusLine {
 export class EpochsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(EpochsApi);
+  private readonly copiesApi = inject(EpochCopiesApi);
+  private readonly session = inject(SessionStore);
   private readonly asked = inject(ActivatedRoute).snapshot.queryParamMap.get('epoch');
 
   protected readonly value = value;
@@ -147,6 +164,29 @@ export class EpochsPage {
     () => this.sources().find((e) => e.id === this.copySource()) ?? this.sources()[0],
   );
   protected readonly copying = signal(false);
+  /** Who copied into which epoch, and who prepares epochs (issue 559); null until it is loaded. */
+  protected readonly copies = signal<ListEpochCopiesResponse | null>(null);
+  /** The school admin has the settings and saves an overlap with a reason; who only prepares epochs does not. */
+  protected readonly admin = computed(() => this.copies()?.admin ?? false);
+  /** The copy that filled the epoch in the form. */
+  protected readonly copied = computed(() => this.copies()?.copies.find((c) => c.epochId === this.selected()));
+  protected readonly copiedText = computed(() => {
+    const c = this.copied();
+    if (!c) return '';
+    const today = numericDate(this.session.me()?.today);
+    const date = numericDate(c.copiedOn);
+    return this.i18n.t(date === today ? 'epochs.copy.alreadyToday' : 'epochs.copy.already', {
+      from: c.sourceNumber,
+      name: c.copiedByName || this.i18n.t('epochs.copy.somebody'),
+      date,
+      time: c.copiedAt,
+    });
+  });
+  /** *Angebote mit Einschreibungen kopieren*. */
+  protected readonly withEnrolments = signal(false);
+  protected readonly undoing = signal(false);
+  /** A released offering keeps the days from whoever only prepares epochs. */
+  protected readonly locked = computed(() => !!this.copies() && !this.admin() && this.tells());
   protected readonly copyStatus = signal<StatusLine | null>(null);
   /** What the last copy left out (UJ-17.E97): "Holzwerkstatt III · G1 (Lukas Meier)". */
   protected readonly copyLeft = signal<readonly string[]>([]);
@@ -186,6 +226,10 @@ export class EpochsPage {
 
   constructor() {
     void this.load(true);
+    effect(() => {
+      this.copiesApi.changes();
+      untracked(() => void this.loadCopies());
+    });
     // A change of the date by another window of the school admin shows here at once (slice 2D.21).
     const live = inject(EventStream, { optional: true })
       ?.of(YEAR_EVENT)
@@ -199,6 +243,7 @@ export class EpochsPage {
    */
   protected async copy(): Promise<void> {
     if (this.copying()) return;
+    const withEnrolments = this.withEnrolments() && !!this.copies()?.enrolmentsPossible;
     this.copyLeft.set([]);
     this.copyNoLead.set([]);
     if (this.isNew()) {
@@ -212,12 +257,13 @@ export class EpochsPage {
     }
     this.copying.set(true);
     try {
-      const answer = await this.api.copyEpochOfferings(crypto.randomUUID(), src.id, this.selected());
-      await this.load(false);
+      const answer = await this.api.copyEpochOfferings(crypto.randomUUID(), src.id, this.selected(), withEnrolments);
+      await Promise.all([this.load(false), this.loadCopies()]);
       this.copyStatus.set({
         key: 'epochs.copy.done',
         params: { n: String(answer.copied), from: String(src.number), to: String(this.number()) },
       });
+      this.copyTaken.set(withEnrolments ? { n: answer.taken, out: answer.notTaken } : null);
       const row = (o: LeftOutOffering) =>
         [o.moduleTitle, o.groupLabel].filter((x) => x).join(' · ') +
         (o.teacherNames.length > 0 ? ` (${o.teacherNames.join(', ')})` : '');
@@ -225,8 +271,47 @@ export class EpochsPage {
       this.copyNoLead.set(answer.withoutLead.map(row));
     } catch (error) {
       console.warn('copying the offerings failed', error);
-      this.copyStatus.set({ key: 'epochs.copy.failed' });
+      const refused = error instanceof GrpcError ? error.message : '';
+      // Somebody else copied at the same moment: the card says who and when.
+      if (refused === 'copied') await Promise.all([this.load(false), this.loadCopies()]);
+      this.copyStatus.set(
+        refused === 'copied'
+          ? null
+          : { key: refused === 'other_year' ? 'epochs.copy.otherYear' : 'epochs.copy.failed' },
+      );
     } finally {
+      this.copying.set(false);
+    }
+  }
+
+  /** What the last copy took along. */
+  protected readonly copyTaken = signal<{ n: number; out: number } | null>(null);
+
+  protected async loadCopies(): Promise<void> {
+    try {
+      this.copies.set(await this.copiesApi.list());
+    } catch (error) {
+      console.warn('the copies did not load', error);
+      this.failed.set(true);
+    }
+  }
+
+  /** *Kopie rückgängig machen*: the drafts of the copy and the children taken along go, and the epoch can be copied into again. */
+  protected async undo(): Promise<void> {
+    if (this.copying()) return;
+    this.copying.set(true);
+    this.copyTaken.set(null);
+    this.copyLeft.set([]);
+    this.copyNoLead.set([]);
+    try {
+      const { removed } = await this.copiesApi.undo(crypto.randomUUID(), this.selected());
+      this.copyStatus.set({ key: 'epochs.copy.undone', params: { n: String(removed) } });
+    } catch (error) {
+      console.warn('the copy was not taken back', error);
+      this.copyStatus.set({ key: 'epochs.copy.undo.failed' });
+    } finally {
+      await Promise.all([this.load(false), this.loadCopies()]);
+      this.undoing.set(false);
       this.copying.set(false);
     }
   }
@@ -324,6 +409,9 @@ export class EpochsPage {
   private fresh(): void {
     this.copyStatus.set(null);
     this.copyLeft.set([]);
+    this.copyNoLead.set([]);
+    this.copyTaken.set(null);
+    this.undoing.set(false);
     this.copySource.set('');
     this.reason.set('');
     this.message.set('');
@@ -361,6 +449,10 @@ export class EpochsPage {
       this.status.set({ key: 'epochs.status.fix' });
       return;
     }
+    if (c.overlap && !this.admin()) {
+      this.status.set({ key: 'epochs.prepare.overlap' });
+      return;
+    }
     if (c.overlap && !this.reason().trim()) {
       this.status.set(null);
       return;
@@ -394,7 +486,18 @@ export class EpochsPage {
       this.yearError.set(
         invalid && (error.message === 'outside_year' || error.message === 'window_before_year') ? error.message : null,
       );
-      this.status.set({ key: invalid ? 'epochs.status.fix' : 'epochs.status.failed' });
+      const refused = error instanceof GrpcError ? error.message : '';
+      this.status.set({
+        key: invalid
+          ? 'epochs.status.fix'
+          : refused === 'epoch'
+            ? 'epochs.status.same'
+            : refused === 'overlap'
+              ? 'epochs.prepare.overlap'
+              : refused === 'released'
+                ? 'epochs.prepare.locked'
+                : 'epochs.status.failed',
+      });
     } finally {
       this.saving.set(false);
     }

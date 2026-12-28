@@ -41,7 +41,7 @@ type EnrolmentRuleServiceClient interface {
 	ListEnrolmentRules(ctx context.Context, in *ListEnrolmentRulesRequest, opts ...grpc.CallOption) (*ListEnrolmentRulesResponse, error)
 	// Changes who enrols the students of one level (once per idempotency key): only the fields the request carries. It holds from now on;
 	// what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors:
-	// INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (neither field); NOT_FOUND "level".
+	// INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (no field); NOT_FOUND "level".
 	SaveEnrolmentRule(ctx context.Context, in *SaveEnrolmentRuleRequest, opts ...grpc.CallOption) (*SaveEnrolmentRuleResponse, error)
 	// The school's default for the priority of grades at limited offerings (wish #441; REQ-CUST-ACAD-090; UJ-02.S117), with the grades it
 	// gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors:
@@ -114,7 +114,7 @@ type EnrolmentRuleServiceServer interface {
 	ListEnrolmentRules(context.Context, *ListEnrolmentRulesRequest) (*ListEnrolmentRulesResponse, error)
 	// Changes who enrols the students of one level (once per idempotency key): only the fields the request carries. It holds from now on;
 	// what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors:
-	// INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (neither field); NOT_FOUND "level".
+	// INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (no field); NOT_FOUND "level".
 	SaveEnrolmentRule(context.Context, *SaveEnrolmentRuleRequest) (*SaveEnrolmentRuleResponse, error)
 	// The school's default for the priority of grades at limited offerings (wish #441; REQ-CUST-ACAD-090; UJ-02.S117), with the grades it
 	// gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors:

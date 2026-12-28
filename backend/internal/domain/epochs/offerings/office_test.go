@@ -248,7 +248,7 @@ func TestOfferings_officeCatalog(t *testing.T) {
 		"into itself":                {epoch2, epoch2, codes.InvalidArgument, "target_epoch_id"},
 		"from no such epoch":         {key(), epoch3, codes.InvalidArgument, "source_epoch_id"},
 		"into no such epoch":         {epoch2, key(), codes.InvalidArgument, "target_epoch_id"},
-		"from an epoch without any":  {epoch4, epoch3, codes.FailedPrecondition, "no_offerings"},
+		"from an epoch without any":  {epoch4, s.id(`SELECT epoch_id::text FROM epochs WHERE number = 5`), codes.FailedPrecondition, "no_offerings"},
 		"without an idempotency key": {epoch2, epoch3, codes.InvalidArgument, "idempotency_key"},
 	} {
 		k := key()

@@ -1558,5 +1558,9 @@
   "trail.change.confirmation_sent": "Attestation envoyée : {after}",
   "trail.change.confirmation_opened": "Attestation consultée : {after}",
   "trail.change.confirmation_discarded": "Attestation non envoyée",
-  "trail.change.confirmation_restored": "Attestation reprise"
+  "trail.change.confirmation_restored": "Attestation reprise",
+  "audit.enrol.copy.on": "{level} : copie des inscriptions possible",
+  "audit.enrol.copy.off": "{level} : copie des inscriptions jamais",
+  "audit.epochPreparers": "Qui prépare les époques : {before} → {after}",
+  "audit.epochCopyUndone": "Copie de l’époque annulée : {epochs}"
 }

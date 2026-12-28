@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-28: the offerings of a module by epoch, and an epoch copied with its enrolments (issues 540, 541 and 559)
+
+On *Meine Module* the offerings of a module stand by epoch; only the running epoch is open, and the other teachers who give the module stand at their offerings. A list of participants can be downloaded only for a released offering.
+
+A copy of an epoch or of a single offering can take the enrolments along where the school allows it for the level. The children stand in a list beside the drafts, which the teacher, the coach and whoever prepares the epochs can change; the release enrols them, and the families see it when the coach has confirmed the plan. An epoch is copied into once, the page says by whom, and the copy can be taken back while nothing of it is released. The school admin names who prepares the epochs.
+
 ## 2026-12-28: the module overview of the year (issues 552, 553, 554 and 557)
 
 The school leadership writes what stands beside the module overview of the year, with a preview, paragraphs, lists, bold words and two placeholders. It is read in the evaluation, in its PDF and in the enclosure of the year report; an empty text shows nothing. What the school asks for a completion is a setting, 60 per cent at first, and a new offering begins with it.

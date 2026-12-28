@@ -285,9 +285,19 @@ export class ModulesApi {
   }
 
   /** Copies an offering into an epoch as a draft, without its topic (slice 2A.6); the answer names the weeks that did not fit. */
-  copyOffering(idempotencyKey: string, offeringId: string, epochId: string): Promise<CopyOfferingResponse> {
+  copyOffering(
+    idempotencyKey: string,
+    offeringId: string,
+    epochId: string,
+    withEnrolments = false,
+  ): Promise<CopyOfferingResponse> {
     return firstValueFrom(
-      this.transport.request(this.catalog, this.catalog.methods.copyOffering, { idempotencyKey, offeringId, epochId }),
+      this.transport.request(this.catalog, this.catalog.methods.copyOffering, {
+        idempotencyKey,
+        offeringId,
+        epochId,
+        withEnrolments,
+      }),
     );
   }
 

@@ -58,11 +58,33 @@ func (s *Service) internal(what string, err error) error {
 	return dbfail.Internal(s.log, "epochs", what, err)
 }
 
+// answered is a status error as it is, and INTERNAL for anything else.
+func (s *Service) answered(what string, err error) error {
+	if st, ok := status.FromError(err); ok {
+		return st.Err()
+	}
+	return s.internal(what, err)
+}
+
+// yearReleased is whether the school year is in preparation no more.
+func yearReleased(ctx context.Context, db Querier, yearID string) (released bool, err error) {
+	rows, err := db.Query(ctx, `SELECT year_released($1::uuid)`, yearID)
+	if err != nil {
+		return false, err
+	}
+	return pgx.CollectExactlyOneRow(rows, pgx.RowTo[bool])
+}
+
 // ListEpochs returns the epochs of the school year of the request (slice 2D.26): the one that holds today, else
 // the next one, when none is named. It also lists the years to choose from.
 func (s *Service) ListEpochs(ctx context.Context, req *epochsv1.ListEpochsRequest) (*epochsv1.ListEpochsResponse, error) {
-	if _, ok := session.PrincipalFrom(ctx); !ok {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
+	}
+	admin, err := Prepares(ctx, s.pool, p)
+	if err != nil {
+		return nil, s.answered("reading who prepares the epochs", err)
 	}
 	now := s.clock.Now()
 	if _, err := uuid.Parse(req.GetYearId()); req.GetYearId() != "" && err != nil {
@@ -88,8 +110,21 @@ func (s *Service) ListEpochs(ctx context.Context, req *epochsv1.ListEpochsReques
 	}
 	if next, released, found, err := NextYear(ctx, s.pool, cur); err != nil {
 		return nil, s.internal("reading the next school year", err)
-	} else if found && (released || StaffReads(ctx)) {
+	} else if found && (released || admin) {
 		out.Years = append(out.Years, &epochsv1.EpochYear{Id: next.ID, FirstDay: dateProto(next.First), LastDay: dateProto(next.Last), Next: true})
+	}
+	// A year in preparation is the office's: a named person prepares the epochs of a released one.
+	if !admin {
+		released, err := yearReleased(ctx, s.pool, year.ID)
+		if err != nil {
+			return nil, s.internal("reading the school year", err)
+		}
+		if !released {
+			if req.GetYearId() == "" {
+				return &epochsv1.ListEpochsResponse{}, nil
+			}
+			return nil, status.Error(codes.InvalidArgument, "year_id")
+		}
 	}
 	out.YearId = year.ID
 	list, err := List(ctx, s.pool, year.ID)
@@ -123,6 +158,10 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 	p, ok := session.PrincipalFrom(ctx)
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
+	}
+	// Who may comes before what she sent; the transaction asks again.
+	if _, err := Prepares(ctx, s.pool, p); err != nil {
+		return nil, s.answered("reading who prepares the epochs", err)
 	}
 	key := req.GetIdempotencyKey()
 	if _, err := uuid.Parse(key); err != nil {
@@ -167,6 +206,10 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 			return proto.Unmarshal(stored, out)
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		admin, err := Prepares(ctx, tx, p)
+		if err != nil {
 			return err
 		}
 		var before Epoch
@@ -232,8 +275,24 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		if err != nil {
 			return err
 		}
+		// Two epochs with the same days are one made twice: refused for everybody, also with a reason (REQ-CUST-ACAD-105).
+		for _, e := range others {
+			if e.ID != req.GetId() && e.First.Equal(d.First) && e.Last.Equal(d.Last) {
+				return status.Error(codes.AlreadyExists, "epoch")
+			}
+		}
 		o := Override{}
-		if hit, overlaps := FindOverlap(d, req.GetId(), others); overlaps {
+		hit, overlaps := FindOverlap(d, req.GetId(), others)
+		if !admin {
+			released, err := yearReleased(ctx, tx, yearID)
+			if err != nil {
+				return err
+			}
+			if err := maySave(released, before, overlaps); err != nil {
+				return err
+			}
+		}
+		if overlaps {
 			if reason == "" {
 				out.Warnings = []string{WarningOverlap}
 				out.Overlap = &epochsv1.EpochOverlap{
@@ -310,7 +369,7 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 	case errors.Is(err, errKeyReused):
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	}
-	return nil, s.internal("saving", err)
+	return nil, s.answered("saving", err)
 }
 
 func invalidArgument(err error) error {

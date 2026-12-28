@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
+import { CanActivateFn, CanMatchFn, Router, Routes } from '@angular/router';
 import dailyCss from '../../../styles/daily.css' with { loader: 'file' };
 import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import modulesCss from '../../../styles/modules.css' with { loader: 'file' };
@@ -20,6 +20,7 @@ import { EpochsApi } from './epochs.api';
 import { ExportsApi } from './exports/exports.api';
 import { epochsDictionary } from './epochs.i18n';
 import { EnrolmentsApi } from './office/enrolments.api';
+import { EpochCopiesApi } from './office/epoch-copies.api';
 import { CatalogImportApi } from './office/catalog-import.api';
 import { DaySheetApi } from './office/day-sheet.api';
 import { KindsApi } from './office/kinds.api';
@@ -36,6 +37,18 @@ const officeToCatalog: CanActivateFn = (route) =>
   officeView(inject(SessionStore).view()) && !route.queryParamMap.has('view')
     ? inject(Router).parseUrl('/modules/catalog')
     : true;
+
+/** Who prepares epochs beside the school admin (issue 559); the server says it, and for everybody else the address matches nothing. */
+const preparerOnly: CanMatchFn = async () => {
+  const api = inject(EpochCopiesApi);
+  return (
+    inject(SessionStore).me() !== null &&
+    (await api.list().then(
+      () => true,
+      () => false,
+    ))
+  );
+};
 
 /**
  * The epochs feature under /modules (ADR-24), loaded only when WhoAmI lists it: the module catalog of
@@ -59,6 +72,7 @@ export const epochsRoutes: Routes = [
       EpochsApi,
       ModulesApi,
       EnrolmentsApi,
+      EpochCopiesApi,
       TeacherApi,
       DecideApi,
       KindsApi,
@@ -115,6 +129,17 @@ export const epochsRoutes: Routes = [
         path: 'epochs',
         canMatch: [adminOnly],
         loadComponent: () => import('./office/epochs.page').then((m) => m.EpochsPage),
+      },
+      {
+        path: 'epochs',
+        canMatch: [officeOrTeacher, preparerOnly],
+        loadComponent: () => import('./office/epochs.page').then((m) => m.EpochsPage),
+      },
+      // The children a copy takes along (issue 559; board TakenAlong): the server gives each the rows she may read.
+      {
+        path: 'taken/:epochId',
+        canMatch: [officeOrTeacher],
+        loadComponent: () => import('./office/taken-along.page').then((m) => m.TakenAlongPage),
       },
       {
         path: 'import',

@@ -7,6 +7,7 @@ import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/ep
 import { ModuleKind, ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { OfferingFields, OfferingStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/offerings';
 import { expect, test } from '../../fixtures';
+import { openEpochs } from '../../fixtures/epoch-groups';
 import { chooseEpoch } from '../../fixtures/module-list';
 import type { Server } from '../../fixtures/harness';
 import { signIn, useSession } from '../../fixtures/login';
@@ -197,7 +198,7 @@ test.describe('UJ-14 offerings', () => {
     await expect(velo.getByTestId('modules.card.time')).toHaveText(slot('Mo', 1, 5));
     await expect(velo.getByTestId('modules.card.place')).toHaveText('Werkraum · höchstens 8');
     await shot('UJ-14.S15', 'Modules');
-    await velo.getByTestId('modules.card.change').click();
+    await (await openEpochs(velo)).getByTestId('modules.card.change').click();
     await expect(page.getByTestId('offeringEdit.cell.selected')).toHaveAttribute(
       'aria-label',
       `Gewählt: ${slot('Mo', 1, 5)}`,
@@ -224,7 +225,7 @@ test.describe('UJ-14 offerings', () => {
     expect(await mail.recipients()).toEqual(before);
 
     // After a release, Angebot bearbeiten opens the same form with these values.
-    await velo.getByTestId('modules.card.change').click();
+    await (await openEpochs(velo)).getByTestId('modules.card.change').click();
     await page.getByTestId('offeringEdit.release').click();
     const done = page.getByTestId('offeringEdit.released');
     await expect(done).toContainText('Schülerinnen und Schüler können sich einschreiben.');
@@ -433,7 +434,7 @@ test.describe('UJ-14 offerings', () => {
       const get = () =>
         firstValueFrom(studentRpc.transport.request(catalog, catalog.methods.getOffering, { offeringId: copy }));
       expect(await statusOf(get())).toBe(GrpcStatus.NOT_FOUND);
-      await holz.getByTestId('modules.card.release').click();
+      await (await openEpochs(holz)).getByTestId('modules.card.release').click();
       await expect(page.getByTestId('modules.toast')).toHaveText(
         '«Holzwerkstatt I» ist freigegeben. Schülerinnen und Schüler können sich einschreiben.',
       );
@@ -860,7 +861,7 @@ test.describe('UJ-14 offerings', () => {
     await page.reload();
     const holz = card(page, 'Holzwerkstatt I');
     await expect(holz.getByTestId('modules.card.state')).toHaveText('Freigegeben');
-    await holz.getByTestId('modules.card.change').click();
+    await (await openEpochs(holz)).getByTestId('modules.card.change').click();
     await page.getByTestId('offeringEdit.cancelOffering.open').click();
     await page.getByTestId('offeringEdit.cancelOffering.confirm').click();
     await expect(page).toHaveURL('/modules');

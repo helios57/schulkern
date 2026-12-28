@@ -1254,8 +1254,11 @@ type Enrolment struct {
 	EnteredByName string `protobuf:"bytes,13,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
 	// A request to remove this enrolment after the window is open (slice 2D.4; UJ-15.E2): *Anfrage gesendet*.
 	RemovalRequested bool `protobuf:"varint,14,opt,name=removal_requested,json=removalRequested,proto3" json:"removal_requested,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// It came with a copy of the offering, and the family sees it only once the coach confirms the plan (REQ-CUST-ACAD-104). Never sent to the
+	// family.
+	Quiet         bool `protobuf:"varint,15,opt,name=quiet,proto3" json:"quiet,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Enrolment) Reset() {
@@ -1382,6 +1385,13 @@ func (x *Enrolment) GetEnteredByName() string {
 func (x *Enrolment) GetRemovalRequested() bool {
 	if x != nil {
 		return x.RemovalRequested
+	}
+	return false
+}
+
+func (x *Enrolment) GetQuiet() bool {
+	if x != nil {
+		return x.Quiet
 	}
 	return false
 }
@@ -5123,7 +5133,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"N\n" +
 	"\x17GetCataloguePdfResponse\x123\n" +
-	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\x96\x04\n" +
+	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\xac\x04\n" +
 	"\tEnrolment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
@@ -5140,7 +5150,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x10decision_comment\x18\v \x01(\tR\x0fdecisionComment\x12&\n" +
 	"\x0fdecided_by_name\x18\f \x01(\tR\rdecidedByName\x12&\n" +
 	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\x12+\n" +
-	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\"\x98\a\n" +
+	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\x12\x14\n" +
+	"\x05quiet\x18\x0f \x01(\bR\x05quiet\"\x98\a\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +

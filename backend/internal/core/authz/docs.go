@@ -42,6 +42,7 @@ var actionRows = map[Action]string{
 	ActionChoresWrite:           "Chore lists (Ämtli): keep chores, assign, check",
 	ActionModulesRead:           "Epochs: catalog and offerings",
 	ActionModulesWrite:          "Epochs: catalog and offerings",
+	ActionEpochsPrepare:         "Epochs: prepare, copy, take the children along",
 	ActionOfferingsRead:         "Epochs: catalog and offerings",
 	ActionPlanBuild:             "Epoch plan: build and submit",
 	ActionPlanOverview:          "Week plans of the coachees: overview and one file",

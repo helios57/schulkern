@@ -235,6 +235,8 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.TimetableService/ListFreeStudents":                    true,
 	"/schulkern.epochs.v1.TimetableService/GetTimetableSettings":                true,
 	"/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules":              true,
+	"/schulkern.epochs.v1.EpochCopyService/ListEpochCopies":                     true,
+	"/schulkern.epochs.v1.EpochCopyService/GetTakenAlong":                       true,
 	"/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority":                true,
 	"/schulkern.epochs.v1.PlanOverviewService/ListPlanOverviewLevels":           true,
 	"/schulkern.epochs.v1.PlanTextService/ListPlanTexts":                        true,

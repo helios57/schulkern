@@ -359,6 +359,10 @@ const ActionChoresWrite Action = "chores.write"
 // read released offerings, never the catalog of modules.
 const ActionModulesRead Action = "epochs.modules.read"
 
+// ActionEpochsPrepare is preparing epochs (issue #559): the PROFILES §3 row "Epochs: prepare, copy, take the children along", ✓ school admin, ◐ the
+// persons she named, who are of the team; the service checks the name, and what a teacher or a coach sees of the children taken along.
+const ActionEpochsPrepare Action = "epochs.prepare"
+
 // ActionModulesWrite is creating and editing modules: the same row, ◐ own for a teacher (the service
 // checks the module's owner) and ✓ the school admin.
 const ActionModulesWrite Action = "epochs.modules.write"
@@ -941,7 +945,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionAuditRead:
 		return s.Roles&(RoleSchoolAdmin|RoleDPOAuditor) != 0
-	case ActionModulesRead:
+	case ActionModulesRead, ActionEpochsPrepare:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionModulesWrite:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0

@@ -145,7 +145,27 @@ type Places interface {
 	// Hours reads the plans that count the weekly hours of the offering (confirmed or asked for, no trial), by name, with what
 	// they count and should count in tenths (REQ-CUST-ACAD-088).
 	Hours(ctx context.Context, tx pgx.Tx, now time.Time, offeringID string) ([]PlanHours, error)
+	// TakeAlong lists the children enrolled in the sources beside their fresh drafts where the level copies enrolments, and says how many come
+	// along and how many do not; each coach is told once (REQ-CUST-ACAD-104).
+	TakeAlong(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, epochID string, copied []Copied) (taken, not int, err error)
+	// LockTaken locks the plans of the children a draft takes along, before the draft itself is locked.
+	LockTaken(ctx context.Context, tx pgx.Tx, offeringID string) error
+	// EnrolTaken enrols the children of a draft that this transaction has released. A warning needs the reason: without one Held names the
+	// children concerned, and the caller rolls back.
+	EnrolTaken(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, offeringID, reason string) (TakenResult, error)
 }
+
+// Copied is an offering and the draft copied from it.
+type Copied struct{ From, To string }
+
+// TakenResult is what the release of a draft did with the children taken along.
+type TakenResult struct {
+	Held              []*epochsv1.TakenWarning
+	Enrolled, Dropped int
+}
+
+// WarningTakenAlong is the soft rule of a release while the enrolment of a child taken along has a warning.
+const WarningTakenAlong = "TAKEN_ALONG"
 
 // Conn is what the service needs from the database: a pool, or the transaction of a caller that runs
 // the service inside it (the demo seed, whose reset is one transaction); a transaction nests as a
@@ -219,7 +239,8 @@ var selectOfferings = `
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND sg.valid_period @> {today}
 	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)),
-	       o.series_id IS NOT NULL, NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.lead)
+	       o.series_id IS NOT NULL, NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.lead),
+	       grid_copies_enrolments(o.grid_id), CASE WHEN o.status = 'DRAFT' THEN (SELECT count(*)::integer FROM taken_along ta WHERE ta.offering_id = o.offering_id AND ta.state = 'LISTED') ELSE 0 END
 	FROM module_offerings o
 	LEFT JOIN students ps ON ps.student_id = o.personal_for_student_id
 	JOIN modules m ON m.module_id = o.module_id
@@ -267,8 +288,13 @@ func read(ctx context.Context, db querier, p session.Principal, now time.Time, w
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
 			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd,
-			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &chosen, &o.TypeFromModule, &o.ExcludedFromEvaluation, &r.circle, &r.inSeries, &o.NoLead); err != nil {
+			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &chosen, &o.TypeFromModule, &o.ExcludedFromEvaluation, &r.circle, &r.inSeries, &o.NoLead, &o.CopiesEnrolments, &o.TakenAlong); err != nil {
 			return r, err
+		}
+		// The children of a copy are the business of its teachers and the office.
+		o.CopiesEnrolments = o.CopiesEnrolments && (office(p) || p.Roles.Has(authz.RoleTeacher))
+		if !r.teaches && !office(p) {
+			o.TakenAlong = 0
 		}
 		o.ModuleKind = modules.KindOf(kind)
 		if chosen != "" {
@@ -308,6 +334,18 @@ func list(ctx context.Context, db querier, p session.Principal, now time.Time, w
 // one reads an offering as the caller sees it: NOT_FOUND for none and for a draft she may not see.
 func one(ctx context.Context, db querier, p session.Principal, now time.Time, id string) (row, error) {
 	return oneOf(ctx, db, p, now, id, list)
+}
+
+// known reads an offering of a copy, also a draft that the caller may not open: a person who prepares epochs copies those of others.
+func known(ctx context.Context, db querier, p session.Principal, now time.Time, id string) (row, error) {
+	rows, err := list(ctx, db, p, now, `WHERE o.offering_id = $2::uuid`, id)
+	if err != nil {
+		return row{}, err
+	}
+	if len(rows) == 0 {
+		return row{}, status.Error(codes.NotFound, "offering")
+	}
+	return rows[0], nil
 }
 
 // oneOf is one with the read to use: list, or read where only the caller's right counts (no series, no Art).
@@ -1219,6 +1257,13 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 	}
 	out := &epochsv1.ReleaseOfferingResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "ReleaseOffering", out, func(tx pgx.Tx, now time.Time) error {
+		if may, err := mayChangeOffering(ctx, tx, p, req.GetOfferingId()); err != nil {
+			return err
+		} else if may && s.Places != nil {
+			if err := s.Places.LockTaken(ctx, tx, req.GetOfferingId()); err != nil {
+				return err
+			}
+		}
 		r, err := lockFor(ctx, tx, p, now, req.GetOfferingId())
 		if err != nil {
 			return err
@@ -1237,7 +1282,7 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 		}
 		warned := len(busy) > 0 || len(booked) > 0 || r.offering.NoLead
 		if warned && reason == "" {
-			out.Offering, out.Busy, out.RoomBusy = r.offering, busy, booked
+			out.Busy, out.RoomBusy = busy, booked
 			if len(busy) > 0 {
 				out.Warnings = append(out.Warnings, WarningTeacherBusy)
 			}
@@ -1247,8 +1292,14 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 			if r.offering.NoLead {
 				out.Warnings = append(out.Warnings, WarningNoLead)
 			}
-			return errHeld
+			// A draft without children is held back at once; else the release goes on, so the page asks for one reason for everything.
+			if r.offering.TakenAlong == 0 {
+				out.Offering = r.offering
+				return errHeld
+			}
 		}
+		draft := r.offering
+		warned = warned && reason != ""
 		// Released over the rules: the reason, who gave it and when; else none.
 		var overrideReason, by, at any
 		if warned {
@@ -1268,6 +1319,21 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 			}); err != nil {
 				return err
 			}
+		}
+		// The children a copy took along are enrolled now, by the rules of this moment (REQ-CUST-ACAD-104).
+		if s.Places != nil {
+			taken, err := s.Places.EnrolTaken(ctx, tx, now, p, draft.Id, reason)
+			if err != nil {
+				return err
+			}
+			if len(taken.Held) > 0 {
+				out.Warnings, out.TakenAlong = append(out.Warnings, WarningTakenAlong), taken.Held
+			}
+			out.Enrolled, out.NotTaken = int32(taken.Enrolled), int32(taken.Dropped)
+		}
+		if len(out.Warnings) > 0 {
+			out.Offering, out.Enrolled, out.NotTaken = draft, 0, 0
+			return errHeld
 		}
 		// Released after the window, its places are settled at once.
 		if _, err := SettlePriority(ctx, tx, now, r.offering.Id); err != nil {
@@ -1474,14 +1540,29 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 		if err != nil {
 			return err
 		}
-		out.Offering = r.offering
 		out.DroppedWeeks, out.TargetWeeks = dropped, int32(weeks)
+		if req.GetWithEnrolments() && s.Places != nil && r.offering.CopiesEnrolments {
+			if err := s.takeAlong(ctx, tx, now, p, req.GetEpochId(), []Copied{{From: src.offering.Id, To: id}}, &out.Taken, &out.NotTaken); err != nil {
+				return err
+			}
+			if r, err = one(ctx, tx, p, now, id); err != nil {
+				return err
+			}
+		}
+		out.Offering = r.offering
 		return nil
 	})
 	if err != nil {
 		return nil, s.done("copying an offering", err)
 	}
 	return out, nil
+}
+
+// takeAlong lists the children beside the drafts and writes the two numbers of the answer.
+func (s *Service) takeAlong(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, epochID string, copied []Copied, taken, not *int32) error {
+	a, b, err := s.Places.TakeAlong(ctx, tx, now, p, epochID, copied)
+	*taken, *not = int32(a), int32(b)
+	return err
 }
 
 // errNeedsTime refuses to copy an offering without a fixed time of an *Angebot*; a copy of an epoch leaves it out and names it.
@@ -1542,7 +1623,7 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	if err != nil {
 		return "", nil, nil, 0, err
 	}
-	r, err := one(ctx, tx, p, now, id)
+	r, err := known(ctx, tx, p, now, id)
 	if err != nil {
 		return "", nil, nil, 0, err
 	}
@@ -1587,6 +1668,9 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 	}
 	now := s.clock.Now()
 	out := &epochsv1.ListEpochOfferingsResponse{}
+	if out.PreparesEpochs, err = catalog.IsPreparer(ctx, s.pool, p); err != nil {
+		return nil, s.done("reading who prepares the epochs", err)
+	}
 	year, ok, err := catalog.YearOf(ctx, s.pool, catalog.Day(now))
 	if err != nil {
 		return nil, s.done("reading the school year", err)
@@ -1657,6 +1741,10 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 	}
 	out := &epochsv1.CopyEpochOfferingsResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CopyEpochOfferings", out, func(tx pgx.Tx, now time.Time) error {
+		admin, err := catalog.Prepares(ctx, tx, p)
+		if err != nil {
+			return err
+		}
 		var number int
 		var targetExists bool
 		if err := tx.QueryRow(ctx, `
@@ -1669,6 +1757,20 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 			return status.Error(codes.InvalidArgument, "source_epoch_id")
 		case !targetExists:
 			return status.Error(codes.InvalidArgument, "target_epoch_id")
+		}
+		if e, err := catalog.Get(ctx, tx, target); err != nil {
+			return err
+		} else if !admin && !e.YearReleased {
+			return status.Error(codes.FailedPrecondition, "year_not_released")
+		}
+		// Once per epoch: of two copies at the same moment the second waits for the first here, and then finds its row.
+		tag, err := tx.Exec(ctx, `INSERT INTO epoch_copies (epoch_id, source_epoch_id, with_enrolments, copied_by, copied_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5) ON CONFLICT (epoch_id) DO NOTHING`, target, source, req.GetWithEnrolments(), p.UserID, now)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return status.Error(codes.FailedPrecondition, "copied")
 		}
 		rows, err := tx.Query(ctx, `
 			SELECT o.offering_id::text FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
@@ -1685,10 +1787,11 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 			return status.Error(codes.FailedPrecondition, "no_offerings")
 		}
 		counts := map[string]int{}
+		var copied []Copied
 		for _, id := range ids {
-			_, teachers, _, _, err := copyInto(ctx, tx, p, now, id, target)
+			draft, teachers, _, _, err := copyInto(ctx, tx, p, now, id, target)
 			if errors.Is(err, errNeedsTime) {
-				r, err := one(ctx, tx, p, now, id)
+				r, err := known(ctx, tx, p, now, id)
 				if err != nil {
 					return err
 				}
@@ -1699,6 +1802,11 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 			if err != nil {
 				return err
 			}
+			if _, err := tx.Exec(ctx, `INSERT INTO epoch_copy_offerings (offering_id, epoch_id, row_version)
+				SELECT offering_id, epoch_id, row_version FROM module_offerings WHERE offering_id = $1::uuid`, draft); err != nil {
+				return err
+			}
+			copied = append(copied, Copied{From: id, To: draft})
 			for _, t := range teachers {
 				counts[t]++
 			}
@@ -1707,7 +1815,7 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 				return err
 			}
 			if left {
-				r, err := one(ctx, tx, p, now, id)
+				r, err := known(ctx, tx, p, now, id)
 				if err != nil {
 					return err
 				}
@@ -1716,6 +1824,11 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 			}
 		}
 		out.Copied = int32(len(ids) - len(out.LeftOut))
+		if req.GetWithEnrolments() && s.Places != nil {
+			if err := s.takeAlong(ctx, tx, now, p, target, copied, &out.Taken, &out.NotTaken); err != nil {
+				return err
+			}
+		}
 		return made(ctx, tx, p, now, KindOfferingsCopied, target, strconv.Itoa(number), counts)
 	})
 	if err != nil {

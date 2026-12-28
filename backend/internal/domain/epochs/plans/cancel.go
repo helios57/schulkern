@@ -44,7 +44,7 @@ func (s *Service) CancelEnrolments(ctx context.Context, tx pgx.Tx, now time.Time
 		return nil, err
 	}
 	for _, st := range students {
-		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), st)
+		circle, err := catalog.EnrolledCircle(ctx, tx, catalog.Day(now), st, offeringID)
 		if err != nil {
 			return nil, err
 		}

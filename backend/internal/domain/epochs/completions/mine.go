@@ -135,7 +135,7 @@ func mine(ctx context.Context, db catalog.DB, now time.Time, student, epoch stri
 		if modes.Feedback(student) {
 			continue
 		}
-		rows, err := epochRows(ctx, db, student, e.ID)
+		rows, err := epochRows(ctx, db, now, student, e.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -165,7 +165,7 @@ func mine(ctx context.Context, db catalog.DB, now time.Time, student, epoch stri
 }
 
 // epochRows are the modules of a student in an epoch: her confirmed enrolments in the order of the week, then her approved self modules.
-func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*epochsv1.MyCompletion, error) {
+func epochRows(ctx context.Context, db catalog.DB, now time.Time, student, epoch string) ([]*epochsv1.MyCompletion, error) {
 	found, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, m.title || coalesce(' · ' || o.group_label, ''),
 		       coalesce((SELECT string_agg(u.first_name || ' ' || u.last_name, ', ' ORDER BY u.last_name, u.first_name)
@@ -181,8 +181,8 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
 		LEFT JOIN self_reflections sr ON sr.enrolment_id = en.enrolment_id
 		LEFT JOIN users ru ON ru.user_id = mc.recorded_by
-		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status = 'CONFIRMED' AND NOT en.trial
-		ORDER BY o.weekday NULLS LAST, o.first_window, m.title COLLATE "und-x-icu", o.group_label, en.enrolment_id`, student, epoch)
+		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status = 'CONFIRMED' AND NOT en.trial AND `+catalog.Seen("$1::uuid", "$3", "$4")+`
+		ORDER BY o.weekday NULLS LAST, o.first_window, m.title COLLATE "und-x-icu", o.group_label, en.enrolment_id`, student, epoch, catalog.ReaderID(ctx), catalog.Day(now).Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}

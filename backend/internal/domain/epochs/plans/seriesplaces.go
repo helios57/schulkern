@@ -568,7 +568,7 @@ func (s *Service) SeriesLoosened(ctx context.Context, tx pgx.Tx, now time.Time, 
 		subject = subjectLeft
 	}
 	for _, x := range got {
-		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), x.student)
+		circle, err := catalog.EnrolledCircle(ctx, tx, catalog.Day(now), x.student, leaving[0])
 		if err != nil {
 			return err
 		}

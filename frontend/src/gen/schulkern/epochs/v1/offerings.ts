@@ -365,6 +365,10 @@ export interface Offering {
   priorityGrades: number[];
   /** Its places are settled, by a draw or because every request had one: the grades with priority stay as they were then. */
   priorityFixed: boolean;
+  /** A copy of it may take the children along, by the setting of its level (REQ-CUST-ACAD-104). Teachers and the office only. */
+  copiesEnrolments: boolean;
+  /** A draft made by a copy: how many children come along when it is released. Teachers of it and the office only. */
+  takenAlong: number;
 }
 
 /**
@@ -1113,6 +1117,8 @@ function createBaseOffering(): Offering {
     ownText: false,
     priorityGrades: [],
     priorityFixed: false,
+    copiesEnrolments: false,
+    takenAlong: 0,
   };
 }
 
@@ -1241,6 +1247,12 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.priorityFixed !== false) {
       writer.uint32(312).bool(message.priorityFixed);
+    }
+    if (message.copiesEnrolments !== false) {
+      writer.uint32(320).bool(message.copiesEnrolments);
+    }
+    if (message.takenAlong !== 0) {
+      writer.uint32(328).int32(message.takenAlong);
     }
     return writer;
   },
@@ -1580,6 +1592,22 @@ export const Offering: MessageFns<Offering> = {
             message.priorityFixed = reader.bool();
             continue;
           }
+          case 40: {
+            if (tag !== 320) {
+              break;
+            }
+
+            message.copiesEnrolments = reader.bool();
+            continue;
+          }
+          case 41: {
+            if (tag !== 328) {
+              break;
+            }
+
+            message.takenAlong = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1745,6 +1773,16 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.priority_fixed)
         ? globalThis.Boolean(object.priority_fixed)
         : false,
+      copiesEnrolments: isSet(object.copiesEnrolments)
+        ? globalThis.Boolean(object.copiesEnrolments)
+        : isSet(object.copies_enrolments)
+        ? globalThis.Boolean(object.copies_enrolments)
+        : false,
+      takenAlong: isSet(object.takenAlong)
+        ? globalThis.Number(object.takenAlong)
+        : isSet(object.taken_along)
+        ? globalThis.Number(object.taken_along)
+        : 0,
     };
   },
 
@@ -1867,6 +1905,12 @@ export const Offering: MessageFns<Offering> = {
     if (message.priorityFixed !== false) {
       obj.priorityFixed = message.priorityFixed;
     }
+    if (message.copiesEnrolments !== false) {
+      obj.copiesEnrolments = message.copiesEnrolments;
+    }
+    if (message.takenAlong !== 0) {
+      obj.takenAlong = Math.round(message.takenAlong);
+    }
     return obj;
   },
 
@@ -1920,6 +1964,8 @@ export const Offering: MessageFns<Offering> = {
     message.ownText = object.ownText ?? false;
     message.priorityGrades = object.priorityGrades?.map((e) => e) || [];
     message.priorityFixed = object.priorityFixed ?? false;
+    message.copiesEnrolments = object.copiesEnrolments ?? false;
+    message.takenAlong = object.takenAlong ?? 0;
     return message;
   },
 };

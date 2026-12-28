@@ -474,6 +474,11 @@ export interface Enrolment {
   enteredByName: string;
   /** A request to remove this enrolment after the window is open (slice 2D.4; UJ-15.E2): *Anfrage gesendet*. */
   removalRequested: boolean;
+  /**
+   * It came with a copy of the offering, and the family sees it only once the coach confirms the plan (REQ-CUST-ACAD-104). Never sent to the
+   * family.
+   */
+  quiet: boolean;
 }
 
 /** The epoch plan of one student: its state, target band, total workload and enrolments. */
@@ -3030,6 +3035,7 @@ function createBaseEnrolment(): Enrolment {
     decidedByName: "",
     enteredByName: "",
     removalRequested: false,
+    quiet: false,
   };
 }
 
@@ -3076,6 +3082,9 @@ export const Enrolment: MessageFns<Enrolment> = {
     }
     if (message.removalRequested !== false) {
       writer.uint32(112).bool(message.removalRequested);
+    }
+    if (message.quiet !== false) {
+      writer.uint32(120).bool(message.quiet);
     }
     return writer;
   },
@@ -3205,6 +3214,14 @@ export const Enrolment: MessageFns<Enrolment> = {
             message.removalRequested = reader.bool();
             continue;
           }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.quiet = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3269,6 +3286,7 @@ export const Enrolment: MessageFns<Enrolment> = {
         : isSet(object.removal_requested)
         ? globalThis.Boolean(object.removal_requested)
         : false,
+      quiet: isSet(object.quiet) ? globalThis.Boolean(object.quiet) : false,
     };
   },
 
@@ -3316,6 +3334,9 @@ export const Enrolment: MessageFns<Enrolment> = {
     if (message.removalRequested !== false) {
       obj.removalRequested = message.removalRequested;
     }
+    if (message.quiet !== false) {
+      obj.quiet = message.quiet;
+    }
     return obj;
   },
 
@@ -3338,6 +3359,7 @@ export const Enrolment: MessageFns<Enrolment> = {
     message.decidedByName = object.decidedByName ?? "";
     message.enteredByName = object.enteredByName ?? "";
     message.removalRequested = object.removalRequested ?? false;
+    message.quiet = object.quiet ?? false;
     return message;
   },
 };

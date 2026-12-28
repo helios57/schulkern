@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
 // Querier reads in a transaction or the pool.
@@ -54,6 +55,38 @@ func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// EnrolledCircle is who hears of a change to an offering the student is enrolled in: her circle (CircleOf), and her coach alone while the enrolment
+// came with a copy and the coach has not confirmed the plan (enrolments.quiet, REQ-CUST-ACAD-104).
+func EnrolledCircle(ctx context.Context, db Querier, today time.Time, studentID, offeringID string) ([]string, error) {
+	circle, err := CircleOf(ctx, db, today, studentID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.Query(ctx, `
+		SELECT coalesce(`+CoachSQL("$1::uuid", "$2::date")+`::text, '') FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		WHERE pl.student_id = $1::uuid AND en.offering_id = $3::uuid AND en.quiet`, studentID, today.Format(time.DateOnly), offeringID)
+	if err != nil {
+		return nil, err
+	}
+	coach, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || len(coach) == 0 {
+		return circle, err
+	}
+	return slices.DeleteFunc(circle, func(u string) bool { return u != coach[0] }), nil
+}
+
+// Seen is the SQL condition that the reader of a request may see an enrolment (row en of the student): the family sees one that came with a copy
+// only once the coach has confirmed the plan (REQ-CUST-ACAD-104). reader and day are the parameters of ReaderID and of today.
+func Seen(student, reader, day string) string {
+	return `NOT (en.quiet AND student_family(` + student + `, NULLIF(` + reader + `, '')::uuid, ` + day + `::date))`
+}
+
+// ReaderID is the person of the request, "" for a job.
+func ReaderID(ctx context.Context) string {
+	p, _ := session.PrincipalFrom(ctx)
+	return p.UserID
 }
 
 // OfferingCircle is who hears of a released personal offering: the circle of its student (CircleOf), and nobody while its school year is in

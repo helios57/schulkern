@@ -173,8 +173,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.SchoolYearService/RemoveSchoolYear":     ActionYearDecide,
 	// The epochs of the year (slice 2A.1, feature epochs): the row "School settings, rooms, subjects,
 	// time windows, epochs of the year", the school admin alone (PROTO-CONTRACTS §5).
-	"/schulkern.epochs.v1.CatalogService/ListEpochs":             ActionSettings,
-	"/schulkern.epochs.v1.CatalogService/SaveEpoch":              ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/ListEpochs":             ActionEpochsPrepare,
+	"/schulkern.epochs.v1.CatalogService/SaveEpoch":              ActionEpochsPrepare,
 	"/schulkern.epochs.v1.CatalogService/SetYearPlanningDate":    ActionSettings,
 	"/schulkern.epochs.v1.CatalogService/ListLevelWorkloadBands": ActionSettings,
 	"/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands": ActionSettings,
@@ -214,7 +214,13 @@ var rpcRules = map[string]Action{
 	// epoch's offerings is the row "School settings, rooms, subjects, time windows, epochs of the
 	// year", the school admin alone (PROTO-CONTRACTS §5).
 	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": ActionModulesRead,
-	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": ActionEpochsPrepare,
+	// The copy of a whole epoch, the children taken along, the persons who prepare epochs (issue #559).
+	"/schulkern.epochs.v1.EpochCopyService/ListEpochCopies":    ActionEpochsPrepare,
+	"/schulkern.epochs.v1.EpochCopyService/UndoEpochCopy":      ActionEpochsPrepare,
+	"/schulkern.epochs.v1.EpochCopyService/GetTakenAlong":      ActionEpochsPrepare,
+	"/schulkern.epochs.v1.EpochCopyService/ChangeTakenAlong":   ActionEpochsPrepare,
+	"/schulkern.epochs.v1.EpochCopyService/SaveEpochPreparers": ActionSettings,
 	// The level and site of the catalog view (slice 2E.8): every teacher and the school admin, for her own choice.
 	"/schulkern.epochs.v1.CatalogService/SetCatalogScope": ActionCatalogScope,
 

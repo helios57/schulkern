@@ -43,22 +43,57 @@ export function byline(i18n: I18n, m: Module, teachers: readonly string[]): stri
     .join(' · ');
 }
 
-/** The caller's offerings of a module in the epochs of the school year, without the shown epoch and the cancelled ones, in their order. */
-export function elsewhere(
-  offerings: readonly Offering[],
+/** The offerings of a module in one epoch on a card of *Meine Module* (issue 540; REQ-CUST-ACAD-106). */
+export interface EpochGroup {
+  readonly epoch: Epoch;
+  /** Hers, also a cancelled one of the epoch she plans. */
+  readonly own: readonly Offering[];
+  /** The released ones that others give. */
+  readonly others: readonly OfferingLink[];
+  readonly count: number;
+  readonly over: boolean;
+  readonly running: boolean;
+  /** Open by itself: the running epoch, without one the next to come. */
+  readonly open: boolean;
+}
+
+/** The offerings of a module by epoch, in their order; an epoch without any is left out. */
+export function epochGroups(
   moduleId: string,
   epochs: readonly Epoch[],
-  shown: string | undefined,
-): Offering[] {
-  const year = new Map(epochs.map((e) => [e.id, e.number]));
-  const at = (o: Offering) => year.get(o.fields?.epochId ?? '') ?? 0;
-  return offerings
-    .filter(
-      (o) =>
-        o.moduleId === moduleId &&
-        at(o) > 0 &&
-        o.fields?.epochId !== shown &&
-        o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED,
-    )
-    .sort((a, b) => at(a) - at(b));
+  offerings: readonly Offering[],
+  released: readonly OfferingLink[],
+  planned: string | undefined,
+): EpochGroup[] {
+  const open = epochs.find((e) => e.state === EpochState.EPOCH_STATE_RUNNING) ?? firstComing(epochs);
+  const mine = new Set(offerings.map((o) => o.id));
+  return epochs
+    .map((epoch) => {
+      const own = offerings
+        .filter(
+          (o) =>
+            o.moduleId === moduleId &&
+            o.fields?.epochId === epoch.id &&
+            (epoch.id === planned || o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED),
+        )
+        .sort((a, b) => (a.fields?.groupLabel ?? '').localeCompare(b.fields?.groupLabel ?? '', 'de'));
+      const others = released.filter(
+        (l) => l.moduleId === moduleId && l.epochNumber === epoch.number && !mine.has(l.offeringId),
+      );
+      return {
+        epoch,
+        own,
+        others,
+        count: own.length + others.length,
+        over: epoch.state === EpochState.EPOCH_STATE_DONE,
+        running: epoch.state === EpochState.EPOCH_STATE_RUNNING,
+        open: epoch.id === open?.id,
+      };
+    })
+    .filter((g) => g.count > 0);
+}
+
+/** The first epoch that has not begun. */
+function firstComing(epochs: readonly Epoch[]): Epoch | undefined {
+  return epochs.find((e) => e.state !== EpochState.EPOCH_STATE_DONE && e.state !== EpochState.EPOCH_STATE_RUNNING);
 }

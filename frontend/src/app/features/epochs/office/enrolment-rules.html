@@ -25,6 +25,16 @@
           data-e2e="enrolRules.guardians"
         />{{ i18n.t('epochs.enrolBy.guardians') }}</label
       >
+      <select
+        class="sk-input"
+        [attr.aria-label]="i18n.t('epochs.enrolBy.copy', { level: r.name })"
+        [disabled]="saving()"
+        (change)="save($event, r.levelId, { copyEnrolments: value($event) === 'possible' })"
+        data-e2e="enrolRules.copy"
+      >
+        <option value="never" [selected]="!r.copyEnrolments">{{ i18n.t('epochs.enrolBy.copy.never') }}</option>
+        <option value="possible" [selected]="r.copyEnrolments">{{ i18n.t('epochs.enrolBy.copy.possible') }}</option>
+      </select>
     </fieldset>
   }
   <div class="sk-xs sk-muted" role="status" data-e2e="enrolRules.status">

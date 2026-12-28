@@ -497,7 +497,7 @@
 ### CatalogService
 
 - /api/v1/schulkern.epochs.v1.CatalogService/CancelOffering  [roles TEACHER,SCHOOL_ADMIN]: Cancels a released offering (*Angebot absagen*).
-- /api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings  [roles SCHOOL_ADMIN]: Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments.
+- /api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments.
 - /api/v1/schulkern.epochs.v1.CatalogService/CopyOffering  [roles TEACHER,SCHOOL_ADMIN]: Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programm...
 - /api/v1/schulkern.epochs.v1.CatalogService/CreateOffering  [roles TEACHER,SCHOOL_ADMIN]: Creates a DRAFT of a module with the caller as its teacher (or, for the school admin, the teacher named), with the module's weekly hours unless the fields give others.
 - /api/v1/schulkern.epochs.v1.CatalogService/DeleteOfferingType  [roles SCHOOL_ADMIN]: Removes an unused Art at once (the kind then shows its built-in label again).
@@ -506,14 +506,14 @@
 - /api/v1/schulkern.epochs.v1.CatalogService/GetWeekProgramme  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The week programme of an offering: one entry per school week of its epoch with the texts (empty for a week without any).
 - /api/v1/schulkern.epochs.v1.CatalogService/ListCoachingSettings  [every role]: The coaching settings of the time grids (slice 2F.9c): every signed-in role reads them (the appointments of a later slice follow them), the school admin alone saves them.
 - /api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offering catalog of an epoch (board Catalog): the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers...
-- /api/v1/schulkern.epochs.v1.CatalogService/ListEpochs  [read only; roles SCHOOL_ADMIN]: The epochs of a school year by number, and the years to choose from: the one that holds today (the default) or the one after it (year_id).
+- /api/v1/schulkern.epochs.v1.CatalogService/ListEpochs  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The epochs of a school year by number, and the years to choose from: the one that holds today (the default) or the one after it (year_id).
 - /api/v1/schulkern.epochs.v1.CatalogService/ListGridGradeRules  [roles SCHOOL_ADMIN]: The grades that also see the offerings of a time grid, *Auch sichtbar für*: the school admin alone reads and saves them.
 - /api/v1/schulkern.epochs.v1.CatalogService/ListLevelWorkloadBands  [read only; roles SCHOOL_ADMIN]: The workload bands (*Zielbereiche*) of every level of the school: each level in the order of its grades, with its own bands or, without any, the defaults 16-18, 22-24 and 28 WS.
 - /api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offerings (PROFILES §3, "Epochs: catalog and offerings").
 - /api/v1/schulkern.epochs.v1.CatalogService/ListOfferingTypes  [read only; every role]: The kinds (*Arten*) of the time grids: every signed-in role reads them, the school admin alone saves and removes them.
 - /api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering  [roles TEACHER,SCHOOL_ADMIN]: Releases a draft: students and guardians see it from now on.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveCoachingSettings  [roles SCHOOL_ADMIN]: Saves the settings of one grid, once per idempotency key: one audit row when they changed.
-- /api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch  [roles SCHOOL_ADMIN]: Creates an epoch (no id; it gets the next number of the school year) or changes one.
+- /api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Creates an epoch (no id; it gets the next number of the school year) or changes one.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveGridGradeRules  [roles SCHOOL_ADMIN]: Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a notice to the family of each student who sees the grid's offerings because of the change or no longer...
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands  [roles SCHOOL_ADMIN]: Saves the bands of one level, the whole list.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingSeries  [roles TEACHER,SCHOOL_ADMIN]: Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*), or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is u...
@@ -586,6 +586,14 @@
 - /api/v1/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules  [read only; roles SCHOOL_ADMIN]: Every level of the school in the order of its grades with who enrols its students.
 - /api/v1/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule  [roles SCHOOL_ADMIN]: Changes who enrols the students of one level (once per idempotency key): only the fields the request carries.
 - /api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority  [roles SCHOOL_ADMIN]: Changes that default (the school admin, once per idempotency key).
+
+### EpochCopyService
+
+- /api/v1/schulkern.epochs.v1.EpochCopyService/ChangeTakenAlong  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Takes a child out of a draft, or adds one (once per idempotency key): the readers of the row may.
+- /api/v1/schulkern.epochs.v1.EpochCopyService/GetTakenAlong  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The children taken along with the copied offerings of an epoch, and those who were not, with the reason.
+- /api/v1/schulkern.epochs.v1.EpochCopyService/ListEpochCopies  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Which epochs were filled by a copy, by whom and when, and who prepares epochs.
+- /api/v1/schulkern.epochs.v1.EpochCopyService/SaveEpochPreparers  [roles SCHOOL_ADMIN]: Names the persons who prepare epochs beside the school admin, the whole list at once (the school admin, once per idempotency key): they make an epoch of a released school year, enter its days until its first offering ...
+- /api/v1/schulkern.epochs.v1.EpochCopyService/UndoEpochCopy  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Takes the copy of a whole epoch back (once per idempotency key): its drafts and the children taken along with them go, also drafts somebody edited since; what somebody made herself stays, and the epoch can be copied i...
 
 ### EvaluationService
 

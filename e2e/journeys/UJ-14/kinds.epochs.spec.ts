@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { expect, test } from '../../fixtures';
+import { openEpochs } from '../../fixtures/epoch-groups';
 import { withRpc } from '../../fixtures/catalog';
 import { setUpGrids } from '../../fixtures/grids';
 import { GREEN, ORANGE, setSubjectColours, setUpArten } from '../../fixtures/kinds';
@@ -69,7 +70,7 @@ test.describe('UJ-14 the Art of an offering', () => {
     // Meine Module: Holzwerkstatt III already reads Input in blue (the first Art of its kind).
     await page.getByTestId('shell.nav.modules').click();
     await expect(card(page, HOLZ).getByTestId('modules.card.type')).toHaveText('Input');
-    await card(page, HOLZ).getByTestId('modules.card.change').click();
+    await (await openEpochs(card(page, HOLZ))).getByTestId('modules.card.change').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
 
     // The field Art lists the two Arten of the kind Treffpunkt on the Standardraster, Input selected.
@@ -89,7 +90,7 @@ test.describe('UJ-14 the Art of an offering', () => {
     await shot('UJ-14.S27', 'Modules');
 
     // Werken on Mittelstufe Spielhausen, which has no own Art of its Modulform: the field shows the built-in label.
-    await card(page, WERKEN).getByTestId('modules.card.change').click();
+    await (await openEpochs(card(page, WERKEN))).getByTestId('modules.card.change').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
     await expect(page.getByTestId('offeringEdit.timeGrid')).toBeVisible();
     await expect(page.getByTestId('offeringEdit.type').locator('option')).toHaveText(['Treffpunkt']);

@@ -145,7 +145,7 @@ func load(ctx context.Context, db catalog.DB, now time.Time, epochs []catalog.Ep
 		LEFT JOIN subjects su ON su.subject_id = m.subject_id
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id AND en.status = 'CONFIRMED' AND NOT en.trial
 		WHERE pl.student_id = ANY($1::uuid[]) AND pl.epoch_id = ANY($2::uuid[])
-		  AND (en.status = 'CONFIRMED' OR (en.status = 'REQUESTED' AND pl.epoch_id = ANY($3::uuid[]))
+		  AND NOT en.quiet AND (en.status = 'CONFIRMED' OR (en.status = 'REQUESTED' AND pl.epoch_id = ANY($3::uuid[]))
 		       OR (en.status = 'CANCELLED' AND en.cancel_reason = 'WITHDRAWN' AND NOT en.trial))
 		ORDER BY o.weekday NULLS LAST, o.first_window, m.title COLLATE "und-x-icu", o.group_label, en.enrolment_id`, students, ids, planned)
 	if err != nil {

@@ -348,9 +348,11 @@ type EnrolmentRule struct {
 	// A student with a login enrols herself (*das Kind selbst und der Coach*); off, only the coach does.
 	Student bool `protobuf:"varint,3,opt,name=student,proto3" json:"student,omitempty"`
 	// *Eltern dürfen einschreiben*: the guardians enrol a child who does not enrol herself.
-	Guardians     bool `protobuf:"varint,4,opt,name=guardians,proto3" json:"guardians,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Guardians bool `protobuf:"varint,4,opt,name=guardians,proto3" json:"guardians,omitempty"`
+	// *Einschreibungen kopieren: möglich*: a copy of an offering of this level may take the children along (REQ-CUST-ACAD-104).
+	CopyEnrolments bool `protobuf:"varint,5,opt,name=copy_enrolments,json=copyEnrolments,proto3" json:"copy_enrolments,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *EnrolmentRule) Reset() {
@@ -407,6 +409,13 @@ func (x *EnrolmentRule) GetStudent() bool {
 func (x *EnrolmentRule) GetGuardians() bool {
 	if x != nil {
 		return x.Guardians
+	}
+	return false
+}
+
+func (x *EnrolmentRule) GetCopyEnrolments() bool {
+	if x != nil {
+		return x.CopyEnrolments
 	}
 	return false
 }
@@ -504,9 +513,11 @@ type SaveEnrolmentRuleRequest struct {
 	// Whether the student enrols herself; unset leaves it.
 	Student *bool `protobuf:"varint,3,opt,name=student,proto3,oneof" json:"student,omitempty"`
 	// Whether her guardians may enrol; unset leaves it.
-	Guardians     *bool `protobuf:"varint,4,opt,name=guardians,proto3,oneof" json:"guardians,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Guardians *bool `protobuf:"varint,4,opt,name=guardians,proto3,oneof" json:"guardians,omitempty"`
+	// Whether a copy may take the enrolments along; unset leaves it.
+	CopyEnrolments *bool `protobuf:"varint,5,opt,name=copy_enrolments,json=copyEnrolments,proto3,oneof" json:"copy_enrolments,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SaveEnrolmentRuleRequest) Reset() {
@@ -563,6 +574,13 @@ func (x *SaveEnrolmentRuleRequest) GetStudent() bool {
 func (x *SaveEnrolmentRuleRequest) GetGuardians() bool {
 	if x != nil && x.Guardians != nil {
 		return *x.Guardians
+	}
+	return false
+}
+
+func (x *SaveEnrolmentRuleRequest) GetCopyEnrolments() bool {
+	if x != nil && x.CopyEnrolments != nil {
+		return *x.CopyEnrolments
 	}
 	return false
 }
@@ -668,24 +686,27 @@ const file_schulkern_epochs_v1_enrolment_rules_proto_rawDesc = "" +
 	"\bpriority\x18\x02 \x01(\v2\".schulkern.epochs.v1.PlacePriorityR\bpriority\"\x94\x01\n" +
 	"\x19SavePlacePriorityResponse\x12>\n" +
 	"\bpriority\x18\x01 \x01(\v2\".schulkern.epochs.v1.PlacePriorityR\bpriority\x127\n" +
-	"\x05grids\x18\x02 \x03(\v2!.schulkern.epochs.v1.GridPriorityR\x05grids\"v\n" +
+	"\x05grids\x18\x02 \x03(\v2!.schulkern.epochs.v1.GridPriorityR\x05grids\"\x9f\x01\n" +
 	"\rEnrolmentRule\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
 	"\astudent\x18\x03 \x01(\bR\astudent\x12\x1c\n" +
-	"\tguardians\x18\x04 \x01(\bR\tguardians\"\x1b\n" +
+	"\tguardians\x18\x04 \x01(\bR\tguardians\x12'\n" +
+	"\x0fcopy_enrolments\x18\x05 \x01(\bR\x0ecopyEnrolments\"\x1b\n" +
 	"\x19ListEnrolmentRulesRequest\"V\n" +
 	"\x1aListEnrolmentRulesResponse\x128\n" +
-	"\x05rules\x18\x01 \x03(\v2\".schulkern.epochs.v1.EnrolmentRuleR\x05rules\"\xba\x01\n" +
+	"\x05rules\x18\x01 \x03(\v2\".schulkern.epochs.v1.EnrolmentRuleR\x05rules\"\xfc\x01\n" +
 	"\x18SaveEnrolmentRuleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x19\n" +
 	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\x1d\n" +
 	"\astudent\x18\x03 \x01(\bH\x00R\astudent\x88\x01\x01\x12!\n" +
-	"\tguardians\x18\x04 \x01(\bH\x01R\tguardians\x88\x01\x01B\n" +
+	"\tguardians\x18\x04 \x01(\bH\x01R\tguardians\x88\x01\x01\x12,\n" +
+	"\x0fcopy_enrolments\x18\x05 \x01(\bH\x02R\x0ecopyEnrolments\x88\x01\x01B\n" +
 	"\n" +
 	"\b_studentB\f\n" +
 	"\n" +
-	"_guardians\"U\n" +
+	"_guardiansB\x12\n" +
+	"\x10_copy_enrolments\"U\n" +
 	"\x19SaveEnrolmentRuleResponse\x128\n" +
 	"\x05rules\x18\x01 \x03(\v2\".schulkern.epochs.v1.EnrolmentRuleR\x05rules\"\x17\n" +
 	"\x15EnrolmentRulesChanged*s\n" +

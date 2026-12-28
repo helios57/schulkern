@@ -17,7 +17,7 @@ service EnrolmentRuleService {
   rpc ListEnrolmentRules(ListEnrolmentRulesRequest) returns (ListEnrolmentRulesResponse);
   // Changes who enrols the students of one level (once per idempotency key): only the fields the request carries. It holds from now on;
   // what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors:
-  // INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (neither field); NOT_FOUND "level".
+  // INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (no field); NOT_FOUND "level".
   rpc SaveEnrolmentRule(SaveEnrolmentRuleRequest) returns (SaveEnrolmentRuleResponse);
   // The school's default for the priority of grades at limited offerings (wish #441; REQ-CUST-ACAD-090; UJ-02.S117), with the grades it
   // gives in each time grid: for the teachers, who read it in the form of an offering, the secretary and the school admin. Errors:
@@ -86,6 +86,8 @@ message EnrolmentRule {
   bool student = 3;
   // *Eltern dürfen einschreiben*: the guardians enrol a child who does not enrol herself.
   bool guardians = 4;
+  // *Einschreibungen kopieren: möglich*: a copy of an offering of this level may take the children along (REQ-CUST-ACAD-104).
+  bool copy_enrolments = 5;
 }
 
 // Asks for the rules of every level.
@@ -107,6 +109,8 @@ message SaveEnrolmentRuleRequest {
   optional bool student = 3;
   // Whether her guardians may enrol; unset leaves it.
   optional bool guardians = 4;
+  // Whether a copy may take the enrolments along; unset leaves it.
+  optional bool copy_enrolments = 5;
 }
 
 // The rules after the call.

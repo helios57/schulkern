@@ -8,6 +8,7 @@ package schulkern.epochs.v1;
 
 import "google/protobuf/timestamp.proto";
 import "schulkern/common/v1/types.proto";
+import "schulkern/epochs/v1/epoch_copies.proto";
 import "schulkern/epochs/v1/modules.proto";
 import "schulkern/epochs/v1/offerings.proto";
 
@@ -19,7 +20,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // offerings" (GetOffering also for students and guardians).
 service CatalogService {
   // The epochs of a school year by number, and the years to choose from: the one that holds today (the
-  // default) or the one after it (year_id). School admin only. INVALID_ARGUMENT "year_id" for an ID that is
+  // default) or the one after it (year_id). The school admin and the persons she named to prepare epochs. INVALID_ARGUMENT "year_id" for an ID that is
   // no UUID or names neither of those two years.
   rpc ListEpochs(ListEpochsRequest) returns (ListEpochsResponse);
   // Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only.
@@ -34,7 +35,10 @@ service CatalogService {
   // today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
   // FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
   // epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-  // answer names the overlap; with one the epoch is saved, marked as an override and audited.
+  // answer names the overlap; with one the epoch is saved, marked as an override and audited. Two epochs with the same days are never made:
+  // ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
+  // (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
+  // overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".
   // The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
   // the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
   rpc SaveEpoch(SaveEpochRequest) returns (SaveEpochResponse);
@@ -108,6 +112,9 @@ service CatalogService {
   // the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
   // (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
   // one reason covers both. Saving a draft is never held back.
+  // The children a copy takes along (REQ-CUST-ACAD-104) are checked again and enrolled in the same transaction, CONFIRMED and unseen by their
+  // families until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is
+  // closed, a rule, over the maximum) holds the release back as TAKEN_ALONG until there is a reason.
   rpc ReleaseOffering(ReleaseOfferingRequest) returns (ReleaseOfferingResponse);
   // Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
   // teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme
@@ -117,7 +124,9 @@ service CatalogService {
   // "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*: it is offered
   // anew with a time instead).
   // NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED "not_teacher" for a teacher who does not
-  // teach it; FAILED_PRECONDITION "module_archived" for an archived module.
+  // teach it; FAILED_PRECONDITION "module_archived" for an archived module, and "other_year" with with_enrolments for an epoch of another
+  // school year than the one that holds today. With with_enrolments the children come along as in CopyEpochOfferings. It does not count as the
+  // one copy of an epoch.
   rpc CopyOffering(CopyOfferingRequest) returns (CopyOfferingResponse);
   // Cancels a released offering (*Angebot absagen*).
   // The teachers of it and the school admin. INVALID_ARGUMENT "offering_id", "idempotency_key",
@@ -196,10 +205,15 @@ service CatalogService {
   // Copies every offering of one epoch that is not cancelled and whose module is not archived into
   // another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
   // One without a fixed time whose module has become an *Angebot* is left out and named in left_out; the
-  // others are copied. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
+  // others are copied. Each teacher of the copies gets one notice for the run. The school admin and the persons she named
+  // (EpochCopyService.SaveEpochPreparers); everyone else is PERMISSION_DENIED "preparer". Once per target epoch: a second copy is
+  // FAILED_PRECONDITION "copied" (EpochCopyService.ListEpochCopies says who and when) until the first is taken back. With with_enrolments the
+  // children enrolled in the source come along where the level of the offering allows it (EnrolmentRule.copy_enrolments): they stand beside the
+  // drafts, their coaches get one notice, and the release of each draft enrols them.
   // INVALID_ARGUMENT "source_epoch_id" (not a UUID or no such epoch), "target_epoch_id" (not a UUID, no
   // such epoch, or the same as the source) and "idempotency_key"; FAILED_PRECONDITION "no_offerings" for
-  // a source without any offering to copy.
+  // a source without any offering to copy, "other_year" with with_enrolments for an epoch of another school year than the one that holds
+  // today, "year_not_released" for a named person in a year in preparation.
   rpc CopyEpochOfferings(CopyEpochOfferingsRequest) returns (CopyEpochOfferingsResponse);
   // The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose first
   // and last name together contain the text (case does not matter, the text is trimmed), by name, at most
@@ -499,6 +513,8 @@ message ListEpochOfferingsResponse {
   CatalogScope scope = 4;
   // The time grids that level and site stand for, also when the list is not narrowed; empty when they stand for every grid.
   repeated string scope_grid_ids = 5;
+  // The caller is one of the persons the school admin named to prepare epochs (EpochCopyService); the way to the page of the epochs.
+  bool prepares_epochs = 6;
 }
 
 // Copies every offering of one epoch that is not cancelled into another, as drafts.
@@ -510,6 +526,8 @@ message CopyEpochOfferingsRequest {
   string source_epoch_id = 2;
   // The ID of the epoch to copy into (UUID), another than the source.
   string target_epoch_id = 3;
+  // Take the children along whose level allows it (REQ-CUST-ACAD-104); else only the offerings are copied.
+  bool with_enrolments = 4;
 }
 
 // How many drafts the copy made.
@@ -521,6 +539,10 @@ message CopyEpochOfferingsResponse {
   // The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one
   // (UpdateOffering with a teacher_id), and Offering.no_lead marks them until then.
   repeated LeftOutOffering without_lead = 3;
+  // How many enrolments come along when the drafts are released.
+  int32 taken = 4;
+  // How many do not, each with its reason in EpochCopyService.GetTakenAlong.
+  int32 not_taken = 5;
 }
 
 // An offering a copy of an epoch left out, or copied without its lead teacher.
@@ -727,6 +749,12 @@ message ReleaseOfferingResponse {
   // With ROOM_BUSY (slice 2A.8, UJ-02.E7): the released offerings of the epoch in the same room at the
   // same time; the room is the offering's room_name.
   repeated BusyOffering room_busy = 4;
+  // With TAKEN_ALONG: the children of the copy whose enrolment needs a reason. A child kept from the caller is not named.
+  repeated TakenWarning taken_along = 5;
+  // After the release: how many children were enrolled.
+  int32 enrolled = 6;
+  // After the release: how many of the children did not come along; their coaches are told.
+  int32 not_taken = 7;
 }
 
 // Copies an offering into another epoch as a draft.
@@ -738,6 +766,8 @@ message CopyOfferingRequest {
   string offering_id = 2;
   // The epoch the draft is for (UUID); it must exist (INVALID_ARGUMENT "epoch").
   string epoch_id = 3;
+  // Take the children along; nobody comes along when the level of the offering does not allow it.
+  bool with_enrolments = 4;
 }
 
 // The new draft and the weeks of the programme that did not fit.
@@ -749,6 +779,10 @@ message CopyOfferingResponse {
   repeated DroppedWeek dropped_weeks = 2;
   // The number of weeks the target epoch has.
   int32 target_weeks = 3;
+  // How many children come along when the draft is released.
+  int32 taken = 4;
+  // How many do not, each with its reason in EpochCopyService.GetTakenAlong.
+  int32 not_taken = 5;
 }
 
 // Asks for the week programme of an offering.

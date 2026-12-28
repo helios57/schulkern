@@ -209,6 +209,7 @@ test.describe('UJ-14 delete and archive a module', () => {
           firstValueFrom(
             rpc.transport.request(catalog, catalog.methods.copyOffering, {
               idempotencyKey: crypto.randomUUID(),
+              withEnrolments: false,
               offeringId: source.id,
               epochId: epoch2.id,
             }),

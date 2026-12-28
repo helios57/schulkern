@@ -5,6 +5,7 @@ import {
   CompletionStatus,
 } from '../../../frontend/src/gen/schulkern/epochs/v1/completions';
 import { expect, test } from '../../fixtures';
+import { openEpochs } from '../../fixtures/epoch-groups';
 import { useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, searchWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
@@ -74,6 +75,12 @@ test.describe('UJ-02 completions of another offering', () => {
         .getByTestId('modules.card')
         .filter({ has: page.getByTestId('modules.card.title').getByText('Robotik-Labor', { exact: true }) }),
     ).toHaveCount(0);
+    await openEpochs(
+      page
+        .getByTestId('modules.card')
+        .filter({ has: page.getByTestId('modules.card.people') })
+        .first(),
+    );
     await expect(page.getByTestId('modules.card.people').first()).toBeVisible();
     await shot('UJ-02.E9', 'Modules', page);
   });

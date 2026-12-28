@@ -7,6 +7,7 @@ import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/ep
 import { ModuleKind, ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { OfferingFields } from '../../../frontend/src/gen/schulkern/epochs/v1/offerings';
 import { expect, test } from '../../fixtures';
+import { openEpochs } from '../../fixtures/epoch-groups';
 import { useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, noraAccepts } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
@@ -124,7 +125,7 @@ test.describe('UJ-14 released offerings are live', () => {
     const velo = lukas
       .getByTestId('modules.card')
       .filter({ has: lukas.getByTestId('modules.card.title').getByText('Werkstatt: Velo flicken', { exact: true }) });
-    await velo.getByTestId('modules.card.release').click();
+    await (await openEpochs(velo)).getByTestId('modules.card.release').click();
     await expect(lukas.getByTestId('modules.toast')).toHaveText(
       '«Werkstatt: Velo flicken» ist freigegeben. Schülerinnen und Schüler können sich einschreiben.',
     );

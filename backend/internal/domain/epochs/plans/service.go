@@ -570,11 +570,11 @@ func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
 		       EXISTS (SELECT 1 FROM override_requests q WHERE q.status = 'PENDING' AND q.kind = '`+KindWithdrawRequest+`'
 		               AND q.student_id = pl.student_id AND q.target_id = en.offering_id),
-		       `+modules.LivedKind+` = 'STUDY_TIME' OR m.excluded_from_evaluation, m.excluded_from_evaluation
+		       `+modules.LivedKind+` = 'STUDY_TIME' OR m.excluded_from_evaluation, m.excluded_from_evaluation, en.quiet
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
-		WHERE en.plan_id = ANY($1::uuid[]) AND en.status <> 'CANCELLED'
-		ORDER BY en.created_at, en.enrolment_id`, ids, now)
+		WHERE en.plan_id = ANY($1::uuid[]) AND en.status <> 'CANCELLED' AND `+catalog.Seen("pl.student_id", "$3", "$4")+`
+		ORDER BY en.created_at, en.enrolment_id`, ids, now, catalog.ReaderID(ctx), catalog.Day(now).Format(time.DateOnly))
 	if err != nil {
 		return err
 	}
@@ -586,7 +586,7 @@ func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string
 		// uncounted: study time and a module that does not count in the evaluation are no module of the meter; the latter is in no sum.
 		var uncounted, excluded bool
 		if err := r.Scan(&id, &en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
-			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &en.RemovalRequested, &uncounted, &excluded); err != nil {
+			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &en.RemovalRequested, &uncounted, &excluded, &en.Quiet); err != nil {
 			return struct{}{}, err
 		}
 		plan := of[id]
@@ -977,7 +977,12 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			}
 			revived = true
 		case m.offeringID == req.GetOfferingId():
-			// Picked already: the same answer again.
+			// Picked already: the same answer again. What came with a copy is hers from now on, when the family picks it itself.
+			if !staff {
+				if _, err := tx.Exec(ctx, `UPDATE enrolments SET quiet = false, updated_at = $2, row_version = row_version + 1 WHERE enrolment_id = $1::uuid AND quiet`, m.id, now); err != nil {
+					return err
+				}
+			}
 			if out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID); err != nil {
 				return err
 			}
@@ -1183,9 +1188,9 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		       decided_by = CASE WHEN $10 THEN enrolments.decided_by ELSE EXCLUDED.decided_by END,
 		       decided_at = CASE WHEN $10 THEN enrolments.decided_at ELSE EXCLUDED.decided_at END,
 		       decision_comment = CASE WHEN $10 THEN enrolments.decision_comment ELSE EXCLUDED.decision_comment END,
-		       updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
+		       quiet = $15 AND enrolments.quiet, updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
 		planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now, keep,
-		enteredBy, decidedBy, comment, standing.stored()); err != nil {
+		enteredBy, decidedBy, comment, standing.stored(), again != nil); err != nil {
 		return err
 	}
 	if rm != nil {

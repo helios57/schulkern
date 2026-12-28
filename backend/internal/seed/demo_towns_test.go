@@ -88,7 +88,7 @@ func checkCatalogOfEveryStudent(t *testing.T, pool *pgxpool.Pool) {
 			        WHERE o.epoch_id = e.epoch_id AND o.status = 'RELEASED' AND o.personal_for_student_id IS NULL
 			          AND o.grid_id = student_grid_id(se.student_id, lower(e.active_period))) AS released
 			FROM student_enrollments se WHERE se.active_period @> lower(e.active_period)) n ON true
-		WHERE year_released(e.academic_year_id)
+		WHERE year_released(e.academic_year_id) AND e.number <= 5 -- the sixth is empty, to copy into
 		GROUP BY e.number ORDER BY e.number`)
 	if err != nil {
 		t.Fatal(err)

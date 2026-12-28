@@ -174,7 +174,7 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, o *epochsv1.Offering, students []string, message string, skip []string) error {
 	family := map[string]bool{}
 	for _, st := range students {
-		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), st)
+		circle, err := catalog.EnrolledCircle(ctx, tx, catalog.Day(now), st, o.Id)
 		if err != nil {
 			return err
 		}

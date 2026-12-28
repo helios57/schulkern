@@ -128,6 +128,37 @@ func DecisionRenderers() map[string]notify.Renderer {
 	}
 }
 
+// NewEpochCopyService returns the service; it shares the planner's database, clock and command store.
+func NewEpochCopyService(s *Service, off *offerings.Service) *EpochCopyService {
+	return &EpochCopyService{s: s, off: off}
+}
+
+// EpochCopyRenderers are the texts of the notices about copies and about who prepares epochs in the notification list; none names a child.
+func EpochCopyRenderers() map[string]notify.Renderer {
+	text := func(key i18n.Key, link func(v notify.View) string, args func(p notify.Params) map[string]string) notify.Renderer {
+		return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil), What: i18n.T(l, key, args(v.Params)), Link: link(v)}
+		}}
+	}
+	taken := func(v notify.View) string { return "/modules/taken/" + v.RelatedID }
+	modules := func(notify.View) string { return "/modules" }
+	epochs := func(notify.View) string { return "/modules/epochs" }
+	none := func(notify.Params) map[string]string { return nil }
+	return map[string]notify.Renderer{
+		KindTakenAlong: text(i18n.NoticeTakenAlong, taken, func(p notify.Params) map[string]string {
+			return map[string]string{"epoch": p.Before, "n": p.After, "not": p.Subject}
+		}),
+		KindTakenDropped: text(i18n.NoticeTakenDropped, taken, func(p notify.Params) map[string]string {
+			return map[string]string{"module": p.Before, "n": p.After}
+		}),
+		KindEpochCopyUndone: text(i18n.NoticeEpochCopyUndone, modules, func(p notify.Params) map[string]string {
+			return map[string]string{"source": p.Before, "epoch": p.After}
+		}),
+		KindPreparerNamed:   text(i18n.NoticePreparerNamed, epochs, none),
+		KindPreparerRemoved: text(i18n.NoticePreparerRemoved, modules, none),
+	}
+}
+
 // NewEnrolmentRuleService returns the service.
 func NewEnrolmentRuleService(s *Service) *EnrolmentRuleService { return &EnrolmentRuleService{s: s} }
 
@@ -148,6 +179,9 @@ func Renderer() notify.Renderer {
 // RegisterTopic names the topic of the neutral email of the notice.
 func RegisterTopic() {
 	notify.RegisterTopic(KindCoachRemark, i18n.NoticeTopicReport)
+	for _, kind := range []string{KindTakenAlong, KindTakenDropped, KindEpochCopyUndone, KindPreparerNamed, KindPreparerRemoved} {
+		notify.RegisterTopic(kind, i18n.NoticeTopicOfferings)
+	}
 	notify.RegisterTopic(KindCoachRemarkGone, i18n.NoticeTopicReport)
 	notify.RegisterTopic(KindEnrolmentOpen, i18n.NoticeTopicEnrolmentOpen)
 	for _, kind := range []string{KindEnrolmentAccepted, KindEnrolmentWaitlisted, KindEnrolmentRejected} {

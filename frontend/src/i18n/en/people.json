@@ -1558,5 +1558,9 @@
   "trail.change.confirmation_sent": "Confirmation sent: {after}",
   "trail.change.confirmation_opened": "Confirmation viewed: {after}",
   "trail.change.confirmation_discarded": "Confirmation not sent",
-  "trail.change.confirmation_restored": "Confirmation taken back"
+  "trail.change.confirmation_restored": "Confirmation taken back",
+  "audit.enrol.copy.on": "{level}: copying enrolments possible",
+  "audit.enrol.copy.off": "{level}: copying enrolments never",
+  "audit.epochPreparers": "Who prepares epochs: {before} → {after}",
+  "audit.epochCopyUndone": "Copy of the epoch undone: {epochs}"
 }

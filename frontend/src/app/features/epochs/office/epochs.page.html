@@ -35,65 +35,79 @@
   </div>
 }
 
-@if (loaded()) {
-  <section class="sk-card sk-ep-plan" aria-labelledby="ep-plan-title" data-e2e="epochs.year.plan">
-    <form class="sk-form" novalidate (submit)="$event.preventDefault(); savePlanning()">
-      <h2 class="sk-h3 sk-m0" id="ep-plan-title">{{ i18n.t('epochs.year.plan.title') }}</h2>
-      <sk-field
-        [label]="i18n.t('epochs.year.plan.label')"
-        [help]="i18n.t('epochs.year.plan.help')"
-        [error]="
-          planningError() === 'year_planning_date'
-            ? i18n.t('epochs.year.plan.error.late')
-            : planningError() === 'date'
-              ? i18n.t('epochs.error.date')
-              : undefined
-        "
-      >
-        <input
-          skDate
-          skInput
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          [placeholder]="i18n.t('epochs.form.datePlaceholder')"
-          [value]="planningDraft()"
-          (input)="planningDraft.set(value($event)); planningError.set(null); planningStatus.set(null)"
-          data-e2e="epochs.year.plan.date"
-        />
-      </sk-field>
-      <div class="sk-actions">
-        @if (planningFrom()) {
+@if (loaded() && copies()) {
+  @if (admin()) {
+    <section class="sk-card sk-ep-plan" aria-labelledby="ep-plan-title" data-e2e="epochs.year.plan">
+      <form class="sk-form" novalidate (submit)="$event.preventDefault(); savePlanning()">
+        <h2 class="sk-h3 sk-m0" id="ep-plan-title">{{ i18n.t('epochs.year.plan.title') }}</h2>
+        <sk-field
+          [label]="i18n.t('epochs.year.plan.label')"
+          [help]="i18n.t('epochs.year.plan.help')"
+          [error]="
+            planningError() === 'year_planning_date'
+              ? i18n.t('epochs.year.plan.error.late')
+              : planningError() === 'date'
+                ? i18n.t('epochs.error.date')
+                : undefined
+          "
+        >
+          <input
+            skDate
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+            [value]="planningDraft()"
+            (input)="planningDraft.set(value($event)); planningError.set(null); planningStatus.set(null)"
+            data-e2e="epochs.year.plan.date"
+          />
+        </sk-field>
+        <div class="sk-actions">
+          @if (planningFrom()) {
+            <button
+              skButton
+              type="button"
+              [disabled]="planningSaving()"
+              (click)="savePlanning(true)"
+              data-e2e="epochs.year.plan.clear"
+            >
+              {{ i18n.t('epochs.year.plan.clear') }}
+            </button>
+          }
           <button
             skButton
-            type="button"
+            variant="primary"
+            type="submit"
             [disabled]="planningSaving()"
-            (click)="savePlanning(true)"
-            data-e2e="epochs.year.plan.clear"
+            data-e2e="epochs.year.plan.save"
           >
-            {{ i18n.t('epochs.year.plan.clear') }}
+            {{ i18n.t('epochs.year.plan.save') }}
           </button>
-        }
-        <button skButton variant="primary" type="submit" [disabled]="planningSaving()" data-e2e="epochs.year.plan.save">
-          {{ i18n.t('epochs.year.plan.save') }}
-        </button>
-      </div>
-      <div class="sk-xs sk-muted" role="status" data-e2e="epochs.year.plan.status">
-        @if (planningStatus(); as s) {
-          {{ i18n.t(s.key, s.params) }}
-        }
-      </div>
-    </form>
-  </section>
+        </div>
+        <div class="sk-xs sk-muted" role="status" data-e2e="epochs.year.plan.status">
+          @if (planningStatus(); as s) {
+            {{ i18n.t(s.key, s.params) }}
+          }
+        </div>
+      </form>
+    </section>
 
-  <sk-enrolment-rules />
+    <sk-epoch-preparers
+      [preparers]="copies()!.preparers"
+      [candidates]="copies()!.candidates"
+      (changed)="loadCopies()"
+    />
 
-  <sk-place-priority />
+    <sk-enrolment-rules />
 
-  <sk-plan-overview-setting />
+    <sk-place-priority />
 
-  <sk-timetable-setting />
-  <sk-study-time-name />
+    <sk-plan-overview-setting />
+
+    <sk-timetable-setting />
+    <sk-study-time-name />
+  }
 
   <section [attr.aria-label]="i18n.t('epochs.list', { year: year() })">
     @if (planningFrom(); as from) {
@@ -343,26 +357,32 @@
                 }}</span>
                 {{ overlapText() }}
               </div>
-              <sk-field
-                [label]="i18n.t('epochs.form.reason')"
-                [error]="errReason() ? i18n.t('epochs.error.reason') : undefined"
-              >
-                <input
-                  skInput
-                  type="text"
-                  autocomplete="off"
-                  maxlength="500"
-                  [placeholder]="i18n.t('epochs.form.reason.placeholder')"
-                  [value]="reason()"
-                  (input)="reason.set(value($event))"
-                  data-e2e="epochs.reason"
-                />
-              </sk-field>
+              @if (admin()) {
+                <sk-field
+                  [label]="i18n.t('epochs.form.reason')"
+                  [error]="errReason() ? i18n.t('epochs.error.reason') : undefined"
+                >
+                  <input
+                    skInput
+                    type="text"
+                    autocomplete="off"
+                    maxlength="500"
+                    [placeholder]="i18n.t('epochs.form.reason.placeholder')"
+                    [value]="reason()"
+                    (input)="reason.set(value($event))"
+                    data-e2e="epochs.reason"
+                  />
+                </sk-field>
+              }
             </div>
           </div>
         }
 
-        @if (tells()) {
+        @if (locked()) {
+          <div class="sk-notice-line" role="note" data-e2e="epochs.locked">
+            <sk-icon name="lock" /><span>{{ i18n.t('epochs.prepare.locked') }}</span>
+          </div>
+        } @else if (tells()) {
           <div class="sk-notice-line" role="note" data-e2e="epochs.notice">
             <sk-icon name="bell" /><span>{{ i18n.t('epochs.form.notice', { n: number() }) }}</span>
           </div>
@@ -382,7 +402,7 @@
         <div class="sk-ep-foot">
           <div class="sk-actions">
             <button skButton (click)="reset()" data-e2e="epochs.reset">{{ i18n.t('epochs.reset') }}</button>
-            <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="epochs.save">
+            <button skButton variant="primary" type="submit" [disabled]="saving() || locked()" data-e2e="epochs.save">
               {{ i18n.t(check().overlap ? 'epochs.saveAnyway' : 'epochs.save') }}
             </button>
           </div>
@@ -398,40 +418,131 @@
     <aside class="sk-ep-side">
       <section class="sk-card sk-ep-copy" aria-labelledby="ep-copy-title" data-e2e="epochs.copy">
         <h2 class="sk-h3 sk-m0" id="ep-copy-title">{{ i18n.t('epochs.copy.title') }}</h2>
-        <div class="sk-sm sk-muted">
-          {{ i18n.t('epochs.copy.text', { epoch: i18n.t('epochs.name', { n: number() }) }) }}
-        </div>
-        <sk-field [label]="i18n.t('epochs.copy.source')" [help]="i18n.t('epochs.copy.source.help')">
-          <select
-            skInput
-            (change)="copySource.set(value($event)); copyStatus.set(null); copyLeft.set([]); copyNoLead.set([])"
-            data-e2e="epochs.copy.source"
-          >
-            @for (src of sources(); track src.id) {
-              <option [value]="src.id" [selected]="source()?.id === src.id">
-                {{ i18n.t('epochs.copy.option', { n: src.number, count: src.offeringCount }) }}
-              </option>
+        @if (copied(); as c) {
+          <div class="sk-sm" data-e2e="epochs.copy.already">{{ copiedText() }}</div>
+          @if (c.withEnrolments) {
+            <a skButton [routerLink]="['/modules/taken', c.epochId]" data-e2e="epochs.copy.children"
+              ><sk-icon name="people" />{{ i18n.t('epochs.copy.children') }}</a
+            >
+          }
+          @if (c.released) {
+            <div class="sk-sm sk-muted" data-e2e="epochs.copy.released">{{ i18n.t('epochs.copy.released') }}</div>
+            <a
+              skButton
+              routerLink="/modules/catalog"
+              [queryParams]="{ epoch: c.epochId }"
+              data-e2e="epochs.copy.catalog"
+              >{{ i18n.t('epochs.catalog.title') }}</a
+            >
+          } @else {
+            <div class="sk-sm sk-muted">{{ i18n.t('epochs.copy.once') }}</div>
+            @if (c.canUndo && !undoing()) {
+              <button
+                skButton
+                type="button"
+                class="sk-btn--block"
+                (click)="undoing.set(true)"
+                data-e2e="epochs.copy.undo"
+              >
+                {{ i18n.t('epochs.copy.undo') }}
+              </button>
             }
-          </select>
-        </sk-field>
-        <div class="sk-notice-line" role="note">
-          <sk-icon name="bell" /><span>{{ i18n.t('epochs.copy.notice') }}</span>
-        </div>
-        <button
-          skButton
-          type="button"
-          class="sk-btn--block"
-          [disabled]="copying()"
-          (click)="copy()"
-          data-e2e="epochs.copy.go"
-        >
-          <sk-icon name="copy" />{{
-            source() ? i18n.t('epochs.copy.button', { n: source()!.offeringCount }) : i18n.t('epochs.copy.buttonNone')
-          }}
-        </button>
+            @if (c.canUndo && undoing()) {
+              <div class="sk-banner" role="alert" data-e2e="epochs.copy.undo.ask">
+                <sk-icon name="alert" />
+                <div class="sk-ep-warn">
+                  <span>{{ i18n.t('epochs.copy.undo.ask', { n: c.offerings }) }}</span>
+                  @if (c.edited > 0) {
+                    <span data-e2e="epochs.copy.undo.edited">{{
+                      i18n.t('epochs.copy.undo.edited', { n: c.edited })
+                    }}</span>
+                  }
+                  <div class="sk-actions">
+                    <button skButton type="button" (click)="undoing.set(false)" data-e2e="epochs.copy.undo.keep">
+                      {{ i18n.t('epochs.copy.undo.keep') }}
+                    </button>
+                    <button
+                      skButton
+                      variant="danger"
+                      type="button"
+                      [disabled]="copying()"
+                      (click)="undo()"
+                      data-e2e="epochs.copy.undo.go"
+                    >
+                      {{ i18n.t('epochs.copy.undo.go') }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        } @else {
+          <div class="sk-sm sk-muted">
+            {{ i18n.t('epochs.copy.text', { epoch: i18n.t('epochs.name', { n: number() }) }) }}
+          </div>
+          <sk-field [label]="i18n.t('epochs.copy.source')" [help]="i18n.t('epochs.copy.source.help')">
+            <select
+              skInput
+              (change)="copySource.set(value($event)); copyStatus.set(null); copyLeft.set([]); copyNoLead.set([])"
+              data-e2e="epochs.copy.source"
+            >
+              @for (src of sources(); track src.id) {
+                <option [value]="src.id" [selected]="source()?.id === src.id">
+                  {{ i18n.t('epochs.copy.option', { n: src.number, count: src.offeringCount }) }}
+                </option>
+              }
+            </select>
+          </sk-field>
+          @if (copies()?.enrolmentsPossible) {
+            <fieldset class="sk-ep-set">
+              <legend class="sk-label">{{ i18n.t('epochs.copy.what') }}</legend>
+              <label class="sk-check"
+                ><input
+                  type="radio"
+                  name="ep-copy-what"
+                  [checked]="!withEnrolments()"
+                  (change)="withEnrolments.set(false)"
+                  data-e2e="epochs.copy.only"
+                />{{ i18n.t('epochs.copy.only') }}</label
+              >
+              <label class="sk-check"
+                ><input
+                  type="radio"
+                  name="ep-copy-what"
+                  [checked]="withEnrolments()"
+                  (change)="withEnrolments.set(true)"
+                  data-e2e="epochs.copy.with"
+                />{{ i18n.t('epochs.copy.with') }}</label
+              >
+              @if (withEnrolments()) {
+                <div class="sk-help">{{ i18n.t('epochs.copy.with.help') }}</div>
+              }
+            </fieldset>
+          } @else {
+            <div class="sk-sm sk-muted">{{ i18n.t('epochs.copy.enrolments.none') }}</div>
+          }
+          <div class="sk-notice-line" role="note">
+            <sk-icon name="bell" /><span>{{ i18n.t('epochs.copy.notice') }}</span>
+          </div>
+          <button
+            skButton
+            type="button"
+            class="sk-btn--block"
+            [disabled]="copying()"
+            (click)="copy()"
+            data-e2e="epochs.copy.go"
+          >
+            <sk-icon name="copy" />{{
+              source() ? i18n.t('epochs.copy.button', { n: source()!.offeringCount }) : i18n.t('epochs.copy.buttonNone')
+            }}
+          </button>
+        }
         <div class="sk-xs sk-muted" role="status" data-e2e="epochs.copy.status">
           @if (copyStatus(); as s) {
             {{ i18n.t(s.key, s.params) }}
+          }
+          @if (copyTaken(); as c) {
+            <span data-e2e="epochs.copy.taken">{{ i18n.t('epochs.copy.taken', { n: c.n, out: c.out }) }}</span>
           }
         </div>
         @if (copyLeft().length > 0) {

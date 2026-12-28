@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate } from "../../common/v1/types";
+import { TakenWarning } from "./epoch_copies";
 import { CatalogScope } from "./modules";
 import {
   BusyOffering,
@@ -354,6 +355,8 @@ export interface ListEpochOfferingsResponse {
     | undefined;
   /** The time grids that level and site stand for, also when the list is not narrowed; empty when they stand for every grid. */
   scopeGridIds: string[];
+  /** The caller is one of the persons the school admin named to prepare epochs (EpochCopyService); the way to the page of the epochs. */
+  preparesEpochs: boolean;
 }
 
 /** Copies every offering of one epoch that is not cancelled into another, as drafts. */
@@ -367,6 +370,8 @@ export interface CopyEpochOfferingsRequest {
   sourceEpochId: string;
   /** The ID of the epoch to copy into (UUID), another than the source. */
   targetEpochId: string;
+  /** Take the children along whose level allows it (REQ-CUST-ACAD-104); else only the offerings are copied. */
+  withEnrolments: boolean;
 }
 
 /** How many drafts the copy made. */
@@ -380,6 +385,10 @@ export interface CopyEpochOfferingsResponse {
    * (UpdateOffering with a teacher_id), and Offering.no_lead marks them until then.
    */
   withoutLead: LeftOutOffering[];
+  /** How many enrolments come along when the drafts are released. */
+  taken: number;
+  /** How many do not, each with its reason in EpochCopyService.GetTakenAlong. */
+  notTaken: number;
 }
 
 /** An offering a copy of an epoch left out, or copied without its lead teacher. */
@@ -619,6 +628,12 @@ export interface ReleaseOfferingResponse {
    * same time; the room is the offering's room_name.
    */
   roomBusy: BusyOffering[];
+  /** With TAKEN_ALONG: the children of the copy whose enrolment needs a reason. A child kept from the caller is not named. */
+  takenAlong: TakenWarning[];
+  /** After the release: how many children were enrolled. */
+  enrolled: number;
+  /** After the release: how many of the children did not come along; their coaches are told. */
+  notTaken: number;
 }
 
 /** Copies an offering into another epoch as a draft. */
@@ -632,6 +647,8 @@ export interface CopyOfferingRequest {
   offeringId: string;
   /** The epoch the draft is for (UUID); it must exist (INVALID_ARGUMENT "epoch"). */
   epochId: string;
+  /** Take the children along; nobody comes along when the level of the offering does not allow it. */
+  withEnrolments: boolean;
 }
 
 /** The new draft and the weeks of the programme that did not fit. */
@@ -647,6 +664,10 @@ export interface CopyOfferingResponse {
   droppedWeeks: DroppedWeek[];
   /** The number of weeks the target epoch has. */
   targetWeeks: number;
+  /** How many children come along when the draft is released. */
+  taken: number;
+  /** How many do not, each with its reason in EpochCopyService.GetTakenAlong. */
+  notTaken: number;
 }
 
 /** Asks for the week programme of an offering. */
@@ -3389,7 +3410,7 @@ export const SetCatalogScopeResponse: MessageFns<SetCatalogScopeResponse> = {
 };
 
 function createBaseListEpochOfferingsResponse(): ListEpochOfferingsResponse {
-  return { epochs: [], epochId: "", offerings: [], scope: undefined, scopeGridIds: [] };
+  return { epochs: [], epochId: "", offerings: [], scope: undefined, scopeGridIds: [], preparesEpochs: false };
 }
 
 export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> = {
@@ -3408,6 +3429,9 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
     }
     for (const v of message.scopeGridIds) {
       writer.uint32(42).string(v!);
+    }
+    if (message.preparesEpochs !== false) {
+      writer.uint32(48).bool(message.preparesEpochs);
     }
     return writer;
   },
@@ -3465,6 +3489,14 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
             message.scopeGridIds.push(reader.string());
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.preparesEpochs = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3494,6 +3526,11 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
         : globalThis.Array.isArray(object?.scope_grid_ids)
         ? object.scope_grid_ids.map((e: any) => globalThis.String(e))
         : [],
+      preparesEpochs: isSet(object.preparesEpochs)
+        ? globalThis.Boolean(object.preparesEpochs)
+        : isSet(object.prepares_epochs)
+        ? globalThis.Boolean(object.prepares_epochs)
+        : false,
     };
   },
 
@@ -3514,6 +3551,9 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
     if (message.scopeGridIds?.length) {
       obj.scopeGridIds = message.scopeGridIds;
     }
+    if (message.preparesEpochs !== false) {
+      obj.preparesEpochs = message.preparesEpochs;
+    }
     return obj;
   },
 
@@ -3529,12 +3569,13 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
       ? CatalogScope.fromPartial(object.scope)
       : undefined;
     message.scopeGridIds = object.scopeGridIds?.map((e) => e) || [];
+    message.preparesEpochs = object.preparesEpochs ?? false;
     return message;
   },
 };
 
 function createBaseCopyEpochOfferingsRequest(): CopyEpochOfferingsRequest {
-  return { idempotencyKey: "", sourceEpochId: "", targetEpochId: "" };
+  return { idempotencyKey: "", sourceEpochId: "", targetEpochId: "", withEnrolments: false };
 }
 
 export const CopyEpochOfferingsRequest: MessageFns<CopyEpochOfferingsRequest> = {
@@ -3547,6 +3588,9 @@ export const CopyEpochOfferingsRequest: MessageFns<CopyEpochOfferingsRequest> = 
     }
     if (message.targetEpochId !== "") {
       writer.uint32(26).string(message.targetEpochId);
+    }
+    if (message.withEnrolments !== false) {
+      writer.uint32(32).bool(message.withEnrolments);
     }
     return writer;
   },
@@ -3588,6 +3632,14 @@ export const CopyEpochOfferingsRequest: MessageFns<CopyEpochOfferingsRequest> = 
             message.targetEpochId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.withEnrolments = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3617,6 +3669,11 @@ export const CopyEpochOfferingsRequest: MessageFns<CopyEpochOfferingsRequest> = 
         : isSet(object.target_epoch_id)
         ? globalThis.String(object.target_epoch_id)
         : "",
+      withEnrolments: isSet(object.withEnrolments)
+        ? globalThis.Boolean(object.withEnrolments)
+        : isSet(object.with_enrolments)
+        ? globalThis.Boolean(object.with_enrolments)
+        : false,
     };
   },
 
@@ -3631,6 +3688,9 @@ export const CopyEpochOfferingsRequest: MessageFns<CopyEpochOfferingsRequest> = 
     if (message.targetEpochId !== "") {
       obj.targetEpochId = message.targetEpochId;
     }
+    if (message.withEnrolments !== false) {
+      obj.withEnrolments = message.withEnrolments;
+    }
     return obj;
   },
 
@@ -3642,12 +3702,13 @@ export const CopyEpochOfferingsRequest: MessageFns<CopyEpochOfferingsRequest> = 
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.sourceEpochId = object.sourceEpochId ?? "";
     message.targetEpochId = object.targetEpochId ?? "";
+    message.withEnrolments = object.withEnrolments ?? false;
     return message;
   },
 };
 
 function createBaseCopyEpochOfferingsResponse(): CopyEpochOfferingsResponse {
-  return { copied: 0, leftOut: [], withoutLead: [] };
+  return { copied: 0, leftOut: [], withoutLead: [], taken: 0, notTaken: 0 };
 }
 
 export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> = {
@@ -3660,6 +3721,12 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
     }
     for (const v of message.withoutLead) {
       LeftOutOffering.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.taken !== 0) {
+      writer.uint32(32).int32(message.taken);
+    }
+    if (message.notTaken !== 0) {
+      writer.uint32(40).int32(message.notTaken);
     }
     return writer;
   },
@@ -3701,6 +3768,22 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
             message.withoutLead.push(LeftOutOffering.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.taken = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.notTaken = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3726,6 +3809,12 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
         : globalThis.Array.isArray(object?.without_lead)
         ? object.without_lead.map((e: any) => LeftOutOffering.fromJSON(e))
         : [],
+      taken: isSet(object.taken) ? globalThis.Number(object.taken) : 0,
+      notTaken: isSet(object.notTaken)
+        ? globalThis.Number(object.notTaken)
+        : isSet(object.not_taken)
+        ? globalThis.Number(object.not_taken)
+        : 0,
     };
   },
 
@@ -3740,6 +3829,12 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
     if (message.withoutLead?.length) {
       obj.withoutLead = message.withoutLead.map((e) => LeftOutOffering.toJSON(e));
     }
+    if (message.taken !== 0) {
+      obj.taken = Math.round(message.taken);
+    }
+    if (message.notTaken !== 0) {
+      obj.notTaken = Math.round(message.notTaken);
+    }
     return obj;
   },
 
@@ -3751,6 +3846,8 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
     message.copied = object.copied ?? 0;
     message.leftOut = object.leftOut?.map((e) => LeftOutOffering.fromPartial(e)) || [];
     message.withoutLead = object.withoutLead?.map((e) => LeftOutOffering.fromPartial(e)) || [];
+    message.taken = object.taken ?? 0;
+    message.notTaken = object.notTaken ?? 0;
     return message;
   },
 };
@@ -5685,7 +5782,7 @@ export const ReleaseOfferingRequest: MessageFns<ReleaseOfferingRequest> = {
 };
 
 function createBaseReleaseOfferingResponse(): ReleaseOfferingResponse {
-  return { offering: undefined, warnings: [], busy: [], roomBusy: [] };
+  return { offering: undefined, warnings: [], busy: [], roomBusy: [], takenAlong: [], enrolled: 0, notTaken: 0 };
 }
 
 export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
@@ -5701,6 +5798,15 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
     }
     for (const v of message.roomBusy) {
       BusyOffering.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.takenAlong) {
+      TakenWarning.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.enrolled !== 0) {
+      writer.uint32(48).int32(message.enrolled);
+    }
+    if (message.notTaken !== 0) {
+      writer.uint32(56).int32(message.notTaken);
     }
     return writer;
   },
@@ -5750,6 +5856,30 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
             message.roomBusy.push(BusyOffering.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.takenAlong.push(TakenWarning.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.enrolled = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.notTaken = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5772,6 +5902,17 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
         : globalThis.Array.isArray(object?.room_busy)
         ? object.room_busy.map((e: any) => BusyOffering.fromJSON(e))
         : [],
+      takenAlong: globalThis.Array.isArray(object?.takenAlong)
+        ? object.takenAlong.map((e: any) => TakenWarning.fromJSON(e))
+        : globalThis.Array.isArray(object?.taken_along)
+        ? object.taken_along.map((e: any) => TakenWarning.fromJSON(e))
+        : [],
+      enrolled: isSet(object.enrolled) ? globalThis.Number(object.enrolled) : 0,
+      notTaken: isSet(object.notTaken)
+        ? globalThis.Number(object.notTaken)
+        : isSet(object.not_taken)
+        ? globalThis.Number(object.not_taken)
+        : 0,
     };
   },
 
@@ -5789,6 +5930,15 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
     if (message.roomBusy?.length) {
       obj.roomBusy = message.roomBusy.map((e) => BusyOffering.toJSON(e));
     }
+    if (message.takenAlong?.length) {
+      obj.takenAlong = message.takenAlong.map((e) => TakenWarning.toJSON(e));
+    }
+    if (message.enrolled !== 0) {
+      obj.enrolled = Math.round(message.enrolled);
+    }
+    if (message.notTaken !== 0) {
+      obj.notTaken = Math.round(message.notTaken);
+    }
     return obj;
   },
 
@@ -5803,12 +5953,15 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
     message.warnings = object.warnings?.map((e) => e) || [];
     message.busy = object.busy?.map((e) => BusyOffering.fromPartial(e)) || [];
     message.roomBusy = object.roomBusy?.map((e) => BusyOffering.fromPartial(e)) || [];
+    message.takenAlong = object.takenAlong?.map((e) => TakenWarning.fromPartial(e)) || [];
+    message.enrolled = object.enrolled ?? 0;
+    message.notTaken = object.notTaken ?? 0;
     return message;
   },
 };
 
 function createBaseCopyOfferingRequest(): CopyOfferingRequest {
-  return { idempotencyKey: "", offeringId: "", epochId: "" };
+  return { idempotencyKey: "", offeringId: "", epochId: "", withEnrolments: false };
 }
 
 export const CopyOfferingRequest: MessageFns<CopyOfferingRequest> = {
@@ -5821,6 +5974,9 @@ export const CopyOfferingRequest: MessageFns<CopyOfferingRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(26).string(message.epochId);
+    }
+    if (message.withEnrolments !== false) {
+      writer.uint32(32).bool(message.withEnrolments);
     }
     return writer;
   },
@@ -5862,6 +6018,14 @@ export const CopyOfferingRequest: MessageFns<CopyOfferingRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.withEnrolments = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5891,6 +6055,11 @@ export const CopyOfferingRequest: MessageFns<CopyOfferingRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      withEnrolments: isSet(object.withEnrolments)
+        ? globalThis.Boolean(object.withEnrolments)
+        : isSet(object.with_enrolments)
+        ? globalThis.Boolean(object.with_enrolments)
+        : false,
     };
   },
 
@@ -5905,6 +6074,9 @@ export const CopyOfferingRequest: MessageFns<CopyOfferingRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.withEnrolments !== false) {
+      obj.withEnrolments = message.withEnrolments;
+    }
     return obj;
   },
 
@@ -5916,12 +6088,13 @@ export const CopyOfferingRequest: MessageFns<CopyOfferingRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.offeringId = object.offeringId ?? "";
     message.epochId = object.epochId ?? "";
+    message.withEnrolments = object.withEnrolments ?? false;
     return message;
   },
 };
 
 function createBaseCopyOfferingResponse(): CopyOfferingResponse {
-  return { offering: undefined, droppedWeeks: [], targetWeeks: 0 };
+  return { offering: undefined, droppedWeeks: [], targetWeeks: 0, taken: 0, notTaken: 0 };
 }
 
 export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
@@ -5934,6 +6107,12 @@ export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
     }
     if (message.targetWeeks !== 0) {
       writer.uint32(24).int32(message.targetWeeks);
+    }
+    if (message.taken !== 0) {
+      writer.uint32(32).int32(message.taken);
+    }
+    if (message.notTaken !== 0) {
+      writer.uint32(40).int32(message.notTaken);
     }
     return writer;
   },
@@ -5975,6 +6154,22 @@ export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
             message.targetWeeks = reader.int32();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.taken = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.notTaken = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6000,6 +6195,12 @@ export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
         : isSet(object.target_weeks)
         ? globalThis.Number(object.target_weeks)
         : 0,
+      taken: isSet(object.taken) ? globalThis.Number(object.taken) : 0,
+      notTaken: isSet(object.notTaken)
+        ? globalThis.Number(object.notTaken)
+        : isSet(object.not_taken)
+        ? globalThis.Number(object.not_taken)
+        : 0,
     };
   },
 
@@ -6014,6 +6215,12 @@ export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
     if (message.targetWeeks !== 0) {
       obj.targetWeeks = Math.round(message.targetWeeks);
     }
+    if (message.taken !== 0) {
+      obj.taken = Math.round(message.taken);
+    }
+    if (message.notTaken !== 0) {
+      obj.notTaken = Math.round(message.notTaken);
+    }
     return obj;
   },
 
@@ -6027,6 +6234,8 @@ export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
       : undefined;
     message.droppedWeeks = object.droppedWeeks?.map((e) => DroppedWeek.fromPartial(e)) || [];
     message.targetWeeks = object.targetWeeks ?? 0;
+    message.taken = object.taken ?? 0;
+    message.notTaken = object.notTaken ?? 0;
     return message;
   },
 };
@@ -8961,7 +9170,7 @@ export const CatalogServiceDefinition = {
   methods: {
     /**
      * The epochs of a school year by number, and the years to choose from: the one that holds today (the
-     * default) or the one after it (year_id). School admin only. INVALID_ARGUMENT "year_id" for an ID that is
+     * default) or the one after it (year_id). The school admin and the persons she named to prepare epochs. INVALID_ARGUMENT "year_id" for an ID that is
      * no UUID or names neither of those two years.
      */
     listEpochs: {
@@ -8985,7 +9194,10 @@ export const CatalogServiceDefinition = {
      * today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
      * FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
      * epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-     * answer names the overlap; with one the epoch is saved, marked as an override and audited.
+     * answer names the overlap; with one the epoch is saved, marked as an override and audited. Two epochs with the same days are never made:
+     * ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
+     * (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
+     * overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".
      * The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
      * the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
      */
@@ -9130,6 +9342,9 @@ export const CatalogServiceDefinition = {
      * the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
      * (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
      * one reason covers both. Saving a draft is never held back.
+     * The children a copy takes along (REQ-CUST-ACAD-104) are checked again and enrolled in the same transaction, CONFIRMED and unseen by their
+     * families until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is
+     * closed, a rule, over the maximum) holds the release back as TAKEN_ALONG until there is a reason.
      */
     releaseOffering: {
       name: "ReleaseOffering",
@@ -9148,7 +9363,9 @@ export const CatalogServiceDefinition = {
      * "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*: it is offered
      * anew with a time instead).
      * NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED "not_teacher" for a teacher who does not
-     * teach it; FAILED_PRECONDITION "module_archived" for an archived module.
+     * teach it; FAILED_PRECONDITION "module_archived" for an archived module, and "other_year" with with_enrolments for an epoch of another
+     * school year than the one that holds today. With with_enrolments the children come along as in CopyEpochOfferings. It does not count as the
+     * one copy of an epoch.
      */
     copyOffering: {
       name: "CopyOffering",
@@ -9298,10 +9515,15 @@ export const CatalogServiceDefinition = {
      * Copies every offering of one epoch that is not cancelled and whose module is not archived into
      * another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
      * One without a fixed time whose module has become an *Angebot* is left out and named in left_out; the
-     * others are copied. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
+     * others are copied. Each teacher of the copies gets one notice for the run. The school admin and the persons she named
+     * (EpochCopyService.SaveEpochPreparers); everyone else is PERMISSION_DENIED "preparer". Once per target epoch: a second copy is
+     * FAILED_PRECONDITION "copied" (EpochCopyService.ListEpochCopies says who and when) until the first is taken back. With with_enrolments the
+     * children enrolled in the source come along where the level of the offering allows it (EnrolmentRule.copy_enrolments): they stand beside the
+     * drafts, their coaches get one notice, and the release of each draft enrols them.
      * INVALID_ARGUMENT "source_epoch_id" (not a UUID or no such epoch), "target_epoch_id" (not a UUID, no
      * such epoch, or the same as the source) and "idempotency_key"; FAILED_PRECONDITION "no_offerings" for
-     * a source without any offering to copy.
+     * a source without any offering to copy, "other_year" with with_enrolments for an epoch of another school year than the one that holds
+     * today, "year_not_released" for a named person in a year in preparation.
      */
     copyEpochOfferings: {
       name: "CopyEpochOfferings",

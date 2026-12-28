@@ -217,6 +217,10 @@ message Offering {
   repeated int32 priority_grades = 38;
   // Its places are settled, by a draw or because every request had one: the grades with priority stay as they were then.
   bool priority_fixed = 39;
+  // A copy of it may take the children along, by the setting of its level (REQ-CUST-ACAD-104). Teachers and the office only.
+  bool copies_enrolments = 40;
+  // A draft made by a copy: how many children come along when it is released. Teachers of it and the office only.
+  int32 taken_along = 41;
 }
 
 // The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;

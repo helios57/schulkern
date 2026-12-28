@@ -42,7 +42,7 @@ func blocksOf(ctx context.Context, db halfdays.Querier, student string, from, to
 		WITH e AS (SELECT epoch_id, lower(active_period) AS f, upper(active_period) AS t FROM epochs WHERE active_period && daterange($2::date, $3::date))
 		SELECT m.title, o.weekday, to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), e.f, e.t
 		FROM e JOIN epoch_plans pl ON pl.epoch_id = e.epoch_id AND pl.student_id = $1::uuid
-		JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED')
+		JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED') AND NOT en.quiet
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
 		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window

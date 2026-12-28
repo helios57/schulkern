@@ -103,6 +103,8 @@ export class CatalogPage {
   protected readonly epochId = signal('');
   protected readonly offerings = signal<readonly Offering[]>([]);
   protected readonly loaded = signal(false);
+  /** One of the persons who prepare epochs beside the school admin (issue 559). */
+  protected readonly prepares = signal(false);
   protected readonly failed = signal(false);
 
   /** ?day=1 … 5 opens the catalog on one weekday (*Zu den Angeboten* of a time window, slice 2A.8). */
@@ -196,6 +198,7 @@ export class CatalogPage {
       this.offerings.set(answer.offerings);
       this.scope.set(answer.scope);
       this.scopeGrids.set(answer.scopeGridIds);
+      this.prepares.set(answer.preparesEpochs);
       this.failed.set(false);
     } catch (error) {
       if (mine !== this.loads) return;

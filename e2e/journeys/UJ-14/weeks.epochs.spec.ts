@@ -6,6 +6,7 @@ import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/ep
 import { ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { OfferingFields } from '../../../frontend/src/gen/schulkern/epochs/v1/offerings';
 import { expect, test } from '../../fixtures';
+import { openEpochs } from '../../fixtures/epoch-groups';
 import type { Server } from '../../fixtures/harness';
 import { signIn, useSession } from '../../fixtures/login';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
@@ -121,7 +122,7 @@ async function saveProgramme(rpc: RawRpc, offeringId: string): Promise<void> {
 /** Opens the offering form of the released Holzwerkstatt II (*Angebot bearbeiten*). */
 async function openForm(page: Page): Promise<void> {
   await page.getByTestId('shell.nav.modules').click();
-  await card(page, 'Holzwerkstatt II').getByTestId('modules.card.change').click();
+  await (await openEpochs(card(page, 'Holzwerkstatt II'))).getByTestId('modules.card.change').click();
   await expect(page.getByTestId('offeringEdit.weeks')).toBeVisible();
 }
 
@@ -155,7 +156,7 @@ test.describe('UJ-14 week programme', () => {
     await shot('UJ-14.E16', 'Modules');
 
     // The new draft: weeks 1 and 2 as in Epoch 2, weeks 3 to 7 empty and open for text, no week 8.
-    await card(page, 'Holzwerkstatt II').getByTestId('modules.card.change').click();
+    await (await openEpochs(card(page, 'Holzwerkstatt II'))).getByTestId('modules.card.change').click();
     await expect(page.getByTestId('offeringEdit.week.1.title')).toHaveText('Woche 1 · 04.–08.01.');
     await expect(page.getByTestId('offeringEdit.week.1.topic')).toHaveValue('Messen und Anreissen');
     await expect(page.getByTestId('offeringEdit.week.1.timeNeeded')).toHaveValue('1 h');

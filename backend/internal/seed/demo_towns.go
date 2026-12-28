@@ -121,7 +121,7 @@ func (y *year) blocks(ctx context.Context, siteIDs map[string]string) error {
 	}
 	// Who enrols (issue #423): the students of the *Oberstufe* themselves, else only the coach; the guardians nowhere.
 	for name, id := range levelIDs {
-		if err := plans.SetEnrolmentRule(ctx, y.tx, y.now, "", id, DemoEnrolsHerself[name], false); err != nil {
+		if err := plans.SetEnrolmentRule(ctx, y.tx, y.now, "", &epochsv1.EnrolmentRule{LevelId: id, Student: DemoEnrolsHerself[name], CopyEnrolments: DemoCopiesEnrolments[name]}); err != nil {
 			return fmt.Errorf("who enrols on %s: %w", name, err)
 		}
 	}

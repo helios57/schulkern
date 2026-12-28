@@ -102,16 +102,34 @@ func Concerned(ctx context.Context, tx settings.Querier, changes []settings.Wind
 	}
 	for i, c := range changes {
 		rows, err := tx.Query(ctx, `
-			SELECT DISTINCT pl.student_id::text FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
+			SELECT pl.student_id::text, min(CASE WHEN en.quiet THEN o.offering_id::text ELSE '' END) FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
 			JOIN enrolments en ON en.offering_id = o.offering_id AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED')
 			JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-			WHERE `+takes, today, c.Weekday, c.Position, c.GridID)
+			WHERE `+takes+` GROUP BY pl.student_id ORDER BY pl.student_id`, today, c.Weekday, c.Position, c.GridID)
 		if err != nil {
 			return nil, err
 		}
-		students, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
+		var students []string
+		quiet := map[string]string{} // whose offerings at that time all came with a copy: her family does not know them yet
+		var student, copied string
+		if _, err := pgx.ForEachRow(rows, []any{&student, &copied}, func() error {
+			if copied == "" {
+				students = append(students, student)
+			} else {
+				quiet[student] = copied
+			}
+			return nil
+		}); err != nil {
 			return nil, err
+		}
+		for st, offering := range quiet {
+			coach, err := catalog.EnrolledCircle(ctx, tx, today, st, offering)
+			if err != nil {
+				return nil, err
+			}
+			for _, u := range coach {
+				add(u, i)
+			}
 		}
 		// The students whose self module holds the window, in every state: her circle and coach are told too.
 		rows, err = tx.Query(ctx, `

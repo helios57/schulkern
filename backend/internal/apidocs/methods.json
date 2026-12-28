@@ -30586,16 +30586,18 @@
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings",
    "feature": "epochs",
    "summary": "Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments.",
-   "description": "Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments. One without a fixed time whose module has become an *Angebot* is left out and named in left_out; the others are copied. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5). INVALID_ARGUMENT \"source_epoch_id\" (not a UUID or no such epoch), \"target_epoch_id\" (not a UUID, no such epoch, or the same as the source) and \"idempotency_key\"; FAILED_PRECONDITION \"no_offerings\" for a source without any offering to copy.",
+   "description": "Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments. One without a fixed time whose module has become an *Angebot* is left out and named in left_out; the others are copied. Each teacher of the copies gets one notice for the run. The school admin and the persons she named (EpochCopyService.SaveEpochPreparers); everyone else is PERMISSION_DENIED \"preparer\". Once per target epoch: a second copy is FAILED_PRECONDITION \"copied\" (EpochCopyService.ListEpochCopies says who and when) until the first is taken back. With with_enrolments the children enrolled in the source come along where the level of the offering allows it (EnrolmentRule.copy_enrolments): they stand beside the drafts, their coaches get one notice, and the release of each draft enrols them. INVALID_ARGUMENT \"source_epoch_id\" (not a UUID or no such epoch), \"target_epoch_id\" (not a UUID, no such epoch, or the same as the source) and \"idempotency_key\"; FAILED_PRECONDITION \"no_offerings\" for a source without any offering to copy, \"other_year\" with with_enrolments for an epoch of another school year than the one that holds today, \"year_not_released\" for a named person in a year in preparation.",
    "command": true,
    "template": true,
    "notes": [],
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "settings.write",
-    "row": "School settings, rooms, subjects",
+    "action": "epochs.prepare",
+    "row": "Epochs: prepare, copy, take the children along",
     "roles": [
+     "TEACHER",
+     "SECRETARY",
      "SCHOOL_ADMIN"
     ],
     "readOnly": false,
@@ -30603,14 +30605,19 @@
     "stepUp": false
    },
    "codes": [
-    "INVALID_ARGUMENT",
-    "FAILED_PRECONDITION"
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
    ],
    "reasons": [
+    "preparer",
+    "copied",
     "source_epoch_id",
     "target_epoch_id",
     "idempotency_key",
-    "no_offerings"
+    "no_offerings",
+    "other_year",
+    "year_not_released"
    ],
    "warningCodes": [],
    "request": {
@@ -30635,6 +30642,12 @@
       "json": "targetEpochId",
       "type": "string",
       "description": "The ID of the epoch to copy into (UUID), another than the source."
+     },
+     {
+      "name": "with_enrolments",
+      "json": "withEnrolments",
+      "type": "bool",
+      "description": "Take the children along whose level allows it; else only the offerings are copied."
      }
     ]
    },
@@ -30660,15 +30673,28 @@
       "json": "withoutLead",
       "type": "LeftOutOffering[]",
       "description": "The offerings of the source whose drafts have no lead teacher, because theirs does not teach any more; the school admin names one (UpdateOffering with a teacher_id), and Offering.no_lead marks them until then."
+     },
+     {
+      "name": "taken",
+      "json": "taken",
+      "type": "int32",
+      "description": "How many enrolments come along when the drafts are released."
+     },
+     {
+      "name": "not_taken",
+      "json": "notTaken",
+      "type": "int32",
+      "description": "How many do not, each with its reason in EpochCopyService.GetTakenAlong."
      }
     ]
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "sourceEpochId": "\u003cid from a List... answer\u003e",
-    "targetEpochId": "\u003cid from a List... answer\u003e"
+    "targetEpochId": "\u003cid from a List... answer\u003e",
+    "withEnrolments": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"sourceEpochId\":\"\u003cid from a List... answer\u003e\",\"targetEpochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"sourceEpochId\":\"\u003cid from a List... answer\u003e\",\"targetEpochId\":\"\u003cid from a List... answer\u003e\",\"withEnrolments\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
   },
   {
    "service": "CatalogService",
@@ -30677,7 +30703,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/CopyOffering",
    "feature": "epochs",
    "summary": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments.",
-   "description": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled source can be copied. Every teacher of the copy is told. The teachers of the source and the school admin. INVALID_ARGUMENT \"epoch\" (no UUID or no such epoch), \"offering_id\", \"idempotency_key\", \"offer_needs_time\" (a source without a fixed time of a module that has become an *Angebot*: it is offered anew with a time instead). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"module_archived\" for an archived module.",
+   "description": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled source can be copied. Every teacher of the copy is told. The teachers of the source and the school admin. INVALID_ARGUMENT \"epoch\" (no UUID or no such epoch), \"offering_id\", \"idempotency_key\", \"offer_needs_time\" (a source without a fixed time of a module that has become an *Angebot*: it is offered anew with a time instead). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"module_archived\" for an archived module, and \"other_year\" with with_enrolments for an epoch of another school year than the one that holds today. With with_enrolments the children come along as in CopyEpochOfferings. It does not count as the one copy of an epoch.",
    "command": true,
    "template": true,
    "notes": [],
@@ -30707,7 +30733,8 @@
     "offer_needs_time",
     "offering",
     "not_teacher",
-    "module_archived"
+    "module_archived",
+    "other_year"
    ],
    "warningCodes": [],
    "request": {
@@ -30732,6 +30759,12 @@
       "json": "epochId",
       "type": "string",
       "description": "The epoch the draft is for (UUID); it must exist (INVALID_ARGUMENT \"epoch\")."
+     },
+     {
+      "name": "with_enrolments",
+      "json": "withEnrolments",
+      "type": "bool",
+      "description": "Take the children along; nobody comes along when the level of the offering does not allow it."
      }
     ]
    },
@@ -30757,15 +30790,28 @@
       "json": "targetWeeks",
       "type": "int32",
       "description": "The number of weeks the target epoch has."
+     },
+     {
+      "name": "taken",
+      "json": "taken",
+      "type": "int32",
+      "description": "How many children come along when the draft is released."
+     },
+     {
+      "name": "not_taken",
+      "json": "notTaken",
+      "type": "int32",
+      "description": "How many do not, each with its reason in EpochCopyService.GetTakenAlong."
      }
     ]
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "offeringId": "\u003cid from a List... answer\u003e",
-    "epochId": "\u003cid from a List... answer\u003e"
+    "epochId": "\u003cid from a List... answer\u003e",
+    "withEnrolments": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CopyOffering"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"withEnrolments\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CopyOffering"
   },
   {
    "service": "CatalogService",
@@ -31340,6 +31386,12 @@
       "json": "scopeGridIds",
       "type": "string[]",
       "description": "The time grids that level and site stand for, also when the list is not narrowed; empty when they stand for every grid."
+     },
+     {
+      "name": "prepares_epochs",
+      "json": "preparesEpochs",
+      "type": "bool",
+      "description": "The caller is one of the persons the school admin named to prepare epochs (EpochCopyService); the way to the page of the epochs."
      }
     ]
    },
@@ -31356,16 +31408,18 @@
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/ListEpochs",
    "feature": "epochs",
    "summary": "The epochs of a school year by number, and the years to choose from: the one that holds today (the default) or the one after it (year_id).",
-   "description": "The epochs of a school year by number, and the years to choose from: the one that holds today (the default) or the one after it (year_id). School admin only. INVALID_ARGUMENT \"year_id\" for an ID that is no UUID or names neither of those two years.",
+   "description": "The epochs of a school year by number, and the years to choose from: the one that holds today (the default) or the one after it (year_id). The school admin and the persons she named to prepare epochs. INVALID_ARGUMENT \"year_id\" for an ID that is no UUID or names neither of those two years.",
    "command": false,
    "template": false,
    "notes": [],
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "settings.write",
-    "row": "School settings, rooms, subjects",
+    "action": "epochs.prepare",
+    "row": "Epochs: prepare, copy, take the children along",
     "roles": [
+     "TEACHER",
+     "SECRETARY",
      "SCHOOL_ADMIN"
     ],
     "readOnly": true,
@@ -31701,7 +31755,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering",
    "feature": "epochs",
    "summary": "Releases a draft: students and guardians see it from now on.",
-   "description": "Releases a draft: students and guardians see it from now on. A released one stays as it is and is answered unchanged. Teachers of it and the school admin. INVALID_ARGUMENT \"offering_id\" (no UUID), \"idempotency_key\", \"override_reason\" (over 500 characters). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"cancelled\". When a teacher of it already teaches a released offering of the epoch at the same time, the soft rule TEACHER_BUSY: without override_reason nothing is saved and the answer names the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY: another released offering of the epoch is in its room at the same time; one reason covers both. Saving a draft is never held back.",
+   "description": "Releases a draft: students and guardians see it from now on. A released one stays as it is and is answered unchanged. Teachers of it and the school admin. INVALID_ARGUMENT \"offering_id\" (no UUID), \"idempotency_key\", \"override_reason\" (over 500 characters). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"cancelled\". When a teacher of it already teaches a released offering of the epoch at the same time, the soft rule TEACHER_BUSY: without override_reason nothing is saved and the answer names the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY: another released offering of the epoch is in its room at the same time; one reason covers both. Saving a draft is never held back. The children a copy takes along are checked again and enrolled in the same transaction, CONFIRMED and unseen by their families until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is closed, a rule, over the maximum) holds the release back as TAKEN_ALONG until there is a reason.",
    "command": true,
    "template": true,
    "notes": [],
@@ -31789,6 +31843,24 @@
       "json": "roomBusy",
       "type": "BusyOffering[]",
       "description": "With ROOM_BUSY: the released offerings of the epoch in the same room at the same time; the room is the offering's room_name."
+     },
+     {
+      "name": "taken_along",
+      "json": "takenAlong",
+      "type": "TakenWarning[]",
+      "description": "With TAKEN_ALONG: the children of the copy whose enrolment needs a reason. A child kept from the caller is not named."
+     },
+     {
+      "name": "enrolled",
+      "json": "enrolled",
+      "type": "int32",
+      "description": "After the release: how many children were enrolled."
+     },
+     {
+      "name": "not_taken",
+      "json": "notTaken",
+      "type": "int32",
+      "description": "After the release: how many of the children did not come along; their coaches are told."
      }
     ]
    },
@@ -31924,16 +31996,18 @@
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch",
    "feature": "epochs",
    "summary": "Creates an epoch (no id; it gets the next number of the school year) or changes one.",
-   "description": "Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only. A change of the dates of an epoch with released offerings tells their students, guardians and teachers (old -\u003e new, with the optional message); an epoch without released offerings tells nobody (PROFILES §3). INVALID_ARGUMENT names the field: \"idempotency_key\" (no UUID, or used by another command), \"id\", \"year_id\" (no UUID, not the year of today or the next one, or another year than the one of the epoch to change), \"override_reason\" (over 500 characters), \"message\" (over 200), \"dates\" (a date or the time is missing or impossible), \"end\" (the end lies before the start), \"closing_week\" (not inside the epoch, or its end before its start), \"enrolment_window\" (it closes before it opens), \"outside_year\" (a day outside the school year), \"window_before_year\" (the enrolment window of a year that is not the year of today yet opens before the year of today ends). NOT_FOUND \"epoch\" for an unknown id; FAILED_PRECONDITION \"no_year\" without a school year to put a new epoch in. An overlap with another epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the answer names the overlap; with one the epoch is saved, marked as an override and audited. The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.",
+   "description": "Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only. A change of the dates of an epoch with released offerings tells their students, guardians and teachers (old -\u003e new, with the optional message); an epoch without released offerings tells nobody (PROFILES §3). INVALID_ARGUMENT names the field: \"idempotency_key\" (no UUID, or used by another command), \"id\", \"year_id\" (no UUID, not the year of today or the next one, or another year than the one of the epoch to change), \"override_reason\" (over 500 characters), \"message\" (over 200), \"dates\" (a date or the time is missing or impossible), \"end\" (the end lies before the start), \"closing_week\" (not inside the epoch, or its end before its start), \"enrolment_window\" (it closes before it opens), \"outside_year\" (a day outside the school year), \"window_before_year\" (the enrolment window of a year that is not the year of today yet opens before the year of today ends). NOT_FOUND \"epoch\" for an unknown id; FAILED_PRECONDITION \"no_year\" without a school year to put a new epoch in. An overlap with another epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the answer names the overlap; with one the epoch is saved, marked as an override and audited. Two epochs with the same days are never made: ALREADY_EXISTS \"epoch\". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year (FAILED_PRECONDITION \"year_not_released\"), until an offering of the epoch was released (FAILED_PRECONDITION \"released\") and never over an overlap (PERMISSION_DENIED \"overlap\"); everyone else is PERMISSION_DENIED \"preparer\". The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.",
    "command": true,
    "template": true,
    "notes": [],
    "overridable": true,
    "warnings": true,
    "rights": {
-    "action": "settings.write",
-    "row": "School settings, rooms, subjects",
+    "action": "epochs.prepare",
+    "row": "Epochs: prepare, copy, take the children along",
     "roles": [
+     "TEACHER",
+     "SECRETARY",
      "SCHOOL_ADMIN"
     ],
     "readOnly": false,
@@ -31943,7 +32017,9 @@
    "codes": [
     "INVALID_ARGUMENT",
     "NOT_FOUND",
-    "FAILED_PRECONDITION"
+    "FAILED_PRECONDITION",
+    "ALREADY_EXISTS",
+    "PERMISSION_DENIED"
    ],
    "reasons": [
     "idempotency_key",
@@ -31958,7 +32034,11 @@
     "outside_year",
     "window_before_year",
     "epoch",
-    "no_year"
+    "no_year",
+    "year_not_released",
+    "released",
+    "overlap",
+    "preparer"
    ],
    "warningCodes": [
     "EPOCHS_OVERLAP"
@@ -37462,7 +37542,7 @@
    "path": "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule",
    "feature": "epochs",
    "summary": "Changes who enrols the students of one level (once per idempotency key): only the fields the request carries.",
-   "description": "Changes who enrols the students of one level (once per idempotency key): only the fields the request carries. It holds from now on; what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (malformed) or \"rule\" (neither field); NOT_FOUND \"level\".",
+   "description": "Changes who enrols the students of one level (once per idempotency key): only the fields the request carries. It holds from now on; what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (malformed) or \"rule\" (no field); NOT_FOUND \"level\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -37517,6 +37597,12 @@
       "json": "guardians",
       "type": "bool",
       "description": "Whether her guardians may enrol; unset leaves it."
+     },
+     {
+      "name": "copy_enrolments",
+      "json": "copyEnrolments",
+      "type": "bool",
+      "description": "Whether a copy may take the enrolments along; unset leaves it."
      }
     ]
    },
@@ -37537,9 +37623,10 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "levelId": "\u003cid from a List... answer\u003e",
     "student": "\u003ctrue or false: ask the person\u003e",
-    "guardians": "\u003ctrue or false: ask the person\u003e"
+    "guardians": "\u003ctrue or false: ask the person\u003e",
+    "copyEnrolments": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levelId\":\"\u003cid from a List... answer\u003e\",\"student\":\"\u003ctrue or false: ask the person\u003e\",\"guardians\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levelId\":\"\u003cid from a List... answer\u003e\",\"student\":\"\u003ctrue or false: ask the person\u003e\",\"guardians\":\"\u003ctrue or false: ask the person\u003e\",\"copyEnrolments\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule"
   },
   {
    "service": "EnrolmentRuleService",
@@ -37620,6 +37707,403 @@
     }
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"priority\":{\"rule\":\"\u003cone of: PRIORITY_RULE_SCHOOL, PRIORITY_RULE_NONE, PRIORITY_RULE_LAST_OF_LEVEL, PRIORITY_RULE_GRADES\u003e\",\"grades\":[\"\u003cnumber\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority"
+  },
+  {
+   "service": "EpochCopyService",
+   "package": "schulkern.epochs.v1",
+   "name": "ChangeTakenAlong",
+   "path": "/api/v1/schulkern.epochs.v1.EpochCopyService/ChangeTakenAlong",
+   "feature": "epochs",
+   "summary": "Takes a child out of a draft, or adds one (once per idempotency key): the readers of the row may.",
+   "description": "Takes a child out of a draft, or adds one (once per idempotency key): the readers of the row may. A child who cannot come along is not added, and the answer says why. Nobody is told: it is preparation. INVALID_ARGUMENT \"idempotency_key\", \"offering_id\" or \"student_id\"; NOT_FOUND \"offering\" or \"student\"; FAILED_PRECONDITION \"released\" once the offering is no draft, \"level_off\" when its level copies no enrolments.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.prepare",
+    "row": "Epochs: prepare, copy, take the children along",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "offering_id",
+    "student_id",
+    "offering",
+    "student",
+    "released",
+    "level_off"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ChangeTakenAlongRequest",
+    "fullName": "schulkern.epochs.v1.ChangeTakenAlongRequest",
+    "description": "Takes a child out or adds one.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice."
+     },
+     {
+      "name": "offering_id",
+      "json": "offeringId",
+      "type": "string",
+      "description": "The draft (UUID)."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student (UUID)."
+     },
+     {
+      "name": "taken",
+      "json": "taken",
+      "type": "bool",
+      "description": "She comes along; false takes her out."
+     }
+    ]
+   },
+   "response": {
+    "name": "ChangeTakenAlongResponse",
+    "fullName": "schulkern.epochs.v1.ChangeTakenAlongResponse",
+    "description": "The child after the call.",
+    "fields": [
+     {
+      "name": "child",
+      "json": "child",
+      "type": "TakenChild",
+      "description": "As she stands now; DROPPED with the reason when she cannot come along, and then nothing was changed."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "offeringId": "\u003cid from a List... answer\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "taken": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"taken\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EpochCopyService/ChangeTakenAlong"
+  },
+  {
+   "service": "EpochCopyService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetTakenAlong",
+   "path": "/api/v1/schulkern.epochs.v1.EpochCopyService/GetTakenAlong",
+   "feature": "epochs",
+   "summary": "The children taken along with the copied offerings of an epoch, and those who were not, with the reason.",
+   "description": "The children taken along with the copied offerings of an epoch, and those who were not, with the reason. The school admin and the named persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child, and a child a pickup restriction keeps from the reader, is left out. INVALID_ARGUMENT \"epoch_id\", NOT_FOUND \"epoch\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.prepare",
+    "row": "Epochs: prepare, copy, take the children along",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "epoch_id",
+    "epoch"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetTakenAlongRequest",
+    "fullName": "schulkern.epochs.v1.GetTakenAlongRequest",
+    "description": "Asks for the children of an epoch.",
+    "fields": [
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetTakenAlongResponse",
+    "fullName": "schulkern.epochs.v1.GetTakenAlongResponse",
+    "description": "The children of an epoch.",
+    "fields": [
+     {
+      "name": "epoch_number",
+      "json": "epochNumber",
+      "type": "int32",
+      "description": "The number of the epoch."
+     },
+     {
+      "name": "offerings",
+      "json": "offerings",
+      "type": "TakenOffering[]",
+      "description": "The offerings with children, in the order of the week; for whoever may add children also a draft whose level copies enrolments and that has none."
+     }
+    ]
+   },
+   "example": {
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EpochCopyService/GetTakenAlong"
+  },
+  {
+   "service": "EpochCopyService",
+   "package": "schulkern.epochs.v1",
+   "name": "ListEpochCopies",
+   "path": "/api/v1/schulkern.epochs.v1.EpochCopyService/ListEpochCopies",
+   "feature": "epochs",
+   "summary": "Which epochs were filled by a copy, by whom and when, and who prepares epochs.",
+   "description": "Which epochs were filled by a copy, by whom and when, and who prepares epochs. For the school admin and the named persons; everyone else is PERMISSION_DENIED \"preparer\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.prepare",
+    "row": "Epochs: prepare, copy, take the children along",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "preparer"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListEpochCopiesRequest",
+    "fullName": "schulkern.epochs.v1.ListEpochCopiesRequest",
+    "description": "Asks for the copies.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListEpochCopiesResponse",
+    "fullName": "schulkern.epochs.v1.ListEpochCopiesResponse",
+    "description": "The copies and the persons.",
+    "fields": [
+     {
+      "name": "copies",
+      "json": "copies",
+      "type": "EpochCopy[]",
+      "description": "One per epoch that was filled by a copy."
+     },
+     {
+      "name": "preparers",
+      "json": "preparers",
+      "type": "EpochPreparer[]",
+      "description": "The persons who prepare epochs, by name."
+     },
+     {
+      "name": "candidates",
+      "json": "candidates",
+      "type": "EpochPreparer[]",
+      "description": "Whom the school admin can name, by name; empty for everyone else."
+     },
+     {
+      "name": "enrolments_possible",
+      "json": "enrolmentsPossible",
+      "type": "bool",
+      "description": "Some level copies enrolments, so the copy *mit Einschreibungen* is offered."
+     },
+     {
+      "name": "admin",
+      "json": "admin",
+      "type": "bool",
+      "description": "The caller is the school admin, who sets everything of the page; else she prepares epochs and nothing else."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EpochCopyService/ListEpochCopies"
+  },
+  {
+   "service": "EpochCopyService",
+   "package": "schulkern.epochs.v1",
+   "name": "SaveEpochPreparers",
+   "path": "/api/v1/schulkern.epochs.v1.EpochCopyService/SaveEpochPreparers",
+   "feature": "epochs",
+   "summary": "Names the persons who prepare epochs beside the school admin, the whole list at once (the school admin, once per idempotency key): they make an epoch of a released school year, enter its days until its first offering is released, copy an epoch into it once and take their own copy back, and nothing else.",
+   "description": "Names the persons who prepare epochs beside the school admin, the whole list at once (the school admin, once per idempotency key): they make an epoch of a released school year, enter its days until its first offering is released, copy an epoch into it once and take their own copy back, and nothing else. Whoever is added or removed is told. INVALID_ARGUMENT \"idempotency_key\" or \"user_ids\" (malformed, or nobody of the team who can sign in).",
+   "command": true,
+   "template": true,
+   "notes": [
+    "A list of this call is saved whole: read the current list first, because what is missing from the list is removed."
+   ],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "user_ids"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveEpochPreparersRequest",
+    "fullName": "schulkern.epochs.v1.SaveEpochPreparersRequest",
+    "description": "Names the persons who prepare epochs.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice."
+     },
+     {
+      "name": "user_ids",
+      "json": "userIds",
+      "type": "string[]",
+      "description": "The accounts (UUIDs), the whole list; empty for nobody."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveEpochPreparersResponse",
+    "fullName": "schulkern.epochs.v1.SaveEpochPreparersResponse",
+    "description": "The persons after the call.",
+    "fields": [
+     {
+      "name": "preparers",
+      "json": "preparers",
+      "type": "EpochPreparer[]",
+      "description": "By name."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "userIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"userIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EpochCopyService/SaveEpochPreparers"
+  },
+  {
+   "service": "EpochCopyService",
+   "package": "schulkern.epochs.v1",
+   "name": "UndoEpochCopy",
+   "path": "/api/v1/schulkern.epochs.v1.EpochCopyService/UndoEpochCopy",
+   "feature": "epochs",
+   "summary": "Takes the copy of a whole epoch back (once per idempotency key): its drafts and the children taken along with them go, also drafts somebody edited since; what somebody made herself stays, and the epoch can be copied into again.",
+   "description": "Takes the copy of a whole epoch back (once per idempotency key): its drafts and the children taken along with them go, also drafts somebody edited since; what somebody made herself stays, and the epoch can be copied into again. Who copied and the school admin, everyone else is PERMISSION_DENIED \"preparer\". The teachers of the drafts and the coaches of the children are told. INVALID_ARGUMENT \"idempotency_key\" or \"epoch_id\"; NOT_FOUND \"copy\" for an epoch without a copy; FAILED_PRECONDITION \"released\" once an offering of the copy was released.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.prepare",
+    "row": "Epochs: prepare, copy, take the children along",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "preparer",
+    "idempotency_key",
+    "epoch_id",
+    "copy",
+    "released"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "UndoEpochCopyRequest",
+    "fullName": "schulkern.epochs.v1.UndoEpochCopyRequest",
+    "description": "Takes the copy of an epoch back.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch that was filled (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "UndoEpochCopyResponse",
+    "fullName": "schulkern.epochs.v1.UndoEpochCopyResponse",
+    "description": "What went.",
+    "fields": [
+     {
+      "name": "removed",
+      "json": "removed",
+      "type": "int32",
+      "description": "How many drafts went."
+     },
+     {
+      "name": "edited",
+      "json": "edited",
+      "type": "int32",
+      "description": "How many of them somebody had edited."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "epochId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"epochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EpochCopyService/UndoEpochCopy"
   },
   {
    "service": "EvaluationService",

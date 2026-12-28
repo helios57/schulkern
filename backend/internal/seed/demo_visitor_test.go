@@ -94,7 +94,10 @@ var visitorSettings = [][2]string{
 		ON CONFLICT (academic_year_id) DO UPDATE SET year_planning_from = excluded.year_planning_from`},
 	{"epoch_timetable_settings", `INSERT INTO epoch_timetable_settings (families) VALUES (false)`},
 	{"epoch_priority_settings", `INSERT INTO epoch_priority_settings (rule) VALUES ('LAST_OF_LEVEL')`},
-	{"level_enrolment_rules", `UPDATE level_enrolment_rules SET student = NOT student, guardians = NOT guardians`},
+	{"level_enrolment_rules", `UPDATE level_enrolment_rules SET student = NOT student, guardians = NOT guardians, copy_enrolments = NOT copy_enrolments`},
+	{"epoch_copy_offerings", `WITH o AS (SELECT offering_id, epoch_id FROM module_offerings LIMIT 1),
+		c AS (INSERT INTO epoch_copies (epoch_id, source_epoch_id, with_enrolments, copied_at) SELECT o.epoch_id, e.epoch_id, false, now() FROM o JOIN epochs e ON e.epoch_id <> o.epoch_id LIMIT 1)
+		INSERT INTO epoch_copy_offerings (offering_id, epoch_id, row_version) SELECT offering_id, epoch_id, 1 FROM o`},
 	{"plan_overview_levels", `UPDATE plan_overview_levels SET enabled = NOT enabled`},
 	{"plan_overview_choices", `INSERT INTO plan_overview_choices (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
 	{"report_choices", `INSERT INTO report_choices (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},

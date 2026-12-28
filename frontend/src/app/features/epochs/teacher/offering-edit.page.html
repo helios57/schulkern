@@ -33,6 +33,9 @@
       <div class="sk-md-grow">
         <h2 class="sk-h2 sk-m0" id="oe-done-title">{{ i18n.t('modules.offer.released') }}</h2>
         <div>{{ i18n.t('modules.offer.released.line') }}</div>
+        @if (enrolledLine()) {
+          <div class="sk-sm" data-e2e="offeringEdit.released.enrolled">{{ enrolledLine() }}</div>
+        }
       </div>
       @if (o.overridden) {
         <span skChip tone="warn" data-e2e="offeringEdit.released.override"

@@ -623,6 +623,11 @@
                                 i18n.t('epochs.coach.cell.trial')
                               }}</span>
                             }
+                            @if (h.enrolment.quiet) {
+                              <span class="sk-xs" data-e2e="coach.cell.quiet">{{
+                                i18n.t('epochs.coach.cell.quiet')
+                              }}</span>
+                            }
                             @if (askedOf(h.enrolment.id); as asked) {
                               <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.asked"
                                 ><sk-icon name="alert" />{{

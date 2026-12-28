@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
+import { openEpochs } from '../../fixtures/epoch-groups';
 import { withRpc } from '../../fixtures/catalog';
 import type { Server } from '../../fixtures/harness';
 import { signIn, useSession } from '../../fixtures/login';
@@ -92,6 +93,7 @@ test.describe('UJ-14 whose module it is', () => {
       .getByTestId('modules.card')
       .filter({ hasText: /Modul von Petra Lang|unterrichtet von Petra Lang/ });
     await expect(own.getByTestId('modules.card.edit').first()).toHaveText('Modul bearbeiten');
+    await openEpochs(his);
     await shot('UJ-14.S42', 'Modules');
     await his.getByTestId('modules.card.people').click();
     await expect(page.getByTestId('tm.title')).toHaveText(HOLZ);
@@ -115,11 +117,13 @@ test.describe('UJ-14 whose module it is', () => {
     const [first] = await petraTeaches(server, await newPage(), [1, 4]);
     await signIn(page, server, mail, PETRA.email);
     await page.goto('/modules');
-    const lines = card(page, HOLZ).getByTestId('modules.card.other');
-    await expect(lines.getByTestId('modules.card.other.open')).toHaveText([
-      'Epoche 1 · Di 08:30–09:30',
-      'Epoche 4 · Di 08:30–09:30',
+    const holz = await openEpochs(card(page, HOLZ));
+    await expect(holz.getByTestId('modules.card.epoch.name')).toHaveText([
+      'Epoche 1: 1 Angebot, vorbei',
+      'Epoche 4: 1 Angebot',
     ]);
+    const lines = holz.getByTestId('modules.card.other');
+    await expect(lines.getByTestId('modules.card.other.open')).toHaveText(['Di 08:30–09:30', 'Di 08:30–09:30']);
     await expect(lines.nth(0).getByTestId('modules.card.other.change')).toHaveCount(0);
     await expect(lines.nth(1).getByTestId('modules.card.other.change')).toHaveText('Angebot bearbeiten');
     await shot('UJ-14.S43', 'Modules');
