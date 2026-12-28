@@ -130,7 +130,7 @@ a{color:inherit}
 
         <section class="sk-card" aria-labelledby="sm-t-own" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
           <h2 class="sk-h3" id="sm-t-own">Meine Anmeldungen</h2>
-          <sc-if value="{{hasAbo}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.5"/></svg><span style="flex: 1; min-width: 0"><strong>Jede Woche: Dienstag und Donnerstag</strong>, Lernwil, vegetarisch. Die Wochentage trägt das Schulbüro ein. Bist du weg, ist das Essen von selbst abgemeldet.</span></div></sc-if>
+          <sc-if value="{{hasAbo}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.5"/></svg><span style="flex: 1; min-width: 0"><strong>Jede Woche: Dienstag und Donnerstag</strong>, Lernwil, vegetarisch. Die Wochentage trägt das Sekretariat ein. Bist du weg, ist das Essen von selbst abgemeldet.</span></div></sc-if>
           <p class="sk-help" style="margin: 0">Bis 08:00 am selben Tag abgemeldet, wird ein Essen nicht verrechnet.</p>
           <ul style="list-style: none; margin: 0; padding: 0">
             <sc-for list="{{own}}" as="o" hint-placeholder-count="2">

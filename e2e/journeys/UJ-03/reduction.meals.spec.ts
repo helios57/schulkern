@@ -177,7 +177,7 @@ test.describe('UJ-03 a reduction and a part of the month', () => {
     await page.getByTestId('meals.end').click();
     await expect(page.getByTestId('meals.end.day').locator('option')).toHaveText(['30.11.2026', '31.12.2026']);
     await expect(page.getByTestId('meals.end.form')).toContainText(
-      'Ein Abo endet mit einer Abrechnungsperiode. Muss es früher aufhören, bitte im Büro melden.',
+      'Ein Abo endet mit einer Abrechnungsperiode. Muss es früher aufhören, bitte im Sekretariat melden.',
     );
     await shot('UJ-03.S15', 'MealSubscription');
     await page.getByTestId('meals.end.cancel').click();

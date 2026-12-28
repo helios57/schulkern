@@ -108,7 +108,7 @@ a{color:inherit}
           <div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{back}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Abos</button></div>
         </sc-if>
 
-        <sc-if value="{{byOffice}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; flex-wrap: wrap; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.5"/></svg><span style="flex: 1 1 200px; min-width: 0"><strong>Die Wochentage trägt das Schulbüro ein.</strong> Einzelne Tage meldest du hier bis 08:30 am selben Tag ab oder an. Am Preis ändert das nichts.</span><a class="sk-btn" href="tel:0440003300"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>Schulbüro anrufen</a></div></sc-if>
+        <sc-if value="{{byOffice}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; flex-wrap: wrap; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.5"/></svg><span style="flex: 1 1 200px; min-width: 0"><strong>Die Wochentage trägt das Sekretariat ein.</strong> Einzelne Tage meldest du hier bis 08:30 am selben Tag ab oder an. Am Preis ändert das nichts.</span><a class="sk-btn" href="tel:0440003300"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>Sekretariat anrufen</a></div></sc-if>
         <sc-if value="{{confirmDays}}" hint-placeholder-val="{{ false }}">
           <div class="sk-banner">
             <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
@@ -147,7 +147,7 @@ a{color:inherit}
                   </sc-for>
                 </div>
                 <sc-if value="{{dayErr}}" hint-placeholder-val="{{ false }}">
-                  <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Am Standort Spielhausen gibt es Mittagessen nur montags, dienstags und donnerstags. <a href="mailto:buero@example.ch" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Büro anschreiben</a></span></div>
+                  <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Am Standort Spielhausen gibt es Mittagessen nur montags, dienstags und donnerstags. <a href="mailto:buero@example.ch" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Sekretariat anschreiben</a></span></div>
                 </sc-if>
                 <sc-if value="{{rule}}" hint-placeholder-val="{{ false }}"><p class="sk-help" style="margin: 0">Tauschen geht ab einem Montag. Weniger Tage gibt es ab der nächsten Rechnungsperiode oder über das Sekretariat.</p></sc-if>
               </fieldset>
@@ -249,7 +249,7 @@ a{color:inherit}
                 </div>
                 <button type="button" class="sk-btn" onClick="{{addDay}}">Hinzufügen</button>
               </div>
-              <div id="ms-add-err"><sc-if value="{{addErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Am Standort Spielhausen gibt es Mittagessen nur montags, dienstags und donnerstags. <a href="mailto:buero@example.ch" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Büro anschreiben</a></span></div></sc-if></div>
+              <div id="ms-add-err"><sc-if value="{{addErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Am Standort Spielhausen gibt es Mittagessen nur montags, dienstags und donnerstags. <a href="mailto:buero@example.ch" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Sekretariat anschreiben</a></span></div></sc-if></div>
               <p class="sk-help" id="ms-add-help" style="margin: 0">Eine einzelne Mahlzeit kostet CHF 9.50. Bis zum Annahmeschluss zurückgenommen, wird sie nicht verrechnet.</p>
             </section>
           </div>
@@ -347,7 +347,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Eltern: Abo bis Weihnachten","options":["Eltern: Abo bis Weihnachten","Eltern: Abo pro Monat","Eltern: geplantes Abo","Eltern: anmelden","Eltern: Wochentage bestätigen","Eltern: Schulbüro trägt ein, Pauschale","Finanzen: Abo mit Ermässigung","Finanzen: Kulanz","Finanzen: Abo beenden"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Eltern: Abo bis Weihnachten","options":["Eltern: Abo bis Weihnachten","Eltern: Abo pro Monat","Eltern: geplantes Abo","Eltern: anmelden","Eltern: Wochentage bestätigen","Eltern: Sekretariat trägt ein, Pauschale","Finanzen: Abo mit Ermässigung","Finanzen: Kulanz","Finanzen: Abo beenden"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -376,7 +376,7 @@ class Component extends DCLogic {
     const set = (o) => () => this.setState(o);
     const fin = view.indexOf('Finanzen') === 0;
     const reduced = view === 'Finanzen: Abo mit Ermässigung';
-    const byOffice = view === 'Eltern: Schulbüro trägt ein, Pauschale';
+    const byOffice = view === 'Eltern: Sekretariat trägt ein, Pauschale';
     const nora = !fin && st.child === 'Nora';
     const chf = (r) => (r < 0 ? '−' : '') + 'CHF ' + Math.floor(Math.abs(r) / 100) + '.' + ('0' + Math.abs(r) % 100).slice(-2);
     const DAYS = [['Mo', 'Montag'], ['Di', 'Dienstag'], ['Mi', 'Mittwoch'], ['Do', 'Donnerstag'], ['Fr', 'Freitag']];

@@ -31,7 +31,7 @@ func accountCatalogs() map[Locale]map[Key]string {
 				"Mit diesem Link meldest du dich an:\n\n" +
 				"{link}\n\n" +
 				"Der Link ist 15 Minuten gültig und funktioniert einmal. Danach richtest du einen neuen zweiten Faktor ein; vorher funktioniert nichts.\n\n" +
-				"Warst du das nicht? Melde es sofort dem Schulbüro.\n\n" +
+				"Warst du das nicht? Melde es sofort dem Sekretariat.\n\n" +
 				"{school}\n",
 			MailAdminRecoveredSubject: "Konto der Schulleitung wiederhergestellt",
 			MailAdminRecoveredBody: "Hallo {first_name}\n\n" +

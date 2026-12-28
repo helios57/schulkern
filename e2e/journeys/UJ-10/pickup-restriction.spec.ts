@@ -49,7 +49,7 @@ test.describe('UJ-10 pickup restrictions', () => {
     await shot('UJ-10.S50', 'PickupRestrictions');
     await page.getByTestId('restrictions.form.save').click();
     await expect(page.getByTestId('restrictions.note')).toHaveText(
-      'Gespeichert. Betreuung und Schulbüro sehen es sofort.',
+      'Gespeichert. Betreuung und Sekretariat sehen es sofort.',
     );
     await expect(banners).toHaveText([
       'Abholverbot: Peter Muster darf Leo nicht abholen.',

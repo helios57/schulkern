@@ -61,7 +61,7 @@
   "date.past": "Dieser Tag ist vorbei. Eine Änderung gilt frühestens ab heute.",
   "date.before": "{name} ist erst ab {date} an der Schule.",
   "date.after": "{name} ist bis {date} an der Schule. Danach ist keine Belegung möglich.",
-  "date.office": "Für das nächste Schuljahr trägt zuerst das Schulbüro das Kind ein. Danach kannst du das Gesuch stellen.",
+  "date.office": "Für das nächste Schuljahr trägt zuerst das Sekretariat das Kind ein. Danach kannst du das Gesuch stellen.",
   "preview": "Was sich dadurch ändert",
   "preview.halfDays": "Halbtage {before} → {after}",
   "told": "Die Schulleitung wird informiert, und alle Sorgeberechtigten sehen das Gesuch. Bis zum Entscheid gilt die bisherige Belegung.",

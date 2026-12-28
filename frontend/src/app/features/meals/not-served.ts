@@ -4,7 +4,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { Icon } from '../../ui/icon';
 import { servedText } from './labels';
 
-/** The refusal of a weekday without lunch, with the way forward (UJ-03.E12): the weekdays of the site and *Büro anschreiben*. */
+/** The refusal of a weekday without lunch, with the way forward (UJ-03.E12): the weekdays of the site and *Sekretariat anschreiben*. */
 @Component({
   selector: 'sk-not-served',
   imports: [Icon],

@@ -129,19 +129,19 @@ func mainCatalogs() map[Locale]map[Key]string {
 			MailAccountLockedSubject: "Konto gesperrt",
 			MailAccountLockedBody: "Hallo {first_name}\n\n" +
 				"Dein Konto bei {school} ist gesperrt. Du kannst dich im Moment nicht anmelden; deine Angaben bleiben erhalten.\n\n" +
-				"Fragen dazu beantwortet das Schulbüro von {school}.\n\n" +
+				"Fragen dazu beantwortet das Sekretariat von {school}.\n\n" +
 				"{school}\n",
 			MailAccountUnlockedSubject: "Konto entsperrt",
 			MailAccountUnlockedBody: "Hallo {first_name}\n\n" +
 				"Dein Konto bei {school} ist wieder entsperrt. Du kannst dich wie gewohnt anmelden.\n\n" +
-				"Fragen dazu beantwortet das Schulbüro von {school}.\n\n" +
+				"Fragen dazu beantwortet das Sekretariat von {school}.\n\n" +
 				"{school}\n",
 			MailRolesChangedSubject: "Rollen geändert",
 			MailRolesChangedBody: "Hallo {first_name}\n\n" +
 				"Rollen: {before} → {after}\n" +
 				"Geändert von {actor}.\n\n" +
 				"Deine offenen Sitzungen bei {school} sind beendet. Melde dich neu an; danach wechselst du die Ansicht über dein Konto-Menü.\n\n" +
-				"Fragen dazu beantwortet das Schulbüro von {school}.\n\n" +
+				"Fragen dazu beantwortet das Sekretariat von {school}.\n\n" +
 				"{school}\n",
 			MailInvitationSubject: "Einladung zu {school}",
 			MailInvitationBody: "Hallo {first_name}\n\n" +
@@ -176,13 +176,13 @@ func mainCatalogs() map[Locale]map[Key]string {
 			MailPasswordSetBody: "Hallo {first_name}\n\n" +
 				"Für dein Konto bei {school} ist jetzt ein Passwort festgelegt. Damit meldest du dich auf der Anmeldeseite an:\n\n" +
 				"{link}\n\n" +
-				"Warst du das nicht? Melde dich mit dem Anmeldelink an, lege unter «Konto» ein neues Passwort fest und melde es dem Schulbüro.\n\n" +
+				"Warst du das nicht? Melde dich mit dem Anmeldelink an, lege unter «Konto» ein neues Passwort fest und melde es dem Sekretariat.\n\n" +
 				"{school}\n",
 			MailProviderLinkedSubject: "Neue Anmeldemethode: {method}",
 			MailProviderLinkedBody: "Hallo {first_name}\n\n" +
 				"Dein Konto bei {school} ist jetzt mit deinem {method} verbunden. Damit meldest du dich auf der Anmeldeseite an:\n\n" +
 				"{link}\n\n" +
-				"Warst du das nicht? Melde es sofort dem Schulbüro.\n\n" +
+				"Warst du das nicht? Melde es sofort dem Sekretariat.\n\n" +
 				"{school}\n",
 			MethodGoogle:           "Google-Konto",
 			MethodMicrosoft:        "Schulkonto (Microsoft)",
@@ -190,7 +190,7 @@ func mainCatalogs() map[Locale]map[Key]string {
 			MailFactorAddedBody: "Hallo {first_name}\n\n" +
 				"Für dein Konto bei {school} ist jetzt ein zweiter Faktor (Authenticator-App) eingerichtet. Ab sofort fragt die Anmeldung nach dem Code:\n\n" +
 				"{link}\n\n" +
-				"Warst du das nicht? Melde es sofort dem Schulbüro.\n\n" +
+				"Warst du das nicht? Melde es sofort dem Sekretariat.\n\n" +
 				"{school}\n",
 		},
 		FrCH: {

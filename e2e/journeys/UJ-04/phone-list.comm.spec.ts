@@ -151,7 +151,7 @@ test.describe('UJ-04 phone numbers to arrange to meet', () => {
     await own(page, LEO.name).getByTestId('phones.form.save').click();
     await expect(listed(page, LEO.name)).toHaveText(['Mami +41 79 000 11 22']);
     await expect(own(page, LEO.name).getByTestId('phones.own.by')).toContainText(
-      `eingetragen vom Schulbüro (${seed.people.andrea.name})`,
+      `eingetragen vom Sekretariat (${seed.people.andrea.name})`,
     );
     await expect(sandra.getByTestId('phones.pupil.name')).toHaveText([LEO.name, MAEL.name]);
 

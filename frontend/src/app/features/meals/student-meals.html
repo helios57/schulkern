@@ -58,12 +58,7 @@
   <div class="sk-row sk-row--info" role="note" data-e2e="meals.byOffice">
     <sk-icon name="info" />
     <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
-      <span
-        ><strong>{{ i18n.t('meals.byOffice') }}</strong> {{ i18n.t('meals.byOffice.days', { cutoff: rules().cutoff }) }}
-        @if (flat()) {
-          {{ i18n.t('meals.byOffice.flat') }}
-        }
-      </span>
+      <strong>{{ i18n.t('meals.byOffice') }}</strong>
       @if (phone(); as number) {
         <a skButton class="sk-self-start" [type]="null" [href]="`tel:${number}`" data-e2e="meals.byOffice.call"
           ><sk-icon name="phone" />{{ i18n.t('meals.byOffice.call', { phone: formatPhone(number) }) }}</a
@@ -96,7 +91,7 @@
 <div class="sk-cols">
   <section class="sk-card sk-ml-card" aria-labelledby="ml-t-days">
     <h2 class="sk-h3" id="ml-t-days">{{ i18n.t('meals.days.title') }}</h2>
-    <p class="sk-help">{{ help() }}</p>
+    <p class="sk-help" data-e2e="meals.days.help">{{ help() }}</p>
     <ul class="sk-ml-list">
       @for (d of days(); track id(d)) {
         <li [attr.data-e2e]="`meals.day-${id(d)}`">

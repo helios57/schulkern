@@ -54,7 +54,7 @@ test.describe('UJ-03 the flat rate of the lunch', () => {
     await officePhone(karin, server, '+41260000100');
     await karin.goto('/settings');
     const card = karin.getByTestId('settings.meals');
-    await expect(card).toContainText('Familie und Schulbüro');
+    await expect(card).toContainText('Familie und Sekretariat');
     await expect(card).toContainText('Pro Mahlzeit');
     await card.getByTestId('settings.meals.edit').click();
     await card.getByTestId(`settings.meals.by-${MealWeekdaysBy.MEAL_WEEKDAYS_BY_OFFICE}`).check();
@@ -93,7 +93,10 @@ test.describe('UJ-03 the flat rate of the lunch', () => {
 
     const note = mirjam.getByTestId('meals.byOffice');
     await expect(mirjam.getByTestId('meals.subscription')).toContainText('Dienstag, Donnerstag');
-    await expect(note).toContainText('Die Wochentage trägt das Schulbüro ein.');
+    await expect(note).toContainText('Die Wochentage trägt das Sekretariat ein.');
+    // Until when, and what it does to the price, stands once, under the single days.
+    await expect(mirjam.getByTestId('meals.days.help')).toContainText('bis 08:00 am selben Tag ab oder an');
+    await expect(note).not.toContainText('08:00');
     await expect(note.getByTestId('meals.byOffice.call')).toHaveAttribute('href', 'tel:+41260000100');
     await expect(mirjam.getByTestId('meals.edit')).toHaveText('Menü ändern');
     await expect(mirjam.getByTestId('meals.subscription')).toContainText('Preis ab Februar 2027');

@@ -222,7 +222,7 @@ describe('the pages of the lunch', () => {
     };
     flat.sites[0]!.weekdays = [1, 2, 4];
     const { el, at, type, fixture } = await render(StudentMealsView, MealsApi, {}, { student: hers, rules: flat });
-    expect(at('meals.byOffice')!.textContent).toContain('Die Wochentage trägt das Schulbüro ein.');
+    expect(at('meals.byOffice')!.textContent).toContain('Die Wochentage trägt das Sekretariat ein.');
     expect(at('meals.byOffice.call')!.getAttribute('href')).toBe('tel:+41260000100');
     expect(at('meals.edit')!.textContent).toContain('Menü ändern');
     expect(at('meals.end')).toBeNull();

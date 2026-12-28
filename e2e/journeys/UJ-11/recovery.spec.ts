@@ -81,7 +81,7 @@ test.describe('UJ-11 recovery of a staff member', () => {
     await server.quiesce();
     const told = (await mail.to(lukas.email))[0]!;
     expect(told.subject).toBe(`Wiederherstellung deines Kontos bei ${seed.school.name} eröffnet`);
-    expect(told.text).toContain('Warst du das nicht? Melde es sofort dem Schulbüro.');
+    expect(told.text).toContain('Warst du das nicht? Melde es sofort dem Sekretariat.');
     await his.reload();
     await expect(his.getByTestId('shell.app')).toBeVisible();
 

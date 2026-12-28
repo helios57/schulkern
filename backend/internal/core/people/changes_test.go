@@ -481,7 +481,7 @@ func TestLockAndUnlock(t *testing.T) {
 	run()
 	mails := box.To(t, email)
 	if len(mails) != 2 || mails[0].Subject != "Konto gesperrt" || !strings.Contains(mails[0].Text, "Hallo Robin") ||
-		!strings.Contains(mails[0].Text, "Schulbüro von Spiel-Schule") || strings.Contains(mails[0].Text, "Karin") {
+		!strings.Contains(mails[0].Text, "Sekretariat von Spiel-Schule") || strings.Contains(mails[0].Text, "Karin") {
 		t.Fatalf("lock mail: %v", mails)
 	}
 	// Locked: the sign-in form answers as always, but no link is sent. Locking again does nothing.

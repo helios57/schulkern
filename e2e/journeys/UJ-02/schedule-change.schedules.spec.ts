@@ -223,7 +223,7 @@ test.describe('UJ-02 a change of the half-days', () => {
     const form = page.getByTestId('schedule.form');
     const error = `Leo ist bis ${LAST_DAY} an der Schule. Danach ist keine Belegung möglich.`;
     await expect(form).toContainText(error);
-    await expect(form).toContainText('trägt zuerst das Schulbüro das Kind ein');
+    await expect(form).toContainText('trägt zuerst das Sekretariat das Kind ein');
     await expect(page.getByTestId('schedule.preview')).toHaveCount(0);
     await shot('UJ-02.E30', 'Schedule');
     await page.getByTestId('schedule.form.send').click();

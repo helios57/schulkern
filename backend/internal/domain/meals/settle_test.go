@@ -327,7 +327,7 @@ func TestStaffMeals_theOfficeTells(t *testing.T) {
 	if got := told(); got != "meals.own_cancelled Lukas, meals.own_added Lukas, meals.own_cancelled Lukas" {
 		t.Errorf("told: %s", got)
 	}
-	if text := meals.Renderers()[meals.KindOwnAdded].Render(i18n.DeCH, notify.View{Kind: meals.KindOwnAdded, Params: notify.Params{After: "2026-11-13"}}); text.What != "Das Schulbüro hat dich für das Mittagessen am Fr 13.11.2026 angemeldet." || text.Link != "/meals/staff" {
+	if text := meals.Renderers()[meals.KindOwnAdded].Render(i18n.DeCH, notify.View{Kind: meals.KindOwnAdded, Params: notify.Params{After: "2026-11-13"}}); text.What != "Das Sekretariat hat dich für das Mittagessen am Fr 13.11.2026 angemeldet." || text.Link != "/meals/staff" {
 		t.Errorf("the notice: %+v", text)
 	}
 	if got := trail(); got != "MEAL_DAY_CANCELLED STAFF 2026-11-12, MEAL_DAY_ADDED STAFF 2026-11-13, MEAL_DAY_CANCELLED STAFF 2026-11-13" {
@@ -351,7 +351,7 @@ func TestStaffMeals_theOfficeCancelsAGuest(t *testing.T) {
 		t.Errorf("told: %s", got)
 	}
 	kind := "meals.own_guest_cancelled"
-	if text := meals.Renderers()[kind].Render(i18n.DeCH, notify.View{Kind: kind, Params: notify.Params{After: "2026-11-17"}}); text.What != "Das Schulbüro hat das Essen deines Gastes am Di 17.11.2026 abgemeldet." || text.Link != "/meals/staff" {
+	if text := meals.Renderers()[kind].Render(i18n.DeCH, notify.View{Kind: kind, Params: notify.Params{After: "2026-11-17"}}); text.What != "Das Sekretariat hat das Essen deines Gastes am Di 17.11.2026 abgemeldet." || text.Link != "/meals/staff" {
 		t.Errorf("the notice: %+v", text)
 	}
 	if got := l.one(`SELECT string_agg(action || ' ' || field || ' ' || after_value, ', ') FROM admin_audit_log WHERE action LIKE 'MEAL_%'`); got != "MEAL_GUEST_CANCELLED guest_meal 2026-11-17" {

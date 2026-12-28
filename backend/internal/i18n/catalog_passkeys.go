@@ -20,13 +20,13 @@ func passkeyCatalogs() map[Locale]map[Key]string {
 			MailPasskeyAddedBody: "Hallo {first_name}\n\n" +
 				"Für dein Konto bei {school} ist jetzt ein Passkey gespeichert. Damit meldest du dich auf der Anmeldeseite an, ohne Passwort und Code:\n\n" +
 				"{link}\n\n" +
-				"Warst du das nicht? Melde dich an, entferne den Passkey unter «Konto» und melde es dem Schulbüro.\n\n" +
+				"Warst du das nicht? Melde dich an, entferne den Passkey unter «Konto» und melde es dem Sekretariat.\n\n" +
 				"{school}\n",
 			MailPasskeyRemovedSubject: "Anmeldemethode entfernt: Passkey",
 			MailPasskeyRemovedBody: "Hallo {first_name}\n\n" +
 				"Aus deinem Konto bei {school} wurde ein Passkey entfernt. Er gilt nicht mehr, und deine anderen Geräte sind abgemeldet. Mit dem Anmeldelink per E-Mail kommst du weiterhin hinein:\n\n" +
 				"{link}\n\n" +
-				"Warst du das nicht? Melde es sofort dem Schulbüro.\n\n" +
+				"Warst du das nicht? Melde es sofort dem Sekretariat.\n\n" +
 				"{school}\n",
 		},
 		FrCH: {

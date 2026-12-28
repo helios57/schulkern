@@ -187,7 +187,7 @@ test.describe('UJ-17 the roles of the contact persons', () => {
     await expect(onList).toHaveText('');
     await sandra.goto('/notifications');
     await expect(sandra.getByTestId('notifications.entry').first()).toContainText(
-      'Bei einem Notfallkontakt von Mael steht keine Rolle mehr: Das Schulbüro hat «Grossmutter» entfernt. Bitte wähle eine andere.',
+      'Bei einem Notfallkontakt von Mael steht keine Rolle mehr: Das Sekretariat hat «Grossmutter» entfernt. Bitte wähle eine andere.',
     );
     await openRoles(page);
     await page.getByRole('button', { name: 'Grossmutter entfernen' }).click();

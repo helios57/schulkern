@@ -63,7 +63,7 @@ test('Lukas eats every Tuesday and Thursday, swaps one of them himself, and nobo
   await expect(his.getByTestId('staff.weekly.line')).toHaveText(
     'Dienstag, Donnerstag · Lernwil · Vegetarisch · ab 12.01.2027',
   );
-  await expect(his).toContainText('Die Wochentage trägt das Schulbüro ein.');
+  await expect(his).toContainText('Die Wochentage trägt das Sekretariat ein.');
   await expect(his.getByTestId('staff.weekly.edit')).toHaveCount(0);
   await expect(lukas.locator('main')).toContainText(
     'Bis 08:00 am selben Tag abgemeldet, wird ein Essen nicht verrechnet.',
@@ -123,10 +123,10 @@ test('Lukas eats every Tuesday and Thursday, swaps one of them himself, and nobo
   await shot('UJ-03.S90', 'Kitchen', elena);
   await lukas.goto('/notifications');
   await expect(lukas.getByTestId('notifications.entry.what').first()).toHaveText(
-    'Das Schulbüro hat dein Mittagessen am Do 28.01.2027 abgemeldet.',
+    'Das Sekretariat hat dein Mittagessen am Do 28.01.2027 abgemeldet.',
   );
   await expect(lukas.locator('main')).toContainText(
-    'Das Schulbüro hat dich für das Mittagessen am Fr 29.01.2027 angemeldet.',
+    'Das Sekretariat hat dich für das Mittagessen am Fr 29.01.2027 angemeldet.',
   );
   await expect(lukas.locator('main')).toContainText(
     'Du bist ab Di 12.01.2027 jede Woche für das Mittagessen angemeldet: Dienstag, Donnerstag.',

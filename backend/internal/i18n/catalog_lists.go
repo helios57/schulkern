@@ -69,7 +69,7 @@ func listCatalogs() map[Locale]map[Key]string {
 			ListSearched: "Suche: «{text}»",
 			ListAsOf:     "Stand: {date}",
 			ListPrepared: "In Vorbereitung, Stand {date}", ListNoClass: "ohne Klasse",
-			NoticeTopicContactRole: "Notfallkontakte", NoticeContactRole: "Bei einem Notfallkontakt von {student} steht keine Rolle mehr: Das Schulbüro hat «{role}» entfernt. Bitte wähle eine andere.",
+			NoticeTopicContactRole: "Notfallkontakte", NoticeContactRole: "Bei einem Notfallkontakt von {student} steht keine Rolle mehr: Das Sekretariat hat «{role}» entfernt. Bitte wähle eine andere.",
 			ListClassesTitle: "{school} – Klassenliste {year}", ListClassesFile: "klassenliste", ListColCoach: "Coach", ListNoLevel: "ohne Stufe", ListTotal: "Total: {n}",
 			ListPhonesTitle: "Telefonnummern", ListPhonesFile: "telefonliste",
 			ListChildren: "{n} Kinder", ListChildrenOne: "1 Kind", ListSelection: "Auswahl: {n} von {of}", ListAllSites: "Alle Standorte", ListAllLevels: "Alle Stufen",

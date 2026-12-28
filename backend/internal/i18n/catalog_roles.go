@@ -24,7 +24,7 @@ func roleCatalogs() map[Locale]map[Key]string {
 				"Rollen: {before} → {after}\n" +
 				"Festgelegt von {actor}.\n\n" +
 				"Deine letzte Rolle bei {school} ist zu Ende, und damit dein Zugang für die Arbeit. Deine offenen Sitzungen sind beendet. Bist du auch Elternteil, meldest du dich wie bisher an.\n\n" +
-				"Fragen dazu beantwortet das Schulbüro von {school}.\n\n" +
+				"Fragen dazu beantwortet das Sekretariat von {school}.\n\n" +
 				"{school}\n",
 			NoticeTopicRoleDays:   "Rollen von {name}",
 			NoticeRoleDaysPlanned: "Die letzte Rolle endet am {day}, danach endet der Zugang. Wer etwas übernimmt, legst du mit dem Austritt auf der Personenseite fest.",
@@ -36,7 +36,7 @@ func roleCatalogs() map[Locale]map[Key]string {
 				"Rollen: {before} → {after}\n" +
 				"Geändert von {actor}.\n\n" +
 				"Heute ändert sich für dich nichts. An dem Tag, an dem eine Rolle beginnt, oder nach ihrem letzten Tag meldest du dich bei {school} neu an.\n\n" +
-				"Fragen dazu beantwortet das Schulbüro von {school}.\n\n" +
+				"Fragen dazu beantwortet das Sekretariat von {school}.\n\n" +
 				"{school}\n",
 		},
 		FrCH: {

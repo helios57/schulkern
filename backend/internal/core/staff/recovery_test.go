@@ -228,11 +228,11 @@ func TestRecovery_twoPeople(t *testing.T) {
 	}
 	// He is told at once, in his list and by an email of its own: he can object when it was not he.
 	f.run(t)
-	if n := f.newest(t, lukas, lukasID.Roles); !strings.Contains(n.What, "Warst du das nicht? Melde es sofort dem Schulbüro.") || n.Topic != "Wiederherstellung" {
+	if n := f.newest(t, lukas, lukasID.Roles); !strings.Contains(n.What, "Warst du das nicht? Melde es sofort dem Sekretariat.") || n.Topic != "Wiederherstellung" {
 		t.Fatalf("Lukas' notice: %+v", n)
 	}
 	if m := f.box.To(t, seed.Lukas.Email)[0]; m.Subject != "Wiederherstellung deines Kontos bei "+seed.SchoolName+" eröffnet" ||
-		!strings.Contains(m.Text, "Warst du das nicht? Melde es sofort dem Schulbüro.") || strings.Contains(m.Text, "/login/") || strings.Contains(m.Text, lost) {
+		!strings.Contains(m.Text, "Warst du das nicht? Melde es sofort dem Sekretariat.") || strings.Contains(m.Text, "/login/") || strings.Contains(m.Text, lost) {
 		t.Fatalf("Lukas' email: %s\n%s", m.Subject, m.Text)
 	}
 	if n := f.newest(t, karinID.UserID, karinID.Roles); n.What != "Für Lukas Meier eröffnet, wartet auf deine Bewilligung" || n.Topic != "Wiederherstellung" ||
@@ -285,7 +285,7 @@ func TestRecovery_twoPeople(t *testing.T) {
 	}
 	mail := f.box.To(t, seed.Lukas.Email)[0]
 	link := recoveryLink.FindStringSubmatch(mail.Text)
-	if link == nil || !strings.Contains(mail.Text, "15 Minuten") || !strings.Contains(mail.Text, "Warst du das nicht? Melde es sofort dem Schulbüro.") {
+	if link == nil || !strings.Contains(mail.Text, "15 Minuten") || !strings.Contains(mail.Text, "Warst du das nicht? Melde es sofort dem Sekretariat.") {
 		t.Fatalf("the link mail:\n%s", mail.Text)
 	}
 	back, _, err := f.auth.ConfirmLink(ctx, link[1])

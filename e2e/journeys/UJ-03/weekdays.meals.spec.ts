@@ -122,7 +122,7 @@ test.describe('UJ-03 meal weekdays per site', () => {
     await page.getByTestId('meals.extra.add').click();
     await expect(page.getByTestId('meals.notServed')).toContainText(ONLY);
     await expect(page.getByTestId('meals.office')).toHaveAttribute('href', `mailto:${seed.people.andrea.email}`);
-    await expect(page.getByTestId('meals.office')).toHaveText('Büro anschreiben');
+    await expect(page.getByTestId('meals.office')).toHaveText('Sekretariat anschreiben');
     await page.getByTestId('meals.edit').click();
     for (const weekday of [3, 5])
       await expect(page.locator('label', { has: page.getByTestId(`meals.form.day-${weekday}`) })).toContainText(

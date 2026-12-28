@@ -175,7 +175,7 @@
   "signin.off": "Aus",
   "signin.grade": "Eigenes Login ab",
   "signin.grade.help": "Ab dieser Klasse laden wir Schülerinnen und Schüler mit einem eigenen Login ein. Für jüngere Kinder planen die Eltern.",
-  "signin.help": "Jüngere Kinder haben kein Login: Ihre Eltern planen für sie, Coach oder Büro schreiben sie ein. Mitarbeitende melden sich immer mit einem zweiten Faktor an.",
+  "signin.help": "Jüngere Kinder haben kein Login: Ihre Eltern planen für sie, Coach oder Sekretariat schreiben sie ein. Mitarbeitende melden sich immer mit einem zweiten Faktor an.",
   "error.name": "Name fehlt.",
   "error.short": "Kurzname fehlt.",
   "error.nameLong": "Der Name ist zu lang: höchstens 100 Zeichen.",

@@ -90,7 +90,7 @@ test.describe('UJ-01 rights take effect live', () => {
     expect(mails).toHaveLength(1);
     expect(mails[0]!.subject).toBe('Konto gesperrt');
     expect(mails[0]!.text).toContain(`Hallo ${lukas.firstName}`);
-    expect(mails[0]!.text).toContain(`Fragen dazu beantwortet das Schulbüro von ${seed.school.name}.`);
+    expect(mails[0]!.text).toContain(`Fragen dazu beantwortet das Sekretariat von ${seed.school.name}.`);
     expect(mails[0]!.text).not.toContain(karin.lastName);
   });
 

@@ -151,6 +151,6 @@ describe('BusRidersPage', () => {
     const page = await render(() => Promise.reject(new GrpcError(GrpcStatus.PERMISSION_DENIED, 'student')));
     await page.type('bus.rider.out-1', 'dorf', 'change');
     await page.click('bus.rider.save');
-    expect(page.at('bus.rider.failed')!.textContent).toContain('jemand anderes im Schulbüro');
+    expect(page.at('bus.rider.failed')!.textContent).toContain('jemand anderes im Sekretariat');
   });
 });

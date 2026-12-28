@@ -60,7 +60,7 @@ func TestRenderExit(t *testing.T) {
 		{recovery("REPLACED"), "Für Lukas Meier: von einer anderen Person neu eröffnet"},
 		{recovery("EXPIRED"), "Für Lukas Meier: nach 24 Stunden ohne Entscheid beendet"},
 		{recovery("CLOSED"), "Für Lukas Meier: beendet, weil sich ein Konto oder eine Rolle geändert hat"},
-		{own(""), "Für dein Konto wurde eine Wiederherstellung eröffnet. Warst du das nicht? Melde es sofort dem Schulbüro."},
+		{own(""), "Für dein Konto wurde eine Wiederherstellung eröffnet. Warst du das nicht? Melde es sofort dem Sekretariat."},
 		{own("ENDED"), "Die Wiederherstellung deines Kontos wurde nicht bewilligt und ist beendet. An deinem Zugang hat sich nichts geändert."},
 		{own("ENDED_LOCKED"), "Die Wiederherstellung deines Kontos wurde nicht bewilligt und ist beendet."},
 	} {
