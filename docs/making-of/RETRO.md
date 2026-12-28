@@ -2,6 +2,23 @@
 
 One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, causes, measures. This file is history; the rules that follow from it stand in WORKFLOW and [AGENTS](../../AGENTS.md).
 
+## 2026-12-28, retro, planning and optimization round (trains 34 to 38)
+
+**Facts**
+
+- Of the last five trains, two had a red CI run (34 and 37). The one of train 37 was a real defect: the answer to a first click reset a box while the second choice was being saved.
+- A green CI run took 14 to 21 minutes. The slowest Go package took 541 seconds in CI; split in two, its larger part took 206 and 316 in two runs. `cmd/schulkern` took 352 and 246: the same package varies by a third from run to run.
+- The second fresh review found a blocker the first had not found in trains 37 and 38. Both were of one kind: what a person must not know could be concluded from a command, a job or a calendar, while the pages were right.
+- The full local run of train 38 was red after its Go tests, because a count in PLAN was not updated.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| Reads leave out a kept child by themselves, commands and jobs do not. | The shared definitions leave her out (`people.Hers`, `duty.Hooks.StandsInFor`, `onsite.TeamAt`); a walk over every command compares what a restricted person gets before and after the child moves ([#566](https://github.com/helios57/schulkern/issues/566)). |
+| A stale count is noticed only after the long gates. | `ci/steps.mjs check` runs first in a full local run and stops it when it is red, and the building agent runs it before its report. |
+| Reviews of a rewritten area read what the first review had read. | The brief of the second review names what the first only read and did not try, and asks for probes there. |
+
 ## 2026-12-26, after the twenty-sixth train (pull requests #528 and #529)
 
 **Facts**

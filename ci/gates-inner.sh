@@ -573,6 +573,15 @@ govulncheck() {
 npm_audit() { npm audit --omit=dev --audit-level=low; }
 
 gate install install
+# A full run judges the counts and the tags first: what is wrong there would fail only after the long gates.
+if [ -z "${GATES_ONLY:-}${GATES_EXCEPT:-}" ]; then
+  printf '\n=== steps ===\n'
+  if ! node ci/steps.mjs check > "$OUT/steps-first.txt" 2>&1; then
+    grep -v 'open in milestone' "$OUT/steps-first.txt"
+    echo "gates: stopped before the long gates: the step gate is red (ci/steps.mjs check); no other gate was judged"
+    exit 1
+  fi
+fi
 # always, whatever GATES_ONLY says; only the CI job that merges the reports of the parts opens no database and has none to sweep
 if [ "${GATES_ONLY:-}" != "install journeys-report" ]; then
   printf '\n=== db-sweep ===\n'

@@ -57,6 +57,8 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 28. **What is hidden is hidden at the door, and every door is listed:** a row that one group must not see yet is left out where the reader is known, never query by query, and who reads without a known account counts as the most restricted reader. The brief lists the ways out before the build: calls, files, calendar addresses, printed lists, jobs, emails and pushes. A comparison test with and without the row walks all of them.
 29. **A new constraint meets old rows:** a migration that adds one has a test that puts rows it would refuse in place before it runs. The new version must start there.
 30. **A field that saves at once keeps the last choice:** `[skSaved]` and `Turns` (FRONTEND-AND-UX §7). Its test chooses A, B, A with late answers and with a failed first one.
+31. **A command sees every child:** a page reads through views that leave out whom a pickup restriction keeps from the reader, a command and a job do not. Whatever a command decides by facts about other children takes them from `people.Hers`, `duty.Hooks.StandsInFor` or `onsite.TeamAt`. The test compares, for every child, what the page offers with what the server allows, before and after the kept child moves.
+32. **The second review tries what the first one only read:** its brief names those parts and asks for probes there.
 
 ## 4. Rounds
 
