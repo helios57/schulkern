@@ -34,7 +34,22 @@ func (s *site) asAdmin(userID string) context.Context {
 }
 
 func (s *site) setLevel(ctx context.Context, n int, student, level string) (*corev1.SetStudentLevelResponse, error) {
+	defer s.byHandOrGrade()
 	return s.svc.SetStudentLevel(ctx, &corev1.SetStudentLevelRequest{IdempotencyKey: key(n), StudentId: student, LevelId: level})
+}
+
+// byHandOrGrade: student_level_id looks for a level by hand only where the child has a row of one (0647), and says what it said before: the level by hand of the day,
+// else that of the grade.
+func (s *site) byHandOrGrade() {
+	s.t.Helper()
+	if n := s.count(`
+		SELECT count(*) FROM student_enrollments se
+		CROSS JOIN LATERAL generate_series(lower(se.active_period), least(coalesce(upper(se.active_period) - 1, 'infinity'), lower(se.active_period) + 400), interval '1 week') AS d(day)
+		CROSS JOIN LATERAL (VALUES (d.day::date), (d.day::date - 60)) AS since(day)
+		WHERE student_level_id(se.student_id, d.day::date, since.day) IS DISTINCT FROM coalesce(student_hand_level_id(se.student_id, d.day::date, since.day),
+		      (SELECT l.level_id FROM school_levels l WHERE se.grade BETWEEN l.grade_from AND l.grade_to))`); n != 0 {
+		s.t.Errorf("%d levels are another one", n)
+	}
 }
 
 // UJ-17.S76 (Go): the school admin sets Tim to another level for the school year and resets it; the person page and
