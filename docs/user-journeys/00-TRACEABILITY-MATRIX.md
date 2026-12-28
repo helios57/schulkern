@@ -136,6 +136,11 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-104` | MUST | Offerings copied with their enrolments | `UP-09`, `UP-04`, `UP-01` | `UJ-14.S46`, `UJ-14.E39`, `UJ-17.S216`, `UJ-17.S217`, `UJ-17.S219`, `UJ-17.E218`, `UJ-17.E219`, `UJ-17.E222`, `UJ-17.E223` |
 | `REQ-CUST-ACAD-105` | MUST | An epoch is copied once, by whom the school names | `UP-09`, `UP-04` | `UJ-17.S216`, `UJ-17.S217`, `UJ-17.S218`, `UJ-17.E220`, `UJ-17.E221` |
 | `REQ-CUST-ACAD-106` | MUST | The offerings of a module by epoch | `UP-04` | `UJ-14.S45`, `UJ-14.S46` |
+| `REQ-CUST-ACAD-110` | MUST | Special days (*Spezialtage*) | `UP-09`, `UP-01` | `UJ-17.S230`, `UJ-17.S235`, `UJ-17.E231`, `UJ-17.E232`, `UJ-17.E235` |
+| `REQ-CUST-ACAD-111` | MUST | Offerings of a special day | `UP-04`, `UP-09` | `UJ-17.S231`, `UJ-17.E232`, `UJ-17.E235` |
+| `REQ-CUST-ACAD-112` | MUST | Enrolment in a special day | `UP-01`, `UP-04` | `UJ-17.S232`, `UJ-17.S234`, `UJ-17.E233` |
+| `REQ-CUST-ACAD-113` | MUST | What takes place on a day | `UP-01`, `UP-04`, `UP-09` | `UJ-17.S232`, `UJ-17.S234`, `UJ-17.S235`, `UJ-17.E230`, `UJ-17.E231` |
+| `REQ-CUST-ACAD-114` | MUST | A usual offering whose teacher is away | `UP-09`, `UP-04` | `UJ-17.S233`, `UJ-17.E234` |
 | `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04`, `UP-11` | `UJ-07.S2`, `UJ-07.E2`, `UJ-07.E4` |
 | `REQ-CUST-OPS-013` | SHOULD | Menu & allergens | `UP-05`, `UP-01` | `UJ-03.S5` |
 | `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08`, `UP-12` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20`, `UJ-03.E11`, `UJ-03.E17`, `UJ-05.S41`, `UJ-03.S40`, `UJ-03.E40`, `UJ-03.S90`, `UJ-03.E87`, `UJ-03.E88` |

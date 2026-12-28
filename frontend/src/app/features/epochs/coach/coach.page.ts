@@ -1,3 +1,4 @@
+import { SpecialChoice, SpecialSlot } from '../special/special-slot';
 import { PeopleSearch } from '../../../core/lists/people-search';
 import { ListSearch } from '../../../core/lists/search';
 import { OwnText } from '../plan/own-text';
@@ -134,16 +135,19 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     RequestList,
     RouterLink,
     SeriesRemoval,
+    SpecialSlot,
     StudentFeedbackCard,
     StudentLevelPanel,
     TextWeek,
   ],
   templateUrl: './coach.page.html',
   host: { class: 'sk-page' },
-  providers: [PlanTexts],
+  providers: [PlanTexts, SpecialChoice],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoachPage {
+  /** Which week is on the screen: a special day stands in place of the usual one (issue 562). */
+  protected readonly special = inject(SpecialChoice);
   /** The colour a choice carries: its Art's, else its subject's (slice 2D.11). */
   protected readonly colourOf = colourOf;
   /** The built-in label of an offering's kind, for an Art without a label of its own. */

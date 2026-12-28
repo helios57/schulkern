@@ -130,6 +130,9 @@
     "features/epochs/office/taken-along.page": {
       "path": "/modules/taken/:id"
     },
+    "features/epochs/special/special-children": {
+      "path": "/modules/special/:id"
+    },
     "features/epochs/reports/coach-reports.page": {
       "path": "/coachees/reports"
     },
@@ -297,6 +300,8 @@
       "features/epochs/exports/exports.page",
       "features/epochs/office/catalog.page",
       "features/epochs/office/epochs.page",
+      "features/epochs/special/special-days.page",
+      "features/epochs/special/special-day.page",
       "features/epochs/office/module-import.page",
       "features/epochs/teacher/module-edit.page",
       "features/epochs/teacher/modules.page",
@@ -381,6 +386,8 @@
       "features/epochs/office/epoch-preparers",
       "features/epochs/office/several-panel",
       "features/epochs/plan/grid-unlock-several",
+      "features/epochs/special/special-day.form",
+      "features/epochs/special/special-offering.form",
       "core/people/coach-deputies"
     ]
   }

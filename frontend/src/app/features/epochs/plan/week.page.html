@@ -148,7 +148,7 @@
     </div>
   }
 
-  @if (runningToday()) {
+  @if (runningToday() && !special.today()) {
     <section class="sk-card sk-vstack" aria-labelledby="mw-today" data-e2e="week.next">
       <div>
         <div class="sk-over" data-e2e="week.today">{{ today() }}</div>
@@ -189,105 +189,110 @@
     </section>
   }
 
-  <sk-text-week />
-  <sk-nofixed-block [model]="m" />
+  <sk-special-slot [epochId]="epoch()?.id ?? ''" [studentId]="api.child()" />
+  @if (!special.shown()) {
+    <sk-text-week />
+    <sk-nofixed-block [model]="m" />
 
-  <section class="sk-vstack" [attr.aria-label]="i18n.t('plan.week')" data-e2e="week.grid">
-    <div class="sk-pl-grid">
-      @for (day of days; track day) {
-        <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">{{ dayName(day) }}</div>
-        @for (c of cells(day); track c.cell.window.row) {
-          <div
-            class="sk-pl-cell sk-wk-cell"
-            [style.--c]="day"
-            [style.--r]="c.line"
-            [style.--s]="c.lines"
-            data-e2e="week.cell"
-            [attr.data-day]="day"
-            [attr.data-window]="c.cell.extra ? 'extra' : c.cell.window.position"
-          >
-            <div class="sk-xs sk-muted sk-num sk-pl-time" data-e2e="week.cell.time">
-              <span class="sk-until-wide">{{ dayName(day) }} </span>{{ c.cell.window.startsAt }}–{{
-                c.cell.window.endsAt
-              }}
-            </div>
-            @if (c.cell.window.fixed) {
-              <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="week.cell.fixed">{{ c.cell.window.label }}</div>
-            } @else if (c.slots.length === 0 && c.cell.selfs.length === 0 && !c.cell.extra) {
-              <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="week.cell.free">
-                {{ i18n.t('plan.week.free') }}
+    <section class="sk-vstack" [attr.aria-label]="i18n.t('plan.week')" data-e2e="week.grid">
+      <div class="sk-pl-grid">
+        @for (day of days; track day) {
+          <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">{{ dayName(day) }}</div>
+          @for (c of cells(day); track c.cell.window.row) {
+            <div
+              class="sk-pl-cell sk-wk-cell"
+              [style.--c]="day"
+              [style.--r]="c.line"
+              [style.--s]="c.lines"
+              data-e2e="week.cell"
+              [attr.data-day]="day"
+              [attr.data-window]="c.cell.extra ? 'extra' : c.cell.window.position"
+            >
+              <div class="sk-xs sk-muted sk-num sk-pl-time" data-e2e="week.cell.time">
+                <span class="sk-until-wide">{{ dayName(day) }} </span>{{ c.cell.window.startsAt }}–{{
+                  c.cell.window.endsAt
+                }}
               </div>
-            }
-            @for (card of c.cards; track card.key) {
-              @if (card.module; as m) {
-                @let o = m.offering;
-                <div
-                  class="sk-slot sk-pl-slot"
-                  [class.sk-slot--pending]="!!m.state && m.state !== 'trial'"
-                  [class.sk-pl-other]="o.otherGrid"
-                  [attr.data-colour]="colourOf(o) || null"
-                  data-e2e="week.cell.slot"
-                >
-                  <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
-                  <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title0(o) }}</span>
-                  <sk-own-text [enrolment]="m.enrolment" [title]="title0(o)" />
-                  @if (m.when) {
-                    <span class="sk-xs sk-strong sk-num" data-e2e="week.cell.when">{{ m.when }}</span>
-                  }
-                  @if (o.otherGrid) {
-                    <span class="sk-xs sk-strong" data-e2e="week.cell.grid">{{ o.gridName }}</span>
-                  }
-                  @if (o.typeLabel || o.typeColour) {
-                    <span class="sk-xs sk-strong" data-e2e="week.cell.art">{{ o.typeLabel || kindText(o) }}</span>
-                  }
-                  <span class="sk-xs sk-pl-light" data-e2e="week.cell.meta">{{ meta(o) }}</span>
-                  @if (m.state) {
-                    <span class="sk-xs sk-strong" data-e2e="week.cell.state">{{ stateText(m.state) }}</span>
-                  }
-                  @if (o.excludedFromEvaluation) {
-                    <span class="sk-xs sk-strong" data-e2e="week.cell.excluded">{{ i18n.t('plan.excluded') }}</span>
-                  }
-                  @if (overlapped().has(o.id)) {
-                    <span skChip tone="warn" class="sk-xs" data-e2e="week.cell.overlap"
-                      ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
+              @if (c.cell.window.fixed) {
+                <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="week.cell.fixed">
+                  {{ c.cell.window.label }}
+                </div>
+              } @else if (c.slots.length === 0 && c.cell.selfs.length === 0 && !c.cell.extra) {
+                <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="week.cell.free">
+                  {{ i18n.t('plan.week.free') }}
+                </div>
+              }
+              @for (card of c.cards; track card.key) {
+                @if (card.module; as m) {
+                  @let o = m.offering;
+                  <div
+                    class="sk-slot sk-pl-slot"
+                    [class.sk-slot--pending]="!!m.state && m.state !== 'trial'"
+                    [class.sk-pl-other]="o.otherGrid"
+                    [attr.data-colour]="colourOf(o) || null"
+                    data-e2e="week.cell.slot"
+                  >
+                    <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
+                    <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title0(o) }}</span>
+                    <sk-own-text [enrolment]="m.enrolment" [title]="title0(o)" />
+                    @if (m.when) {
+                      <span class="sk-xs sk-strong sk-num" data-e2e="week.cell.when">{{ m.when }}</span>
+                    }
+                    @if (o.otherGrid) {
+                      <span class="sk-xs sk-strong" data-e2e="week.cell.grid">{{ o.gridName }}</span>
+                    }
+                    @if (o.typeLabel || o.typeColour) {
+                      <span class="sk-xs sk-strong" data-e2e="week.cell.art">{{ o.typeLabel || kindText(o) }}</span>
+                    }
+                    <span class="sk-xs sk-pl-light" data-e2e="week.cell.meta">{{ meta(o) }}</span>
+                    @if (m.state) {
+                      <span class="sk-xs sk-strong" data-e2e="week.cell.state">{{ stateText(m.state) }}</span>
+                    }
+                    @if (o.excludedFromEvaluation) {
+                      <span class="sk-xs sk-strong" data-e2e="week.cell.excluded">{{ i18n.t('plan.excluded') }}</span>
+                    }
+                    @if (overlapped().has(o.id)) {
+                      <span skChip tone="warn" class="sk-xs" data-e2e="week.cell.overlap"
+                        ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
+                      >
+                    }
+                  </div>
+                  @if (m.doubled; as titles) {
+                    <span skChip tone="warn" class="sk-pl-chip" data-e2e="week.cell.doubled"
+                      ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles }) }}</span
                     >
                   }
-                </div>
-                @if (m.doubled; as titles) {
-                  <span skChip tone="warn" class="sk-pl-chip" data-e2e="week.cell.doubled"
-                    ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles }) }}</span
+                } @else if (card.self; as s) {
+                  <div
+                    class="sk-slot sk-pl-slot sk-pl-self"
+                    [attr.data-colour]="s.typeColour || null"
+                    data-e2e="week.cell.self"
                   >
+                    <span class="sk-xs sk-num">{{ i18n.t('plan.self.tag') }}</span>
+                    <span class="sk-strong" lang="de" data-e2e="week.cell.self.title">{{ s.fields?.title }}</span>
+                    <span class="sk-xs sk-pl-light" data-e2e="week.cell.self.meta">{{ selfMeta(s) }}</span>
+                  </div>
+                } @else if (card.talk; as a) {
+                  <sk-coaching-card [appointment]="a" [timed]="c.cell.extra" />
                 }
-              } @else if (card.self; as s) {
-                <div
-                  class="sk-slot sk-pl-slot sk-pl-self"
-                  [attr.data-colour]="s.typeColour || null"
-                  data-e2e="week.cell.self"
-                >
-                  <span class="sk-xs sk-num">{{ i18n.t('plan.self.tag') }}</span>
-                  <span class="sk-strong" lang="de" data-e2e="week.cell.self.title">{{ s.fields?.title }}</span>
-                  <span class="sk-xs sk-pl-light" data-e2e="week.cell.self.meta">{{ selfMeta(s) }}</span>
-                </div>
-              } @else if (card.talk; as a) {
-                <sk-coaching-card [appointment]="a" [timed]="c.cell.extra" />
               }
-            }
-          </div>
+            </div>
+          }
         }
+      </div>
+      @if (closing()) {
+        <div class="sk-row sk-row--info" data-e2e="week.closing">
+          <sk-icon name="calendar" /><span class="sk-grow sk-min0">{{ closing() }}</span>
+        </div>
       }
-    </div>
-    @if (closing()) {
-      <div class="sk-row sk-row--info" data-e2e="week.closing">
-        <sk-icon name="calendar" /><span class="sk-grow sk-min0">{{ closing() }}</span>
-      </div>
-    }
-    @if (canPlan()) {
-      <div class="sk-actions sk-pl-actions" data-e2e="week.actions">
-        <a skButton routerLink="/plan" data-e2e="week.act.plan">{{ i18n.t('plan.week.act.plan') }}</a>
-        <a skButton routerLink="/plan/search" data-e2e="week.act.search">{{ i18n.t('plan.nav.search') }}</a>
-      </div>
-    }
-  </section>
+      @if (canPlan()) {
+        <div class="sk-actions sk-pl-actions" data-e2e="week.actions">
+          <a skButton routerLink="/plan" data-e2e="week.act.plan">{{ i18n.t('plan.week.act.plan') }}</a>
+          <a skButton routerLink="/plan/search" data-e2e="week.act.search">{{ i18n.t('plan.nav.search') }}</a>
+        </div>
+      }
+    </section>
+  }
 
   <sk-calendar-export [kind]="calendarKind()" />
 }

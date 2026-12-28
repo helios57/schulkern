@@ -23,12 +23,11 @@ CREATE INDEX special_days_epoch_idx ON special_days (epoch_id, first_day);
 CREATE INDEX special_days_released_idx ON special_days (first_day, last_day) WHERE released_at IS NOT NULL;
 COMMENT ON TABLE special_days IS 'retention: ACADEMIC (the special days of an epoch)';
 
--- For whom it holds: a site, a level, a level at a site; classes; single children.
+-- For whom it holds: a site, a level, a level at a site, or without both every child; classes; single children.
 CREATE TABLE special_day_places (
     special_day_id uuid NOT NULL REFERENCES special_days (special_day_id) ON DELETE CASCADE,
     site_id        uuid REFERENCES sites (site_id) ON DELETE CASCADE,
     level_id       uuid REFERENCES school_levels (level_id) ON DELETE CASCADE,
-    CHECK (site_id IS NOT NULL OR level_id IS NOT NULL),
     UNIQUE NULLS NOT DISTINCT (special_day_id, site_id, level_id)
 );
 COMMENT ON TABLE special_day_places IS 'retention: NONE (no personal data)';
@@ -115,14 +114,14 @@ COMMENT ON TABLE offering_covers IS 'retention: ACADEMIC (what an offering does 
 
 -- The functions name no schema and set no search path: what is hidden from a reader (a pickup restriction, a quiet enrolment) is hidden in them too.
 
--- How closely a special day, released or not, holds for a child on a day: 0 she is named, 1 her class, 2 her site and level (the level her epoch began
--- with, as in her plan); NULL when it does not hold for her, or she is not enrolled.
+-- How closely a special day, released or not, holds for a child on a day: 0 she is named, 1 her class, 2 her level at her site, 3 one of the two, 4 the
+-- whole school (the level her epoch began with, as in her plan); NULL when it does not hold for her, or she is not enrolled.
 CREATE FUNCTION special_day_rank(p_special uuid, p_student uuid, p_day date) RETURNS integer LANGUAGE sql STABLE AS $$
     SELECT CASE WHEN EXISTS (SELECT 1 FROM special_day_students x WHERE x.special_day_id = p_special AND x.student_id = p_student) THEN 0
                 WHEN EXISTS (SELECT 1 FROM special_day_classes x WHERE x.special_day_id = p_special AND x.class_id = se.class_id) THEN 1
-                WHEN EXISTS (SELECT 1 FROM special_day_places x WHERE x.special_day_id = p_special
-                             AND (x.site_id IS NULL OR x.site_id = student_site_id(p_student, p_day))
-                             AND (x.level_id IS NULL OR x.level_id = student_level_id(p_student, p_day, epoch_begins(p_day)))) THEN 2 END
+                ELSE (SELECT min(2 + num_nulls(x.site_id, x.level_id)) FROM special_day_places x WHERE x.special_day_id = p_special
+                      AND (x.site_id IS NULL OR x.site_id = student_site_id(p_student, p_day))
+                      AND (x.level_id IS NULL OR x.level_id = student_level_id(p_student, p_day, epoch_begins(p_day)))) END
     FROM student_enrollments se WHERE se.student_id = p_student AND se.active_period @> p_day LIMIT 1
 $$;
 

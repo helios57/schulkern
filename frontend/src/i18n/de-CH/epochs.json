@@ -1179,5 +1179,6 @@
   "taken.reason.series": "gehört zu einer Reihe, die als Ganzes eingeschrieben wird",
   "taken.reason.confirmed": "der Plan ist schon bestätigt, der Coach entscheidet",
   "coach.cell.quiet": "Mitkopiert: Die Familie sieht es, wenn du den Plan bestätigst.",
-  "coach.cell.clashes": "Zur gleichen Zeit wie {titles}. Entscheide vor dem Bestätigen, was bleibt."
+  "coach.cell.clashes": "Zur gleichen Zeit wie {titles}. Entscheide vor dem Bestätigen, was bleibt.",
+  "specials": "Spezialtage"
 }

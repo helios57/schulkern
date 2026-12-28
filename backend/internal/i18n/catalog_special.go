@@ -30,11 +30,11 @@ func specialCatalogs() map[Locale]map[Key]string {
 	return map[Locale]map[Key]string{
 		DeCH: {
 			NoticeTopicSpecial:           "Spezialtage",
-			NoticeSpecialReleased:        "{name}: «{title}», {after}. An diesen Tagen gilt dieser Stundenplan statt des üblichen.",
-			NoticeSpecialReleasedWindow:  "{name}: «{title}», {after}. An diesen Tagen gilt dieser Stundenplan statt des üblichen. Einschreiben von {from} bis {until}.",
+			NoticeSpecialReleased:        "{name}: «{title}», {after}. An diesen Tagen gilt dieser Plan statt des üblichen.",
+			NoticeSpecialReleasedWindow:  "{name}: «{title}», {after}. An diesen Tagen gilt dieser Plan statt des üblichen. Einschreiben von {from} bis {until}.",
 			NoticeSpecialChanged:         "{name}: Neu gilt «{title}», {after} (bisher {before}).",
 			NoticeSpecialWindow:          "{name}: Für «{title}», {after}, könnt ihr neu von {from} bis {until} einschreiben.",
-			NoticeSpecialEnded:           "{name}: «{title}», {after}, gilt nicht mehr. Es gilt wieder der übliche Stundenplan.",
+			NoticeSpecialEnded:           "{name}: «{title}», {after}, gilt nicht mehr. Es gilt wieder der übliche Plan.",
 			NoticeSpecialConfirmed:       "{name} hat einen Platz in «{title}» ({before}).",
 			NoticeSpecialWaitlisted:      "{name} steht auf der Warteliste von «{title}» ({before}).",
 			NoticeSpecialRemoved:         "{name} ist nicht mehr in «{title}» ({before}).",

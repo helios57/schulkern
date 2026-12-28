@@ -1,5 +1,6 @@
 import { OwnText } from './own-text';
 import { PlanTexts } from './plan-texts';
+import { SpecialChoice, SpecialSlot } from '../special/special-slot';
 import { TextWeek } from './text-week';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -69,13 +70,14 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     NoFixedBlock,
     PrintButton,
     RouterLink,
+    SpecialSlot,
     SurveyTodo,
     OwnText,
     TextWeek,
   ],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
-  providers: [EvaluationApi, PlanTexts],
+  providers: [EvaluationApi, PlanTexts, SpecialChoice],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyWeekPage {
@@ -113,6 +115,9 @@ export class MyWeekPage {
         : c.cell.window.endsAt;
     return placedIn(this.coaching.list(), day, c.cell.window.startsAt, end);
   }
+
+  /** Which week is on the screen: a special day stands in place of the usual one (issue 562). */
+  protected readonly special = inject(SpecialChoice);
 
   protected readonly days = WEEKDAYS;
   protected readonly model = signal<PlanModel | undefined>(undefined);

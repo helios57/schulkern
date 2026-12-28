@@ -20,6 +20,7 @@ import { SchoolGrids } from './plan/school-grids';
 import { SelfModuleApi } from './plan/self-module.api';
 import { SelfModulePage } from './plan/self-module.page';
 import { MyWeekPage } from './plan/week.page';
+import { SpecialChoice } from './special/special-slot';
 import { KindsApi } from './office/kinds.api';
 import { ModuleEditPage } from './teacher/module-edit.page';
 import { ModulesApi } from './teacher/modules.api';
@@ -81,6 +82,7 @@ async function open(page: Type<unknown>, api: object): Promise<Page> {
   const empty = { changes: signal(0), appointments: signal(0), many: () => false, follow: () => undefined };
   TestBed.configureTestingModule({
     providers: [
+      SpecialChoice,
       provideRouter([
         { path: 'other', canMatch: [() => new Promise<boolean>((resolve) => (pass = resolve))], children: [] },
         { path: '**', children: [] },

@@ -10,6 +10,13 @@
       i18n.t('epochs.catalog.title')
     }}</a>
     @if (!denied()) {
+      <a
+        skButton
+        routerLink="/modules/special"
+        [queryParams]="{ epoch: epochs()[0]?.id || null }"
+        data-e2e="epochs.special"
+        ><sk-icon name="calendar" />{{ i18n.t('epochs.specials') }}</a
+      >
       <button skButton (click)="add()" data-e2e="epochs.add"><sk-icon name="plus" />{{ i18n.t('epochs.add') }}</button>
     }
   </div>

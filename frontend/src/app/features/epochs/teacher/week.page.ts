@@ -1,3 +1,4 @@
+import { SpecialChoice, SpecialSlot } from '../special/special-slot';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SingleFlight } from '../../../core/rpc/single-flight';
@@ -38,7 +39,8 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-teacher-week-page',
-  imports: [CalendarExport, Chip, CoachingCard, DecisionCard, Icon, ReportSlot, RouterLink],
+  imports: [CalendarExport, Chip, CoachingCard, DecisionCard, Icon, ReportSlot, RouterLink, SpecialSlot],
+  providers: [SpecialChoice],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +52,8 @@ export class TeacherWeekPage {
   protected kindText(o: Offering): string {
     return kindName(this.i18n, o.moduleKind);
   }
+  /** Which week is on the screen: a special day stands in place of the usual one (issue 562). */
+  protected readonly special = inject(SpecialChoice);
   protected readonly i18n = inject(I18n);
   private readonly api = inject(TeacherApi);
   private readonly requests = inject(RequestsApi);

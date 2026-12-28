@@ -52,7 +52,7 @@ func checkDay(f *epochsv1.SpecialDayFields) (d day, err error) {
 		return d, command.Invalid("audience")
 	}
 	for _, p := range f.GetPlaces() {
-		if p.GetSiteId() == "" && p.GetLevelId() == "" || p.GetSiteId() != "" && !command.IsUUID(p.GetSiteId()) || p.GetLevelId() != "" && !command.IsUUID(p.GetLevelId()) {
+		if p.GetSiteId() != "" && !command.IsUUID(p.GetSiteId()) || p.GetLevelId() != "" && !command.IsUUID(p.GetLevelId()) {
 			return d, command.Invalid("audience")
 		}
 	}

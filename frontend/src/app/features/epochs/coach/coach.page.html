@@ -487,232 +487,248 @@
                   }
                 </div>
               }
-              @if (readOnly()) {
-                <div class="sk-until-wide">
-                  <div class="sk-seg sk-pl-days" role="group" [attr.aria-label]="i18n.t('plan.days')">
-                    @for (day of days; track day) {
-                      <button
-                        type="button"
-                        [attr.aria-pressed]="day === tab()"
-                        (click)="selectDay(day)"
-                        data-e2e="coach.day"
-                      >
-                        {{ dayShort(day) }}
-                      </button>
-                    }
-                  </div>
-                </div>
-              }
-              <section class="sk-pl-grid" [attr.aria-label]="i18n.t('epochs.coach.week')" data-e2e="coach.grid">
-                @for (day of days; track day) {
-                  <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">
-                    {{ dayName(day) }}
-                  </div>
-                  @for (cell of cells(day); track cell.window.row) {
-                    <div
-                      class="sk-pl-cell"
-                      [class.sk-only-wide]="readOnly() && day !== tab()"
-                      [style.--c]="day"
-                      [style.--r]="cell.line"
-                      data-e2e="coach.cell"
-                      [attr.data-day]="day"
-                      [attr.data-window]="cell.extra ? 'extra' : cell.window.position"
-                    >
-                      <div class="sk-xs sk-muted sk-num sk-pl-time">
-                        <span class="sk-until-wide">{{ dayName(day) }} </span>{{ cell.window.startsAt }}–{{
-                          cell.window.endsAt
-                        }}
-                      </div>
-                      @if (cell.window.fixed) {
-                        <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="coach.cell.fixed">
-                          {{ cell.window.label }}
-                        </div>
-                      } @else if (cell.held.length === 0 && cell.selfs.length === 0 && !cell.extra) {
-                        <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="coach.cell.free">
-                          {{ i18n.t('epochs.coach.cell.free') }}
-                        </div>
+              <sk-special-slot [epochId]="planEpoch()" [studentId]="selected()" />
+              @if (!special.shown()) {
+                @if (readOnly()) {
+                  <div class="sk-until-wide">
+                    <div class="sk-seg sk-pl-days" role="group" [attr.aria-label]="i18n.t('plan.days')">
+                      @for (day of days; track day) {
+                        <button
+                          type="button"
+                          [attr.aria-pressed]="day === tab()"
+                          (click)="selectDay(day)"
+                          data-e2e="coach.day"
+                        >
+                          {{ dayShort(day) }}
+                        </button>
                       }
-                      @for (card of cell.cards; track card.key) {
-                        @if (card.self; as sm) {
-                          <div class="sk-slot sk-pl-slot" data-e2e="coach.cell.self">
-                            <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{ sm.fields?.title }}</span>
-                            <span class="sk-xs sk-num" data-e2e="coach.cell.meta"
-                              >{{ i18n.t('epochs.coach.cell.self') }} · {{ sm.startsAt }}–{{ sm.endsAt }}</span
-                            >
+                    </div>
+                  </div>
+                }
+                <section class="sk-pl-grid" [attr.aria-label]="i18n.t('epochs.coach.week')" data-e2e="coach.grid">
+                  @for (day of days; track day) {
+                    <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">
+                      {{ dayName(day) }}
+                    </div>
+                    @for (cell of cells(day); track cell.window.row) {
+                      <div
+                        class="sk-pl-cell"
+                        [class.sk-only-wide]="readOnly() && day !== tab()"
+                        [style.--c]="day"
+                        [style.--r]="cell.line"
+                        data-e2e="coach.cell"
+                        [attr.data-day]="day"
+                        [attr.data-window]="cell.extra ? 'extra' : cell.window.position"
+                      >
+                        <div class="sk-xs sk-muted sk-num sk-pl-time">
+                          <span class="sk-until-wide">{{ dayName(day) }} </span>{{ cell.window.startsAt }}–{{
+                            cell.window.endsAt
+                          }}
+                        </div>
+                        @if (cell.window.fixed) {
+                          <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="coach.cell.fixed">
+                            {{ cell.window.label }}
                           </div>
-                        } @else if (card.module; as h) {
-                          <div
-                            class="sk-slot sk-pl-slot"
-                            [class.sk-pl-other]="h.offering.otherGrid"
-                            [class.sk-slot--pending]="
-                              h.enrolment.status === en.ENROLMENT_STATUS_PENDING ||
-                              h.enrolment.status === en.ENROLMENT_STATUS_REQUESTED
-                            "
-                            [attr.data-colour]="colourOf(h.offering) || null"
-                            data-e2e="coach.cell.slot"
-                          >
-                            <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{ title(h.offering) }}</span>
-                            <sk-own-text [enrolment]="h.enrolment.id" [title]="title(h.offering)" />
-                            @if (h.offering.otherGrid) {
-                              <span class="sk-xs sk-strong" data-e2e="coach.cell.grid">{{ h.offering.gridName }}</span>
-                            }
-                            @if (overlapped().has(h.offering.id)) {
-                              <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.overlap"
-                                ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
+                        } @else if (cell.held.length === 0 && cell.selfs.length === 0 && !cell.extra) {
+                          <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="coach.cell.free">
+                            {{ i18n.t('epochs.coach.cell.free') }}
+                          </div>
+                        }
+                        @for (card of cell.cards; track card.key) {
+                          @if (card.self; as sm) {
+                            <div class="sk-slot sk-pl-slot" data-e2e="coach.cell.self">
+                              <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{
+                                sm.fields?.title
+                              }}</span>
+                              <span class="sk-xs sk-num" data-e2e="coach.cell.meta"
+                                >{{ i18n.t('epochs.coach.cell.self') }} · {{ sm.startsAt }}–{{ sm.endsAt }}</span
                               >
-                            }
-                            @if (h.offering.typeLabel || h.offering.typeColour) {
-                              <span class="sk-xs sk-strong" data-e2e="coach.cell.art">{{
-                                h.offering.typeLabel || kindText(h.offering)
+                            </div>
+                          } @else if (card.module; as h) {
+                            <div
+                              class="sk-slot sk-pl-slot"
+                              [class.sk-pl-other]="h.offering.otherGrid"
+                              [class.sk-slot--pending]="
+                                h.enrolment.status === en.ENROLMENT_STATUS_PENDING ||
+                                h.enrolment.status === en.ENROLMENT_STATUS_REQUESTED
+                              "
+                              [attr.data-colour]="colourOf(h.offering) || null"
+                              data-e2e="coach.cell.slot"
+                            >
+                              <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{
+                                title(h.offering)
                               }}</span>
-                            }
-                            @if (h.offering.excludedFromEvaluation) {
-                              <span class="sk-xs sk-strong" data-e2e="coach.cell.excluded">{{
-                                i18n.t('plan.excluded')
-                              }}</span>
-                            }
-                            @if (readOnly()) {
-                              <span class="sk-xs sk-num" data-e2e="coach.cell.meta">{{ choiceMeta(h.offering) }}</span>
-                            } @else if (ownTimes(h.offering, cell.window); as when) {
-                              <span class="sk-xs sk-num" data-e2e="coach.cell.when">{{ when }}</span>
-                            }
-                            @if (h.enrolment.status === en.ENROLMENT_STATUS_CONFIRMED && readOnly()) {
-                              <span class="sk-xs" data-e2e="coach.cell.state">{{
-                                i18n.t('epochs.coach.cell.confirmed')
-                              }}</span>
-                            } @else if (h.enrolment.status === en.ENROLMENT_STATUS_REQUESTED) {
-                              <span class="sk-xs" data-e2e="coach.cell.state">{{
-                                i18n.t('epochs.coach.cell.requested')
-                              }}</span>
-                            } @else if (h.enrolment.status === en.ENROLMENT_STATUS_PENDING) {
-                              <span class="sk-xs" data-e2e="coach.cell.state">{{
-                                i18n.t('epochs.coach.cell.waiting')
-                              }}</span>
-                            } @else if (h.enrolment.status === en.ENROLMENT_STATUS_WAITLISTED) {
-                              <span class="sk-xs" data-e2e="coach.cell.state">{{
-                                i18n.t('epochs.coach.cell.waitlisted')
-                              }}</span>
-                            }
-                            @if (readOnly() && h.enrolment.enteredByName) {
-                              <span class="sk-xs" data-e2e="coach.cell.entered">{{
-                                i18n.t('plan.enteredBy', { name: h.enrolment.enteredByName })
-                              }}</span>
-                            }
-                            @if (readOnly() && h.enrolment.studentNote) {
-                              <span class="sk-xs" lang="de" data-e2e="coach.cell.note"
-                                >«{{ h.enrolment.studentNote }}»</span
-                              >
-                            }
-                            @if (!readOnly() && h.offering.series?.wholeYear) {
-                              <span class="sk-xs" data-e2e="coach.cell.whole">{{
-                                i18n.t('plan.series.lineWhole', {
-                                  from: h.offering.series?.firstEpoch,
-                                  to: h.offering.series?.lastEpoch,
-                                })
-                              }}</span>
-                              <sk-series-removal
-                                [studentId]="selected()"
-                                [offeringId]="h.offering.id"
-                                [title]="title(h.offering)"
-                                [epochNumber]="h.offering.epochNumber"
-                                (removed)="levelSaved()"
-                              />
-                            }
-                            @if (h.enrolment.trial) {
-                              <span class="sk-xs" data-e2e="coach.cell.trial">{{
-                                i18n.t('epochs.coach.cell.trial')
-                              }}</span>
-                            }
-                            @if (h.enrolment.quiet) {
-                              <span class="sk-xs" data-e2e="coach.cell.quiet">{{
-                                i18n.t('epochs.coach.cell.quiet')
-                              }}</span>
-                              @if (h.enrolment.clashesWith.length > 0) {
-                                <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.clashes"
+                              <sk-own-text [enrolment]="h.enrolment.id" [title]="title(h.offering)" />
+                              @if (h.offering.otherGrid) {
+                                <span class="sk-xs sk-strong" data-e2e="coach.cell.grid">{{
+                                  h.offering.gridName
+                                }}</span>
+                              }
+                              @if (overlapped().has(h.offering.id)) {
+                                <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.overlap"
+                                  ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
+                                >
+                              }
+                              @if (h.offering.typeLabel || h.offering.typeColour) {
+                                <span class="sk-xs sk-strong" data-e2e="coach.cell.art">{{
+                                  h.offering.typeLabel || kindText(h.offering)
+                                }}</span>
+                              }
+                              @if (h.offering.excludedFromEvaluation) {
+                                <span class="sk-xs sk-strong" data-e2e="coach.cell.excluded">{{
+                                  i18n.t('plan.excluded')
+                                }}</span>
+                              }
+                              @if (readOnly()) {
+                                <span class="sk-xs sk-num" data-e2e="coach.cell.meta">{{
+                                  choiceMeta(h.offering)
+                                }}</span>
+                              } @else if (ownTimes(h.offering, cell.window); as when) {
+                                <span class="sk-xs sk-num" data-e2e="coach.cell.when">{{ when }}</span>
+                              }
+                              @if (h.enrolment.status === en.ENROLMENT_STATUS_CONFIRMED && readOnly()) {
+                                <span class="sk-xs" data-e2e="coach.cell.state">{{
+                                  i18n.t('epochs.coach.cell.confirmed')
+                                }}</span>
+                              } @else if (h.enrolment.status === en.ENROLMENT_STATUS_REQUESTED) {
+                                <span class="sk-xs" data-e2e="coach.cell.state">{{
+                                  i18n.t('epochs.coach.cell.requested')
+                                }}</span>
+                              } @else if (h.enrolment.status === en.ENROLMENT_STATUS_PENDING) {
+                                <span class="sk-xs" data-e2e="coach.cell.state">{{
+                                  i18n.t('epochs.coach.cell.waiting')
+                                }}</span>
+                              } @else if (h.enrolment.status === en.ENROLMENT_STATUS_WAITLISTED) {
+                                <span class="sk-xs" data-e2e="coach.cell.state">{{
+                                  i18n.t('epochs.coach.cell.waitlisted')
+                                }}</span>
+                              }
+                              @if (readOnly() && h.enrolment.enteredByName) {
+                                <span class="sk-xs" data-e2e="coach.cell.entered">{{
+                                  i18n.t('plan.enteredBy', { name: h.enrolment.enteredByName })
+                                }}</span>
+                              }
+                              @if (readOnly() && h.enrolment.studentNote) {
+                                <span class="sk-xs" lang="de" data-e2e="coach.cell.note"
+                                  >«{{ h.enrolment.studentNote }}»</span
+                                >
+                              }
+                              @if (!readOnly() && h.offering.series?.wholeYear) {
+                                <span class="sk-xs" data-e2e="coach.cell.whole">{{
+                                  i18n.t('plan.series.lineWhole', {
+                                    from: h.offering.series?.firstEpoch,
+                                    to: h.offering.series?.lastEpoch,
+                                  })
+                                }}</span>
+                                <sk-series-removal
+                                  [studentId]="selected()"
+                                  [offeringId]="h.offering.id"
+                                  [title]="title(h.offering)"
+                                  [epochNumber]="h.offering.epochNumber"
+                                  (removed)="levelSaved()"
+                                />
+                              }
+                              @if (h.enrolment.trial) {
+                                <span class="sk-xs" data-e2e="coach.cell.trial">{{
+                                  i18n.t('epochs.coach.cell.trial')
+                                }}</span>
+                              }
+                              @if (h.enrolment.quiet) {
+                                <span class="sk-xs" data-e2e="coach.cell.quiet">{{
+                                  i18n.t('epochs.coach.cell.quiet')
+                                }}</span>
+                                @if (h.enrolment.clashesWith.length > 0) {
+                                  <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.clashes"
+                                    ><sk-icon name="alert" />{{
+                                      i18n.t('epochs.coach.cell.clashes', {
+                                        titles: h.enrolment.clashesWith.join(', '),
+                                      })
+                                    }}</span
+                                  >
+                                }
+                              }
+                              @if (askedOf(h.enrolment.id); as asked) {
+                                <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.asked"
                                   ><sk-icon name="alert" />{{
-                                    i18n.t('epochs.coach.cell.clashes', { titles: h.enrolment.clashesWith.join(', ') })
+                                    i18n.t(
+                                      asked.comment ? 'epochs.coach.cell.asked' : 'epochs.coach.cell.asked.plain',
+                                      {
+                                        teacher: asked.teacherName,
+                                        comment: asked.comment,
+                                      }
+                                    )
                                   }}</span
                                 >
                               }
-                            }
-                            @if (askedOf(h.enrolment.id); as asked) {
-                              <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.asked"
-                                ><sk-icon name="alert" />{{
-                                  i18n.t(asked.comment ? 'epochs.coach.cell.asked' : 'epochs.coach.cell.asked.plain', {
-                                    teacher: asked.teacherName,
-                                    comment: asked.comment,
-                                  })
-                                }}</span
-                              >
-                            }
-                            @if (removable(h)) {
-                              @if (removing() === h.enrolment.id) {
-                                <span class="sk-xs" data-e2e="coach.remove.ask">{{
-                                  i18n.t('epochs.coach.remove.ask', { title: title(h.offering), name: firstName() })
-                                }}</span>
-                                <button
-                                  type="button"
-                                  class="sk-btn"
-                                  [disabled]="busy()"
-                                  (click)="decideEnrolment(h.enrolment.id, false)"
-                                  data-e2e="coach.remove.confirm"
-                                >
-                                  {{ i18n.t('epochs.coach.remove.confirm') }}
-                                </button>
-                                <button
-                                  type="button"
-                                  class="sk-btn sk-btn--ghost"
-                                  (click)="removing.set('')"
-                                  data-e2e="coach.remove.cancel"
-                                >
-                                  {{ i18n.t('epochs.coach.remove.cancel') }}
-                                </button>
-                              } @else {
-                                @if (h.enrolment.trial) {
+                              @if (removable(h)) {
+                                @if (removing() === h.enrolment.id) {
+                                  <span class="sk-xs" data-e2e="coach.remove.ask">{{
+                                    i18n.t('epochs.coach.remove.ask', { title: title(h.offering), name: firstName() })
+                                  }}</span>
                                   <button
                                     type="button"
-                                    class="sk-btn sk-btn--primary"
+                                    class="sk-btn"
                                     [disabled]="busy()"
-                                    (click)="decideEnrolment(h.enrolment.id, true)"
-                                    data-e2e="coach.trial.convert"
+                                    (click)="decideEnrolment(h.enrolment.id, false)"
+                                    data-e2e="coach.remove.confirm"
                                   >
-                                    {{ i18n.t('epochs.coach.trial.convert') }}
+                                    {{ i18n.t('epochs.coach.remove.confirm') }}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="sk-btn sk-btn--ghost"
+                                    (click)="removing.set('')"
+                                    data-e2e="coach.remove.cancel"
+                                  >
+                                    {{ i18n.t('epochs.coach.remove.cancel') }}
+                                  </button>
+                                } @else {
+                                  @if (h.enrolment.trial) {
+                                    <button
+                                      type="button"
+                                      class="sk-btn sk-btn--primary"
+                                      [disabled]="busy()"
+                                      (click)="decideEnrolment(h.enrolment.id, true)"
+                                      data-e2e="coach.trial.convert"
+                                    >
+                                      {{ i18n.t('epochs.coach.trial.convert') }}
+                                    </button>
+                                  }
+                                  <button
+                                    type="button"
+                                    class="sk-btn"
+                                    [disabled]="busy()"
+                                    (click)="removing.set(h.enrolment.id)"
+                                    [attr.data-e2e]="h.enrolment.trial ? 'coach.trial.remove' : 'coach.cell.remove'"
+                                  >
+                                    {{
+                                      i18n.t(
+                                        h.enrolment.trial
+                                          ? 'epochs.coach.trial.remove'
+                                          : askedOf(h.enrolment.id)
+                                            ? 'epochs.coach.cell.removeAsked'
+                                            : 'epochs.coach.cell.remove'
+                                      )
+                                    }}
                                   </button>
                                 }
-                                <button
-                                  type="button"
-                                  class="sk-btn"
-                                  [disabled]="busy()"
-                                  (click)="removing.set(h.enrolment.id)"
-                                  [attr.data-e2e]="h.enrolment.trial ? 'coach.trial.remove' : 'coach.cell.remove'"
-                                >
-                                  {{
-                                    i18n.t(
-                                      h.enrolment.trial
-                                        ? 'epochs.coach.trial.remove'
-                                        : askedOf(h.enrolment.id)
-                                          ? 'epochs.coach.cell.removeAsked'
-                                          : 'epochs.coach.cell.remove'
-                                    )
-                                  }}
-                                </button>
                               }
-                            }
-                            @if (others(cell, h.offering); as titles) {
-                              <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.doubled"
-                                ><sk-icon name="alert" />{{ i18n.t('epochs.coach.cell.doubled', { titles }) }}</span
-                              >
-                            }
-                          </div>
+                              @if (others(cell, h.offering); as titles) {
+                                <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.doubled"
+                                  ><sk-icon name="alert" />{{ i18n.t('epochs.coach.cell.doubled', { titles }) }}</span
+                                >
+                              }
+                            </div>
+                          }
+                          @if (card.talk; as a) {
+                            <sk-coaching-card [appointment]="a" mode="coach" />
+                          }
                         }
-                        @if (card.talk; as a) {
-                          <sk-coaching-card [appointment]="a" mode="coach" />
-                        }
-                      }
-                    </div>
+                      </div>
+                    }
                   }
-                }
-              </section>
+                </section>
+              }
               @for (s of m.plan.selfModules; track s.id) {
                 <div class="sk-sm-other" data-e2e="coach.self">
                   <span class="sk-sm" lang="de" data-e2e="coach.self.title">{{ s.fields?.title }}</span>

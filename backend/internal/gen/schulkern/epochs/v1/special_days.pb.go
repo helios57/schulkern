@@ -88,7 +88,7 @@ func (SpecialEnrolmentState) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_special_days_proto_rawDescGZIP(), []int{0}
 }
 
-// A place a special day holds for: a site, a level, or a level at a site.
+// A place a special day holds for: a site, a level, or a level at a site; without both every child of the school.
 type SpecialDayPlace struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The site (UUID); empty is every site.
@@ -409,7 +409,7 @@ type SpecialDay struct {
 	Released bool `protobuf:"varint,3,opt,name=released,proto3" json:"released,omitempty"`
 	// The version for the next change.
 	RowVersion int64 `protobuf:"varint,4,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
-	// The names of whom it holds for: "Mittelstufe, Spielhausen", a class, a child.
+	// The names of whom it holds for: "Mittelstufe, Spielhausen", a class, a child; empty is every child of the school.
 	Audience []string `protobuf:"bytes,5,rep,name=audience,proto3" json:"audience,omitempty"`
 	// How many children it holds for.
 	Children int32 `protobuf:"varint,6,opt,name=children,proto3" json:"children,omitempty"`

@@ -1179,5 +1179,6 @@
   "taken.reason.series": "belongs to a series that is enrolled as a whole",
   "taken.reason.confirmed": "the plan is already confirmed, the coach decides",
   "coach.cell.quiet": "Copied: the family sees it when you confirm the plan.",
-  "coach.cell.clashes": "At the same time as {titles}. Decide what stays before you confirm."
+  "coach.cell.clashes": "At the same time as {titles}. Decide what stays before you confirm.",
+  "specials": "Special days"
 }

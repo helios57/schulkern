@@ -381,5 +381,6 @@
   "offer.taken.why.closed": "période d’inscription close",
   "offer.taken.why.capacity": "l’offre est complète",
   "offer.taken.why.other": "nécessite une justification",
-  "offer.taken.someone": "un enfant"
+  "offer.taken.someone": "un enfant",
+  "specials": "Journées spéciales"
 }

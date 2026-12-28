@@ -247,6 +247,7 @@ func (s *site) weeks(ctx context.Context, student string) []*epochsv1.SpecialWee
 
 // Before the release nobody of a family finds the special week and the usual plan holds; from the release on it takes the place of the usual plan of the
 // children it holds for, and of nobody else, in the calendar, on the day sheet and for the check-in; after the deletion the usual plan holds again.
+// @UJ-17.E230
 func TestSpecialDay_takesThePlaceOfThePlan(t *testing.T) {
 	s := newSite(t)
 	admin := s.staff(authz.RoleSchoolAdmin)
@@ -350,6 +351,7 @@ func cells(sheet *epochsv1.GetDaySheetResponse, id string) string {
 }
 
 // Whoever it names more closely wins: a child by her name before her class, her class before her level; and a child who changes the class follows it.
+// @UJ-17.E231
 func TestSpecialDay_forWhom(t *testing.T) {
 	s := newSite(t)
 	admin := s.staff(authz.RoleSchoolAdmin)
@@ -363,6 +365,10 @@ func TestSpecialDay_forWhom(t *testing.T) {
 	}
 	which := func(student string) string {
 		return s.id(`SELECT coalesce((SELECT name FROM special_days WHERE special_day_id = special_day_of($1::uuid, '2026-11-09')), '')`, student)
+	}
+	of("everybody", func(f *epochsv1.SpecialDayFields) { f.Places = []*epochsv1.SpecialDayPlace{{}} })
+	if which(emma) != "everybody" || which(leo) != "everybody" {
+		t.Errorf("the whole school: Emma %q, Leo %q", which(emma), which(leo))
 	}
 	of("level", func(f *epochsv1.SpecialDayFields) { f.Places = []*epochsv1.SpecialDayPlace{{LevelId: level}} })
 	if which(emma) != "level" {
@@ -380,6 +386,7 @@ func TestSpecialDay_forWhom(t *testing.T) {
 }
 
 // Who may what, and what a form refuses.
+// @UJ-17.E232
 func TestSpecialDay_rights(t *testing.T) {
 	s := newSite(t)
 	admin, ruth, petra := s.staff(authz.RoleSchoolAdmin), s.as(s.user("Ruth Ammann")), s.as(s.user("Petra Lang"))
@@ -461,6 +468,7 @@ func TestSpecialDay_rights(t *testing.T) {
 }
 
 // The window, the draw and the waitlist; the teacher's children count, and nobody of the family is told more than she needs.
+// @UJ-17.E233
 func TestSpecialDay_enrolment(t *testing.T) {
 	s := newSite(t)
 	admin, ruth := s.staff(authz.RoleSchoolAdmin), s.as(s.user("Ruth Ammann"))
@@ -546,6 +554,7 @@ func TestSpecialDay_enrolment(t *testing.T) {
 }
 
 // Petra holds a usual offering at the same time: the school admin drops it on that day or names somebody else, and only whom it concerns hears.
+// @UJ-17.E234
 func TestSpecialDay_cover(t *testing.T) {
 	s := newSite(t)
 	admin := s.staff(authz.RoleSchoolAdmin)
@@ -614,6 +623,7 @@ func TestSpecialDay_cover(t *testing.T) {
 }
 
 // A change of a released special week is told once: old and new dates to whom it held for, the release to who is new, the end to who is out of it.
+// @UJ-17.E235
 func TestSpecialDay_change(t *testing.T) {
 	s := newSite(t)
 	admin, ruth := s.staff(authz.RoleSchoolAdmin), s.as(s.user("Ruth Ammann"))

@@ -190,196 +190,205 @@
     <span><sk-icon name="alert" />{{ i18n.t('plan.legend.rule') }}</span>
   </div>
 
-  <sk-nofixed-block [model]="m" [editable]="true" [canRemove]="canPick()" [busy]="busy()" (removed)="remove($event)" />
-  @if (canPropose()) {
-    <div class="sk-actions" data-e2e="plan.self.actions">
-      <a routerLink="/plan/self-module" [queryParams]="proposeParams()" class="sk-btn" data-e2e="plan.self.propose">{{
-        i18n.t(behalfName() ? 'plan.self.record' : 'plan.self.propose')
-      }}</a>
-    </div>
-  }
-
-  <div class="sk-until-wide">
-    <div class="sk-seg sk-pl-days" role="group" [attr.aria-label]="i18n.t('plan.days')">
-      @for (d of days; track d) {
-        <button type="button" [attr.aria-pressed]="d === day()" (click)="selectDay(d)" data-e2e="plan.day">
-          {{ tabLabel(d) }} <span class="sk-xs sk-num" data-e2e="plan.day.count">{{ m.progress(d) }}</span>
-        </button>
-      }
-    </div>
-  </div>
-
-  <section class="sk-pl-grid" [attr.aria-label]="i18n.t('plan.week')" data-e2e="plan.grid">
-    @for (d of days; track d) {
-      <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="d" [style.--r]="1">{{ dayNames(d) }}</div>
+  <sk-special-slot [epochId]="m.grid.epoch?.id ?? ''" [studentId]="api.behalf() || api.child()" />
+  @if (!special.shown()) {
+    <sk-nofixed-block
+      [model]="m"
+      [editable]="true"
+      [canRemove]="canPick()"
+      [busy]="busy()"
+      (removed)="remove($event)"
+    />
+    @if (canPropose()) {
+      <div class="sk-actions" data-e2e="plan.self.actions">
+        <a routerLink="/plan/self-module" [queryParams]="proposeParams()" class="sk-btn" data-e2e="plan.self.propose">{{
+          i18n.t(behalfName() ? 'plan.self.record' : 'plan.self.propose')
+        }}</a>
+      </div>
     }
-    @for (x of cells(); track `${x.weekday}-${x.cell.window.row}`) {
-      <div
-        class="sk-pl-cell"
-        [class.sk-only-wide]="x.weekday !== day()"
-        [style.--c]="x.weekday"
-        [style.--r]="x.line"
-        data-e2e="plan.cell"
-        [attr.data-day]="x.weekday"
-        [attr.data-window]="x.cell.extra ? 'extra' : x.cell.window.position"
-      >
-        <div class="sk-xs sk-muted sk-num sk-pl-time">{{ x.cell.window.startsAt }}–{{ x.cell.window.endsAt }}</div>
-        @for (m of x.cell.selfs; track m.id) {
-          <div class="sk-row sk-pl-self" data-e2e="plan.self" [attr.data-self]="m.id">
-            <span class="sk-pl-text">
-              <span class="sk-strong sk-pl-title" lang="de" data-e2e="plan.self.title">{{ m.fields?.title }}</span>
-              <span class="sk-xs sk-muted" data-e2e="plan.self.meta">{{ selfMeta(m) }}</span>
-              @if (m.typeColour) {
-                <span class="sk-subj sk-xs" [attr.data-colour]="m.typeColour" data-e2e="plan.self.art">{{
-                  m.typeLabel || i18n.t('plan.self.tag')
-                }}</span>
-              }
-              @if (othersOf(x.cell, m); as titles) {
-                <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.self.doubled"
-                  ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles }) }}</span
-                >
-              }
-            </span>
-            <a
-              [routerLink]="['/plan/self-module', m.id]"
-              class="sk-btn sk-btn--ghost sk-btn--icon sk-pl-info"
-              [attr.aria-label]="i18n.t('plan.self.title.new')"
-              data-e2e="plan.self.open"
-              ><sk-icon name="info"
-            /></a>
-          </div>
+
+    <div class="sk-until-wide">
+      <div class="sk-seg sk-pl-days" role="group" [attr.aria-label]="i18n.t('plan.days')">
+        @for (d of days; track d) {
+          <button type="button" [attr.aria-pressed]="d === day()" (click)="selectDay(d)" data-e2e="plan.day">
+            {{ tabLabel(d) }} <span class="sk-xs sk-num" data-e2e="plan.day.count">{{ m.progress(d) }}</span>
+          </button>
         }
-        @if (x.cell.window.fixed) {
-          <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="plan.fixed">
-            {{ x.cell.window.label }}<span class="sk-pl-light">{{ i18n.t('plan.fixed') }}</span>
-          </div>
-        } @else if (x.cell.covered && x.cell.chosen) {
-          <div class="sk-slot sk-pl-slot" data-e2e="plan.covered">
-            {{ x.cell.chosen.moduleTitle
-            }}<span class="sk-pl-light">{{ i18n.t('plan.until', { time: x.cell.window.endsAt }) }}</span>
-          </div>
-        } @else if (!x.cell.extra || x.options > 0) {
-          <div role="radiogroup" class="sk-pl-group" [attr.aria-label]="cellLabel(x.weekday, x.cell)">
-            @for (o of options(x.cell); track o.offering.id) {
-              <div class="sk-pl-optrow">
+      </div>
+    </div>
+
+    <section class="sk-pl-grid" [attr.aria-label]="i18n.t('plan.week')" data-e2e="plan.grid">
+      @for (d of days; track d) {
+        <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="d" [style.--r]="1">{{ dayNames(d) }}</div>
+      }
+      @for (x of cells(); track `${x.weekday}-${x.cell.window.row}`) {
+        <div
+          class="sk-pl-cell"
+          [class.sk-only-wide]="x.weekday !== day()"
+          [style.--c]="x.weekday"
+          [style.--r]="x.line"
+          data-e2e="plan.cell"
+          [attr.data-day]="x.weekday"
+          [attr.data-window]="x.cell.extra ? 'extra' : x.cell.window.position"
+        >
+          <div class="sk-xs sk-muted sk-num sk-pl-time">{{ x.cell.window.startsAt }}–{{ x.cell.window.endsAt }}</div>
+          @for (m of x.cell.selfs; track m.id) {
+            <div class="sk-row sk-pl-self" data-e2e="plan.self" [attr.data-self]="m.id">
+              <span class="sk-pl-text">
+                <span class="sk-strong sk-pl-title" lang="de" data-e2e="plan.self.title">{{ m.fields?.title }}</span>
+                <span class="sk-xs sk-muted" data-e2e="plan.self.meta">{{ selfMeta(m) }}</span>
+                @if (m.typeColour) {
+                  <span class="sk-subj sk-xs" [attr.data-colour]="m.typeColour" data-e2e="plan.self.art">{{
+                    m.typeLabel || i18n.t('plan.self.tag')
+                  }}</span>
+                }
+                @if (othersOf(x.cell, m); as titles) {
+                  <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.self.doubled"
+                    ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles }) }}</span
+                  >
+                }
+              </span>
+              <a
+                [routerLink]="['/plan/self-module', m.id]"
+                class="sk-btn sk-btn--ghost sk-btn--icon sk-pl-info"
+                [attr.aria-label]="i18n.t('plan.self.title.new')"
+                data-e2e="plan.self.open"
+                ><sk-icon name="info"
+              /></a>
+            </div>
+          }
+          @if (x.cell.window.fixed) {
+            <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="plan.fixed">
+              {{ x.cell.window.label }}<span class="sk-pl-light">{{ i18n.t('plan.fixed') }}</span>
+            </div>
+          } @else if (x.cell.covered && x.cell.chosen) {
+            <div class="sk-slot sk-pl-slot" data-e2e="plan.covered">
+              {{ x.cell.chosen.moduleTitle
+              }}<span class="sk-pl-light">{{ i18n.t('plan.until', { time: x.cell.window.endsAt }) }}</span>
+            </div>
+          } @else if (!x.cell.extra || x.options > 0) {
+            <div role="radiogroup" class="sk-pl-group" [attr.aria-label]="cellLabel(x.weekday, x.cell)">
+              @for (o of options(x.cell); track o.offering.id) {
+                <div class="sk-pl-optrow">
+                  <button
+                    type="button"
+                    role="radio"
+                    class="sk-row sk-pl-option"
+                    [class.sk-pl-other]="o.offering.otherGrid"
+                    [attr.aria-checked]="o.on"
+                    [attr.aria-disabled]="canPick() || lateStaff() ? null : 'true'"
+                    (click)="pick(x.cell, o.offering)"
+                    data-e2e="plan.option"
+                    [attr.data-offering]="o.offering.id"
+                  >
+                    <span class="sk-pl-dot" aria-hidden="true"></span>
+                    <span class="sk-pl-text">
+                      <span class="sk-strong sk-pl-title" lang="de" data-e2e="plan.option.title">{{ o.title }}</span>
+                      @if (o.offering.otherGrid) {
+                        <span class="sk-xs sk-strong" data-e2e="plan.option.grid">{{ o.offering.gridName }}</span>
+                      }
+                      @if (o.topic) {
+                        <span class="sk-xs">{{ o.topic }}</span>
+                      }
+                      <span class="sk-xs sk-strong sk-num" data-e2e="plan.option.when">{{ o.when }}</span>
+                      <span class="sk-xs sk-muted" data-e2e="plan.option.meta">{{ o.meta }}</span>
+                      @if (o.offering.subjectName) {
+                        <span
+                          class="sk-subj sk-xs sk-pl-subject"
+                          [attr.data-colour]="colourOf(o.offering) || null"
+                          data-e2e="plan.option.subject"
+                          >{{ o.offering.subjectName }}</span
+                        >
+                      }
+                      @if (overlapped().has(o.offering.id)) {
+                        <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.option.overlap"
+                          ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
+                        >
+                      }
+                      @if (o.doubled) {
+                        <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.option.doubled"
+                          ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles: o.doubled }) }}</span
+                        >
+                      }
+                      @if (o.chip; as chip) {
+                        <span skChip [tone]="chip.tone" class="sk-pl-chip" data-e2e="plan.option.chip"
+                          ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{
+                            i18n.t(chip.key, { title: chip.title ?? '' })
+                          }}</span
+                        >
+                      }
+                      @if (o.offering.excludedFromEvaluation) {
+                        <span skChip class="sk-pl-chip" data-e2e="plan.option.excluded"
+                          ><sk-icon name="minus" />{{ i18n.t('plan.excluded') }}</span
+                        >
+                      }
+                      @if (o.entered) {
+                        <span class="sk-xs sk-muted" data-e2e="plan.option.entered">{{ o.entered }}</span>
+                      }
+                      @if (o.decided) {
+                        <span class="sk-xs sk-muted" data-e2e="plan.option.decided">{{ o.decided }}</span>
+                      }
+                      @if (o.waitlist) {
+                        <span class="sk-xs sk-muted" data-e2e="plan.option.waitlist">{{
+                          i18n.t('plan.waitlistNote', { title: o.waitlist })
+                        }}</span>
+                      }
+                      @if (o.limit) {
+                        <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.limit">{{ o.limit }}</span>
+                      }
+                      @if (o.offering.series; as series) {
+                        <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.series">{{
+                          i18n.t(series.wholeYear ? 'plan.series.lineWhole' : 'plan.series.line', {
+                            from: series.firstEpoch,
+                            to: series.lastEpoch,
+                          })
+                        }}</span>
+                        @if (series.wholeYear && o.on) {
+                          <span class="sk-xs" data-e2e="plan.option.whole">{{ i18n.t('plan.series.wholeStop') }}</span>
+                        }
+                      }
+                    </span>
+                  </button>
+                  @if (o.info) {
+                    <a
+                      [routerLink]="['/plan/offerings', o.offering.id]"
+                      class="sk-btn sk-btn--ghost sk-btn--icon sk-pl-info"
+                      [attr.aria-label]="i18n.t('plan.info.link', { title: o.title })"
+                      data-e2e="plan.option.info"
+                      ><sk-icon name="info"
+                    /></a>
+                  }
+                </div>
+              }
+
+              @if (!x.cell.covered) {
                 <button
                   type="button"
                   role="radio"
                   class="sk-row sk-pl-option"
-                  [class.sk-pl-other]="o.offering.otherGrid"
-                  [attr.aria-checked]="o.on"
-                  [attr.aria-disabled]="canPick() || lateStaff() ? null : 'true'"
-                  (click)="pick(x.cell, o.offering)"
-                  data-e2e="plan.option"
-                  [attr.data-offering]="o.offering.id"
+                  [attr.aria-checked]="!x.cell.chosen"
+                  [attr.aria-disabled]="canPick() ? null : 'true'"
+                  (click)="free(x.cell)"
+                  data-e2e="plan.free"
                 >
                   <span class="sk-pl-dot" aria-hidden="true"></span>
-                  <span class="sk-pl-text">
-                    <span class="sk-strong sk-pl-title" lang="de" data-e2e="plan.option.title">{{ o.title }}</span>
-                    @if (o.offering.otherGrid) {
-                      <span class="sk-xs sk-strong" data-e2e="plan.option.grid">{{ o.offering.gridName }}</span>
-                    }
-                    @if (o.topic) {
-                      <span class="sk-xs">{{ o.topic }}</span>
-                    }
-                    <span class="sk-xs sk-strong sk-num" data-e2e="plan.option.when">{{ o.when }}</span>
-                    <span class="sk-xs sk-muted" data-e2e="plan.option.meta">{{ o.meta }}</span>
-                    @if (o.offering.subjectName) {
-                      <span
-                        class="sk-subj sk-xs sk-pl-subject"
-                        [attr.data-colour]="colourOf(o.offering) || null"
-                        data-e2e="plan.option.subject"
-                        >{{ o.offering.subjectName }}</span
-                      >
-                    }
-                    @if (overlapped().has(o.offering.id)) {
-                      <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.option.overlap"
-                        ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
-                      >
-                    }
-                    @if (o.doubled) {
-                      <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.option.doubled"
-                        ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles: o.doubled }) }}</span
-                      >
-                    }
-                    @if (o.chip; as chip) {
-                      <span skChip [tone]="chip.tone" class="sk-pl-chip" data-e2e="plan.option.chip"
-                        ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{
-                          i18n.t(chip.key, { title: chip.title ?? '' })
-                        }}</span
-                      >
-                    }
-                    @if (o.offering.excludedFromEvaluation) {
-                      <span skChip class="sk-pl-chip" data-e2e="plan.option.excluded"
-                        ><sk-icon name="minus" />{{ i18n.t('plan.excluded') }}</span
-                      >
-                    }
-                    @if (o.entered) {
-                      <span class="sk-xs sk-muted" data-e2e="plan.option.entered">{{ o.entered }}</span>
-                    }
-                    @if (o.decided) {
-                      <span class="sk-xs sk-muted" data-e2e="plan.option.decided">{{ o.decided }}</span>
-                    }
-                    @if (o.waitlist) {
-                      <span class="sk-xs sk-muted" data-e2e="plan.option.waitlist">{{
-                        i18n.t('plan.waitlistNote', { title: o.waitlist })
-                      }}</span>
-                    }
-                    @if (o.limit) {
-                      <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.limit">{{ o.limit }}</span>
-                    }
-                    @if (o.offering.series; as series) {
-                      <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.series">{{
-                        i18n.t(series.wholeYear ? 'plan.series.lineWhole' : 'plan.series.line', {
-                          from: series.firstEpoch,
-                          to: series.lastEpoch,
-                        })
-                      }}</span>
-                      @if (series.wholeYear && o.on) {
-                        <span class="sk-xs" data-e2e="plan.option.whole">{{ i18n.t('plan.series.wholeStop') }}</span>
-                      }
-                    }
-                  </span>
+                  <span class="sk-pl-text"
+                    ><span class="sk-strong sk-muted">{{ i18n.t('plan.free') }}</span></span
+                  >
                 </button>
-                @if (o.info) {
-                  <a
-                    [routerLink]="['/plan/offerings', o.offering.id]"
-                    class="sk-btn sk-btn--ghost sk-btn--icon sk-pl-info"
-                    [attr.aria-label]="i18n.t('plan.info.link', { title: o.title })"
-                    data-e2e="plan.option.info"
-                    ><sk-icon name="info"
-                  /></a>
-                }
-              </div>
-            }
-
-            @if (!x.cell.covered) {
-              <button
-                type="button"
-                role="radio"
-                class="sk-row sk-pl-option"
-                [attr.aria-checked]="!x.cell.chosen"
-                [attr.aria-disabled]="canPick() ? null : 'true'"
-                (click)="free(x.cell)"
-                data-e2e="plan.free"
-              >
-                <span class="sk-pl-dot" aria-hidden="true"></span>
-                <span class="sk-pl-text"
-                  ><span class="sk-strong sk-muted">{{ i18n.t('plan.free') }}</span></span
-                >
-              </button>
-            }
-          </div>
-        }
-        @for (h of x.cell.held; track h.enrolment.id) {
-          <sk-own-text [enrolment]="h.enrolment.id" [title]="h.offering.moduleTitle" [weekly]="false" />
-        }
-        @for (a of coachingIn(x.weekday, x.cell); track a.id) {
-          <sk-coaching-card [appointment]="a" [timed]="x.cell.extra" />
-        }
-      </div>
-    }
-  </section>
+              }
+            </div>
+          }
+          @for (h of x.cell.held; track h.enrolment.id) {
+            <sk-own-text [enrolment]="h.enrolment.id" [title]="h.offering.moduleTitle" [weekly]="false" />
+          }
+          @for (a of coachingIn(x.weekday, x.cell); track a.id) {
+            <sk-coaching-card [appointment]="a" [timed]="x.cell.extra" />
+          }
+        </div>
+      }
+    </section>
+  }
 
   @if (sheet(); as pending) {
     <sk-enrol-sheet

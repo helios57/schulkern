@@ -37079,7 +37079,7 @@
         "description": "A special day.",
         "properties": {
           "audience": {
-            "description": "The names of whom it holds for: \"Mittelstufe, Spielhausen\", a class, a child.",
+            "description": "The names of whom it holds for: \"Mittelstufe, Spielhausen\", a class, a child; empty is every child of the school.",
             "items": {
               "type": "string"
             },
@@ -37198,7 +37198,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.SpecialDayPlace": {
-        "description": "A place a special day holds for: a site, a level, or a level at a site.",
+        "description": "A place a special day holds for: a site, a level, or a level at a site; without both every child of the school.",
         "properties": {
           "levelId": {
             "description": "The level (UUID); empty is every level.",

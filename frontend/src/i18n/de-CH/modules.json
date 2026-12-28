@@ -381,5 +381,6 @@
   "offer.taken.why.closed": "Einschreibefenster geschlossen",
   "offer.taken.why.capacity": "das Angebot ist voll",
   "offer.taken.why.other": "braucht eine Begründung",
-  "offer.taken.someone": "einem Kind"
+  "offer.taken.someone": "einem Kind",
+  "specials": "Spezialtage"
 }

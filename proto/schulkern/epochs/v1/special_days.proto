@@ -71,7 +71,7 @@ enum SpecialEnrolmentState {
   SPECIAL_ENROLMENT_STATE_WAITLISTED = 4;
 }
 
-// A place a special day holds for: a site, a level, or a level at a site.
+// A place a special day holds for: a site, a level, or a level at a site; without both every child of the school.
 message SpecialDayPlace {
   // The site (UUID); empty is every site.
   string site_id = 1;
@@ -133,7 +133,7 @@ message SpecialDay {
   bool released = 3;
   // The version for the next change.
   int64 row_version = 4;
-  // The names of whom it holds for: "Mittelstufe, Spielhausen", a class, a child.
+  // The names of whom it holds for: "Mittelstufe, Spielhausen", a class, a child; empty is every child of the school.
   repeated string audience = 5;
   // How many children it holds for.
   int32 children = 6;

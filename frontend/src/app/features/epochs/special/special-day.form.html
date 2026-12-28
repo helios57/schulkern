@@ -1,0 +1,283 @@
+<form class="sk-card sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="special.form">
+  @if (day()) {
+    <h2 class="sk-h2 sk-m0">{{ i18n.t('special.form.edit') }}</h2>
+  }
+  <sk-field
+    [label]="i18n.t('special.form.name')"
+    [error]="error() === 'name' ? i18n.t('special.error.name') : undefined"
+  >
+    <input
+      skInput
+      type="text"
+      autocomplete="off"
+      maxlength="80"
+      [value]="draft().name"
+      (input)="set({ name: value($event) })"
+      data-e2e="special.form.name"
+    />
+  </sk-field>
+  <div class="sk-sp-two">
+    <sk-field
+      [label]="i18n.t('special.form.first')"
+      [error]="error() === 'days' ? i18n.t('special.error.days') : undefined"
+    >
+      <input
+        skDate
+        skInput
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+        [value]="draft().first"
+        (input)="set({ first: value($event) })"
+        data-e2e="special.form.first"
+      />
+    </sk-field>
+    <sk-field [label]="i18n.t('special.form.last')">
+      <input
+        skDate
+        skInput
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+        [value]="draft().last"
+        (input)="set({ last: value($event) })"
+        data-e2e="special.form.last"
+      />
+    </sk-field>
+  </div>
+
+  <fieldset class="sk-sp-set" data-e2e="special.form.for">
+    <legend class="sk-h3">{{ i18n.t('special.form.for') }}</legend>
+    <p class="sk-help sk-m0">{{ i18n.t('special.form.for.help') }}</p>
+    @for (p of draft().places; track $index) {
+      <div class="sk-sp-line" data-e2e="special.form.place">
+        <select
+          class="sk-input"
+          [attr.aria-label]="i18n.t('special.form.site')"
+          (change)="place($index, { siteId: value($event) })"
+          data-e2e="special.form.place.site"
+        >
+          <option value="" [selected]="!p.siteId">{{ i18n.t('special.form.allSites') }}</option>
+          @for (s of options().sites; track s.id) {
+            <option [value]="s.id" [selected]="s.id === p.siteId">{{ s.name }}</option>
+          }
+        </select>
+        <select
+          class="sk-input"
+          [attr.aria-label]="i18n.t('special.form.level')"
+          (change)="place($index, { levelId: value($event) })"
+          data-e2e="special.form.place.level"
+        >
+          <option value="" [selected]="!p.levelId">{{ i18n.t('special.form.allLevels') }}</option>
+          @for (l of options().levels; track l.id) {
+            <option [value]="l.id" [selected]="l.id === p.levelId">{{ l.name }}</option>
+          }
+        </select>
+        <button
+          skButton
+          variant="ghost"
+          [attr.aria-label]="i18n.t('special.form.remove')"
+          (click)="set({ places: without(draft().places, $index) })"
+          data-e2e="special.form.place.remove"
+        >
+          <sk-icon name="close" />
+        </button>
+      </div>
+    }
+    <button skButton class="sk-self-start" (click)="addPlace()" data-e2e="special.form.place.add">
+      <sk-icon name="plus" />{{ i18n.t('special.form.addPlace') }}
+    </button>
+    <div class="sk-sp-checks" role="group" [attr.aria-label]="i18n.t('special.form.classes')">
+      @for (c of options().classes; track c.id) {
+        <label class="sk-check" data-e2e="special.form.class">
+          <input
+            type="checkbox"
+            [checked]="draft().classIds.includes(c.id)"
+            (change)="toggleClass(c.id, checked($event))"
+          />{{ c.name }}
+        </label>
+      }
+    </div>
+    <sk-field [label]="i18n.t('special.form.child')">
+      <input
+        skInput
+        type="search"
+        autocomplete="off"
+        maxlength="100"
+        [value]="query()"
+        (input)="query.set(value($event))"
+        data-e2e="special.form.child.search"
+      />
+    </sk-field>
+    @if (found().length > 0) {
+      <div class="sk-cluster">
+        @for (s of found(); track s.id) {
+          <button skButton (click)="addChild(s.id)" data-e2e="special.form.child.pick">
+            <sk-icon name="plus" />{{ s.name }}
+          </button>
+        }
+      </div>
+    }
+    @if (children().length > 0) {
+      <ul class="sk-list">
+        @for (c of children(); track c.id) {
+          <li data-e2e="special.form.child">
+            <span class="sk-list-main">{{ c.name }}</span>
+            <button
+              skButton
+              variant="ghost"
+              [attr.aria-label]="i18n.t('special.form.removeChild', { name: c.name })"
+              (click)="set({ studentIds: without(draft().studentIds, $index) })"
+            >
+              <sk-icon name="close" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (error() === 'audience') {
+      <p class="sk-error sk-m0" role="alert" data-e2e="special.form.for.error">
+        {{ i18n.t('special.error.audience') }}
+      </p>
+    }
+  </fieldset>
+
+  <fieldset class="sk-sp-set" data-e2e="special.form.times">
+    <legend class="sk-h3">{{ i18n.t('special.form.times') }}</legend>
+    @if (options().grids.length > 0) {
+      <sk-field [label]="i18n.t('special.form.takeOver')" [help]="i18n.t('special.form.takeOver.help')">
+        <select #grid skInput (change)="takeOver(value($event)); grid.value = ''" data-e2e="special.form.takeOver">
+          <option value="">{{ i18n.t('special.form.choose') }}</option>
+          @for (g of options().grids; track g.id) {
+            <option [value]="g.id">{{ g.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    @for (t of draft().times; track $index) {
+      <div class="sk-sp-line" data-e2e="special.form.time">
+        <select
+          class="sk-input"
+          [attr.aria-label]="i18n.t('special.form.weekday')"
+          (change)="time($index, { weekday: +value($event) })"
+        >
+          @for (w of weekdays; track w) {
+            <option [value]="$index" [selected]="$index === t.weekday">{{ i18n.t(w) }}</option>
+          }
+        </select>
+        <button
+          skButton
+          variant="ghost"
+          [attr.aria-label]="i18n.t('special.form.remove')"
+          (click)="set({ times: without(draft().times, $index) })"
+        >
+          <sk-icon name="close" />
+        </button>
+        <input
+          class="sk-input"
+          type="time"
+          [attr.aria-label]="i18n.t('special.form.from')"
+          [value]="t.startsAt"
+          (input)="time($index, { startsAt: value($event) })"
+          data-e2e="special.form.time.from"
+        />
+        <input
+          class="sk-input"
+          type="time"
+          [attr.aria-label]="i18n.t('special.form.until')"
+          [value]="t.endsAt"
+          (input)="time($index, { endsAt: value($event) })"
+          data-e2e="special.form.time.until"
+        />
+      </div>
+    }
+    <button skButton class="sk-self-start" (click)="addTime()" data-e2e="special.form.time.add">
+      <sk-icon name="plus" />{{ i18n.t('special.form.addTime') }}
+    </button>
+    @if (error() === 'times') {
+      <p class="sk-error sk-m0" role="alert">{{ i18n.t('special.error.times') }}</p>
+    }
+  </fieldset>
+
+  <fieldset class="sk-sp-set">
+    <legend class="sk-h3">{{ i18n.t('special.form.window') }}</legend>
+    <p class="sk-help sk-m0">{{ i18n.t('special.form.window.help') }}</p>
+    <div class="sk-sp-two">
+      <sk-field
+        [label]="i18n.t('special.form.opens')"
+        [error]="error() === 'window' ? i18n.t('special.error.window') : undefined"
+      >
+        <input
+          skDate
+          skInput
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+          [value]="draft().opens"
+          (input)="set({ opens: value($event) })"
+          data-e2e="special.form.opens"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('special.form.opensAt')">
+        <input
+          skInput
+          type="time"
+          [value]="draft().opensAt"
+          (input)="set({ opensAt: value($event) })"
+          data-e2e="special.form.opensAt"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('special.form.closes')">
+        <input
+          skDate
+          skInput
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+          [value]="draft().closes"
+          (input)="set({ closes: value($event) })"
+          data-e2e="special.form.closes"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('special.form.closesAt')">
+        <input
+          skInput
+          type="time"
+          [value]="draft().closesAt"
+          (input)="set({ closesAt: value($event) })"
+          data-e2e="special.form.closesAt"
+        />
+      </sk-field>
+    </div>
+  </fieldset>
+
+  <label class="sk-check">
+    <input
+      type="checkbox"
+      [checked]="draft().inYearReport"
+      (change)="set({ inYearReport: checked($event) })"
+      data-e2e="special.form.report"
+    />{{ i18n.t('special.form.report') }}
+  </label>
+
+  @if (day()?.released) {
+    <p class="sk-notice-line sk-m0" data-e2e="special.form.tells">
+      <sk-icon name="bell" /><span>{{ i18n.t('special.form.tells') }}</span>
+    </p>
+  }
+  @if (said()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="special.form.said"><sk-icon name="alert" />{{ said() }}</p>
+  }
+  <div class="sk-actions">
+    <button skButton variant="ghost" (click)="closed.emit()" data-e2e="special.form.cancel">
+      {{ i18n.t('special.cancel') }}
+    </button>
+    <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="special.form.save">
+      {{ i18n.t('special.save') }}
+    </button>
+  </div>
+</form>

@@ -76,7 +76,7 @@ export function specialEnrolmentStateToJSON(object: SpecialEnrolmentState): stri
   }
 }
 
-/** A place a special day holds for: a site, a level, or a level at a site. */
+/** A place a special day holds for: a site, a level, or a level at a site; without both every child of the school. */
 export interface SpecialDayPlace {
   /** The site (UUID); empty is every site. */
   siteId: string;
@@ -148,7 +148,7 @@ export interface SpecialDay {
   released: boolean;
   /** The version for the next change. */
   rowVersion: bigint;
-  /** The names of whom it holds for: "Mittelstufe, Spielhausen", a class, a child. */
+  /** The names of whom it holds for: "Mittelstufe, Spielhausen", a class, a child; empty is every child of the school. */
   audience: string[];
   /** How many children it holds for. */
   children: number;

@@ -7,6 +7,7 @@ import planCss from '../../../styles/plan.css' with { loader: 'file' };
 import reportsCss from '../../../styles/reports.css' with { loader: 'file' };
 import requestsCss from '../../../styles/requests.css' with { loader: 'file' };
 import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
+import specialCss from '../../../styles/special.css' with { loader: 'file' };
 import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import teacherCss from '../../../styles/teacher.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
@@ -28,6 +29,7 @@ import { modulesDictionary, planDictionary } from './plan/plan.i18n';
 import { ModulesApi } from './teacher/modules.api';
 import { TeacherApi } from './teacher/teacher.api';
 import { reportsDictionary } from './reports/reports.i18n';
+import { specialDictionary } from './special/special.i18n';
 
 /**
  * The office's /modules leads to the offerings of an epoch (slice 2A.7); /modules?view=all stays on
@@ -124,6 +126,22 @@ export const epochsRoutes: Routes = [
         path: 'taken/:epochId',
         canMatch: [officeOrTeacher],
         loadComponent: () => import('./office/taken-along.page').then((m) => m.TakenAlongPage),
+      },
+      // The special days (issue 562; board SpecialDays): the list, a new one and one by its ID.
+      {
+        path: 'special',
+        canMatch: [officeOrTeacher],
+        resolve: {
+          special: () => inject(I18n).register('special', specialDictionary),
+          styles: () => loadStyles(specialCss),
+        },
+        children: [
+          {
+            path: '',
+            loadComponent: () => import('./special/special-days.page').then((m) => m.SpecialDaysPage),
+          },
+          { path: ':id', loadComponent: () => import('./special/special-day.page').then((m) => m.SpecialDayPage) },
+        ],
       },
       {
         path: 'import',

@@ -381,5 +381,6 @@
   "offer.taken.why.closed": "the enrolment window is closed",
   "offer.taken.why.capacity": "the offering is full",
   "offer.taken.why.other": "needs a reason",
-  "offer.taken.someone": "a child"
+  "offer.taken.someone": "a child",
+  "specials": "Special days"
 }

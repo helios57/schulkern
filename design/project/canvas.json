@@ -3664,6 +3664,36 @@
       "w": 390,
       "h": 844,
       "title": "Office: the children a copy takes along (phone)"
+    },
+    "SpecialDays.dc.html": {
+      "x": 0,
+      "y": 145290,
+      "w": 1280,
+      "h": 1100,
+      "title": "Office, teacher: the special days and their offerings",
+      "expand": "fill"
+    },
+    "SpecialDaysPhone.dc.html": {
+      "x": 1360,
+      "y": 145290,
+      "w": 390,
+      "h": 844,
+      "title": "Office, teacher: the special days and their offerings (phone)"
+    },
+    "SpecialWeek.dc.html": {
+      "x": 0,
+      "y": 146690,
+      "w": 1280,
+      "h": 1100,
+      "title": "Family, teacher: a special week in place of the usual one",
+      "expand": "fill"
+    },
+    "SpecialWeekPhone.dc.html": {
+      "x": 1360,
+      "y": 146690,
+      "w": 390,
+      "h": 844,
+      "title": "Family, teacher: a special week in place of the usual one (phone)"
     }
   },
   "order": [

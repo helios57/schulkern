@@ -1,0 +1,48 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1">{{ i18n.t('special.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('special.lead') }}</p>
+  </div>
+  <div class="sk-actions">
+    <a sk-back skButton variant="ghost" routerLink="/modules/catalog">{{ i18n.t('epochs.catalog.title') }}</a>
+    @if (list()?.canEdit) {
+      <a
+        skButton
+        variant="primary"
+        routerLink="/modules/special/new"
+        [queryParams]="{ epoch: epochId || null }"
+        data-e2e="specials.add"
+        ><sk-icon name="plus" />{{ i18n.t('special.add') }}</a
+      >
+    }
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="specials.failed"><sk-icon name="alert" />{{ i18n.t('special.failed') }}</p>
+}
+
+@if (list(); as l) {
+  <ul class="sk-list" data-e2e="specials.list">
+    @for (d of days(); track d.id) {
+      <li class="sk-sp-row" data-e2e="specials.day">
+        <a class="sk-list-main sk-sp-link" [routerLink]="['/modules/special', d.id]" data-e2e="specials.day.open">
+          <span class="sk-list-title" data-e2e="specials.day.name">{{ d.fields?.name }}</span>
+          <span class="sk-list-meta sk-num" data-e2e="specials.day.dates"
+            >{{ span(d.fields?.firstDay, d.fields?.lastDay) }} · {{ i18n.t('epochs.name', { n: number(d) }) }}</span
+          >
+          <span class="sk-list-meta" data-e2e="specials.day.for"
+            >{{ audience(i18n, d) }} · {{ children(i18n, d.children) }}</span
+          >
+        </a>
+        <span skChip [tone]="d.released ? 'ok' : 'primary'" data-e2e="specials.day.state"
+          ><sk-icon [name]="d.released ? 'check' : 'edit'" />{{
+            i18n.t(d.released ? 'special.released' : 'special.draft')
+          }}</span
+        >
+      </li>
+    } @empty {
+      <li class="sk-sm sk-muted" data-e2e="specials.none">{{ i18n.t('special.none') }}</li>
+    }
+  </ul>
+}

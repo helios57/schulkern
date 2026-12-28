@@ -1,3 +1,4 @@
+import { SpecialChoice, SpecialSlot } from '../special/special-slot';
 import { OwnText } from './own-text';
 import { PlanTexts } from './plan-texts';
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
@@ -105,11 +106,12 @@ interface Option {
     Icon,
     NoFixedBlock,
     RouterLink,
+    SpecialSlot,
     UndoToast,
     WhoEnrols,
     OwnText,
   ],
-  providers: [PlanTexts],
+  providers: [PlanTexts, SpecialChoice],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,6 +119,8 @@ interface Option {
 export class PlannerPage {
   /** The colour an option carries: its Art's, else its subject's (slice 2D.11). */
   protected readonly colourOf = colourOf;
+  /** Which week is on the screen: a special day stands in place of the usual one (issue 562). */
+  protected readonly special = inject(SpecialChoice);
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(PlanApi);
   protected readonly session = inject(SessionStore);

@@ -1,0 +1,245 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over">{{ i18n.t('special.title') }}</div>
+    <h1 class="sk-h1" data-e2e="special.title">{{ page()?.day?.fields?.name ?? i18n.t('special.form.new') }}</h1>
+    @if (page()?.day; as d) {
+      <div class="sk-cluster">
+        <span skChip [tone]="d.released ? 'ok' : 'primary'" data-e2e="special.state"
+          ><sk-icon [name]="d.released ? 'check' : 'edit'" />{{
+            i18n.t(d.released ? 'special.released' : 'special.draft')
+          }}</span
+        >
+        <span skChip class="sk-num" data-e2e="special.dates">{{ span(d.fields?.firstDay, d.fields?.lastDay) }}</span>
+      </div>
+    }
+  </div>
+  <div class="sk-actions">
+    <a sk-back skButton variant="ghost" routerLink="/modules/special">{{ i18n.t('special.title') }}</a>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="special.page.failed">
+    <sk-icon name="alert" />{{ i18n.t('special.gone') }}
+  </p>
+}
+@if (said()) {
+  <p class="sk-error" role="alert" data-e2e="special.page.said"><sk-icon name="alert" />{{ said() }}</p>
+}
+
+@if (editing() && options(); as o) {
+  <sk-special-day-form [day]="page()?.day" [options]="o" (saved)="daySaved($event)" (closed)="closeForm()" />
+} @else if (page()?.day; as d) {
+  <section class="sk-card sk-vstack" [attr.aria-label]="d.fields?.name" data-e2e="special.about">
+    <dl class="sk-kv">
+      <dt>{{ i18n.t('special.form.for') }}</dt>
+      <dd data-e2e="special.audience">{{ audience(i18n, d) }} · {{ children(i18n, d.children) }}</dd>
+      <dt>{{ i18n.t('special.form.times') }}</dt>
+      <dd class="sk-num" data-e2e="special.times">{{ times() }}</dd>
+      <dt>{{ i18n.t('special.form.window') }}</dt>
+      <dd class="sk-num" data-e2e="special.windowText">
+        {{ moment(d.fields?.windowOpens) }} – {{ moment(d.fields?.windowCloses) }}
+      </dd>
+      <dt>{{ i18n.t('special.form.report') }}</dt>
+      <dd data-e2e="special.report">{{ i18n.t(d.fields?.inYearReport ? 'special.yes' : 'special.no') }}</dd>
+    </dl>
+    @if (page()?.canEdit) {
+      @if (asking() === 'day') {
+        <div class="sk-banner" role="alert" data-e2e="special.remove.ask">
+          <sk-icon name="alert" />
+          <div class="sk-grow sk-vstack">
+            <span>{{ i18n.t(d.released ? 'special.remove.ask.released' : 'special.remove.ask') }}</span>
+            <div class="sk-actions">
+              <button skButton (click)="asking.set('')">{{ i18n.t('special.cancel') }}</button>
+              <button skButton variant="danger" [disabled]="busy()" (click)="remove()" data-e2e="special.remove.yes">
+                {{ i18n.t('special.remove') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      } @else {
+        @if (!d.released) {
+          <p class="sk-help sk-m0">{{ i18n.t('special.release.help') }}</p>
+        }
+        <div class="sk-actions">
+          <button skButton (click)="edit()" data-e2e="special.edit">
+            <sk-icon name="edit" />{{ i18n.t('special.edit') }}
+          </button>
+          <button skButton variant="ghost" (click)="asking.set('day')" data-e2e="special.remove">
+            <sk-icon name="trash" />{{ i18n.t('special.remove') }}
+          </button>
+          @if (!d.released) {
+            <button skButton variant="primary" [disabled]="busy()" (click)="release()" data-e2e="special.release">
+              {{ i18n.t('special.release') }}
+            </button>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  @if (page()!.clashes.length > 0) {
+    <section class="sk-card sk-vstack" aria-labelledby="sp-clash" data-e2e="special.clashes">
+      <h2 class="sk-h3 sk-m0" id="sp-clash">{{ i18n.t('special.clash.title') }}</h2>
+      <p class="sk-help sk-m0">{{ i18n.t('special.clash.help') }}</p>
+      <ul class="sk-list">
+        @for (c of page()!.clashes; track clashKey(c)) {
+          <li class="sk-sp-row" data-e2e="special.clash" [attr.data-day]="clashKey(c)">
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="special.clash.title">{{ c.title }}</span>
+              <span class="sk-list-meta sk-num">{{ clashText(c) }}</span>
+              <span class="sk-list-meta" data-e2e="special.clash.children">{{
+                i18n.t(c.children === 1 ? 'special.clash.children.one' : 'special.clash.children', { n: c.children })
+              }}</span>
+            </span>
+            @if (!c.dropped && !c.substituteId) {
+              <span skChip tone="warn" data-e2e="special.clash.open"
+                ><sk-icon name="alert" />{{ i18n.t('special.clash.open') }}</span
+              >
+            }
+            @if (page()!.canDecide && d.released) {
+              <select
+                class="sk-input sk-sp-choice"
+                [attr.aria-label]="i18n.t('special.clash.choose', { title: c.title })"
+                [disabled]="busy()"
+                (change)="cover(c, value($event))"
+                data-e2e="special.clash.choice"
+              >
+                <option value="" [selected]="!c.dropped && !c.substituteId">{{ i18n.t('special.clash.none') }}</option>
+                <option value="dropped" [selected]="c.dropped">{{ i18n.t('special.clash.dropped') }}</option>
+                @for (t of page()!.teachers; track t.id) {
+                  <option [value]="t.id" [selected]="t.id === c.substituteId">
+                    {{ i18n.t('special.clash.by', { name: t.name }) }}
+                  </option>
+                }
+              </select>
+            } @else if (c.dropped || c.substituteName) {
+              <span skChip>{{
+                c.dropped ? i18n.t('special.clash.dropped') : i18n.t('special.clash.by', { name: c.substituteName })
+              }}</span>
+            }
+          </li>
+        }
+      </ul>
+      @if (!d.released) {
+        <p class="sk-help sk-m0" data-e2e="special.clash.later">{{ i18n.t('special.clash.later') }}</p>
+      }
+    </section>
+  }
+
+  <section class="sk-vstack" aria-labelledby="sp-offers" data-e2e="special.offers">
+    <div class="sk-cluster">
+      <h2 class="sk-h2 sk-m0 sk-sp-head" id="sp-offers">{{ i18n.t('special.offerings') }}</h2>
+      @if (page()!.canOffer && !offer()) {
+        <button skButton (click)="offer.set('new'); besides.set([])" data-e2e="special.offer.add">
+          <sk-icon name="plus" />{{ i18n.t('special.offer.add') }}
+        </button>
+      }
+    </div>
+    @if (besides().length > 0) {
+      <div class="sk-banner" role="status" data-e2e="special.busy">
+        <sk-icon name="alert" />
+        <ul class="sk-sp-plain">
+          @for (b of besides(); track $index) {
+            <li>{{ busyText(b) }}</li>
+          }
+        </ul>
+      </div>
+    }
+    @if (offer() === 'new') {
+      <sk-special-offering-form
+        [day]="d"
+        [rooms]="page()!.rooms"
+        [teachers]="page()!.teachers"
+        (saved)="offeringSaved($event)"
+        (closed)="offer.set('')"
+      />
+    }
+    @for (o of page()!.offerings; track o.id) {
+      @if (offer() === o.id) {
+        <sk-special-offering-form
+          [day]="d"
+          [offering]="o"
+          [rooms]="page()!.rooms"
+          [teachers]="page()!.teachers"
+          (saved)="offeringSaved($event)"
+          (closed)="offer.set('')"
+        />
+      } @else {
+        <article class="sk-card sk-vstack" [attr.aria-label]="o.fields?.title" data-e2e="special.offer">
+          <div class="sk-vstack sk-vstack--tight">
+            <div class="sk-cluster">
+              <h3 class="sk-h3 sk-m0" data-e2e="special.offer.name">{{ o.fields?.title }}</h3>
+              <span skChip [tone]="o.released ? 'ok' : 'primary'" data-e2e="special.offer.state"
+                ><sk-icon [name]="o.released ? 'check' : 'edit'" />{{
+                  i18n.t(o.released ? 'special.released' : 'special.draft')
+                }}</span
+              >
+            </div>
+            <span class="sk-sm sk-num" data-e2e="special.offer.when">{{ when(o) }}</span>
+            <span class="sk-sm sk-muted">{{ place(o) }}</span>
+            <span class="sk-sm sk-num" data-e2e="special.offer.count">{{ count(o) }}</span>
+            @if (o.fields?.description) {
+              <span class="sk-sm sk-sp-text">{{ o.fields?.description }}</span>
+            }
+          </div>
+          @if (asking() === o.id) {
+            <div class="sk-banner" role="alert">
+              <sk-icon name="alert" />
+              <div class="sk-grow sk-vstack">
+                <span>{{ i18n.t('special.offer.remove.ask') }}</span>
+                <div class="sk-actions">
+                  <button skButton (click)="asking.set('')">{{ i18n.t('special.cancel') }}</button>
+                  <button
+                    skButton
+                    variant="danger"
+                    [disabled]="busy()"
+                    (click)="removeOffering(o)"
+                    data-e2e="special.offer.remove.yes"
+                  >
+                    {{ i18n.t('special.remove') }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <div class="sk-actions">
+              <button
+                skButton
+                [attr.aria-expanded]="open() === o.id"
+                (click)="open.set(open() === o.id ? '' : o.id)"
+                data-e2e="special.offer.children"
+              >
+                <sk-icon name="people" />{{ i18n.t('special.offer.children') }}
+              </button>
+              @if (o.canEdit) {
+                <button skButton (click)="offer.set(o.id); besides.set([])" data-e2e="special.offer.editButton">
+                  <sk-icon name="edit" />{{ i18n.t('special.edit') }}
+                </button>
+                <button skButton variant="ghost" (click)="asking.set(o.id)" data-e2e="special.offer.remove">
+                  <sk-icon name="trash" />{{ i18n.t('special.remove') }}
+                </button>
+                @if (!o.released) {
+                  <button
+                    skButton
+                    variant="primary"
+                    [disabled]="busy()"
+                    (click)="releaseOffering(o)"
+                    data-e2e="special.offer.release"
+                  >
+                    {{ i18n.t('special.release') }}
+                  </button>
+                }
+              }
+            </div>
+          }
+          @if (open() === o.id) {
+            <sk-special-children [offeringId]="o.id" (changed)="loads.run()" />
+          }
+        </article>
+      }
+    } @empty {
+      <div class="sk-empty sk-card" data-e2e="special.offers.none">{{ i18n.t('special.offerings.none') }}</div>
+    }
+  </section>
+}

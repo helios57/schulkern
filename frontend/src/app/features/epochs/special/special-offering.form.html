@@ -1,0 +1,128 @@
+<form class="sk-card sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="special.offer.form">
+  <h3 class="sk-h3 sk-m0">{{ i18n.t(offering() ? 'special.offer.edit' : 'special.offer.new') }}</h3>
+  <sk-field
+    [label]="i18n.t('special.offer.title')"
+    [error]="error() === 'title' ? i18n.t('special.error.title') : undefined"
+  >
+    <input
+      skInput
+      type="text"
+      autocomplete="off"
+      maxlength="100"
+      [value]="draft().title"
+      (input)="set({ title: value($event) })"
+      data-e2e="special.offer.title"
+    />
+  </sk-field>
+  <sk-field [label]="i18n.t('special.offer.text')">
+    <textarea
+      skInput
+      rows="3"
+      maxlength="1000"
+      [value]="draft().description"
+      (input)="set({ description: value($event) })"
+      data-e2e="special.offer.text"
+    ></textarea>
+  </sk-field>
+  <fieldset class="sk-sp-set">
+    <legend class="sk-label">{{ i18n.t('special.offer.days') }}</legend>
+    <div class="sk-sp-checks">
+      @for (x of days(); track x.key) {
+        <label class="sk-check sk-num" data-e2e="special.offer.day" [attr.data-day]="x.key">
+          <input type="checkbox" [checked]="has(x.d)" (change)="toggleDay(x.d, checked($event))" />{{ x.name }}
+        </label>
+      }
+    </div>
+    @if (error() === 'days') {
+      <p class="sk-error sk-m0" role="alert">{{ i18n.t('special.error.offerDays') }}</p>
+    }
+  </fieldset>
+  @if (times().length > 1) {
+    <div class="sk-cluster" role="group" [attr.aria-label]="i18n.t('special.form.times')">
+      @for (t of times(); track t.startsAt + t.endsAt) {
+        <button
+          skButton
+          class="sk-num"
+          (click)="set({ startsAt: t.startsAt, endsAt: t.endsAt })"
+          [attr.aria-pressed]="t.startsAt === draft().startsAt && t.endsAt === draft().endsAt"
+          data-e2e="special.offer.time"
+        >
+          {{ t.startsAt }}–{{ t.endsAt }}
+        </button>
+      }
+    </div>
+  }
+  <div class="sk-sp-two">
+    <sk-field
+      [label]="i18n.t('special.form.from')"
+      [error]="error() === 'times' ? i18n.t('special.error.times') : undefined"
+    >
+      <input
+        skInput
+        type="time"
+        [value]="draft().startsAt"
+        (input)="set({ startsAt: value($event) })"
+        data-e2e="special.offer.from"
+      />
+    </sk-field>
+    <sk-field [label]="i18n.t('special.form.until')">
+      <input
+        skInput
+        type="time"
+        [value]="draft().endsAt"
+        (input)="set({ endsAt: value($event) })"
+        data-e2e="special.offer.until"
+      />
+    </sk-field>
+    <sk-field [label]="i18n.t('special.offer.room')">
+      <select skInput (change)="set({ roomId: value($event) })" data-e2e="special.offer.room">
+        <option value="" [selected]="!draft().roomId">{{ i18n.t('special.offer.noRoom') }}</option>
+        @for (r of rooms(); track r.id) {
+          <option [value]="r.id" [selected]="r.id === draft().roomId">{{ r.name }}</option>
+        }
+      </select>
+    </sk-field>
+    <sk-field [label]="i18n.t('special.offer.max')" [help]="i18n.t('special.offer.max.help')">
+      <input
+        skInput
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="500"
+        [value]="draft().maxParticipants || ''"
+        (input)="set({ maxParticipants: +value($event) })"
+        data-e2e="special.offer.max"
+      />
+    </sk-field>
+  </div>
+  <fieldset class="sk-sp-set">
+    <legend class="sk-label">{{ i18n.t('special.offer.teachers') }}</legend>
+    <div class="sk-sp-checks">
+      @for (t of teachers(); track t.id) {
+        <label class="sk-check" data-e2e="special.offer.teacher">
+          <input
+            type="checkbox"
+            [checked]="draft().teacherIds.includes(t.id)"
+            (change)="toggleTeacher(t.id, checked($event))"
+          />{{ t.name }}
+        </label>
+      }
+    </div>
+  </fieldset>
+  @if (offering()?.released) {
+    <p class="sk-notice-line sk-m0">
+      <sk-icon name="bell" /><span>{{ i18n.t('special.offer.tells') }}</span>
+    </p>
+  }
+  @if (said()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="special.offer.said"><sk-icon name="alert" />{{ said() }}</p>
+  }
+  <div class="sk-actions">
+    <button skButton variant="ghost" (click)="closed.emit()" data-e2e="special.offer.cancel">
+      {{ i18n.t('special.cancel') }}
+    </button>
+    <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="special.offer.save">
+      {{ i18n.t('special.save') }}
+    </button>
+  </div>
+</form>

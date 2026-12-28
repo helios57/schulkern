@@ -1,0 +1,120 @@
+/* The special days (issue 562, boards SpecialDays and SpecialWeek). Semantic tokens only, no colour literals. */
+
+/* Two fields beside each other where there is room. */
+.sk-sp-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+
+.sk-sp-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-sp-set > legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+/* One place or one time: its fields and the way to take it out. */
+.sk-sp-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sk-sp-line > select {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.sk-sp-line > input {
+  flex: 1 1 110px;
+  min-width: 0;
+}
+
+/* The heading keeps its width; what stands beside it breaks into the next line. */
+.sk-sp-head {
+  flex: 1 0 auto;
+}
+
+.sk-sp-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 0 12px;
+}
+
+/* A row that breaks on a phone instead of pressing its text together. */
+.sk-list > .sk-sp-row,
+.sk-list > .sk-sp-offering {
+  flex-wrap: wrap;
+}
+
+.sk-sp-row > .sk-list-main,
+.sk-sp-offering > .sk-list-main {
+  flex-basis: 200px;
+}
+
+.sk-sp-link {
+  color: var(--sk-text);
+  text-decoration: none;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.sk-sp-link .sk-list-title {
+  color: var(--sk-primary-text);
+  text-decoration: underline;
+}
+
+.sk-sp-choice {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+
+.sk-sp-plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-sp-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* The switch between the usual week and the special days: below each other on a phone. */
+.sk-sp-switch {
+  align-self: flex-start;
+}
+
+.sk-sp-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+}
+
+.sk-sp-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.sk-sp-slot a {
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .sk-sp-switch {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+}
