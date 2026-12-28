@@ -4442,7 +4442,8 @@ export const TeamDayServiceDefinition = {
      * the request says "anyway". INVALID_ARGUMENT "date" (a day that is over), "duty_id", "replaced_id", "person_id", "idempotency_key"; NOT_FOUND "duty" (it does not
      * take place on the day), "replaced" (she does not hold it), "person" (nobody of the staff plan); FAILED_PRECONDITION "own" for whoever holds it anyway, "special_day" for what is
      * arranged at a special day, and "kept" for a coaching of a child whom a
-     * pickup restriction keeps from her; ABORTED "stale" when somebody else changed it since; PERMISSION_DENIED "team_day".
+     * pickup restriction keeps from her (whoever a restriction names and enters herself gets it for every coaching, so that it says nothing of the child;
+     * somebody else of the office enters her); ABORTED "stale" when somebody else changed it since; PERMISSION_DENIED "team_day".
      */
     saveSubstitute: {
       name: "SaveSubstitute",

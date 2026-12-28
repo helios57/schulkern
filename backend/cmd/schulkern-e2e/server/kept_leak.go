@@ -165,6 +165,10 @@ func (s *keptSchools) furnish(w *walkWorld) {
 		WHERE plan_id = (SELECT plan_id FROM enrolments WHERE enrolment_id = $2::uuid)`, w.mael, w.ids["enrolment_id"][0])
 	w.exec(`UPDATE coaching_appointments SET starts_at = NULL, ends_at = NULL, window_id = (SELECT time_window_id FROM time_windows WHERE grid_id = coaching_appointments.grid_id AND weekday = 2 AND position = 1)
 		WHERE appointment_id = $1::uuid`, w.ids["appointment_id"][0])
+	for i, name := range []string{"Nur hier", "Nur dort"} { // a chore she alone has, and the one she has where she is elsewhere
+		w.exec(`INSERT INTO chores (level_id, site_id, name, created_at) VALUES ($1::uuid, $2::uuid, $3, '2026-11-13')`, s.places[i].level, s.places[i].site, name)
+	}
+	w.exec(`INSERT INTO chore_assignments (chore_id, student_id, day, skipped, created_at) SELECT chore_id, $1::uuid, '2026-12-03', false, created_at FROM chores WHERE name = 'Nur hier'`, w.mael)
 	w.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Leer' FROM classes WHERE class_id = $1::uuid`, w.neutral["class_id"])
 	w.exec(`INSERT INTO offering_types (grid_id, label, kind, position) SELECT time_grid_id, 'Unbenutzt', 'TASKS', 99 FROM time_grids WHERE is_default`)
 	unary(w.t, w.again(seed.Lukas), postService+"SaveAnnouncement", func() *commv1.SaveAnnouncementRequest {
@@ -200,7 +204,8 @@ func (s *keptSchools) move(w *walkWorld, class bool) {
 	w.exec(`UPDATE coaching_appointments SET weekday = 4, first_day = first_day + 2, window_id = (SELECT time_window_id FROM time_windows WHERE grid_id = coaching_appointments.grid_id AND weekday = 4 AND position = 1)
 		WHERE appointment_id = $1::uuid`, w.ids["appointment_id"][0])
 	w.exec(`UPDATE module_offerings SET weekday = 5 WHERE personal_for_student_id = $1::uuid`, w.mael)
-	if n := w.count(`SELECT count(DISTINCT tbl) FROM walk.log WHERE op = 'UPDATE' AND before <> after AND tbl IN ('enrolments', 'absences', 'bus_subscriptions', 'self_modules', 'coaching_appointments', 'module_offerings')`); n < 6 {
+	w.exec(`UPDATE chore_assignments SET chore_id = (SELECT chore_id FROM chores WHERE name = 'Nur dort') WHERE chore_id = (SELECT chore_id FROM chores WHERE name = 'Nur hier')`)
+	if n := w.count(`SELECT count(DISTINCT tbl) FROM walk.log WHERE op = 'UPDATE' AND before <> after AND tbl IN ('enrolments', 'absences', 'bus_subscriptions', 'self_modules', 'coaching_appointments', 'module_offerings', 'chore_assignments')`); n < 7 {
 		w.t.Fatalf("only %d kinds of things of hers moved", n)
 	}
 	w.exec(`TRUNCATE walk.log`)
@@ -1306,6 +1311,7 @@ var keptRequests = map[string][]string{
 	"RemoveBroadcastTemplate":   {`{"template_id":"{{SELECT template_id FROM broadcast_templates WHERE name LIKE 'Rundgang%' LIMIT 1}}","version":1}`},
 	"SetTeamAway":               {`{"date":` + friday + `,"person_id":"{coach_user}","whole_day":true}`},
 	"AddChore":                  {`{"name":"Tafel","site_id":"{site}","level_id":"{level}","weekdays":[1,2,3,4,5],"parts":[1],"seats":2}`},
+	"RemoveChore":               {`{"chore_id":"{{SELECT chore_id FROM chores WHERE name = 'Nur hier'}}"}`},
 	"AssignChore":               {`{"chore_id":"{chore}","student_id":"{student}","day":{"year":2026,"month":11,"day":13},"site_id":"{site}","level_id":"{level}"}`, `{"chore_id":"{chore}","student_id":"{student}","day":` + friday + `,"site_id":"{site}","level_id":"{level}"}`},
 	"UpdateGuardianContact":     {`{"id":"{guardian}","address":{"street":"Weg","building_number":"1","postal_code":"3000","town":"Bern","country_code":"CH"},"phones":[{"kind":1,"number":"+41790001122"}]}`},
 }

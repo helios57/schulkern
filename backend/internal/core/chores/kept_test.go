@@ -11,6 +11,34 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
+// REQ-CUST-SAFE-012: the answer to a removal does not say that a chore was given to the child kept from the caller; for everybody else a chore nobody had is
+// deleted and says so.
+func TestRemoveChore_saysNothingOfAKeptChild(t *testing.T) {
+	t.Parallel()
+	l := newList(t, "Orientierungsschule", &corev1.ChoreRules{ByLevel: true, Period: oneDay, Checking: daily})
+	karin := l.as(seed.Karin)
+	remove := func(ctx context.Context, name string) bool {
+		t.Helper()
+		out, err := l.svc.RemoveChore(ctx, &corev1.RemoveChoreRequest{IdempotencyKey: key(), ChoreId: l.chores[name]})
+		l.must(err)
+		return out.Archived
+	}
+	for _, name := range []string{"hers", "nobody", "free"} {
+		l.must(l.add(karin, &corev1.Chore{Name: name}))
+	}
+	l.gives(karin, "Norah Keller", "hers", day(2026, 11, 10))
+	if remove(karin, "free") {
+		t.Error("a chore nobody had is archived")
+	}
+	_, guard := namedfx.Named(t, karin, l.pool, l.clock, l.pupils["Norah Keller"])
+	named := guard(karin, "/schulkern.core.v1.ChoreService/RemoveChore", &corev1.RemoveChoreRequest{})
+	for range 2 { // asked again it says the same
+		if hers, nobody := remove(named, "hers"), remove(named, "nobody"); !hers || !nobody {
+			t.Errorf("archived: the chore of the child %t, the one of nobody %t", hers, nobody)
+		}
+	}
+}
+
 // REQ-CUST-SAFE-012: a level at a site where only the child kept from the caller is, is none for a command either, as it is for the page.
 func TestAddChore_noListOfAKeptChildAlone(t *testing.T) {
 	t.Parallel()

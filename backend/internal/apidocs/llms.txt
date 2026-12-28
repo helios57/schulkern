@@ -229,7 +229,7 @@
 - /api/v1/schulkern.core.v1.ChoreService/ListChoreRules  [read only; roles SCHOOL_ADMIN]: The rules of every level.
 - /api/v1/schulkern.core.v1.ChoreService/ListFamilyChores  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The family view: the caller's own chores (a student) and those of her children (custody or academic view, not information only) in the current school year, children by first name.
 - /api/v1/schulkern.core.v1.ChoreService/MarkChore  [roles TEACHER,SCHOOL_ADMIN]: Says that a chore of a day was done or skipped, until the end of its week; without a word it counts as done when the day is over.
-- /api/v1/schulkern.core.v1.ChoreService/RemoveChore  [roles TEACHER,SCHOOL_ADMIN]: Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is archived already stays so (archived = true).
+- /api/v1/schulkern.core.v1.ChoreService/RemoveChore  [roles TEACHER,SCHOOL_ADMIN]: Removes a chore from the active list: archived when it has checks or was given for a day or an epoch, deleted otherwise; a chore that is archived already stays so (archived = true).
 - /api/v1/schulkern.core.v1.ChoreService/RemoveChoreAssignment  [roles TEACHER,SCHOOL_ADMIN]: Takes a student off a chore again, for all its weeks, its epoch or its day; whoever was told of it is told of this.
 - /api/v1/schulkern.core.v1.ChoreService/SaveChoreRules  [roles SCHOOL_ADMIN]: Saves the rules of a level, which hold at once; what was given under the rules before stays stored and is shown again with them.
 - /api/v1/schulkern.core.v1.ChoreService/SetChoreCheck  [roles TEACHER,SCHOOL_ADMIN]: Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice.

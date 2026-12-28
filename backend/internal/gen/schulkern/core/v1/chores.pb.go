@@ -3184,7 +3184,7 @@ func (x *RemoveChoreRequest) GetChoreId() string {
 // The outcome of removing a chore.
 type RemoveChoreResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The chore had checks and is kept as archived.
+	// The chore is kept as archived and not deleted.
 	Archived      bool `protobuf:"varint,1,opt,name=archived,proto3" json:"archived,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

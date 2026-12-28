@@ -67,7 +67,8 @@ type ChoreServiceClient interface {
 	// 60 characters), "note" (more than 200), both counted after trimming spaces, "class_id" (no UUID),
 	// "idempotency_key" (no UUID, or used before by another person or for another call); NOT_FOUND "class" for a
 	// class that is unknown or not of the current school year; PERMISSION_DENIED "class" unless the caller is the
-	// school admin or the class teacher; ALREADY_EXISTS "name" for a name the class has (archived chores count).
+	// school admin, the class teacher or, for the list of a level, one of its teachers; ALREADY_EXISTS "name" for a name the
+	// list has (the name of an archived chore is free again).
 	AddChore(ctx context.Context, in *AddChoreRequest, opts ...grpc.CallOption) (*AddChoreResponse, error)
 	// Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch
 	// term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then. For weeks and an epoch
@@ -76,7 +77,7 @@ type ChoreServiceClient interface {
 	// has overlap and nothing is saved.
 	// INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week before first_week or weeks outside
 	// the school year, "student_id", "chore_id" or "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED
-	// "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
+	// "class" unless the caller is the school admin, the class teacher or, for the list of a level, one of its teachers; FAILED_PRECONDITION "archived" for an
 	// archived chore, "not_in_class" for a student who is not on the list today, "holiday_weeks" for weeks without a school day, "period" for a request
 	// that does not fit the rules of the level, "no_school" for a day without lessons, "week_over" for a day of a week that is over,
 	// "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more, "has_it" for one when she has the
@@ -85,14 +86,15 @@ type ChoreServiceClient interface {
 	AssignChore(ctx context.Context, in *AssignChoreRequest, opts ...grpc.CallOption) (*AssignChoreResponse, error)
 	// Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT
 	// "assignment_id" or "idempotency_key" (no UUID), "week_start" (no Monday); NOT_FOUND "assignment" or "chore";
-	// PERMISSION_DENIED "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION
+	// PERMISSION_DENIED "class" unless the caller is the school admin, the class teacher or, for the list of a level, one of its teachers; FAILED_PRECONDITION
 	// "outside_assignment" for a week outside the assignment's weeks, "week_not_started" for a week after the
 	// current one, "holiday_week" for a week without a school day.
 	SetChoreCheck(ctx context.Context, in *SetChoreCheckRequest, opts ...grpc.CallOption) (*SetChoreCheckResponse, error)
-	// Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is
-	// archived already stays so (archived = true). Nobody is told. INVALID_ARGUMENT "chore_id" or
+	// Removes a chore from the active list: archived when it has checks or was given for a day or an epoch, deleted otherwise; a chore that is
+	// archived already stays so (archived = true). For a caller whom a pickup restriction names it is always archived, so that the answer says nothing of the
+	// child. Whoever has it in an epoch that is not over or on a day to come loses it and is told as by RemoveChoreAssignment. INVALID_ARGUMENT "chore_id" or
 	// "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED "class" unless the caller is the school
-	// admin or the class teacher.
+	// admin, the class teacher or, for the list of a level, one of its teachers.
 	RemoveChore(ctx context.Context, in *RemoveChoreRequest, opts ...grpc.CallOption) (*RemoveChoreResponse, error)
 	// A list as an A4 portrait PDF to hang up: the week, a day or the chores (paper), with the first names and the initial of the last name and
 	// up to 3 empty columns for notes. For school weeks the grid has the weeks in columns with their checks. What is counted and who skipped a chore is on none.
@@ -312,7 +314,8 @@ type ChoreServiceServer interface {
 	// 60 characters), "note" (more than 200), both counted after trimming spaces, "class_id" (no UUID),
 	// "idempotency_key" (no UUID, or used before by another person or for another call); NOT_FOUND "class" for a
 	// class that is unknown or not of the current school year; PERMISSION_DENIED "class" unless the caller is the
-	// school admin or the class teacher; ALREADY_EXISTS "name" for a name the class has (archived chores count).
+	// school admin, the class teacher or, for the list of a level, one of its teachers; ALREADY_EXISTS "name" for a name the
+	// list has (the name of an archived chore is free again).
 	AddChore(context.Context, *AddChoreRequest) (*AddChoreResponse, error)
 	// Assigns a student of the chore's list for what the rules of its level say: the weeks first_week to last_week (Mondays), the epoch
 	// term_id (it takes the place of what she had in it) or the day; in a list by the epoch a day names who stands in then. For weeks and an epoch
@@ -321,7 +324,7 @@ type ChoreServiceServer interface {
 	// has overlap and nothing is saved.
 	// INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week before first_week or weeks outside
 	// the school year, "student_id", "chore_id" or "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED
-	// "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
+	// "class" unless the caller is the school admin, the class teacher or, for the list of a level, one of its teachers; FAILED_PRECONDITION "archived" for an
 	// archived chore, "not_in_class" for a student who is not on the list today, "holiday_weeks" for weeks without a school day, "period" for a request
 	// that does not fit the rules of the level, "no_school" for a day without lessons, "week_over" for a day of a week that is over,
 	// "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more, "has_it" for one when she has the
@@ -330,14 +333,15 @@ type ChoreServiceServer interface {
 	AssignChore(context.Context, *AssignChoreRequest) (*AssignChoreResponse, error)
 	// Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT
 	// "assignment_id" or "idempotency_key" (no UUID), "week_start" (no Monday); NOT_FOUND "assignment" or "chore";
-	// PERMISSION_DENIED "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION
+	// PERMISSION_DENIED "class" unless the caller is the school admin, the class teacher or, for the list of a level, one of its teachers; FAILED_PRECONDITION
 	// "outside_assignment" for a week outside the assignment's weeks, "week_not_started" for a week after the
 	// current one, "holiday_week" for a week without a school day.
 	SetChoreCheck(context.Context, *SetChoreCheckRequest) (*SetChoreCheckResponse, error)
-	// Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is
-	// archived already stays so (archived = true). Nobody is told. INVALID_ARGUMENT "chore_id" or
+	// Removes a chore from the active list: archived when it has checks or was given for a day or an epoch, deleted otherwise; a chore that is
+	// archived already stays so (archived = true). For a caller whom a pickup restriction names it is always archived, so that the answer says nothing of the
+	// child. Whoever has it in an epoch that is not over or on a day to come loses it and is told as by RemoveChoreAssignment. INVALID_ARGUMENT "chore_id" or
 	// "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED "class" unless the caller is the school
-	// admin or the class teacher.
+	// admin, the class teacher or, for the list of a level, one of its teachers.
 	RemoveChore(context.Context, *RemoveChoreRequest) (*RemoveChoreResponse, error)
 	// A list as an A4 portrait PDF to hang up: the week, a day or the chores (paper), with the first names and the initial of the last name and
 	// up to 3 empty columns for notes. For school weeks the grid has the weeks in columns with their checks. What is counted and who skipped a chore is on none.

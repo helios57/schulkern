@@ -791,7 +791,7 @@ export interface RemoveChoreRequest {
 
 /** The outcome of removing a chore. */
 export interface RemoveChoreResponse {
-  /** The chore had checks and is kept as archived. */
+  /** The chore is kept as archived and not deleted. */
   archived: boolean;
 }
 
@@ -6467,7 +6467,8 @@ export const ChoreServiceDefinition = {
      * 60 characters), "note" (more than 200), both counted after trimming spaces, "class_id" (no UUID),
      * "idempotency_key" (no UUID, or used before by another person or for another call); NOT_FOUND "class" for a
      * class that is unknown or not of the current school year; PERMISSION_DENIED "class" unless the caller is the
-     * school admin or the class teacher; ALREADY_EXISTS "name" for a name the class has (archived chores count).
+     * school admin, the class teacher or, for the list of a level, one of its teachers; ALREADY_EXISTS "name" for a name the
+     * list has (the name of an archived chore is free again).
      */
     addChore: {
       name: "AddChore",
@@ -6485,7 +6486,7 @@ export const ChoreServiceDefinition = {
      * has overlap and nothing is saved.
      * INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week before first_week or weeks outside
      * the school year, "student_id", "chore_id" or "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED
-     * "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
+     * "class" unless the caller is the school admin, the class teacher or, for the list of a level, one of its teachers; FAILED_PRECONDITION "archived" for an
      * archived chore, "not_in_class" for a student who is not on the list today, "holiday_weeks" for weeks without a school day, "period" for a request
      * that does not fit the rules of the level, "no_school" for a day without lessons, "week_over" for a day of a week that is over,
      * "term_over" for an epoch that is over, "not_skipped" for an again_of that is not skipped any more, "has_it" for one when she has the
@@ -6503,7 +6504,7 @@ export const ChoreServiceDefinition = {
     /**
      * Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT
      * "assignment_id" or "idempotency_key" (no UUID), "week_start" (no Monday); NOT_FOUND "assignment" or "chore";
-     * PERMISSION_DENIED "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION
+     * PERMISSION_DENIED "class" unless the caller is the school admin, the class teacher or, for the list of a level, one of its teachers; FAILED_PRECONDITION
      * "outside_assignment" for a week outside the assignment's weeks, "week_not_started" for a week after the
      * current one, "holiday_week" for a week without a school day.
      */
@@ -6516,10 +6517,11 @@ export const ChoreServiceDefinition = {
       options: {},
     },
     /**
-     * Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is
-     * archived already stays so (archived = true). Nobody is told. INVALID_ARGUMENT "chore_id" or
+     * Removes a chore from the active list: archived when it has checks or was given for a day or an epoch, deleted otherwise; a chore that is
+     * archived already stays so (archived = true). For a caller whom a pickup restriction names it is always archived, so that the answer says nothing of the
+     * child. Whoever has it in an epoch that is not over or on a day to come loses it and is told as by RemoveChoreAssignment. INVALID_ARGUMENT "chore_id" or
      * "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED "class" unless the caller is the school
-     * admin or the class teacher.
+     * admin, the class teacher or, for the list of a level, one of its teachers.
      */
     removeChore: {
       name: "RemoveChore",

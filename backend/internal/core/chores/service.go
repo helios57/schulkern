@@ -351,6 +351,8 @@ func (s *Service) RemoveChore(ctx context.Context, req *corev1.RemoveChoreReques
 			               WHERE a.chore_id = $1::uuid AND (a.first_week IS NULL OR k.assignment_id IS NOT NULL))`, c.id).Scan(&out.Archived); err != nil {
 			return err
 		}
+		// Whether it was deleted would tell whoever a pickup restriction names that only the child kept from her had it: for her it is always kept.
+		out.Archived = out.Archived || len(people.KeptBack(ctx)) > 0
 		if out.Archived {
 			_, err = tx.Exec(ctx, `UPDATE chores SET archived_at = $2, extra = false, extra_since = NULL, row_version = row_version + 1 WHERE chore_id = $1::uuid`, c.id, now)
 		} else {
@@ -924,10 +926,11 @@ func (s *Service) RemoveChoreAssignment(ctx context.Context, req *corev1.RemoveC
 			if err != nil {
 				return err
 			}
-			rest := a
-			if len(off) > 0 {
-				rest.first = &off[0]
+			if len(off) == 0 { // only holidays are left: nothing is taken off that anybody had
+				return s.touched(ctx, tx, now, g, a)
 			}
+			rest := a
+			rest.first = &off[0]
 			if users, err = s.tell(ctx, tx, now, p, g, rest, notify.KindChoreRemoved); err != nil {
 				return err
 			}

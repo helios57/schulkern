@@ -843,6 +843,22 @@ func TestWeeks(t *testing.T) {
 	if told, err := notify.ParseParams(payload); err != nil || told.Before != "44-44" {
 		t.Errorf("the notice names %q, %v", told.Before, err)
 	}
+	// Only holidays are left after the checked week: the period ends, and there is nothing to tell.
+	if first, err = give(karin, day(2026, 10, 5), day(2026, 10, 19), "Leo will es"); err != nil {
+		t.Fatal(err)
+	}
+	if err := check(day(2026, 10, 5)); err != nil {
+		t.Fatal(err)
+	}
+	if err := off(); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = 'core.chore_removed'`); n != 2 {
+		t.Errorf("%d notices, want the two of the first period", n)
+	}
+	if n := s.count(`SELECT count(*) FROM chore_assignments WHERE last_week = '2026-10-05'`); n != 2 {
+		t.Errorf("%d periods end with their checked week, want 2", n)
+	}
 	for _, paper := range []corev1.ChorePaper{corev1.ChorePaper_CHORE_PAPER_DAY, corev1.ChorePaper_CHORE_PAPER_CHORES} {
 		doc, err := s.svc.ExportChoreGrid(lukas, &corev1.ExportChoreGridRequest{ClassId: s.class("3./4. Klasse"), Paper: paper, Day: day(2026, 11, 3), FirstWeek: day(2026, 11, 2), LastWeek: day(2026, 11, 2)})
 		if err != nil || !strings.Contains(string(pdftest.Plain(doc.Pdf)), "(Leo K.)") {
