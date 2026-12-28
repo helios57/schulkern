@@ -221,13 +221,14 @@ func Groups(ctx context.Context, db Querier, yearID string, children []Child) ([
 		}
 	}
 	rows, err := db.Query(ctx, `
+		-- Where the rule sends a group is worked out once for each.
+		WITH g AS MATERIALIZED (SELECT x.class_id, x.grade, proposed_class($1::uuid, x.class_id, x.grade) AS now FROM unnest($2::uuid[], $3::int[]) x (class_id, grade))
 		SELECT f.class_id::text, f.name, g.grade, coalesce(t.class_id::text, ''), coalesce(t.name, ''), m.from_class_id IS NULL OR m.arose AND m.set_at IS NULL,
-		       m.from_class_id IS NOT NULL AND r.now IS DISTINCT FROM m.proposed_class_id, coalesce(n.name, ''), coalesce(m.row_version, 0)
-		FROM unnest($2::uuid[], $3::int[]) g (class_id, grade) JOIN classes f ON f.class_id = g.class_id
-		CROSS JOIN LATERAL (SELECT proposed_class($1::uuid, g.class_id, g.grade) AS now) r
+		       m.from_class_id IS NOT NULL AND g.now IS DISTINCT FROM m.proposed_class_id, coalesce(n.name, ''), coalesce(m.row_version, 0)
+		FROM g JOIN classes f ON f.class_id = g.class_id
 		LEFT JOIN year_class_moves m ON m.academic_year_id = $1::uuid AND m.from_class_id = g.class_id AND m.new_grade = g.grade
-		LEFT JOIN classes t ON t.class_id = CASE WHEN m.from_class_id IS NULL THEN r.now ELSE m.to_class_id END
-		LEFT JOIN classes n ON n.class_id = r.now
+		LEFT JOIN classes t ON t.class_id = CASE WHEN m.from_class_id IS NULL THEN g.now ELSE m.to_class_id END
+		LEFT JOIN classes n ON n.class_id = g.now
 		ORDER BY f.name COLLATE "und-x-icu", f.class_id, g.grade`, yearID, classes, grades)
 	if err != nil {
 		return nil, fmt.Errorf("schoolyear: reading the groups of a year: %w", err)
