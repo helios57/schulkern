@@ -195,6 +195,12 @@ type ready struct {
 	Blobs string `json:"blobs"`
 }
 
+// measured is set while a measurement starts its server (speed_test.go): the school it runs on, and who sees its statements.
+var measured *struct {
+	school testfx.DerivedTemplate
+	tracer pgx.QueryTracer
+}
+
 func run(ctx context.Context, getenv func(string) string, stdout io.Writer) error {
 	if env := getenv("SCHULKERN_ENV"); env != string(app.EnvDevelopment) {
 		return fmt.Errorf("SCHULKERN_ENV must be development, not %q", env)
@@ -317,6 +323,8 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		if demo, err = demoTemplate(cfg.DemoMailDomain, fake.Now()); err == nil {
 			database, db, err = demo.CreateClone(ctx, admin)
 		}
+	case measured != nil:
+		database, db, err = measured.school.CreateClone(ctx, admin)
 	case template != "":
 		database, db, err = testfx.CreateCloneOf(ctx, admin, template)
 	default:
@@ -383,6 +391,9 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			listener.Close()
 			return err
 		}
+	}
+	if measured != nil {
+		db.Tracer = measured.tracer
 	}
 	// Start owns the listener from here on and closes it when it fails.
 	// The app sends its mail through the transport that tags every recipient with this database;

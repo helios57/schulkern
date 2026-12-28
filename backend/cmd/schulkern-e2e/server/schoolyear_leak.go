@@ -141,7 +141,7 @@ func (v ids) fill(m protoreflect.Message, turn int, day *commonv1.LocalDate, dep
 }
 
 // answers asks every reading call as one person and returns the answers by person, method and request; what she may not call at all is asked once.
-func answers(t *testing.T, name string, rpc *testfx.RPC, v ids) map[string]string {
+func answers(t testing.TB, name string, rpc *testfx.RPC, v ids) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	methods := authz.RPCs()

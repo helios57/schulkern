@@ -1,0 +1,21 @@
+#!/bin/sh
+# Measures the server on a school of about 550 children (#563): every reading RPC, twenty people at once, a day and a night of jobs.
+# It judges nothing. The results go to ci/.out/speed/ (git-ignored) or the directory SPEED_OUT inside the repository:
+#
+#   calls.md         every call as the people who may ask: time, statements, time in the database, bytes; the slowest first
+#   statements.txt   what the slow calls ask the database
+#   morning.txt      twenty people who open their start page in the same moment
+#   night.txt        the jobs, hour by hour
+#
+#   sh ci/speed.sh                       everything
+#   sh ci/speed.sh 'GetTeacherWeek|...'  only the RPCs whose name matches
+#
+# The school is built once and kept (testfx.DerivedTemplate) until the migrations or the example data of the fixture change.
+set -eu
+cd "$(dirname "$0")/.."
+. ci/compose.sh
+out=${SPEED_OUT:-ci/.out/speed}
+mkdir -p "$out"
+start_run
+exec $compose run --rm -T -w /work/backend -e "SCHULKERN_SPEED_ONLY=${1:-}" -e "SCHULKERN_SPEED_OUT=/work/$out" dev \
+  go test -tags e2e -run '^$' -bench '^BenchmarkSchool$' -benchtime 1x -timeout 30m ./cmd/schulkern-e2e/server

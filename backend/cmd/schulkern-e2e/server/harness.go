@@ -36,7 +36,7 @@ import (
 // harness is a server of the test build in the process of the test, with its clone, its clock and the people who sign in to it. The tests of this package
 // and the leak tests, which stand in a package of their own (leaks), start it.
 type harness struct {
-	t     *testing.T
+	t     testing.TB
 	ready ready
 	done  chan error
 	// held is the one connection of the test's own statements; mu serves them one after another.
@@ -48,7 +48,7 @@ type harness struct {
 	secrets map[string]string
 }
 
-func methodDesc(t *testing.T, fullMethod string) protoreflect.MethodDescriptor {
+func methodDesc(t testing.TB, fullMethod string) protoreflect.MethodDescriptor {
 	t.Helper()
 	service, method, _ := strings.Cut(strings.TrimPrefix(fullMethod, "/"), "/")
 	d, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(service))
@@ -75,7 +75,7 @@ func (h *harness) userID(p seed.Person) string {
 }
 
 // apiHarness is socketHarness with the given features on.
-func apiHarness(t *testing.T, features string) *harness {
+func apiHarness(t testing.TB, features string) *harness {
 	t.Helper()
 	smtpAddr := os.Getenv(testfx.EnvSMTPAddr)
 	if smtpAddr == "" || os.Getenv(testfx.EnvMailpitURL) == "" {
@@ -163,7 +163,7 @@ func (h *harness) call(method, path, body string) (int, string) {
 	return res.StatusCode, string(bytes.TrimSpace(b))
 }
 
-func startHarness(t *testing.T, extra map[string]string) *harness {
+func startHarness(t testing.TB, extra map[string]string) *harness {
 	t.Helper()
 	env := map[string]string{"SCHULKERN_ENV": "development", testfx.EnvMailpitURL: os.Getenv(testfx.EnvMailpitURL), "SCHULKERN_E2E_FIELD_KEYS": fieldKeys}
 	for k, v := range extra {
@@ -243,7 +243,7 @@ func (h *harness) stop() {
 }
 
 // osStudent is the first OS student of the roster with an account of her own.
-func osStudent(t *testing.T) seed.Person {
+func osStudent(t testing.TB) seed.Person {
 	t.Helper()
 	for _, p := range seed.Pupils {
 		if p.Persona == "" && p.Status == auth.StatusActive && p.Email() != "" {
@@ -255,7 +255,7 @@ func osStudent(t *testing.T) seed.Person {
 }
 
 // epochsHarness starts the test build with the epochs feature and the shared Mailpit.
-func epochsHarness(t *testing.T) *harness {
+func epochsHarness(t testing.TB) *harness {
 	t.Helper()
 	smtpAddr := os.Getenv(testfx.EnvSMTPAddr)
 	if smtpAddr == "" || os.Getenv(testfx.EnvMailpitURL) == "" {
@@ -467,7 +467,7 @@ func (h *harness) post(path string, body string, cookies []*http.Cookie, headers
 }
 
 // socketHarness starts the test build with the shared Mailpit.
-func socketHarness(t *testing.T) *harness {
+func socketHarness(t testing.TB) *harness {
 	t.Helper()
 	smtpAddr := os.Getenv(testfx.EnvSMTPAddr)
 	if smtpAddr == "" || os.Getenv(testfx.EnvMailpitURL) == "" {
@@ -478,7 +478,7 @@ func socketHarness(t *testing.T) *harness {
 	return h
 }
 
-func getJSON(t *testing.T, target string, into any) {
+func getJSON(t testing.TB, target string, into any) {
 	t.Helper()
 	res, err := http.Get(target)
 	if err != nil {
@@ -494,7 +494,7 @@ func getJSON(t *testing.T, target string, into any) {
 }
 
 // unary calls an RPC and fails the test on an error status.
-func unary(t *testing.T, rpc *testfx.RPC, method string, req, res proto.Message) {
+func unary(t testing.TB, rpc *testfx.RPC, method string, req, res proto.Message) {
 	t.Helper()
 	if code, msg := rpc.Unary(method, req, res); code != 0 {
 		t.Fatalf("%s: %d %s", method, code, msg)
@@ -502,7 +502,7 @@ func unary(t *testing.T, rpc *testfx.RPC, method string, req, res proto.Message)
 }
 
 // prepareYear creates 2027/28 as the school admin and returns its ID.
-func prepareYear(t *testing.T, h *harness, karin *testfx.RPC) string {
+func prepareYear(t testing.TB, h *harness, karin *testfx.RPC) string {
 	t.Helper()
 	var now corev1.GetSchoolSettingsResponse
 	unary(t, karin, settingsService+"GetSchoolSettings", &corev1.GetSchoolSettingsRequest{}, &now)

@@ -1398,7 +1398,7 @@ type walkedMethod struct {
 }
 
 // walkedMethods are all RPCs of the installation.
-func walkedMethods(t *testing.T) map[string]walkedMethod {
+func walkedMethods(t testing.TB) map[string]walkedMethod {
 	t.Helper()
 	out := map[string]walkedMethod{}
 	var rpcs []protoreflect.MethodDescriptor
