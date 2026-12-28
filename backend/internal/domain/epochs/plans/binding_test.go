@@ -335,6 +335,14 @@ func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
 			_, err := s.svc.SetAlternative(noraCtx, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: held.Enrolment.Id})
 			return err
 		}},
+		{"a trial turned regular after the window", closed, plans.ReasonEnrolmentClosed, func() error {
+			_, err := s.convert(noraCtx, tried.Enrolment.Id, "")
+			return err
+		}},
+		{"a self module after the window", closed, plans.ReasonEnrolmentClosed, func() error {
+			_, err := self.ProposeSelfModule(noraCtx, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), EpochId: epoch, Fields: fields("Vogelhaus", 10, 0, 0)})
+			return err
+		}},
 		{"a trial turned regular that is none", closed, "not_trial", func() error {
 			_, err := s.convert(noraCtx, held.Enrolment.Id, "")
 			return err
@@ -343,7 +351,7 @@ func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
 			_, err := s.svc.Enrol(noraCtx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: zeichnen})
 			return err
 		}},
-		{"a replacement after the window", closed, "window_closed", func() error {
+		{"a replacement after the window", closed, plans.ReasonEnrolmentClosed, func() error {
 			_, err := s.svc.Enrol(noraCtx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: zeichnen, ReplaceEnrolmentId: held.Enrolment.Id})
 			return err
 		}},
@@ -354,7 +362,7 @@ func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
 			t.Errorf("%s on a submitted plan: %v, want %s", c.name, err, c.want)
 		}
 	}
-	// The trial turns regular after the window only with the warning; the coach confirms and everything is refused first.
+	// The coach confirms, and the binding plan answers first everywhere.
 	s.clock.Set(closed)
 	if _, err := coach.ConfirmPlan(lukas, &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: nora, OverrideReason: "besprochen"}); err != nil {
 		t.Fatal(err)

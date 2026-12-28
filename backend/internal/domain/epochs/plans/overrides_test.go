@@ -208,11 +208,10 @@ func TestWithdrawAfterTheWindowIsARequest(t *testing.T) {
 	}
 
 	// The situation changed before the decision: the command cannot run, the request stays open (acceptance 10).
-	again, err := w.enrol(w.as(w.studentUser), w.offering, "")
+	again, err := w.svc.Enrol(w.as(w.admin), &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: w.student, OfferingId: w.offering})
 	if err != nil {
 		t.Fatal(err)
 	}
-	// After the window a new pick is pending and goes at any time; the exception under test is a place she holds.
 	w.exec(`UPDATE enrolments SET status = 'CONFIRMED', warnings = '{}' WHERE enrolment_id = $1::uuid`, again.Enrolment.Id)
 	ask, err := w.withdraw(w.studentUser, again.Enrolment.Id, func(r *epochsv1.WithdrawRequest) { r.SendRequest = true })
 	if err != nil || !ask.Requested {

@@ -6,17 +6,28 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { map } from 'rxjs';
-import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { EnrolmentStatus, GetOfferingInfoResponse, RuleCheck } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, noHours } from '../teacher/labels';
 import { artLabel, colourOf, date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
-import { bound, confirmedHint, epochOver, planConfirmed, rejectedBy, takesEnrolments, tenths, trialChip } from './plan';
+import {
+  bound,
+  confirmedHint,
+  epochOver,
+  nowTheCoach,
+  rejectedBy,
+  takesEnrolments,
+  windowOver,
+  tenths,
+  trialChip,
+} from './plan';
 import { goesLine, warningLines } from './warnings';
 import { Arrival, PlanApi } from './plan.api';
 import { Action, actionOf, planLine, replacedKey, stateOf, weekRows } from './offering-info';
@@ -54,6 +65,7 @@ export class OfferingInfoPage {
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(PlanApi);
   private readonly router = inject(Router);
+  private readonly session = inject(SessionStore);
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
     requireSync: true,
   });
@@ -81,20 +93,25 @@ export class OfferingInfoPage {
   /** The enrolment window of the epoch is open: a place can be asked for and an alternative named. */
   protected readonly windowOpen = computed(() => takesEnrolments(this.info()?.epoch));
   /**
-   * A pick is possible from the opening of the window until the epoch is over; after the window closed it carries
-   * the warning *Einschreibefenster geschlossen* and waits for a decision (slice 2C.4; UJ-02.E6).
+   * A pick is possible from the opening of the window until the epoch is over; after the window closed only for staff who decide,
+   * with the warning *Einschreibefenster geschlossen* (UJ-02.E6).
    */
   protected readonly canPick = computed(() => {
     const e = this.info()?.epoch;
-    return (
-      !!e &&
+    return !!e && this.canAct() && !this.binding() && (takesEnrolments(e) || (windowOver(e) && !this.asks()));
+  });
+  /** The window is over and the reader does not decide about enrolments (the family, the secretary): the page says whom to ask. */
+  protected readonly asks = computed(
+    () =>
       this.canAct() &&
       !this.binding() &&
-      (takesEnrolments(e) ||
-        e.state === EpochState.EPOCH_STATE_RUNNING ||
-        (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
-    );
-  });
+      windowOver(this.info()?.epoch) &&
+      (!this.api.behalf() || this.session.view() === Role.ROLE_SECRETARY),
+  );
+  /** The family takes a trial out until the coach confirms the plan or the epoch is over, also after the window. */
+  protected readonly canLeaveTrial = computed(
+    () => this.trial() && !this.api.behalf() && (this.canPick() || this.asks()),
+  );
   protected readonly title = computed(() => {
     const o = this.offering();
     return o ? (o.fields?.groupLabel ? `${o.moduleTitle} · ${o.fields.groupLabel}` : o.moduleTitle) : '';
@@ -486,7 +503,7 @@ export class OfferingInfoPage {
   /** *Ausschreiben* of a trial: it disappears from the plan entirely (slice 2F.8). */
   protected async removeTrial(): Promise<void> {
     const i = this.info();
-    if (!i?.enrolment || this.busy() || !this.trial() || !this.canPick()) return;
+    if (!i?.enrolment || this.busy() || !this.canLeaveTrial()) return;
     const id = i.enrolment.id;
     await this.change(async () => {
       await this.api.withdraw(crypto.randomUUID(), id);
@@ -541,7 +558,7 @@ export class OfferingInfoPage {
       this.error.set(false);
     } catch (e) {
       // The coach confirmed the plan meanwhile: the reload shows the hint, which is the answer.
-      this.error.set(!planConfirmed(e));
+      this.error.set(!nowTheCoach(e));
     } finally {
       this.busy.set(false);
     }

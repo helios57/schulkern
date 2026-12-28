@@ -247,6 +247,9 @@
         @if (!canAct() && !api.behalf()) {
           <sk-who-enrols [by]="i.enrolledBy" [coach]="i.coachUserId" [child]="child()" />
         }
+        @if (asks()) {
+          <sk-who-enrols [closed]="true" [coach]="i.coachUserId" [child]="child()" />
+        }
         @if (boundHint()) {
           <div class="sk-notice-line" role="status" data-e2e="info.confirmed.hint">
             <sk-icon name="lock" /><span>{{ boundHint() }}</span>
@@ -314,6 +317,8 @@
           >
             {{ i18n.t('plan.info.trial.regular') }}
           </button>
+        }
+        @if (canLeaveTrial()) {
           <button
             type="button"
             class="sk-btn sk-btn--block"

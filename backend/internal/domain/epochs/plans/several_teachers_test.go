@@ -443,8 +443,8 @@ func TestEnrolStudents_classTeacherAfterTheWindowBeforeTheDraw(t *testing.T) {
 	if s.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, alpen) != 0 {
 		t.Fatal("a place was taken from the draw")
 	}
-	// Anna is Ruth Ammann's coachee: the warning is not Lukas Meier's, her entry waits.
-	if r, err := admin.EnrolStudents(s.as(w.lukas), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{w.anna}}); err != nil || !r.Results[0].Pending || r.Results[0].Requested {
+	// Anna is Ruth Ammann's coachee: after the window Lukas Meier does not enrol her, and nothing waits.
+	if r, err := admin.EnrolStudents(s.as(w.lukas), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{w.anna}}); err != nil || r.Results[0].Skipped != plans.SkipClosed || r.Results[0].Pending || r.Enrolled != 0 {
 		t.Fatalf("anna: %v %v", r, err)
 	}
 	// The teacher's one notice of the run names the request, never an enrolment: Leo is in the asked-for part, nobody is enrolled.

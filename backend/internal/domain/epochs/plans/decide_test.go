@@ -46,9 +46,14 @@ func (w *decideWorld) decide(who string, enrolment string, accept bool, comment 
 	return w.svc.DecideEnrolment(w.as(who), &epochsv1.DecideEnrolmentRequest{IdempotencyKey: key(), EnrolmentId: enrolment, Accept: accept, Comment: comment})
 }
 
-// pending makes the student's enrolment a pending one with a warning.
+// pending makes the student's enrolment a pending one with a warning; she enrolled inside the window, also when it is over by now.
 func (w *decideWorld) pending(student string) string {
 	w.t.Helper()
+	now := w.clock.Now()
+	if _, closes := w.closes(); !now.Before(closes) {
+		w.clock.Set(closes.Add(-time.Hour))
+		defer w.clock.Set(now)
+	}
 	got, err := w.enrol(w.as(student), w.offering, "")
 	if err != nil {
 		w.t.Fatal(err)
@@ -213,10 +218,12 @@ func TestDecideEnrolment_places(t *testing.T) {
 		t.Fatal("the waitlist notice")
 	}
 	// A trial needs no decision: it is CONFIRMED at once, holds no place and is not asked for again.
+	w.clock.Set(closes.Add(-time.Hour))
 	trial, err := w.trial(w.as(w.students(4)[3]), w.offering, "")
 	if err != nil {
 		t.Fatal(err)
 	}
+	w.clock.Set(closes)
 	if trial.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || !trial.Enrolment.Trial {
 		t.Fatalf("a trial: %v", trial.Enrolment)
 	}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -162,14 +163,16 @@ func TestConvertTrial_alternativeUnlimitedAndWindow(t *testing.T) {
 		t.Fatalf("the alternative: %v %v", got, err)
 	}
 
-	// After the window the conversion waits for a decision (WINDOW_CLOSED); before it opens it is refused.
+	// After the window and before it opens she converts nothing herself; the trial stays as it is.
 	late := s.offer("Theater", 3, 1, 1, 0, true)
 	tt, _ := s.trial(nora, late, "")
 	_, closes := s.closes()
 	s.clock.Set(closes.Add(time.Minute))
-	if got, err := s.convert(nora, tt.Enrolment.Id, ""); err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING ||
-		!slices.Equal(got.Enrolment.Warnings, []string{plans.WarnWindowClosed}) {
+	if got, err := s.convert(nora, tt.Enrolment.Id, ""); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != plans.ReasonEnrolmentClosed {
 		t.Fatalf("after the window: %v %v", got, err)
+	}
+	if n := s.count(`SELECT count(*) FROM enrolments WHERE enrolment_id = $1::uuid AND trial AND status = 'CONFIRMED'`, tt.Enrolment.Id); n != 1 {
+		t.Fatal("the refused conversion changed the trial")
 	}
 	s.clock.Set(time.Date(2026, 9, 1, 8, 0, 0, 0, closes.Location()))
 	to, err := s.svc.ConvertTrial(nora, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), EnrolmentId: tt.Enrolment.Id})

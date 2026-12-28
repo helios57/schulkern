@@ -193,6 +193,9 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 		if err != nil {
 			return err
 		}
+		if closed && !staff {
+			return status.Error(codes.FailedPrecondition, ReasonEnrolmentClosed)
+		}
 		active, err := activeChoices(ctx, tx, planID)
 		if err != nil {
 			return err

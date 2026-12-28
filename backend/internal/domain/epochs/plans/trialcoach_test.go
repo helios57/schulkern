@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -38,7 +39,7 @@ func (w *decideWorld) cancelReason(enrolment string) string {
 
 func message(err error) string { return status.Convert(err).Message() }
 
-// UJ-15.S28: a trial is CONFIRMED at once whatever it meets: a clash, the closed window, a full offering.
+// UJ-15.S28: a trial is CONFIRMED at once whatever it meets: a clash, a full offering.
 func TestTrial_takesEffectAtOnce(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
@@ -52,20 +53,12 @@ func TestTrial_takesEffectAtOnce(t *testing.T) {
 	if _, err := s.enrol(nora, clashing, ""); err != nil {
 		t.Fatal(err)
 	}
-	_, closes := s.closes()
-	s.clock.Set(closes.Add(time.Minute))
 	got, err := s.trial(nora, full, "")
 	if err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || !got.Enrolment.Trial {
-		t.Fatalf("a trial in a full offering after the window that clashes: %v %v", got, err)
+		t.Fatalf("a trial in a full offering that clashes: %v %v", got, err)
 	}
-	for _, w := range []string{plans.WarnClash, plans.WarnWindowClosed} {
-		found := false
-		for _, x := range got.Enrolment.Warnings {
-			found = found || x == w
-		}
-		if !found {
-			t.Fatalf("the trial shows %s: %v", w, got.Enrolment.Warnings)
-		}
+	if !slices.Contains(got.Enrolment.Warnings, plans.WarnClash) {
+		t.Fatalf("the trial shows the clash: %v", got.Enrolment.Warnings)
 	}
 	if s.count(`SELECT count(*) FROM enrolments WHERE status = 'PENDING'`) != 0 {
 		t.Fatal("nobody has to decide a trial")

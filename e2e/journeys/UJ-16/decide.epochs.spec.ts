@@ -278,13 +278,14 @@ test.describe('UJ-16 deciding about pending enrolments', () => {
     const asker = await newPage();
     await signInByLink(asker, server, mail, OS8.email);
     await askFor(asker, server, offering);
+    // Nora asks for it beside her module of that time while the window is open: her enrolment waits (CLASH), also after the draw.
+    await enrolWithNote(w.nora, server, offering, 'Ich komme gern noch dazu.');
     await server.clock.set('2026-10-09T18:01:00+02:00');
     await server.quiesce();
     // The sessions of the pages renew themselves on the new time (the raw calls below use their cookies).
     await Promise.all([w.nora.goto('/plan'), w.lukas.goto('/')]);
 
-    // Nora enrols late (the window is closed): her enrolment waits, and her coach decides.
-    await enrolWithNote(w.nora, server, offering, 'Ich komme gern noch dazu.');
+    // Her coach decides after the draw.
     await w.nora.goto(`/plan/offerings/${offering}`);
     await expect(w.nora.getByTestId('info.state')).toHaveText('Wartet auf Entscheid');
     await w.lukas.goto(`/coachees?epoch=${w.world.epoch}`);

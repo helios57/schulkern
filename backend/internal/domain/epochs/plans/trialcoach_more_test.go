@@ -253,10 +253,12 @@ func TestTrial_studentRemovesAndTeacherConvertsInALimitedOffering(t *testing.T) 
 	if w.noticeCount(plans.KindStaffEnrolment, w.coach) != 0 || w.noticeCount(plans.KindStaffEnrolment, w.teacher) != 0 {
 		t.Fatal("her own change tells nobody")
 	}
+	w.clock.Set(closes.Add(-time.Hour))
 	again, err := w.trial(student, w.offering, "")
 	if err != nil {
 		t.Fatal(err)
 	}
+	w.clock.Set(closes.Add(time.Hour))
 	conv, err := w.convertAs(w.teacher, again.Enrolment.Id)
 	if err != nil || conv.Enrolment.Trial || conv.Enrolment.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING {
 		t.Fatalf("the teacher turns the trial: %v %v", conv, err)

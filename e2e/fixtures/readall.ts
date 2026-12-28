@@ -8,11 +8,11 @@ import type { Server } from './harness';
 import { type RawRpc, rawRpc } from './rpc';
 import { enrolFor, studentIds } from './week';
 import { createModule, epochOf, offer } from './warnings';
-import type { SofiaWorld } from './weekplans';
+import type { CoachWorld } from './coach';
 
 /**
- * The preconditions of slice 2D.12 (UJ-16.S32, E23) as a test writes them through the domain services, on top of
- * Sofia's drawn world: Elin Bucher (coach Lukas Meier) holds *Metallwerkstatt* (Ruth Ammann, Tue W4, entered by the
+ * The preconditions of slice 2D.12 (UJ-16.S32, E23) as a test writes them through the domain services, before the
+ * draw of Sofia's world: Elin Bucher (coach Lukas Meier) holds *Metallwerkstatt* (Ruth Ammann, Tue W4, entered by the
  * school admin) and asks for *Holzwerkstatt II* (Tue W4-W5) with a note, so her enrolment waits with the warning
  * `CLASH`.
  */
@@ -23,7 +23,7 @@ const admin = EnrolmentAdminServiceDefinition;
 export const ELIN_NOTE = 'Ich arbeite gern mit Holz.';
 
 /** Elin's pending enrolment in *Holzwerkstatt II*; `elin` is her signed-in page. Returns the students' IDs by name. */
-export async function elinWaits(w: SofiaWorld, server: Server, elin: Page): Promise<Map<string, string>> {
+export async function elinWaits(w: CoachWorld, server: Server, elin: Page): Promise<Map<string, string>> {
   const office = await rawRpc(w.office.request, server.url);
   let ids: Map<string, string>;
   try {

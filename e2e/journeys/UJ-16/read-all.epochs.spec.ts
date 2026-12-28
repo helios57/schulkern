@@ -26,10 +26,15 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
     newPage,
     shot,
   }) => {
-    const w = await sofiaWorld(server, mail, newPage, { drawn: true });
     const [petra, elin] = await Promise.all([newPage(), newPage()]);
-    await Promise.all([signIn(petra, server, mail, PETRA.email), signInByLink(elin, server, mail, ELIN.email)]);
-    await elinWaits(w, server, elin);
+    const w = await sofiaWorld(server, mail, newPage, {
+      drawn: true,
+      beforeDraw: async (before) => {
+        await signInByLink(elin, server, mail, ELIN.email);
+        await elinWaits(before, server, elin);
+      },
+    });
+    await Promise.all([signIn(petra, server, mail, PETRA.email), elin.goto('/')]);
     const holz = w.world.offerings['holz']!;
     const people = { petra, lukas: w.lukas, elin, sofia: w.sofia };
     const counts = async () =>
@@ -122,10 +127,16 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
     newPage,
     shot,
   }) => {
-    const w = await sofiaWorld(server, mail, newPage, { drawn: true });
     const [petra, elin] = await Promise.all([newPage(), newPage()]);
-    await Promise.all([signIn(petra, server, mail, PETRA.email), signInByLink(elin, server, mail, ELIN.email)]);
-    const ids = await elinWaits(w, server, elin);
+    let ids = new Map<string, string>();
+    const w = await sofiaWorld(server, mail, newPage, {
+      drawn: true,
+      beforeDraw: async (before) => {
+        await signInByLink(elin, server, mail, ELIN.email);
+        ids = await elinWaits(before, server, elin);
+      },
+    });
+    await Promise.all([signIn(petra, server, mail, PETRA.email), elin.goto('/')]);
     const holz = w.world.offerings['holz']!;
     const people = { petra, lukas: w.lukas, elin, sofia: w.sofia };
     const counts = async () =>

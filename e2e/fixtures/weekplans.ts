@@ -14,7 +14,7 @@ import type { Mail } from './mail';
 import { enrolAll } from './planner';
 import { type RawRpc, rawRpc } from './rpc';
 import { seed } from './seed';
-import { decideSelf, proposeSelf } from './self';
+import { proposeSelf } from './self';
 import { enrolFor, studentIds } from './week';
 import { createModule, epochOf, moduleId, moveWindow, offer } from './warnings';
 import { clickIfNarrow } from './viewport';
@@ -189,13 +189,14 @@ export async function sofiaWorld(
   server: Server,
   mail: Mail,
   newPage: () => Promise<Page>,
-  options: { drawn?: boolean; mirjam?: boolean } = {},
+  options: { drawn?: boolean; mirjam?: boolean; beforeDraw?: (w: CoachWorld) => Promise<void> } = {},
 ): Promise<SofiaWorld> {
   const w = await coachWorld(server, mail, newPage, { search: true, mirjam: options.mirjam });
   const [sofia, simon] = await Promise.all([newPage(), newPage()]);
   await Promise.all([signInByLink(sofia, server, mail, SOFIA.email), signIn(simon, server, mail, simonEmail())]);
   await enrolAll(sofia, server, [w.world.offerings['holz']!, w.world.offerings['geschichte']!]);
   await submit(sofia, server);
+  await options.beforeDraw?.(w);
   if (options.drawn) {
     // Saving the epoch queues the draw for the closing of its window (Fri 09.10., 18:00).
     await withAdmin(w, server, (admin) => moveWindow(admin, 2, '2026-09-28', '2026-10-09'));
@@ -230,8 +231,8 @@ export async function bensPlan(w: CoachWorld, server: Server): Promise<string> {
     await enrolFor(admin, id, w.world.offerings['chor']!);
     return id;
   });
-  const self = await proposeSelf(w.office, server, { title: 'Modellflug', tenths: 10, window: '2-3' }, ben);
-  await decideSelf(w.office, server, self, true);
+  // After the window the school admin records it, approved at once.
+  await proposeSelf(w.office, server, { title: 'Modellflug', tenths: 10, window: '2-3' }, ben);
   await withAdmin(w, server, async (admin) => {
     await firstValueFrom(
       admin.transport.request(plans, plans.methods.submitPlan, {

@@ -1,6 +1,6 @@
 import { expect, test } from '../../fixtures';
 import { signInByLink } from '../../fixtures/login';
-import { bytesOf, csvRows, downloadOf, holzWorld, trialIn } from '../../fixtures/exports';
+import { type HolzWorld, bytesOf, csvRows, downloadOf, holzWorld, trialIn } from '../../fixtures/exports';
 
 // UJ-13.S3: the enrolments of an epoch go back to the existing system (slice 2E.1, feature epochs, board Exports):
 // *Exporte* in the office's menu, the CSV with one row per enrolment, the download in the Verlauf.
@@ -13,12 +13,14 @@ test.describe('UJ-13 enrolments back to the existing system', () => {
     newPage,
     shot,
   }) => {
-    const w = await holzWorld(server, page, newPage, 9);
-    // A student with a login picks it on trial herself (Schnuppern: staff cannot enrol on trial).
-    const trial = w.rest.find((s) => s.email && !s.persona && s.status === 'ACTIVE')!;
-    const student = await newPage();
-    await signInByLink(student, server, mail, trial.email);
-    await trialIn(server, student, w.offering);
+    // A student with a login picks it on trial herself (Schnuppern: staff cannot enrol on trial), while the window is open.
+    let trial!: HolzWorld['rest'][number];
+    const w = await holzWorld(server, page, newPage, 9, async (offering, rest) => {
+      trial = rest.find((s) => s.email && !s.persona && s.status === 'ACTIVE')!;
+      const student = await newPage();
+      await signInByLink(student, server, mail, trial.email);
+      await trialIn(server, student, offering);
+    });
     await server.quiesce();
 
     // The office's menu has Exporte, Tagblatt, Epochenpläne and Termine between Module and Einstellungen.

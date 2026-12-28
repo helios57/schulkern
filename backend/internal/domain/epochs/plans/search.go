@@ -20,7 +20,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 		return nil, err
 	}
 	now := s.clock.Now()
-	student, canAct, _, err := studentFor(ctx, s.pool, now, p, req.GetStudentId())
+	student, canAct, staff, err := studentFor(ctx, s.pool, now, p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
@@ -117,7 +117,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 	}
 	for _, hit := range out.Hits {
 		hit.Rules = rules[hit.Offering.ModuleId]
-		hit.Warnings = warningsOf(hit.Rules, anyStays(hit.ClashWith), !now.Before(closes))
+		hit.Warnings = warningsOf(hit.Rules, anyStays(hit.ClashWith), staff && !now.Before(closes))
 	}
 	for name := range subjects {
 		out.Subjects = append(out.Subjects, name)

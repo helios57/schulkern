@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -182,17 +183,22 @@ func selfAsOffering(m *epochsv1.SelfModule) *epochsv1.Offering {
 // selfActor is the student a proposal or a revision is for and checks that the caller may make it: the
 // student herself or a guardian with custody or academic view, by the rule of her level (enrolledByOf), the school admin, and
 // her coach where only the coach enrols her (PROFILES §3); the secretary only reads. `at once` is staff who decide in the same step:
-// the coach and the school admin for such a student.
+// the coach and the school admin for such a student, and for every student once the window is over (late), when the family proposes
+// nothing any more.
 func selfActor(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, now time.Time, p session.Principal, requested string) (id string, staff, atOnce bool, err error) {
+}, now time.Time, p session.Principal, requested string, late bool) (id string, staff, atOnce bool, err error) {
 	id, canAct, staff, err := studentFor(ctx, db, now, p, requested)
 	if err != nil {
 		return "", false, false, err
 	}
 	if canAct && staff {
-		if atOnce, err = decidesAlone(ctx, db, now, p, id); err != nil {
+		decides := decidesAlone
+		if late {
+			decides = decidesFor
+		}
+		if atOnce, err = decides(ctx, db, now, p, id); err != nil {
 			return "", false, false, err
 		}
 	}
@@ -203,10 +209,7 @@ func selfActor(ctx context.Context, db interface {
 }
 
 // decidesAlone tells whether the caller decides the self modules of a student whom only the coach enrols.
-func decidesAlone(ctx context.Context, db interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, now time.Time, p session.Principal, student string) (bool, error) {
+func decidesAlone(ctx context.Context, db people.Querier, now time.Time, p session.Principal, student string) (bool, error) {
 	coach, err := onlyCoach(ctx, db, now, student)
 	if err != nil || !coach {
 		return false, err
@@ -265,13 +268,15 @@ func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1
 	}
 	out := &epochsv1.ProposeSelfModuleResponse{}
 	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "ProposeSelfModule", out, func(tx pgx.Tx, now time.Time) error {
-		student, staff, atOnce, err := selfActor(ctx, tx, now, p, req.GetStudentId())
+		e, unknown := epochOf(ctx, tx, now, req.GetEpochId())
+		_, closes := e.Window()
+		late := unknown == nil && !now.Before(closes)
+		student, staff, atOnce, err := selfActor(ctx, tx, now, p, req.GetStudentId(), late)
 		if err != nil {
 			return err
 		}
-		e, err := epochOf(ctx, tx, now, req.GetEpochId())
-		if err != nil {
-			return err
+		if unknown != nil {
+			return unknown
 		}
 		// A self module is part of the plan: the student and her guardians do not add one to a plan the coach
 		// confirmed (slice 2D.6); the school admin proposes on her behalf. Like the other commands, the binding
@@ -283,6 +288,9 @@ func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1
 		}
 		if e.StatusAt(now).State == catalog.Done {
 			return status.Error(codes.FailedPrecondition, "epoch_over")
+		}
+		if late && !staff {
+			return status.Error(codes.FailedPrecondition, ReasonEnrolmentClosed)
 		}
 		// The window is one of the student's grid; the self module keeps that grid (slice 2D.10).
 		gridID, _, err := studentGrid(ctx, tx, student, e, now)
@@ -401,7 +409,7 @@ func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv
 		if err != nil {
 			return err
 		}
-		student, staff, atOnce, err := selfActor(ctx, tx, now, p, owner)
+		student, staff, atOnce, err := selfActor(ctx, tx, now, p, owner, false)
 		if err != nil {
 			return err
 		}

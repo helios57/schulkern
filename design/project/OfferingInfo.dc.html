@@ -226,6 +226,9 @@ a{color:inherit}
         <sc-if value="{{isConfirmed}}" hint-placeholder-val="{{ false }}">
           <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span>Dein Plan ist von deinem Coach bestätigt. Für eine Änderung wende dich an deinen Coach.</span></div>
         </sc-if>
+        <sc-if value="{{isClosed}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span>Die Einschreibefrist ist vorbei. Für eine Änderung wende dich an den Coach.</span></div>
+        </sc-if>
         <sc-if value="{{showAct}}" hint-placeholder-val="{{ true }}">
           <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{act}}">{{actLabel}}</button>
         </sc-if>
@@ -313,7 +316,7 @@ class Component extends DCLogic {
       'Regel nicht erfüllt': { o: 'holz', warn: 'rule' },
       'Zeitfenster belegt': { o: 'robo', warn: 'clash' },
       'Eigene Zeit belegt': { o: 'eigen', warn: 'clashOwn' },
-      'Fenster geschlossen': { o: 'holz', warn: 'closed' },
+      'Fenster geschlossen': { o: 'holz', warn: '', closed: true },
       'Zurückgewiesen': { o: 'robo', warn: 'clash', rejected: true },
       'Schnuppern': { o: 'hand', warn: '', trial: true },
       'Eigene Zeit': { o: 'eigen', warn: '' },
@@ -331,7 +334,8 @@ class Component extends DCLogic {
     const isWait = done && !!warn;
     const isReq = done && !warn && !!o.max;
     const isIn = done && !warn && !o.max;
-    const closed = warn === 'closed';
+    // after the enrolment window the page says whom to ask (UJ-02.E6)
+    const closed = !!cs.closed;
     // trial (Schnuppern): asked on this page, or already accepted (example «Schnuppern») until it is turned into a regular enrolment
     const isTrial = !!cs.trial && !done;
     const trialAsked = !cs.trial && !done && !isRej && st.trial === ex;
@@ -354,8 +358,7 @@ class Component extends DCLogic {
     const warnings = {
       rule: ['Eine Regel ist nicht erfüllt.', 'Holzwerkstatt I hast du noch nicht besucht.'],
       clash: ['Zeitfenster schon belegt.', 'Am Dienstag um 13:30 steht Holzwerkstatt II in deinem Plan.'],
-      clashOwn: ['Zeitfenster schon belegt:', 'Schulgarten (Do 13:30–14:30).'],
-      closed: ['Einschreibefenster geschlossen.', 'Die Einschreibung lief bis Fr, 09.10., 18:00.']
+      clashOwn: ['Zeitfenster schon belegt:', 'Schulgarten (Do 13:30–14:30).']
     };
     const w = warnings[warn] || ['', ''];
     const altLabels = { none: 'Kein Ersatz', toepf: 'Töpfern · 1 WS', robo: 'Robotik-Labor · 1 WS · höchstens 8 Plätze' };
@@ -402,10 +405,10 @@ class Component extends DCLogic {
       hasCriteria: !!o.criteria, criteria: o.criteria || '', hasInfo: !!o.info, info: o.info || '',
       hasGoals: !!(o.goals && o.goals.length), goals: (o.goals || []).map((t) => ({ text: t })),
       isTrial: isTrial, trialAsked: trialAsked, trialOpen: !trialAsked,
-      showTrial: !cs.trial && !done && !isRej && !confirmed,
+      showTrial: !closed && !cs.trial && !done && !isRej && !confirmed,
       tnote: st.tnote, setTnote: (e) => this.setState({ tnote: e.target.value }),
       askTrial: () => this.setState({ trial: ex }), dropTrial: () => this.setState({ trial: '' }),
-      showAct: !done && !isRej && !confirmed, isConfirmed: confirmed, isDone: done, isReq: isReq, isIn: isIn || !!cs.teams, isWait: isWait, isRej: isRej,
+      showAct: !done && !isRej && !confirmed && !closed, isConfirmed: confirmed, isClosed: closed, isDone: done, isReq: isReq, isIn: isIn || !!cs.teams, isWait: isWait, isRej: isRej,
       actLabel: isTrial ? 'Definitiv einschreiben' : (warn ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben')),
       act: () => this.setState({ doneFor: ex }),
       undo: () => this.setState({ doneFor: '' }),

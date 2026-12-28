@@ -25,7 +25,7 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 	if !isUUID(req.GetOfferingId()) {
 		return nil, status.Error(codes.InvalidArgument, "offering_id")
 	}
-	student, canAct, _, err := studentFor(ctx, s.pool, s.clock.Now(), p, req.GetStudentId())
+	student, canAct, staff, err := studentFor(ctx, s.pool, s.clock.Now(), p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
@@ -118,7 +118,7 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 	if out.Alternatives, err = alternativesFor(ctx, s.pool, catalog.Day(now), student, req.GetOfferingId()); err != nil {
 		return nil, s.done("listing the alternatives", err)
 	}
-	out.Warnings = warningsOf(out.Rules, anyStays(out.ClashWith), !now.Before(closes))
+	out.Warnings = warningsOf(out.Rules, anyStays(out.ClashWith), staff && !now.Before(closes))
 	return out, nil
 }
 

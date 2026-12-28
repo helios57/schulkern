@@ -15,7 +15,7 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
-import { PlanModel, bound, confirmedHint, epochOver, planConfirmed, tenths } from './plan';
+import { PlanModel, bound, confirmedHint, epochOver, nowTheCoach, tenths, windowOver } from './plan';
 import { WhoEnrols } from './who-enrols';
 import { PlanApi } from './plan.api';
 import { TimeLogCard } from './time-log';
@@ -94,12 +94,16 @@ export class SelfModulePage {
   protected readonly editing = computed(
     () =>
       !this.binding() &&
-      ((this.isNew() && this.canAct()) ||
+      ((this.isNew() && this.canAct() && !this.asks()) ||
         // Only once the form is filled: what is typed before would be replaced.
         (this.revising() && this.filledFrom() === stateOf(this.sm()))),
   );
   /** The coach confirmed the plan: the student and her guardians propose and revise no more (slice 2D.6). */
   protected readonly binding = computed(() => bound(this.model()?.plan, this.plan.behalf()));
+  /** After the window the family proposes nothing any more: the page says whom to ask (UJ-02.E6). */
+  protected readonly asks = computed(
+    () => this.isNew() && this.canAct() && !this.binding() && !this.records() && windowOver(this.epoch()),
+  );
   /** The way forward on a confirmed plan: ask the coach. */
   protected readonly boundHint = computed(() => {
     if (!this.binding() || !this.canAct() || epochOver(this.epoch())) return '';
@@ -317,8 +321,8 @@ export class SelfModulePage {
       else await this.load();
     } catch (e) {
       // The coach confirmed the plan meanwhile: the reload shows the hint instead of the form.
-      if (planConfirmed(e)) await this.load();
-      this.error.set(!planConfirmed(e));
+      if (nowTheCoach(e)) await this.load();
+      this.error.set(!nowTheCoach(e));
     } finally {
       this.busy.set(false);
     }

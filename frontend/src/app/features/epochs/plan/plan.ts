@@ -329,6 +329,14 @@ export function takesEnrolments(epoch: Pick<Epoch, 'state' | 'yearPlanningOpen'>
   return epoch?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN || !!epoch?.yearPlanningOpen;
 }
 
+/** The enrolment window is over and the epoch is not: the family enrols and proposes nothing any more, her coach does. */
+export function windowOver(epoch: Pick<Epoch, 'state' | 'enrolmentClosed'> | undefined): boolean {
+  return (
+    epoch?.state === EpochState.EPOCH_STATE_RUNNING ||
+    (epoch?.state === EpochState.EPOCH_STATE_PLANNED && epoch.enrolmentClosed)
+  );
+}
+
 /** The window of the epoch has not opened and the year planning has not either: the epoch waits for its first day. */
 export function waitsToOpen(epoch: Epoch | undefined): boolean {
   return !!epoch && epoch.state === EpochState.EPOCH_STATE_PLANNED && !epoch.enrolmentClosed && !takesEnrolments(epoch);
@@ -372,10 +380,15 @@ export function confirmedHint(i18n: I18n, child: { firstName: string } | undefin
   return child ? i18n.t('plan.confirmed.hint.guardian', { name: child.firstName }) : i18n.t('plan.confirmed.hint');
 }
 
-/** The server refused a change because the coach confirmed the plan meanwhile (FAILED_PRECONDITION `plan_confirmed`). */
-export function planConfirmed(error: unknown): boolean {
+/**
+ * The server refused a change of the family because the coach confirmed the plan (`plan_confirmed`) or the window closed
+ * (`enrolment_closed`) meanwhile: the page that loads again says whom to ask.
+ */
+export function nowTheCoach(error: unknown): boolean {
   return (
-    error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION && error.message === 'plan_confirmed'
+    error instanceof GrpcError &&
+    error.code === GrpcStatus.FAILED_PRECONDITION &&
+    ['plan_confirmed', 'enrolment_closed'].includes(error.message)
   );
 }
 

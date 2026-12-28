@@ -80,7 +80,8 @@ type EnrolmentAdminServiceClient interface {
 	// exception and the reason; over the maximum with the reason). A class teacher enrols only students of her own class (slice
 	// 2D.20; in any offering) and a coach only her coachees of the day, also as a deputy (slice 2E.10), and each owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
 	// their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is
-	// saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. In an offering
+	// saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. After the window she enrols
+	// her coachees alone: every other student is left out (skipped "enrolment_closed"). In an offering
 	// with a maximum whose places are not settled (the draw has not run, also after the window closed while requests wait for
 	// it) her entries are REQUESTED, as a family's are, and the draw decides; a student who holds a request, a drawn place or a waitlist place is left out (skipped "enrolled"). The reason
 	// is required as soon as an entry she owns has a warning.
@@ -242,7 +243,8 @@ type EnrolmentAdminServiceServer interface {
 	// exception and the reason; over the maximum with the reason). A class teacher enrols only students of her own class (slice
 	// 2D.20; in any offering) and a coach only her coachees of the day, also as a deputy (slice 2E.10), and each owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
 	// their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is
-	// saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. In an offering
+	// saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. After the window she enrols
+	// her coachees alone: every other student is left out (skipped "enrolment_closed"). In an offering
 	// with a maximum whose places are not settled (the draw has not run, also after the window closed while requests wait for
 	// it) her entries are REQUESTED, as a family's are, and the draw decides; a student who holds a request, a drawn place or a waitlist place is left out (skipped "enrolled"). The reason
 	// is required as soon as an entry she owns has a warning.

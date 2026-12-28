@@ -71,6 +71,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Auslosung nach dem Ende der Einschreibung, nachvollziehbar und fair; wer nachrückt, wird informiert.
 - Entfernen, solange die Einschreibung offen ist; wer es zurück will, schreibt sich neu ein.
 - Eigene Module vorschlagen.
+- **Nach dem Ende der Einschreibung** schreiben nur noch der Coach und die Schulleitung ein, und die Lehrperson in ihr eigenes Angebot; der Coach bekommt dann eine Mitteilung. Kind und Eltern lesen, an wen sie sich wenden.
 - Eltern sehen *Meine Woche* ihres Kindes.
 - **Wer einschreibt**, stellt die Schule pro Stufe ein: das Kind, auch seine Eltern oder nur der Coach. Schreibt nur der Coach ein, bekommt die Familie eine Mitteilung, wenn der Plan bestätigt ist.
 - **Eigener Text in der Blockzeit:** Die Schüler:in schreibt für die Epoche oder für eine Woche, woran sie arbeitet; der Text steht im Epochenplan und auf dem Ausdruck.

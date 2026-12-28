@@ -45,11 +45,8 @@ test.describe('UJ-17 the office decides and enrols on behalf', () => {
       signInByLink(nicole, server, mail, NICOLE.email),
     ]);
     await enrolAll(selina, server, [offering]);
-    await windowCloses(server);
 
-    // The window closed days ago on the test clock: her page asks for a new session before the call.
-    await nicole.goto('/plan');
-    // Nicole Kaufmann enrols Ben (6th grade) with a note: the rule and the closed window make it wait.
+    // Nicole Kaufmann enrols Ben (6th grade) with a note while the window is open: the rule makes it wait, also after the draw.
     const family = await rawRpc(nicole.request, server.url);
     try {
       const asked = await firstValueFrom(
@@ -67,6 +64,7 @@ test.describe('UJ-17 the office decides and enrols on behalf', () => {
     } finally {
       family.close();
     }
+    await windowCloses(server);
     await nicole.goto('/notifications');
     await page.goto(`/modules/offerings/${offering}`);
 
@@ -74,7 +72,7 @@ test.describe('UJ-17 the office decides and enrols on behalf', () => {
     const ben = card(page, BEN.name);
     await expect(ben).toHaveCount(1);
     await expect(ben.getByTestId('decide.who')).toHaveText('5./6. Klasse · Coach Daniel Ryser');
-    await expect(ben.getByTestId('decide.since')).toHaveText('Wartet seit 09.10.');
+    await expect(ben.getByTestId('decide.since')).toHaveText('Wartet seit 06.10.');
     await expect(ben.getByTestId('decide.why').first()).toContainText('Regel nicht erfüllt');
     await expect(ben.getByTestId('decide.note')).toHaveText('Notiz von Ben: «Ich baue zu Hause Lego-Roboter.»');
     await expect(page.getByTestId('offeringDetail.waiting.count')).toHaveText('1');

@@ -51,6 +51,24 @@ describe('who enrols', () => {
     ]);
   });
 
+  // UJ-02.E6: after the window the family asks the coach, or the office where she has none.
+  it('says after the window whom to ask', async () => {
+    const closed = async (coach: string) => {
+      fixture = TestBed.createComponent(WhoEnrols);
+      fixture.componentRef.setInput('closed', true);
+      fixture.componentRef.setInput('coach', coach);
+      fixture.componentRef.setInput('child', leo);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      return [
+        el.querySelector('[data-e2e="plan.closed"]')!.textContent!.trim(),
+        el.querySelector('[data-e2e="plan.message"]')?.getAttribute('href') ?? '',
+      ];
+    };
+    expect(await closed('lukas')).toEqual(['plan.closed.coach', '/post/messages/new?student=leo&to=lukas']);
+    expect(await closed('')).toEqual(['plan.closed.office', '']);
+  });
+
   it('offers no message for information only, to staff, or in a school without messages', async () => {
     const info = MyChild.fromPartial({ studentId: 'leo', firstName: 'Leo', infoOnly: true });
     expect(await show(EnrolledBy.ENROLLED_BY_COACH, { child: info })).toEqual(['plan.readonly.info Leo', '']);

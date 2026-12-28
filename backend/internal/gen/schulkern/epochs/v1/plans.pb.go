@@ -3120,8 +3120,8 @@ type SearchHit struct {
 	Offering *Offering `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
 	// The choices of the plan whose real times overlap the offering's (touching ends are no clash).
 	ClashWith []*Clash `protobuf:"bytes,2,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
-	// What a pick would be saved with (slice 2B.4): RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH,
-	// WINDOW_CLOSED. With one the enrolment waits for a decision; the page shows them before the tap.
+	// What a pick would be saved with (slice 2B.4): RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH and,
+	// for staff, WINDOW_CLOSED. With one the enrolment waits for a decision; the page shows them before the tap.
 	Warnings []string `protobuf:"bytes,3,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The module's rules evaluated for the student.
 	Rules         []*RuleCheck `protobuf:"bytes,4,rep,name=rules,proto3" json:"rules,omitempty"`

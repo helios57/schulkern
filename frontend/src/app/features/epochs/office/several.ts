@@ -74,6 +74,8 @@ export function skippedLine(i18n: I18n, why: string): string {
       return i18n.t('epochs.several.otherGrid');
     case 'other_year':
       return i18n.t('epochs.several.otherYear');
+    case 'enrolment_closed':
+      return i18n.t('epochs.several.closed');
     default:
       return i18n.t('epochs.several.notEnrolled');
   }
@@ -86,6 +88,7 @@ const WAYS = {
   locked_grid: 'epochs.several.none.lockedGrid',
   other_year: 'epochs.several.none.otherYear',
   not_enrolled: 'epochs.several.none.notEnrolled',
+  enrolment_closed: 'epochs.several.none.closed',
 } as const satisfies Record<string, I18nKey>;
 
 /**

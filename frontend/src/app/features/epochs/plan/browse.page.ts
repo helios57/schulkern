@@ -16,7 +16,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EnrolmentStatus, SearchHit, SearchOfferingsResponse } from '../../../../gen/schulkern/epochs/v1/plans';
@@ -51,9 +50,10 @@ import {
   bound,
   confirmedHint,
   epochOver,
-  planConfirmed,
+  nowTheCoach,
   rejectedBy,
   takesEnrolments,
+  windowOver,
   tenths,
   trialChip,
   waitsToOpen,
@@ -192,15 +192,7 @@ export class BrowsePage {
    * The window is closed and the coach has not confirmed the plan: *Entfernen* shows the warning, and the removal is a
    * request to the coach (slice 2D.4; UJ-15.E2). A confirmed plan stays as it is (UJ-15.E27).
    */
-  protected readonly afterWindow = computed(() => {
-    const e = this.epoch();
-    return (
-      !!e &&
-      this.canAct() &&
-      !this.binding() &&
-      (e.state === EpochState.EPOCH_STATE_RUNNING || (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
-    );
-  });
+  protected readonly afterWindow = computed(() => this.canAct() && !this.binding() && windowOver(this.epoch()));
   protected readonly canRemove = computed(() => this.canPick() || this.afterWindow());
   /** The card whose removal after the window waits for the request, and the coach's request for a full offering. */
   protected readonly closing = signal<Card | undefined>(undefined);
@@ -662,7 +654,7 @@ export class BrowsePage {
       this.error.set(false);
     } catch (e) {
       // The coach confirmed the plan meanwhile: the reload shows the hint, which is the answer.
-      this.error.set(!planConfirmed(e));
+      this.error.set(!nowTheCoach(e));
     } finally {
       this.busy.set(false);
     }

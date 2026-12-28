@@ -9,7 +9,6 @@ import { coachingFeed, overlappedOfferings, placedIn } from '../coaching/coachin
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import {
   Enrolment,
   EnrolmentStatus,
@@ -42,9 +41,10 @@ import {
   gridLines,
   isOwnTime,
   offeringTitle,
-  planConfirmed,
+  nowTheCoach,
   rivals,
   takesEnrolments,
+  windowOver,
   swapOf,
   tenths,
   trialChip,
@@ -222,11 +222,13 @@ export class PlannerPage {
       this.currentYear() &&
       this.canAct() &&
       !this.binding() &&
-      (e.state === EpochState.EPOCH_STATE_RUNNING ||
-        e.state === EpochState.EPOCH_STATE_DONE ||
-        (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
+      (windowOver(e) || epochOver(e))
     );
   });
+  /** The window is over and the reader does not decide about enrolments (the family, the secretary): the page says whom to ask. */
+  protected readonly asks = computed(
+    () => this.canAct() && !this.binding() && windowOver(this.epoch()) && !(this.behalfName() && this.decides()),
+  );
   /** The coach confirmed the plan: the student and her guardians only read it (slice 2D.6; UJ-15.S37). */
   protected readonly binding = computed(() => bound(this.model()?.plan, this.behalfName()));
   /** The way forward on a confirmed plan: ask the coach (the guardian's text names the child). */
@@ -724,12 +726,14 @@ export class PlannerPage {
     ].join(' · ');
   }
 
-  /** Whoever of the family enrols proposes a self module; where only the coach enrols, she records it. */
+  /** Whoever of the family enrols proposes a self module inside the window; where only the coach enrols, and after it, she records it. */
   protected readonly canPropose = computed(
     () =>
       this.canAct() &&
       !this.binding() &&
-      (!this.behalfName() || (this.decides() && this.enrolledBy() === EnrolledBy.ENROLLED_BY_COACH)),
+      (this.behalfName()
+        ? this.decides() && (this.enrolledBy() === EnrolledBy.ENROLLED_BY_COACH || windowOver(this.epoch()))
+        : !this.asks()),
   );
   protected readonly proposeParams = computed(() => {
     const student = this.api.behalf() || this.api.child();
@@ -799,9 +803,9 @@ export class PlannerPage {
     } catch (e) {
       if (place !== this.place) return true;
       // The coach confirmed the plan meanwhile: the reload shows it with the hint, which is the answer.
-      this.error.set(!planConfirmed(e));
+      this.error.set(!nowTheCoach(e));
       await this.load();
-      return planConfirmed(e);
+      return nowTheCoach(e);
     } finally {
       this.busy.set(false);
     }

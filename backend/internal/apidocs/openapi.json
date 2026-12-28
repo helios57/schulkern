@@ -36720,7 +36720,7 @@
             "type": "array"
           },
           "warnings": {
-            "description": "What a pick would be saved with: RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED. With one the enrolment waits for a decision; the page shows them before the tap.",
+            "description": "What a pick would be saved with: RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH and, for staff, WINDOW_CLOSED. With one the enrolment waits for a decision; the page shows them before the tap.",
             "items": {
               "type": "string"
             },
@@ -38462,7 +38462,7 @@
             "type": "boolean"
           },
           "skipped": {
-            "description": "Why she is left out: \"enrolled\" (a confirmed place here already), \"other_grid\" (her time grid does not show the offering; its grid can be unlocked for her), \"locked_grid\" (the same, but its grid cannot be unlocked for her: the default grid or a grid of another site), \"other_year\" (the offering's epoch is not in the current school year, the only one staff enrol in; the preview alone, the run itself answers NOT_FOUND \"epoch\"), \"not_enrolled\" (no school enrolment today); empty when she is enrolled.",
+            "description": "Why she is left out: \"enrolled\" (a confirmed place here already), \"other_grid\" (her time grid does not show the offering; its grid can be unlocked for her), \"locked_grid\" (the same, but its grid cannot be unlocked for her: the default grid or a grid of another site), \"other_year\" (the offering's epoch is not in the current school year, the only one staff enrol in; the preview alone, the run itself answers NOT_FOUND \"epoch\"), \"not_enrolled\" (no school enrolment today), \"enrolment_closed\" (the enrolment window is over and the caller is neither her coach, nor a teacher of the offering, nor the school admin); empty when she is enrolled.",
             "type": "string"
           },
           "studentId": {
@@ -88394,7 +88394,7 @@
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents": {
       "post": {
-        "description": "The school admin, a teacher of the offering, a class teacher and a coach enrol several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing. The school admin and a teacher of the offering own every warning and place a student at once (CONFIRMED with the exception and the reason; over the maximum with the reason). A class teacher enrols only students of her own class (in any offering) and a coach only her coachees of the day, also as a deputy, and each owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY): their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. In an offering with a maximum whose places are not settled (the draw has not run, also after the window closed while requests wait for it) her entries are REQUESTED, as a family's are, and the draw decides; a student who holds a request, a drawn place or a waitlist place is left out (skipped \"enrolled\"). The reason is required as soon as an entry she owns has a warning. INVALID_ARGUMENT \"offering_id\", \"student_ids\" (none, not IDs or more than 300 different ones), \"override_reason\" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and \"idempotency_key\"; NOT_FOUND \"offering\" for an offering that is not released. PERMISSION_DENIED: the interceptor refuses everyone who is neither a teacher nor the school admin (the secretary, students, guardians); the service refuses with \"class\" the whole run of a teacher who does not teach the offering when a student is neither in her own class nor her coachee of the day, or not enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out is no error: see StudentEnrolResult.skipped.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Enrol several students at once\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The school admin, a teacher of the offering, a class teacher and a coach enrol several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing. The school admin and a teacher of the offering own every warning and place a student at once (CONFIRMED with the exception and the reason; over the maximum with the reason). A class teacher enrols only students of her own class (in any offering) and a coach only her coachees of the day, also as a deputy, and each owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY): their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. After the window she enrols her coachees alone: every other student is left out (skipped \"enrolment_closed\"). In an offering with a maximum whose places are not settled (the draw has not run, also after the window closed while requests wait for it) her entries are REQUESTED, as a family's are, and the draw decides; a student who holds a request, a drawn place or a waitlist place is left out (skipped \"enrolled\"). The reason is required as soon as an entry she owns has a warning. INVALID_ARGUMENT \"offering_id\", \"student_ids\" (none, not IDs or more than 300 different ones), \"override_reason\" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and \"idempotency_key\"; NOT_FOUND \"offering\" for an offering that is not released. PERMISSION_DENIED: the interceptor refuses everyone who is neither a teacher nor the school admin (the secretary, students, guardians); the service refuses with \"class\" the whole run of a teacher who does not teach the offering when a student is neither in her own class nor her coachee of the day, or not enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out is no error: see StudentEnrolResult.skipped.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Enrol several students at once\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_EnrolStudents",
         "parameters": [
           {
@@ -88468,6 +88468,7 @@
         "x-schulkern-profiles-row": "Enrol several students at once",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
+          "enrolment_closed",
           "enrolled",
           "offering_id",
           "student_ids",
@@ -91687,7 +91688,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/ConvertTrial": {
       "post": {
-        "description": "Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED); a decider's own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only her coach (also her deputy) and the school admin; the plan keeps its state when staff decide. NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"alternative_offering_id\" (not a UUID, or not one of the offering's alternatives), \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a caller who may not decide, \"plan_confirmed\" for an offering's teacher or the secretary on a confirmed plan; FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window and \"plan_confirmed\" for the student or a guardian on a confirmed plan.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED, for staff alone); a decider's own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only her coach (also her deputy) and the school admin; the plan keeps its state when staff decide. NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"alternative_offering_id\" (not a UUID, or not one of the offering's alternatives), \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a caller who may not decide, \"plan_confirmed\" for an offering's teacher or the secretary on a confirmed plan; FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window, \"enrolment_closed\" for the student or a guardian after it, and \"plan_confirmed\" for them on a confirmed plan.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_ConvertTrial",
         "parameters": [
           {
@@ -91744,7 +91745,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED); a decider's own warnings (the student's coach, the school admin) are accepted in the same call.",
+        "summary": "Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED, for staff alone); a decider's own warnings (the student's coach, the school admin) are accepted in the same call.",
         "tags": [
           "PlanService"
         ],
@@ -91770,7 +91771,8 @@
           "student",
           "plan_confirmed",
           "not_trial",
-          "window_not_open"
+          "window_not_open",
+          "enrolment_closed"
         ],
         "x-schulkern-roles": [
           "GUARDIAN",
@@ -91878,7 +91880,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/Enrol": {
       "post": {
-        "description": "Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same step; a second window the offering takes is cleared of the choice that stood alone in it. A pick that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT \"offering_id\", \"replace_enrolment_id\", \"student_id\", \"alternative_offering_id\" (not one of the offering's alternatives), \"student_note\" (over 500 characters) and \"idempotency_key\" (not a UUID, or used for another command). NOT_FOUND \"offering\" for an offering the student may not see (a draft, a cancelled or another student's personal one), \"epoch\", and \"enrolment\" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED \"student\" for a plan the caller may not change; \"on_behalf\" when staff pick with trial or an alternative (those stay with the student and her guardians). FAILED_PRECONDITION \"window_not_open\" before the enrolment window opens; \"window_closed\" when the choice to replace holds a place (not PENDING) after the window closed; \"rejected\" for an offering whose enrolment was rejected (only staff who decide enrol her again) and for replacing a rejected enrolment; \"plan_confirmed\" when the student or a guardian changes a plan the coach confirmed: it is binding, and nothing changes; staff on behalf are not refused; \"year_over\" when staff enrol in an epoch of another school year than the one that holds today; \"other_grid\" when staff enrol a student in a released offering of a time grid that does not show to her (unlock the grid for her first; the student and her guardians get NOT_FOUND \"offering\").\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same step; a second window the offering takes is cleared of the choice that stood alone in it. A pick that clashes or breaks a module rule is no error: it is saved as PENDING with the warnings (CLASH, RULE_*). After the window closed only the student's coach, the school admin and a teacher of the offering enrol, with the warning WINDOW_CLOSED that they accept in the same step. INVALID_ARGUMENT \"offering_id\", \"replace_enrolment_id\", \"student_id\", \"alternative_offering_id\" (not one of the offering's alternatives), \"student_note\" (over 500 characters) and \"idempotency_key\" (not a UUID, or used for another command). NOT_FOUND \"offering\" for an offering the student may not see (a draft, a cancelled or another student's personal one), \"epoch\", and \"enrolment\" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED \"student\" for a plan the caller may not change; \"on_behalf\" when staff pick with trial or an alternative (those stay with the student and her guardians). FAILED_PRECONDITION \"window_not_open\" before the enrolment window opens; \"enrolment_closed\" for the student, a guardian and the secretary after the window closed (the way forward is her coach, the office where she has none); \"window_closed\" when the choice to replace holds a place (not PENDING) after the window closed; \"rejected\" for an offering whose enrolment was rejected (only staff who decide enrol her again) and for replacing a rejected enrolment; \"plan_confirmed\" when the student or a guardian changes a plan the coach confirmed: it is binding, and nothing changes; staff on behalf are not refused; \"year_over\" when staff enrol in an epoch of another school year than the one that holds today; \"other_grid\" when staff enrol a student in a released offering of a time grid that does not show to her (unlock the grid for her first; the student and her guardians get NOT_FOUND \"offering\").\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_Enrol",
         "parameters": [
           {
@@ -91966,6 +91968,7 @@
           "student",
           "on_behalf",
           "window_not_open",
+          "enrolment_closed",
           "window_closed",
           "rejected",
           "plan_confirmed",
@@ -95030,7 +95033,7 @@
     },
     "/api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule": {
       "post": {
-        "description": "Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. A student whom only the coach enrols (EnrolledBy, issue #423) proposes nothing, nor do her guardians: her coach (and her deputy) or the school admin records the self module, and it is APPROVED at once. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"goals\" / \"commitments\" (more than 2000 characters), \"workload\" (a value other than 1, 1.5, 2 or 3 WS), \"window\" (a weekday and position the student's time grid does not have, or a fixed block), \"student_id\" (not a UUID), \"epoch_id\" (not a UUID), \"idempotency_key\"; NOT_FOUND \"epoch\" (no epoch with that ID, or none to plan); PERMISSION_DENIED \"student\" (the caller may not propose for that student); FAILED_PRECONDITION \"plan_confirmed\" when the student or a guardian proposes for a plan the coach confirmed (the school admin on her behalf is not refused), \"epoch_over\" for an epoch that has ended.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. A student whom only the coach enrols (EnrolledBy, issue #423) proposes nothing, nor do her guardians: her coach (and her deputy) or the school admin records the self module, and it is APPROVED at once. After the enrolment window the family of every student proposes nothing any more, and her coach or the school admin records it in the same way. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"goals\" / \"commitments\" (more than 2000 characters), \"workload\" (a value other than 1, 1.5, 2 or 3 WS), \"window\" (a weekday and position the student's time grid does not have, or a fixed block), \"student_id\" (not a UUID), \"epoch_id\" (not a UUID), \"idempotency_key\"; NOT_FOUND \"epoch\" (no epoch with that ID, or none to plan); PERMISSION_DENIED \"student\" (the caller may not propose for that student); FAILED_PRECONDITION \"plan_confirmed\" when the student or a guardian proposes for a plan the coach confirmed (the school admin on her behalf is not refused), \"enrolment_closed\" when they propose after the enrolment window, \"epoch_over\" for an epoch that has ended.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SelfModuleService_ProposeSelfModule",
         "parameters": [
           {
@@ -95122,6 +95125,7 @@
           "epoch",
           "student",
           "plan_confirmed",
+          "enrolment_closed",
           "epoch_over"
         ],
         "x-schulkern-roles": [

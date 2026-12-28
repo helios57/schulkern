@@ -54,6 +54,7 @@ export async function holzWorld(
   office: Page,
   newPage: () => Promise<Page>,
   count: number,
+  beforeClose: (offering: string, rest: HolzWorld['rest']) => Promise<void> = async () => undefined,
 ): Promise<HolzWorld> {
   await server.clock.set(JOURNEY_DAY);
   await server.quiesce();
@@ -80,6 +81,8 @@ export async function holzWorld(
   } finally {
     admin.close();
   }
+  // What a family enters itself it enters before the window closes (UJ-02.E6).
+  await beforeClose(world.offering, world.rest);
   // The window closes, the draw confirms everyone (all fit); the journey goes on after it.
   await server.clock.set('2026-10-09T18:00:00+02:00');
   await server.quiesce();

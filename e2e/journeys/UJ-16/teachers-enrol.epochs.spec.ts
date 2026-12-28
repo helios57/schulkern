@@ -218,7 +218,7 @@ test.describe('UJ-16 teachers enrol several students', () => {
     await expect(lukas.getByTestId('tm.participant')).toHaveCount(9);
   });
 
-  test('Ruth Ammann enrols Lara, Tim and Noah in Töpfern after the window: the reason is required, three confirmed with the exception, their coaches are told @UJ-16.S37', async ({
+  test('Ruth Ammann enrols Lara, Tim and Noah in Töpfern after the window: the reason is required, three confirmed with the exception, their coaches are told @UJ-16.S37 @phone', async ({
     page,
     server,
     mail,

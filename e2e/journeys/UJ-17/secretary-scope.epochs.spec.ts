@@ -8,7 +8,7 @@ import { expect, test } from '../../fixtures';
 import { bytesOf, csvRows, downloadOf, holzWorld } from '../../fixtures/exports';
 import { useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
-import { moduleId, offer } from '../../fixtures/warnings';
+import { moduleId, moveWindow, offer } from '../../fixtures/warnings';
 import { codeOf, noticeCount } from '../../fixtures/weekplans';
 
 // UJ-17.E25: the secretary reads the catalog and the enrolment overview and changes neither (slice 2E.7, feature epochs,
@@ -151,7 +151,8 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
       expect(read.participants).toHaveLength(3);
       expect(read.offering!.status).toBe(OfferingStatus.OFFERING_STATUS_RELEASED);
 
-      // She keeps the enrolment on a student's behalf (UJ-17.S36).
+      // She keeps the enrolment on a student's behalf (UJ-17.S36) inside the window, which the school admin makes longer.
+      await moveWindow(office, 2, '2026-09-28', '2026-10-23');
       const behalf = w.ids.get(w.rest[0]!.name)!;
       const saved = await firstValueFrom(
         rpc.transport.request(plans, plans.methods.enrol, {

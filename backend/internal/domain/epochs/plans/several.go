@@ -53,6 +53,7 @@ const (
 	SkipLockedGrid  = "locked_grid"
 	SkipOtherYear   = "other_year"
 	SkipNotEnrolled = "not_enrolled"
+	SkipClosed      = "enrolment_closed"
 )
 
 // errPreview ends the transaction of a preview: the answer is complete and nothing stays written.
@@ -307,13 +308,19 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		// owns the warnings of her coachees, but not a place over the maximum: that is the offering's teachers' (as in
 		// EnrolOverMaximum, where a coach asks them).
 		if len(warnings) > 0 && !rt.owns {
-			if pu.owns, err = asCoach(ctx, tx, now, id, p.UserID); err != nil {
+			coach, err := asCoach(ctx, tx, now, id, p.UserID)
+			if err != nil {
 				return err
 			}
-			pu.owns = pu.owns && !slices.Contains(warnings, WarnCapacity)
+			pu.owns = coach && !slices.Contains(warnings, WarnCapacity)
 			if !pu.owns {
 				if pu.enrolment != "" && slices.Contains([]string{Pending, Requested, Waitlisted, Confirmed}, pu.state) {
 					pu.res.Skipped = SkipEnrolled
+					continue
+				}
+				// After the window a class teacher enrols her coachees alone, like everybody who does not decide (Enrol).
+				if closed && !coach {
+					pu.res.Skipped = SkipClosed
 					continue
 				}
 				pu.pending, pu.over = true, false

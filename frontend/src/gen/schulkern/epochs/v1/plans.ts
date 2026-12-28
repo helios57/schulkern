@@ -859,8 +859,8 @@ export interface SearchHit {
   /** The choices of the plan whose real times overlap the offering's (touching ends are no clash). */
   clashWith: Clash[];
   /**
-   * What a pick would be saved with (slice 2B.4): RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH,
-   * WINDOW_CLOSED. With one the enrolment waits for a decision; the page shows them before the tap.
+   * What a pick would be saved with (slice 2B.4): RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH and,
+   * for staff, WINDOW_CLOSED. With one the enrolment waits for a decision; the page shows them before the tap.
    */
   warnings: string[];
   /** The module's rules evaluated for the student. */
@@ -8387,15 +8387,17 @@ export const PlanServiceDefinition = {
     /**
      * Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same
      * step; a second window the offering takes is cleared of the choice that stood alone in it. A pick
-     * that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING
-     * with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT "offering_id", "replace_enrolment_id",
+     * that clashes or breaks a module rule is no error: it is saved as PENDING with the warnings (CLASH, RULE_*). After the
+     * window closed only the student's coach, the school admin and a teacher of the offering enrol, with the warning
+     * WINDOW_CLOSED that they accept in the same step. INVALID_ARGUMENT "offering_id", "replace_enrolment_id",
      * "student_id", "alternative_offering_id" (not one of the offering's alternatives), "student_note" (over
      * 500 characters) and "idempotency_key" (not a UUID, or used for another command). NOT_FOUND "offering"
      * for an offering the student may not see (a draft, a cancelled or another student's personal one),
      * "epoch", and "enrolment" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED "student"
      * for a plan the caller may not change; "on_behalf" when staff pick with trial or an alternative (those
      * stay with the student and her guardians). FAILED_PRECONDITION "window_not_open" before the enrolment
-     * window opens; "window_closed" when the choice to replace holds a place (not PENDING) after the window
+     * window opens; "enrolment_closed" for the student, a guardian and the secretary after the window closed (the way forward is her
+     * coach, the office where she has none); "window_closed" when the choice to replace holds a place (not PENDING) after the window
      * closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
      * and for replacing a rejected enrolment; "plan_confirmed" when the student or a guardian changes a plan
      * the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused;
@@ -8540,7 +8542,7 @@ export const PlanServiceDefinition = {
     /**
      * Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the
      * normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or
-     * CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED); a decider's
+     * CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED, for staff alone); a decider's
      * own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians
      * (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only
      * her coach (also her deputy) and the school admin; the plan keeps its state when staff decide (slice 2F.8).
@@ -8548,7 +8550,7 @@ export const PlanServiceDefinition = {
      * "alternative_offering_id" (not a UUID, or not one of the offering's alternatives), "student_id", "idempotency_key";
      * PERMISSION_DENIED "student" for a caller who may not decide, "plan_confirmed" for an offering's teacher or the
      * secretary on a confirmed plan; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before
-     * the window and "plan_confirmed" for the student or a guardian on a confirmed plan.
+     * the window, "enrolment_closed" for the student or a guardian after it, and "plan_confirmed" for them on a confirmed plan.
      */
     convertTrial: {
       name: "ConvertTrial",

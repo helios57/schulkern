@@ -4,11 +4,11 @@ import (
 	"context"
 	"io"
 	"log/slog"
-	"slices"
 	"testing"
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
@@ -100,7 +100,7 @@ func TestEnrol_yearPlanning(t *testing.T) {
 	}
 	// Epoch 1: its window has closed, the year planning changes nothing there.
 	late, err := s.enrol(nora, closed, "")
-	if err != nil || late.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || !slices.Contains(late.Enrolment.Warnings, plans.WarnWindowClosed) {
+	if code(err) != codes.FailedPrecondition || status.Convert(err).Message() != plans.ReasonEnrolmentClosed {
 		t.Fatalf("epoch 1: %v %v", late, err)
 	}
 

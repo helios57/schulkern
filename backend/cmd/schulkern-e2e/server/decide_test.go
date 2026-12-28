@@ -18,26 +18,30 @@ func TestDecide_aTeacherWhoIsNeitherTeacherNorCoachIsDenied(t *testing.T) {
 	h.setClock(zurich(2026, 10, 6, 9))
 	karin := h.rpcAs(seed.Karin)
 
-	// Töpfern is offered for Epoch 2 and released; after the enrolment window closed a student enrols
-	// anyway: the enrolment waits for a decision (WINDOW_CLOSED).
+	// Töpfern and Zeichnen are offered for Epoch 2 at the same time and released; a student who holds the one picks the other: the
+	// enrolment waits for a decision (CLASH).
 	var mine epochsv1.ListMyOfferingsResponse
 	unary(t, karin, catalogService+"ListMyOfferings", &epochsv1.ListMyOfferingsRequest{}, &mine)
 	var modules epochsv1.ListAllModulesResponse
 	unary(t, karin, "/schulkern.epochs.v1.ModuleService/ListAllModules", &epochsv1.ListAllModulesRequest{}, &modules)
-	var module string
-	for _, m := range modules.Modules {
-		if m.Title == "Töpfern" {
-			module = m.Id
+	offer := func(title string) *epochsv1.CreateOfferingResponse {
+		var module string
+		for _, m := range modules.Modules {
+			if m.Title == title {
+				module = m.Id
+			}
 		}
+		var made epochsv1.CreateOfferingResponse
+		unary(t, karin, catalogService+"CreateOffering", &epochsv1.CreateOfferingRequest{IdempotencyKey: uuid.New().String(), ModuleId: module,
+			TeacherId: mine.Teachers[0].UserId,
+			Fields:    &epochsv1.OfferingFields{EpochId: mine.Epochs[1].Id, Weekday: 2, FirstWindow: 4, LastWindow: 4}}, &made)
+		unary(t, karin, catalogService+"ReleaseOffering", &epochsv1.ReleaseOfferingRequest{IdempotencyKey: uuid.New().String(), OfferingId: made.Offering.Id,
+			OverrideReason: "test"}, &epochsv1.ReleaseOfferingResponse{})
+		return &made
 	}
-	var made epochsv1.CreateOfferingResponse
-	unary(t, karin, catalogService+"CreateOffering", &epochsv1.CreateOfferingRequest{IdempotencyKey: uuid.New().String(), ModuleId: module,
-		TeacherId: mine.Teachers[0].UserId,
-		Fields:    &epochsv1.OfferingFields{EpochId: mine.Epochs[1].Id, Weekday: 2, FirstWindow: 4, LastWindow: 4}}, &made)
-	unary(t, karin, catalogService+"ReleaseOffering", &epochsv1.ReleaseOfferingRequest{IdempotencyKey: uuid.New().String(), OfferingId: made.Offering.Id,
-		OverrideReason: "test"}, &epochsv1.ReleaseOfferingResponse{})
-	h.setClock(zurich(2026, 10, 12, 9))
+	held, made := offer("Zeichnen"), offer("Töpfern")
 	student := h.rpcAs(osStudent(t))
+	unary(t, student, planService+"Enrol", &epochsv1.EnrolRequest{IdempotencyKey: uuid.New().String(), OfferingId: held.Offering.Id}, &epochsv1.EnrolResponse{})
 	var enrolled epochsv1.EnrolResponse
 	unary(t, student, planService+"Enrol", &epochsv1.EnrolRequest{IdempotencyKey: uuid.New().String(), OfferingId: made.Offering.Id}, &enrolled)
 	if enrolled.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING {

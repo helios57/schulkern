@@ -11,7 +11,7 @@ import {
   confirmedHint,
   epochOver,
   epochTag,
-  planConfirmed,
+  nowTheCoach,
   takesEnrolments,
   tenths,
   trialChip,
@@ -301,9 +301,10 @@ describe('a confirmed plan', () => {
   });
 
   it('knows the refusal of a change to a confirmed plan', () => {
-    expect(planConfirmed(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'plan_confirmed'))).toBe(true);
-    expect(planConfirmed(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'window_closed'))).toBe(false);
-    expect(planConfirmed(new GrpcError(GrpcStatus.PERMISSION_DENIED, 'plan_confirmed'))).toBe(false);
-    expect(planConfirmed(new Error('plan_confirmed'))).toBe(false);
+    expect(nowTheCoach(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'plan_confirmed'))).toBe(true);
+    expect(nowTheCoach(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'enrolment_closed'))).toBe(true);
+    expect(nowTheCoach(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'window_closed'))).toBe(false);
+    expect(nowTheCoach(new GrpcError(GrpcStatus.PERMISSION_DENIED, 'plan_confirmed'))).toBe(false);
+    expect(nowTheCoach(new Error('plan_confirmed'))).toBe(false);
   });
 });

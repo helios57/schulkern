@@ -3,7 +3,7 @@
 // windows and every released offering of an epoch, GetPlan the student's enrolments with the band and the
 // total in WS, Enrol picks an offering (swapping the choice it replaces) and Withdraw removes an enrolment
 // inside the enrolment window. A student plans her own epoch; a draft or cancelled offering does not exist
-// for her (NOT_FOUND). A pick with a warning (a rule, a clash, a closed window, a trial) is saved as
+// for her (NOT_FOUND). A pick with a warning (a rule, a clash) is saved as
 // PENDING; decisions and submitting join with their slices.
 package plans
 
@@ -855,9 +855,13 @@ func choiceOf(ctx context.Context, tx pgx.Tx, offeringID string) (me choice, err
 	return me, withTravel(ctx, tx, &me)
 }
 
+// ReasonEnrolmentClosed answers whoever does not decide about enrolments (the student, her guardians, the secretary) after the
+// window: no enrolment, no trial turned into one and no new self module of the family. The way forward is the student's coach,
+// the office where she has none (REQ-CUST-ACAD-008).
+const ReasonEnrolmentClosed = "enrolment_closed"
+
 // openWindow checks that the enrolment window of the epoch has opened, or that the year planning has opened the epoch
-// before it (slice 2D.21); a pick after the window closed is saved with the warning WINDOW_CLOSED (slice 2B.4) and
-// reports true.
+// before it (slice 2D.21); closed says that the window is over: then only who decides about an enrolment makes one.
 func openWindow(e catalog.Epoch, now time.Time) (closed bool, err error) {
 	opens, closes := e.Window()
 	// From the date of the year planning an epoch takes enrolments before its window opens, as inside it (slice 2D.21).
@@ -868,7 +872,8 @@ func openWindow(e catalog.Epoch, now time.Time) (closed bool, err error) {
 }
 
 // Enrol picks an offering for the student. With a warning the enrolment is saved as PENDING with the
-// optional note (slice 2B.4); an offering the student may not see does not exist for her.
+// optional note (slice 2B.4); an offering the student may not see does not exist for her. After the window only who decides
+// about the enrolment makes it.
 func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epochsv1.EnrolResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -992,6 +997,9 @@ func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 		if decider, err = deciderOf(ctx, tx, now, p, student, req.GetOfferingId()); err != nil {
 			return err
 		}
+	}
+	if closed && !decider {
+		return status.Error(codes.FailedPrecondition, ReasonEnrolmentClosed)
 	}
 	active, err := activeChoices(ctx, tx, planID)
 	if err != nil {

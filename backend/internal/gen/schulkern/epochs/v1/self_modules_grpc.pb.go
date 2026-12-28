@@ -55,14 +55,15 @@ type SelfModuleServiceClient interface {
 	// Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The
 	// coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. A student whom only the
 	// coach enrols (EnrolledBy, issue #423) proposes nothing, nor do her guardians: her coach (and her deputy) or the school admin records
-	// the self module, and it is APPROVED at once.
+	// the self module, and it is APPROVED at once. After the enrolment window the family of every student proposes nothing any more, and her
+	// coach or the school admin records it in the same way.
 	// INVALID_ARGUMENT "title" (empty or more than 120 characters), "goals" / "commitments" (more than 2000
 	// characters), "workload" (a value other than 1, 1.5, 2 or 3 WS), "window" (a weekday and position the
 	// student's time grid does not have, or a fixed block), "student_id" (not a UUID), "epoch_id" (not a UUID),
 	// "idempotency_key"; NOT_FOUND "epoch" (no epoch with that ID, or none to plan); PERMISSION_DENIED
 	// "student" (the caller may not propose for that student); FAILED_PRECONDITION "plan_confirmed" when the
 	// student or a guardian proposes for a plan the coach confirmed (slice 2D.6; the school admin on her
-	// behalf is not refused), "epoch_over" for an epoch that has ended.
+	// behalf is not refused), "enrolment_closed" when they propose after the enrolment window, "epoch_over" for an epoch that has ended.
 	ProposeSelfModule(ctx context.Context, in *ProposeSelfModuleRequest, opts ...grpc.CallOption) (*ProposeSelfModuleResponse, error)
 	// Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED); the decision is cleared and the
 	// coach is told again (the student's circle too when the school admin acts). INVALID_ARGUMENT "id", the
@@ -152,14 +153,15 @@ type SelfModuleServiceServer interface {
 	// Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The
 	// coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. A student whom only the
 	// coach enrols (EnrolledBy, issue #423) proposes nothing, nor do her guardians: her coach (and her deputy) or the school admin records
-	// the self module, and it is APPROVED at once.
+	// the self module, and it is APPROVED at once. After the enrolment window the family of every student proposes nothing any more, and her
+	// coach or the school admin records it in the same way.
 	// INVALID_ARGUMENT "title" (empty or more than 120 characters), "goals" / "commitments" (more than 2000
 	// characters), "workload" (a value other than 1, 1.5, 2 or 3 WS), "window" (a weekday and position the
 	// student's time grid does not have, or a fixed block), "student_id" (not a UUID), "epoch_id" (not a UUID),
 	// "idempotency_key"; NOT_FOUND "epoch" (no epoch with that ID, or none to plan); PERMISSION_DENIED
 	// "student" (the caller may not propose for that student); FAILED_PRECONDITION "plan_confirmed" when the
 	// student or a guardian proposes for a plan the coach confirmed (slice 2D.6; the school admin on her
-	// behalf is not refused), "epoch_over" for an epoch that has ended.
+	// behalf is not refused), "enrolment_closed" when they propose after the enrolment window, "epoch_over" for an epoch that has ended.
 	ProposeSelfModule(context.Context, *ProposeSelfModuleRequest) (*ProposeSelfModuleResponse, error)
 	// Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED); the decision is cleared and the
 	// coach is told again (the student's circle too when the school admin acts). INVALID_ARGUMENT "id", the

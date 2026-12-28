@@ -120,7 +120,7 @@ test.describe('UJ-15 Nora plans the later epochs at the start of the school year
     expect((await mail.recipients()).length).toBe(sentBefore);
   });
 
-  test('before the date Epoch 3 reads Einschreibung ab 18.08.2026 without an action; Schulgarten of Epoch 1 waits with WINDOW_CLOSED; Lukas confirms the Epoch 4 plan with Trotzdem bestätigen, which stops Nora there only @UJ-15.E29', async ({
+  test('before the date Epoch 3 reads Einschreibung ab 18.08.2026 without an action; Schulgarten of Epoch 1 names whom to ask; Lukas confirms the Epoch 4 plan with Trotzdem bestätigen, which stops Nora there only @UJ-15.E29', async ({
     page,
     server,
     mail,
@@ -173,14 +173,11 @@ test.describe('UJ-15 Nora plans the later epochs at the start of the school year
     await setDay(server, '2026-08-20');
     await page.goto('/');
     await openOffering(page, world.schulgarten);
-    await expect(page.getByTestId('info.warning')).toHaveText(['Einschreibefenster geschlossen']);
-    await page.getByTestId('info.act').click();
-    await page.getByTestId('plan.sheet.confirm').click();
-    await expect(page.getByTestId('info.state')).toHaveText('Wartet auf Entscheid');
-    const garden = await planOf(page, server, world.epochs[1]!);
-    expect(garden.enrolments.map((e) => [e.status, e.warnings])).toEqual([
-      [EnrolmentStatus.ENROLMENT_STATUS_PENDING, ['WINDOW_CLOSED']],
-    ]);
+    await expect(page.getByTestId('plan.closed')).toHaveText(
+      'Die Einschreibefrist ist vorbei. Für eine Änderung wende dich an den Coach.',
+    );
+    await expect(page.getByTestId('info.act')).toHaveCount(0);
+    expect((await planOf(page, server, world.epochs[1]!)).enrolments).toEqual([]);
 
     // Epoch 3 (a draft) and Epoch 4 (submitted to the coach).
     await page.goto('/plan');

@@ -173,6 +173,8 @@
     <div class="sk-notice-line" role="status" data-e2e="plan.pre">
       <sk-icon name="clock" /><span>{{ i18n.t('plan.pre', { n: m.grid.epoch?.number ?? 0, when: window() }) }}</span>
     </div>
+  } @else if (asks()) {
+    <sk-who-enrols [closed]="true" [coach]="coachId()" [child]="selected()" />
   } @else if (!windowOpen()) {
     <div class="sk-notice-line" role="status" data-e2e="plan.closed">
       <sk-icon name="clock" /><span>{{ i18n.t('plan.closed') }}</span>

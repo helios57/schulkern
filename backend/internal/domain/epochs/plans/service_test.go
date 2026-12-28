@@ -258,10 +258,9 @@ func TestPlanner(t *testing.T) {
 		t.Errorf("no session: %v", err)
 	}
 
-	// Outside the enrolment window nothing is picked or removed.
+	// Outside the enrolment window she picks and removes nothing herself.
 	s.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
-	if late, err := s.enrol(nora, s.offer("Französisch B1", 2, 1, 1, 0, true), ""); err != nil ||
-		late.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || late.Enrolment.Warnings[0] != plans.WarnWindowClosed {
+	if late, err := s.enrol(nora, s.offer("Französisch B1", 2, 1, 1, 0, true), ""); code(err) != codes.FailedPrecondition {
 		t.Errorf("after the window: %v %v", late, err)
 	}
 	// A removal after the window is a soft rule (slice 2D.4): the warning, nothing removed.
@@ -695,11 +694,16 @@ func TestEnrol_warningsWait(t *testing.T) {
 }
 
 // After the window closes a pick never removes a confirmed enrolment: neither by naming it nor by the
-// takeover of a second window; the overlap is the warning CLASH and the coach decides.
+// takeover of a second window; the overlap is the warning CLASH that the coach accepts.
 func TestEnrol_noDirectRemovalAfterClose(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+	noraID := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)
+	admin := s.staff(authz.RoleSchoolAdmin)
+	late := func(offering, replace string) (*epochsv1.EnrolResponse, error) {
+		return s.svc.Enrol(admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: noraID, OfferingId: offering, ReplaceEnrolmentId: replace})
+	}
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
 	wide := s.offer("Zeichnen", 1, 3, 4, 0, true)
 	other := s.offer("Geschichte: Entdeckungen", 1, 2, 2, 0, true)
@@ -708,13 +712,13 @@ func TestEnrol_noDirectRemovalAfterClose(t *testing.T) {
 		t.Fatalf("math: %v %v", first, err)
 	}
 	s.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
-	if _, err := s.enrol(nora, other, first.Enrolment.Id); code(err) != codes.FailedPrecondition {
+	if _, err := late(other, first.Enrolment.Id); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "window_closed" {
 		t.Fatalf("a replace after the close: %v", err)
 	}
-	late, err := s.enrol(nora, wide, "")
-	if err != nil || late.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING ||
-		!slices.Contains(late.Enrolment.Warnings, plans.WarnClash) {
-		t.Fatalf("an overlap after the close: %v %v", late, err)
+	over, err := late(wide, "")
+	if err != nil || over.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED ||
+		!slices.Contains(over.Enrolment.Warnings, plans.WarnClash) || len(over.RemovedEnrolmentIds) != 0 {
+		t.Fatalf("an overlap after the close: %v %v", over, err)
 	}
 	if st := s.id(`SELECT status FROM enrolments WHERE enrolment_id = $1::uuid`, first.Enrolment.Id); st != "CONFIRMED" {
 		t.Errorf("the confirmed enrolment stays: %s", st)

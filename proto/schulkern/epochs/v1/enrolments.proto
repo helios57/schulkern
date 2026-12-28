@@ -56,7 +56,8 @@ service EnrolmentAdminService {
   // exception and the reason; over the maximum with the reason). A class teacher enrols only students of her own class (slice
   // 2D.20; in any offering) and a coach only her coachees of the day, also as a deputy (slice 2E.10), and each owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
   // their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is
-  // saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. In an offering
+  // saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. After the window she enrols
+  // her coachees alone: every other student is left out (skipped "enrolment_closed"). In an offering
   // with a maximum whose places are not settled (the draw has not run, also after the window closed while requests wait for
   // it) her entries are REQUESTED, as a family's are, and the draw decides; a student who holds a request, a drawn place or a waitlist place is left out (skipped "enrolled"). The reason
   // is required as soon as an entry she owns has a warning.
@@ -390,7 +391,8 @@ message StudentEnrolResult {
   // Why she is left out: "enrolled" (a confirmed place here already), "other_grid" (her time grid does not show the
   // offering; its grid can be unlocked for her), "locked_grid" (the same, but its grid cannot be unlocked for her: the
   // default grid or a grid of another site), "other_year" (the offering's epoch is not in the current school year, the
-  // only one staff enrol in; the preview alone, the run itself answers NOT_FOUND "epoch"), "not_enrolled" (no school enrolment today); empty when she is enrolled.
+  // only one staff enrol in; the preview alone, the run itself answers NOT_FOUND "epoch"), "not_enrolled" (no school enrolment today),
+  // "enrolment_closed" (the enrolment window is over and the caller is neither her coach, nor a teacher of the offering, nor the school admin); empty when she is enrolled.
   string skipped = 6;
   // The run saved her enrolment (never for a preview).
   bool saved = 7;
