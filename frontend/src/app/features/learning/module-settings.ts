@@ -11,6 +11,7 @@ import { SavedText } from '../../core/drafts/draft-field';
 import { I18n } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
 import { Icon } from '../../ui/icon';
+import { SavedChoice } from '../../ui/saved-choice';
 import type { Held } from './held';
 import { LearningApi, refusalOf } from './learning.api';
 import { Placeholders } from './placeholders';
@@ -27,7 +28,7 @@ const EVERY = 'every-subject';
  */
 @Component({
   selector: 'sk-yr-modules',
-  imports: [Icon, Placeholders, TextDraft],
+  imports: [Icon, Placeholders, SavedChoice, TextDraft],
   template: `
     @if (!template().modulesOn) {
       <div class="sk-row sk-row--info" role="note" data-e2e="yr.modules.rests">
@@ -47,16 +48,18 @@ const EVERY = 'every-subject';
           id="yt-sub"
           [disabled]="!template().modulesOn || block().reportsWithText > 0"
           aria-describedby="yt-sub-h"
-          (change)="choose($event)"
+          [skSaved]="chosen()"
+          #which="skSaved"
+          (change)="which.until(choose($event))"
           data-e2e="yr.modules.which"
         >
           @for (s of template().subjects; track s.id) {
-            <option [value]="s.id" [selected]="s.id === settings().subjectId">
+            <option [value]="s.id">
               {{ i18n.t('learning.modules.subject', { name: s.name }) }}
             </option>
           }
-          <option [value]="every" [selected]="chosen() === every">{{ i18n.t('learning.modules.every') }}</option>
-          <option [value]="other" [selected]="chosen() === other">{{ i18n.t('learning.modules.otherLevel') }}</option>
+          <option [value]="every">{{ i18n.t('learning.modules.every') }}</option>
+          <option [value]="other">{{ i18n.t('learning.modules.otherLevel') }}</option>
         </select>
         @if (block().reportsWithText > 0) {
           <span class="sk-help" id="yt-sub-h" data-e2e="yr.modules.hasText">{{
@@ -185,7 +188,6 @@ export class ModuleSettings {
               ? 'text'
               : 'save',
       );
-      (event.target as HTMLSelectElement).value = this.chosen();
     }
   }
 }

@@ -1149,7 +1149,7 @@
   "prepare.stale": "Pas enregistré : quelqu’un a modifié la liste entre-temps. Tu vois maintenant l’état actuel.",
   "prepare.denied": "Les époques sont préparées par la direction et par les personnes qu’elle désigne.",
   "prepare.overlap": "Non enregistré : les jours se chevauchent avec une autre époque. Seule la direction peut l’enregistrer avec une justification.",
-  "status.same": "Non enregistré : cette époque existe déjà avec les mêmes jours.",
+  "status.same": "Non enregistré : une autre époque a exactement les mêmes jours. Déplace l'une des deux d'un jour.",
   "taken.title": "Enfants repris",
   "taken.over": "Époque {n}",
   "taken.help": "Ces enfants suivent depuis l’époque copiée. Ils sont inscrits seulement à la publication de l’offre. Les familles n’en voient rien tant que le coach n’a pas confirmé le plan.",

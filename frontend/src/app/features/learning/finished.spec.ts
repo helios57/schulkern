@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { BehaviorSubject } from 'rxjs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import {
   FamilyYearReport,
@@ -65,6 +65,7 @@ async function render(page: Type<unknown>) {
   const all = (id: string) => [...el.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)];
   return {
     el,
+    host: fixture.componentInstance,
     settle,
     all,
     text: (id: string) => all(id).map((x) => x.textContent!.replace(/\s+/g, ' ').trim()),
@@ -327,6 +328,18 @@ describe('finishing a report', () => {
     expect(finished).toMatchObject([{ withdrawsEarlier: true }]);
   });
 
+  it('asks only once a choice still on its way is saved, so the question names it', async () => {
+    const page = await render(Host);
+    let saved!: () => void;
+    const held = (page.host as Host).held;
+    void held.act(() => new Promise<void>((resolve) => (saved = resolve)));
+    await page.click('yr.finish.open');
+    expect(page.all('yr.finish.go')).toEqual([]);
+    server.withdrawsEarlier = true;
+    saved();
+    await vi.waitFor(() => expect(page.text('yr.finish.withdraws')).toHaveLength(1));
+  });
+
   it('says who changed what since the preview, and asks for it again', async () => {
     const page = await render(Host);
     await page.click('yr.finish.preview');
@@ -492,6 +505,61 @@ describe('withdrawing the earlier version', () => {
     await page.click('yr.withdraw');
     expect(chosen).toEqual([true, false]);
     expect(page.all('yr.withdraw.failed')).toEqual([]);
+  });
+
+  it('shows the last choice while the ones before are saved, and saves it', async () => {
+    let report = YearReport.fromPartial({ studentId: 'julia', academicYearId: 'y27', withdrawsEarlier: false });
+    const open: { withdraws: boolean; answer: (ok: boolean) => void }[] = [];
+    api = {
+      withdraw: (_s: string, _y: string, withdraws: boolean) =>
+        new Promise<void>((resolve, reject) => {
+          const answer = (ok: boolean) => {
+            if (!ok) return reject(new Error('lost'));
+            report = YearReport.fromPartial({ ...report, withdrawsEarlier: withdraws });
+            resolve();
+          };
+          open.push({ withdraws, answer });
+        }),
+    };
+    @Component({
+      imports: [Withdrawal],
+      template: `<sk-yr-withdrawal [held]="held" [report]="held.value() ?? first" />`,
+    })
+    class Host {
+      readonly held = new Held<YearReport>(() => Promise.resolve(report));
+      readonly first = report;
+      constructor() {
+        void this.held.reload();
+      }
+    }
+    const page = await render(Host);
+    const box = () => page.all('yr.withdraw')[0] as HTMLInputElement;
+    const answer = async (nth: number, ok = true) => {
+      open[nth]!.answer(ok);
+      await page.settle();
+    };
+    await page.click('yr.withdraw');
+    await page.click('yr.withdraw');
+    expect(box().checked).toBe(false);
+    // The answer to the first choice comes after the second one was made.
+    await answer(0);
+    expect(box().checked).toBe(false);
+    await page.click('yr.withdraw');
+    expect(box().checked).toBe(true);
+    await answer(1);
+    expect(box().checked).toBe(true);
+    await answer(2);
+    expect(open.map((o) => o.withdraws)).toEqual([true, false, true]);
+    expect([box().checked, report.withdrawsEarlier]).toEqual([true, true]);
+
+    // Off, on, off, and the last one is lost: the box shows what the school holds.
+    for (let i = 0; i < 3; i++) await page.click('yr.withdraw');
+    await answer(3);
+    await answer(4);
+    expect(box().checked).toBe(false);
+    await answer(5, false);
+    expect([box().checked, report.withdrawsEarlier]).toEqual([true, true]);
+    expect(page.all('yr.withdraw.failed')).toHaveLength(1);
   });
 
   it('leaves the version with who and when, and a PDF for the leadership alone', async () => {

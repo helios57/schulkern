@@ -219,11 +219,6 @@ export function paragraphs(parts: readonly Part[]): Paragraph[] {
   return out.map(({ heading, text }) => ({ heading, text }));
 }
 
-/** A tick, a choice or a number the server refused goes back to what is saved: the page's own value did not change, so nothing else sets it. */
-export function untick(event: Event, saved: boolean): void {
-  (event.target as HTMLInputElement).checked = saved;
-}
-
 /** "Nicole Kaufmann und Peter Kaufmann". */
 export function namesText(i18n: I18n, names: readonly string[]): string {
   return new Intl.ListFormat(i18n.locale(), { type: 'conjunction' }).format(names);

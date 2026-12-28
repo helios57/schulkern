@@ -24,6 +24,7 @@ import { Chip } from '../../ui/chip';
 import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { Icon, IconName } from '../../ui/icon';
+import { SavedChoice } from '../../ui/saved-choice';
 import { zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { WayBack } from '../way-back';
@@ -189,6 +190,7 @@ const DAILY_LINKS: readonly {
     RolesCard,
     LevelsCard,
     SchoolStartCard,
+    SavedChoice,
     SaveNote,
     SigninEffect,
   ],

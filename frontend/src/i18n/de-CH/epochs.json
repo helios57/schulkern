@@ -1149,7 +1149,7 @@
   "prepare.stale": "Nicht gespeichert: Jemand hat die Liste inzwischen geändert. Du siehst jetzt den heutigen Stand.",
   "prepare.denied": "Epochen bereitet die Schulleitung vor, zusammen mit den Personen, die sie dafür nennt.",
   "prepare.overlap": "Nicht gespeichert: Die Tage überschneiden sich mit einer anderen Epoche. Das kann nur die Schulleitung mit einer Begründung speichern.",
-  "status.same": "Nicht gespeichert: Diese Epoche gibt es schon mit den gleichen Tagen.",
+  "status.same": "Nicht gespeichert: Eine andere Epoche hat genau die gleichen Tage. Verschiebe eine der beiden um einen Tag.",
   "taken.title": "Mitgenommene Kinder",
   "taken.over": "Epoche {n}",
   "taken.help": "Diese Kinder kommen aus der kopierten Epoche mit. Eingeschrieben werden sie erst, wenn das Angebot freigegeben wird. Familien sehen davon nichts, bis der Coach den Plan bestätigt hat.",

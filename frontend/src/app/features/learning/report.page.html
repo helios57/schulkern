@@ -207,8 +207,9 @@
               <label class="sk-check">
                 <input
                   type="checkbox"
-                  [checked]="r.form!.firstName"
-                  (change)="setForm($event)"
+                  [skSaved]="r.form!.firstName"
+                  #form="skSaved"
+                  (change)="form.until(setForm($event))"
                   data-e2e="yr.facts.firstName"
                 /><span>{{ i18n.t('learning.facts.firstName') }}</span>
               </label>

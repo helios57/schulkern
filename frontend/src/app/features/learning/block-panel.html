@@ -104,9 +104,10 @@
       <label class="sk-check">
         <input
           type="checkbox"
-          [checked]="b.showsFeedback"
+          [skSaved]="b.showsFeedback"
+          #feedback="skSaved"
           [disabled]="!template().modulesOn"
-          (change)="setFeedback($event)"
+          (change)="feedback.until(setFeedback($event))"
           data-e2e="yr.panel.feedback"
         /><span>{{ i18n.t('learning.block.feedback') }}</span>
       </label>
@@ -120,8 +121,9 @@
       <label class="sk-check">
         <input
           type="checkbox"
-          [checked]="b.optional"
-          (change)="setOptional($event)"
+          [skSaved]="b.optional"
+          #optional="skSaved"
+          (change)="optional.until(setOptional($event))"
           data-e2e="yr.panel.optional"
         /><span>{{ i18n.t('learning.block.optional') }}</span>
       </label>
@@ -140,9 +142,16 @@
   @if (b.kind !== standard && b.kind !== modules && b.kind !== offerings) {
     <div class="sk-field">
       <label class="sk-label" for="yt-who">{{ i18n.t('learning.responsible') }}</label>
-      <select class="sk-input" id="yt-who" (change)="setResponsible($event)" data-e2e="yr.panel.responsible">
+      <select
+        class="sk-input"
+        id="yt-who"
+        [skSaved]="b.responsible"
+        #who="skSaved"
+        (change)="who.until(setResponsible($event))"
+        data-e2e="yr.panel.responsible"
+      >
         @for (r of responsibles; track r.value) {
-          <option [value]="r.value" [selected]="r.value === b.responsible">{{ i18n.t(r.key) }}</option>
+          <option [value]="r.value">{{ i18n.t(r.key) }}</option>
         }
       </select>
     </div>
@@ -201,7 +210,8 @@
       type="text"
       inputmode="numeric"
       autocomplete="off"
-      [value]="block().maxLength"
+      [value]="typedLength() ?? block().maxLength"
+      (input)="typedLength.set(value($event))"
       (change)="setLength($event)"
       data-e2e="yr.panel.length"
     />

@@ -1149,7 +1149,7 @@
   "prepare.stale": "Not saved: somebody changed the list in the meantime. You now see it as it is.",
   "prepare.denied": "Epochs are prepared by the school admin and the persons she names.",
   "prepare.overlap": "Not saved: the days overlap with another epoch. Only the school admin can save that, with a reason.",
-  "status.same": "Not saved: this epoch already exists with the same days.",
+  "status.same": "Not saved: another epoch has exactly the same days. Move one of the two by a day.",
   "taken.title": "Children taken along",
   "taken.over": "Epoch {n}",
   "taken.help": "These children come along from the copied epoch. They are enrolled only when the offering is released. Families see nothing of it until the coach has confirmed the plan.",

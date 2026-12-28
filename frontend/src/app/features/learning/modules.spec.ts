@@ -801,6 +801,48 @@ describe('a block that is taken out', () => {
   });
 });
 
+describe('the length of a block', () => {
+  it('stays as she types it while the one before is saved, and goes back when it is refused', async () => {
+    let maxLength = 900;
+    const answers: ((ok: boolean) => void)[] = [];
+    const kind = YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT;
+    const held = new Held<YearReportTemplate>(() =>
+      Promise.resolve(
+        YearReportTemplate.fromPartial({
+          templateId: 't1',
+          sections: [{ blocks: [{ blockId: 'b1', kind, maxLength }] }],
+        }),
+      ),
+    );
+    await held.reload();
+    const saveBlock = (r: { maxLength: number }) =>
+      new Promise<void>((resolve, reject) =>
+        answers.push((ok) => {
+          if (!ok) return reject(new Error('lost'));
+          maxLength = r.maxLength;
+          resolve();
+        }),
+      );
+    const page = await render(PanelHost, { saveBlock }, () => ({ held, removed: () => undefined }));
+    const field = page.at<HTMLInputElement>('yr.panel.length')!;
+    const type = async (text: string, leave = true) => {
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      if (leave) field.dispatchEvent(new Event('change'));
+      await page.settle();
+    };
+    await type('500');
+    await type('60', false);
+    answers[0]!(true);
+    await page.settle();
+    expect(field.value).toBe('60');
+    await type('600');
+    answers[1]!(false);
+    await page.settle();
+    expect(field.value).toBe('500');
+  });
+});
+
 describe('a field that stands only in one report', () => {
   it('is added with its title and its writer; removing one with a text asks, one that got a text meanwhile is not removed', async () => {
     const calls: unknown[] = [];

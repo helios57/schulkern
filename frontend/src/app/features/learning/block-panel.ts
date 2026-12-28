@@ -25,6 +25,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { checked, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
+import { SavedChoice } from '../../ui/saved-choice';
 import type { Held } from './held';
 import { BEGINS, KIND_KEYS, RESPONSIBLES } from './labels';
 import { LearningApi, Saved, refusalOf } from './learning.api';
@@ -54,6 +55,7 @@ type Change = Pick<
     NgTemplateOutlet,
     PeoplePick,
     Placeholders,
+    SavedChoice,
     SentenceList,
     SuggestionList,
     TextDraft,
@@ -141,32 +143,35 @@ export class BlockPanel {
     }
   }
 
-  protected async setOptional(event: Event): Promise<void> {
-    if (!(await this.set({ mayBeEmpty: checked(event) })))
-      (event.target as HTMLInputElement).checked = this.block().optional;
+  protected setOptional(event: Event): Promise<unknown> {
+    return this.set({ mayBeEmpty: checked(event) });
   }
 
-  protected async setFeedback(event: Event): Promise<void> {
-    if (!(await this.set({ showsFeedback: checked(event) })))
-      (event.target as HTMLInputElement).checked = this.block().showsFeedback;
+  protected setFeedback(event: Event): Promise<unknown> {
+    return this.set({ showsFeedback: checked(event) });
   }
 
-  protected async setResponsible(event: Event): Promise<void> {
-    if (!(await this.set({ responsible: Number(value(event)) })))
-      (event.target as HTMLSelectElement).value = String(this.block().responsible);
+  protected setResponsible(event: Event): Promise<unknown> {
+    return this.set({ responsible: Number(value(event)) });
   }
 
   protected setBegin(beginsWith: YearReportBegin): void {
     if (beginsWith !== this.block().beginsWith) void this.set({ beginsWith });
   }
 
+  /** The length as it is typed, until it is saved or refused: the answer to an earlier one does not write over it. */
+  protected readonly typedLength = signal<string | undefined>(undefined);
+
   protected async setLength(event: Event): Promise<void> {
-    const maxLength = Number(value(event).trim());
+    const typed = value(event);
+    this.typedLength.set(typed);
+    const maxLength = Number(typed.trim());
     if (!Number.isInteger(maxLength) || maxLength < 100 || maxLength > this.most()) {
       this.error.set('length');
       return;
     }
-    if (!(await this.set({ maxLength }))) (event.target as HTMLInputElement).value = String(this.block().maxLength);
+    await this.set({ maxLength });
+    if (this.typedLength() === typed) this.typedLength.set(undefined);
   }
 
   protected async setPeople(change: PickPeople): Promise<void> {

@@ -134,7 +134,8 @@ export class FinishPanel {
     try {
       if (!(await this.leaving.mayLeave())) return undefined;
       const { studentId, academicYearId } = this.report();
-      // What stands on the page now is what a later change is compared with.
+      // A choice that is still being saved belongs to what she finishes. What stands on the page then is what a later change is compared with.
+      await this.held().idle();
       await this.held().reload();
       return await this.api.preview(studentId, academicYearId);
     } catch (error) {

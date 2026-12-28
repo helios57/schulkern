@@ -117,13 +117,13 @@
                         class="sk-input"
                         id="yt-encloses"
                         aria-describedby="yt-encloses-h"
-                        (change)="setEnclosure($event)"
+                        [skSaved]="enclosureOf(t)"
+                        #encloses="skSaved"
+                        (change)="encloses.until(setEnclosure($event))"
                         data-e2e="yr.template.encloses"
                       >
                         @for (e of enclosures; track e) {
-                          <option [value]="e" [selected]="e === enclosureOf(t)">
-                            {{ i18n.t(enclosureName[e]) }}
-                          </option>
+                          <option [value]="e">{{ i18n.t(enclosureName[e]) }}</option>
                         }
                       </select>
                       <span class="sk-help" id="yt-encloses-h" data-e2e="yr.template.encloses.help">

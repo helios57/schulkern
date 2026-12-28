@@ -24,6 +24,7 @@ import { BackLink } from '../../core/back-link';
 import { I18n } from '../../core/i18n/i18n';
 import { Leave, LeaveQuestion, TypedForm } from '../../core/leave';
 import { checked, numericDate, value } from '../../core/people/labels';
+import { Turns } from '../../core/rpc/turns';
 import { saveFile } from '../../core/save-file';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -225,6 +226,9 @@ export class WeekPlanChildPage {
     return this.leave.mayLeave();
   }
 
+  /** The ticks go out one after the other: of several clicks on one task the last one holds. */
+  private readonly inTurn = new Turns();
+
   protected async tick(taskId: string, stepId: string, event: Event): Promise<void> {
     const done = checked(event);
     this.problem.set('');
@@ -238,13 +242,15 @@ export class WeekPlanChildPage {
           }
         : d,
     );
-    const sent = this.api.tick(taskId, stepId, done).then(
-      () => true,
-      (error: unknown) => {
-        this.refused(error);
-        return false;
-      },
-    );
+    const sent = this.inTurn
+      .run(() => this.api.tick(taskId, stepId, done))
+      .then(
+        () => true,
+        (error: unknown) => {
+          this.refused(error);
+          return false;
+        },
+      );
     this.ticks.update((all) => new Set(all).add(sent));
     await sent;
     this.ticks.update((all) => new Set([...all].filter((t) => t !== sent)));

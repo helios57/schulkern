@@ -26,7 +26,8 @@ import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
-import { fieldName, keyText, openIn, sameKey, scopeText, stageName, untick } from './labels';
+import { SavedChoice } from '../../ui/saved-choice';
+import { fieldName, keyText, openIn, sameKey, scopeText, stageName } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
 import { Held } from './held';
 import { ExtraField } from './extra-field';
@@ -60,6 +61,7 @@ import { Withdrawal } from './withdrawal';
     ReadingPanel,
     ReportField,
     RouterLink,
+    SavedChoice,
     SectionNotes,
     Withdrawal,
   ],
@@ -281,7 +283,6 @@ export class YearReportPage {
     } catch (error) {
       console.warn('the form was not saved', error);
       this.error.set(this.i18n.t('learning.failed.save'));
-      untick(event, this.report()?.form?.firstName === true);
     }
   }
 

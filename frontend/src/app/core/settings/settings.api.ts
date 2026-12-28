@@ -22,6 +22,7 @@ import {
 } from '../../../gen/schulkern/core/v1/settings';
 import { EventStream } from '../rpc/events';
 import { SETTINGS_CHANGED } from '../rpc/session.store';
+import { Turns } from '../rpc/turns';
 import { SavedPart, forNow, partOf, untouched } from './sections';
 
 /**
@@ -129,7 +130,14 @@ export class SettingsApi {
   }
 
   /** Gives a subject a colour of the palette (1-12), or none (0); the settings follow the answer. */
-  async setSubjectColour(subjectId: string, colour: number): Promise<SetSubjectColourResponse> {
+  setSubjectColour(subjectId: string, colour: number): Promise<SetSubjectColourResponse> {
+    return this.colours.run(() => this.sendColour(subjectId, colour));
+  }
+
+  /** Each colour goes out on the version the one before left: the second of two quick choices is not refused as stale. */
+  private readonly colours = new Turns();
+
+  private async sendColour(subjectId: string, colour: number): Promise<SetSubjectColourResponse> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.setSubjectColour, {
         idempotencyKey: crypto.randomUUID(),

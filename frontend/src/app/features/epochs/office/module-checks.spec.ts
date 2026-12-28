@@ -20,6 +20,8 @@ describe('ModuleChecks', () => {
     const here = new Set<string>();
     const calls: string[] = [];
     let refuse: string | undefined;
+    const open: (() => void)[] = [];
+    let slow = false;
     const maths = () =>
       ModuleCheckIn.fromPartial({
         offeringId: 'maths',
@@ -49,7 +51,7 @@ describe('ModuleChecks', () => {
         if (refuse) return Promise.reject(new GrpcError(GrpcStatus.UNAVAILABLE, refuse));
         if (on) here.add(id);
         else here.delete(id);
-        return Promise.resolve();
+        return slow ? new Promise<void>((resolve) => open.push(resolve)) : Promise.resolve();
       },
       finishModule: (_: string, missing: string[]) => {
         calls.push(`finish ${missing.join()}`);
@@ -77,6 +79,12 @@ describe('ModuleChecks', () => {
       settle,
       text: (id: string) => all(id)[0]?.textContent.trim(),
       refuse: (r?: string) => (refuse = r),
+      /** From now on a tick waits until the test answers it. */
+      slow: () => (slow = true),
+      answer: async (nth: number) => {
+        open[nth]!();
+        await settle();
+      },
     };
   }
 
@@ -103,6 +111,21 @@ describe('ModuleChecks', () => {
     page.all('mc.ask.yes')[0]!.click();
     await page.settle();
     expect(page.calls.at(-1)).toBe('finish Noah');
+  });
+
+  it('shows the last of several quick clicks on one child, whatever is answered meanwhile', async () => {
+    const page = await show();
+    const box = () => page.all('mc.tick')[0]!;
+    page.slow();
+    for (let i = 0; i < 3; i++) {
+      box().click();
+      await page.settle();
+    }
+    for (let i = 0; i < 3; i++) {
+      await page.answer(i);
+      expect(box().getAttribute('aria-checked')).toBe('true');
+    }
+    expect(page.calls).toEqual(['Noah true', 'Noah false', 'Noah true']);
   });
 
   it('takes a tick back that was not saved and says so, and that somebody has changed the list meanwhile', async () => {

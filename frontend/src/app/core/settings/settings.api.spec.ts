@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
-import { NEVER, Observable, defer, of, throwError } from 'rxjs';
+import { NEVER, Observable, asapScheduler, defer, observeOn, of, throwError } from 'rxjs';
 import { SaveSchoolSettingsRequest, SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { EventStream } from '../rpc/events';
 import { SettingsApi } from './settings.api';
@@ -76,5 +76,41 @@ describe('a save of the settings on a server that moved on', () => {
       await s.api.save(request([{ id: 'k2', siteId: 'b', fromSiteId: 'a' }]), opened);
       expect(s.sent).toHaveLength(1);
     }
+  });
+});
+
+// Two quick choices of a colour: the second one goes out on the version the first one left, and is not refused as stale.
+describe('the colour of a subject', () => {
+  it('keeps the last of two quick choices, also after one that was lost', async () => {
+    let now = SchoolSettings.fromPartial({ version: 4n, subjects: [{ id: 'm', name: 'Mathematik', colour: 0 }] });
+    const answers: Record<string, (request: { colour: number; expectedVersion: bigint }) => Observable<unknown>> = {
+      GetSchoolSettings: () => of({ settings: now }),
+      SetSubjectColour: ({ colour, expectedVersion }) => {
+        if (colour === 1) return throwError(() => new Error('lost'));
+        if (expectedVersion !== now.version) return throwError(() => new GrpcError(GrpcStatus.ABORTED, 'stale'));
+        now = SchoolSettings.fromPartial({ ...now, version: now.version + 1n, subjects: [{ id: 'm', colour }] });
+        return of({ settings: now }).pipe(observeOn(asapScheduler));
+      },
+    };
+    const transport = {
+      request: (_: unknown, method: { name: string }, request: { colour: number; expectedVersion: bigint }) =>
+        defer(() => answers[method.name]!(request)),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        SettingsApi,
+        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => transport } },
+        { provide: EventStream, useValue: { of: () => NEVER, snapshots: NEVER } },
+      ],
+    });
+    const api = TestBed.inject(SettingsApi);
+    await api.load();
+    await Promise.all([3, 5, 3].map((colour) => api.setSubjectColour('m', colour)));
+    expect([now.version, now.subjects[0]!.colour]).toEqual([7n, 3]);
+    const first = api.setSubjectColour('m', 1);
+    const second = api.setSubjectColour('m', 2);
+    await expect(first).rejects.toThrow('lost');
+    await second;
+    expect(now.subjects[0]!.colour).toBe(2);
   });
 });

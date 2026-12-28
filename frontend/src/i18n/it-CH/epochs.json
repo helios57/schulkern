@@ -1149,7 +1149,7 @@
   "prepare.stale": "Non salvato: nel frattempo qualcuno ha modificato l’elenco. Ora vedi lo stato attuale.",
   "prepare.denied": "Le epoche sono preparate dalla direzione e dalle persone che essa designa.",
   "prepare.overlap": "Non salvato: i giorni si sovrappongono a un’altra epoca. Solo la direzione può salvarlo con una motivazione.",
-  "status.same": "Non salvato: questa epoca esiste già con gli stessi giorni.",
+  "status.same": "Non salvato: un'altra epoca ha esattamente gli stessi giorni. Sposta una delle due di un giorno.",
   "taken.title": "Bambini ripresi",
   "taken.over": "Epoca {n}",
   "taken.help": "Questi bambini vengono ripresi dall’epoca copiata. Sono iscritti solo quando l’offerta viene pubblicata. Le famiglie non vedono nulla finché il coach non ha confermato il piano.",

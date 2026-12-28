@@ -19,6 +19,12 @@ describe('the key of an attempt to send the self-module form', () => {
     expect(attempt.keyFor('t', 'b')).toBe('key-2');
   });
 
+  it('is new for the first choice made again while its first answer is still open: on, off, on are three actions', () => {
+    let n = 0;
+    const attempt = new Attempt(() => `key-${++n}`);
+    expect(['on', 'off', 'on'].map((c) => attempt.keyFor('t', c))).toEqual(['key-1', 'key-2', 'key-3']);
+  });
+
   it('is new for another target with the same content, so a replay never reaches another self module', () => {
     let n = 0;
     const attempt = new Attempt(() => `key-${++n}`);

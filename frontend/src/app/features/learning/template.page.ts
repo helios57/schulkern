@@ -29,6 +29,7 @@ import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
+import { SavedChoice } from '../../ui/saved-choice';
 import { ArticleEnd, ArticleSection, YearReportArticle } from './article';
 import { BlockPanel } from './block-panel';
 import { EndingCard } from './ending-card';
@@ -87,6 +88,7 @@ const FORMS: readonly I18nKey[] = ['learning.form.she', 'learning.form.he', 'lea
     LeaveAsk,
     PeoplePanel,
     RouterLink,
+    SavedChoice,
     TemplateRead,
     TextDraft,
     TimelinePanel,
@@ -298,13 +300,9 @@ export class YearReportTemplatePage {
   protected async setEnclosure(event: Event): Promise<void> {
     const chosen = value(event) as Enclosure;
     const [enclosesOverview, enclosesYear] = [chosen !== 'none', chosen === 'year'];
-    const saved = await this.act((t) =>
-      this.api
-        .saveTemplate({ templateId: t.templateId, rowVersion: t.rowVersion, enclosesOverview, enclosesYear })
-        .then(() => true),
+    await this.act((t) =>
+      this.api.saveTemplate({ templateId: t.templateId, rowVersion: t.rowVersion, enclosesOverview, enclosesYear }),
     );
-    const t = this.template();
-    if (!saved && t) (event.target as HTMLSelectElement).value = this.enclosureOf(t);
   }
   protected readonly enclosures = ENCLOSURES;
   protected readonly enclosureName = ENCLOSURE_NAME;

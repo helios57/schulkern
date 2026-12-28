@@ -769,10 +769,16 @@
                   }}</span>
                   <span class="sk-strong sk-num" data-e2e="settings.subjects.item.prefix">{{ x.prefix }}</span>
                   <sk-field [label]="i18n.t('settings.subjects.colour', { name: x.name })">
-                    <select skInput (change)="setColour(x.id, $event)" data-e2e="settings.subjects.item.colour">
-                      <option value="0" [selected]="!x.colour">{{ paletteName(0) }}</option>
+                    <select
+                      skInput
+                      [skSaved]="x.colour"
+                      #colour="skSaved"
+                      (change)="colour.until(setColour(x.id, $event))"
+                      data-e2e="settings.subjects.item.colour"
+                    >
+                      <option value="0">{{ paletteName(0) }}</option>
                       @for (n of palette; track n) {
-                        <option [value]="n" [selected]="x.colour === n">{{ paletteName(n) }}</option>
+                        <option [value]="n">{{ paletteName(n) }}</option>
                       }
                     </select>
                   </sk-field>

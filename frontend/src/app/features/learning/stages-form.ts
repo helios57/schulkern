@@ -8,8 +8,9 @@ import { I18n } from '../../core/i18n/i18n';
 import { checked, numericDate, parseDate, value } from '../../core/people/labels';
 import { DateDots } from '../../ui/date-input';
 import { Icon } from '../../ui/icon';
+import { SavedChoice } from '../../ui/saved-choice';
 import type { Held } from './held';
-import { stageName, untick } from './labels';
+import { stageName } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
 import { datedText, parseDated } from './reports-date';
 
@@ -20,7 +21,7 @@ import { datedText, parseDated } from './reports-date';
  */
 @Component({
   selector: 'sk-yr-stages',
-  imports: [DateDots, Icon],
+  imports: [DateDots, Icon, SavedChoice],
   template: `
     @let t = template();
     <div class="sk-field">
@@ -86,9 +87,13 @@ import { datedText, parseDated } from './reports-date';
         }
         @if (s.stage === feedback || s.stage === reading) {
           <label class="sk-check">
-            <input type="checkbox" [checked]="s.used" (change)="use($event, s)" data-e2e="yr.timeline.used" /><span>{{
-              i18n.t('learning.stage.used')
-            }}</span>
+            <input
+              type="checkbox"
+              [skSaved]="s.used"
+              #used="skSaved"
+              (change)="used.until(use($event, s))"
+              data-e2e="yr.timeline.used"
+            /><span>{{ i18n.t('learning.stage.used') }}</span>
           </label>
         }
       </fieldset>
@@ -228,9 +233,8 @@ export class StagesForm {
       ...t,
       stages: t.stages.map((x) => (x.stage === s.stage ? { ...x, used } : x)),
     }));
-    if (!done) untick(event, s.used);
     // The day goes with the stage, also one that was typed and never saved.
-    else if (!used) {
+    if (done && !used) {
       this.typed.update((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== `due${s.stage}`)));
     }
   }

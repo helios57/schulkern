@@ -4,6 +4,7 @@ import { SavedText } from '../../core/drafts/draft-field';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
 import { Icon } from '../../ui/icon';
+import { SavedChoice } from '../../ui/saved-choice';
 import type { Held } from './held';
 import { LearningApi, Saved } from './learning.api';
 import { datedText } from './reports-date';
@@ -31,7 +32,7 @@ export const SIGNERS: readonly { signer: YearReportSigner; name: I18nKey; help: 
 /** *Schluss des Berichts* of a template (board YearReportTemplate; slice 9B.51; REQ-CUST-ACAD-101; UJ-02.S120, S121): who signs, and the line of the school above it. */
 @Component({
   selector: 'sk-yr-ending',
-  imports: [Icon, TextDraft],
+  imports: [Icon, SavedChoice, TextDraft],
   template: `
     <h2 class="sk-h3 sk-m0" id="yt-t-end">{{ i18n.t('learning.ending') }}</h2>
     <div class="sk-field">
@@ -40,11 +41,13 @@ export const SIGNERS: readonly { signer: YearReportSigner; name: I18nKey; help: 
         class="sk-input"
         id="yt-signer"
         aria-describedby="yt-signer-h"
-        (change)="choose($event)"
+        [skSaved]="template().signer"
+        #signer="skSaved"
+        (change)="signer.until(choose($event))"
         data-e2e="yr.ending.signer"
       >
         @for (s of signers; track s.signer) {
-          <option [value]="s.signer" [selected]="s.signer === template().signer">{{ i18n.t(s.name) }}</option>
+          <option [value]="s.signer">{{ i18n.t(s.name) }}</option>
         }
       </select>
       <span id="yt-signer-h">
@@ -98,7 +101,6 @@ export class EndingCard {
       );
     } catch (error) {
       console.warn('who signs was not saved', error);
-      (event.target as HTMLSelectElement).value = String(this.template().signer);
       this.failed.set(true);
     }
   }

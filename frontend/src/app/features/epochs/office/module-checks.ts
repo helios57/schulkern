@@ -42,14 +42,14 @@ export class ModuleChecks {
   /** The modules that somebody opened or closed herself. */
   private readonly toggled = signal<ReadonlyMap<string, boolean>>(new Map());
   /** The ticks whose answer is not there yet, by module and child. */
-  private readonly unsaved = signal<ReadonlyMap<string, boolean>>(new Map());
+  private readonly unsaved = signal<ReadonlyMap<string, { readonly here: boolean }>>(new Map());
 
   protected readonly modules = computed(() =>
     this.all()
       .filter((m) => m.windowIds.includes(this.windowId()))
       .map((m) => {
         const children = m.children.map((c) => {
-          const here = this.unsaved().get(`${m.offeringId} ${c.studentId}`);
+          const here = this.unsaved().get(`${m.offeringId} ${c.studentId}`)?.here;
           return here === undefined
             ? c
             : { ...c, by: '', clock: '', state: here ? MODULE_TICK_STATE_HERE : MODULE_TICK_STATE_OPEN };
@@ -123,7 +123,8 @@ export class ModuleChecks {
     const here = !this.isHere(c);
     const key = `${m.offeringId} ${c.studentId}`;
     this.failed.set('');
-    this.unsaved.update((u) => new Map([...u, [key, here]]));
+    const mine = { here };
+    this.unsaved.update((u) => new Map([...u, [key, mine]]));
     this.turn = this.turn.then(async () => {
       try {
         await this.api.tickModule(m.offeringId, c.studentId, here);
@@ -132,7 +133,8 @@ export class ModuleChecks {
         this.failed.set(this.i18n.t('epochs.mc.error', { name: c.name }));
       }
       await this.load();
-      if (this.unsaved().get(key) === here) this.unsaved.update((u) => new Map([...u].filter(([k]) => k !== key)));
+      // Only this click's own mark: a later one on the same child still waits, also when it says the same.
+      if (this.unsaved().get(key) === mine) this.unsaved.update((u) => new Map([...u].filter(([k]) => k !== key)));
     });
   }
 

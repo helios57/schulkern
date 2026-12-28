@@ -3,9 +3,9 @@ import { YearReport } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
 import { checked } from '../../core/people/labels';
 import { Icon } from '../../ui/icon';
+import { SavedChoice } from '../../ui/saved-choice';
 import type { Held } from './held';
 import { LearningApi } from './learning.api';
-import { untick } from './labels';
 
 /**
  * *Frühere Version zurückziehen* while a finished report is corrected (board YearReport; slice 9B.52; REQ-CUST-ACAD-075; UJ-02.S129): it happens when the
@@ -13,14 +13,15 @@ import { untick } from './labels';
  */
 @Component({
   selector: 'sk-yr-withdrawal',
-  imports: [Icon],
+  imports: [Icon, SavedChoice],
   template: `
     <label class="sk-check">
       <input
         type="checkbox"
-        [checked]="report().withdrawsEarlier"
+        [skSaved]="report().withdrawsEarlier"
+        #box="skSaved"
         aria-describedby="yr-wd-h"
-        (change)="choose($event)"
+        (change)="box.until(choose($event))"
         data-e2e="yr.withdraw"
       /><span>{{ i18n.t('learning.withdraw') }}</span>
     </label>
@@ -48,10 +49,10 @@ export class Withdrawal {
     try {
       const { studentId, academicYearId } = this.report();
       await this.held().act(() => this.api.withdraw(studentId, academicYearId, withdraws));
+      this.failed.set(false);
     } catch (error) {
       console.warn('the withdrawal was not chosen', error);
       this.failed.set(true);
-      untick(event, this.report().withdrawsEarlier);
     }
   }
 }

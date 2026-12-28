@@ -15,6 +15,7 @@ import { PlaceChoice, PlaceFilter } from '../../core/lists/place-filter';
 import { ListSearch } from '../../core/lists/search';
 import { checked, numericDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { Turns } from '../../core/rpc/turns';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
@@ -149,6 +150,9 @@ export class WeekPlansPage {
     return this.router.navigate([], { relativeTo: this.route, queryParams: { week } });
   }
 
+  /** The choices are kept one after the other: the last one is what she finds next time. */
+  private readonly inTurn = new Turns();
+
   protected async pick(change: Partial<WeekPlanChoice>): Promise<void> {
     const choice = { ...this.choice(), ...change };
     this.picked.set(choice);
@@ -156,7 +160,7 @@ export class WeekPlansPage {
     this.kept.set(false);
     void this.load();
     try {
-      await this.api.choose(choice);
+      await this.inTurn.run(() => this.api.choose(choice));
       if (this.picked() === choice) this.kept.set(true);
     } catch (error) {
       console.warn('the choice was not kept', error);

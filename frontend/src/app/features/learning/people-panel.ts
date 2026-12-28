@@ -9,6 +9,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { checked } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
+import { SavedChoice } from '../../ui/saved-choice';
 import type { Held } from './held';
 import { liveBlocks, liveSections } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
@@ -27,7 +28,7 @@ interface Team {
  */
 @Component({
   selector: 'sk-yr-people',
-  imports: [Button, Icon, PairsCard, PeoplePick],
+  imports: [Button, Icon, PairsCard, PeoplePick, SavedChoice],
   template: `
     @let t = template();
     <div class="sk-cols">
@@ -43,16 +44,18 @@ interface Team {
           <label class="sk-check">
             <input
               type="checkbox"
-              [checked]="t.teamTeachers"
-              (change)="group($event, 'teachers')"
+              [skSaved]="t.teamTeachers"
+              #teachers="skSaved"
+              (change)="teachers.until(group($event, 'teachers'))"
               data-e2e="yr.team.teachers"
             /><span>{{ i18n.t('learning.team.teachers') }}</span>
           </label>
           <label class="sk-check">
             <input
               type="checkbox"
-              [checked]="t.teamCare"
-              (change)="group($event, 'care')"
+              [skSaved]="t.teamCare"
+              #care="skSaved"
+              (change)="care.until(group($event, 'care'))"
               data-e2e="yr.team.care"
             /><span>{{ i18n.t('learning.team.care') }}</span>
           </label>
@@ -113,11 +116,9 @@ export class PeoplePanel {
     });
   }
 
-  protected async group(event: Event, which: 'teachers' | 'care'): Promise<void> {
+  protected group(event: Event, which: 'teachers' | 'care'): Promise<unknown> {
     const on = checked(event);
-    if (await this.save(() => ({ [which]: on }))) return;
-    const t = this.template();
-    (event.target as HTMLInputElement).checked = which === 'care' ? t.teamCare : t.teamTeachers;
+    return this.save(() => ({ [which]: on }));
   }
 
   /** Saves the team with what changes; the rest stays as it is. */

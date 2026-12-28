@@ -4,8 +4,8 @@ import { I18n } from '../../core/i18n/i18n';
 import { checked } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
+import { SavedChoice } from '../../ui/saved-choice';
 import type { Held } from './held';
-import { untick } from './labels';
 import { LearningApi } from './learning.api';
 
 /**
@@ -14,7 +14,7 @@ import { LearningApi } from './learning.api';
  */
 @Component({
   selector: 'sk-yr-notes',
-  imports: [Button, Icon],
+  imports: [Button, Icon, SavedChoice],
   template: `
     @for (n of notes(); track n.noteId) {
       <div class="sk-yr-note" data-e2e="yr.note">
@@ -26,9 +26,10 @@ import { LearningApi } from './learning.api';
         <label class="sk-check">
           <input
             type="checkbox"
-            [checked]="n.done"
+            [skSaved]="n.done"
+            #done="skSaved"
             [disabled]="!report().canFinish || !!report().version"
-            (change)="tick($event, n)"
+            (change)="done.until(tick($event, n))"
             data-e2e="yr.note.done"
           /><span>{{ i18n.t('learning.note.done') }}</span>
         </label>
@@ -81,10 +82,9 @@ export class SectionNotes {
     }
   }
 
-  protected async tick(event: Event, n: YearReportNote): Promise<void> {
+  protected tick(event: Event, n: YearReportNote): Promise<unknown> {
     const done = checked(event);
-    if (!(await this.run((r) => this.api.tickNote(r.studentId, r.academicYearId, n.noteId, done))))
-      untick(event, n.done);
+    return this.run((r) => this.api.tickNote(r.studentId, r.academicYearId, n.noteId, done));
   }
 
   protected remove(n: YearReportNote): Promise<boolean> {

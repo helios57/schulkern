@@ -444,6 +444,23 @@ describe('the week plan of a child', () => {
     });
   });
 
+  it('sends the clicks on one tick one after the other, so the last one holds', async () => {
+    const open: (() => void)[] = [];
+    const sent: boolean[] = [];
+    const tick = (_task: string, _step: string, done: boolean) => {
+      sent.push(done);
+      return new Promise<void>((resolve) => open.push(resolve));
+    };
+    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(child()), tick });
+    for (let i = 0; i < 3; i++) await page.click('weekplan.tick');
+    expect(sent).toEqual([true]);
+    for (let i = 0; i < 3; i++) {
+      open[i]!();
+      await page.settle();
+    }
+    expect(sent).toEqual([true, false, true]);
+  });
+
   it('a tick on its way counts as unsaved, and a refused one keeps her here', async () => {
     let answer!: (ok: boolean) => void;
     const tick = () =>
