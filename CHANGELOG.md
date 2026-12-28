@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-28: special days with their own offerings (issue 562, wish 542)
+
+The school makes a special day, for example a project week, for chosen sites, levels, classes or children, with its own times and its own enrolment window. Every teacher enters her offerings and releases them herself. From the release of the special day on, the children it holds for have only its offerings on those days, beside the fixed blocks and their coaching appointments: in the week plan, the calendar, the day sheet, the emergency list and for who teaches whom; for everybody else the usual plan goes on. Children and parents get one notice. When a teacher is away from a usual offering that goes on, the school leadership lets it drop out on that day or names a substitute; an offering whose children are all at the special day drops out by itself, unless the school decides that it takes place. Changing an epoch names the special days that would lie outside of it. The line in the year report and the copy into the next year follow.
+
 ## 2026-12-28: faster pages and queries (issue 563)
 
 With a school of 570 children all reading calls together take 6.5 s; before they took 24.2 s in the first measurement and 17.6 s in the second one. Calls above 100 ms: 8, before 53 and 46. The slowest ones were the week overview of the coaches as a PDF (2.6 s, now 0.2 s), the list of the permissions (1.0 s, now 0.03 s) and the enrolments of an offering (0.9 s, now 0.01 s). What the pages show is unchanged. `ci/speed.sh` repeats the measurement.
