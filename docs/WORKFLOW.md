@@ -54,6 +54,9 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 25. **"Nothing there" is asserted on a page that has loaded:** `toHaveCount(0)` or `not.toContainText` right after `goto` is green before the list arrives. The test first waits for what the page shows when it has read its data (for the notices `openNotices` in `e2e/fixtures/decide.ts`).
 26. **A stall or a test that dies at its limit is measured before it is explained:** the durations of the last runs show whether it grew, and a recording beside a full run (pressure, blocked processes and what they wait for) shows what stood still. After every merge the orchestrator reads the Go packages of the CI run: one above half of the time limit is made faster in the next bundle. The large packages of one CI part run at the same time and share its processors, so the same package can take twice as long beside another one: look first at what ran beside it (`GO_SHARDS` in `gates.yml`).
 27. **The result of a run is read before the next step:** the pull request opens after the last line of the gate run says green, never in the same command that shows it.
+28. **What is hidden is hidden at the door, and every door is listed:** a row that one group must not see yet is left out where the reader is known, never query by query, and who reads without a known account counts as the most restricted reader. The brief lists the ways out before the build: calls, files, calendar addresses, printed lists, jobs, emails and pushes. A comparison test with and without the row walks all of them.
+29. **A new constraint meets old rows:** a migration that adds one has a test that puts rows it would refuse in place before it runs. The new version must start there.
+30. **A field that saves at once keeps the last choice:** `[skSaved]` and `Turns` (FRONTEND-AND-UX §7). Its test chooses A, B, A with late answers and with a failed first one.
 
 ## 4. Rounds
 
