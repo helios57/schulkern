@@ -805,6 +805,17 @@ func TestDaySheet_twoGrids(t *testing.T) {
 	if err != nil || len(other.Windows) != 2 || len(other.Students) == 0 || len(other.Students)+len(def.Students) != 55 {
 		t.Fatalf("the grid: %d windows, %d + %d students: %v", len(other.GetWindows()), len(other.GetStudents()), len(def.Students), err)
 	}
+	// Who names no grid gets her own: the one she teaches in. The answer does not depend on her role.
+	owner := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Zeichnen'`))
+	if own, err := s.svc.GetDaySheet(owner, &epochsv1.GetDaySheetRequest{Date: date(2026, 11, 2)}); err != nil || own.GridId != grid {
+		t.Errorf("the grid of who teaches in the new one: %s, %v", own.GetGridId(), err)
+	}
+	// A default grid nobody stands in is not what the page opens on.
+	s.exec(`INSERT INTO time_grids (name, level_id) SELECT 'Raster ' || level_id, level_id FROM school_levels WHERE grade_from <> 9 AND level_id NOT IN (SELECT level_id FROM time_grids WHERE level_id IS NOT NULL)`)
+	if full, err := s.svc.GetDaySheet(andrea, &epochsv1.GetDaySheetRequest{Date: date(2026, 11, 2)}); err != nil || full.GridId == def.GridId || len(full.Students) == 0 {
+		t.Errorf("with an empty default grid: %s with %d students, %v", full.GetGridId(), len(full.GetStudents()), err)
+	}
+	s.exec(`DELETE FROM time_grids WHERE name LIKE 'Raster %'`)
 	cellsOf := func(list *epochsv1.GetDaySheetResponse, student string) []*epochsv1.DaySheetCell {
 		for _, st := range list.Students {
 			if st.StudentId == student {

@@ -11,7 +11,7 @@ import { clickIfNarrow } from '../../fixtures/viewport';
 // admin (fixtures/planner.ts): 23 in all. The day is the journey's, 2026-10-06. The page lists all matches
 // on one page; the text and the filters live in the address.
 
-const FREE_FIT = ' · passend zu deinen freien Zeitfenstern';
+const FREE_FIT = ' · passend zu den freien Zeitfenstern';
 
 /** The cards of the list by the module title and group. */
 const titles = (page: Page) => page.getByTestId('browse.card.title');

@@ -10,11 +10,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -37,6 +39,7 @@ import {
   dayMonth,
   draftOf,
   emptyDraft,
+  epochToPrepare,
   outsideYear,
   rangeText,
   windowTooEarly,
@@ -358,9 +361,9 @@ export class EpochsPage {
         this.planningDraft.set(numericDate(answer.yearPlanningFrom));
       }
       this.planningFromWas = answer.yearPlanningFrom;
-      // ?epoch=<id> (the catalog's *Angebote aus Epoche kopieren*) opens that epoch, else the first.
+      // ?epoch=<id> (the catalog's *Angebote aus Epoche kopieren*) opens that epoch, else the next one to prepare.
       const asked = answer.epochs.find((e) => e.id === this.asked);
-      const first = asked ?? answer.epochs[0];
+      const first = asked ?? epochToPrepare(answer.epochs);
       if (pickFirst) {
         if (first) this.pick(first);
         else this.add();
@@ -408,6 +411,17 @@ export class EpochsPage {
       this.planningSaving.set(false);
     }
   }
+
+  /** *Bearbeiten* and *Neue Epoche*: the form stands below the list and the settings, so the page goes there. */
+  protected show(e?: Epoch): void {
+    if (e) this.pick(e);
+    else this.add();
+    const title = this.formTitle()?.nativeElement;
+    title?.scrollIntoView({ block: 'start' });
+    title?.focus({ preventScroll: true });
+  }
+
+  private readonly formTitle = viewChild<ElementRef<HTMLElement>>('formTitle');
 
   /** Opens the form of a saved epoch. */
   protected pick(e: Epoch): void {

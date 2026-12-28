@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { GridWindow } from '../../../../gen/schulkern/epochs/v1/plans';
+import epochsDe from '../../../../i18n/de-CH/epochs.json';
 import { peopleText, weekCells } from './week';
 
 const window = (weekday: number, position: number, fixed = false) =>
@@ -9,6 +10,7 @@ const offering = (weekday: number, first: number, last: number, extra: Partial<O
   ({
     id: `${weekday}-${first}`,
     enrolled: 11,
+    requested: 0,
     fields: { weekday, firstWindow: first, lastWindow: last, noFixedTime: false, ...extra },
   }) as Offering;
 
@@ -33,10 +35,20 @@ describe('weekCells', () => {
 });
 
 describe('peopleText', () => {
+  const words = epochsDe as Record<string, string>;
+  const i18n = {
+    t: (key: string, params: Record<string, string | number> = {}) =>
+      words[key.replace('epochs.', '')].replace(/\{(\w+)\}/g, (_, p: string) => String(params[p])),
+  };
+
   it('says "n of max" only with a maximum', () => {
-    const of = (n: number, max: number) => `${n} von ${max}`;
-    expect(peopleText(offering(2, 1, 1, { maxParticipants: 12 }), of)).toBe('11 von 12');
-    expect(peopleText(offering(2, 1, 1), of)).toBe('11');
+    expect(peopleText(offering(2, 1, 1, { maxParticipants: 12 }), i18n)).toBe('11 von 12');
+    expect(peopleText(offering(2, 1, 1), i18n)).toBe('11');
+  });
+
+  it('says how many places are asked for before the draw', () => {
+    const asked = { ...offering(2, 1, 1, { maxParticipants: 10 }), enrolled: 0, requested: 7 } as Offering;
+    expect(peopleText(asked, i18n)).toBe('0 von 10, 7 angefragt');
   });
 });
 

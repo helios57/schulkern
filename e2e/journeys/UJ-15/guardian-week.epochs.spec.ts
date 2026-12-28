@@ -36,6 +36,10 @@ test.describe('UJ-15 a guardian builds the plan of a child without a login', () 
     await Promise.all([signInByLink(sandraPage, server, mail, sandra.email), useSession(lukas, 'lukas')]);
 
     // Sandra has Mael's week open: nothing planned yet. Lukas has his coachees open.
+    const complaints: string[] = [];
+    sandraPage.on('console', (line) => {
+      if (line.text().includes('did not load')) complaints.push(line.text());
+    });
     await sandraPage.goto('/');
     await expect(sandraPage.getByTestId('week.title')).toHaveText('Woche von Mael');
     await showEpoch2(sandraPage);
@@ -66,5 +70,7 @@ test.describe('UJ-15 a guardian builds the plan of a child without a login', () 
 
     // The plan is on the list of Mael's coach.
     await expect(row.getByTestId('coach.row.state')).toHaveText('Eingereicht');
+    // Nothing was asked before it was known whose week it is.
+    expect(complaints).toEqual([]);
   });
 });

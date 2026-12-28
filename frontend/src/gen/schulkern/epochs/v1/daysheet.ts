@@ -89,7 +89,10 @@ export interface GetDaySheetRequest {
     | undefined;
   /** 1 Monday … 5 Friday, used only without a date; 0 is the weekday of today, a Saturday or Sunday Monday. */
   weekday: number;
-  /** The time grid; empty for the default grid. */
+  /**
+   * The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no
+   * student stands in that one the grid with the most students.
+   */
   gridId: string;
 }
 
@@ -267,7 +270,10 @@ export interface GetDaySheetPdfRequest {
   date:
     | LocalDate
     | undefined;
-  /** The time grid; empty for the default grid. */
+  /**
+   * The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no
+   * student stands in that one the grid with the most students.
+   */
   gridId: string;
 }
 
@@ -283,7 +289,10 @@ export interface ListModuleCheckInsRequest {
   date:
     | LocalDate
     | undefined;
-  /** The time grid; empty for the default grid. */
+  /**
+   * The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no
+   * student stands in that one the grid with the most students.
+   */
   gridId: string;
 }
 

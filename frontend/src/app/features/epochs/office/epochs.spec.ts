@@ -1,5 +1,14 @@
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { checkDraft, dayMonth, draftOf, emptyDraft, outsideYear, rangeText, windowTooEarly } from './epochs';
+import {
+  checkDraft,
+  dayMonth,
+  draftOf,
+  emptyDraft,
+  epochToPrepare,
+  outsideYear,
+  rangeText,
+  windowTooEarly,
+} from './epochs';
 
 const day = (year: number, month: number, d: number) => ({ year, month, day: d });
 
@@ -40,6 +49,17 @@ const epoch3 = () => ({
 
 // The form of the board Epochs (slice 2A.1; UJ-17.S29, E14, E15).
 describe('the epoch form', () => {
+  it('opens on the next epoch that has not begun, else on the running one, else on the last', () => {
+    const { EPOCH_STATE_DONE: done, EPOCH_STATE_RUNNING: runs, EPOCH_STATE_PLANNED: planned } = EpochState;
+    const pick = (...states: EpochState[]) =>
+      epochToPrepare(states.map((state, i) => ({ ...epoch4, number: i + 1, state })))?.number;
+    expect(pick(done, runs, planned, planned)).toBe(3);
+    expect(pick(runs, EpochState.EPOCH_STATE_ENROLMENT_OPEN, planned)).toBe(2);
+    expect(pick(done, runs)).toBe(2);
+    expect(pick(done, done)).toBe(2);
+    expect(pick()).toBeUndefined();
+  });
+
   it('shows ranges as the board does', () => {
     expect(rangeText(day(2026, 10, 5), day(2026, 10, 9))).toBe('05.–09.10.2026');
     expect(rangeText(day(2026, 9, 28), day(2026, 10, 9))).toBe('28.09.–09.10.2026');

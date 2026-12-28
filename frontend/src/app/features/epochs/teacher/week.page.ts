@@ -218,7 +218,7 @@ export class TeacherWeekPage {
       title: offeringTitle(o),
       when: slotText(this.i18n, o),
       ws: o.workloadTenths > 0 ? this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) }) : '–',
-      people: peopleText(o, (n, max) => this.i18n.t('epochs.week.people.of', { n, max })),
+      people: peopleText(o, this.i18n),
     })),
   );
 
@@ -292,9 +292,11 @@ export class TeacherWeekPage {
   protected meta(o: Offering): string {
     return [
       isOwnTime(o) ? `${o.startsAt}–${o.endsAt}` : '',
+      // Without a time only the grid tells the cards of one module apart.
+      o.fields?.noFixedTime && (this.week()?.grids.length ?? 0) > 1 ? o.gridName : '',
       o.roomName,
       (o.fields?.maxParticipants ?? 0) > 0
-        ? peopleText(o, (n, max) => this.i18n.t('epochs.week.people.of', { n, max }))
+        ? peopleText(o, this.i18n)
         : this.i18n.t('epochs.week.people.n', { n: o.enrolled }),
     ]
       .filter(Boolean)

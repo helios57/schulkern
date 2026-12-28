@@ -40,6 +40,7 @@ test.describe('UJ-15 a guardian and a child with a login', () => {
     await expect(children.first()).toHaveAttribute('aria-pressed', 'true');
     await expect(mirjam.getByTestId('plan.readonly')).toHaveCount(0);
     await expect(mirjam.getByTestId('plan.ws')).toHaveText('0');
+    await expect(mirjam.getByTestId('plan.title')).toHaveText('Epochenplan von Leo');
 
     // Nora's plan: read-only, with her 19 WS, and no enrol, remove or submit action.
     await children.nth(1).click();
@@ -54,7 +55,26 @@ test.describe('UJ-15 a guardian and a child with a login', () => {
     // A tap on a choice changes nothing.
     await options.first().click({ force: true });
     await expect(mirjam.getByTestId('plan.ws')).toHaveText('19');
+    await expect(mirjam.getByTestId('plan.title')).toHaveText(`Epochenplan von ${nora.firstName}`);
     await shot('UJ-15.E5', 'Planner', mirjam);
+
+    // Module suchen says for whom it searches, and she changes the child there: Nora's enrolments are marked, Leo has none.
+    await mirjam.goto('/plan/search');
+    const searched = mirjam.getByTestId('browse.child');
+    await expect(searched).toHaveText(['Leo', nora.firstName]);
+    const marks = mirjam.getByTestId('browse.card.state');
+    const titles = mirjam.getByTestId('browse.card.title');
+    await searched.nth(1).click();
+    await expect(searched.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(titles.first()).toBeVisible();
+    // The list hides the taken windows until she wants all of them.
+    await mirjam.getByRole('button', { name: 'Alle zeigen' }).click();
+    await expect(marks.first()).toBeVisible();
+    await shot('UJ-15.E5', 'Browse', mirjam);
+    await searched.first().click();
+    await expect(searched.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(titles.first()).toBeVisible();
+    await expect(marks).toHaveCount(0);
 
     // The raw calls for Nora: PERMISSION_DENIED, and her plan is as it was.
     const rpc = await rawRpc(mirjam.request, server.url);

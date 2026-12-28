@@ -251,7 +251,7 @@ class Component extends DCLogic {
       status: status,
       total: fmt(total), totalPct: Math.min(100, Math.round(100 * total / 24)) + '%',
       totalHint: approved
-        ? 'Das Selbstmodul zählt mit ' + fmt(ws) + ' WS. Noch ' + fmt(22 - total) + ' WS bis zu deinem Ziel.'
+        ? 'Das Selbstmodul zählt mit ' + fmt(ws) + ' WS. Noch ' + fmt(22 - total) + ' WS bis zum Ziel.'
         : 'Mit dem Selbstmodul wären es ' + fmt(19 + ws) + ' WS. Es zählt, sobald es angenommen ist.'
     };
   }

@@ -4,6 +4,20 @@
       <div class="sk-over sk-only-desk" data-e2e="browse.over">{{ over() }}</div>
     }
     <h1 class="sk-h1 sk-vh-phone">{{ i18n.t('plan.search.title') }}</h1>
+    @if (api.children().length > 0) {
+      <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('plan.child.label')" data-e2e="browse.children">
+        @for (c of api.children(); track c.studentId) {
+          <button
+            type="button"
+            [attr.aria-pressed]="c.studentId === api.child()"
+            (click)="selectChild(c.studentId)"
+            data-e2e="browse.child"
+          >
+            {{ c.firstName }}
+          </button>
+        }
+      </div>
+    }
   </div>
   <nav class="sk-seg" [attr.aria-label]="i18n.t('plan.nav.label')">
     <a routerLink="/plan" [queryParams]="api.behalf() ? { student: api.behalf() } : null" data-e2e="browse.nav.week">{{

@@ -55,7 +55,7 @@
 
 ### `UJ-15.S9` — The Offering Page
 1. **Action:** `UP-03` opens *Holzwerkstatt II* from the list (screens: `Browse`, `OfferingInfo`).
-2. **Expected:** The topic of the epoch (*Vogelhaus*), then the overview, completion criteria, learning goals (numbered) and additional information, each block only if it has text; subject, kind with its explanation, `2 WS` (*"zählen zu deinem Ziel von 22–24 WS"*), *Dienstag, 13:30–15:45 (zwei Zeitfenster)*, room, teacher. Rules with *Erfüllt* / *Nicht erfüllt* and the reason (*"In Epoche 1 besucht."*). Places: *"11 von 12 angefragt"* and the text that the draw decides on 09.10. if there are more requests than places.
+2. **Expected:** The topic of the epoch (*Vogelhaus*), then the overview, completion criteria, learning goals (numbered) and additional information, each block only if it has text; subject, kind with its explanation, `2 WS` (*"zählen zum Ziel von 22–24 WS"*), *Dienstag, 13:30–15:45 (zwei Zeitfenster)*, room, teacher. Rules with *Erfüllt* / *Nicht erfüllt* and the reason (*"In Epoche 1 besucht."*). Places: *"11 von 12 angefragt"* and the text that the draw decides on 09.10. if there are more requests than places.
 
 ### `UJ-15.S10` — Request a Place with an Alternative
 1. **Action:** In a plan without *Holzwerkstatt II*, `UP-03` opens *Robotik-Labor* (Tue W4), picks the alternative *Töpfern* and clicks *Platz anfragen* (screens: `OfferingInfo`, `Planner`).
@@ -71,7 +71,7 @@
 
 ### `UJ-15.S13` — Weekly Hours Against the Target Band
 1. **Action:** `UP-03` (19 WS, band 22–24) adds *Bewegung und Entspannung* (1 WS), *Handarbeit* (1 WS, requested) and *Lesetagebuch* (1 WS) (screens: `Planner`, `Browse`).
-2. **Expected:** The meter and the module count update after every pick in both views: `20`, `21`, `22 WS`; the hint changes from *"Noch 3 WS bis zu deinem Ziel."* to *"Ziel erreicht."* Requested places count; pending enrolments do not.
+2. **Expected:** The meter and the module count update after every pick in both views: `20`, `21`, `22 WS`; the hint changes from *"Noch 3 WS bis zum Ziel."* to *"Ziel erreicht."* Requested places count; pending enrolments do not.
 
 ### `UJ-15.S14` — Changing a Submitted Plan
 1. **Action:** `UP-03` submits her plan (*Eingereicht*), then picks *Schulgarten* instead of *Theater* and clicks *Plan einreichen* again (screens: `Planner`, `CoachPlans`).
@@ -270,7 +270,7 @@
 | `UJ-15.E2` | After the window closed, with her plan `SUBMITTED` (not confirmed), `UP-03` clicks *Entfernen* on *Chor*. Her coach `UP-04` approves the request with a reason (screens: `MyWeek`, `Browse`, `CoachPlans`). | Warning *"Einschreibefenster geschlossen"*; nothing is removed; the request (`override_requests`, `WINDOW_CLOSED`) is listed for her coach under *Anfragen* in her plan (*1 Anfrage offen* in the coach list) and, for the school admin, in *Anfragen* of the office. After `UP-04` approves, the enrolment is removed and the request leaves both lists; Nora sees it live, one audit row; she, her guardians and the teacher of *Chor* are told as in `UJ-15.E11`. A request can be sent only while the coach has not confirmed the plan (`UJ-15.E27`); one already sent stays open, and the coach may still decide it (ADR-27: the coach changes a confirmed plan). |
 | `UJ-15.E3` | `UP-03` clicks *Einschreibung zurückziehen* on her pending *Mathematik: Gleichungen* (screens: `OfferingInfo`, `CoachPlans`). | The enrolment is gone; Mon W5 is free; it leaves the lists of Simon Hunziker and `UP-04` live. |
 | `UJ-15.E4` | `UP-03` opens the alternatives of *Robotik-Labor*, then calls `SetAlternative` with *Chor* (Wed W2) via raw RPC (screens: `OfferingInfo`). | The list offers only *Kein Ersatz* and the offerings of Tue W4. The raw call answers `INVALID_ARGUMENT` (another window). |
-| `UJ-15.E5` | `UP-01` opens Nora's plan and calls `Enrol` for Nora via raw RPC (screens: `Planner`). | Read-only: no enrol, remove or submit action (Nora has her own login); `PERMISSION_DENIED`. |
+| `UJ-15.E5` | `UP-01` opens Nora's plan and her *Module suchen* and calls `Enrol` for Nora via raw RPC (screens: `Planner`, `Browse`). | Read-only: no enrol, remove or submit action (Nora has her own login); `PERMISSION_DENIED`. Both pages say whose they are (*Epochenplan von Nora*) and let her change the child: with Nora her enrolments are marked in the search, with Leo none. |
 | `UJ-15.E6` | Info-only father `UP-14` (Daniel) opens Lina's week and calls `Enrol` and the report route (screens: `MyWeek`). | He sees Lina's timetable read-only, without planner actions; `PERMISSION_DENIED` for the enrolment, for Lina's completions and for the report (`UJ-02.E12`); *Abschlüsse* and *Auswertung* are not in his menu. When Lina's coach enrols her in a module the same day, he gets no notice and no email; Anna gets both. |
 | `UJ-15.E7` | `UP-03` requests Jonas Flury's plan, week, completions and calendar file by his ID; `UP-01` requests Mael's. | `PERMISSION_DENIED` for each; nothing about the other student is returned. |
 | `UJ-15.E8` | `UP-03` searches *"xyz"* (screens: `Browse`). | *"Kein Modul passt zu deiner Suche."* with *Filter zurücksetzen*; no error. |

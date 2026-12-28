@@ -45,7 +45,7 @@ test.describe('UJ-02 her own enrolments in the timetable of all offerings', () =
     await expect(sentence).toHaveText('Du bist eingeschrieben.');
     await shot('UJ-02.S111', 'Browse');
     await slot(page, 'Alpen · G1').click();
-    await expect(sentence).toHaveText('Deine Einschreibung wartet auf die Lehrperson oder den Coach.');
+    await expect(sentence).toHaveText('Die Einschreibung wartet auf die Lehrperson oder den Coach.');
     await slot(page, 'Alpen · G2').click();
     await expect(page.getByTestId('timetable.detail')).toBeVisible();
     await expect(sentence).toHaveCount(0);
@@ -54,7 +54,7 @@ test.describe('UJ-02 her own enrolments in the timetable of all offerings', () =
     await enrolAll(page, server, [offerings['robotik']!]);
     await expect(slot(page, 'Robotik-Labor').getByTestId('timetable.slot.mark')).toHaveText('wartet');
     await slot(page, 'Robotik-Labor').click();
-    await expect(sentence).toHaveText('Deine Einschreibung wartet auf die Ziehung.');
+    await expect(sentence).toHaveText('Die Einschreibung wartet auf die Ziehung.');
 
     const lines = pdfLines(await bytesOf(await downloadOf(page, () => page.getByTestId('timetable.pdf').click())));
     expect(lines).toContain(NORA.name);

@@ -113,7 +113,7 @@ func (s *Service) GetDaySheet(ctx context.Context, req *epochsv1.GetDaySheetRequ
 		return nil, err
 	}
 	now := s.clock.Now()
-	v, found, err := s.resolve(ctx, s.db, now, req.GetEpochId(), req.GetDate(), req.GetWeekday(), req.GetGridId())
+	v, found, err := s.resolve(ctx, s.db, now, req.GetEpochId(), req.GetDate(), req.GetWeekday(), req.GetGridId(), p.UserID)
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
@@ -198,7 +198,7 @@ func (s *Service) GetDaySheetPdf(ctx context.Context, req *epochsv1.GetDaySheetP
 		return nil, err
 	}
 	now := s.clock.Now()
-	v, found, err := s.resolve(ctx, s.db, now, req.GetEpochId(), req.GetDate(), req.GetWeekday(), req.GetGridId())
+	v, found, err := s.resolve(ctx, s.db, now, req.GetEpochId(), req.GetDate(), req.GetWeekday(), req.GetGridId(), p.UserID)
 	if err == nil && !found {
 		err = status.Error(codes.NotFound, "epoch")
 	}

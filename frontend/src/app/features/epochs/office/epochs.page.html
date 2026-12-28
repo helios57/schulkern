@@ -17,7 +17,7 @@
         data-e2e="epochs.special"
         ><sk-icon name="calendar" />{{ i18n.t('epochs.specials') }}</a
       >
-      <button skButton (click)="add()" data-e2e="epochs.add"><sk-icon name="plus" />{{ i18n.t('epochs.add') }}</button>
+      <button skButton (click)="show()" data-e2e="epochs.add"><sk-icon name="plus" />{{ i18n.t('epochs.add') }}</button>
     }
   </div>
 </header>
@@ -208,7 +208,7 @@
                   class="sk-ep-edit"
                   [attr.aria-pressed]="e.id === selected()"
                   [attr.aria-label]="i18n.t('epochs.editLabel', { n: e.number })"
-                  (click)="pick(e)"
+                  (click)="show(e)"
                   data-e2e="epochs.row.edit"
                 >
                   <sk-icon name="edit" />{{ i18n.t('epochs.edit') }}
@@ -225,7 +225,7 @@
     <section class="sk-card sk-ep-form" aria-labelledby="ep-form-title" data-e2e="epochs.form">
       <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
         <div>
-          <h2 class="sk-h2" id="ep-form-title" data-e2e="epochs.form.title">
+          <h2 class="sk-h2" id="ep-form-title" #formTitle tabindex="-1" data-e2e="epochs.form.title">
             {{ i18n.t(isNew() ? 'epochs.form.new' : 'epochs.form.edit', { n: number() }) }}
           </h2>
           <div class="sk-sm sk-muted">{{ i18n.t('epochs.form.hint') }}</div>

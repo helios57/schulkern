@@ -198,7 +198,7 @@ func (s *Service) ListModuleCheckIns(ctx context.Context, req *epochsv1.ListModu
 	if err != nil {
 		return nil, s.done("reading who stands in", err)
 	}
-	v, found, err := s.resolve(ctx, s.db, now, "", req.GetDate(), 0, req.GetGridId())
+	v, found, err := s.resolve(ctx, s.db, now, "", req.GetDate(), 0, req.GetGridId(), p.UserID)
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}

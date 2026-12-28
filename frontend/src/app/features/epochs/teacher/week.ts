@@ -1,6 +1,7 @@
 import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { GridWindow } from '../../../../gen/schulkern/epochs/v1/plans';
+import type { I18n } from '../../../core/i18n/i18n';
 import { placedIn } from '../coaching/coaching';
 import { gridLines, isOwnTime, overlaps } from '../plan/plan';
 
@@ -48,8 +49,9 @@ export function weekCells(
     .filter((c) => c.window.fixed || c.offerings.length > 0 || c.coaching.length > 0);
 }
 
-/** The participants of an offering as the row says them: "11 von 12" with a maximum, else "11". */
-export function peopleText(o: Offering, of: (n: number, max: number) => string): string {
+/** The participants of an offering as the row says them: "11 von 12" with a maximum, else "11"; with places asked for "0 von 10, 7 angefragt". */
+export function peopleText(o: Offering, i18n: Pick<I18n, 't'>): string {
   const max = o.fields?.maxParticipants ?? 0;
-  return max > 0 ? of(o.enrolled, max) : String(o.enrolled);
+  const text = max > 0 ? i18n.t('epochs.week.people.of', { n: o.enrolled, max }) : String(o.enrolled);
+  return o.requested > 0 ? `${text}, ${i18n.t('epochs.week.people.requested', { n: o.requested })}` : text;
 }

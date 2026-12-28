@@ -107,12 +107,12 @@ test.describe('UJ-02 a self module with the coach', () => {
     await expect(w.nora.getByTestId('self.row.approved')).toContainText('unter «Ohne feste Zeit»');
     await expect(w.nora.getByTestId('self.hours.total')).toHaveText('20,5');
     await expect(w.nora.getByTestId('self.hours.hint')).toHaveText(
-      'Das Selbstmodul zählt mit 1,5 WS. Noch 1,5 WS bis zu deinem Ziel.',
+      'Das Selbstmodul zählt mit 1,5 WS. Noch 1,5 WS bis zum Ziel.',
     );
     await w.nora.goto('/plan');
     await expect(w.nora.getByTestId('plan.ws')).toHaveText('20,5');
     await expect(w.nora.getByTestId('plan.target')).toHaveText('Ziel 22–24 · 14 Module');
-    await expect(w.nora.getByTestId('plan.hint')).toContainText('Noch 1,5 WS bis zu deinem Ziel.');
+    await expect(w.nora.getByTestId('plan.hint')).toContainText('Noch 1,5 WS bis zum Ziel.');
     await expect(w.nora.getByTestId('nofixed.title')).toHaveText([TITLE]);
     await expect(w.nora.getByTestId('nofixed.chip')).toHaveText(['Angenommen']);
     await shot('UJ-02.S3', 'Planner', w.nora);

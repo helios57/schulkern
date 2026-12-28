@@ -80,9 +80,10 @@ describe('the time line of an offering', () => {
     expect(summaryText(i18n, o, true)).toBe('G1 · modules.day.4 08:15–09:45 · Spielhausen');
   });
 
-  it('names no grid for an offering without a fixed time', () => {
+  it('names the grid of an offering without a fixed time too', () => {
     const none = Offering.fromPartial({ gridName: 'Spielhausen', fields: { noFixedTime: true } });
-    expect(summaryText(i18n, none, true)).toBe('modules.offer.noFixedTime');
+    expect(summaryText(i18n, none, true)).toBe('modules.offer.noFixedTime · Spielhausen');
+    expect(summaryText(i18n, none)).toBe('modules.offer.noFixedTime');
   });
 });
 

@@ -97,7 +97,8 @@ type GetDaySheetRequest struct {
 	Date *v1.LocalDate `protobuf:"bytes,2,opt,name=date,proto3" json:"date,omitempty"`
 	// 1 Monday … 5 Friday, used only without a date; 0 is the weekday of today, a Saturday or Sunday Monday.
 	Weekday int32 `protobuf:"varint,3,opt,name=weekday,proto3" json:"weekday,omitempty"`
-	// The time grid; empty for the default grid.
+	// The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no
+	// student stands in that one the grid with the most students.
 	GridId        string `protobuf:"bytes,4,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1066,7 +1067,8 @@ type GetDaySheetPdfRequest struct {
 	Weekday int32 `protobuf:"varint,2,opt,name=weekday,proto3" json:"weekday,omitempty"`
 	// The date inside the epoch, or unset for a sheet without marks.
 	Date *v1.LocalDate `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
-	// The time grid; empty for the default grid.
+	// The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no
+	// student stands in that one the grid with the most students.
 	GridId        string `protobuf:"bytes,4,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1181,7 +1183,8 @@ type ListModuleCheckInsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The date, inside an epoch.
 	Date *v1.LocalDate `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`
-	// The time grid; empty for the default grid.
+	// The time grid; empty for the caller's own: the one most of her offerings of the epoch use, else the default grid, and while no
+	// student stands in that one the grid with the most students.
 	GridId        string `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -149,7 +149,7 @@ func weekdayFrom(day time.Time) time.Time {
 // find resolves the request: the epoch, the day, the site, the level and their grid. ok is false while the school has no epoch.
 func (s *TeamService) find(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.GetTeamDayRequest) (*team, bool, error) {
 	t := &team{reader: p, today: catalog.Day(now)}
-	v, found, err := s.sheet.resolve(ctx, tx, now, req.GetEpochId(), req.GetDate(), 0, "")
+	v, found, err := s.sheet.resolve(ctx, tx, now, req.GetEpochId(), req.GetDate(), 0, "", p.UserID)
 	if err != nil || !found {
 		return nil, false, err
 	}
@@ -192,7 +192,7 @@ func (s *TeamService) find(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		t.site, t.level).Scan(&gridID); err != nil {
 		return nil, false, err
 	}
-	return t, true, v.pickGrid(ctx, tx, gridID)
+	return t, true, v.pickGrid(ctx, tx, now, gridID, p.UserID)
 }
 
 func b2i(b bool) int {

@@ -68,7 +68,7 @@ test.describe('UJ-16 deciding about pending enrolments', () => {
       w.lukas.getByTestId('week.cell.slot').filter({ hasText: 'Werken' }).getByTestId('week.cell.meta'),
     ).toHaveText('Werkraum · 0 Teilnehmende');
 
-    await expect(slots.first().getByTestId('week.cell.meta')).toContainText('0 von 12');
+    await expect(slots.first().getByTestId('week.cell.meta')).toContainText('0 von 12, 2 angefragt');
 
     // Meine Angebote, on the phone only: the six with time, room, WS and participants.
     const rows = w.lukas.getByTestId('week.row');
@@ -78,7 +78,7 @@ test.describe('UJ-16 deciding about pending enrolments', () => {
       const row = (title: string) =>
         rows.filter({ has: w.lukas.getByTestId('week.row.title').getByText(title, { exact: true }) });
       await expect(row('Holzwerkstatt II').getByTestId('week.row.when')).toHaveText(/^Di \d\d:\d\d–\d\d:\d\d$/);
-      await expect(row('Holzwerkstatt II').getByTestId('week.row.people')).toHaveText('0 von 12');
+      await expect(row('Holzwerkstatt II').getByTestId('week.row.people')).toHaveText('0 von 12, 2 angefragt');
       await expect(row('Holzwerkstatt II').getByTestId('week.row.ws')).toHaveText('2 WS');
       await expect(row('Werken').getByTestId('week.row.room')).toHaveText('Werkraum');
       await expect(row('Mathematik: Prozentrechnen').getByTestId('week.row.people')).toHaveText('2');

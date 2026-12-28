@@ -379,7 +379,7 @@ class Component extends DCLogic {
 
     let status = '';
     if (isReq) status = 'Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist' + (st.alt !== 'none' ? '; dein Ersatz ist ' + altLabels[st.alt].split(' · ')[0] + '.' : '.');
-    if (isIn) status = 'Eingeschrieben. ' + o.title + ' steht in deinem Epochenplan.';
+    if (isIn) status = 'Eingeschrieben. ' + o.title + ' steht im Epochenplan.';
     if (isWait) status = 'Eingeschrieben, wartet auf Entscheid. ' + o.title + ' steht markiert in deinem Epochenplan, bis dein Coach oder die Lehrperson entschieden hat.';
 
     return {
@@ -397,7 +397,7 @@ class Component extends DCLogic {
       hasStatus: !!status,
       title: o.title, over: o.over, subject: o.subject, kind: 'Treffpunkt',
       kindText: 'Die Lehrperson leitet das Modul. Ihr trefft euch jede Woche im Zeitfenster.',
-      notCounted: !!o.excluded, wsText: o.excluded ? 'Zählt nicht in der Auswertung' : 'zählen zu deinem Ziel von 22–24 WS',
+      notCounted: !!o.excluded, wsText: o.excluded ? 'Zählt nicht in der Auswertung' : 'zählen zum Ziel von 22–24 WS',
       hasOther: !!o.other, other: o.other || '', otherFrame: o.other ? 'border: 2px solid var(--sk-accent-text); border-radius: var(--sk-r); padding: 12px' : '',
       isOwn: !!o.own, wsLabel: fmt(o.ws) + ' WS', win: o.win, room: o.room, teacher: o.teacher, desc: o.desc,
       hasRules: o.rules.length > 0, noRules: o.rules.length === 0,
@@ -410,7 +410,7 @@ class Component extends DCLogic {
       meterPct: o.max ? Math.min(100, Math.round(100 * count / o.max)) + '%' : '0%',
       showAltSide: !!o.max && !warn && !isTrial && !confirmed && !phone, showAltPin: !!o.max && !warn && !isTrial && !confirmed && phone && !done,
       alt: st.alt, setAlt: (e) => this.setState({ alt: e.target.value }),
-      planWhen: o.win.split(' (')[0], planLine: warn === 'clashOwn' ? 'ist in deinem Plan belegt durch Schulgarten.' : warn === 'clash' ? 'ist in deinem Plan belegt durch Holzwerkstatt II.' : (done || isTrial || cs.teams ? 'steht in deinem Plan.' : 'ist in deinem Plan frei.'),
+      planWhen: o.win.split(' (')[0], planLine: warn === 'clashOwn' ? 'ist im Plan belegt durch Schulgarten.' : warn === 'clash' ? 'ist im Plan belegt durch Holzwerkstatt II.' : (done || isTrial || cs.teams ? 'steht in deinem Plan.' : 'ist im Plan frei.'),
       planIcon: warn.startsWith('clash') ? 'M12 4l9 16H3zM12 10v4M12 17v.5' : 'M5 12l5 5 9-10',
       alts: Object.keys(altLabels).map((id) => ({ id: id, label: altLabels[id], on: st.alt === id, pick: () => this.setState({ alt: id }) })),
       showWarn: !!warn && !done && !isRej, warnTitle: w[0], warnText: w[1],

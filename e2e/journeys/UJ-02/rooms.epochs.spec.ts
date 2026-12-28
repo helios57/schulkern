@@ -119,7 +119,7 @@ test.describe('UJ-02 booked rooms', () => {
     await expect(warn.getByRole('alert')).toHaveText('Ohne Begründung wird nicht freigegeben.');
     await page.getByTestId('offeringEdit.saveDraft').click();
     await expect(page.getByTestId('offeringEdit.status')).toHaveText(
-      'Als Entwurf gespeichert. Nur die Lehrperson und das Büro sehen ihn.',
+      'Als Entwurf gespeichert. Nur die Lehrperson und das Sekretariat sehen ihn.',
     );
 
     // With a reason it is released in Zimmer 5 with the badge.

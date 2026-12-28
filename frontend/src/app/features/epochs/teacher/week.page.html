@@ -2,10 +2,12 @@
   <div>
     <div class="sk-over" data-e2e="week.over">{{ over() }}</div>
     <h1 class="sk-h1" data-e2e="week.title">{{ i18n.t('epochs.week.title') }}</h1>
-    <div class="sk-cluster">
-      <span skChip class="sk-num" data-e2e="week.count.offerings">{{ counts().offerings }}</span>
-      <span skChip class="sk-num" data-e2e="week.count.coachees">{{ counts().coachees }}</span>
-    </div>
+    @if (week()) {
+      <div class="sk-cluster">
+        <span skChip class="sk-num" data-e2e="week.count.offerings">{{ counts().offerings }}</span>
+        <span skChip class="sk-num" data-e2e="week.count.coachees">{{ counts().coachees }}</span>
+      </div>
+    }
     <div class="sk-xs sk-muted" data-e2e="week.today">{{ today() }}</div>
   </div>
 </header>

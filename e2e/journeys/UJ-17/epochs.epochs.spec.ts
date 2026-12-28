@@ -102,6 +102,8 @@ test.describe('UJ-17 the epochs of the year', () => {
       'Zwischen Beginn und Ende.',
       'Nach dem Ende; Abschlüsse sind erfasst.',
     ]);
+    // The page opens on the epoch that is prepared next, not on the first of the year.
+    await expect(page.getByTestId('epochs.form.title')).toHaveText('Epoche 2 bearbeiten');
     await shot('UJ-17.S29', 'Epochs');
 
     // Verwerfen drops unsaved input: the form shows the saved dates again.
@@ -127,6 +129,7 @@ test.describe('UJ-17 the epochs of the year', () => {
     await expect(rows.nth(1).getByTestId('epochs.row.enrolmentClosed')).toHaveText('Einschreibung geschlossen');
     await expect(page.getByTestId('epochs.row.enrolmentClosed')).toHaveCount(1);
     await expect(page.getByTestId('epochs.row.closingNow')).toHaveCount(0);
+    await expect(page.getByTestId('epochs.form.title')).toHaveText('Epoche 2 bearbeiten');
     await shot('UJ-17.S29', 'Epochs');
   });
 
@@ -480,7 +483,10 @@ test.describe('UJ-17 a new epoch', () => {
 
     const e5 = epoch(5);
     await page.getByTestId('epochs.add').click();
+    // The form stands below the list: the page goes there, on a phone too.
     await expect(page.getByTestId('epochs.form.title')).toHaveText('Epoche 5 hinzufügen');
+    await expect(page.getByTestId('epochs.form.title')).toBeFocused();
+    await expect(page.getByTestId('epochs.form.title')).toBeInViewport();
     await page.getByTestId('epochs.start').fill(swissDay(e5.firstDay));
     await page.getByTestId('epochs.end').fill(swissDay(e5.lastDay));
     await page.getByTestId('epochs.enFrom').fill(swissDay(e5.enrolmentFirstDay));

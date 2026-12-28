@@ -9,8 +9,8 @@
         · <span data-e2e="plan.window">{{ window() }}</span>
       </div>
     }
-    <h1 class="sk-h1">
-      {{ behalfName() ? i18n.t('plan.title.behalf', { name: behalfName() }) : i18n.t('plan.title') }}
+    <h1 class="sk-h1" data-e2e="plan.title">
+      {{ whose() ? i18n.t('plan.title.behalf', { name: whose() }) : i18n.t('plan.title') }}
     </h1>
     @if (gridCaption()) {
       <div class="sk-sm sk-muted" data-e2e="planner.grid">{{ gridCaption() }}</div>

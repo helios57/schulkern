@@ -355,6 +355,18 @@ export class BrowsePage {
     });
   }
 
+  /** Another child of the family: her own offerings and plan, and nothing that was open for the one before. */
+  protected selectChild(studentId: string): void {
+    if (studentId === this.api.child()) return;
+    this.api.child.set(studentId);
+    this.answer.set(undefined);
+    this.notStudent.set(false);
+    this.closing.set(undefined);
+    this.overFull.set(undefined);
+    this.removed.set(undefined);
+    void this.load(toRequest(this.filters()));
+  }
+
   /** The label of an Art of her grid; an Art without one shows the built-in label of its kind. */
   private typeName(id: string): string | undefined {
     const t = this.answer()?.types.find((x) => x.id === id);

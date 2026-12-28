@@ -107,7 +107,10 @@ export class DaySheetPage {
     return list.find((w) => w.id === this.windowId()) ?? list.find((w) => !w.fixed) ?? list[0];
   });
   protected readonly classes = computed(() => classesOf(this.data()?.students ?? []));
-  protected readonly here = computed(() => inClass(this.data()?.students ?? [], this.className()));
+  /** A class chosen in another grid is no filter here: the choice does not offer it. */
+  protected readonly here = computed(() =>
+    inClass(this.data()?.students ?? [], this.classes().includes(this.className()) ? this.className() : ''),
+  );
   protected readonly students = computed(() => this.search.find(this.here(), (s) => [s.name, s.className]));
   protected readonly markedKeys = computed(() => new Set(this.marks().map((m) => markKey(m.studentId, m.windowId))));
   protected readonly readonly = computed(() => (this.data()?.students ?? []).some((s) => !s.canMark));

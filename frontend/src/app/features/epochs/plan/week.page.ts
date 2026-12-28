@@ -302,6 +302,8 @@ export class MyWeekPage {
     effect(() => {
       this.evaluation.changes();
       const child = this.api.child();
+      // A guardian is asked about once it is known which child the page is of; a student asks for herself without one.
+      if (!child && this.session.view() === Role.ROLE_GUARDIAN) return;
       if (this.full()) untracked(() => void this.loadEvaluation(child));
     });
   }

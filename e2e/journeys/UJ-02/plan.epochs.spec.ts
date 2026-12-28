@@ -106,7 +106,7 @@ test.describe('UJ-02 the epoch plan', () => {
     await expect(option(page, 2, 4, 'Holzwerkstatt II').getByTestId('plan.option.chip')).toHaveText('Platz angefragt');
     await expect(page.getByTestId('plan.ws')).toHaveText('19');
     await expect(page.getByTestId('plan.target')).toHaveText('Ziel 22–24 · 13 Module');
-    await expect(page.getByTestId('plan.hint')).toContainText('Noch 3 WS bis zu deinem Ziel.');
+    await expect(page.getByTestId('plan.hint')).toContainText('Noch 3 WS bis zum Ziel.');
     await shot('UJ-02.S2', 'Planner');
 
     await page.getByTestId('plan.submit').click();

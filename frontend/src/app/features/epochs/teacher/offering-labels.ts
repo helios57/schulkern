@@ -82,9 +82,8 @@ export function seatsText(i18n: I18n, o: Offering): string {
 /** The time line of an offering's block: "G1 · Do 13:30–15:45", without a group "Do 13:30–15:45". */
 export function summaryText(i18n: I18n, o: Offering, withGrid = false): string {
   const group = o.fields?.groupLabel ?? '';
-  const f = o.fields;
-  // From two grids on the grid name follows the time: "Do 08:15-09:45 · Mittelstufe Spielhausen" (slice 2D.10).
-  const grid = withGrid && o.gridName && f && !f.noFixedTime && f.weekday >= 1 ? [o.gridName] : [];
+  // From two grids on the grid name follows the time, also "Ohne feste Zeit": "Do 08:15-09:45 · Mittelstufe Spielhausen" (slice 2D.10).
+  const grid = withGrid && o.gridName ? [o.gridName] : [];
   return [...(group ? [group] : []), slotText(i18n, o), ...grid].join(' · ');
 }
 

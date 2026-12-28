@@ -71,6 +71,16 @@ export function dayMonth(d: LocalDate | undefined): string {
   return d ? `${pad(d.day)}.${pad(d.month)}.` : '';
 }
 
+/** The epoch the page opens on: the next one that has not begun, else the running one, else the last. */
+export function epochToPrepare(epochs: readonly Epoch[]): Epoch | undefined {
+  const ahead = [EpochState.EPOCH_STATE_PLANNED, EpochState.EPOCH_STATE_ENROLMENT_OPEN];
+  return (
+    epochs.find((e) => ahead.includes(e.state)) ??
+    epochs.find((e) => e.state === EpochState.EPOCH_STATE_RUNNING) ??
+    epochs.at(-1)
+  );
+}
+
 /** Another epoch the dates meet and the days both would run. */
 export interface DraftOverlap {
   number: number;

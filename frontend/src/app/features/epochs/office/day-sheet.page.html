@@ -156,6 +156,10 @@
         }
         @if (here().length > 0) {
           <sk-people-search [search]="search" [shown]="students().length" [of]="here().length" />
+        } @else {
+          <p class="sk-empty" data-e2e="ds.nobody">
+            {{ i18n.t(grids().length > 1 ? 'epochs.ds.nobody.grid' : 'epochs.ds.nobody') }}
+          </p>
         }
         <ul class="sk-ds-list" data-e2e="ds.students">
           @for (s of students(); track s.studentId) {

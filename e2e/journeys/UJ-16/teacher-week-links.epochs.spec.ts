@@ -61,7 +61,7 @@ test.describe('UJ-16 links of the teacher’s week', () => {
     await lukas.goto('/');
     const block = lukas.getByTestId('week.nofixed.item');
     await expect(block.getByTestId('week.nofixed.title')).toHaveText(['Lesetagebuch II']);
-    await expect(block.getByTestId('week.nofixed.meta')).toHaveText('1 WS · 0 Teilnehmende');
+    await expect(block.getByTestId('week.nofixed.meta')).toHaveText('1 WS · Standardraster · 0 Teilnehmende');
     const extra = extraCell(lukas, 'week.cell', 4);
     await expect(extra.locator('.sk-pl-time')).toContainText('16:00–16:45');
     await expect(extra.getByTestId('week.cell.title')).toHaveText('Lauftreff');

@@ -239,6 +239,8 @@ export class PlannerPage {
   });
   /** The child a guardian looks at, with the link she has to her. */
   protected readonly selected = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
+  /** Whose plan it is when it is not the reader's own: the student staff act for, or the child of a guardian. */
+  protected readonly whose = computed(() => this.behalfName() || (this.selected()?.firstName ?? ''));
   /** The plan is read-only for the caller: another person's plan (a guardian of a child with a login, an info-only link). */
   protected readonly readOnly = computed(() => !this.canAct());
   /** *Plan einreichen* is offered: a draft with an enrolment, while choosing is possible. */

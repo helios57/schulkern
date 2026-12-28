@@ -173,19 +173,19 @@ test.describe('UJ-15 places and alternatives', () => {
     await expect(page.getByTestId('plan.grid')).toBeVisible();
     await expect(page.getByTestId('plan.ws')).toHaveText('19');
     await expect(page.getByTestId('plan.target')).toHaveText('Ziel 22–24 · 13 Module');
-    await expect(page.getByTestId('plan.hint')).toHaveText('Noch 3 WS bis zu deinem Ziel. 1 Platz angefragt.');
+    await expect(page.getByTestId('plan.hint')).toHaveText('Noch 3 WS bis zum Ziel. 1 Platz angefragt.');
 
     // Bewegung und Entspannung (Mon W5) and Handarbeit (Tue W3, requested) in the planner.
     await showDay(page, 1);
     await option(cell(page, 1, 5), 'Bewegung und Entspannung').click();
     await expect(page.getByTestId('plan.ws')).toHaveText('20');
     await expect(page.getByTestId('plan.target')).toHaveText('Ziel 22–24 · 14 Module');
-    await expect(page.getByTestId('plan.hint')).toHaveText('Noch 2 WS bis zu deinem Ziel. 1 Platz angefragt.');
+    await expect(page.getByTestId('plan.hint')).toHaveText('Noch 2 WS bis zum Ziel. 1 Platz angefragt.');
     await showDay(page, 2);
     await option(cell(page, 2, 3), 'Handarbeit').click();
     await expect(page.getByTestId('plan.ws')).toHaveText('21');
     await expect(page.getByTestId('plan.target')).toHaveText('Ziel 22–24 · 15 Module');
-    await expect(page.getByTestId('plan.hint')).toHaveText('Noch 1 WS bis zu deinem Ziel. 2 Plätze angefragt.');
+    await expect(page.getByTestId('plan.hint')).toHaveText('Noch 1 WS bis zum Ziel. 2 Plätze angefragt.');
     await shot('UJ-15.S13', 'Planner');
 
     // Lesetagebuch (no fixed time) in the search list: 22 WS, the goal is reached.
@@ -282,7 +282,7 @@ test.describe('UJ-15 places and alternatives', () => {
     await expect(page.getByTestId('info.extra')).toContainText('Arbeitskleidung mitbringen');
     await expect(page.getByTestId('info.subject')).toHaveText('Werken');
     await expect(page.getByTestId('info.kind')).toHaveText('Treffpunkt');
-    await expect(page.getByTestId('info.kv.ws')).toHaveText('2 WS · zählen zu deinem Ziel von 22–24 WS');
+    await expect(page.getByTestId('info.kv.ws')).toHaveText('2 WS · zählen zum Ziel von 22–24 WS');
     await expect(page.getByTestId('info.kv.window')).toHaveText('Dienstag, 13:30–15:45 (zwei Zeitfenster)');
     await expect(page.getByTestId('info.kv.room')).toHaveText('Werkraum');
     await expect(page.getByTestId('info.kv.teacher')).toHaveText('Lukas Meier');

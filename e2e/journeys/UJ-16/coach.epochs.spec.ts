@@ -122,7 +122,7 @@ test.describe('UJ-16 the coach and the plans of her coachees', () => {
     const mirjam = w.mirjam!;
     await w.nora.goto('/plan');
     await expect(w.nora.getByTestId('plan.target')).toHaveText('Ziel 22–24 · 13 Module');
-    await expect(w.nora.getByTestId('plan.hint')).toHaveText('Noch 3 WS bis zu deinem Ziel. 1 Platz angefragt.');
+    await expect(w.nora.getByTestId('plan.hint')).toHaveText('Noch 3 WS bis zum Ziel. 1 Platz angefragt.');
 
     await w.lukas.goto('/coachees');
     await row(w.lukas, NORA.name).click();

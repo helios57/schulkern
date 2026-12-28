@@ -186,7 +186,7 @@ test.describe('UJ-14 offerings', () => {
     await page.getByTestId('offeringEdit.max').fill('8');
     await page.getByTestId('offeringEdit.saveDraft').click();
     await expect(page.getByTestId('offeringEdit.status')).toHaveText(
-      'Als Entwurf gespeichert. Nur die Lehrperson und das Büro sehen ihn.',
+      'Als Entwurf gespeichert. Nur die Lehrperson und das Sekretariat sehen ihn.',
     );
     await expect(page).toHaveURL(/\/offer\?offering=[0-9a-f-]{36}$/);
     await server.quiesce();
@@ -213,7 +213,7 @@ test.describe('UJ-14 offerings', () => {
     await shot('UJ-14.S15', 'OfferingEdit');
     await page.getByTestId('offeringEdit.saveDraft').click();
     await expect(page.getByTestId('offeringEdit.status')).toHaveText(
-      'Als Entwurf gespeichert. Nur die Lehrperson und das Büro sehen ihn.',
+      'Als Entwurf gespeichert. Nur die Lehrperson und das Sekretariat sehen ihn.',
     );
 
     // The draft shows the new time, room and places; nobody is notified.
@@ -511,7 +511,7 @@ test.describe('UJ-14 offerings', () => {
     // Als Entwurf speichern works without a reason.
     await page.getByTestId('offeringEdit.saveDraft').click();
     await expect(page.getByTestId('offeringEdit.status')).toHaveText(
-      'Als Entwurf gespeichert. Nur die Lehrperson und das Büro sehen ihn.',
+      'Als Entwurf gespeichert. Nur die Lehrperson und das Sekretariat sehen ihn.',
     );
 
     // With the reason it is released with the Ausnahme chip.
@@ -717,7 +717,7 @@ test.describe('UJ-14 offerings', () => {
     await shot('UJ-14.S6', 'OfferingEdit');
     await page.getByTestId('offeringEdit.saveDraft').click();
     await expect(page.getByTestId('offeringEdit.status')).toHaveText(
-      'Als Entwurf gespeichert. Nur die Lehrperson und das Büro sehen ihn.',
+      'Als Entwurf gespeichert. Nur die Lehrperson und das Sekretariat sehen ihn.',
     );
     const draftId = new URL(page.url()).searchParams.get('offering')!;
     await page.getByTestId('offeringEdit.back').click();

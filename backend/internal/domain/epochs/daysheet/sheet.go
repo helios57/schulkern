@@ -255,7 +255,7 @@ func defaultEpoch(list []catalog.Epoch, today time.Time) catalog.Epoch {
 
 // resolve finds the epoch, the day or weekday and the grid of a request: the checks that both the screen and the PDF make.
 // found is false while the school has no epoch to show.
-func (s *Service) resolve(ctx context.Context, db catalog.DB, now time.Time, epochID string, date *commonv1.LocalDate, weekday int32, gridID string) (v *view, found bool, err error) {
+func (s *Service) resolve(ctx context.Context, db catalog.DB, now time.Time, epochID string, date *commonv1.LocalDate, weekday int32, gridID, user string) (v *view, found bool, err error) {
 	if epochID != "" && !isUUID(epochID) {
 		return nil, false, status.Error(codes.InvalidArgument, "epoch_id")
 	}
@@ -322,19 +322,42 @@ func (s *Service) resolve(ctx context.Context, db catalog.DB, now time.Time, epo
 	if v.epoch.ID == "" {
 		v.epoch = defaultEpoch(v.epochs, today)
 	}
-	if err := v.pickGrid(ctx, db, gridID); err != nil {
+	if err := v.pickGrid(ctx, db, now, gridID, user); err != nil {
 		return nil, false, err
 	}
 	return v, true, nil
 }
 
-// pickGrid lists the time grids, takes the one asked for (else the default grid) and reads its windows of the weekday.
-func (v *view) pickGrid(ctx context.Context, db catalog.DB, gridID string) error {
+// ownGrid is the time grid a sheet opens with when none is asked for: the one that most of her released offerings of the epoch use (as in her
+// week), else the default grid, and while nobody stands in that one the grid with the most students. "" is the default grid.
+func (v *view) ownGrid(ctx context.Context, db catalog.DB, now time.Time, user string) (id string, err error) {
+	err = db.QueryRow(ctx, `
+		SELECT coalesce(coalesce(
+		    (SELECT o.grid_id FROM module_offerings o JOIN module_offering_teachers t ON t.offering_id = o.offering_id JOIN time_grids g ON g.time_grid_id = o.grid_id
+		     WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED' AND t.user_id = $2::uuid
+		     GROUP BY g.time_grid_id, o.grid_id ORDER BY count(*) DESC, g.is_default DESC, g.name COLLATE "und-x-icu", g.time_grid_id LIMIT 1),
+		    CASE WHEN NOT EXISTS (SELECT 1 FROM student_enrollments se JOIN time_grids g ON g.is_default
+		                          WHERE se.active_period @> $3::date AND student_week_grid_id(se.student_id, $3::date) = g.time_grid_id) THEN
+		        (SELECT x.grid_id FROM (SELECT student_week_grid_id(se.student_id, $3::date) AS grid_id FROM student_enrollments se WHERE se.active_period @> $3::date) x
+		         JOIN time_grids g ON g.time_grid_id = x.grid_id
+		         GROUP BY g.time_grid_id, x.grid_id ORDER BY count(*) DESC, g.name COLLATE "und-x-icu", g.time_grid_id LIMIT 1) END)::text, '')`,
+		v.epoch.ID, user, dateText(v.refDay(now))).Scan(&id)
+	return id, err
+}
+
+// pickGrid lists the time grids, takes the one asked for (else ownGrid) and reads its windows of the weekday.
+func (v *view) pickGrid(ctx context.Context, db catalog.DB, now time.Time, gridID, user string) error {
 	r := &reader{ctx: ctx, db: db}
 	v.grids = rows(r, `SELECT time_grid_id::text, name, is_default FROM time_grids ORDER BY is_default DESC, name COLLATE "und-x-icu", time_grid_id`,
 		func(row pgx.CollectableRow) (g grid, err error) { return g, row.Scan(&g.ID, &g.Name, &g.Default) })
 	if r.err != nil {
 		return r.err
+	}
+	if gridID == "" && len(v.grids) > 1 {
+		var err error
+		if gridID, err = v.ownGrid(ctx, db, now, user); err != nil {
+			return err
+		}
 	}
 	i := slices.IndexFunc(v.grids, func(g grid) bool { return gridID == "" && g.Default || g.ID == gridID })
 	if i < 0 {
