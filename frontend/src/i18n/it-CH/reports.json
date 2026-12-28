@@ -143,7 +143,7 @@
   "year.sofar": "Anno scolastico finora",
   "hint.year": "Contano come conclusi «concluso», «con upgrade» e «frequentato». «{study}», i moduli interrotti e le prove non contano.",
   "staff.back": "Scheda di {name}",
-  "staff.note": "Solo lettura. Ogni esportazione PDF dell’ufficio figura nel registro.",
+  "staff.note": "Solo lettura. Ogni esportazione PDF della direzione figura nel registro.",
   "standing.none": "Senza obiettivo",
   "stat.title": "Valutazioni",
   "stat.nav": "Coachee",

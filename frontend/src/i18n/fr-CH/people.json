@@ -849,7 +849,7 @@
   "report.title": "Données pour les rapports",
   "report.lead": "Dans les rapports de l'école, « elle » ou « il » suit le sexe. S'il manque, le prénom figure à la place.",
   "report.firstName": "Dans le rapport, prénom au lieu d'elle/il",
-  "report.firstNameHelp": "Seuls le secrétariat, la direction et le coach le voient.",
+  "report.firstNameHelp": "Seuls le coach, le secrétariat et la direction le voient.",
   "report.enteredOn": "Entrée à l'école",
   "report.enteredOnHelp": "Schulkern ne devine pas la date. Sans saisie, elle manque dans le rapport.",
   "report.enteredOnError": "Saisis une date jusqu'à aujourd'hui, par exemple 16.08.2023.",

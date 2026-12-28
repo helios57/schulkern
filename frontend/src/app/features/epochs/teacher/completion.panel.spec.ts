@@ -248,6 +248,51 @@ describe('the tab Abschluss: a stale read', () => {
     expect(t.at('state')!.textContent).toContain('Offen');
   });
 
+  it('keeps what could not be saved yet, its status and its comment, when she keeps the sheet', async () => {
+    const t = await twoTeachers();
+    const OPEN = CompletionStatus.COMPLETION_STATUS_UNSPECIFIED;
+    const comment = async (text: string) => {
+      if (!t.at('sheet.body')) t.at('sheet')!.click();
+      await t.settle();
+      const field = t.at('comment') as HTMLTextAreaElement;
+      field.value = text;
+      field.dispatchEvent(new Event('change'));
+      await t.settle();
+    };
+    t.s.offline = true;
+    await t.choose(NOT);
+    await comment('Zwei Aufträge fehlen.');
+    await t.choose(OPEN);
+    t.at('clear.keep')!.click();
+    await t.settle();
+    expect((t.at('select') as HTMLSelectElement).value).toBe(String(NOT));
+    t.s.offline = false;
+    t.s.connects.set(1);
+    await t.settle();
+    expect(t.s.row).toMatchObject({ status: NOT, comment: 'Zwei Aufträge fehlen.' });
+
+    // A saved sheet whose new status is not saved yet keeps the new one.
+    t.s.offline = true;
+    await t.choose(DONE);
+    await t.choose(OPEN);
+    t.at('clear.keep')!.click();
+    await t.settle();
+    t.s.offline = false;
+    t.s.connects.set(2);
+    await t.settle();
+    expect(t.s.row).toMatchObject({ status: DONE, comment: 'Zwei Aufträge fehlen.' });
+  });
+
+  it('names nobody when the sheet was taken back meanwhile', async () => {
+    const t = await twoTeachers();
+    t.save(NOT, 'Drei Aufträge fehlen.', 'Ruth Ammann');
+    t.s.changes.set(1);
+    await t.settle();
+    t.save(CompletionStatus.COMPLETION_STATUS_UNSPECIFIED, '', '');
+    await t.choose(DONE);
+    expect(t.at('stale')!.textContent).toContain('Inzwischen wurde dieses Blatt geändert.');
+  });
+
   it('does not overwrite a sheet that another teacher saved while a row waits, and lets the person choose', async () => {
     const t = await twoTeachers();
     // *Bitte abmelden* waits for its comment; meanwhile Daniel Ryser saves the sheet, and it arrives live.

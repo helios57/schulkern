@@ -849,7 +849,7 @@
   "report.title": "Dati per i rapporti",
   "report.lead": "Nei rapporti della scuola, «lei» o «lui» segue il sesso. Se manca, c'è il nome.",
   "report.firstName": "Nel rapporto il nome invece di lei/lui",
-  "report.firstNameHelp": "Lo vedono solo l'ufficio e il coach.",
+  "report.firstNameHelp": "Lo vedono solo il coach, la segreteria e la direzione.",
   "report.enteredOn": "Entrata nella scuola",
   "report.enteredOnHelp": "Schulkern non indovina la data. Senza un'indicazione manca nel rapporto.",
   "report.enteredOnError": "Inserisci una data fino a oggi, per esempio 16.08.2023.",

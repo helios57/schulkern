@@ -47,16 +47,16 @@ export function priceFacts(i18n: I18n, rules: MealRules, s: MealSubscription): {
 
 const priceFrom = (i18n: I18n, month: LocalDate) => i18n.t('meals.kv.priceFrom', { month: monthYear(i18n, month) });
 
-/** What a cancellation means for the bill, under the single days. */
-export function daysHelp(i18n: I18n, rules: MealRules): string {
+/** Until when single days change, for the office (`staff`) also after the deadline, and what a cancellation means for the bill. */
+export function daysHelp(i18n: I18n, rules: MealRules, staff: boolean): string {
   const cutoff = rules.cutoff;
   switch (modeOf(rules)) {
     case M.MEAL_BILLING_MODE_FLAT:
-      return i18n.t('meals.days.help.flat', { cutoff });
+      return i18n.t(staff ? 'meals.days.help.flat.office' : 'meals.days.help.flat', { cutoff });
     case M.MEAL_BILLING_MODE_NONE:
-      return i18n.t('meals.days.help.plain', { cutoff });
+      return i18n.t(staff ? 'meals.days.help.plain.office' : 'meals.days.help.plain', { cutoff });
     default:
-      return i18n.t('meals.days.help', { cutoff });
+      return i18n.t(staff ? 'meals.days.help.office' : 'meals.days.help', { cutoff });
   }
 }
 

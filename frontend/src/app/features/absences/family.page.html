@@ -166,7 +166,7 @@
       }
       @if (follows().length > 0) {
         <section class="sk-vstack" [attr.aria-label]="i18n.t('absences.effects')" data-e2e="absences.effects">
-          <h2 class="sk-h3 sk-m0">{{ i18n.t(past() ? 'absences.effects.past' : 'absences.effects') }}</h2>
+          <h2 class="sk-h3 sk-m0">{{ i18n.t('absences.effects') }}</h2>
           <ng-container [ngTemplateOutlet]="effects" [ngTemplateOutletContext]="{ $implicit: follows() }" />
         </section>
       }
@@ -214,12 +214,10 @@
     </ul>
   </div>
 }
-@if (followed(); as f) {
+@if (followed().length > 0) {
   <section class="sk-vstack" aria-labelledby="absences-followed" data-e2e="absences.followed">
-    <h2 class="sk-h3 sk-m0" id="absences-followed">
-      {{ i18n.t(f.past ? 'absences.effects.past' : 'absences.effects') }}
-    </h2>
-    <ng-container [ngTemplateOutlet]="effects" [ngTemplateOutletContext]="{ $implicit: f.effects }" />
+    <h2 class="sk-h3 sk-m0" id="absences-followed">{{ i18n.t('absences.effects') }}</h2>
+    <ng-container [ngTemplateOutlet]="effects" [ngTemplateOutletContext]="{ $implicit: followed() }" />
   </section>
 }
 @if (others().length > 0) {

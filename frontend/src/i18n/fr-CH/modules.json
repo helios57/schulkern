@@ -141,7 +141,7 @@
   "offer.cancel": "Annuler",
   "offer.hint.release": "Une fois publiée, l’offre apparaît tout de suite dans le planificateur des élèves.",
   "offer.hint.change": "La modification s’applique dès l’enregistrement.",
-  "offer.savedDraft": "Enregistré comme brouillon. Seuls l’enseignant·e et le secrétariat le voient.",
+  "offer.savedDraft": "Enregistré comme brouillon. Seuls l’enseignant·e, le secrétariat et la direction le voient.",
   "offer.savedChange": "Enregistré.",
   "offer.released": "Publiée",
   "offer.released.line": "Les élèves peuvent s’inscrire.",

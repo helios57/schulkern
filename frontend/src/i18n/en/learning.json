@@ -218,7 +218,7 @@
   "fact.person": "Page of {name}",
   "facts": "Details about {name}",
   "facts.firstName": "First name instead of she/he in the report",
-  "facts.help": "Only the coach and the office see this.",
+  "facts.help": "Only the coach, the office and the school administration see this.",
   "check.title": "The name or form has changed.",
   "check.one": "1 text was edited by hand, please check.",
   "check.other": "{n} texts were edited by hand, please check.",

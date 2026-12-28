@@ -143,7 +143,7 @@
   "year.sofar": "School year so far",
   "hint.year": "“completed”, “with upgrade” and “attended” count as completed. “{study}”, withdrawn modules and trials do not count.",
   "staff.back": "Person page of {name}",
-  "staff.note": "Read-only. Every PDF export by the office is in the audit trail.",
+  "staff.note": "Read-only. Every PDF export by the school administration is in the audit trail.",
   "standing.none": "No target",
   "stat.title": "Reports",
   "stat.nav": "Coachees",

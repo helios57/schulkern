@@ -362,7 +362,7 @@ Every change, decision, cancellation or override that affects other people write
 | Whether *Ziel* stands on a student's report PDFs changed (`REQ-CUST-ACAD-019`) | Nobody (one audit row) |
 | Self module proposed or resubmitted by staff on a student's behalf | Family and coach |
 | Self module approved or sent back for revision | Family; the coach when the school admin or the coach's deputy decided |
-| Completion recorded or changed (any status, an upgrade, a late entry) | Live only; the one notice per epoch below |
+| Completion recorded, changed or taken back (any status, an upgrade, a late entry) | Live only; the one notice per epoch below |
 | Every module of a student's epoch has a status (`REQ-CUST-ACAD-018`) | The student and her coach: one notice; never the person whose entry completed the set |
 | The coach (or her deputy) clicks *Eltern benachrichtigen* for a coachee | The guardians with `custody` or `academic_view`, at most once per epoch |
 | First day of the next epoch, for the last epoch of a school year the first epoch of the next school year once it is saved (a job, once per epoch) | Whoever of the student, her coach and her guardians has not been told of that epoch's completions yet, with the state then; a student on a feedback level gets no completion notices |

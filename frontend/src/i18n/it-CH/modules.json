@@ -141,7 +141,7 @@
   "offer.cancel": "Annullare",
   "offer.hint.release": "Una volta pubblicata, gli allievi vedono subito l’offerta nel pianificatore.",
   "offer.hint.change": "La modifica vale appena salvata.",
-  "offer.savedDraft": "Salvata come bozza. Solo il docente e la segreteria la vedono.",
+  "offer.savedDraft": "Salvata come bozza. Solo il docente, la segreteria e la direzione la vedono.",
   "offer.savedChange": "Salvato.",
   "offer.released": "Pubblicata",
   "offer.released.line": "Gli allievi possono iscriversi.",

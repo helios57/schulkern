@@ -108,7 +108,7 @@ export class FamilyAbsencesPage {
   /** After a report: what does not follow by itself (the bus still has to be told), and the other children for the same days. */
   protected readonly todo = signal<readonly AbsenceEffect[]>([]);
   /** What followed by itself from the report just sent, with what to know about it (the missed deadline of the lunch). */
-  protected readonly followed = signal<{ effects: readonly AbsenceEffect[]; past: boolean } | undefined>(undefined);
+  protected readonly followed = signal<readonly AbsenceEffect[]>([]);
   protected readonly others = signal<readonly AbsenceChild[]>([]);
   private last: ReportDraft | undefined;
 
@@ -241,7 +241,7 @@ export class FamilyAbsencesPage {
     this.saved.set(text);
     this.notTaken.set('');
     this.todo.set([]);
-    this.followed.set(undefined);
+    this.followed.set([]);
     this.others.set([]);
   }
 
@@ -342,13 +342,11 @@ export class FamilyAbsencesPage {
       this.warned.set(true);
       return;
     }
-    const past = this.past();
     this.last = draft;
     this.form.close();
     this.said(this.result(answer, child?.firstName ?? ''));
     this.todo.set(answer.effects.filter((e) => e.toDo));
-    const effects = answer.effects.filter((e) => !e.toDo);
-    this.followed.set(effects.length > 0 ? { effects, past } : undefined);
+    this.followed.set(answer.effects.filter((e) => !e.toDo));
     this.others.set(this.children()?.filter((c) => c.studentId !== draft.studentId) ?? []);
     this.focus('[data-e2e="absences.also"]', '[data-e2e="absences.new"]');
     await this.load();

@@ -104,7 +104,7 @@
   "restriction.match.decide": "Klären",
   "restriction.mistaken": "Irrtümlich erfasst",
   "restriction.why": "Was war falsch?",
-  "restriction.why.help": "Das liest nur das Sekretariat. Niemand wird informiert.",
+  "restriction.why.help": "Das lesen nur das Sekretariat und die Schulleitung. Niemand wird informiert.",
   "restriction.why.line": "Grund: {reason}",
   "restriction.calendar": "Der Kalender-Link des Kindes wurde beendet. Gib ihm auf der Seite des Kindes einen neuen.",
   "restriction.ended.mistaken": "Beendet und als irrtümlich erfasst vermerkt.",

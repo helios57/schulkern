@@ -30,7 +30,6 @@
   "past.office": "These days are over. The change needs a reason, which is kept in the log.",
   "school": "The school checks your report and calls you. Nothing changes until then.",
   "effects": "What follows by itself",
-  "effects.past": "What follows when the office confirms",
   "tells": "What you still have to do",
   "informed": "{names} is told, without the reason and the note.",
   "informed.other": "{names} are told, without the reason and the note.",

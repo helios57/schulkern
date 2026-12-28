@@ -73,7 +73,7 @@ export class StudentMealsView {
 
   protected readonly value = value;
   private readonly mode = computed(() => modeOf(this.rules()));
-  protected readonly help = computed(() => daysHelp(this.i18n, this.rules()));
+  protected readonly help = computed(() => daysHelp(this.i18n, this.rules(), this.staff()));
   protected readonly singleHelp = computed(() =>
     singleHelp(this.i18n, singleOf(this.student().singleMeals, parseDate(this.extra()) ?? this.rules().firstOpenDay)),
   );

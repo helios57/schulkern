@@ -91,6 +91,9 @@ test.describe('UJ-03 the flat rate of the lunch', () => {
     await andrea.getByTestId('meals.form.save').click();
     await expect(andrea.getByTestId('meals.saved')).toBeVisible();
 
+    // The office changes a day after the deadline too, and its page says so.
+    await expect(andrea.getByTestId('meals.days.help')).toContainText('auch noch nach dem Annahmeschluss um 08:00');
+
     const note = mirjam.getByTestId('meals.byOffice');
     await expect(mirjam.getByTestId('meals.subscription')).toContainText('Dienstag, Donnerstag');
     await expect(note).toContainText('Die Wochentage trägt das Sekretariat ein.');

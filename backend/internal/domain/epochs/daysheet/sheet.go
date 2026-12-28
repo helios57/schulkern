@@ -256,11 +256,19 @@ func defaultEpoch(list []catalog.Epoch, today time.Time) catalog.Epoch {
 // resolve finds the epoch, the day or weekday and the grid of a request: the checks that both the screen and the PDF make.
 // found is false while the school has no epoch to show.
 func (s *Service) resolve(ctx context.Context, db catalog.DB, now time.Time, epochID string, date *commonv1.LocalDate, weekday int32, gridID, user string) (v *view, found bool, err error) {
-	if epochID != "" && !isUUID(epochID) {
-		return nil, false, status.Error(codes.InvalidArgument, "epoch_id")
-	}
 	if gridID != "" && !isUUID(gridID) {
 		return nil, false, status.Error(codes.InvalidArgument, "grid_id")
+	}
+	if v, found, err = s.when(ctx, db, now, epochID, date, weekday); err != nil || !found {
+		return nil, false, err
+	}
+	return v, true, v.pickGrid(ctx, db, now, gridID, user)
+}
+
+// when finds the epoch and the day or weekday of a request, without a grid.
+func (s *Service) when(ctx context.Context, db catalog.DB, now time.Time, epochID string, date *commonv1.LocalDate, weekday int32) (v *view, found bool, err error) {
+	if epochID != "" && !isUUID(epochID) {
+		return nil, false, status.Error(codes.InvalidArgument, "epoch_id")
 	}
 	v = &view{}
 	today := catalog.Day(now)
@@ -321,9 +329,6 @@ func (s *Service) resolve(ctx context.Context, db catalog.DB, now time.Time, epo
 	}
 	if v.epoch.ID == "" {
 		v.epoch = defaultEpoch(v.epochs, today)
-	}
-	if err := v.pickGrid(ctx, db, now, gridID, user); err != nil {
-		return nil, false, err
 	}
 	return v, true, nil
 }

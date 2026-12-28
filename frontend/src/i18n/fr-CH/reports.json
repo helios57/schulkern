@@ -143,7 +143,7 @@
   "year.sofar": "Année scolaire à ce jour",
   "hint.year": "Comptent comme terminés « terminé », « avec upgrade » et « fréquenté ». « {study} », les modules interrompus et les essais ne comptent pas.",
   "staff.back": "Fiche de {name}",
-  "staff.note": "Lecture seule. Chaque export PDF par le bureau figure dans le journal.",
+  "staff.note": "Lecture seule. Chaque export PDF par la direction figure dans le journal.",
   "standing.none": "Sans objectif",
   "stat.title": "Bilans",
   "stat.nav": "Coachés",

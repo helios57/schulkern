@@ -73,6 +73,8 @@ export class CompletionPanel {
   protected readonly holding = signal<ReadonlySet<string>>(new Set());
   /** *Status wählen* chosen on a sheet that holds more than its status: she is asked first, because the rest goes with it. */
   protected readonly clearing = signal<ReadonlySet<string>>(new Set());
+  /** The status each of them had on the screen, saved or not: *Behalten* puts it back. */
+  private readonly before = new Map<string, CompletionStatus>();
   /** The participant whose individual learning goals are being edited (slice 2F.5); empty for none. */
   protected readonly editing = signal('');
   protected readonly st = CompletionStatus;
@@ -190,10 +192,15 @@ export class CompletionPanel {
    */
   protected chooseStatus(id: string, ev: Event): void {
     const status = Number((ev.target as HTMLSelectElement).value) as CompletionStatus;
-    const removal = status === CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED;
     this.without(this.holding, id);
     this.without(this.clearing, id);
     if (status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) return this.takeBack(id);
+    this.give(id, status);
+  }
+
+  /** Puts a status on the sheet and saves it; *Bitte abmelden* without a comment waits for it. */
+  private give(id: string, status: CompletionStatus): void {
+    const removal = status === CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED;
     this.patch(id, { status, sheet: this.draft(id).sheet || removal });
     this.clear(id);
     const asking = this.saved(id)?.status !== status && this.draft(id).comment.trim() === '';
@@ -208,10 +215,12 @@ export class CompletionPanel {
   private takeBack(id: string): void {
     const row = this.saved(id);
     if (!row) return;
-    const more = holdsMore(this.draft(id), row, this.data()?.passPercent);
+    const was = this.draft(id);
+    const more = holdsMore(was, row, this.data()?.passPercent);
     this.patch(id, { status: CompletionStatus.COMPLETION_STATUS_UNSPECIFIED });
-    if (more) this.clearing.update((s) => new Set(s).add(id));
-    else this.empty(row);
+    if (!more) return this.empty(row);
+    this.before.set(id, was.status);
+    this.clearing.update((s) => new Set(s).add(id));
   }
 
   /** *Blatt leeren*: the participant is open again; nobody is told. */
@@ -223,11 +232,10 @@ export class CompletionPanel {
     void this.save(id);
   }
 
-  /** *Behalten*: the sheet stays with the status that is saved and with what is typed. */
+  /** *Behalten*: the sheet stays as it was on the screen, also what could not be saved yet. */
   protected keepSheet(r: CompletionRow): void {
     this.without(this.clearing, r.studentId);
-    this.patch(r.studentId, { status: r.status });
-    void this.save(r.studentId);
+    this.give(r.studentId, this.before.get(r.studentId) ?? r.status);
   }
 
   /** A value of the sheet was entered (`change`: the field was left or its choice made): it is saved. */
@@ -291,6 +299,8 @@ export class CompletionPanel {
 
   /** Who saved it, for the message. */
   protected staleText(r: CompletionRow): string {
+    // A sheet that was taken back names nobody.
+    if (!r.recordedByName) return this.i18n.t('epochs.cmp.stale.unnamed');
     return this.i18n.t('epochs.cmp.stale', { name: r.recordedByName });
   }
 

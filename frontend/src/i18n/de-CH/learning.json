@@ -218,7 +218,7 @@
   "fact.person": "Personenseite von {name}",
   "facts": "Angaben zu {name}",
   "facts.firstName": "Im Bericht Vorname statt sie/er",
-  "facts.help": "Das sehen nur der Coach und das Sekretariat.",
+  "facts.help": "Das sehen nur der Coach, das Sekretariat und die Schulleitung.",
   "check.title": "Name oder Form hat geändert.",
   "check.one": "1 Text wurde von Hand bearbeitet, bitte prüfen.",
   "check.other": "{n} Texte wurden von Hand bearbeitet, bitte prüfen.",

@@ -587,7 +587,7 @@ class Component extends DCLogic {
       personal: cur.personal, togglePersonal: () => up({ personal: !cur.personal }),
       warn: warn && !isChange, warnings: warnings,
       reason: cur.reason, setReason: (ev) => up({ reason: ev.target.value }), errReason: errReason,
-      saveDraft: () => up({ tried: false, status: 'Als Entwurf gespeichert um 14:02. Nur die Lehrperson und das Büro sehen ihn.' }),
+      saveDraft: () => up({ tried: false, status: 'Als Entwurf gespeichert um 14:02. Nur die Lehrperson, das Sekretariat und die Schulleitung sehen ihn.' }),
       release: release,
       releaseLabel: warn ? 'Trotzdem freigeben' : 'Freigeben',
       status: cur.status || (isChange ? 'Beim Speichern gilt die Änderung sofort. Die Einschreibungen bleiben bestehen.' : isNext ? 'Nach dem Freigeben sehen Schülerinnen und Schüler das Angebot sofort im Planer.' : 'Sichtbar wird das Angebot mit der Freigabe; einschreiben kann man sich, sobald das Fenster öffnet.'),

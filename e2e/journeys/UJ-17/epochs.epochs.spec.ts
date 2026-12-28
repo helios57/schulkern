@@ -487,6 +487,12 @@ test.describe('UJ-17 a new epoch', () => {
     await expect(page.getByTestId('epochs.form.title')).toHaveText('Epoche 5 hinzufügen');
     await expect(page.getByTestId('epochs.form.title')).toBeFocused();
     await expect(page.getByTestId('epochs.form.title')).toBeInViewport();
+    // *Bearbeiten* of a row goes there as well, and *Epoche hinzufügen* again.
+    await edit(page, 3);
+    await expect(page.getByTestId('epochs.form.title')).toBeFocused();
+    await expect(page.getByTestId('epochs.form.title')).toBeInViewport();
+    await page.getByTestId('epochs.add').click();
+    await expect(page.getByTestId('epochs.form.title')).toHaveText('Epoche 5 hinzufügen');
     await page.getByTestId('epochs.start').fill(swissDay(e5.firstDay));
     await page.getByTestId('epochs.end').fill(swissDay(e5.lastDay));
     await page.getByTestId('epochs.enFrom').fill(swissDay(e5.enrolmentFirstDay));

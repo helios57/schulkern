@@ -361,6 +361,7 @@ export class BrowsePage {
     this.api.child.set(studentId);
     this.answer.set(undefined);
     this.notStudent.set(false);
+    this.sheet.set(undefined);
     this.closing.set(undefined);
     this.overFull.set(undefined);
     this.removed.set(undefined);

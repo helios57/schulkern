@@ -141,7 +141,7 @@
   "offer.cancel": "Cancel",
   "offer.hint.release": "Once released, students see the offering in their planner at once.",
   "offer.hint.change": "The change applies as soon as it is saved.",
-  "offer.savedDraft": "Saved as a draft. Only the teacher and the office see it.",
+  "offer.savedDraft": "Saved as a draft. Only the teacher, the office and the school administration see it.",
   "offer.savedChange": "Saved.",
   "offer.released": "Released",
   "offer.released.line": "Students can enrol.",

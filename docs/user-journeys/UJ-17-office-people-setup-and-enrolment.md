@@ -149,7 +149,7 @@
 
 ### `UJ-17.S28` — Create an Epoch
 1. **Action:** With four epochs present, `UP-09` clicks *Epoche hinzufügen* and enters `03.05.–02.07.2027`, enrolment `05.04.–16.04.2027`, closing at `18:00`, closing week `28.06.–02.07.2027` (screens: `Catalog`, `Epochs`).
-2. **Expected:** The page goes to the form below the list, whose title has the focus. *Epoche 5* is in the list with duration, enrolment window, closing week, *noch keine* offerings and the state *Geplant*; the header reads *"5 Epochen"*; teachers can pick it when offering a module.
+2. **Expected:** The page goes to the form below the list, whose title has the focus, also from *Bearbeiten* of a row. *Epoche 5* is in the list with duration, enrolment window, closing week, *noch keine* offerings and the state *Geplant*; the header reads *"5 Epochen"*; teachers can pick it when offering a module.
 
 ### `UJ-17.S29` — Edit an Epoch; Its State Follows the Dates
 1. **Action:** On `2026-10-06` `UP-09` opens the epochs of the year; then the clock moves to `2026-10-12`, after the Epoch 2 window closed and before the epoch starts (screens: `Epochs`).

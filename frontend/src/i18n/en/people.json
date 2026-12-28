@@ -849,7 +849,7 @@
   "report.title": "Details for reports",
   "report.lead": "In the school's reports, “she” or “he” follows the sex. Without it the first name stands instead.",
   "report.firstName": "First name instead of she/he in the report",
-  "report.firstNameHelp": "Only the office and the coach see this.",
+  "report.firstNameHelp": "Only the coach, the office and the school administration see this.",
   "report.enteredOn": "First day at the school",
   "report.enteredOnHelp": "Schulkern does not guess the date. Without an entry it is missing in the report.",
   "report.enteredOnError": "Please enter a date up to today, for example 16.08.2023.",

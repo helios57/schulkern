@@ -146,6 +146,22 @@ describe('the absences of a family', () => {
     );
   });
 
+  it('says that the lunch of today follows by itself also when yesterday waits for the office', async () => {
+    const effects = [{ title: 'Mittagstisch', text: 'Abgemeldet.' }];
+    const page = await render({
+      preview: vi.fn(() =>
+        Promise.resolve(PreviewAbsenceResponse.fromPartial({ days: [day(12)], pastDays: [day(11)], effects })),
+      ),
+      report: vi.fn(() =>
+        Promise.resolve(ReportAbsenceResponse.fromPartial({ absence: absence(), reported: [one(12)], effects })),
+      ),
+    });
+    expect(page.at('absences.past')).not.toBeNull();
+    expect(page.text('absences.effects')).toMatch(/^Das folgt von selbst ?Mittagstisch/);
+    await page.click('absences.send');
+    expect(page.text('absences.followed')).toMatch(/^Das folgt von selbst ?Mittagstisch/);
+  });
+
   it('names what does not follow by itself also when the check of the days failed', async () => {
     const page = await render({
       preview: vi.fn(failing),

@@ -30,7 +30,6 @@
   "past.office": "Diese Tage sind vorbei. Die Änderung braucht eine Begründung; sie steht im Protokoll.",
   "school": "Die Schule prüft deine Meldung und ruft dich an. Bis dahin ändert sich nichts.",
   "effects": "Das folgt von selbst",
-  "effects.past": "Das folgt, wenn das Sekretariat bestätigt",
   "tells": "Das musst du noch tun",
   "informed": "{names} wird informiert, ohne Grund und ohne Notiz.",
   "informed.other": "{names} werden informiert, ohne Grund und ohne Notiz.",

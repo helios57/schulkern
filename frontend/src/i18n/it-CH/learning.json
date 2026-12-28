@@ -218,7 +218,7 @@
   "fact.person": "Pagina di {name}",
   "facts": "Dati su {name}",
   "facts.firstName": "Nel rapporto il nome invece di lei/lui",
-  "facts.help": "Lo vedono solo il coach e l'ufficio.",
+  "facts.help": "Lo vedono solo il coach, la segreteria e la direzione.",
   "check.title": "Il nome o la forma è cambiata.",
   "check.one": "1 testo è stato modificato a mano, da controllare.",
   "check.other": "{n} testi sono stati modificati a mano, da controllare.",
