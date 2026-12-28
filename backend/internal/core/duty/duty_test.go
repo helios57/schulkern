@@ -30,6 +30,9 @@ func (a answers) AbsentAllDay(context.Context, duty.Querier, time.Time) ([]strin
 func (a answers) StandsInFor(context.Context, duty.Querier, time.Time, string) ([]string, error) {
 	return a.standsIn, a.err
 }
+func (a answers) StandsInLesson(context.Context, duty.Querier, time.Time, string) ([]string, error) {
+	return a.standsIn, a.err
+}
 func (a answers) Teaches(context.Context, duty.Querier, time.Time, string, string) (bool, error) {
 	return a.teaches, a.err
 }
@@ -85,8 +88,14 @@ func TestDuty(t *testing.T) {
 	if ids, err := off.StandsInFor(ctx, pool, monday, secretary.UserID); err != nil || ids != nil {
 		t.Errorf("without hooks: %v, %v", ids, err)
 	}
+	if ids, err := off.StandsInLesson(ctx, pool, duty.DayOf(monday), secretary.UserID); err != nil || ids != nil {
+		t.Errorf("in a lesson without hooks: %v, %v", ids, err)
+	}
 	src := answers{absent: []string{leo}, standsIn: []string{leo}, teaches: true}
-	full := &duty.Hooks{Absences: src, Substitutions: src, Teaching: src}
+	full := &duty.Hooks{Absences: src, Substitutions: src, Lessons: src, Teaching: src}
+	if ids, err := full.StandsInLesson(ctx, pool, duty.DayOf(monday), secretary.UserID); err != nil || !slices.Equal(ids, []string{leo}) {
+		t.Errorf("in a lesson: %v, %v", ids, err)
+	}
 	if on, err := full.OnDuty(ctx, pool, monday, secretary); err != nil || !on {
 		t.Errorf("a substitute in her window: %t, %v", on, err)
 	}
@@ -100,6 +109,9 @@ func TestDuty(t *testing.T) {
 	named = guard(named, "/schulkern.health.v1.HealthService/OpenEmergencyCardInEmergency", &healthv1.OpenEmergencyCardInEmergencyRequest{})
 	if on, err := full.OnDuty(named, pool, monday, authz.Subject{UserID: substitute, Roles: authz.RoleSecretary}); err != nil || on {
 		t.Errorf("a substitute for a child kept from her: %t, %v", on, err)
+	}
+	if ids, err := full.StandsInLesson(ctx, pool, duty.DayOf(monday), substitute); err != nil || len(ids) != 0 {
+		t.Errorf("in a lesson of a child kept from her: %v, %v", ids, err)
 	}
 	if on, err := full.OnDuty(ctx, pool, monday, authz.Subject{}); err != nil || on {
 		t.Errorf("nobody is on duty: %t, %v", on, err)
@@ -120,7 +132,17 @@ func TestDuty(t *testing.T) {
 	if _, err := (&duty.Hooks{Absences: broken}).AtSchool(ctx, pool, duty.DayOf(monday)); err == nil {
 		t.Error("AtSchool hides an error of the absences")
 	}
+	for name, f := range map[string]func(context.Context, duty.Querier, time.Time, string) ([]string, error){
+		"StandsInFor": (&duty.Hooks{Substitutions: broken}).StandsInFor, "StandsInLesson": (&duty.Hooks{Lessons: broken}).StandsInLesson,
+	} {
+		if _, err := f(ctx, pool, monday, secretary.UserID); err == nil {
+			t.Errorf("%s hides an error of its source", name)
+		}
+	}
 	pool.Close()
+	if _, err := full.StandsInLesson(ctx, pool, monday, secretary.UserID); err == nil {
+		t.Error("StandsInLesson hides a database error")
+	}
 	if _, err := none.OnDuty(ctx, pool, monday, teacher); err == nil {
 		t.Error("OnDuty hides a database error")
 	}
