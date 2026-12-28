@@ -80,10 +80,10 @@ func newMemory(ctx context.Context, tx pgx.Tx, now time.Time, student, planID st
 func placesOver(ctx context.Context, tx pgx.Tx, offeringID, enrolment string, position int) (over int, taken bool, err error) {
 	err = tx.QueryRow(ctx, `
 		SELECT CASE WHEN o.max_participants IS NULL THEN 0
-		            ELSE count(*) FILTER (WHERE en.status = 'CONFIRMED' AND NOT en.trial)::integer + 1 - o.max_participants END,
-		       coalesce(bool_or(en.status = 'WAITLISTED' AND en.draw_position = $3), false)
-		FROM module_offerings o LEFT JOIN enrolments en ON en.offering_id = o.offering_id AND en.enrolment_id <> $2::uuid
-		WHERE o.offering_id = $1::uuid GROUP BY o.offering_id`, offeringID, enrolment, position).Scan(&over, &taken)
+		            ELSE places_taken(o.offering_id, (SELECT pl.student_id FROM enrolments me JOIN epoch_plans pl ON pl.plan_id = me.plan_id WHERE me.enrolment_id = $2::uuid))
+		                 + 1 - o.max_participants END,
+		       EXISTS (SELECT 1 FROM enrolments en WHERE en.offering_id = o.offering_id AND en.enrolment_id <> $2::uuid AND en.status = 'WAITLISTED' AND en.draw_position = $3)
+		FROM module_offerings o WHERE o.offering_id = $1::uuid`, offeringID, enrolment, position).Scan(&over, &taken)
 	return over, taken, err
 }
 

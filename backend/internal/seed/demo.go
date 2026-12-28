@@ -324,6 +324,10 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 				return err
 			}
 		}
+		// An open page names the version of the list it shows: the list of the seed is another one.
+		if _, err := tx.Exec(ctx, `UPDATE epoch_preparers_version SET row_version = row_version + 1`); err != nil {
+			return err
+		}
 		for _, table := range []string{"time_windows", "subjects", "rooms", "sites", "invitation_waves", "email_delivery_status"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err

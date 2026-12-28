@@ -228,6 +228,7 @@ var keptSettings = []struct{ name, reason, set, there string }{
 var noSettings = []string{
 	"backup_runs", "demo_personas", "demo_seed", "demo_seed_stamp", "field_keys_in_use", "outbox_cursor", "push_keys", "schema_migrations", "unused_files", // the installation's own bookkeeping
 	"module_code_numbers", "module_rules", // they belong to the modules of the catalog
+	"epoch_preparers_version", // the version of a list the reset writes anew: it only grows
 }
 
 // REQ-TECH-QA-012: the reset puts back every setting of the school that a visitor changed, but for keptSettings. A new table of settings (without

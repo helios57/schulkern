@@ -12,6 +12,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -89,7 +90,12 @@ func (c *copySite) remove(epoch string, at int, may func(string) error) (out off
 	}
 	defer tx.Rollback(context.Background()) //nolint:errcheck // after a commit there is nothing to roll back
 	f := &failTx{Tx: tx, at: at}
-	if out, err = c.svc.RemoveCopy(c.karin, f, c.clk.Now(), c.admin(), epoch, may); err == nil {
+	seen := offerings.SeenCopy{ID: c.id(`SELECT coalesce((SELECT copy_id::text FROM epoch_copies WHERE epoch_id = $1::uuid), '')`, epoch)}
+	if err := tx.QueryRow(context.Background(), `SELECT count(*)::integer FROM epoch_copy_offerings x JOIN module_offerings o USING (offering_id)
+		WHERE x.epoch_id = $1::uuid AND o.row_version <> x.row_version`, epoch).Scan(&seen.Edited); err != nil {
+		c.t.Fatal(err)
+	}
+	if out, err = c.svc.RemoveCopy(c.karin, f, c.clk.Now(), c.admin(), epoch, seen, may); err == nil {
 		err = tx.Commit(context.Background())
 	}
 	return out, f.n, err
@@ -135,6 +141,29 @@ func TestEpochCopy_withEnrolments(t *testing.T) {
 	}
 	if n := c.count(`SELECT count(*) FROM notifications`); n == 0 {
 		t.Error("no coach hears of the change")
+	}
+
+	// So does a change of the grid at that time.
+	c.exec(`DELETE FROM notifications`)
+	change := settings.WindowChange{GridID: c.id(`SELECT grid_id::text FROM module_offerings WHERE offering_id = $1::uuid`, draft), Weekday: 5, Position: 1}
+	tx, err := c.pool.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(context.Background()) //nolint:errcheck // nothing is kept
+	concerned, err := offerings.Concerned(context.Background(), tx, []settings.WindowChange{change}, c.clk.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range c.children {
+		if coach := c.id(`SELECT coalesce(en.coach_user_id, k.class_teacher_user_id)::text FROM student_enrollments en LEFT JOIN classes k USING (class_id) WHERE en.student_id = $1::uuid`, st); !concerned[coach][0] {
+			t.Error("a coach does not hear of the changed grid")
+		}
+	}
+	for user := range concerned {
+		if c.count(`SELECT count(*) FROM users WHERE user_id = $1::uuid AND roles & $2 = 0`, user, int32(authz.StaffRoles)) != 0 {
+			t.Error("a family hears of the changed grid of an enrolment it does not see")
+		}
 	}
 
 	// After a release the copy stays.
@@ -195,6 +224,33 @@ func TestRemoveCopy(t *testing.T) {
 	}
 	if _, err := c.copyEpoch(c.karin); err != nil {
 		t.Errorf("a copy after the way back: %v", err)
+	}
+}
+
+// A copied draft that somebody moved to another epoch still belongs to the copy: it counts as edited, and the way back takes it and its list with it.
+func TestRemoveCopy_movedDraft(t *testing.T) {
+	c := newCopySite(t)
+	if _, err := c.copyEpoch(c.karin); err != nil {
+		t.Fatal(err)
+	}
+	draft := c.id(`SELECT offering_id::text FROM epoch_copy_offerings`)
+	listed := c.count(`SELECT count(*) FROM taken_along WHERE offering_id = $1::uuid`, draft)
+	if _, err := c.svc.UpdateOffering(c.karin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: draft,
+		Fields: &epochsv1.OfferingFields{EpochId: c.epoch[4], Weekday: 2, FirstWindow: 4, LastWindow: 4}}); err != nil {
+		t.Fatal(err)
+	}
+	if n := c.count(`SELECT count(*) FROM taken_along ta JOIN module_offerings o USING (offering_id) WHERE o.epoch_id = $1::uuid`, c.epoch[4]); n != listed || n == 0 {
+		t.Errorf("%d of %d children moved with the draft", n, listed)
+	}
+	out, _, err := c.remove(c.epoch[3], 0, func(string) error { return nil })
+	if err != nil || out.Removed != 1 || out.Edited != 1 {
+		t.Fatalf("taken back: %+v %v", out, err)
+	}
+	if n := c.count(`SELECT (SELECT count(*) FROM taken_along) + (SELECT count(*) FROM module_offerings WHERE offering_id = $1::uuid)`, draft); n != 0 {
+		t.Errorf("%d rows are left", n)
+	}
+	if n := c.count(`SELECT count(*) FROM module_offerings WHERE offering_id = $1::uuid`, c.source); n != 1 {
+		t.Error("the offering it came from is gone")
 	}
 }
 

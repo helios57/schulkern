@@ -6,7 +6,7 @@ The one document that keeps history besides the commit messages and the making-o
 
 On *Meine Module* the offerings of a module stand by epoch; only the running epoch is open, and the other teachers who give the module stand at their offerings. A list of participants can be downloaded only for a released offering.
 
-A copy of an epoch or of a single offering can take the enrolments along where the school allows it for the level. The children stand in a list beside the drafts, which the teacher, the coach and whoever prepares the epochs can change; the release enrols them, and the families see it when the coach has confirmed the plan. An epoch is copied into once, the page says by whom, and the copy can be taken back while nothing of it is released. The school admin names who prepares the epochs.
+A copy of an epoch or of a single offering can take the enrolments along where the school allows it for the level. The children stand in a list beside the drafts, which the teacher, the coach and whoever prepares the epochs can change; the release enrols them, and the families see it when the coach has confirmed the plan; what they choose meanwhile is judged without it, and the coach has a hint when both are at the same time. An epoch is copied into once, the page says by whom, and the copy can be taken back while nothing of it is released. The school admin names who prepares the epochs.
 
 ## 2026-12-28: the module overview of the year (issues 552, 553, 554 and 557)
 

@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EpochPreparer } from '../../../../gen/schulkern/epochs/v1/epoch_copies';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
@@ -69,7 +70,7 @@ import { EpochCopiesApi } from './epoch-copies.api';
       </div>
       @if (failed()) {
         <div class="sk-error" role="alert" data-e2e="preparers.failed">
-          {{ i18n.t('epochs.timetable.setting.failed') }}
+          {{ i18n.t(stale() ? 'epochs.prepare.stale' : 'epochs.timetable.setting.failed') }}
         </div>
       }
     </section>
@@ -81,14 +82,19 @@ export class EpochPreparers {
   private readonly api = inject(EpochCopiesApi);
   readonly preparers = input.required<readonly EpochPreparer[]>();
   readonly candidates = input.required<readonly EpochPreparer[]>();
+  /** The version of the list shown; a save names it. */
+  readonly version = input.required<bigint>();
   readonly changed = output<void>();
   protected readonly value = value;
   protected readonly shown = linkedSignal(() => this.preparers());
+  private readonly known = linkedSignal(() => this.version());
   protected readonly ids = computed(() => this.shown().map((p) => p.userId));
   protected readonly open = computed(() => this.candidates().filter((c) => !this.ids().includes(c.userId)));
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
   protected readonly failed = signal(false);
+  /** Somebody else changed the list in the meantime. */
+  protected readonly stale = signal(false);
 
   protected without(id: string): string[] {
     return this.ids().filter((x) => x !== id);
@@ -100,12 +106,16 @@ export class EpochPreparers {
     this.saved.set(false);
     this.failed.set(false);
     try {
-      this.shown.set(await this.api.savePreparers(ids));
+      const answer = await this.api.savePreparers(ids, this.known());
+      this.shown.set(answer.preparers);
+      this.known.set(answer.rowVersion);
       this.saved.set(true);
       this.changed.emit();
     } catch (error) {
       console.warn('who prepares the epochs was not saved', error);
+      this.stale.set(error instanceof GrpcError && error.code === GrpcStatus.ABORTED);
       this.failed.set(true);
+      if (this.stale()) this.changed.emit();
     } finally {
       this.saving.set(false);
     }

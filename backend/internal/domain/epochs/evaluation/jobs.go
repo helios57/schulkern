@@ -130,7 +130,8 @@ func (s *Service) firstDay(ctx context.Context, tx pgx.Tx, now time.Time, e cata
 		for n < len(list) && list[n].student == student {
 			n++
 		}
-		open := openOf(list[:n])
+		hers := list[:n]
+		seen := seenOf(hers)
 		list = list[n:]
 		planID, before, err := s.lockPlan(ctx, tx, now, student, e.ID)
 		if err != nil {
@@ -138,12 +139,12 @@ func (s *Service) firstDay(ctx context.Context, tx pgx.Tx, now time.Time, e cata
 		}
 		var knows []string
 		if !before.student {
-			if knows, err = tellStudentAndCoach(ctx, tx, b, now, planID, student, e, open); err != nil {
+			if knows, err = tellStudentAndCoach(ctx, tx, b, now, planID, student, e, hers); err != nil {
 				return err
 			}
 		}
-		if !before.parents {
-			if err := tellParents(ctx, tx, b, now, "", planID, student, e.ID, e.Number, open, knows...); err != nil {
+		if !before.parents && len(seen) > 0 {
+			if err := tellParents(ctx, tx, b, now, "", planID, student, e.ID, e.Number, openOf(seen), knows...); err != nil {
 				return err
 			}
 		}

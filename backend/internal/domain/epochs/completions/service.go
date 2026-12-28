@@ -625,7 +625,7 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 				c.now.assessed, c.now.required, c.raw, c.now.ratings); err != nil {
 				return err
 			}
-			circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), c.student)
+			circle, err := catalog.EnrolledCircle(ctx, tx, catalog.Day(now), c.student, offering)
 			if err != nil {
 				return err
 			}

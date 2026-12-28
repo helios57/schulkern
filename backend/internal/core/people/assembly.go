@@ -76,6 +76,9 @@ func (x *Keeper) Guard(pool *pgxpool.Pool) func(ctx context.Context, method stri
 	return func(ctx context.Context, method string, req any) (context.Context, error) {
 		p, ok := session.PrincipalFrom(ctx)
 		open := p.Roles.Has(authz.RoleGuardian) && authz.OpenToNamed(method)
+		if ok {
+			ctx = asFamily(ctx, p, method)
+		}
 		if !ok || p.Device != "" || open && p.Roles == authz.RoleGuardian || authz.JudgesEverybody(method) {
 			return ctx, nil // a shared tablet is no person (ADR-23)
 		}
@@ -120,29 +123,42 @@ func (x *Keeper) Guard(pool *pgxpool.Pool) func(ctx context.Context, method stri
 
 // PrepareConn gives a read of somebody named a connection on which the children kept from her are not there: a temporary view stands in front of
 // every table about them. Every other call, also her own question who is kept from her, gets the tables: on a connection with views they go behind first.
-// They are built once for a connection and serve one person; for another one the connection is closed. It is the PrepareConn of the pool.
+// They are built once for a connection and serve one person; for another one the connection is closed. A family gets one without what it does not see yet
+// (Hidden.Unseen), whose views serve every family. It is the PrepareConn of the pool.
 func (x *Keeper) PrepareConn(ctx context.Context, conn *pgx.Conn) (bool, error) {
 	k, named := ctx.Value(keptOutKey{}).(keptOut)
+	reader, want := x.familyOf(ctx), ""
+	switch {
+	case named:
+		want = k.signature()
+	case reader != "" && x.unseen():
+		want = familyViews
+	}
+	front := want != ""
 	have, _ := conn.PgConn().CustomData()[keptConn].(keptViews)
-	if have.front == named && (!named || have.signature == k.signature()) {
+	if have.front == front && (!front || have.signature == want && have.reader == reader) {
 		return true, nil
 	}
-	if named && have.signature != "" && have.signature != k.signature() {
+	if front && have.signature != "" && have.signature != want {
 		return false, nil
 	}
 	sql := viewsBehind
-	if named {
-		sql = viewsInFront
+	if front {
+		sql = viewsInFront(named, reader)
 		if have.signature == "" {
 			s, err := x.schemaOf(ctx, conn)
 			if err != nil {
 				return false, err
 			}
-			sql = s.views(k, x.hidden()) + viewsInFront
+			if named {
+				sql = s.views(k, x.hidden()) + sql
+			} else {
+				sql = s.familyViews(x.hidden()) + sql
+			}
 		}
-		have.signature = k.signature()
+		have.signature, have.reader = want, reader
 	}
-	have.front = named
+	have.front = front
 	// Noted before it runs: a connection on which it failed is closed.
 	conn.PgConn().CustomData()[keptConn] = have
 	_, err := conn.Exec(ctx, sql)

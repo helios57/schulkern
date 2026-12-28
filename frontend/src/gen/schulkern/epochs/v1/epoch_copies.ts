@@ -184,6 +184,8 @@ export interface EpochCopy {
   released: boolean;
   /** The caller may take it back. */
   canUndo: boolean;
+  /** The ID of this copy (UUID): a later copy into the same epoch has another one. */
+  copyId: string;
 }
 
 /** A person who prepares epochs, or could be named. */
@@ -210,6 +212,8 @@ export interface ListEpochCopiesResponse {
   enrolmentsPossible: boolean;
   /** The caller is the school admin, who sets everything of the page; else she prepares epochs and nothing else. */
   admin: boolean;
+  /** The version of the list of persons, for SaveEpochPreparers. */
+  preparersVersion: bigint;
 }
 
 /** Takes the copy of an epoch back. */
@@ -218,6 +222,10 @@ export interface UndoEpochCopyRequest {
   idempotencyKey: string;
   /** The epoch that was filled (UUID). */
   epochId: string;
+  /** The copy the caller saw (EpochCopy.copy_id). */
+  copyId: string;
+  /** How many of its drafts were edited, as the caller saw it (EpochCopy.edited). */
+  edited: number;
 }
 
 /** What went. */
@@ -234,12 +242,16 @@ export interface SaveEpochPreparersRequest {
   idempotencyKey: string;
   /** The accounts (UUIDs), the whole list; empty for nobody. */
   userIds: string[];
+  /** The version of the list the caller changed (ListEpochCopiesResponse.preparers_version). */
+  rowVersion: bigint;
 }
 
 /** The persons after the call. */
 export interface SaveEpochPreparersResponse {
   /** By name. */
   preparers: EpochPreparer[];
+  /** The version of the list now. */
+  rowVersion: bigint;
 }
 
 /** A child of the list. */
@@ -343,6 +355,7 @@ function createBaseEpochCopy(): EpochCopy {
     edited: 0,
     released: false,
     canUndo: false,
+    copyId: "",
   };
 }
 
@@ -377,6 +390,9 @@ export const EpochCopy: MessageFns<EpochCopy> = {
     }
     if (message.canUndo !== false) {
       writer.uint32(80).bool(message.canUndo);
+    }
+    if (message.copyId !== "") {
+      writer.uint32(90).string(message.copyId);
     }
     return writer;
   },
@@ -474,6 +490,14 @@ export const EpochCopy: MessageFns<EpochCopy> = {
             message.canUndo = reader.bool();
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.copyId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -526,6 +550,11 @@ export const EpochCopy: MessageFns<EpochCopy> = {
         : isSet(object.can_undo)
         ? globalThis.Boolean(object.can_undo)
         : false,
+      copyId: isSet(object.copyId)
+        ? globalThis.String(object.copyId)
+        : isSet(object.copy_id)
+        ? globalThis.String(object.copy_id)
+        : "",
     };
   },
 
@@ -561,6 +590,9 @@ export const EpochCopy: MessageFns<EpochCopy> = {
     if (message.canUndo !== false) {
       obj.canUndo = message.canUndo;
     }
+    if (message.copyId !== "") {
+      obj.copyId = message.copyId;
+    }
     return obj;
   },
 
@@ -581,6 +613,7 @@ export const EpochCopy: MessageFns<EpochCopy> = {
     message.edited = object.edited ?? 0;
     message.released = object.released ?? false;
     message.canUndo = object.canUndo ?? false;
+    message.copyId = object.copyId ?? "";
     return message;
   },
 };
@@ -727,7 +760,7 @@ export const ListEpochCopiesRequest: MessageFns<ListEpochCopiesRequest> = {
 };
 
 function createBaseListEpochCopiesResponse(): ListEpochCopiesResponse {
-  return { copies: [], preparers: [], candidates: [], enrolmentsPossible: false, admin: false };
+  return { copies: [], preparers: [], candidates: [], enrolmentsPossible: false, admin: false, preparersVersion: 0n };
 }
 
 export const ListEpochCopiesResponse: MessageFns<ListEpochCopiesResponse> = {
@@ -746,6 +779,12 @@ export const ListEpochCopiesResponse: MessageFns<ListEpochCopiesResponse> = {
     }
     if (message.admin !== false) {
       writer.uint32(40).bool(message.admin);
+    }
+    if (message.preparersVersion !== 0n) {
+      if (BigInt.asIntN(64, message.preparersVersion) !== message.preparersVersion) {
+        throw new globalThis.Error("value provided for field message.preparersVersion of type int64 too large");
+      }
+      writer.uint32(48).int64(message.preparersVersion);
     }
     return writer;
   },
@@ -803,6 +842,14 @@ export const ListEpochCopiesResponse: MessageFns<ListEpochCopiesResponse> = {
             message.admin = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.preparersVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -830,6 +877,11 @@ export const ListEpochCopiesResponse: MessageFns<ListEpochCopiesResponse> = {
         ? globalThis.Boolean(object.enrolments_possible)
         : false,
       admin: isSet(object.admin) ? globalThis.Boolean(object.admin) : false,
+      preparersVersion: isSet(object.preparersVersion)
+        ? BigInt(object.preparersVersion)
+        : isSet(object.preparers_version)
+        ? BigInt(object.preparers_version)
+        : 0n,
     };
   },
 
@@ -850,6 +902,9 @@ export const ListEpochCopiesResponse: MessageFns<ListEpochCopiesResponse> = {
     if (message.admin !== false) {
       obj.admin = message.admin;
     }
+    if (message.preparersVersion !== 0n) {
+      obj.preparersVersion = message.preparersVersion.toString();
+    }
     return obj;
   },
 
@@ -863,12 +918,15 @@ export const ListEpochCopiesResponse: MessageFns<ListEpochCopiesResponse> = {
     message.candidates = object.candidates?.map((e) => EpochPreparer.fromPartial(e)) || [];
     message.enrolmentsPossible = object.enrolmentsPossible ?? false;
     message.admin = object.admin ?? false;
+    message.preparersVersion = (object.preparersVersion !== undefined && object.preparersVersion !== null)
+      ? BigInt(object.preparersVersion)
+      : 0n;
     return message;
   },
 };
 
 function createBaseUndoEpochCopyRequest(): UndoEpochCopyRequest {
-  return { idempotencyKey: "", epochId: "" };
+  return { idempotencyKey: "", epochId: "", copyId: "", edited: 0 };
 }
 
 export const UndoEpochCopyRequest: MessageFns<UndoEpochCopyRequest> = {
@@ -878,6 +936,12 @@ export const UndoEpochCopyRequest: MessageFns<UndoEpochCopyRequest> = {
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.copyId !== "") {
+      writer.uint32(26).string(message.copyId);
+    }
+    if (message.edited !== 0) {
+      writer.uint32(32).int32(message.edited);
     }
     return writer;
   },
@@ -911,6 +975,22 @@ export const UndoEpochCopyRequest: MessageFns<UndoEpochCopyRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.copyId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.edited = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -935,6 +1015,12 @@ export const UndoEpochCopyRequest: MessageFns<UndoEpochCopyRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      copyId: isSet(object.copyId)
+        ? globalThis.String(object.copyId)
+        : isSet(object.copy_id)
+        ? globalThis.String(object.copy_id)
+        : "",
+      edited: isSet(object.edited) ? globalThis.Number(object.edited) : 0,
     };
   },
 
@@ -946,6 +1032,12 @@ export const UndoEpochCopyRequest: MessageFns<UndoEpochCopyRequest> = {
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.copyId !== "") {
+      obj.copyId = message.copyId;
+    }
+    if (message.edited !== 0) {
+      obj.edited = Math.round(message.edited);
+    }
     return obj;
   },
 
@@ -956,6 +1048,8 @@ export const UndoEpochCopyRequest: MessageFns<UndoEpochCopyRequest> = {
     const message = createBaseUndoEpochCopyRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.epochId = object.epochId ?? "";
+    message.copyId = object.copyId ?? "";
+    message.edited = object.edited ?? 0;
     return message;
   },
 };
@@ -1046,7 +1140,7 @@ export const UndoEpochCopyResponse: MessageFns<UndoEpochCopyResponse> = {
 };
 
 function createBaseSaveEpochPreparersRequest(): SaveEpochPreparersRequest {
-  return { idempotencyKey: "", userIds: [] };
+  return { idempotencyKey: "", userIds: [], rowVersion: 0n };
 }
 
 export const SaveEpochPreparersRequest: MessageFns<SaveEpochPreparersRequest> = {
@@ -1056,6 +1150,12 @@ export const SaveEpochPreparersRequest: MessageFns<SaveEpochPreparersRequest> = 
     }
     for (const v of message.userIds) {
       writer.uint32(18).string(v!);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(24).int64(message.rowVersion);
     }
     return writer;
   },
@@ -1089,6 +1189,14 @@ export const SaveEpochPreparersRequest: MessageFns<SaveEpochPreparersRequest> = 
             message.userIds.push(reader.string());
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1113,6 +1221,11 @@ export const SaveEpochPreparersRequest: MessageFns<SaveEpochPreparersRequest> = 
         : globalThis.Array.isArray(object?.user_ids)
         ? object.user_ids.map((e: any) => globalThis.String(e))
         : [],
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
     };
   },
 
@@ -1124,6 +1237,9 @@ export const SaveEpochPreparersRequest: MessageFns<SaveEpochPreparersRequest> = 
     if (message.userIds?.length) {
       obj.userIds = message.userIds;
     }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
     return obj;
   },
 
@@ -1134,18 +1250,27 @@ export const SaveEpochPreparersRequest: MessageFns<SaveEpochPreparersRequest> = 
     const message = createBaseSaveEpochPreparersRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.userIds = object.userIds?.map((e) => e) || [];
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
     return message;
   },
 };
 
 function createBaseSaveEpochPreparersResponse(): SaveEpochPreparersResponse {
-  return { preparers: [] };
+  return { preparers: [], rowVersion: 0n };
 }
 
 export const SaveEpochPreparersResponse: MessageFns<SaveEpochPreparersResponse> = {
   encode(message: SaveEpochPreparersResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.preparers) {
       EpochPreparer.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(16).int64(message.rowVersion);
     }
     return writer;
   },
@@ -1171,6 +1296,14 @@ export const SaveEpochPreparersResponse: MessageFns<SaveEpochPreparersResponse> 
             message.preparers.push(EpochPreparer.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1188,6 +1321,11 @@ export const SaveEpochPreparersResponse: MessageFns<SaveEpochPreparersResponse> 
       preparers: globalThis.Array.isArray(object?.preparers)
         ? object.preparers.map((e: any) => EpochPreparer.fromJSON(e))
         : [],
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
     };
   },
 
@@ -1195,6 +1333,9 @@ export const SaveEpochPreparersResponse: MessageFns<SaveEpochPreparersResponse> 
     const obj: any = {};
     if (message.preparers?.length) {
       obj.preparers = message.preparers.map((e) => EpochPreparer.toJSON(e));
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
     }
     return obj;
   },
@@ -1205,6 +1346,9 @@ export const SaveEpochPreparersResponse: MessageFns<SaveEpochPreparersResponse> 
   fromPartial(object: DeepPartial<SaveEpochPreparersResponse>): SaveEpochPreparersResponse {
     const message = createBaseSaveEpochPreparersResponse();
     message.preparers = object.preparers?.map((e) => EpochPreparer.fromPartial(e)) || [];
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
     return message;
   },
 };
@@ -2157,7 +2301,8 @@ export const EpochCopyServiceDefinition = {
      * Takes the copy of a whole epoch back (once per idempotency key): its drafts and the children taken along with them go, also drafts somebody
      * edited since; what somebody made herself stays, and the epoch can be copied into again. Who copied and the school admin, everyone else is
      * PERMISSION_DENIED "preparer". The teachers of the drafts and the coaches of the children are told. INVALID_ARGUMENT "idempotency_key" or
-     * "epoch_id"; NOT_FOUND "copy" for an epoch without a copy; FAILED_PRECONDITION "released" once an offering of the copy was released.
+     * "epoch_id"; NOT_FOUND "copy" for an epoch without a copy; FAILED_PRECONDITION "released" once an offering of the copy was released; ABORTED
+     * "stale" when the epoch holds another copy than the one the caller saw, or more or fewer of its drafts were edited: nothing goes.
      */
     undoEpochCopy: {
       name: "UndoEpochCopy",
@@ -2171,7 +2316,7 @@ export const EpochCopyServiceDefinition = {
      * Names the persons who prepare epochs beside the school admin, the whole list at once (the school admin, once per idempotency key): they make
      * an epoch of a released school year, enter its days until its first offering is released, copy an epoch into it once and take their own copy
      * back, and nothing else. Whoever is added or removed is told. INVALID_ARGUMENT "idempotency_key" or "user_ids" (malformed, or nobody of the
-     * team who can sign in).
+     * team who can sign in); ABORTED "stale" when the list changed since the caller read it.
      */
     saveEpochPreparers: {
       name: "SaveEpochPreparers",

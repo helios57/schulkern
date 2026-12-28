@@ -139,8 +139,9 @@ func TestTakenAlong_everyStatementMayFail(t *testing.T) {
 	theater = c.draft("Theater")
 	call("a child taken out", true, change(false))
 	call("a child added", true, change(true))
+	back := c.seen(c.epoch3)
 	call("the way back", true, func(copies *plans.EpochCopyService, _ *offerings.Service) error {
-		return second(copies.UndoEpochCopy(c.petra, &epochsv1.UndoEpochCopyRequest{IdempotencyKey: key(), EpochId: c.epoch3}))
+		return second(copies.UndoEpochCopy(c.petra, back))
 	})
 	if _, err := c.copyEpoch(c.petra, true); err != nil {
 		t.Fatal(err)
@@ -151,7 +152,8 @@ func TestTakenAlong_everyStatementMayFail(t *testing.T) {
 	call("the release", true, func(_ *plans.EpochCopyService, off *offerings.Service) error {
 		return second(off.ReleaseOffering(c.admin, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: theater, OverrideReason: "besprochen"}))
 	})
+	nobody := c.preparers()
 	call("the names", true, func(copies *plans.EpochCopyService, _ *offerings.Service) error {
-		return second(copies.SaveEpochPreparers(c.admin, &epochsv1.SaveEpochPreparersRequest{IdempotencyKey: key()}))
+		return second(copies.SaveEpochPreparers(c.admin, nobody))
 	})
 }

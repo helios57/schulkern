@@ -8,7 +8,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/events"
-	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
 // Querier reads in a transaction or the pool.
@@ -77,16 +76,17 @@ func EnrolledCircle(ctx context.Context, db Querier, today time.Time, studentID,
 	return slices.DeleteFunc(circle, func(u string) bool { return u != coach[0] }), nil
 }
 
-// Seen is the SQL condition that the reader of a request may see an enrolment (row en of the student): the family sees one that came with a copy
-// only once the coach has confirmed the plan (REQ-CUST-ACAD-104). reader and day are the parameters of ReaderID and of today.
-func Seen(student, reader, day string) string {
-	return `NOT (en.quiet AND student_family(` + student + `, NULLIF(` + reader + `, '')::uuid, ` + day + `::date))`
-}
-
-// ReaderID is the person of the request, "" for a job.
-func ReaderID(ctx context.Context) string {
-	p, _ := session.PrincipalFrom(ctx)
-	return p.UserID
+// PlanUnseen tells whether everything in a plan came with a copy and the coach has not confirmed it: for the family there is nothing, so nobody of it
+// hears of the plan. A self module is never hidden.
+func PlanUnseen(ctx context.Context, db Querier, planID string) (bool, error) {
+	rows, err := db.Query(ctx, `
+		SELECT 1 FROM epoch_plans pl WHERE pl.plan_id = $1::uuid AND plan_unseen(pl.plan_id)
+		  AND NOT EXISTS (SELECT 1 FROM self_modules sm WHERE sm.student_id = pl.student_id AND sm.epoch_id = pl.epoch_id)`, planID)
+	if err != nil {
+		return false, err
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowTo[int])
+	return len(found) > 0, err
 }
 
 // OfferingCircle is who hears of a released personal offering: the circle of its student (CircleOf), and nobody while its school year is in

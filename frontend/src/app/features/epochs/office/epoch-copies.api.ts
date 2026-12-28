@@ -4,9 +4,10 @@ import { firstValueFrom } from 'rxjs';
 import {
   ChangeTakenAlongResponse,
   EpochCopyServiceDefinition,
-  EpochPreparer,
+  EpochCopy,
   GetTakenAlongResponse,
   ListEpochCopiesResponse,
+  SaveEpochPreparersResponse,
   UndoEpochCopyResponse,
 } from '../../../../gen/schulkern/epochs/v1/epoch_copies';
 import { EventStream } from '../../../core/rpc/events';
@@ -33,21 +34,27 @@ export class EpochCopiesApi {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.listEpochCopies, {}));
   }
 
-  undo(idempotencyKey: string, epochId: string): Promise<UndoEpochCopyResponse> {
+  /** Takes back the copy as it was seen; a newer one, or one with other edited drafts, is refused with ABORTED "stale". */
+  undo(idempotencyKey: string, { epochId, copyId, edited }: EpochCopy): Promise<UndoEpochCopyResponse> {
     return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.undoEpochCopy, { idempotencyKey, epochId }),
+      this.transport.request(this.service, this.service.methods.undoEpochCopy, {
+        idempotencyKey,
+        epochId,
+        copyId,
+        edited,
+      }),
     );
   }
 
-  /** Names who prepares epochs, the whole list at once. */
-  async savePreparers(userIds: string[]): Promise<readonly EpochPreparer[]> {
-    const answer = await firstValueFrom(
+  /** Names who prepares epochs, the whole list at once, made from the list of that version. */
+  savePreparers(userIds: string[], rowVersion: bigint): Promise<SaveEpochPreparersResponse> {
+    return firstValueFrom(
       this.transport.request(this.service, this.service.methods.saveEpochPreparers, {
         idempotencyKey: crypto.randomUUID(),
         userIds,
+        rowVersion,
       }),
     );
-    return answer.preparers;
   }
 
   taken(epochId: string): Promise<GetTakenAlongResponse> {

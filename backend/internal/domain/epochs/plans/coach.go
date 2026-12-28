@@ -528,6 +528,9 @@ func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPla
 		if err != nil {
 			return err
 		}
+		if err := acceptClashes(ctx, tx, now, p.UserID, req.GetStudentId(), planID, plan); err != nil {
+			return err
+		}
 		// From now on the family sees what came with a copy (REQ-CUST-ACAD-104).
 		if _, err := tx.Exec(ctx, `UPDATE enrolments SET quiet = false WHERE plan_id = $1::uuid AND quiet`, planID); err != nil {
 			return err
@@ -584,8 +587,19 @@ func (c *CoachService) ReturnPlan(ctx context.Context, req *epochsv1.ReturnPlanR
 			WHERE plan_id = $1::uuid`, planID, note, p.UserID, now); err != nil {
 			return err
 		}
+		// A plan that is empty for the family, because everything in it came with a copy, is nothing it hears of.
+		empty, err := catalog.PlanUnseen(ctx, tx, planID)
+		if err != nil {
+			return err
+		}
+		var unseen []string
+		if empty {
+			if unseen, err = c.s.family(ctx, tx, now, req.GetStudentId()); err != nil {
+				return err
+			}
+		}
 		if err := c.tell(ctx, tx, p, now, req.GetStudentId(), notify.Notice{Kind: KindPlanReturned,
-			Params: notify.Params{Before: strconv.Itoa(e.Number), Message: note}}); err != nil {
+			Params: notify.Params{Before: strconv.Itoa(e.Number), Message: note}}, unseen...); err != nil {
 			return err
 		}
 		out.Plan, err = c.s.answer(ctx, tx, now, p.UserID, req.GetStudentId(), e.ID)
@@ -686,12 +700,13 @@ func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTarge
 }
 
 // tell writes the notice to the student's circle (herself, her guardians with custody or academic view,
-// her coach; never the actor) and sends the live event to them and the office.
-func (c *CoachService) tell(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student string, n notify.Notice) error {
+// her coach; never the actor, never `skip`) and sends the live event to them and the office.
+func (c *CoachService) tell(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student string, n notify.Notice, skip ...string) error {
 	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
 	if err != nil {
 		return err
 	}
+	circle = without(circle, skip)
 	n.SubjectKind, n.SubjectID = notify.SubjectStudent, student
 	b := notify.NewBatch(p.UserID, now)
 	if _, err := b.Add(ctx, tx, n, circle...); err != nil {

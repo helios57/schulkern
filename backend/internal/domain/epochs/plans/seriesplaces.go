@@ -77,12 +77,8 @@ func placesOf(ctx context.Context, db querier, now time.Time, seriesID, student 
 		SELECT s.settled_at IS NOT NULL,
 		       NOT EXISTS (SELECT 1 FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
 		                   WHERE o.series_id = s.series_id AND o.status = 'RELEASED' AND o.max_participants > 0 AND upper(e.active_period) > $2::date
-		                     AND (SELECT count(*) FROM enrolments c JOIN epoch_plans cp ON cp.plan_id = c.plan_id
-		                          WHERE c.offering_id = o.offering_id AND c.status = 'CONFIRMED' AND NOT c.trial
-		                            AND cp.student_id <> $3::uuid) >= o.max_participants),
-		       coalesce((SELECT max(w.draw_position) FROM enrolments w JOIN epoch_plans wp ON wp.plan_id = w.plan_id
-		                 JOIN module_offerings wo ON wo.offering_id = w.offering_id
-		                 WHERE wo.series_id = s.series_id AND w.status = 'WAITLISTED' AND wp.student_id <> $3::uuid), 0)::integer,
+		                     AND places_taken(o.offering_id, $3::uuid) >= o.max_participants),
+		       coalesce((SELECT max(waitlist_end(wo.offering_id, $3::uuid)) FROM module_offerings wo WHERE wo.series_id = s.series_id), 0)::integer,
 		       coalesce((SELECT min(w.draw_position) FROM enrolments w JOIN epoch_plans wp ON wp.plan_id = w.plan_id
 		                 JOIN module_offerings wo ON wo.offering_id = w.offering_id
 		                 WHERE wo.series_id = s.series_id AND w.status = 'WAITLISTED' AND wp.student_id = $3::uuid), 0)::integer
@@ -316,7 +312,7 @@ func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e
 	// The places: what the fullest offering whose epoch has not ended leaves free.
 	var places int
 	if err := tx.QueryRow(ctx, `
-		SELECT coalesce(min(o.max_participants - (SELECT count(*) FROM enrolments c WHERE c.offering_id = o.offering_id AND c.status = 'CONFIRMED' AND NOT c.trial)), 0)::integer
+		SELECT coalesce(min(o.max_participants - places_taken(o.offering_id, NULL)), 0)::integer
 		FROM module_offerings o JOIN epochs x ON x.epoch_id = o.epoch_id
 		WHERE o.series_id = $1::uuid AND o.status = 'RELEASED' AND o.max_participants > 0 AND upper(x.active_period) > $2::date`, seriesID, day).Scan(&places); err != nil {
 		return err

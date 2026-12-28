@@ -303,7 +303,7 @@ func (s *Service) SaveSelfReflection(ctx context.Context, req *epochsv1.SaveSelf
 				return err
 			}
 			r.stored = raw
-			circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), r.student)
+			circle, err := catalog.EnrolledCircle(ctx, tx, catalog.Day(now), r.student, r.offering)
 			if err != nil {
 				return err
 			}

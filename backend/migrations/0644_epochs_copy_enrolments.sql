@@ -19,9 +19,31 @@ CREATE TABLE epoch_preparers (
 );
 COMMENT ON TABLE epoch_preparers IS 'retention: OPERATIONAL (who prepares the epochs)';
 
--- The one copy of a whole epoch into another. It goes with its undo, and an epoch can be copied into again.
+-- The version of the list: a save names the one it was made from, so of two school admins the second does not undo the first unseen.
+CREATE TABLE epoch_preparers_version (
+    one         boolean PRIMARY KEY DEFAULT true CHECK (one),
+    row_version bigint  NOT NULL
+);
+INSERT INTO epoch_preparers_version (row_version) VALUES (1);
+COMMENT ON TABLE epoch_preparers_version IS 'retention: NONE (no personal data)';
+
+-- Whoever has no role of the team any more (teacher 4, secretary 8, school admin 256: authz) is named no more: with a new role the right does not come
+-- back by itself.
+CREATE FUNCTION epoch_preparer_left() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+    DELETE FROM epoch_preparers WHERE user_id = NEW.user_id;
+    IF FOUND THEN
+        UPDATE epoch_preparers_version SET row_version = row_version + 1;
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE TRIGGER epoch_preparers_leave AFTER UPDATE OF roles ON users FOR EACH ROW WHEN (NEW.roles & 268 = 0 AND OLD.roles & 268 <> 0)
+    EXECUTE FUNCTION epoch_preparer_left();
+
+-- The one copy of a whole epoch into another. It goes with its undo, and an epoch can be copied into again: the new copy has another ID, which an undo names.
 CREATE TABLE epoch_copies (
-    epoch_id        uuid        PRIMARY KEY REFERENCES epochs (epoch_id) ON DELETE CASCADE,
+    copy_id         uuid        PRIMARY KEY DEFAULT uuidv7(),
+    epoch_id        uuid        NOT NULL UNIQUE REFERENCES epochs (epoch_id) ON DELETE CASCADE,
     source_epoch_id uuid        NOT NULL REFERENCES epochs (epoch_id) ON DELETE CASCADE,
     with_enrolments boolean     NOT NULL,
     copied_by       uuid        REFERENCES users (user_id) ON DELETE SET NULL,
@@ -64,6 +86,29 @@ CREATE FUNCTION student_family(p_student uuid, p_user uuid, p_day date) RETURNS 
     SELECT EXISTS (SELECT 1 FROM students WHERE student_id = p_student AND user_id = p_user)
         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
                    WHERE sg.student_id = p_student AND g.user_id = p_user AND sg.valid_period @> p_day)
+$$;
+
+-- How many places of an offering are taken, but for those of one student: counted for everybody alike, also with the enrolments the reader does not see
+-- yet, so nobody gets a place that is not there.
+CREATE FUNCTION places_taken(p_offering uuid, p_but uuid) RETURNS integer LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
+    SELECT count(*)::integer FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+    WHERE en.offering_id = p_offering AND en.status = 'CONFIRMED' AND NOT en.trial AND pl.student_id IS DISTINCT FROM p_but
+$$;
+
+-- The last place of the waitlist of an offering, counted in the same way.
+CREATE FUNCTION waitlist_end(p_offering uuid, p_but uuid) RETURNS integer LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
+    SELECT coalesce(max(en.draw_position), 0)::integer FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+    WHERE en.offering_id = p_offering AND en.status = 'WAITLISTED' AND pl.student_id IS DISTINCT FROM p_but
+$$;
+
+-- Whether a plan holds nothing but enrolments its family does not see yet: for the family it is empty, whatever the staff did with it.
+CREATE FUNCTION plan_unseen(p_plan uuid) RETURNS boolean LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
+    SELECT coalesce(bool_and(quiet), false) FROM enrolments WHERE plan_id = p_plan AND status <> 'CANCELLED'
+$$;
+
+-- The family picks the very offering herself: the enrolment it does not see is hers from now on.
+CREATE FUNCTION enrolment_picked(p_plan uuid, p_offering uuid) RETURNS void LANGUAGE sql SET search_path = public, pg_temp AS $$
+    UPDATE enrolments SET quiet = false WHERE plan_id = p_plan AND offering_id = p_offering AND quiet
 $$;
 
 -- An epoch is not made twice: no two of a school year share a day, unless the school admin saved the overlap with a reason (EPOCHS_OVERLAP).

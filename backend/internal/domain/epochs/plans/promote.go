@@ -33,7 +33,7 @@ func (s *Service) promoteBy(ctx context.Context, tx pgx.Tx, now time.Time, actor
 	var title, module, epoch, personal, run string
 	var version int64
 	err := tx.QueryRow(ctx, `
-		SELECT coalesce(o.max_participants, 0), (SELECT count(*) FROM enrolments c WHERE c.offering_id = o.offering_id AND c.status = 'CONFIRMED' AND NOT c.trial)::integer,
+		SELECT coalesce(o.max_participants, 0), places_taken(o.offering_id, NULL),
 		       m.title || coalesce(' · ' || o.group_label, ''), o.module_id::text, o.epoch_id::text, coalesce(o.personal_for_student_id::text, ''),
 		       o.row_version, coalesce((SELECT draw_run_id::text FROM draw_runs d WHERE d.offering_id = o.offering_id), '')
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
@@ -57,7 +57,7 @@ func (s *Service) promoteBy(ctx context.Context, tx pgx.Tx, now time.Time, actor
 	}
 	for {
 		// Counted again each round: the promotion of the place she leaves can fill this offering in turn.
-		if err := tx.QueryRow(ctx, `SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial`, offeringID).Scan(&taken); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT places_taken($1::uuid, NULL)`, offeringID).Scan(&taken); err != nil {
 			return err
 		}
 		if taken >= max {

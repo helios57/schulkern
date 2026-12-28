@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
@@ -62,12 +63,12 @@ func (c *EpochCopyService) ListEpochCopies(ctx context.Context, _ *epochsv1.List
 	rows, err := c.s.pool.Query(ctx, `
 		SELECT c.epoch_id::text, se.number, coalesce(u.first_name || ' ' || u.last_name, ''), c.copied_at, c.with_enrolments, count(o.offering_id)::integer,
 		       (count(*) FILTER (WHERE o.row_version <> x.row_version))::integer, coalesce(bool_or(o.status <> 'DRAFT'), false),
-		       $1 OR c.copied_by = $2::uuid
+		       $1 OR c.copied_by = $2::uuid, c.copy_id::text
 		FROM epoch_copies c JOIN epochs e ON e.epoch_id = c.epoch_id JOIN epochs se ON se.epoch_id = c.source_epoch_id
 		LEFT JOIN users u ON u.user_id = c.copied_by
 		LEFT JOIN epoch_copy_offerings x ON x.epoch_id = c.epoch_id LEFT JOIN module_offerings o ON o.offering_id = x.offering_id
 		WHERE $1 OR year_released(e.academic_year_id)
-		GROUP BY c.epoch_id, se.number, u.first_name, u.last_name, c.copied_at, c.with_enrolments, c.copied_by ORDER BY c.copied_at, c.epoch_id`, admin, p.UserID)
+		GROUP BY c.copy_id, c.epoch_id, se.number, u.first_name, u.last_name, c.copied_at, c.with_enrolments, c.copied_by ORDER BY c.copied_at, c.epoch_id`, admin, p.UserID)
 	if err != nil {
 		return nil, c.s.done("listing the copies", err)
 	}
@@ -75,13 +76,16 @@ func (c *EpochCopyService) ListEpochCopies(ctx context.Context, _ *epochsv1.List
 		var x epochsv1.EpochCopy
 		var at time.Time
 		var may *bool
-		err := r.Scan(&x.EpochId, &x.SourceNumber, &x.CopiedByName, &at, &x.WithEnrolments, &x.Offerings, &x.Edited, &x.Released, &may)
+		err := r.Scan(&x.EpochId, &x.SourceNumber, &x.CopiedByName, &at, &x.WithEnrolments, &x.Offerings, &x.Edited, &x.Released, &may, &x.CopyId)
 		at = at.In(clock.Zurich)
 		x.CopiedOn, x.CopiedAt = &commonv1.LocalDate{Year: int32(at.Year()), Month: int32(at.Month()), Day: int32(at.Day())}, at.Format("15:04")
 		x.CanUndo = may != nil && *may && !x.Released
 		return &x, err
 	}); err != nil {
 		return nil, c.s.done("listing the copies", err)
+	}
+	if err := c.s.pool.QueryRow(ctx, `SELECT row_version FROM epoch_preparers_version`).Scan(&out.PreparersVersion); err != nil {
+		return nil, c.s.done("listing who prepares the epochs", err)
 	}
 	if out.Preparers, err = preparers(ctx, c.s.pool, `u.user_id IN (SELECT user_id FROM epoch_preparers)`); err != nil {
 		return nil, c.s.done("listing who prepares the epochs", err)
@@ -124,6 +128,10 @@ func (c *EpochCopyService) UndoEpochCopy(ctx context.Context, req *epochsv1.Undo
 	if !isUUID(epochID) {
 		return nil, status.Error(codes.InvalidArgument, "epoch_id")
 	}
+	seen := offerings.SeenCopy{Edited: int(req.GetEdited())}
+	if id, err := uuid.Parse(req.GetCopyId()); err == nil {
+		seen.ID = id.String()
+	}
 	out := &epochsv1.UndoEpochCopyResponse{}
 	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "UndoEpochCopy", out, func(tx pgx.Tx, now time.Time) error {
 		admin, err := catalog.Prepares(ctx, tx, p)
@@ -147,7 +155,7 @@ func (c *EpochCopyService) UndoEpochCopy(ctx context.Context, req *epochsv1.Undo
 		if err != nil {
 			return err
 		}
-		gone, err := c.off.RemoveCopy(ctx, tx, now, p, epochID, func(by string) error {
+		gone, err := c.off.RemoveCopy(ctx, tx, now, p, epochID, seen, func(by string) error {
 			if admin || by == p.UserID {
 				return nil
 			}
@@ -204,8 +212,11 @@ func (c *EpochCopyService) SaveEpochPreparers(ctx context.Context, req *epochsv1
 	}
 	out := &epochsv1.SaveEpochPreparersResponse{}
 	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "SaveEpochPreparers", out, func(tx pgx.Tx, now time.Time) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('epoch_preparers'))`); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT row_version FROM epoch_preparers_version FOR UPDATE`).Scan(&out.RowVersion); err != nil {
 			return err
+		}
+		if out.RowVersion != req.GetRowVersion() {
+			return catalog.ErrStale
 		}
 		before, err := preparers(ctx, tx, `u.user_id IN (SELECT user_id FROM epoch_preparers)`)
 		if err != nil {
@@ -240,6 +251,9 @@ func (c *EpochCopyService) SaveEpochPreparers(ctx context.Context, req *epochsv1
 			return err
 		}
 		if out.Preparers, err = preparers(ctx, tx, `u.user_id IN (SELECT user_id FROM epoch_preparers)`); err != nil || len(added)+len(removed) == 0 {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `UPDATE epoch_preparers_version SET row_version = row_version + 1 RETURNING row_version`).Scan(&out.RowVersion); err != nil {
 			return err
 		}
 		b := notify.NewBatch(p.UserID, now)

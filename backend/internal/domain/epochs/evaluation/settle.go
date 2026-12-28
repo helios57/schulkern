@@ -45,7 +45,7 @@ func Settle(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, 
 	if len(list) == 0 || openOf(list) > 0 {
 		return nil
 	}
-	if _, err := tellStudentAndCoach(ctx, tx, batch, now, planID, student, e, 0); err != nil {
+	if _, err := tellStudentAndCoach(ctx, tx, batch, now, planID, student, e, list); err != nil {
 		return err
 	}
 	return progressChanged(ctx, tx, now, student, epoch)
@@ -70,19 +70,31 @@ func doneNotice(student, epoch string, number, open int) notify.Notice {
 	return n
 }
 
-// tellStudentAndCoach writes the notice to the student and her coach (catalog.CoachFor), marks the plan and returns whom it told.
-func tellStudentAndCoach(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, planID, student string, e catalog.Epoch, open int) ([]string, error) {
+// tellStudentAndCoach writes the notice to the student and her coach (catalog.CoachFor), marks the plan and returns whom it told. The student
+// hears of the modules she knows (seenOf): how many of those are open, and nothing while she knows none.
+func tellStudentAndCoach(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, planID, student string, e catalog.Epoch, list []module) ([]string, error) {
 	coach, err := catalog.CoachFor(ctx, tx, catalog.Day(now), student)
 	if err != nil {
 		return nil, err
 	}
-	var to []string
-	if err := tx.QueryRow(ctx, `SELECT array_remove(ARRAY[(SELECT user_id::text FROM students WHERE student_id = $1::uuid), NULLIF($2, '')], NULL)`,
-		student, coach).Scan(&to); err != nil {
+	var herself string
+	if err := tx.QueryRow(ctx, `SELECT coalesce(user_id::text, '') FROM students WHERE student_id = $1::uuid`, student).Scan(&herself); err != nil {
 		return nil, err
 	}
-	if _, err := batch.Add(ctx, tx, doneNotice(student, e.ID, e.Number, open), to...); err != nil {
-		return nil, err
+	var to []string
+	seen := seenOf(list)
+	for _, n := range []struct {
+		user string
+		open int
+		skip bool
+	}{{herself, openOf(seen), len(seen) == 0}, {coach, openOf(list), false}} {
+		if n.user == "" || n.skip {
+			continue
+		}
+		if _, err := batch.Add(ctx, tx, doneNotice(student, e.ID, e.Number, n.open), n.user); err != nil {
+			return nil, err
+		}
+		to = append(to, n.user)
 	}
 	_, err = tx.Exec(ctx, `UPDATE epoch_plans SET completions_notified_at = $2 WHERE plan_id = $1::uuid`, planID, now)
 	return to, err

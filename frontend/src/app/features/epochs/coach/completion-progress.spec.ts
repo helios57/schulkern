@@ -1,3 +1,4 @@
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
@@ -83,7 +84,14 @@ describe('the completions of a coachee’s epoch', () => {
     const c = await card(base, () => Promise.reject(new Error('offline')));
     c.at('coach.done.notify')!.click();
     await c.settle();
-    expect(c.at('coach.done.failed')).not.toBeNull();
+    expect(c.text('coach.done.failed')).toContain('noch einmal versuchen');
+    TestBed.resetTestingModule();
+    const copied = await card(base, () =>
+      Promise.reject(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'plan_not_confirmed')),
+    );
+    copied.at('coach.done.notify')!.click();
+    await copied.settle();
+    expect(copied.text('coach.done.failed')).toContain('Bestätige zuerst den Plan.');
     TestBed.resetTestingModule();
     const auto = await card({ ...base, open: 1, parentsNotifiedOn: { year: 2027, month: 1, day: 4 } }, never);
     expect(auto.text('coach.done.line')).toBe('Eltern benachrichtigt am 04.01.2027 (automatisch)');

@@ -470,3 +470,46 @@ func TestTheRollOutTellsOnlyTheGuardians(t *testing.T) {
 		}
 	}
 }
+
+// What came with a copy and was never confirmed is unknown to the family (REQ-CUST-ACAD-104): no notice of its completion reaches her, on the last entry, by
+// the coach or on the first day of the next epoch; the coach hears. Of a plan with an enrolment she knows she hears of that one alone.
+func TestTheFamilyHearsNothingOfWhatItDoesNotSee(t *testing.T) {
+	s := newSite(t)
+	olivia, finn := s.student("Olivia", "Nyffeler"), s.student("Finn", "Gerber")
+	wood := s.offering("Holzwerkstatt III", 4, 1, 2, olivia, finn)
+	history := s.offering("Geschichte: Entdeckungen", 1, 1, 1, finn)
+	s.exec(`UPDATE enrolments SET quiet = true WHERE offering_id = $1::uuid`, wood)
+	s.saveEpoch(2, 0)
+	s.at(2026, 12, 16, 9)
+	s.record(s.teacherOf(wood), wood, done, olivia)
+	s.record(s.teacherOf(history), history, done, finn)
+	coach := s.coachOf(olivia)
+	if s.told(evaluation.KindCompletionsDone, coach, olivia) != 1 || s.told(evaluation.KindCompletionsDone, s.accountOf(olivia)) != 0 {
+		t.Errorf("the last entry: coach %d, student %d", s.told(evaluation.KindCompletionsDone, coach, olivia), s.told(evaluation.KindCompletionsDone, s.accountOf(olivia)))
+	}
+	if _, err := s.notifyParents(s.as(coach), olivia); code(err) != codes.FailedPrecondition || says(err) != "plan_not_confirmed" {
+		t.Errorf("the coach tells the parents: %v", err)
+	}
+	if n := s.n(`SELECT count(*) FROM domain_events WHERE type LIKE '%CompletionsChanged' AND 'user:' || $1 = ANY(scopes)`, s.accountOf(olivia)); n != 0 {
+		t.Errorf("%d live events for the student", n)
+	}
+	s.at(2027, 1, 4, 6)
+	s.run()
+	for _, u := range append([]string{s.accountOf(olivia)}, s.parents(olivia)...) {
+		if s.told(evaluation.KindCompletionsDone, u, olivia) != 0 {
+			t.Error("somebody of Olivia's family is told on the first day")
+		}
+	}
+	open := func(user string) int {
+		return s.n(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND subject_id = $3::uuid AND payload = $4`,
+			evaluation.KindCompletionsDone, user, finn, doneWith("1"))
+	}
+	for _, u := range append([]string{s.accountOf(finn)}, s.parents(finn)...) {
+		if s.told(evaluation.KindCompletionsDone, u, finn) != 1 || open(u) != 0 {
+			t.Errorf("Finn's family: %d notices, %d with one open", s.told(evaluation.KindCompletionsDone, u, finn), open(u))
+		}
+	}
+	if open(s.coachOf(finn)) != 1 {
+		t.Error("Finn's coach does not hear of the open module")
+	}
+}

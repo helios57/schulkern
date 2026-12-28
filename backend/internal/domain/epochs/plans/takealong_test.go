@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -38,7 +39,7 @@ type copySite struct {
 
 func newCopySite(t *testing.T) *copySite {
 	t.Helper()
-	c := &copySite{ruleSite: newRuleSite(t)}
+	c := &copySite{ruleSite: newRuleSiteOn(t, newSiteWith(t, true))}
 	c.copies, c.coach = plans.NewEpochCopyService(c.site.svc, c.off), plans.NewCoachService(c.site.svc)
 	c.petraID = c.id(`SELECT user_id::text FROM users WHERE last_name = 'Lang'`)
 	c.epoch2, c.epoch3 = c.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`), c.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
@@ -52,10 +53,36 @@ func newCopySite(t *testing.T) *copySite {
 	for _, level := range []string{c.noraLevel, c.leoLevel} {
 		c.copyRule(level, true)
 	}
-	if _, err := c.copies.SaveEpochPreparers(c.admin, &epochsv1.SaveEpochPreparersRequest{IdempotencyKey: key(), UserIds: []string{c.petraID}}); err != nil {
+	if _, err := c.copies.SaveEpochPreparers(c.admin, c.preparers(c.petraID)); err != nil {
 		t.Fatal(err)
 	}
 	return c
+}
+
+// preparers names persons on the list as it stands.
+func (c *copySite) preparers(ids ...string) *epochsv1.SaveEpochPreparersRequest {
+	c.t.Helper()
+	list, err := c.copies.ListEpochCopies(c.admin, &epochsv1.ListEpochCopiesRequest{})
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	return &epochsv1.SaveEpochPreparersRequest{IdempotencyKey: key(), UserIds: ids, RowVersion: list.PreparersVersion}
+}
+
+// seen is the undo of the copy of an epoch as the school admin sees it now.
+func (c *copySite) seen(epoch string) *epochsv1.UndoEpochCopyRequest {
+	c.t.Helper()
+	list, err := c.copies.ListEpochCopies(c.admin, &epochsv1.ListEpochCopiesRequest{})
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	req := &epochsv1.UndoEpochCopyRequest{IdempotencyKey: key(), EpochId: epoch}
+	for _, x := range list.Copies {
+		if x.EpochId == epoch {
+			req.CopyId, req.Edited = x.CopyId, x.Edited
+		}
+	}
+	return req
 }
 
 func (c *copySite) copyRule(level string, on bool) {
@@ -217,7 +244,7 @@ func TestTakenAlong_everyState(t *testing.T) {
 		t.Errorf("the confirmed plan holds %d", n)
 	}
 	// A released offering keeps the copy.
-	if _, err := c.copies.UndoEpochCopy(c.admin, &epochsv1.UndoEpochCopyRequest{IdempotencyKey: key(), EpochId: c.epoch3}); code(err) != codes.FailedPrecondition || refusal(err) != "released" {
+	if _, err := c.copies.UndoEpochCopy(c.admin, c.seen(c.epoch3)); code(err) != codes.FailedPrecondition || refusal(err) != "released" {
 		t.Errorf("the undo after a release: %v", err)
 	}
 	list, err := c.copies.ListEpochCopies(c.petra, &epochsv1.ListEpochCopiesRequest{})
@@ -334,7 +361,7 @@ func TestCopyEpoch_once(t *testing.T) {
 		t.Fatal(err)
 	}
 	undo := func(ctx context.Context, epoch string) (*epochsv1.UndoEpochCopyResponse, error) {
-		return c.copies.UndoEpochCopy(ctx, &epochsv1.UndoEpochCopyRequest{IdempotencyKey: key(), EpochId: epoch})
+		return c.copies.UndoEpochCopy(ctx, c.seen(epoch))
 	}
 	if _, err := undo(c.lukas, c.epoch3); code(err) != codes.PermissionDenied || refusal(err) != "preparer" {
 		t.Errorf("a teacher takes it back: %v", err)
@@ -349,6 +376,17 @@ func TestCopyEpoch_once(t *testing.T) {
 	if err != nil || len(list.Copies) != 1 || list.Copies[0].Offerings != 2 || list.Copies[0].Edited != 1 || !list.Copies[0].CanUndo {
 		t.Errorf("before the undo: %v %v", list, err)
 	}
+	// What she clicks is the copy she sees, with as many edited drafts: a draft edited since, or another copy, and nothing goes.
+	old := c.seen(c.epoch3)
+	stale := func(name string, req *epochsv1.UndoEpochCopyRequest) {
+		t.Helper()
+		before := drafts()
+		if _, err := c.copies.UndoEpochCopy(c.admin, req); code(err) != codes.Aborted || refusal(err) != "stale" || drafts() != before {
+			t.Errorf("%s: %v, %d drafts, before %d", name, err, drafts(), before)
+		}
+	}
+	stale("one draft edited fewer", &epochsv1.UndoEpochCopyRequest{IdempotencyKey: key(), EpochId: c.epoch3, CopyId: old.CopyId})
+	stale("no copy named", &epochsv1.UndoEpochCopyRequest{IdempotencyKey: key(), EpochId: c.epoch3, Edited: 1})
 	c.exec(`DELETE FROM notifications`)
 	gone, err := undo(c.petra, c.epoch3)
 	if err != nil || gone.Removed != 2 || gone.Edited != 1 || drafts() != 1 || c.count(`SELECT count(*)::integer FROM taken_along`) != 0 {
@@ -363,6 +401,10 @@ func TestCopyEpoch_once(t *testing.T) {
 	// The copy of somebody else is not hers to take back; and copying is possible again.
 	if _, err := c.copyEpoch(c.admin, false); err != nil {
 		t.Fatalf("a copy after the undo: %v", err)
+	}
+	stale("the copy from before the undo", &epochsv1.UndoEpochCopyRequest{IdempotencyKey: key(), EpochId: c.epoch3, CopyId: old.CopyId})
+	if _, err := c.copies.UndoEpochCopy(c.petra, &epochsv1.UndoEpochCopyRequest{IdempotencyKey: key(), EpochId: c.epoch3, CopyId: old.CopyId}); refusal(err) != "stale" {
+		t.Errorf("her own copy from before, while another stands there: %v", err)
 	}
 	if n := c.count(`SELECT count(*)::integer FROM taken_along`); n != 0 {
 		t.Errorf("a copy of the offerings alone takes %d children along", n)
@@ -429,13 +471,15 @@ func TestEpochPreparers(t *testing.T) {
 	}
 	// Naming: the school's team alone; whoever is added or removed hears it once.
 	name := func(ids ...string) error {
-		return second(c.copies.SaveEpochPreparers(c.admin, &epochsv1.SaveEpochPreparersRequest{IdempotencyKey: key(), UserIds: ids}))
+		return second(c.copies.SaveEpochPreparers(c.admin, c.preparers(ids...)))
 	}
 	for _, bad := range []string{"petra", c.noraUser, key()} {
 		if err := name(c.petraID, bad); code(err) != codes.InvalidArgument || refusal(err) != "user_ids" {
 			t.Errorf("%s is named: %v", bad, err)
 		}
 	}
+	// Two school admins: who saves an older list changes nothing.
+	late := c.preparers(c.petraID, c.lukasID)
 	if err := name(c.lukasID); err != nil {
 		t.Fatal(err)
 	}
@@ -447,6 +491,27 @@ func TestEpochPreparers(t *testing.T) {
 	}
 	if got, err := c.copies.ListEpochCopies(c.admin, &epochsv1.ListEpochCopiesRequest{}); err != nil || !got.Admin || len(got.Candidates) < 3 || len(got.Preparers) != 1 {
 		t.Errorf("the school admin: %v %v", got, err)
+	}
+	if _, err := c.copies.SaveEpochPreparers(c.admin, late); code(err) != codes.Aborted || refusal(err) != "stale" {
+		t.Errorf("an older list is saved: %v", err)
+	}
+	if n := c.count(`SELECT count(*)::integer FROM epoch_preparers`); n != 1 {
+		t.Errorf("%d persons are named", n)
+	}
+	// With her last role of the team the right ends, and it does not come back with a new role; another role beside it changes nothing.
+	open := c.preparers(c.petraID)
+	c.exec(`UPDATE users SET roles = roles | 32 WHERE user_id = $1::uuid`, c.lukasID)
+	if n := c.count(`SELECT count(*)::integer FROM epoch_preparers`); n != 1 {
+		t.Error("another role takes the right away")
+	}
+	roles := c.count(`SELECT roles FROM users WHERE user_id = $1::uuid`, c.lukasID)
+	c.exec(`UPDATE users SET roles = 32 WHERE user_id = $1::uuid`, c.lukasID)
+	c.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, c.lukasID, roles)
+	if n := c.count(`SELECT count(*)::integer FROM epoch_preparers`); n != 0 {
+		t.Error("the right came back with the role")
+	}
+	if _, err := c.copies.SaveEpochPreparers(c.admin, open); refusal(err) != "stale" {
+		t.Errorf("the list from before she left: %v", err)
 	}
 }
 
@@ -521,19 +586,80 @@ func TestTakenAlong_singleOffering(t *testing.T) {
 	if done := c.release(owner, id, "besprochen"); done.Enrolled != 3 {
 		t.Errorf("the release with a reason: %v", done)
 	}
-	// A family that picks the offering herself sees it from then on.
-	if _, err := c.enrol(c.noraCtx, id, ""); err == nil {
-		if n, _ := c.inPlan(c.noraCtx, c.nora); n != 1 {
-			t.Errorf("she sees %d after her own pick", n)
-		}
-	} else if refusal(err) != "window_not_open" {
-		t.Errorf("her own pick: %v", err)
+	// A family that picks the offering herself sees it from then on: hers, as it would have been without the copy (an agreement is still to be made).
+	c.clock.Set(time.Date(2026, 12, 8, 10, 0, 0, 0, clock.Zurich))
+	picked, err := c.enrol(c.noraCtx, id, "")
+	if err != nil || picked.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || !slices.Contains(picked.Enrolment.Warnings, "RULE_AGREEMENT") {
+		t.Fatalf("her own pick: %v %v", picked, err)
+	}
+	if n, quiet := c.inPlan(c.noraCtx, c.nora); n != 1 || quiet {
+		t.Errorf("she sees %d after her own pick, marked %v", n, quiet)
+	}
+	if n := c.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND quiet`, id); n != 2 {
+		t.Errorf("%d of the others are unseen, want 2", n)
 	}
 	// Without the setting of the level nobody comes along, also when a call asks for it.
 	c.copyRule(c.noraLevel, false)
 	c.copyRule(c.leoLevel, false)
 	if got := copyOne(true); got.Taken != 0 || got.NotTaken != 0 || got.Offering.CopiesEnrolments {
 		t.Errorf("a level that copies none: %v", got)
+	}
+}
+
+// A plan with nothing but what came with the copy is empty for the family: that the coach sends it back is nothing it hears of. With an entry of her own it is.
+func TestTakenAlong_returnedPlan(t *testing.T) {
+	t.Parallel()
+	c := newCopySite(t)
+	if _, err := c.copyEpoch(c.petra, true); err != nil {
+		t.Fatal(err)
+	}
+	c.release(c.admin, c.draft("Töpfern"), "besprochen")
+	mirjam := c.id(`SELECT g.user_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id WHERE sg.student_id = $1::uuid AND u.first_name = 'Mirjam'`, c.nora)
+	nora := c.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, c.nora)
+	told := func() int { return c.notices(mirjam, plans.KindPlanReturned) + c.notices(nora, plans.KindPlanReturned) }
+	back := func() {
+		t.Helper()
+		c.exec(`UPDATE epoch_plans SET state = 'SUBMITTED', submitted_at = '2026-10-06' WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, c.nora, c.epoch3)
+		if _, err := c.coach.ReturnPlan(c.lukas, &epochsv1.ReturnPlanRequest{IdempotencyKey: key(), StudentId: c.nora, EpochId: c.epoch3, Note: "Bitte noch einmal ansehen."}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	back()
+	if n := told(); n != 0 {
+		t.Errorf("the family has %d notices about a plan that is empty for it", n)
+	}
+	c.exec(`UPDATE enrolments SET quiet = false WHERE offering_id = $1::uuid`, c.draft("Töpfern"))
+	back()
+	if n := told(); n != 2 {
+		t.Errorf("the family has %d notices about its plan, want one each", n)
+	}
+}
+
+// Whoever copies hears the number of the children the list shows her: her own child, and one a pickup restriction keeps from her, are in neither.
+func TestTakenAlong_countsWhatIsListed(t *testing.T) {
+	t.Parallel()
+	c := newCopySite(t)
+	c.exec(`WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, '2026-08-01', '2026-08-01') RETURNING guardian_id)
+		INSERT INTO student_guardians SELECT $2::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-01,)' FROM g`, c.petraID, c.leo)
+	c.exec(`INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at)
+		VALUES ($1::uuid, 'Petra Lang', $2::uuid, 'KESB', '[2026-08-01,)', '2026-08-01')`, c.mael, c.petraID)
+	got, err := c.copyEpoch(c.petra, true)
+	if err != nil || got.Copied != 2 {
+		t.Fatalf("the copy: %v %v", got, err)
+	}
+	listed := 0
+	list, err := c.copies.GetTakenAlong(c.petra, &epochsv1.GetTakenAlongRequest{EpochId: c.epoch3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range list.Offerings {
+		listed += len(o.Children)
+	}
+	if int(got.Taken+got.NotTaken) != listed || listed != 2 {
+		t.Errorf("%d taken and %d not, %d listed; want 2", got.Taken, got.NotTaken, listed)
+	}
+	if n := c.count(`SELECT count(*)::integer FROM taken_along`); n != 6 {
+		t.Errorf("%d children stand beside the drafts, want all 6", n)
 	}
 }
 

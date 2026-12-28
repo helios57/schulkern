@@ -31,7 +31,11 @@ type coachSite struct {
 // newCoachSite turns *Coaching-Termine* on for the default grid.
 func newCoachSite(t *testing.T) *coachSite {
 	t.Helper()
-	s := newSite(t)
+	return newCoachSiteOn(t, newSite(t))
+}
+
+func newCoachSiteOn(t *testing.T, s *site) *coachSite {
+	t.Helper()
 	c := &coachSite{site: s, svc: plans.NewCoachingService(s.svc)}
 	c.lukasID = s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`)
 	c.lukas = s.as(c.lukasID)

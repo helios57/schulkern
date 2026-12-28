@@ -19,12 +19,13 @@ service EpochCopyService {
   // Takes the copy of a whole epoch back (once per idempotency key): its drafts and the children taken along with them go, also drafts somebody
   // edited since; what somebody made herself stays, and the epoch can be copied into again. Who copied and the school admin, everyone else is
   // PERMISSION_DENIED "preparer". The teachers of the drafts and the coaches of the children are told. INVALID_ARGUMENT "idempotency_key" or
-  // "epoch_id"; NOT_FOUND "copy" for an epoch without a copy; FAILED_PRECONDITION "released" once an offering of the copy was released.
+  // "epoch_id"; NOT_FOUND "copy" for an epoch without a copy; FAILED_PRECONDITION "released" once an offering of the copy was released; ABORTED
+  // "stale" when the epoch holds another copy than the one the caller saw, or more or fewer of its drafts were edited: nothing goes.
   rpc UndoEpochCopy(UndoEpochCopyRequest) returns (UndoEpochCopyResponse);
   // Names the persons who prepare epochs beside the school admin, the whole list at once (the school admin, once per idempotency key): they make
   // an epoch of a released school year, enter its days until its first offering is released, copy an epoch into it once and take their own copy
   // back, and nothing else. Whoever is added or removed is told. INVALID_ARGUMENT "idempotency_key" or "user_ids" (malformed, or nobody of the
-  // team who can sign in).
+  // team who can sign in); ABORTED "stale" when the list changed since the caller read it.
   rpc SaveEpochPreparers(SaveEpochPreparersRequest) returns (SaveEpochPreparersResponse);
   // The children taken along with the copied offerings of an epoch, and those who were not, with the reason. The school admin and the named
   // persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child, and a child a pickup
@@ -95,6 +96,8 @@ message EpochCopy {
   bool released = 9;
   // The caller may take it back.
   bool can_undo = 10;
+  // The ID of this copy (UUID): a later copy into the same epoch has another one.
+  string copy_id = 11;
 }
 
 // A person who prepares epochs, or could be named.
@@ -120,6 +123,8 @@ message ListEpochCopiesResponse {
   bool enrolments_possible = 4;
   // The caller is the school admin, who sets everything of the page; else she prepares epochs and nothing else.
   bool admin = 5;
+  // The version of the list of persons, for SaveEpochPreparers.
+  int64 preparers_version = 6;
 }
 
 // Takes the copy of an epoch back.
@@ -128,6 +133,10 @@ message UndoEpochCopyRequest {
   string idempotency_key = 1;
   // The epoch that was filled (UUID).
   string epoch_id = 2;
+  // The copy the caller saw (EpochCopy.copy_id).
+  string copy_id = 3;
+  // How many of its drafts were edited, as the caller saw it (EpochCopy.edited).
+  int32 edited = 4;
 }
 
 // What went.
@@ -144,12 +153,16 @@ message SaveEpochPreparersRequest {
   string idempotency_key = 1;
   // The accounts (UUIDs), the whole list; empty for nobody.
   repeated string user_ids = 2;
+  // The version of the list the caller changed (ListEpochCopiesResponse.preparers_version).
+  int64 row_version = 3;
 }
 
 // The persons after the call.
 message SaveEpochPreparersResponse {
   // By name.
   repeated EpochPreparer preparers = 1;
+  // The version of the list now.
+  int64 row_version = 2;
 }
 
 // A child of the list.

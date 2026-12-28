@@ -98,7 +98,7 @@ func storedCauses(list []string) causes {
 }
 
 // planChoices is everything that holds a time in the plan: its active enrolments and approved self modules.
-func planChoices(ctx context.Context, tx pgx.Tx, planID string) ([]choice, error) {
+func planChoices(ctx context.Context, tx querier, planID string) ([]choice, error) {
 	active, err := readChoices(ctx, tx, planID, false)
 	if err != nil {
 		return nil, err

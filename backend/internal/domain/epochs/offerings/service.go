@@ -240,7 +240,9 @@ var selectOfferings = `
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND sg.valid_period @> {today}
 	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)),
 	       o.series_id IS NOT NULL, NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.lead),
-	       grid_copies_enrolments(o.grid_id), CASE WHEN o.status = 'DRAFT' THEN (SELECT count(*)::integer FROM taken_along ta WHERE ta.offering_id = o.offering_id AND ta.state = 'LISTED') ELSE 0 END
+	       grid_copies_enrolments(o.grid_id), CASE WHEN o.status = 'DRAFT' THEN (SELECT count(*)::integer FROM taken_along ta WHERE ta.offering_id = o.offering_id AND ta.state = 'LISTED'
+	         -- as many as the list shows her, which leaves out her own children
+	         AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE sg.student_id = ta.student_id AND g.user_id = $1::uuid AND sg.valid_period @> {today})) ELSE 0 END
 	FROM module_offerings o
 	LEFT JOIN students ps ON ps.student_id = o.personal_for_student_id
 	JOIN modules m ON m.module_id = o.module_id

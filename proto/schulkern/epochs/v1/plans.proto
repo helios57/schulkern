@@ -502,6 +502,9 @@ message Enrolment {
   // It came with a copy of the offering, and the family sees it only once the coach confirms the plan (REQ-CUST-ACAD-104). Never sent to the
   // family.
   bool quiet = 15;
+  // What else in the plan is at the same time as an enrolment that is `quiet`: the titles, for the coach to decide before she confirms the
+  // plan. The family chose without knowing of the enrolment. Empty for any other enrolment, and never sent to the family.
+  repeated string clashes_with = 16;
 }
 
 // The epoch plan of one student: its state, target band, total workload and enrolments.

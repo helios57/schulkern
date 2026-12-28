@@ -232,6 +232,10 @@ func TestWithView(t *testing.T) {
 		if p, _ := session.PrincipalFrom(got); err != nil || p.Roles != c.want || p.SessionID != "s" {
 			t.Errorf("%s: %v, %v", name, p, err)
 		}
+		// Her account stays what it is in every view.
+		if roles := session.AccountRoles(got); roles != both {
+			t.Errorf("%s: the account has the roles %d", name, roles)
+		}
 	}
 	for name, view := range map[string]corev1.Role{"a role she has not": corev1.Role_ROLE_SCHOOL_ADMIN, "no role": 99} {
 		if _, err := session.WithView(ctx, inView(view)); status.Code(err) != codes.PermissionDenied || status.Convert(err).Message() != session.ErrView {

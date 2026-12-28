@@ -49,7 +49,7 @@
       }
       @if (failed()) {
         <p class="sk-error sk-m0" role="alert" data-e2e="coach.done.failed">
-          <sk-icon name="alert" />{{ i18n.t('epochs.done.failed') }}
+          <sk-icon name="alert" />{{ i18n.t(unconfirmed() ? 'epochs.done.unconfirmed' : 'epochs.done.failed') }}
         </p>
       }
       <div class="sk-sm" role="status" data-e2e="coach.done.status">

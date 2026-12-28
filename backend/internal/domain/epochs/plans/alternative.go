@@ -106,9 +106,7 @@ func afterDraw(ctx context.Context, db querier, offeringID, student string, max 
 	}
 	var confirmed, last int
 	err = db.QueryRow(ctx, `
-		SELECT (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial)::integer,
-		       coalesce((SELECT max(draw_position) FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'), 0)`,
-		offeringID).Scan(&confirmed, &last)
+		SELECT places_taken($1::uuid, $2::uuid), waitlist_end($1::uuid, $2::uuid)`, offeringID, student).Scan(&confirmed, &last)
 	switch {
 	case err != nil:
 		return "", 0, err

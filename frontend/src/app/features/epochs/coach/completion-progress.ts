@@ -32,6 +32,8 @@ export class CompletionProgressCard {
   protected readonly progress = signal<CompletionProgress | undefined>(undefined);
   protected readonly sending = signal(false);
   protected readonly failed = signal(false);
+  /** The refusal: everything in the plan came with a copy, and the family sees it only once it is confirmed. */
+  protected readonly unconfirmed = signal(false);
   /** True right after this coach told the guardians: the status line says so. */
   protected readonly sent = signal(false);
   private key = crypto.randomUUID();
@@ -105,6 +107,7 @@ export class CompletionProgressCard {
       this.sent.set(true);
     } catch (e) {
       console.warn('the parents were not told', e);
+      this.unconfirmed.set(e instanceof GrpcError && e.message === 'plan_not_confirmed');
       this.failed.set(true);
       // Somebody else may have told them, or a module is open again: the card shows what holds.
       void this.load();

@@ -1256,7 +1256,10 @@ type Enrolment struct {
 	RemovalRequested bool `protobuf:"varint,14,opt,name=removal_requested,json=removalRequested,proto3" json:"removal_requested,omitempty"`
 	// It came with a copy of the offering, and the family sees it only once the coach confirms the plan (REQ-CUST-ACAD-104). Never sent to the
 	// family.
-	Quiet         bool `protobuf:"varint,15,opt,name=quiet,proto3" json:"quiet,omitempty"`
+	Quiet bool `protobuf:"varint,15,opt,name=quiet,proto3" json:"quiet,omitempty"`
+	// What else in the plan is at the same time as an enrolment that is `quiet`: the titles, for the coach to decide before she confirms the
+	// plan. The family chose without knowing of the enrolment. Empty for any other enrolment, and never sent to the family.
+	ClashesWith   []string `protobuf:"bytes,16,rep,name=clashes_with,json=clashesWith,proto3" json:"clashes_with,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1394,6 +1397,13 @@ func (x *Enrolment) GetQuiet() bool {
 		return x.Quiet
 	}
 	return false
+}
+
+func (x *Enrolment) GetClashesWith() []string {
+	if x != nil {
+		return x.ClashesWith
+	}
+	return nil
 }
 
 // The epoch plan of one student: its state, target band, total workload and enrolments.
@@ -5133,7 +5143,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"N\n" +
 	"\x17GetCataloguePdfResponse\x123\n" +
-	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\xac\x04\n" +
+	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\xcf\x04\n" +
 	"\tEnrolment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
@@ -5151,7 +5161,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x0fdecided_by_name\x18\f \x01(\tR\rdecidedByName\x12&\n" +
 	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\x12+\n" +
 	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\x12\x14\n" +
-	"\x05quiet\x18\x0f \x01(\bR\x05quiet\"\x98\a\n" +
+	"\x05quiet\x18\x0f \x01(\bR\x05quiet\x12!\n" +
+	"\fclashes_with\x18\x10 \x03(\tR\vclashesWith\"\x98\a\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +

@@ -3,6 +3,7 @@ package plans
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"time"
@@ -250,10 +251,14 @@ func (s *Service) tellCoaches(ctx context.Context, tx pgx.Tx, now time.Time, act
 	return b.Close(ctx, tx)
 }
 
-// count adds a child to the numbers of her coach; one without a coach stands in the list alone.
+// count adds a child to the numbers of her coach, as far as the coach finds her in the list (GetTakenAlong): not her own child, nor one a pickup
+// restriction keeps from her. One without a coach stands in the list alone.
 func (s *Service) count(ctx context.Context, tx pgx.Tx, now time.Time, of map[string]*countedAlong, student string, taken bool) error {
 	coach, err := coachOf(ctx, tx, student, now)
 	if err != nil || coach == "" {
+		return err
+	}
+	if unlisted, err := unlistedFor(ctx, tx, now, coach); err != nil || unlisted[student] {
 		return err
 	}
 	if of[coach] == nil {
@@ -267,8 +272,20 @@ func (s *Service) count(ctx context.Context, tx pgx.Tx, now time.Time, of map[st
 	return nil
 }
 
+// unlistedFor are the children the list leaves out for a member of the staff.
+func unlistedFor(ctx context.Context, tx pgx.Tx, now time.Time, user string) (map[string]bool, error) {
+	out, err := people.OwnChildren(ctx, tx, catalog.Day(now), user)
+	if err != nil {
+		return nil, err
+	}
+	kept, err := people.RestrictedFor(ctx, tx, people.Days{From: catalog.Day(now)}, user)
+	maps.Copy(out, kept)
+	return out, err
+}
+
 // TakeAlong lists the children of the sources beside the drafts copied from them (offerings.Places): the confirmed enrolments, without trials, of
-// every offering whose level copies enrolments. Each coach is told once.
+// every offering whose level copies enrolments. Each coach is told once. The numbers are those of the list the person reads afterwards: without the
+// children it leaves out for her.
 func (s *Service) TakeAlong(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, epochID string, copied []offerings.Copied) (taken, not int, err error) {
 	c, err := s.newChecker(ctx, tx, now, epochID)
 	if err != nil {
@@ -278,6 +295,10 @@ func (s *Service) TakeAlong(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 		return 0, 0, err
 	} else if !current {
 		return 0, 0, status.Error(codes.FailedPrecondition, "other_year")
+	}
+	unlisted, err := unlistedFor(ctx, tx, now, p.UserID)
+	if err != nil {
+		return 0, 0, err
 	}
 	coaches := map[string]*countedAlong{}
 	for _, x := range copied {
@@ -305,9 +326,11 @@ func (s *Service) TakeAlong(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 			if err := setTaken(ctx, tx, now, p.UserID, x.To, id, takenListed, v); err != nil {
 				return 0, 0, err
 			}
-			if v.reason == "" {
+			switch {
+			case unlisted[id]:
+			case v.reason == "":
 				taken++
-			} else {
+			default:
 				not++
 			}
 			if err := s.count(ctx, tx, now, coaches, id, v.reason == ""); err != nil {
@@ -487,4 +510,25 @@ func isQuiet(ctx context.Context, tx pgx.Tx, student, offering string) (quiet bo
 func hasQuiet(ctx context.Context, tx pgx.Tx, planID string) (quiet bool, err error) {
 	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM enrolments WHERE plan_id = $1::uuid AND quiet AND status NOT IN ('CANCELLED', 'REJECTED'))`, planID).Scan(&quiet)
 	return quiet, err
+}
+
+// acceptClashes keeps what the coach accepts by confirming a plan although something in it is at the time of an enrolment that came with a copy: the
+// warning, as with any clash she accepts, and that it was she.
+func acceptClashes(ctx context.Context, tx pgx.Tx, now time.Time, by, student, planID string, plan *epochsv1.Plan) error {
+	for _, en := range plan.Enrolments {
+		if len(en.ClashesWith) == 0 {
+			continue
+		}
+		accepted, err := acceptedNow(ctx, tx, now, student, planID, en.Id)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE enrolments SET warnings = CASE WHEN $4 = ANY(warnings) THEN warnings ELSE warnings || $4::text END, accepted_causes = $5,
+			       decided_by = $2::uuid, decided_at = $3, updated_at = $3, row_version = row_version + 1
+			WHERE enrolment_id = $1::uuid AND status <> 'PENDING'`, en.Id, by, now, WarnClash, accepted); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -657,7 +657,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
 		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "offer_id", "other_user_ids",
-		"suggestion_id"} {
+		"suggestion_id", "copy_id"} {
 		w.ids[name] = []string{nobody}
 	}
 	w.neutral = map[string]string{"student_id": leo, "student_ids": leo, "guardian_id": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`), "guardian_ids": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`),

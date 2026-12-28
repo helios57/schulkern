@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-18.E1`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**366 requirements (331 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1504 steps · 15 personas**
+**366 requirements (331 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1507 steps · 15 personas**
 
 ## Journeys
 
@@ -133,7 +133,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-101` | MUST | End of the year report: place, date, line and signature | `UP-09`, `UP-04`, `UP-01` | `UJ-02.S120`, `UJ-02.S121`, `UJ-02.S126`, `UJ-02.E109`, `UJ-02.E110` |
 | `REQ-CUST-ACAD-102` | MUST | Explanation of the module overview | `UP-09`, `UP-03`, `UP-04` | `UJ-17.S215`, `UJ-17.E217`, `UJ-02.S127`, `UJ-02.S128`, `UJ-02.E113` |
 | `REQ-CUST-ACAD-103` | MUST | What the school asks for a completion | `UP-09`, `UP-04` | `UJ-17.S215`, `UJ-17.E217`, `UJ-14.S44` |
-| `REQ-CUST-ACAD-104` | MUST | Offerings copied with their enrolments | `UP-09`, `UP-04`, `UP-01` | `UJ-14.S46`, `UJ-14.E39`, `UJ-17.S216`, `UJ-17.S217`, `UJ-17.E218`, `UJ-17.E219` |
+| `REQ-CUST-ACAD-104` | MUST | Offerings copied with their enrolments | `UP-09`, `UP-04`, `UP-01` | `UJ-14.S46`, `UJ-14.E39`, `UJ-17.S216`, `UJ-17.S217`, `UJ-17.S219`, `UJ-17.E218`, `UJ-17.E219`, `UJ-17.E222`, `UJ-17.E223` |
 | `REQ-CUST-ACAD-105` | MUST | An epoch is copied once, by whom the school names | `UP-09`, `UP-04` | `UJ-17.S216`, `UJ-17.S217`, `UJ-17.S218`, `UJ-17.E220`, `UJ-17.E221` |
 | `REQ-CUST-ACAD-106` | MUST | The offerings of a module by epoch | `UP-04` | `UJ-14.S45`, `UJ-14.S46` |
 | `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04`, `UP-11` | `UJ-07.S2`, `UJ-07.E2`, `UJ-07.E4` |

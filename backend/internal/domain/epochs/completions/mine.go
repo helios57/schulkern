@@ -181,8 +181,8 @@ func epochRows(ctx context.Context, db catalog.DB, now time.Time, student, epoch
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
 		LEFT JOIN self_reflections sr ON sr.enrolment_id = en.enrolment_id
 		LEFT JOIN users ru ON ru.user_id = mc.recorded_by
-		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status = 'CONFIRMED' AND NOT en.trial AND `+catalog.Seen("$1::uuid", "$3", "$4")+`
-		ORDER BY o.weekday NULLS LAST, o.first_window, m.title COLLATE "und-x-icu", o.group_label, en.enrolment_id`, student, epoch, catalog.ReaderID(ctx), catalog.Day(now).Format(time.DateOnly))
+		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status = 'CONFIRMED' AND NOT en.trial
+		ORDER BY o.weekday NULLS LAST, o.first_window, m.title COLLATE "und-x-icu", o.group_label, en.enrolment_id`, student, epoch)
 	if err != nil {
 		return nil, err
 	}

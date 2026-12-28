@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   NotTakenReason,
@@ -125,20 +126,29 @@ describe('the pages of a copy', () => {
     const fixture = TestBed.createComponent(EpochPreparers);
     fixture.componentRef.setInput('preparers', [petra]);
     fixture.componentRef.setInput('candidates', [lukas, petra]);
+    fixture.componentRef.setInput('version', 3n);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const add = el.querySelector<HTMLSelectElement>('[data-e2e="preparers.add"]')!;
     expect([...add.options].map((o) => o.value)).toEqual(['', 'l']);
-    savePreparers.mockResolvedValueOnce([lukas, petra]);
+    savePreparers.mockResolvedValueOnce({ preparers: [lukas, petra], rowVersion: 4n });
     add.value = 'l';
     add.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    expect(savePreparers).toHaveBeenLastCalledWith(['p', 'l']);
+    expect(savePreparers).toHaveBeenLastCalledWith(['p', 'l'], 3n);
     expect(el.querySelectorAll('[data-e2e="preparers.row"]')).toHaveLength(2);
     savePreparers.mockRejectedValueOnce(new Error('offline'));
     el.querySelector<HTMLElement>('[data-e2e="preparers.remove"]')!.click();
     await fixture.whenStable();
-    expect(savePreparers).toHaveBeenLastCalledWith(['p']);
-    expect(el.querySelector('[data-e2e="preparers.failed"]')).not.toBeNull();
+    expect(savePreparers).toHaveBeenLastCalledWith(['p'], 4n);
+    expect(el.querySelector('[data-e2e="preparers.failed"]')!.textContent).toContain('setting.failed');
+    // Somebody else saved in the meantime: she is told so, and the page reads the list again.
+    const changed = vi.fn();
+    fixture.componentInstance.changed.subscribe(changed);
+    savePreparers.mockRejectedValueOnce(new GrpcError(GrpcStatus.ABORTED, 'stale'));
+    el.querySelector<HTMLElement>('[data-e2e="preparers.remove"]')!.click();
+    await fixture.whenStable();
+    expect(el.querySelector('[data-e2e="preparers.failed"]')!.textContent).toContain('epochs.prepare.stale');
+    expect(changed).toHaveBeenCalledOnce();
   });
 });

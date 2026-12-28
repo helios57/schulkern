@@ -9,17 +9,23 @@
     <a sk-back skButton variant="ghost" routerLink="/modules/catalog" data-e2e="epochs.toCatalog">{{
       i18n.t('epochs.catalog.title')
     }}</a>
-    <button skButton (click)="add()" data-e2e="epochs.add"><sk-icon name="plus" />{{ i18n.t('epochs.add') }}</button>
+    @if (!denied()) {
+      <button skButton (click)="add()" data-e2e="epochs.add"><sk-icon name="plus" />{{ i18n.t('epochs.add') }}</button>
+    }
   </div>
 </header>
 
-@if (failed()) {
+@if (denied()) {
+  <p class="sk-notice-line" role="status" data-e2e="epochs.denied">
+    <sk-icon name="alert" /><span>{{ i18n.t('epochs.prepare.denied') }}</span>
+  </p>
+} @else if (failed()) {
   <p class="sk-error" role="alert" data-e2e="epochs.failed">
     <sk-icon name="alert" />{{ i18n.t('epochs.error.load') }}
   </p>
 }
 
-@if (loaded() && hasNext()) {
+@if (loaded() && hasNext() && !denied()) {
   <div class="sk-seg sk-ep-years" role="group" [attr.aria-label]="i18n.t('epochs.year.choose')" data-e2e="epochs.years">
     <button
       type="button"
@@ -95,6 +101,7 @@
 
     <sk-epoch-preparers
       [preparers]="copies()!.preparers"
+      [version]="copies()!.preparersVersion"
       [candidates]="copies()!.candidates"
       (changed)="loadCopies()"
     />
@@ -437,28 +444,28 @@
           } @else {
             <div class="sk-sm sk-muted">{{ i18n.t('epochs.copy.once') }}</div>
             @if (c.canUndo && !undoing()) {
-              <button
-                skButton
-                type="button"
-                class="sk-btn--block"
-                (click)="undoing.set(true)"
-                data-e2e="epochs.copy.undo"
-              >
+              <button skButton type="button" class="sk-btn--block" (click)="undoing.set(c)" data-e2e="epochs.copy.undo">
                 {{ i18n.t('epochs.copy.undo') }}
               </button>
             }
-            @if (c.canUndo && undoing()) {
+            @if (undoing(); as asked) {
               <div class="sk-banner" role="alert" data-e2e="epochs.copy.undo.ask">
                 <sk-icon name="alert" />
                 <div class="sk-ep-warn">
-                  <span>{{ i18n.t('epochs.copy.undo.ask', { n: c.offerings }) }}</span>
-                  @if (c.edited > 0) {
+                  <span>{{
+                    i18n.t(asked.offerings === 1 ? 'epochs.copy.undo.ask.one' : 'epochs.copy.undo.ask', {
+                      n: asked.offerings,
+                    })
+                  }}</span>
+                  @if (asked.edited > 0) {
                     <span data-e2e="epochs.copy.undo.edited">{{
-                      i18n.t('epochs.copy.undo.edited', { n: c.edited })
+                      i18n.t(asked.edited === 1 ? 'epochs.copy.undo.edited.one' : 'epochs.copy.undo.edited', {
+                        n: asked.edited,
+                      })
                     }}</span>
                   }
                   <div class="sk-actions">
-                    <button skButton type="button" (click)="undoing.set(false)" data-e2e="epochs.copy.undo.keep">
+                    <button skButton type="button" (click)="undoing.set(null)" data-e2e="epochs.copy.undo.keep">
                       {{ i18n.t('epochs.copy.undo.keep') }}
                     </button>
                     <button
@@ -488,7 +495,12 @@
             >
               @for (src of sources(); track src.id) {
                 <option [value]="src.id" [selected]="source()?.id === src.id">
-                  {{ i18n.t('epochs.copy.option', { n: src.number, count: src.offeringCount }) }}
+                  {{
+                    i18n.t(src.offeringCount === 1 ? 'epochs.copy.option.one' : 'epochs.copy.option', {
+                      n: src.number,
+                      count: src.offeringCount,
+                    })
+                  }}
                 </option>
               }
             </select>
@@ -533,7 +545,11 @@
             data-e2e="epochs.copy.go"
           >
             <sk-icon name="copy" />{{
-              source() ? i18n.t('epochs.copy.button', { n: source()!.offeringCount }) : i18n.t('epochs.copy.buttonNone')
+              !source()
+                ? i18n.t('epochs.copy.buttonNone')
+                : i18n.t(source()!.offeringCount === 1 ? 'epochs.copy.button.one' : 'epochs.copy.button', {
+                    n: source()!.offeringCount,
+                  })
             }}
           </button>
         }

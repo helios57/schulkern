@@ -37,11 +37,14 @@ export async function allowCopy(admin: RawRpc, level = PRIMARY): Promise<void> {
 /** Petra Lang prepares the epochs. */
 export async function namePetra(admin: RawRpc): Promise<void> {
   const service = EpochCopyServiceDefinition;
-  const { candidates } = await firstValueFrom(admin.transport.request(service, service.methods.listEpochCopies, {}));
+  const { candidates, preparersVersion } = await firstValueFrom(
+    admin.transport.request(service, service.methods.listEpochCopies, {}),
+  );
   await firstValueFrom(
     admin.transport.request(service, service.methods.saveEpochPreparers, {
       idempotencyKey: crypto.randomUUID(),
       userIds: [candidates.find((c) => c.name === PETRA.name)!.userId],
+      rowVersion: preparersVersion,
     }),
   );
 }
@@ -77,6 +80,34 @@ export async function copyWorld(
   });
   await server.quiesce();
   return world;
+}
+
+/** The school admin copies an epoch with the enrolments of the levels that allow it. */
+export async function copyEpoch(admin: RawRpc, sourceEpochId: string, targetEpochId: string): Promise<void> {
+  const service = CatalogServiceDefinition;
+  await firstValueFrom(
+    admin.transport.request(service, service.methods.copyEpochOfferings, {
+      idempotencyKey: crypto.randomUUID(),
+      sourceEpochId,
+      targetEpochId,
+      withEnrolments: true,
+    }),
+  );
+}
+
+/** The school admin takes the copy of an epoch back, as it is now. */
+export async function undoCopy(admin: RawRpc, epochId: string): Promise<void> {
+  const service = EpochCopyServiceDefinition;
+  const { copies } = await firstValueFrom(admin.transport.request(service, service.methods.listEpochCopies, {}));
+  const { copyId, edited } = copies.find((c) => c.epochId === epochId)!;
+  await firstValueFrom(
+    admin.transport.request(service, service.methods.undoEpochCopy, {
+      idempotencyKey: crypto.randomUUID(),
+      epochId,
+      copyId,
+      edited,
+    }),
+  );
 }
 
 /** How many modules the reader of `page` gets in the plan of a child. */

@@ -2,7 +2,7 @@ import { BackLink } from '../../../core/back-link';
 import { EnrolmentRules } from './enrolment-rules';
 import { EpochCopiesApi } from './epoch-copies.api';
 import { EpochPreparers } from './epoch-preparers';
-import { ListEpochCopiesResponse } from '../../../../gen/schulkern/epochs/v1/epoch_copies';
+import { EpochCopy, ListEpochCopiesResponse } from '../../../../gen/schulkern/epochs/v1/epoch_copies';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { PlacePrioritySetting } from './place-priority';
 import { PlanOverviewSetting } from './plan-overview-setting';
@@ -184,7 +184,10 @@ export class EpochsPage {
   });
   /** *Angebote mit Einschreibungen kopieren*. */
   protected readonly withEnrolments = signal(false);
-  protected readonly undoing = signal(false);
+  /** The copy the question *Kopie rückgängig machen* was asked about: the undo names what the person saw, not what came in since. */
+  protected readonly undoing = signal<EpochCopy | null>(null);
+  /** Neither the school admin nor named: the page is not for her. */
+  protected readonly denied = signal(false);
   /** A released offering keeps the days from whoever only prepares epochs. */
   protected readonly locked = computed(() => !!this.copies() && !this.admin() && this.tells());
   protected readonly copyStatus = signal<StatusLine | null>(null);
@@ -260,7 +263,7 @@ export class EpochsPage {
       const answer = await this.api.copyEpochOfferings(crypto.randomUUID(), src.id, this.selected(), withEnrolments);
       await Promise.all([this.load(false), this.loadCopies()]);
       this.copyStatus.set({
-        key: 'epochs.copy.done',
+        key: answer.copied === 1 ? 'epochs.copy.done.one' : 'epochs.copy.done',
         params: { n: String(answer.copied), from: String(src.number), to: String(this.number()) },
       });
       this.copyTaken.set(withEnrolments ? { n: answer.taken, out: answer.notTaken } : null);
@@ -290,7 +293,13 @@ export class EpochsPage {
   protected async loadCopies(): Promise<void> {
     try {
       this.copies.set(await this.copiesApi.list());
+      this.denied.set(false);
     } catch (error) {
+      if (error instanceof GrpcError && error.code === GrpcStatus.PERMISSION_DENIED) {
+        this.copies.set(null);
+        this.denied.set(true);
+        return;
+      }
       console.warn('the copies did not load', error);
       this.failed.set(true);
     }
@@ -298,20 +307,25 @@ export class EpochsPage {
 
   /** *Kopie rückgängig machen*: the drafts of the copy and the children taken along go, and the epoch can be copied into again. */
   protected async undo(): Promise<void> {
-    if (this.copying()) return;
+    const seen = this.undoing();
+    if (this.copying() || !seen) return;
     this.copying.set(true);
     this.copyTaken.set(null);
     this.copyLeft.set([]);
     this.copyNoLead.set([]);
     try {
-      const { removed } = await this.copiesApi.undo(crypto.randomUUID(), this.selected());
-      this.copyStatus.set({ key: 'epochs.copy.undone', params: { n: String(removed) } });
+      const { removed } = await this.copiesApi.undo(crypto.randomUUID(), seen);
+      this.copyStatus.set({
+        key: removed === 1 ? 'epochs.copy.undone.one' : 'epochs.copy.undone',
+        params: { n: String(removed) },
+      });
     } catch (error) {
       console.warn('the copy was not taken back', error);
-      this.copyStatus.set({ key: 'epochs.copy.undo.failed' });
+      const stale = error instanceof GrpcError && error.code === GrpcStatus.ABORTED;
+      this.copyStatus.set({ key: stale ? 'epochs.copy.undo.stale' : 'epochs.copy.undo.failed' });
     } finally {
       await Promise.all([this.load(false), this.loadCopies()]);
-      this.undoing.set(false);
+      this.undoing.set(null);
       this.copying.set(false);
     }
   }
@@ -411,7 +425,7 @@ export class EpochsPage {
     this.copyLeft.set([]);
     this.copyNoLead.set([]);
     this.copyTaken.set(null);
-    this.undoing.set(false);
+    this.undoing.set(null);
     this.copySource.set('');
     this.reason.set('');
     this.message.set('');

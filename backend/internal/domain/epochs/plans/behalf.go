@@ -63,7 +63,7 @@ type behalfEntry struct {
 }
 
 // titleOf is the title of an offering with its group label.
-func titleOf(ctx context.Context, tx pgx.Tx, offering string) (title string, err error) {
+func titleOf(ctx context.Context, tx querier, offering string) (title string, err error) {
 	err = tx.QueryRow(ctx, `SELECT m.title || coalesce(' · ' || o.group_label, '') FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 		WHERE o.offering_id = $1::uuid`, offering).Scan(&title)
 	return title, err

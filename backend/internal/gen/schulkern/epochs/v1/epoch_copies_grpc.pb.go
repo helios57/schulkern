@@ -44,12 +44,13 @@ type EpochCopyServiceClient interface {
 	// Takes the copy of a whole epoch back (once per idempotency key): its drafts and the children taken along with them go, also drafts somebody
 	// edited since; what somebody made herself stays, and the epoch can be copied into again. Who copied and the school admin, everyone else is
 	// PERMISSION_DENIED "preparer". The teachers of the drafts and the coaches of the children are told. INVALID_ARGUMENT "idempotency_key" or
-	// "epoch_id"; NOT_FOUND "copy" for an epoch without a copy; FAILED_PRECONDITION "released" once an offering of the copy was released.
+	// "epoch_id"; NOT_FOUND "copy" for an epoch without a copy; FAILED_PRECONDITION "released" once an offering of the copy was released; ABORTED
+	// "stale" when the epoch holds another copy than the one the caller saw, or more or fewer of its drafts were edited: nothing goes.
 	UndoEpochCopy(ctx context.Context, in *UndoEpochCopyRequest, opts ...grpc.CallOption) (*UndoEpochCopyResponse, error)
 	// Names the persons who prepare epochs beside the school admin, the whole list at once (the school admin, once per idempotency key): they make
 	// an epoch of a released school year, enter its days until its first offering is released, copy an epoch into it once and take their own copy
 	// back, and nothing else. Whoever is added or removed is told. INVALID_ARGUMENT "idempotency_key" or "user_ids" (malformed, or nobody of the
-	// team who can sign in).
+	// team who can sign in); ABORTED "stale" when the list changed since the caller read it.
 	SaveEpochPreparers(ctx context.Context, in *SaveEpochPreparersRequest, opts ...grpc.CallOption) (*SaveEpochPreparersResponse, error)
 	// The children taken along with the copied offerings of an epoch, and those who were not, with the reason. The school admin and the named
 	// persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child, and a child a pickup
@@ -134,12 +135,13 @@ type EpochCopyServiceServer interface {
 	// Takes the copy of a whole epoch back (once per idempotency key): its drafts and the children taken along with them go, also drafts somebody
 	// edited since; what somebody made herself stays, and the epoch can be copied into again. Who copied and the school admin, everyone else is
 	// PERMISSION_DENIED "preparer". The teachers of the drafts and the coaches of the children are told. INVALID_ARGUMENT "idempotency_key" or
-	// "epoch_id"; NOT_FOUND "copy" for an epoch without a copy; FAILED_PRECONDITION "released" once an offering of the copy was released.
+	// "epoch_id"; NOT_FOUND "copy" for an epoch without a copy; FAILED_PRECONDITION "released" once an offering of the copy was released; ABORTED
+	// "stale" when the epoch holds another copy than the one the caller saw, or more or fewer of its drafts were edited: nothing goes.
 	UndoEpochCopy(context.Context, *UndoEpochCopyRequest) (*UndoEpochCopyResponse, error)
 	// Names the persons who prepare epochs beside the school admin, the whole list at once (the school admin, once per idempotency key): they make
 	// an epoch of a released school year, enter its days until its first offering is released, copy an epoch into it once and take their own copy
 	// back, and nothing else. Whoever is added or removed is told. INVALID_ARGUMENT "idempotency_key" or "user_ids" (malformed, or nobody of the
-	// team who can sign in).
+	// team who can sign in); ABORTED "stale" when the list changed since the caller read it.
 	SaveEpochPreparers(context.Context, *SaveEpochPreparersRequest) (*SaveEpochPreparersResponse, error)
 	// The children taken along with the copied offerings of an epoch, and those who were not, with the reason. The school admin and the named
 	// persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child, and a child a pickup

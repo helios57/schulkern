@@ -4784,6 +4784,7 @@ export const EvaluationServiceDefinition = {
      * the epoch are recorded, at most once per epoch (once per idempotency key). Errors: as GetCompletionProgress, and
      * INVALID_ARGUMENT "idempotency_key"; FAILED_PRECONDITION "completions_open" while a module of the epoch has no status (or waits for
      * the removal after *Bitte abmelden*) and "already_sent" once the guardians were told, by the coach or on the next epoch's first day,
+     * "plan_not_confirmed" while everything in the plan came with a copy and the coach has not confirmed it (the family does not see it yet),
      * and "feedback_level" for a student whose level gets a feedback instead of completions.
      */
     notifyParents: {

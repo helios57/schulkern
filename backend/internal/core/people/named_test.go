@@ -457,3 +457,107 @@ func TestKeeper_nothingGoesAround(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+type inView corev1.Role
+
+func (v inView) GetView() corev1.Role { return corev1.Role(v) }
+
+// What no family sees yet (Hidden.Unseen) is not there for the parents of a child and the child herself, in every read and command they make, and for
+// whoever works at the school too in what she reads; for everybody else it is.
+func TestPrepareConn_unseen(t *testing.T) {
+	s := newSite(t)
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	_, mirjam := s.guardian("mirjam@example.ch")
+	reto, retoUser := s.guardian("reto@example.ch")
+	_, sandraUser := s.guardian("sandra@example.ch")
+	s.exec(`CREATE TABLE drafts (draft_id int PRIMARY KEY, student_id uuid NOT NULL REFERENCES students (student_id), late boolean NOT NULL)`)
+	s.exec(`INSERT INTO drafts VALUES (1, $1::uuid, true), (2, $1::uuid, false), (3, $2::uuid, true), (4, $2::uuid, false)`, leo, mael)
+	hooks := &people.Hooks{}
+	hooks.AddHidden(people.Hidden{Table: "drafts", Unseen: `{t}.late AND student_family({t}.student_id, {reader}, {day})`})
+	keeper, pool := s.kept(1, hooks)
+	guard := keeper.Guard(pool)
+	const (
+		list    = "/schulkern.core.v1.MasterDataService/ListPeople"
+		invite  = "/schulkern.core.v1.MasterDataService/InvitePeople"
+		mine    = "/schulkern.core.v1.FamilyService/ListMyChildren"
+		teacher = authz.RoleTeacher
+		mother  = authz.RoleGuardian
+	)
+	sees := func(ctx context.Context) (out string) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, `SELECT coalesce(string_agg(draft_id::text, ' ' ORDER BY draft_id), '') FROM drafts`).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	call := func(p session.Principal, view corev1.Role, method string) context.Context {
+		t.Helper()
+		ctx, err := session.WithView(session.WithPrincipal(context.Background(), p), inView(view))
+		if err == nil {
+			ctx, err = guard(ctx, method, &corev1.ListPeopleRequest{})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ctx
+	}
+	const none, asTeacher = corev1.Role_ROLE_UNSPECIFIED, corev1.Role_ROLE_TEACHER
+	who := func(user string, roles authz.Role) session.Principal {
+		return session.Principal{UserID: user, SessionID: "s", Roles: roles}
+	}
+	key := who(mirjam, teacher)
+	key.APIKeyID = "k"
+	tablet := who(mirjam, mother)
+	tablet.Device = "d"
+	noID := who("nobody", mother)
+	for _, c := range []struct {
+		what   string
+		p      session.Principal
+		view   corev1.Role
+		method string
+		want   string
+	}{
+		{"the mother reads", who(mirjam, mother), none, mine, "2 3 4"},
+		{"another father, on the same connection", who(retoUser, mother), none, mine, "1 2 4"},
+		{"the mother does something", who(mirjam, mother), none, invite, "2 3 4"},
+		{"a teacher", who(mirjam, teacher), none, list, "1 2 3 4"},
+		{"the mother who teaches", who(mirjam, teacher|mother), none, list, "2 3 4"},
+		{"the same as a teacher", who(mirjam, teacher|mother), asTeacher, list, "2 3 4"},
+		{"her command as a teacher works on everything", who(mirjam, teacher|mother), asTeacher, invite, "1 2 3 4"},
+		{"her key", key, none, list, "2 3 4"},
+		{"a tablet", tablet, none, list, "1 2 3 4"},
+		{"no person", noID, none, mine, "1 2 3 4"},
+		{"the mother again", who(mirjam, mother), none, mine, "2 3 4"},
+	} {
+		if got := sees(call(c.p, c.view, c.method)); got != c.want {
+			t.Errorf("%s: %s, want %s", c.what, got, c.want)
+		}
+	}
+	if got := sees(context.Background()); got != "1 2 3 4" {
+		t.Errorf("a job: %s", got)
+	}
+	// What is read without an RPC: a file, the calendar link.
+	for roles, want := range map[authz.Role]string{mother: "2 3 4", mother | teacher: "2 3 4", teacher: "1 2 3 4"} {
+		ctx, err := keeper.Reading(context.Background(), pool, who(mirjam, roles))
+		if err != nil || sees(ctx) != want {
+			t.Errorf("a file with the roles %d: %v, want %s", roles, err, want)
+		}
+	}
+	// Whom a restriction names finds nothing of the child, and of her own children what every family finds.
+	s.exec(`INSERT INTO student_guardians SELECT $1::uuid, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period
+		FROM student_guardians WHERE student_id = $2::uuid AND guardian_id = $3::uuid`, leo, mael, reto)
+	if _, err := s.restricts(1, mael, reto, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := sees(call(who(retoUser, teacher|mother), none, list)); got != "2" {
+		t.Errorf("somebody named, about his own child too: %s", got)
+	}
+	if got := sees(call(who(sandraUser, mother), none, mine)); got != "1 2 4" {
+		t.Errorf("a mother after him: %s", got)
+	}
+	// A table that is not there any more is an error, never the open table.
+	s.exec(`DROP TABLE drafts CASCADE`)
+	if _, err := pool.Exec(call(who(mirjam, mother), none, mine), `SELECT * FROM drafts`); err == nil {
+		t.Error("a missing table is read")
+	}
+}

@@ -102,7 +102,4 @@ func TestEnrolledCircle(t *testing.T) {
 	if _, err := catalog.EnrolledCircle(ctx, s.pool, now, student, offering); err == nil {
 		t.Error("a failed read is no answer")
 	}
-	if got := catalog.ReaderID(ctx); got != "" {
-		t.Errorf("a job reads as %q", got)
-	}
 }

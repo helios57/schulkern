@@ -87,6 +87,13 @@
   min-height: 44px;
 }
 
+/* a hint in a slot names other modules: it wraps, the slot cuts what is wider */
+.sk-pl-slot .sk-chip {
+  max-width: 100%;
+  border-radius: 12px;
+  white-space: normal;
+}
+
 .sk-pl-light {
   font-weight: 500;
 }

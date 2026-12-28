@@ -30,7 +30,12 @@ type ruleSite struct {
 
 func newRuleSite(t *testing.T) *ruleSite {
 	t.Helper()
-	c := newCoachSite(t)
+	return newRuleSiteOn(t, newSite(t))
+}
+
+func newRuleSiteOn(t *testing.T, s *site) *ruleSite {
+	t.Helper()
+	c := newCoachSiteOn(t, s)
 	r := &ruleSite{coachSite: c, rules: plans.NewEnrolmentRuleService(c.site.svc)}
 	r.leo = c.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	level := func(student string) string {

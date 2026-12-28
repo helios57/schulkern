@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -21,19 +22,30 @@ type Undone struct {
 	Teachers                []string
 }
 
+// SeenCopy is what the person who takes a copy back saw of it.
+type SeenCopy struct {
+	ID     string
+	Edited int
+}
+
 // RemoveCopy deletes the drafts that the one copy of an epoch made, with the children taken along, also drafts somebody edited since; the epoch can
-// be copied into again. mayUndo judges who copied. NOT_FOUND "copy" without a copy, FAILED_PRECONDITION "released" once one of its offerings was
+// be copied into again. mayUndo judges who copied; seen is the copy the person saw with how many of its drafts were edited: with any other nothing goes
+// (catalog.ErrStale). NOT_FOUND "copy" without a copy, FAILED_PRECONDITION "released" once one of its offerings was
 // released.
-func (s *Service) RemoveCopy(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, epochID string, mayUndo func(copiedBy string) error) (Undone, error) {
+func (s *Service) RemoveCopy(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, epochID string, seen SeenCopy, mayUndo func(copiedBy string) error) (Undone, error) {
 	var out Undone
-	var by string
-	err := tx.QueryRow(ctx, `SELECT coalesce(c.copied_by::text, ''), e.number FROM epoch_copies c JOIN epochs e ON e.epoch_id = c.source_epoch_id
-		WHERE c.epoch_id = $1::uuid FOR UPDATE OF c`, epochID).Scan(&by, &out.Source)
+	var by, copyID string
+	err := tx.QueryRow(ctx, `SELECT c.copy_id::text, coalesce(c.copied_by::text, ''), e.number FROM epoch_copies c JOIN epochs e ON e.epoch_id = c.source_epoch_id
+		WHERE c.epoch_id = $1::uuid FOR UPDATE OF c`, epochID).Scan(&copyID, &by, &out.Source)
 	if err == pgx.ErrNoRows {
 		return out, status.Error(codes.NotFound, "copy")
 	}
 	if err != nil {
 		return out, err
+	}
+	// First whether it is the copy she saw: about another one, also somebody else's, she hears that things have changed.
+	if copyID != seen.ID {
+		return out, catalog.ErrStale
 	}
 	if err := mayUndo(by); err != nil {
 		return out, err
@@ -67,6 +79,9 @@ func (s *Service) RemoveCopy(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	}
 	if open {
 		return out, status.Error(codes.FailedPrecondition, "released")
+	}
+	if out.Edited != seen.Edited {
+		return out, catalog.ErrStale
 	}
 	out.Removed = len(ids)
 	var gone []*epochsv1.Offering

@@ -186,7 +186,9 @@ type EpochCopy struct {
 	// An offering of the copy was released: it cannot be taken back any more.
 	Released bool `protobuf:"varint,9,opt,name=released,proto3" json:"released,omitempty"`
 	// The caller may take it back.
-	CanUndo       bool `protobuf:"varint,10,opt,name=can_undo,json=canUndo,proto3" json:"can_undo,omitempty"`
+	CanUndo bool `protobuf:"varint,10,opt,name=can_undo,json=canUndo,proto3" json:"can_undo,omitempty"`
+	// The ID of this copy (UUID): a later copy into the same epoch has another one.
+	CopyId        string `protobuf:"bytes,11,opt,name=copy_id,json=copyId,proto3" json:"copy_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -289,6 +291,13 @@ func (x *EpochCopy) GetCanUndo() bool {
 		return x.CanUndo
 	}
 	return false
+}
+
+func (x *EpochCopy) GetCopyId() string {
+	if x != nil {
+		return x.CopyId
+	}
+	return ""
 }
 
 // A person who prepares epochs, or could be named.
@@ -395,9 +404,11 @@ type ListEpochCopiesResponse struct {
 	// Some level copies enrolments, so the copy *mit Einschreibungen* is offered.
 	EnrolmentsPossible bool `protobuf:"varint,4,opt,name=enrolments_possible,json=enrolmentsPossible,proto3" json:"enrolments_possible,omitempty"`
 	// The caller is the school admin, who sets everything of the page; else she prepares epochs and nothing else.
-	Admin         bool `protobuf:"varint,5,opt,name=admin,proto3" json:"admin,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Admin bool `protobuf:"varint,5,opt,name=admin,proto3" json:"admin,omitempty"`
+	// The version of the list of persons, for SaveEpochPreparers.
+	PreparersVersion int64 `protobuf:"varint,6,opt,name=preparers_version,json=preparersVersion,proto3" json:"preparers_version,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ListEpochCopiesResponse) Reset() {
@@ -465,13 +476,24 @@ func (x *ListEpochCopiesResponse) GetAdmin() bool {
 	return false
 }
 
+func (x *ListEpochCopiesResponse) GetPreparersVersion() int64 {
+	if x != nil {
+		return x.PreparersVersion
+	}
+	return 0
+}
+
 // Takes the copy of an epoch back.
 type UndoEpochCopyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The epoch that was filled (UUID).
-	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	EpochId string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// The copy the caller saw (EpochCopy.copy_id).
+	CopyId string `protobuf:"bytes,3,opt,name=copy_id,json=copyId,proto3" json:"copy_id,omitempty"`
+	// How many of its drafts were edited, as the caller saw it (EpochCopy.edited).
+	Edited        int32 `protobuf:"varint,4,opt,name=edited,proto3" json:"edited,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -518,6 +540,20 @@ func (x *UndoEpochCopyRequest) GetEpochId() string {
 		return x.EpochId
 	}
 	return ""
+}
+
+func (x *UndoEpochCopyRequest) GetCopyId() string {
+	if x != nil {
+		return x.CopyId
+	}
+	return ""
+}
+
+func (x *UndoEpochCopyRequest) GetEdited() int32 {
+	if x != nil {
+		return x.Edited
+	}
+	return 0
 }
 
 // What went.
@@ -581,7 +617,9 @@ type SaveEpochPreparersRequest struct {
 	// UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The accounts (UUIDs), the whole list; empty for nobody.
-	UserIds       []string `protobuf:"bytes,2,rep,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
+	UserIds []string `protobuf:"bytes,2,rep,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
+	// The version of the list the caller changed (ListEpochCopiesResponse.preparers_version).
+	RowVersion    int64 `protobuf:"varint,3,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -630,11 +668,20 @@ func (x *SaveEpochPreparersRequest) GetUserIds() []string {
 	return nil
 }
 
+func (x *SaveEpochPreparersRequest) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
+}
+
 // The persons after the call.
 type SaveEpochPreparersResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// By name.
-	Preparers     []*EpochPreparer `protobuf:"bytes,1,rep,name=preparers,proto3" json:"preparers,omitempty"`
+	Preparers []*EpochPreparer `protobuf:"bytes,1,rep,name=preparers,proto3" json:"preparers,omitempty"`
+	// The version of the list now.
+	RowVersion    int64 `protobuf:"varint,2,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -674,6 +721,13 @@ func (x *SaveEpochPreparersResponse) GetPreparers() []*EpochPreparer {
 		return x.Preparers
 	}
 	return nil
+}
+
+func (x *SaveEpochPreparersResponse) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
 }
 
 // A child of the list.
@@ -1220,7 +1274,7 @@ var File_schulkern_epochs_v1_epoch_copies_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_epoch_copies_proto_rawDesc = "" +
 	"\n" +
-	"&schulkern/epochs/v1/epoch_copies.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\"\xe1\x02\n" +
+	"&schulkern/epochs/v1/epoch_copies.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\"\xfa\x02\n" +
 	"\tEpochCopy\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12#\n" +
 	"\rsource_number\x18\x02 \x01(\x05R\fsourceNumber\x12$\n" +
@@ -1232,11 +1286,12 @@ const file_schulkern_epochs_v1_epoch_copies_proto_rawDesc = "" +
 	"\x06edited\x18\b \x01(\x05R\x06edited\x12\x1a\n" +
 	"\breleased\x18\t \x01(\bR\breleased\x12\x19\n" +
 	"\bcan_undo\x18\n" +
-	" \x01(\bR\acanUndo\"<\n" +
+	" \x01(\bR\acanUndo\x12\x17\n" +
+	"\acopy_id\x18\v \x01(\tR\x06copyId\"<\n" +
 	"\rEpochPreparer\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x18\n" +
-	"\x16ListEpochCopiesRequest\"\x9e\x02\n" +
+	"\x16ListEpochCopiesRequest\"\xcb\x02\n" +
 	"\x17ListEpochCopiesResponse\x126\n" +
 	"\x06copies\x18\x01 \x03(\v2\x1e.schulkern.epochs.v1.EpochCopyR\x06copies\x12@\n" +
 	"\tpreparers\x18\x02 \x03(\v2\".schulkern.epochs.v1.EpochPreparerR\tpreparers\x12B\n" +
@@ -1244,18 +1299,25 @@ const file_schulkern_epochs_v1_epoch_copies_proto_rawDesc = "" +
 	"candidates\x18\x03 \x03(\v2\".schulkern.epochs.v1.EpochPreparerR\n" +
 	"candidates\x12/\n" +
 	"\x13enrolments_possible\x18\x04 \x01(\bR\x12enrolmentsPossible\x12\x14\n" +
-	"\x05admin\x18\x05 \x01(\bR\x05admin\"Z\n" +
+	"\x05admin\x18\x05 \x01(\bR\x05admin\x12+\n" +
+	"\x11preparers_version\x18\x06 \x01(\x03R\x10preparersVersion\"\x8b\x01\n" +
 	"\x14UndoEpochCopyRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x19\n" +
-	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"I\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\x12\x17\n" +
+	"\acopy_id\x18\x03 \x01(\tR\x06copyId\x12\x16\n" +
+	"\x06edited\x18\x04 \x01(\x05R\x06edited\"I\n" +
 	"\x15UndoEpochCopyResponse\x12\x18\n" +
 	"\aremoved\x18\x01 \x01(\x05R\aremoved\x12\x16\n" +
-	"\x06edited\x18\x02 \x01(\x05R\x06edited\"_\n" +
+	"\x06edited\x18\x02 \x01(\x05R\x06edited\"\x80\x01\n" +
 	"\x19SaveEpochPreparersRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x19\n" +
-	"\buser_ids\x18\x02 \x03(\tR\auserIds\"^\n" +
+	"\buser_ids\x18\x02 \x03(\tR\auserIds\x12\x1f\n" +
+	"\vrow_version\x18\x03 \x01(\x03R\n" +
+	"rowVersion\"\x7f\n" +
 	"\x1aSaveEpochPreparersResponse\x12@\n" +
-	"\tpreparers\x18\x01 \x03(\v2\".schulkern.epochs.v1.EpochPreparerR\tpreparers\"\x8a\x02\n" +
+	"\tpreparers\x18\x01 \x03(\v2\".schulkern.epochs.v1.EpochPreparerR\tpreparers\x12\x1f\n" +
+	"\vrow_version\x18\x02 \x01(\x03R\n" +
+	"rowVersion\"\x8a\x02\n" +
 	"\n" +
 	"TakenChild\x12\x1d\n" +
 	"\n" +

@@ -58,19 +58,20 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 		var active int
 		err = tx.QueryRow(ctx, `
 			SELECT pl.plan_id::text, pl.state,
-			       (SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED') AND ($3 OR NOT en.quiet))::integer
-			FROM epoch_plans pl WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid FOR UPDATE OF pl`, student, e.ID, staff).Scan(&planID, &state, &active)
+			       (SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED'))::integer
+			FROM epoch_plans pl WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid FOR UPDATE OF pl`, student, e.ID).Scan(&planID, &state, &active)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.FailedPrecondition, "empty_plan")
 		}
 		if err != nil {
 			return err
 		}
+		if active == 0 {
+			// Also for a family whose plan holds only what it does not see yet, whatever its state.
+			return status.Error(codes.FailedPrecondition, "empty_plan")
+		}
 		if state != "DRAFT" {
 			return status.Error(codes.FailedPrecondition, "not_draft")
-		}
-		if active == 0 {
-			return status.Error(codes.FailedPrecondition, "empty_plan")
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE epoch_plans SET state = 'SUBMITTED', submitted_at = $2, coach_note = NULL, returned_by = NULL, returned_at = NULL,
