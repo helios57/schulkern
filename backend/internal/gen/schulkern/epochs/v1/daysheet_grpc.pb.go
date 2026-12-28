@@ -39,7 +39,8 @@ const (
 //
 // The day sheet and the marks *nicht da*. Authorization rows (PROFILES §3): "Day sheet *Tagblatt* (PDF)" R every teacher, ✓
 // secretary and school admin (ADR-27); "Marking *nicht da*" ✓ secretary and school admin for every student, ◐ a teacher for the
-// participants of her own offerings and her own coachees. Students, guardians and the rest are PERMISSION_DENIED. A mark is live
+// students of her own site and level (the pair: where she has a class, coachees or offerings of the epoch or stands in for somebody), the
+// participants of her own offerings and her own coachees, whoever set the mark. Students, guardians and the rest are PERMISSION_DENIED. A mark is live
 // only: it tells nobody, writes no audit row and no history, and students and guardians never see it.
 type DaySheetServiceClient interface {
 	// The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one
@@ -52,13 +53,14 @@ type DaySheetServiceClient interface {
 	GetDaySheet(ctx context.Context, in *GetDaySheetRequest, opts ...grpc.CallOption) (*GetDaySheetResponse, error)
 	// Marks a student *nicht da* on a date in a time window (once per idempotency key; marking again changes nothing). The mark
 	// stores the student, the date, the window, who set it and when, and nothing else. Live to the staff, nobody is told.
-	// PERMISSION_DENIED "student" for a teacher who neither teaches the student in an offering of the epoch nor is her coach, and
+	// PERMISSION_DENIED "student" for a teacher who neither teaches the student in an offering of the epoch nor is her coach, when the student is
+	// not of the teacher's own site and level either (or is the teacher's own child), and
 	// for every other caller outside the office and the teachers (PERMISSION_DENIED "daysheet"). INVALID_ARGUMENT "student_id",
 	// "window_id", "date" or "idempotency_key"; NOT_FOUND "student" or "window"; FAILED_PRECONDITION "outside_epoch" (the date lies in
 	// no epoch), "weekend", "window_day" (the window is one of another weekday), "window_grid" (the window is not one of the student's time grid) and "fixed_block" (a fixed block takes no mark);
 	// nothing is stored then.
 	SetNotThere(ctx context.Context, in *SetNotThereRequest, opts ...grpc.CallOption) (*SetNotThereResponse, error)
-	// Removes a mark: the row is deleted and nothing remains of it. Removing a mark that does not exist changes nothing. The same
+	// Removes a mark, whoever set it: the row is deleted and nothing remains of it. Removing a mark that does not exist changes nothing. The same
 	// rights and errors as SetNotThere: PERMISSION_DENIED, INVALID_ARGUMENT, NOT_FOUND and FAILED_PRECONDITION.
 	ClearNotThere(ctx context.Context, in *ClearNotThereRequest, opts ...grpc.CallOption) (*ClearNotThereResponse, error)
 	// The marks of one date, by window and name, with who set each and when. Office and teachers (every teacher reads them);
@@ -179,7 +181,8 @@ func (c *daySheetServiceClient) FinishModule(ctx context.Context, in *FinishModu
 //
 // The day sheet and the marks *nicht da*. Authorization rows (PROFILES §3): "Day sheet *Tagblatt* (PDF)" R every teacher, ✓
 // secretary and school admin (ADR-27); "Marking *nicht da*" ✓ secretary and school admin for every student, ◐ a teacher for the
-// participants of her own offerings and her own coachees. Students, guardians and the rest are PERMISSION_DENIED. A mark is live
+// students of her own site and level (the pair: where she has a class, coachees or offerings of the epoch or stands in for somebody), the
+// participants of her own offerings and her own coachees, whoever set the mark. Students, guardians and the rest are PERMISSION_DENIED. A mark is live
 // only: it tells nobody, writes no audit row and no history, and students and guardians never see it.
 type DaySheetServiceServer interface {
 	// The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one
@@ -192,13 +195,14 @@ type DaySheetServiceServer interface {
 	GetDaySheet(context.Context, *GetDaySheetRequest) (*GetDaySheetResponse, error)
 	// Marks a student *nicht da* on a date in a time window (once per idempotency key; marking again changes nothing). The mark
 	// stores the student, the date, the window, who set it and when, and nothing else. Live to the staff, nobody is told.
-	// PERMISSION_DENIED "student" for a teacher who neither teaches the student in an offering of the epoch nor is her coach, and
+	// PERMISSION_DENIED "student" for a teacher who neither teaches the student in an offering of the epoch nor is her coach, when the student is
+	// not of the teacher's own site and level either (or is the teacher's own child), and
 	// for every other caller outside the office and the teachers (PERMISSION_DENIED "daysheet"). INVALID_ARGUMENT "student_id",
 	// "window_id", "date" or "idempotency_key"; NOT_FOUND "student" or "window"; FAILED_PRECONDITION "outside_epoch" (the date lies in
 	// no epoch), "weekend", "window_day" (the window is one of another weekday), "window_grid" (the window is not one of the student's time grid) and "fixed_block" (a fixed block takes no mark);
 	// nothing is stored then.
 	SetNotThere(context.Context, *SetNotThereRequest) (*SetNotThereResponse, error)
-	// Removes a mark: the row is deleted and nothing remains of it. Removing a mark that does not exist changes nothing. The same
+	// Removes a mark, whoever set it: the row is deleted and nothing remains of it. Removing a mark that does not exist changes nothing. The same
 	// rights and errors as SetNotThere: PERMISSION_DENIED, INVALID_ARGUMENT, NOT_FOUND and FAILED_PRECONDITION.
 	ClearNotThere(context.Context, *ClearNotThereRequest) (*ClearNotThereResponse, error)
 	// The marks of one date, by window and name, with who set each and when. Office and teachers (every teacher reads them);

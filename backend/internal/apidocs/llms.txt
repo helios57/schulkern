@@ -561,7 +561,7 @@
 
 ### DaySheetService
 
-- /api/v1/schulkern.epochs.v1.DaySheetService/ClearNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes a mark: the row is deleted and nothing remains of it.
+- /api/v1/schulkern.epochs.v1.DaySheetService/ClearNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes a mark, whoever set it: the row is deleted and nothing remains of it.
 - /api/v1/schulkern.epochs.v1.DaySheetService/FinishModule  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: *Fertig*: whoever is not ticked and not reported absent is missing.
 - /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed b...
 - /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The day sheet as an A4 portrait PDF in the caller's language: one row per person, first the staff who teach a released offering that weekday (by last name), then every active student by class and name, one column per ...

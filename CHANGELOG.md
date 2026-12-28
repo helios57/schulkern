@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-28: *nicht da* for the own site and level (issue 561)
+
+A teacher marks every child of the own site and level as *nicht da* on the day sheet, not only participants and coachees, and takes away a mark there that somebody else set. Site and level belong together: they are where the teacher has a class, coachees or offerings or stands in for somebody.
+
 ## 2026-12-28: the offerings of a module by epoch, and an epoch copied with its enrolments (issues 540, 541 and 559)
 
 On *Meine Module* the offerings of a module stand by epoch; only the running epoch is open, and the other teachers who give the module stand at their offerings. A list of participants can be downloaded only for a released offering.

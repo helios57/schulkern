@@ -22,6 +22,7 @@ import {
 } from '../../fixtures/daysheet';
 import { ELIN, TIM } from '../../fixtures/decide';
 import { bytesOf, downloadOf, trialIn } from '../../fixtures/exports';
+import { setUpSites } from '../../fixtures/grids';
 import { signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
 import { openEntry } from '../../fixtures/nav';
 import { enrolAll, noraAccepts } from '../../fixtures/planner';
@@ -129,9 +130,9 @@ test.describe('UJ-17 Tagblatt', () => {
     await expect(andrea.getByTestId('ds.count')).toHaveText('3 nicht da');
     await expect(andrea.getByTestId('ds.mark').filter({ hasText: 'Elin Bucher' })).toHaveCount(0);
 
-    // UP-04 marks his coachee Tim and Noah, a participant of his Mathematik: Prozentrechnen, in W4; the others are read-only for him.
+    // UP-04 marks his coachee Tim and Noah, a participant of his Mathematik: Prozentrechnen, in W4; the children of another level are read-only for him.
     await showWindow(lukas, 3);
-    await expect(row(lukas, 'Ben Kaufmann').getByTestId('ds.toggle')).toBeDisabled();
+    await expect(row(lukas, 'Ben Aeschlimann').getByTestId('ds.toggle')).toBeDisabled();
     await expect(row(lukas, 'Noah Stucki').getByTestId('ds.row.cell')).toHaveText('Mathematik: Prozentrechnen');
     await flip(lukas, 'Tim Aebi', true);
     await flip(lukas, 'Noah Stucki', true);
@@ -158,6 +159,120 @@ test.describe('UJ-17 Tagblatt', () => {
     expect([(await mail.to(seed.people.nora.email)).length, (await mail.to(seed.people.mirjam.email)).length]).toEqual(
       mails,
     );
+  });
+
+  test('Eigener Standort und Stufe: a teacher marks children neither taught nor coached, takes a mark of the office away, and two teachers mark the same child at once: one mark, live, nobody told @UJ-17.S220 @phone', async ({
+    server,
+    page,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const w = await dayWorld(server, page);
+    const admin = await rawRpc(page.request, server.url);
+    try {
+      await setUpSites(admin);
+    } finally {
+      admin.close();
+    }
+    const date = '2026-11-02';
+    const [andrea, lukas, simon] = await Promise.all([newPage(), newPage(), newPage()]);
+    await Promise.all([useSession(andrea, 'andrea'), useSession(lukas, 'lukas')]);
+    await signIn(simon, server, mail, simonEmail());
+    const told = await noticeCount(simon, server);
+    const office = await rawRpc(andrea.request, server.url);
+    let third: string;
+    try {
+      const windows = await windowIds(office, date);
+      third = windows.get(3)!;
+      await mark(office, w.ids.get('Anna Nussbaum')!, date, windows.get(1)!);
+    } finally {
+      office.close();
+    }
+    await choose(andrea, 'Epoche 2', date);
+    await choose(lukas, 'Epoche 2', date);
+    for (const p of [andrea, lukas]) await expect(p.getByTestId('ds.count')).toHaveText('1 nicht da');
+    await expect(lukas.getByTestId('ds.readonly')).toContainText('die Kinder deines Standorts und deiner Stufe');
+
+    // UP-04 has his class in Spielhausen and coachees in Lernwil: he takes the office's mark away and marks two children of his places.
+    await expect(row(lukas, 'Anna Nussbaum').getByTestId('ds.toggle')).toBeChecked();
+    await flip(lukas, 'Anna Nussbaum', false);
+    await expect(andrea.getByTestId('ds.count')).toHaveText('0 nicht da');
+    await flip(lukas, 'Rafael Oberli', true);
+    await flip(lukas, 'Sara Ramadani', true);
+    await expect(andrea.getByTestId('ds.count')).toHaveText('2 nicht da');
+
+    // Two teachers mark Tim in W3 at the same moment: both calls are answered, and one mark stands.
+    const [l, s] = await Promise.all([rawRpc(lukas.request, server.url), rawRpc(simon.request, server.url)]);
+    try {
+      const tim = w.ids.get('Tim Aebi')!;
+      await Promise.all([mark(l, tim, date, third), mark(s, tim, date, third)]);
+    } finally {
+      l.close();
+      s.close();
+    }
+    for (const p of [andrea, lukas]) await expect(p.getByTestId('ds.count')).toHaveText('3 nicht da');
+    const lines = andrea.getByTestId('ds.mark');
+    await expect(lines.filter({ hasText: 'Lukas Meier' }).filter({ hasText: 'Rafael Oberli · W1' })).toHaveCount(1);
+    await expect(lines.filter({ hasText: 'Lukas Meier' }).filter({ hasText: 'Sara Ramadani · W1' })).toHaveCount(1);
+    await expect(lines.filter({ hasText: 'Tim Aebi · W3' })).toHaveCount(1);
+    await shot('UJ-17.S220', 'DaySheet', lukas);
+    await server.quiesce();
+    expect(await noticeCount(simon, server)).toBe(told);
+  });
+
+  test('Standort und Stufe gehören zusammen: the switch shows the mark of a child of the own site in another level and cannot be set, and the calls are refused @UJ-17.E224', async ({
+    server,
+    page,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const w = await dayWorld(server, page);
+    const date = '2026-11-02';
+    const [lukas, simon] = await Promise.all([newPage(), newPage()]);
+    await useSession(lukas, 'lukas');
+    await signIn(simon, server, mail, simonEmail());
+    const [ben, leo] = [w.ids.get('Ben Kaufmann')!, w.ids.get('Leo Keller')!];
+    const admin = await rawRpc(page.request, server.url);
+    try {
+      await setUpSites(admin);
+      const fourth = (await windowIds(admin, date)).get(4)!;
+      await mark(admin, ben, date, fourth);
+
+      await choose(lukas, 'Epoche 2', date);
+      await showWindow(lukas, 3);
+      await expect(row(lukas, 'Ben Kaufmann').getByTestId('ds.toggle')).toBeChecked();
+      await expect(row(lukas, 'Ben Kaufmann').getByTestId('ds.toggle')).toBeDisabled();
+      await expect(row(lukas, 'Leo Keller').getByTestId('ds.toggle')).toBeEnabled();
+      await shot('UJ-17.E224', 'DaySheet', lukas);
+
+      const refused = { code: GrpcStatus.PERMISSION_DENIED, message: 'student' };
+      for (const [person, student] of [
+        [lukas, ben],
+        [simon, leo],
+      ] as const) {
+        const rpc = await rawRpc(person.request, server.url);
+        try {
+          expect(await refusal(mark(rpc, student, date, fourth))).toEqual(refused);
+          const clear = rpc.transport.request(service, service.methods.clearNotThere, {
+            idempotencyKey: crypto.randomUUID(),
+            studentId: student,
+            date: day(date),
+            windowId: fourth,
+          });
+          expect(await refusal(firstValueFrom(clear))).toEqual(refused);
+        } finally {
+          rpc.close();
+        }
+      }
+      const { marks } = await firstValueFrom(
+        admin.transport.request(service, service.methods.listNotThere, { date: day(date) }),
+      );
+      expect(marks.map((m) => [m.studentName, m.markedByName])).toEqual([['Ben Kaufmann', 'Karin Tobler']]);
+    } finally {
+      admin.close();
+    }
   });
 
   test('Tagblatt als PDF: Mon 02.11.2026 on two pages with the head repeated, the teachers first, the colours and the marks in their columns, no mark without a date @UJ-17.S65', async ({
@@ -259,7 +374,7 @@ test.describe('UJ-17 Tagblatt', () => {
     expect(cellOf(find(without, 'Tim Aebi').row, 5, 4)).toBe('');
   });
 
-  test('Verweigerungen: a teacher who is neither teacher nor coach, a student and a guardian are refused; every teacher reads the sheet @UJ-17.E32', async ({
+  test('Verweigerungen: a teacher of another level who is neither teacher nor coach, a student and a guardian are refused; every teacher reads the sheet @UJ-17.E32', async ({
     server,
     page,
     mail,
@@ -282,7 +397,7 @@ test.describe('UJ-17 Tagblatt', () => {
 
     const office = await rawRpc(andrea.request, server.url);
     const date = '2026-11-02';
-    const tim = w.ids.get('Tim Aebi')!;
+    const ben = w.ids.get('Ben Kaufmann')!;
     try {
       const windows = await windowIds(office, date);
       const marks = async () =>
@@ -290,10 +405,10 @@ test.describe('UJ-17 Tagblatt', () => {
           .marks;
       expect(await marks()).toHaveLength(5);
 
-      // Simon Hunziker teaches nothing Tim attends and is not his coach: PERMISSION_DENIED, nothing stored; he reads the marks.
+      // Simon Hunziker teaches nothing Ben attends, is not his coach and has nobody in his level: PERMISSION_DENIED, nothing stored; he reads the marks.
       const s = await rawRpc(simon.request, server.url);
       try {
-        expect(await refusal(mark(s, tim, date, windows.get(1)!))).toEqual({
+        expect(await refusal(mark(s, ben, date, windows.get(1)!))).toEqual({
           code: GrpcStatus.PERMISSION_DENIED,
           message: 'student',
         });

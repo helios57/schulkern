@@ -343,7 +343,8 @@ type DaySheetStudent struct {
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// The name of her class.
 	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	// The caller may mark her *nicht da*.
+	// The caller may mark her *nicht da* and remove a mark of hers: the office every student, a teacher the students of her own site and level, her participants
+	// and her coachees.
 	CanMark bool `protobuf:"varint,4,opt,name=can_mark,json=canMark,proto3" json:"can_mark,omitempty"`
 	// Her offerings by window; a window without an offering has no cell.
 	Cells         []*DaySheetCell `protobuf:"bytes,5,rep,name=cells,proto3" json:"cells,omitempty"`

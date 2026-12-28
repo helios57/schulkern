@@ -484,9 +484,9 @@ const ActionDaySheet Action = "epochs.daysheet.read"
 const ActionCatalogScope Action = "epochs.catalog.scope"
 
 // ActionNotThere is marking a student *nicht da* and removing the mark (DaySheetService SetNotThere and ClearNotThere, slice 2E.6):
-// the PROFILES §3 row "Marking *nicht da*", ✓ secretary and school admin for every student, ◐ a teacher for the participants of her
-// own offerings and her own coachees (MarksNotThere decides with the facts the service reads). Students, guardians and the rest
-// are denied.
+// the PROFILES §3 row "Marking *nicht da*", ✓ secretary and school admin for every student, ◐ a teacher for the students of her
+// own site and level, the participants of her own offerings and her own coachees, whoever set the mark (MarksNotThere decides with the facts the service
+// reads). Students, guardians and the rest are denied.
 const ActionNotThere Action = "epochs.daysheet.mark"
 
 // ActionScheduleRead is reading the half-days of a student (ScheduleService.GetSchedule, slice 5B.1): the PROFILES §3 row "View child
@@ -853,9 +853,10 @@ const ActionAbsencesChange Action = "absences.change"
 const ActionAbsencesRead Action = "absences.read"
 
 // NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
-// is confirmed in during the epoch of the date, or she is the student's coach (also as her deputy) on the date.
+// is confirmed in during the epoch of the date, she is the student's coach (also as her deputy) on the date, or the student is at a site and in a level where
+// the teacher has a class, coachees or offerings or stands in for somebody (head of the partner school, 2026-12-28).
 type NotThereFacts struct {
-	Teaches, Coaches bool
+	Teaches, Coaches, OwnPlace bool
 }
 
 // MarksNotThere reports whether the person may mark the student *nicht da*: the office any student, a teacher only with a fact.
@@ -863,7 +864,7 @@ func MarksNotThere(s Subject, f NotThereFacts) bool {
 	if !Allow(s, ActionNotThere) {
 		return false
 	}
-	return s.Roles&Office != 0 || f.Teaches || f.Coaches
+	return s.Roles&Office != 0 || f.Teaches || f.Coaches || f.OwnPlace
 }
 
 // ActionLoginsRead is reading, uncovering and printing the logins of the children for external services (feature logins, LoginsService): the PROFILES

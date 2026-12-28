@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,7 +14,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/lists"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -27,41 +30,69 @@ func localDate(t time.Time) *commonv1.LocalDate {
 	return &commonv1.LocalDate{Year: int32(t.Year()), Month: int32(t.Month()), Day: int32(t.Day())}
 }
 
-// facts are the relations that let a teacher mark students: the students she teaches in an offering of the epoch (confirmed) and
-// the students she acts as coach for on the day, also as a coach's deputy (authz.Relations.CoachOf). student limits them to one student; "" reads every student.
-func facts(ctx context.Context, db catalog.DB, epochID string, day time.Time, user, student string) (teaches, coaches map[string]bool, err error) {
+// facts are the relations that let a teacher mark students, by the student: she teaches her in an offering of the epoch (confirmed), acts as her coach on
+// the day, also as a coach's deputy (authz.Relations.CoachOf), or has the student's site and level as one of her own places (lists.Reader.OwnPlaces, to which
+// the students of her offerings count too). That last one never holds for an own child, about whom she knows what a guardian does (people.OwnChildren).
+func (s *Service) facts(ctx context.Context, db catalog.DB, now time.Time, epochID string, day time.Time, user string) (map[string]authz.NotThereFacts, error) {
 	r := &reader{ctx: ctx, db: db}
-	ids := func(sql string, args ...any) map[string]bool {
-		out := map[string]bool{}
-		for _, id := range rows(r, sql, func(row pgx.CollectableRow) (id string, err error) { return id, row.Scan(&id) }, args...) {
-			out[id] = true
-		}
-		return out
-	}
-	teaches = ids(`
+	teaches := map[string]bool{}
+	for _, id := range rows(r, `
 		SELECT DISTINCT pl.student_id::text
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN module_offering_teachers t ON t.offering_id = en.offering_id
-		WHERE pl.epoch_id = $1::uuid AND en.status = 'CONFIRMED' AND t.user_id = $2::uuid AND ($3 = '' OR pl.student_id = $3::uuid)`,
-		epochID, user, student)
+		WHERE pl.epoch_id = $1::uuid AND en.status = 'CONFIRMED' AND t.user_id = $2::uuid`,
+		func(row pgx.CollectableRow) (id string, err error) { return id, row.Scan(&id) }, epochID, user) {
+		teaches[id] = true
+	}
 	if r.err != nil {
-		return nil, nil, r.err
+		return nil, r.err
 	}
-	var only []string
-	if student != "" {
-		only = []string{student}
-	}
-	rel, err := people.CoachRelations(ctx, db, day, user, only...)
+	coaches, err := coached(ctx, db, day, user)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	coaches = map[string]bool{}
+	here, _, err := people.WhoIsHere(ctx, db, duty.DayOf(now))
+	if err != nil {
+		return nil, err
+	}
+	places, err := lists.Reader{Now: now, Duty: s.duty}.OwnPlaces(ctx, db, here, user, teaches)
+	if err != nil {
+		return nil, err
+	}
+	own, err := people.OwnChildren(ctx, db, duty.DayOf(now), user)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]authz.NotThereFacts{}
+	for _, x := range here {
+		out[x.ID] = authz.NotThereFacts{OwnPlace: places[lists.PlaceOf(x.ListedStudent)] && !own[x.ID]}
+	}
+	for id := range teaches {
+		f := out[id]
+		f.Teaches = true
+		out[id] = f
+	}
+	for id := range coaches {
+		f := out[id]
+		f.Coaches = true
+		out[id] = f
+	}
+	return out, nil
+}
+
+// coached are the students she acts as coach for on the day.
+func coached(ctx context.Context, db catalog.DB, day time.Time, user string) (map[string]bool, error) {
+	rel, err := people.CoachRelations(ctx, db, day, user)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
 	for id := range rel.Coachees {
 		if rel.CoachOf(id) {
-			coaches[id] = true
+			out[id] = true
 		}
 	}
-	return teaches, coaches, r.err
+	return out, nil
 }
 
 // GetDaySheet reads the screen *Tagblatt*. See the contract in daysheet.proto.
@@ -85,9 +116,9 @@ func (s *Service) GetDaySheet(ctx context.Context, req *epochsv1.GetDaySheetRequ
 	if err := v.load(ctx, s.db, now); err != nil {
 		return nil, s.done("reading the sheet", err)
 	}
-	var teaches, coaches map[string]bool
+	var known map[string]authz.NotThereFacts
 	if p.Roles&authz.Office == 0 {
-		if teaches, coaches, err = facts(ctx, s.db, v.epoch.ID, v.refDay(now), p.UserID, ""); err != nil {
+		if known, err = s.facts(ctx, s.db, now, v.epoch.ID, v.refDay(now), p.UserID); err != nil {
 			return nil, s.done("reading the relations", err)
 		}
 	}
@@ -111,7 +142,7 @@ func (s *Service) GetDaySheet(ctx context.Context, req *epochsv1.GetDaySheetRequ
 			continue
 		}
 		st := &epochsv1.DaySheetStudent{StudentId: person.ID, Name: person.Name, ClassName: person.Class,
-			CanMark: authz.MarksNotThere(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.NotThereFacts{Teaches: teaches[person.ID], Coaches: coaches[person.ID]})}
+			CanMark: authz.MarksNotThere(authz.Subject{UserID: p.UserID, Roles: p.Roles}, known[person.ID])}
 		for _, w := range v.windows {
 			for _, c := range person.Cells[w.ID] {
 				st.Cells = append(st.Cells, &epochsv1.DaySheetCell{WindowId: w.ID, Title: c.Title, Times: c.Times, Trial: c.Trial, Colour: c.Colour})
@@ -295,7 +326,7 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 }
 
 // target is what a mark names, checked: the date inside an epoch, the student enrolled that day and the caller's right to mark her.
-func (s *Service) target(ctx context.Context, tx pgx.Tx, p session.Principal, studentID string, date *commonv1.LocalDate, windowID string) (day time.Time, epochID string, err error) {
+func (s *Service) target(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, studentID string, date *commonv1.LocalDate, windowID string) (day time.Time, epochID string, err error) {
 	if !isUUID(studentID) {
 		return day, "", status.Error(codes.InvalidArgument, "student_id")
 	}
@@ -314,11 +345,13 @@ func (s *Service) target(ctx context.Context, tx pgx.Tx, p session.Principal, st
 		return day, "", err
 	}
 	// The relationship comes before anything that tells whether the student exists or is enrolled: a teacher without one learns nothing.
-	teaches, coaches, err := facts(ctx, tx, e.ID, day, p.UserID, studentID)
-	if err != nil {
-		return day, "", err
+	var known map[string]authz.NotThereFacts
+	if p.Roles&authz.Office == 0 {
+		if known, err = s.facts(ctx, tx, now, e.ID, day, p.UserID); err != nil {
+			return day, "", err
+		}
 	}
-	if !authz.MarksNotThere(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.NotThereFacts{Teaches: teaches[studentID], Coaches: coaches[studentID]}) {
+	if !authz.MarksNotThere(authz.Subject{UserID: p.UserID, Roles: p.Roles}, known[strings.ToLower(studentID)]) {
 		return day, "", status.Error(codes.PermissionDenied, "student")
 	}
 	var enrolled bool
@@ -371,7 +404,7 @@ func (s *Service) SetNotThere(ctx context.Context, req *epochsv1.SetNotThereRequ
 	}
 	out := &epochsv1.SetNotThereResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetNotThere", out, func(tx pgx.Tx, now time.Time) error {
-		day, epoch, err := s.target(ctx, tx, p, req.GetStudentId(), req.GetDate(), req.GetWindowId())
+		day, epoch, err := s.target(ctx, tx, now, p, req.GetStudentId(), req.GetDate(), req.GetWindowId())
 		if err != nil {
 			return err
 		}
@@ -414,7 +447,7 @@ func (s *Service) ClearNotThere(ctx context.Context, req *epochsv1.ClearNotThere
 	}
 	out := &epochsv1.ClearNotThereResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "ClearNotThere", out, func(tx pgx.Tx, now time.Time) error {
-		day, epoch, err := s.target(ctx, tx, p, req.GetStudentId(), req.GetDate(), req.GetWindowId())
+		day, epoch, err := s.target(ctx, tx, now, p, req.GetStudentId(), req.GetDate(), req.GetWindowId())
 		if err != nil {
 			return err
 		}

@@ -207,7 +207,7 @@ func (s *Service) modulesOf(ctx context.Context, p session.Principal, v *view, n
 	if err != nil {
 		return nil, err
 	}
-	_, coaches, err := facts(ctx, s.db, v.epoch.ID, v.date, p.UserID, "")
+	coaches, err := coached(ctx, s.db, v.date, p.UserID)
 	if err != nil {
 		return nil, err
 	}

@@ -111,7 +111,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 - Teilnehmerlisten, Einschreibungen und Pläne als Datei (CSV) herunterladen; die Teilnehmerliste auch als PDF.
 - Als PDF drucken: Kontrollblatt eines Angebots, Epochenplan einer Schüler:in, Wochenübersicht des Coachs und Modulkatalog einer Epoche, jeweils A4 hochkant mit dem Zeichen der Schule.
-- *Tagblatt*: Es zeigt pro Zeitfenster, wer wo ist, mit dem Schalter *nicht da* für das Sekretariat und für Lehrpersonen (für ihre Teilnehmenden und Coachees); auch als PDF zum Drucken.
+- *Tagblatt*: Es zeigt pro Zeitfenster, wer wo ist, mit dem Schalter *nicht da* für das Sekretariat und für Lehrpersonen (für die Kinder ihres Standorts und ihrer Stufe, ihre Teilnehmenden und Coachees, auch wenn jemand anderes markiert hat); auch als PDF zum Drucken.
 - Der Kalender einer Schüler:in oder Familie lässt sich als Datei laden oder auf dem Handy abonnieren.
 - Jede Person wählt, ob sie Benachrichtigungen einzeln oder als tägliche Zusammenfassung bekommt.
 - Der Modulkatalog lässt sich aus einer Datei einlesen.

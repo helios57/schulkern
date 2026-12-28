@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -43,6 +44,12 @@ func (s *Service) WithPresence(h *presence.Hooks) *Service {
 	if h != nil {
 		s.presence = h
 	}
+	return s
+}
+
+// WithDuty sets who knows the substitutions.
+func (s *Service) WithDuty(h *duty.Hooks) *Service {
+	s.duty = h
 	return s
 }
 

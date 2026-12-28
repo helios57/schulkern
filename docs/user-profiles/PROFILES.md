@@ -68,7 +68,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Enrolment overview; reminder | – | – | – | R overview | – | R overview | – | – | – | – | ✓ | – | – | – |
 | Participant lists and control sheet (view, CSV, PDF) | – | – | – | R every offering, with CSV and PDF download | ◐ window | R | – | – | – | – | ✓ | – | – | – |
 | Day sheet *Tagblatt* (PDF) | – | – | – | R | – | ✓ | – | – | – | – | ✓ | – | – | – |
-| Marking *nicht da* (per child, day and window) | – | – | – | ◐ own offerings' participants and own coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| Marking *nicht da* (per child, day and window) | – | – | – | ◐ every child of the own site and level (a pair: where the teacher has a class, coachees or offerings or stands in), own offerings' participants and own coachees; also a mark of somebody else (`REQ-CUST-ACAD-035`) | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Check-in of a module on the day sheet: tick, finish (`REQ-CUST-SAFE-016`; who is there and who is missing is read by its teachers, the office and the coach of the child) | – | – | – | ◐ the modules she teaches; R her coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Subject colours (settings) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | *Mein Ziel* of an epoch plan: write / view | ◐ write (children without login: every guardian with `custody` or `academic_view`, in every household); R others with `custody` or `academic_view` | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |

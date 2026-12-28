@@ -158,23 +158,44 @@ func (r Reader) seen(ctx context.Context, db people.Querier, list []people.Liste
 			return Seen{}, err
 		}
 	}
-	mine, err := people.RelationsHere(ctx, db, here, r.today(), v.UserID)
-	if err != nil {
-		return Seen{}, err
-	}
-	stood, err := r.Duty.StandsInFor(ctx, db, r.Now, v.UserID)
+	places, err := r.OwnPlaces(ctx, db, here, v.UserID, nil)
 	if err != nil {
 		return Seen{}, err
 	}
 	own := map[string]bool{}
-	for _, x := range here {
-		if mine.Coachees[x.ID] || mine.ClassMembers[x.ID] || slices.Contains(stood, x.ID) {
-			own[x.SiteID] = true
-		}
+	for at := range places {
+		own[at.SiteID] = true
 	}
 	all := len(list)
 	list = slices.DeleteFunc(list, func(st people.ListedStudent) bool { return !own[st.SiteID] })
 	return Seen{List: list, OwnSite: true, NoSite: len(own) == 0, Others: len(list) < all}, nil
+}
+
+// Place is a site with a level; a school without sites or levels has "" for it.
+type Place struct{ SiteID, LevelID string }
+
+// PlaceOf is where a child is at school.
+func PlaceOf(x people.ListedStudent) Place { return Place{SiteID: x.SiteID, LevelID: x.LevelID} }
+
+// OwnPlaces are the places of a teacher, each a site with its level, never the one without the other: those of the children who are at the school (here,
+// people.WhoIsHere) whose class she has, whom she coaches, also as a deputy, for whom she stands in now, or who are among also, the children a feature knows
+// to be hers. A teacher without any of them has none.
+func (r Reader) OwnPlaces(ctx context.Context, db people.Querier, here []people.Pupil, userID string, also map[string]bool) (map[Place]bool, error) {
+	mine, err := people.RelationsHere(ctx, db, here, r.today(), userID)
+	if err != nil {
+		return nil, err
+	}
+	stood, err := r.Duty.StandsInFor(ctx, db, r.Now, userID)
+	if err != nil {
+		return nil, err
+	}
+	out := map[Place]bool{}
+	for _, x := range here {
+		if mine.Coachees[x.ID] || mine.ClassMembers[x.ID] || also[x.ID] || slices.Contains(stood, x.ID) {
+			out[PlaceOf(x.ListedStudent)] = true
+		}
+	}
+	return out, nil
 }
 
 // Phones is the telephone list the viewer reads: the children who are at the school (people.WhoIsHere).

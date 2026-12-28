@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -47,6 +48,8 @@ type Service struct {
 	log   *slog.Logger
 	// presence knows who is reported absent (Presence, ADR-24); nobody is while no feature keeps the absences.
 	presence *presence.Hooks
+	// duty knows for whom somebody stands in; nobody does while no feature keeps the substitutions.
+	duty *duty.Hooks
 	// wake starts the job runner after a commit that wrote notices; nil for none.
 	wake func()
 }

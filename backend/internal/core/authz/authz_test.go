@@ -165,25 +165,29 @@ func TestSeesStudent(t *testing.T) {
 	}
 }
 
-// REQ-CUST-ACAD-035, UJ-17.E32: the office marks any student *nicht da*, a teacher only a student she teaches or coaches; students,
+// REQ-CUST-ACAD-035, UJ-17.E32: the office marks any student *nicht da*, a teacher only a student she teaches or coaches or one of her own site and level; students,
 // guardians and the other roles never. Every teacher and the office read the day sheet; the family and the rest do not.
 func TestMarksNotThere(t *testing.T) {
-	none, teaches, coaches := NotThereFacts{}, NotThereFacts{Teaches: true}, NotThereFacts{Coaches: true}
+	none, teaches, coaches, place := NotThereFacts{}, NotThereFacts{Teaches: true}, NotThereFacts{Coaches: true}, NotThereFacts{OwnPlace: true}
 	for name, tc := range map[string]struct {
 		roles Role
 		facts NotThereFacts
 		want  bool
 	}{
-		"secretary":                    {RoleSecretary, none, true},
-		"school admin":                 {RoleSchoolAdmin, none, true},
-		"teacher of the student":       {RoleTeacher, teaches, true},
-		"coach of the student":         {RoleTeacher, coaches, true},
-		"another teacher":              {RoleTeacher, none, false},
-		"teacher who is also a parent": {RoleTeacher | RoleGuardian, teaches, true},
-		"student":                      {RoleStudentOS, teaches, false},
-		"guardian":                     {RoleGuardian, coaches, false},
-		"care staff":                   {RoleCareStaff, teaches, false},
-		"DPO":                          {RoleDPOAuditor, coaches, false},
+		"secretary":                     {RoleSecretary, none, true},
+		"school admin":                  {RoleSchoolAdmin, none, true},
+		"teacher of the student":        {RoleTeacher, teaches, true},
+		"coach of the student":          {RoleTeacher, coaches, true},
+		"teacher of her site and level": {RoleTeacher, place, true},
+		"student of the site":           {RoleStudentOS, place, false},
+		"guardian of the site":          {RoleGuardian, place, false},
+		"care staff of the site":        {RoleCareStaff, place, false},
+		"another teacher":               {RoleTeacher, none, false},
+		"teacher who is also a parent":  {RoleTeacher | RoleGuardian, teaches, true},
+		"student":                       {RoleStudentOS, teaches, false},
+		"guardian":                      {RoleGuardian, coaches, false},
+		"care staff":                    {RoleCareStaff, teaches, false},
+		"DPO":                           {RoleDPOAuditor, coaches, false},
 	} {
 		if got := MarksNotThere(Subject{UserID: "0198", Roles: tc.roles}, tc.facts); got != tc.want {
 			t.Errorf("%s: %v, want %v", name, got, tc.want)
