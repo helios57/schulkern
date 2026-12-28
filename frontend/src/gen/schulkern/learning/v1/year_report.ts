@@ -1437,6 +1437,8 @@ export interface YearReportPrint {
   templateId: string;
   /** The children whose report is not in it, because the picture of its signature does not open now. */
   leftOut: string[];
+  /** It holds a version that was withdrawn since: nobody gets it any more, and a new one is offered. */
+  outdated: boolean;
 }
 
 /** Asks for a print; the filters combine, an empty one takes all. */
@@ -12473,7 +12475,17 @@ export const GetFinishedYearReportResponse: MessageFns<GetFinishedYearReportResp
 };
 
 function createBaseYearReportPrint(): YearReportPrint {
-  return { printId: "", state: 0, reports: 0, label: "", siteId: "", classId: "", templateId: "", leftOut: [] };
+  return {
+    printId: "",
+    state: 0,
+    reports: 0,
+    label: "",
+    siteId: "",
+    classId: "",
+    templateId: "",
+    leftOut: [],
+    outdated: false,
+  };
 }
 
 export const YearReportPrint: MessageFns<YearReportPrint> = {
@@ -12501,6 +12513,9 @@ export const YearReportPrint: MessageFns<YearReportPrint> = {
     }
     for (const v of message.leftOut) {
       writer.uint32(66).string(v!);
+    }
+    if (message.outdated !== false) {
+      writer.uint32(72).bool(message.outdated);
     }
     return writer;
   },
@@ -12582,6 +12597,14 @@ export const YearReportPrint: MessageFns<YearReportPrint> = {
             message.leftOut.push(reader.string());
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.outdated = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -12624,6 +12647,7 @@ export const YearReportPrint: MessageFns<YearReportPrint> = {
         : globalThis.Array.isArray(object?.left_out)
         ? object.left_out.map((e: any) => globalThis.String(e))
         : [],
+      outdated: isSet(object.outdated) ? globalThis.Boolean(object.outdated) : false,
     };
   },
 
@@ -12653,6 +12677,9 @@ export const YearReportPrint: MessageFns<YearReportPrint> = {
     if (message.leftOut?.length) {
       obj.leftOut = message.leftOut;
     }
+    if (message.outdated !== false) {
+      obj.outdated = message.outdated;
+    }
     return obj;
   },
 
@@ -12669,6 +12696,7 @@ export const YearReportPrint: MessageFns<YearReportPrint> = {
     message.classId = object.classId ?? "";
     message.templateId = object.templateId ?? "";
     message.leftOut = object.leftOut?.map((e) => e) || [];
+    message.outdated = object.outdated ?? false;
     return message;
   },
 };
@@ -15572,7 +15600,10 @@ export const YearReportServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted. */
+    /**
+     * Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
+     * FAILED_PRECONDITION "outdated" for everybody once a version in it is withdrawn, also between two parts.
+     */
     getYearReportPrintFile: {
       name: "GetYearReportPrintFile",
       requestType: GetYearReportPrintFileRequest as typeof GetYearReportPrintFileRequest,

@@ -30,6 +30,10 @@ ALTER TABLE year_report_versions
     ADD COLUMN withdrawn_by uuid REFERENCES users (user_id) ON DELETE SET NULL,
     ADD CHECK (withdrawn_by IS NULL OR withdrawn_at IS NOT NULL);
 
+-- The versions a print holds, "<report_id>/<version>": one that holds a withdrawn version is given out no more. NULL: made by the previous binary, which
+-- did not say; it is out of date once any version of its school year is withdrawn.
+ALTER TABLE year_report_prints ADD COLUMN holds text[];
+
 -- As in 0642, and a version is withdrawn once and for good.
 CREATE OR REPLACE FUNCTION year_report_version_frozen() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

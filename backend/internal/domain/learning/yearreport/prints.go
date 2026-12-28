@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"maps"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -75,6 +76,11 @@ func reportsToPrint(ctx context.Context, db Querier, today time.Time, by, year, 
 const printLabel = `concat_ws(' · ', y.name, s.name, c.name, l.name)
 		FROM year_report_prints p JOIN academic_years y USING (academic_year_id) LEFT JOIN sites s ON s.site_id = p.site_id LEFT JOIN classes c ON c.class_id = p.class_id
 		LEFT JOIN year_report_templates t ON t.template_id = p.template_id LEFT JOIN school_levels l ON l.level_id = t.level_id`
+
+// printOutdated says whether a print p holds a version that was withdrawn since (YEAR-REPORT §6): the one rule for the list and for the file, asked at
+// every read. A print from before its versions were kept is taken for one that holds every version of its school year.
+const printOutdated = `EXISTS (SELECT 1 FROM year_report_versions v JOIN year_reports r USING (report_id) WHERE v.withdrawn_at IS NOT NULL
+	AND CASE WHEN p.holds IS NULL THEN r.academic_year_id = p.academic_year_id ELSE v.report_id::text || '/' || v.version = ANY(p.holds) END)`
 
 // RequestYearReportPrint asks for a print. Two clicks make one: a print of the same filter that is still being made is answered again.
 func (s *Reports) RequestYearReportPrint(ctx context.Context, req *learningv1.RequestYearReportPrintRequest) (*learningv1.RequestYearReportPrintResponse, error) {
@@ -177,6 +183,7 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 	}
 	logos, signatures, language := map[string]image.Image{}, map[string]*pdf.Picture{}, ""
 	var pages []*pdf.Page
+	holds := []string{}   // the versions in it, as printOutdated reads them
 	leftOut := []string{} // whose signature does not open: never printed as if nobody had signed
 	for _, report := range ids {
 		// One report at a time: only its pages stay in memory.
@@ -200,6 +207,7 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 			leftOut = append(leftOut, report)
 			continue
 		}
+		holds = append(holds, report+"/"+strconv.Itoa(v.number))
 		language = v.content.GetLanguage()
 		if len(pages)%2 == 1 {
 			pages = append(pages, pdf.NewPage())
@@ -225,8 +233,8 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `UPDATE year_report_prints SET state = 'READY', reports = $2, pdf_sha256 = $3, pdf_bytes = $4, expires_at = $5, left_out = $6::uuid[] WHERE print_id = $1::uuid AND state = 'QUEUED'`,
-			id, printed, sha, len(file), now.Add(printKept), leftOut)
+		tag, err := tx.Exec(ctx, `UPDATE year_report_prints SET state = 'READY', reports = $2, pdf_sha256 = $3, pdf_bytes = $4, expires_at = $5, left_out = $6::uuid[], holds = $7 WHERE print_id = $1::uuid AND state = 'QUEUED'`,
+			id, printed, sha, len(file), now.Add(printKept), leftOut, holds)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
@@ -289,7 +297,7 @@ func printChanged(ctx context.Context, tx pgx.Tx, now time.Time, userID, id stri
 	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.UserScope(userID)}, Type: EventPrint, EntityID: id, RowVersion: version, Payload: payload})
 }
 
-// GetYearReportPrintFile reads a part of a print of the caller.
+// GetYearReportPrintFile reads a part of a print of the caller; every part asks again whether the print still holds.
 func (s *Reports) GetYearReportPrintFile(ctx context.Context, req *learningv1.GetYearReportPrintFileRequest) (*learningv1.GetYearReportPrintFileResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -299,10 +307,14 @@ func (s *Reports) GetYearReportPrintFile(ctx context.Context, req *learningv1.Ge
 		return nil, bad("print_id")
 	}
 	var sha, label string
-	err = s.Pool.QueryRow(ctx, `SELECT p.pdf_sha256, `+printLabel+`
-		WHERE p.print_id = $1::uuid AND p.requested_by = $2::uuid AND p.state = 'READY' AND p.expires_at > $3`, req.GetPrintId(), p.UserID, s.Clock.Now()).Scan(&sha, &label)
+	var outdated bool
+	err = s.Pool.QueryRow(ctx, `SELECT p.pdf_sha256, `+printOutdated+`, `+printLabel+`
+		WHERE p.print_id = $1::uuid AND p.requested_by = $2::uuid AND p.state = 'READY' AND p.expires_at > $3`, req.GetPrintId(), p.UserID, s.Clock.Now()).Scan(&sha, &outdated, &label)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, status.Error(codes.NotFound, "print")
+	}
+	if outdated {
+		return nil, status.Error(codes.FailedPrecondition, "outdated")
 	}
 	out := &learningv1.GetYearReportPrintFileResponse{}
 	if err == nil {
@@ -320,9 +332,10 @@ func lastPrint(ctx context.Context, db Querier, now time.Time, userID, yearID st
 	var state string
 	err := db.QueryRow(ctx, `
 		SELECT p.print_id::text, p.state, p.reports, ARRAY(SELECT s.first_name || ' ' || s.last_name FROM year_reports r JOIN students s USING (student_id)
-			WHERE r.report_id = ANY(p.left_out) ORDER BY s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", s.student_id), coalesce(p.site_id::text, ''), coalesce(p.class_id::text, ''), coalesce(p.template_id::text, ''), `+printLabel+`
+			WHERE r.report_id = ANY(p.left_out) ORDER BY s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", s.student_id), coalesce(p.site_id::text, ''), coalesce(p.class_id::text, ''), coalesce(p.template_id::text, ''),
+			p.state = 'READY' AND `+printOutdated+`, `+printLabel+`
 		WHERE p.requested_by = $1::uuid AND p.academic_year_id = $2::uuid AND coalesce(p.expires_at, p.created_at + interval '1 day') > $3 ORDER BY p.created_at DESC, p.print_id DESC LIMIT 1`,
-		userID, yearID, now).Scan(&out.PrintId, &state, &out.Reports, &out.LeftOut, &out.SiteId, &out.ClassId, &out.TemplateId, &out.Label)
+		userID, yearID, now).Scan(&out.PrintId, &state, &out.Reports, &out.LeftOut, &out.SiteId, &out.ClassId, &out.TemplateId, &out.Outdated, &out.Label)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

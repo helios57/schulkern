@@ -136,13 +136,25 @@ func heightOf(lines []boxLine) float64 {
 // Height is how much of a page the whole box takes.
 func (b *TextBox) Height(width float64) float64 { return heightOf(b.lines(width)) }
 
-// Draw draws the box from y down and returns where it ends. It stands on one page: when it does not fit above foot it begins on the next one, and only a
-// box higher than a page goes on after it. next begins a page and returns it with its upper edge.
+// Room is how much of a page has to be left for a heading that takes above, the box right below it and what goes with them below the box, so that no
+// heading stands alone at the end of a page. page is how much a whole page holds: what is below comes along only if it fits as well, and when the heading
+// and the box do not fit on one page, a few lines are enough to begin. nil: there is no box.
+func (b *TextBox) Room(width, above, below, page float64) float64 {
+	if b != nil {
+		lines := b.lines(width)
+		if h := above + heightOf(lines); h > page {
+			return above + heightOf(lines[:min(3, len(lines))])
+		} else {
+			above = h
+		}
+	}
+	return min(above+below, page)
+}
+
+// Draw draws the box from y down and returns where it ends. It begins right there, because its heading has asked for Room; what does not fit above foot
+// goes on on the next page. next begins a page and returns it with its upper edge.
 func (b *TextBox) Draw(p *Page, x, y, width, foot float64, next func() (*Page, float64)) float64 {
 	lines := b.lines(width)
-	if y-heightOf(lines) < foot {
-		p, y = next()
-	}
 	for len(lines) > 0 {
 		n := len(lines)
 		for n > 1 && y-heightOf(lines[:n]) < foot {

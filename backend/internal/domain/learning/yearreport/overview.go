@@ -130,10 +130,15 @@ func (s *sheet) evaluation(e *learningv1.YearReportEvaluation) {
 
 // overview draws the enclosure on a page of its own, with the rows of the yearly evaluation (pdf.StatusRow).
 func (s *sheet) overview(o *learningv1.YearReportOverview) {
+	const noteSize, noteLead = 9.0, 13.0
 	if o == nil {
 		return
 	}
 	s.begin()
+	box := shared.Box(o.GetExplanation())
+	lines := func(text string, size float64, bold bool) float64 {
+		return float64(len(pdf.Wrap(text, textWidth, size, bold, 0)))
+	}
 	line := func(bold bool, size, lead float64, text string) {
 		for _, l := range pdf.Wrap(text, textWidth, size, bold, 0) {
 			s.room(lead)
@@ -152,13 +157,15 @@ func (s *sheet) overview(o *learningv1.YearReportOverview) {
 		line(true, headSize, 18, e.GetTitle())
 		s.evaluation(e)
 		s.y -= 8
-		s.room(6 * row.Lead)
+		// The title and the hint go along with the box, and with the beginning of the first epoch.
+		above := bodyLead*lines(e.GetModulesTitle(), subheadSize, true) + noteLead*lines(o.GetNote(), noteSize, false)
+		s.room(box.Room(textWidth, above, 6*row.Lead, pdf.PageHeight-pdf.Margin-9-28-foot))
 		line(true, subheadSize, bodyLead, e.GetModulesTitle())
 	} else {
 		line(true, headSize, 18, o.GetTitle())
 	}
-	line(false, 9, 13, o.GetNote())
-	if box := shared.Box(o.GetExplanation()); box != nil {
+	line(false, noteSize, noteLead, o.GetNote())
+	if box != nil {
 		s.y = box.Draw(s.page(), pdf.Margin, s.y+4, textWidth, foot, func() (*pdf.Page, float64) { s.begin(); return s.page(), s.y }) - 8
 	}
 	var head, cells = "", []string(nil)

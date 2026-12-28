@@ -42915,6 +42915,10 @@
             },
             "type": "array"
           },
+          "outdated": {
+            "description": "It holds a version that was withdrawn since: nobody gets it any more, and a new one is offered.",
+            "type": "boolean"
+          },
           "printId": {
             "description": "UUID of the print.",
             "type": "string"
@@ -97199,7 +97203,7 @@
     },
     "/api/v1/schulkern.learning.v1.YearReportService/GetYearReportPrintFile": {
       "post": {
-        "description": "Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND \"print\" for everyone else and once it is deleted.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Year report, finished\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "description": "Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND \"print\" for everyone else and once it is deleted. FAILED_PRECONDITION \"outdated\" for everybody once a version in it is withdrawn, also between two parts.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Year report, finished\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
         "operationId": "YearReportService_GetYearReportPrintFile",
         "requestBody": {
           "content": {
@@ -97248,14 +97252,16 @@
         "x-schulkern-action": "learning.year_report.print",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
-          "NOT_FOUND"
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": false,
         "x-schulkern-feature": "learning",
         "x-schulkern-profiles-row": "Year report, finished",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
-          "print"
+          "print",
+          "outdated"
         ],
         "x-schulkern-roles": [
           "SECRETARY",

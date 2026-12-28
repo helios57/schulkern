@@ -10,10 +10,12 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/domain/learning/yearreport"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 func (s *site) askPrint(who string, req *learningv1.RequestYearReportPrintRequest) (string, error) {
@@ -123,6 +125,111 @@ func TestPrint(t *testing.T) {
 		t.Error("the file is still there")
 	}
 	must(s.file(coach, s.levin, 1))(t)
+}
+
+// withdraws finishes a correction that takes the versions before it back.
+func (s *site) withdraws(who, student string) {
+	s.t.Helper()
+	want(s.t, s.correctWith(who, student, true), codes.OK, "")
+	want(s.t, s.finish(who, student, ""), codes.OK, "")
+}
+
+// ready makes a pile and returns its ID.
+func (s *site) ready(who string) string {
+	s.t.Helper()
+	id := must(s.askPrint(who, &learningv1.RequestYearReportPrintRequest{}))(s.t)
+	if err := s.reports.RunPrint(bg, jobs.Job{Payload: []byte(id), Attempt: 1}); err != nil {
+		s.t.Fatal(err)
+	}
+	return id
+}
+
+// outdated checks that nobody gets a pile any more, and that the list of who asked for it says so.
+func (s *site) outdated(what, who, id string) {
+	s.t.Helper()
+	_, err := s.printFile(who, id)
+	if status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "outdated" {
+		s.t.Errorf("%s: %s still reads the pile: %v", what, who, err)
+	}
+	if p := s.lastPrint(who); p.GetPrintId() != id || !p.Outdated {
+		s.t.Errorf("%s: the list of %s: %v", what, who, p)
+	}
+}
+
+// UJ-02.E97, E114: a pile that holds a version withdrawn since is given out to nobody, the school leadership included; one without it stays, and so does
+// one of a correction that withdraws nothing. The new pile holds the new version.
+func TestPrint_withdrawnSince(t *testing.T) {
+	s := newSite(t)
+	s.template()
+	for _, id := range []string{s.julia, s.levin} {
+		s.writeAll(coach, id)
+		want(t, s.finish(coach, id, ""), codes.OK, "")
+	}
+	office, mine := s.ready("Andrea Brunner"), s.ready(admin)
+	want(t, s.correct(coach, s.levin), codes.OK, "")
+	want(t, s.finish(coach, s.levin, ""), codes.OK, "")
+	must(s.printFile("Andrea Brunner", office))(t)
+	first := must(s.reports.GetYearReportPrintFile(s.as(admin), &learningv1.GetYearReportPrintFileRequest{PrintId: mine}))(t).Part
+	s.withdraws(coach, s.julia)
+	s.outdated("the pile of the office", "Andrea Brunner", office)
+	s.outdated("the pile of the leadership", admin, mine)
+	// Who read its first part before the finish does not get the rest after it.
+	_, err := s.reports.GetYearReportPrintFile(s.as(admin), &learningv1.GetYearReportPrintFileRequest{PrintId: mine, Offset: first.Size / 2})
+	want(t, err, codes.FailedPrecondition, "outdated")
+	again := s.ready("Andrea Brunner")
+	if s.lastPrint("Andrea Brunner").Outdated {
+		t.Error("the new pile is out of date at once")
+	}
+	if doc := textOf(must(s.printFile("Andrea Brunner", again))(t)); !strings.Contains(doc, "Julia Widmer") {
+		t.Error("the new pile lacks the new version")
+	}
+	s.withdraws(coach, s.levin)
+	s.outdated("the new pile", "Andrea Brunner", again)
+}
+
+// A pile of the build before does not say what it holds: once something of its school year is withdrawn, nobody gets it any more.
+func TestPrint_withdrawnSinceUnknown(t *testing.T) {
+	s := newSite(t)
+	s.template()
+	for _, id := range []string{s.julia, s.levin} {
+		s.writeAll(coach, id)
+	}
+	want(t, s.finish(coach, s.levin, ""), codes.OK, "")
+	id := s.ready(admin)
+	s.exec(`UPDATE year_report_prints SET holds = NULL`)
+	want(t, s.finish(coach, s.julia, ""), codes.OK, "")
+	must(s.printFile(admin, id))(t)
+	s.withdraws(coach, s.julia)
+	s.outdated("made by the build before", admin, id)
+}
+
+// A correction finished while the pile is being made: the job has drawn the old version already, so the pile is out of date when it is ready.
+func TestPrint_withdrawnWhileMade(t *testing.T) {
+	s := newSite(t)
+	s.template()
+	s.writeAll(coach, s.julia)
+	want(t, s.finish(coach, s.julia, ""), codes.OK, "")
+	id := must(s.askPrint(admin, &learningv1.RequestYearReportPrintRequest{}))(t)
+	// The row of the print is held, so the job stands still between drawing and saying that it is ready.
+	hold := must(s.pool.Begin(bg))(t)
+	defer func() { _ = hold.Rollback(bg) }()
+	if _, err := hold.Exec(bg, `SELECT 1 FROM year_report_prints WHERE print_id = $1::uuid FOR UPDATE`, id); err != nil {
+		t.Fatal(err)
+	}
+	made := make(chan error, 1)
+	go func() { made <- s.reports.RunPrint(bg, jobs.Job{Payload: []byte(id), Attempt: 1}) }()
+	testfx.Eventually(t, "the job waits for the row of the print", func() bool {
+		return s.number(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'UPDATE year_report_prints%'`) == 1
+	})
+	s.withdraws(coach, s.julia)
+	if err := hold.Rollback(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-made; err != nil {
+		t.Fatal(err)
+	}
+	s.outdated("made during the finish", admin, id)
+	must(s.printFile(admin, s.ready(admin)))(t)
 }
 
 // UJ-02.E109: a report whose copy of the signature does not open is not printed as if nobody had signed: who prints reads whose it is.

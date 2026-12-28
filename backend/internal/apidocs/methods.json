@@ -50383,7 +50383,7 @@
    "path": "/api/v1/schulkern.learning.v1.YearReportService/GetYearReportPrintFile",
    "feature": "learning",
    "summary": "Reads a part of a print that is ready.",
-   "description": "Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND \"print\" for everyone else and once it is deleted.",
+   "description": "Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND \"print\" for everyone else and once it is deleted. FAILED_PRECONDITION \"outdated\" for everybody once a version in it is withdrawn, also between two parts.",
    "command": false,
    "template": false,
    "notes": [],
@@ -50401,10 +50401,12 @@
     "stepUp": false
    },
    "codes": [
-    "NOT_FOUND"
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
-    "print"
+    "print",
+    "outdated"
    ],
    "warningCodes": [],
    "request": {

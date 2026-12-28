@@ -42,18 +42,39 @@ export interface PrintChoice {
             </div>
           }
           @case (state.YEAR_REPORT_PRINT_STATE_READY) {
-            <div class="sk-row sk-row--info sk-yr-ready" data-e2e="yr.print.ready">
-              <sk-icon name="check" /><span class="sk-grow"
-                ><span class="sk-strong" data-e2e="yr.print.label">{{ print()!.label }}</span
-                ><br />{{ ready() }}
-                @if (leftOut(); as names) {
-                  <span class="sk-block" data-e2e="yr.print.leftOut">{{ names }}</span>
-                }
-              </span>
-              <button skButton variant="primary" [disabled]="busy()" (click)="open()" data-e2e="yr.print.open">
-                {{ i18n.t('learning.print.open') }}
-              </button>
-            </div>
+            @if (print()!.outdated) {
+              <div class="sk-banner" data-e2e="yr.print.outdated">
+                <sk-icon name="alert" />
+                <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+                  <p class="sk-m0">
+                    <span class="sk-strong">{{ print()!.label }}</span><br />{{ i18n.t('learning.print.outdated') }}
+                  </p>
+                  <button
+                    skButton
+                    variant="primary"
+                    class="sk-self-start"
+                    [disabled]="busy()"
+                    (click)="again()"
+                    data-e2e="yr.print.renew"
+                  >
+                    {{ i18n.t('learning.print.renew') }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="sk-row sk-row--info sk-yr-ready" data-e2e="yr.print.ready">
+                <sk-icon name="check" /><span class="sk-grow"
+                  ><span class="sk-strong" data-e2e="yr.print.label">{{ print()!.label }}</span
+                  ><br />{{ ready() }}
+                  @if (leftOut(); as names) {
+                    <span class="sk-block" data-e2e="yr.print.leftOut">{{ names }}</span>
+                  }
+                </span>
+                <button skButton variant="primary" [disabled]="busy()" (click)="open()" data-e2e="yr.print.open">
+                  {{ i18n.t('learning.print.open') }}
+                </button>
+              </div>
+            }
           }
           @case (state.YEAR_REPORT_PRINT_STATE_FAILED) {
             <div class="sk-banner" data-e2e="yr.print.failed">
@@ -148,7 +169,7 @@ export class PrintCard {
     return this.request(this.choice());
   }
 
-  /** The print that could not be made once more, whatever the list shows by now. */
+  /** The print that could not be made, or is out of date, once more, whatever the list shows by now. */
   protected again(): Promise<void> {
     const { siteId, classId, templateId } = this.print()!;
     return this.request({ academicYearId: this.choice().academicYearId, siteId, classId, templateId });
@@ -163,6 +184,8 @@ export class PrintCard {
 
   protected async open(): Promise<void> {
     await this.run('load', async () => saveFile(this.document, await this.api.printFile(this.print()!.printId)));
+    // It may be out of date since she looked: the list says so.
+    if (this.error()) this.asked.emit();
   }
 
   private async run(what: 'save' | 'load', job: () => Promise<void>): Promise<void> {

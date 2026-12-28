@@ -1439,7 +1439,7 @@
   "audit.coaching.told": "parents informés",
   "audit.coaching.childOnly": "seul l'enfant est informé",
   "audit.reminders": "Rappels des validations en suspens : {after} (avant : {before})",
-  "audit.overview": "Aperçu des modules validés : {after} (avant : {before})",
+  "audit.overview": "Aperçu des modules terminés : {after} (avant : {before})",
   "audit.overview.standard": "texte proposé",
   "audit.overview.none": "aucun texte",
   "audit.reminders.none": "aucun",

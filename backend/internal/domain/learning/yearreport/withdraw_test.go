@@ -261,6 +261,37 @@ func TestEnclosure(t *testing.T) {
 	}
 }
 
+// The title of the lists and the hint below it never stand alone at the end of a page: they go to the next one with the box, wherever the first part ends.
+// A box too high for a page begins right below them.
+func TestEnclosure_titleWithItsBox(t *testing.T) {
+	s := newSite(t)
+	l, id := s.bySubject()
+	yes := true
+	must(s.templates.SaveYearReportTemplate(s.as(admin), &learningv1.SaveYearReportTemplateRequest{IdempotencyKey: key(), TemplateId: id, RowVersion: s.get(id).RowVersion,
+		EnclosesOverview: &yes, EnclosesYear: &yes}))(t)
+	// The short box stands there whole, the long one with its beginning.
+	for name, sentences := range map[string]struct{ all, least int }{"short": {5, 5}, "long": {90, 2}} {
+		var moved []bool
+		for bars := 1; bars <= 34; bars++ {
+			l.table = overviewTable(strings.Repeat("Ein Satz zu den Epochen.\n\n", sentences.all))
+			e := l.table.Evaluation
+			for len(e.Subjects) < bars {
+				e.Subjects, e.Colours = append(e.Subjects, e.Subjects[0]), append(e.Colours, e.Colours[0])
+			}
+			pages := pagesOf(s.preview(coach, s.julia).Pdf)
+			at := slices.IndexFunc(pages, func(p string) bool { return strings.Contains(p, "Alle Module im Schuljahr") })
+			if at < 0 || !strings.Contains(pages[at], "Erklärungen") || strings.Count(pages[at], "Ein Satz zu den Epochen.") < sentences.least {
+				t.Errorf("%s, %d subjects: the title stands without its box", name, bars)
+				continue
+			}
+			moved = append(moved, !strings.Contains(pages[at], "4 von 5"))
+		}
+		if !slices.Contains(moved, true) || !slices.Contains(moved, false) {
+			t.Errorf("%s: the cases do not cross the end of a page: %v", name, moved)
+		}
+	}
+}
+
 // overviewTable is what epochs gives for one epoch with two modules and the text of the school.
 func overviewTable(explanation string) *people.YearOverview {
 	return &people.YearOverview{Columns: []string{"Modul", "Fach", "abgeschl.", "Upgrade", "besucht", "nicht abgeschl."}, Total: "Ganzes Jahr: 80 %", Explanation: texts.Format("Erklärungen", explanation, nil),

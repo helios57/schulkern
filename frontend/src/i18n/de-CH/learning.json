@@ -305,6 +305,8 @@
   "print.ready.other": "Bereit: {n} Berichte. Das PDF wird morgen gelöscht.",
   "print.open": "PDF öffnen",
   "print.failed": "Das PDF konnte nicht erstellt werden.",
+  "print.outdated": "Dieses PDF ist nicht mehr aktuell, weil ein Bericht darin zurückgezogen wurde.",
+  "print.renew": "Neu drucken",
   "print.leftOut": "Nicht dabei, weil sich das Bild der Unterschrift nicht öffnen lässt: {names}.",
   "print.again": "Nochmals versuchen",
   "failed.preview": "Die Vorschau konnte nicht erstellt werden. Bitte noch einmal versuchen.",

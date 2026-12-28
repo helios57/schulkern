@@ -6,7 +6,7 @@ The one document that keeps history besides the commit messages and the making-o
 
 The school leadership writes what stands beside the module overview of the year, with a preview, paragraphs, lists, bold words and two placeholders. It is read in the evaluation, in its PDF and in the enclosure of the year report; an empty text shows nothing. What the school asks for a completion is a setting, 60 per cent at first, and a new offering begins with it.
 
-A template of the year report encloses the module overview alone or the whole evaluation of the year. The table has the column *nicht abgeschl.* Whoever corrects a finished report can withdraw the earlier version: once the new one is finished the family reads only that, and the school leadership keeps the old one.
+A template of the year report encloses the module overview alone or the whole evaluation of the year. The table has the column *nicht abgeschl.* Whoever corrects a finished report can withdraw the earlier version: once the new one is finished the family reads only that, and the school leadership keeps the old one. A PDF of all finished reports that holds a withdrawn version is not given out any more; the page offers a new one.
 
 Questions answered by the owner on 2026-12-28: the school sends the confirmations to the communes without asking the parents, and the form tells them, with the copy they get (543). Schulkern sends no emails to communes, also none with a protected link (544). The federal data protection act applies to the school, and the periods and templates stay (545). Before the first real payroll the school calculates two months in parallel (546).
 

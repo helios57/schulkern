@@ -12,6 +12,8 @@ describe('a text of the school in its frame', () => {
     });
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
+    // A long word or address breaks inside the frame (UJ-02.S127 looks at 320 px).
+    expect(host.classList).toContain('sk-wrap-anywhere');
     expect([...host.querySelectorAll('p, li')].map((e) => e.textContent.trim())).toEqual([
       'Titel',
       '<b>Eins</b>',

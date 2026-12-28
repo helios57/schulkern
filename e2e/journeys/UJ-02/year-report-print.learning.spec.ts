@@ -2,7 +2,7 @@ import { firstValueFrom } from 'rxjs';
 import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
-import { PERMISSION_DENIED, answerOf } from '../../fixtures/evaluation';
+import { FAILED_PRECONDITION, PERMISSION_DENIED, answerOf } from '../../fixtures/evaluation';
 import { bytesOf, downloadOf, pdfPageLines } from '../../fixtures/exports';
 import {
   ANDREA,
@@ -149,6 +149,42 @@ test.describe('UJ-02 printing the year reports', () => {
     await expect(page.getByTestId('yr.print.making').or(page.getByTestId('yr.print.ready'))).toBeVisible();
     await server.quiesce();
     await expect(page.getByTestId('yr.print.ready')).toContainText('Bereit: 1 Bericht.');
+
+    // The correction of Julia's report withdraws the version in the pile: the open page says so, and nobody gets the file any more.
+    const read = async (rpc: Parameters<typeof getReport>[0]) => {
+      const list = await firstValueFrom(
+        rpc.transport.request(reports, reports.methods.listYearReports, { academicYearId: '', view: 0 }),
+      );
+      const printId = list.print!.printId;
+      await firstValueFrom(
+        rpc.transport.request(reports, reports.methods.getYearReportPrintFile, { printId, offset: 0 }),
+      );
+    };
+    expect(await answerOf(page, server, read)).toBeUndefined();
+    // Her session of the day before is over.
+    await enter(karin, server, mail, KARIN);
+    await withRpc(karin, server, async (rpc) => {
+      const who = { studentId: w.julia, academicYearId: year };
+      const { correctYearReport, setYearReportWithdrawal } = reports.methods;
+      await firstValueFrom(
+        rpc.transport.request(reports, correctYearReport, { idempotencyKey: crypto.randomUUID(), ...who }),
+      );
+      const choice = { idempotencyKey: crypto.randomUUID(), ...who, withdrawsEarlier: true };
+      await firstValueFrom(rpc.transport.request(reports, setYearReportWithdrawal, choice));
+      await finishReport(rpc, w.julia);
+    });
+    await expect(page.getByTestId('yr.print.outdated')).toContainText(
+      'Dieses PDF ist nicht mehr aktuell, weil ein Bericht darin zurückgezogen wurde.',
+    );
+    await expect(page.getByTestId('yr.print.open')).toHaveCount(0);
+    expect(await answerOf(page, server, read)).toBe(`${FAILED_PRECONDITION}:outdated`);
+    await shot('UJ-02.E97', 'YearReports');
+    await page.getByTestId('yr.print.renew').click();
+    await expect(page.getByTestId('yr.print.outdated')).toHaveCount(0);
+    await server.quiesce();
+    await expect(page.getByTestId('yr.print.ready')).toContainText('Bereit: 1 Bericht.');
+    const renewed = await bytesOf(await downloadOf(page, () => page.getByTestId('yr.print.open').click()));
+    expect(pdfPageLines(renewed).flat()).toContain('Jahresbericht Julia Widmer');
 
     const petra = await enter(await newPage(), server, mail, PETRA);
     expect(await answerOf(petra, server, ask)).toMatch(new RegExp(`^${PERMISSION_DENIED}:`));

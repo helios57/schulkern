@@ -6490,7 +6490,9 @@ type YearReportPrint struct {
 	// The template.
 	TemplateId string `protobuf:"bytes,7,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
 	// The children whose report is not in it, because the picture of its signature does not open now.
-	LeftOut       []string `protobuf:"bytes,8,rep,name=left_out,json=leftOut,proto3" json:"left_out,omitempty"`
+	LeftOut []string `protobuf:"bytes,8,rep,name=left_out,json=leftOut,proto3" json:"left_out,omitempty"`
+	// It holds a version that was withdrawn since: nobody gets it any more, and a new one is offered.
+	Outdated      bool `protobuf:"varint,9,opt,name=outdated,proto3" json:"outdated,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6579,6 +6581,13 @@ func (x *YearReportPrint) GetLeftOut() []string {
 		return x.LeftOut
 	}
 	return nil
+}
+
+func (x *YearReportPrint) GetOutdated() bool {
+	if x != nil {
+		return x.Outdated
+	}
+	return false
 }
 
 // Asks for a print; the filters combine, an empty one takes all.
@@ -8638,7 +8647,7 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\tyear_line\x18\b \x01(\tR\byearLine\x12E\n" +
 	"\boverview\x18\t \x01(\v2).schulkern.learning.v1.YearReportOverviewR\boverview\x126\n" +
 	"\x03end\x18\n" +
-	" \x01(\v2$.schulkern.learning.v1.YearReportEndR\x03end\"\x8f\x02\n" +
+	" \x01(\v2$.schulkern.learning.v1.YearReportEndR\x03end\"\xab\x02\n" +
 	"\x0fYearReportPrint\x12\x19\n" +
 	"\bprint_id\x18\x01 \x01(\tR\aprintId\x12A\n" +
 	"\x05state\x18\x02 \x01(\x0e2+.schulkern.learning.v1.YearReportPrintStateR\x05state\x12\x18\n" +
@@ -8648,7 +8657,8 @@ const file_schulkern_learning_v1_year_report_proto_rawDesc = "" +
 	"\bclass_id\x18\x06 \x01(\tR\aclassId\x12\x1f\n" +
 	"\vtemplate_id\x18\a \x01(\tR\n" +
 	"templateId\x12\x19\n" +
-	"\bleft_out\x18\b \x03(\tR\aleftOut\"\xc7\x01\n" +
+	"\bleft_out\x18\b \x03(\tR\aleftOut\x12\x1a\n" +
+	"\boutdated\x18\t \x01(\bR\boutdated\"\xc7\x01\n" +
 	"\x1dRequestYearReportPrintRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12(\n" +
 	"\x10academic_year_id\x18\x02 \x01(\tR\x0eacademicYearId\x12\x17\n" +

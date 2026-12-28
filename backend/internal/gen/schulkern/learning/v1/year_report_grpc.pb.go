@@ -93,6 +93,7 @@ type YearReportServiceClient interface {
 	// being made it is answered again. FAILED_PRECONDITION "none_finished" when there is none.
 	RequestYearReportPrint(ctx context.Context, in *RequestYearReportPrintRequest, opts ...grpc.CallOption) (*RequestYearReportPrintResponse, error)
 	// Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
+	// FAILED_PRECONDITION "outdated" for everybody once a version in it is withdrawn, also between two parts.
 	GetYearReportPrintFile(ctx context.Context, in *GetYearReportPrintFileRequest, opts ...grpc.CallOption) (*GetYearReportPrintFileResponse, error)
 	// What the caller still has to write in the reports of the school year, by offering, by subject, by field; also what she has written already.
 	// Whoever answers for whole reports gets for each child what is missing and from whom, and the reports of the last school year that are not
@@ -468,6 +469,7 @@ type YearReportServiceServer interface {
 	// being made it is answered again. FAILED_PRECONDITION "none_finished" when there is none.
 	RequestYearReportPrint(context.Context, *RequestYearReportPrintRequest) (*RequestYearReportPrintResponse, error)
 	// Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
+	// FAILED_PRECONDITION "outdated" for everybody once a version in it is withdrawn, also between two parts.
 	GetYearReportPrintFile(context.Context, *GetYearReportPrintFileRequest) (*GetYearReportPrintFileResponse, error)
 	// What the caller still has to write in the reports of the school year, by offering, by subject, by field; also what she has written already.
 	// Whoever answers for whole reports gets for each child what is missing and from whom, and the reports of the last school year that are not

@@ -7,7 +7,8 @@ import { noraNow, reportPdf, reportWorld, saveOverview } from '../../fixtures/re
 // the modules of the year, on the page and in the PDF, also in the one the coach prints; an empty text leaves no box.
 
 const BODY =
-  'Das Schuljahr an der {Schule} hat Epochen von sechs bis sieben Wochen.\n- Verlangt: **{Mindestprozent} %**';
+  'Das Schuljahr an der {Schule} hat Epochen von sechs bis sieben Wochen.\n- Verlangt: **{Mindestprozent} %**\n\nwww.spiel-schule.example.ch/' +
+  'modulabschluss'.repeat(6);
 
 test('UJ-02 Nora and her coach read the new words of the school at the modules of the year, online and in the PDF @UJ-02.S127 @phone', async ({
   server,
@@ -25,6 +26,7 @@ test('UJ-02 Nora and her coach read the new words of the school at the modules o
   const box = nora.getByTestId('box');
   await expect(box.getByTestId('box.title')).toHaveText('Erklärungen');
   await expect(box).toContainText('Das Schuljahr an der Spiel-Schule hat Epochen von sechs bis sieben Wochen.');
+  await expect(box).toContainText('modulabschluss'.repeat(6));
   await expect(box.getByRole('listitem')).toHaveText('Verlangt: 70 %');
   await shot('UJ-02.S127', 'Reports', nora);
   const words = pdfLines(await reportPdf(nora)).join(' ');

@@ -33,7 +33,7 @@ import type { FormattedText, TextRun } from '../../gen/schulkern/common/v1/types
       }
     }
   `,
-  host: { class: 'sk-card sk-vstack sk-vstack--tight sk-sm', 'data-e2e': 'box' },
+  host: { class: 'sk-card sk-vstack sk-vstack--tight sk-sm sk-wrap-anywhere', 'data-e2e': 'box' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormattedBox {

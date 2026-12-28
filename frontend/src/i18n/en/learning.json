@@ -305,6 +305,8 @@
   "print.ready.other": "Ready: {n} reports. The PDF is deleted tomorrow.",
   "print.open": "Open the PDF",
   "print.failed": "The PDF could not be made.",
+  "print.outdated": "This PDF is out of date, because a report in it was withdrawn.",
+  "print.renew": "Print again",
   "print.leftOut": "Not included, because the picture of the signature does not open: {names}.",
   "print.again": "Try again",
   "failed.preview": "The preview could not be made. Please try again.",

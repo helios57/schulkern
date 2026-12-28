@@ -323,15 +323,15 @@ func (c Context) yearReport(r *epochsv1.YearReport) []*pdf.Page {
 	}
 
 	// The heading stands above the first epoch, which it takes along to the next page, with the box between them.
-	with, box := 2*bodyLead, texts.Box(r.Explanation)
+	above, below, box := 2*bodyLead, 0.0, texts.Box(r.Explanation)
 	if box != nil {
-		with += box.Height(sheetWidth) + 8
+		above += 8
 	}
 	at := slices.IndexFunc(r.Epochs, startedEpoch)
 	if at >= 0 {
-		with += s.drawEpoch(r.Epochs[at], true)
+		below = s.drawEpoch(r.Epochs[at], true)
 	}
-	s.heading(first.ModulesTitle, min(with, pageRoom-20))
+	s.heading(first.ModulesTitle, box.Room(sheetWidth, above, below, pageRoom-20))
 	s.text("", c.t(i18n.ReportNotCompletedHint, nil))
 	s.explain(box)
 	for i, y := range r.Epochs {

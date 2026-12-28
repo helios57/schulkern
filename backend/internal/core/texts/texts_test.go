@@ -64,7 +64,7 @@ func TestUsed(t *testing.T) {
 	}
 }
 
-// The box stays on one page when it fits on one, and a text longer than a page goes on with a frame of its own.
+// The box begins where it stands (pdf.TextBox.Room asks for the room before), and a text longer than a page goes on with a frame of its own.
 func TestBox(t *testing.T) {
 	draw := func(body string, y float64) (pages []*pdf.Page, end float64) {
 		b := texts.Box(texts.Format("Erklärungen", body, nil))
@@ -82,9 +82,6 @@ func TestBox(t *testing.T) {
 	}
 	if text := string(pdftest.Plain(pdf.Compose(pages))); !strings.Contains(text, "(wichtiger") || !strings.Contains(text, "(Erkl") {
 		t.Error("a word is missing")
-	}
-	if pages, _ = draw(short, 80); len(pages) != 2 {
-		t.Errorf("without room it takes %d pages", len(pages))
 	}
 	if pages, _ = draw(strings.Repeat("Zeile\n", 200), 700); len(pages) < 4 {
 		t.Errorf("a long text takes %d pages", len(pages))

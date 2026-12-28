@@ -305,6 +305,8 @@
   "print.ready.other": "Pronto: {n} rapporti. Il PDF sarà eliminato domani.",
   "print.open": "Apri il PDF",
   "print.failed": "Non è stato possibile creare il PDF.",
+  "print.outdated": "Questo PDF non è più attuale, perché un rapporto al suo interno è stato ritirato.",
+  "print.renew": "Stampa di nuovo",
   "print.leftOut": "Non inclusi, perché l'immagine della firma non si apre: {names}.",
   "print.again": "Riprova",
   "failed.preview": "Non è stato possibile creare l'anteprima. Riprova.",

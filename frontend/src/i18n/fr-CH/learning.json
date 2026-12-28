@@ -305,6 +305,8 @@
   "print.ready.other": "Prêt : {n} rapports. Le PDF sera supprimé demain.",
   "print.open": "Ouvrir le PDF",
   "print.failed": "Le PDF n'a pas pu être créé.",
+  "print.outdated": "Ce PDF n'est plus à jour, car un rapport qu'il contient a été retiré.",
+  "print.renew": "Imprimer à nouveau",
   "print.leftOut": "Absents, car l'image de la signature ne s'ouvre pas : {names}.",
   "print.again": "Réessayer",
   "failed.preview": "L'aperçu n'a pas pu être créé. Réessaie.",

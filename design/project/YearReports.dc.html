@@ -99,6 +99,9 @@ a{color:inherit}
 </sc-if>
    <sc-if value="{{onDruckFehlgeschlagen}}" hint-placeholder-val="{{ true }}">
 <div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Das PDF konnte nicht erstellt werden.</span><br>2026/27 · Lernwil · Mittelstufe</div><div><button type="button" class="sk-btn sk-btn--primary" onClick="{{goDruckWirdErstellt}}">Nochmals versuchen</button></div></div></div>
+</sc-if>
+   <sc-if value="{{onDruckVeraltet}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">2026/27 · Lernwil · Mittelstufe</span><br>Dieses PDF ist nicht mehr aktuell, weil ein Bericht darin zurückgezogen wurde.</div><div><button type="button" class="sk-btn sk-btn--primary" onClick="{{goDruckWirdErstellt}}">Neu drucken</button></div></div></div>
 </sc-if></section>
 </sc-if>
   <section aria-labelledby="yv-t-list" class="sk-vstack" style="gap: 8px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="yv-t-list">{{ltitle}}</h2><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div>
@@ -121,7 +124,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Schulleitung","options":["Schulleitung","Etappe Verfassen","Ohne Coach, ausgetreten","Noch keine Vorlage","Team","Sekretariat","Druck wird erstellt","Druck bereit","Druck fehlgeschlagen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1280}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Schulleitung","options":["Schulleitung","Etappe Verfassen","Ohne Coach, ausgetreten","Noch keine Vorlage","Team","Sekretariat","Druck wird erstellt","Druck bereit","Druck fehlgeschlagen","Druck veraltet"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1280}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -133,7 +136,7 @@ class Component extends DCLogic {
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Schulleitung":"admin","Etappe Verfassen":"admin","Ohne Coach, ausgetreten":"admin","Noch keine Vorlage":"admin","Team":"ryser","Sekretariat":"sec","Druck wird erstellt":"sec","Druck bereit":"sec","Druck fehlgeschlagen":"sec"})[V];
+    const role = ({"Schulleitung":"admin","Etappe Verfassen":"admin","Ohne Coach, ausgetreten":"admin","Noch keine Vorlage":"admin","Team":"ryser","Sekretariat":"sec","Druck wird erstellt":"sec","Druck bereit":"sec","Druck fehlgeschlagen":"sec","Druck veraltet":"sec"})[V];
     const fin = role === 'sec', out = V === 'Ohne Coach, ausgetreten';
     const E = ['Rückmeldungen', 'Verfassen', 'Gegenlesen', 'Fertig'];
     let rows = [['Marco Bieri', '5. Klasse', 'Daniel Ryser', 'Petra Lang', 1, 'Schluss', true], ['Laura Dubach', '6. Klasse', out ? '–' : 'Daniel Ryser', out ? '–' : 'Petra Lang', 0, 'Theater Mittelstufe (Ruth Ammann)', true], ['Simon Eggenberger', '5. Klasse', 'Daniel Ryser', 'Petra Lang', 1, 'Ziele, Planen', true], ['Chloé Favre', '5. Klasse', 'Daniel Ryser', 'Petra Lang', 1, 'nichts', true], ['Ben Kaufmann', '6. Klasse', 'Daniel Ryser', 'Petra Lang', 0, 'Mathematik (Simon Hunziker)', true], ['Levin Kaufmann', '5. Klasse', 'Daniel Ryser', 'Petra Lang', fin ? 3 : 1, 'Planen', true, fin], ['Emma Vogel', '6. Klasse', 'Petra Lang', 'Daniel Ryser', fin ? 3 : 1, 'Interesse', true], ['Julia Widmer', '6. Klasse', 'Daniel Ryser', 'Petra Lang', fin ? 3 : 2, 'nichts', false], ['Dario Zaugg', '5. Klasse', 'Daniel Ryser', 'Petra Lang', 1, 'Verstehen', true]];
@@ -153,6 +156,7 @@ class Component extends DCLogic {
       onDruckWirdErstellt: is("Druck wird erstellt"),
       onDruckBereit: is("Druck bereit"),
       onDruckFehlgeschlagen: is("Druck fehlgeschlagen"),
+      onDruckVeraltet: is("Druck veraltet"),
       asAdmin: role === 'admin',
       asRyser: role === 'ryser',
       asSec: role === 'sec',

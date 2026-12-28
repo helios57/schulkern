@@ -574,15 +574,17 @@ describe('printing', () => {
   const rows = signal<YearReportRow[]>([]);
   const print = signal<YearReportPrint | undefined>(undefined);
 
+  const readAgain = vi.fn();
+
   @Component({
     imports: [PrintCard],
-    template: `<sk-yr-print [rows]="rows()" [print]="print()" [choice]="choice" (asked)="asked = asked + 1" />`,
+    template: `<sk-yr-print [rows]="rows()" [print]="print()" [choice]="choice" (asked)="readAgain()" />`,
   })
   class Host {
     readonly rows = rows;
     readonly print = print;
     readonly choice = { academicYearId: 'y27', siteId: 'lernwil', classId: '', templateId: '' };
-    asked = 0;
+    readonly readAgain = readAgain;
   }
   const made = (state: YearReportPrintState) =>
     YearReportPrint.fromPartial({
@@ -594,6 +596,16 @@ describe('printing', () => {
       templateId: 't',
     });
   const row = (name: string, finished: boolean) => YearReportRow.fromPartial({ studentId: name, name, finished });
+
+  it('reads the list again when the PDF is refused, because it may be out of date by now', async () => {
+    api = { printFile: () => Promise.reject(new Error('outdated')) };
+    rows.set([row('Julia', true)]);
+    print.set(made(YearReportPrintState.YEAR_REPORT_PRINT_STATE_READY));
+    const page = await render(Host);
+    readAgain.mockClear();
+    await page.click('yr.print.open');
+    expect(readAgain).toHaveBeenCalledOnce();
+  });
 
   it('names whose reports are not finished: up to three, else two and how many more', async () => {
     rows.set([row('Julia', true), row('Marco', false), row('Laura', false), row('Simon', false)]);
@@ -636,6 +648,13 @@ describe('printing', () => {
         'Nicht dabei, weil sich das Bild der Unterschrift nicht öffnen lässt: Levin Kaufmann, Emma Vogel, Julia Widmer und Marco Bieri.',
       ]);
     }
+    // One that holds a withdrawn version is not opened any more, but made anew with the same filter.
+    print.set({ ...made(YearReportPrintState.YEAR_REPORT_PRINT_STATE_READY), outdated: true });
+    await page.settle();
+    expect(page.all('yr.print.open')).toEqual([]);
+    expect(page.text('yr.print.outdated')[0]).toContain('nicht mehr aktuell');
+    await page.click('yr.print.renew');
+    expect(asked[2]).toEqual(asked[0]);
     print.set(made(YearReportPrintState.YEAR_REPORT_PRINT_STATE_QUEUED));
     await page.settle();
     expect(page.text('yr.print.making')).toEqual(['2026/27 · SeedorfDas PDF wird erstellt. Du kannst weiterarbeiten.']);

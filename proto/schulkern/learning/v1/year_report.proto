@@ -49,6 +49,7 @@ service YearReportService {
   // being made it is answered again. FAILED_PRECONDITION "none_finished" when there is none.
   rpc RequestYearReportPrint(RequestYearReportPrintRequest) returns (RequestYearReportPrintResponse);
   // Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
+  // FAILED_PRECONDITION "outdated" for everybody once a version in it is withdrawn, also between two parts.
   rpc GetYearReportPrintFile(GetYearReportPrintFileRequest) returns (GetYearReportPrintFileResponse);
   // What the caller still has to write in the reports of the school year, by offering, by subject, by field; also what she has written already.
   // Whoever answers for whole reports gets for each child what is missing and from whom, and the reports of the last school year that are not
@@ -1202,6 +1203,8 @@ message YearReportPrint {
   string template_id = 7;
   // The children whose report is not in it, because the picture of its signature does not open now.
   repeated string left_out = 8;
+  // It holds a version that was withdrawn since: nobody gets it any more, and a new one is offered.
+  bool outdated = 9;
 }
 
 // Asks for a print; the filters combine, an empty one takes all.
