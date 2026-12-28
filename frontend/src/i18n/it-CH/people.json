@@ -1383,7 +1383,6 @@
   "trail.action.ABSENCE_CHANGED": "Assenza modificata",
   "trail.change.absence": "Assenza: {before} → {after}",
   "audit.yearPlanning": "Iscrizione per l'intero anno scolastico dal: {before} → {after}",
-  "audit.offeringSeries": "Serie di offerte: {before} → {after}",
   "trail.action.COMPLETION_RECORDED_LATE": "Conclusione registrata dopo la settimana di chiusura",
   "trail.change.completionLate": "Conclusione in «{offering}» registrata dopo la settimana di chiusura",
   "trail.change.mealWaived": "Pasto del {day} non fatturato ({amount})",

@@ -33,8 +33,7 @@ import (
 // draw_runs row; otherwise the REQUESTED enrolments are ordered by sha256(seed ‖ offering_id ‖ student_id), the free
 // places go to the first ones, the others are WAITLISTED in that order. Step 2, for the waitlisted
 // enrolments in the order (offering ID, lottery position): the student moves to the alternative she
-// named when it has a free place; otherwise her coach is told. The result is told to the family. An offering of a whole-year series is
-// left out: the series has its own draw (drawSeries).
+// named when it has a free place; otherwise her coach is told. The result is told to the family.
 
 // The notices of the draw: the result to the student and her guardians, a student left without a place
 // to her coach.
@@ -131,18 +130,12 @@ func (s *Service) drawTx(ctx context.Context, job jobs.Job, epochID string, clos
 }
 
 func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.Epoch) error {
-	// A whole-year series with a maximum has one draw for all its epochs, which this window may close (slice 2D.24); the epoch's own
-	// draw leaves its offerings out.
-	if err := s.drawSeries(ctx, tx, now, e); err != nil {
-		return err
-	}
 	rows, err := tx.Query(ctx, `
 		SELECT o.offering_id::text, o.max_participants, m.title || coalesce(' · ' || o.group_label, ''),
 		       coalesce(o.personal_for_student_id::text, ''), o.row_version, o.module_id::text
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 		WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED' AND o.max_participants > 0
 		  AND NOT EXISTS (SELECT 1 FROM draw_runs d WHERE d.offering_id = o.offering_id)
-		  AND NOT EXISTS (SELECT 1 FROM offering_series s WHERE s.series_id = o.series_id AND s.whole_year)
 		ORDER BY o.offering_id FOR UPDATE OF o`, e.ID)
 	if err != nil {
 		return err
@@ -310,8 +303,7 @@ func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Tim
 		JOIN module_offerings o ON o.offering_id = $1::uuid
 		JOIN enrolments en ON en.enrolment_id = $2::uuid JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		WHERE a.offering_id = $3::uuid AND a.status = 'RELEASED' AND a.epoch_id = o.epoch_id
-		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = pl.student_id)
-		  AND NOT EXISTS (SELECT 1 FROM offering_series s WHERE s.series_id = a.series_id AND s.whole_year)`,
+		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = pl.student_id)`,
 		w.offering, w.enrolment, w.alternative).Scan(&title, &max, &taken, &plan, &active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, "", nil

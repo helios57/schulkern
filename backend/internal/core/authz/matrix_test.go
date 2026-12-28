@@ -538,9 +538,6 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CatalogService/ReleaseOffering": moduleWriters,
 	"/schulkern.epochs.v1.CatalogService/CopyOffering":    moduleWriters,
 	"/schulkern.epochs.v1.CatalogService/CancelOffering":  moduleWriters,
-	// The series of offerings (slice 2D.22): written like the offering.
-	"/schulkern.epochs.v1.CatalogService/SaveOfferingSeries":     moduleWriters,
-	"/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries": moduleWriters,
 	// The week programme (slice 2A.10): read like one offering, written like the offering.
 	"/schulkern.epochs.v1.CatalogService/GetWeekProgramme":  offeringReaders,
 	"/schulkern.epochs.v1.CatalogService/SaveWeekProgramme": moduleWriters,
@@ -566,7 +563,6 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":      planBuilders,
 	"/schulkern.epochs.v1.PlanService/GetPlan":          planBuilders,
 	"/schulkern.epochs.v1.PlanService/Enrol":            planBuilders,
-	"/schulkern.epochs.v1.PlanService/EnrolSeries":      planBuilders,
 	"/schulkern.epochs.v1.PlanService/Withdraw":         planBuilders,
 	"/schulkern.epochs.v1.PlanService/RemoveEnrolments": planBuilders,
 	"/schulkern.epochs.v1.PlanService/SearchOfferings":  planBuilders,
@@ -592,8 +588,6 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/UnlockGridForStudents": gridUnlockers,
 	"/schulkern.epochs.v1.PlanService/ListPendingEnrolments": moduleWriters,
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       moduleWriters,
-	"/schulkern.epochs.v1.PlanService/RemoveFromSeries":      moduleWriters,
-	"/schulkern.epochs.v1.PlanService/GetSeriesEnrolments":   moduleWriters,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     moduleWriters,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": planReaders,
 	// The week plan of any student, read-only (slice 2D.9; row "Plan of any student, read-only, in any epoch"):

@@ -154,8 +154,6 @@ export class PlannerPage {
   protected readonly sheet = signal<{ offering: Offering; lines: string[]; swap: Swap } | undefined>(undefined);
   /** What the last removal or swap took out of the plan, which the toast says (UJ-15.S25). */
   protected readonly removed = signal<readonly string[]>([]);
-  /** The whole-year series that *Frei lassen* or a tap on the chosen one left in place: the page says why. */
-  protected readonly kept = signal('');
   /** What she did on the page of an offering that led here (`PlanApi.arrival`). */
   protected readonly arrived = signal('');
   /** The weekday the phone shows: today's, else Monday. */
@@ -399,7 +397,6 @@ export class PlannerPage {
     this.place++;
     this.removed.set([]);
     this.arrived.set('');
-    this.kept.set('');
     this.sheet.set(undefined);
     this.closedNow.set(false);
     this.low.set('');
@@ -633,14 +630,7 @@ export class PlannerPage {
     const { weekday, startsAt } = from.window;
     const cell = m.cells(weekday).find((c) => c.window.startsAt === startsAt) ?? from;
     const own = cell.held.find((h) => h.offering.id === o.id);
-    // One epoch of a whole-year series is never removed alone: the way forward is the coach or the offering's teacher (the hint is on the card).
-    if (own) {
-      if (own.offering.series?.wholeYear) {
-        this.kept.set(offeringTitle(own.offering));
-        return true;
-      }
-      return this.canPick() ? this.drop([own]) : true;
-    }
+    if (own) return this.canPick() ? this.drop([own]) : true;
     const swap = swapOf(m.cells(o.fields?.weekday ?? 0), cell, o, !this.canPick());
     const lines = swap.held.length + swap.selfs.length > 0 ? [this.clashLine(swap.held, swap.selfs)] : [];
     // Staff see the warnings of the pick before it is saved: with a rule or a closed window the sheet asks
@@ -746,13 +736,10 @@ export class PlannerPage {
     return student ? { student, epoch: this.api.behalf() ? (this.epoch()?.id ?? '') : null } : null;
   });
 
-  /** *Frei lassen*: removes every choice of the cell, but never one epoch of a whole-year series. */
+  /** *Frei lassen*: removes every choice of the cell. */
   protected async free(cell: Cell): Promise<void> {
     if (!this.canPick() || this.busy() || cell.held.length === 0) return;
-    const stay = cell.held.filter((h) => h.offering.series?.wholeYear);
-    const go = cell.held.filter((h) => !stay.includes(h));
-    if (go.length > 0) await this.drop(go);
-    this.kept.set(stay.map((h) => offeringTitle(h.offering)).join(', '));
+    await this.drop(cell.held);
   }
 
   /** *Entfernen* on a choice without a fixed time: the same withdrawal as *Frei lassen*. */
@@ -799,7 +786,6 @@ export class PlannerPage {
     // A pick that waited for this one says nothing about what the one before met.
     if (this.asked.length <= 1) this.closedNow.set(false);
     this.low.set('');
-    this.kept.set('');
     this.arrived.set('');
     try {
       const got = await call();

@@ -44,8 +44,6 @@ const (
 	NotTakenReason_NOT_TAKEN_REASON_CLASH NotTakenReason = 5
 	// Her level copies no enrolments.
 	NotTakenReason_NOT_TAKEN_REASON_LEVEL NotTakenReason = 6
-	// The offering belongs to a whole-year series, which is enrolled as a whole.
-	NotTakenReason_NOT_TAKEN_REASON_SERIES NotTakenReason = 7
 	// Her coach has confirmed her plan of the epoch already: a confirmed plan is not changed by a copy.
 	NotTakenReason_NOT_TAKEN_REASON_PLAN_CONFIRMED NotTakenReason = 8
 )
@@ -60,7 +58,6 @@ var (
 		4: "NOT_TAKEN_REASON_GRADE",
 		5: "NOT_TAKEN_REASON_CLASH",
 		6: "NOT_TAKEN_REASON_LEVEL",
-		7: "NOT_TAKEN_REASON_SERIES",
 		8: "NOT_TAKEN_REASON_PLAN_CONFIRMED",
 	}
 	NotTakenReason_value = map[string]int32{
@@ -71,7 +68,6 @@ var (
 		"NOT_TAKEN_REASON_GRADE":          4,
 		"NOT_TAKEN_REASON_CLASH":          5,
 		"NOT_TAKEN_REASON_LEVEL":          6,
-		"NOT_TAKEN_REASON_SERIES":         7,
 		"NOT_TAKEN_REASON_PLAN_CONFIRMED": 8,
 	}
 )
@@ -1358,7 +1354,7 @@ const file_schulkern_epochs_v1_epoch_copies_proto_rawDesc = "" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\">\n" +
 	"\fTakenWarning\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
-	"\bwarnings\x18\x02 \x03(\tR\bwarnings*\xa3\x02\n" +
+	"\bwarnings\x18\x02 \x03(\tR\bwarnings*\x8c\x02\n" +
 	"\x0eNotTakenReason\x12 \n" +
 	"\x1cNOT_TAKEN_REASON_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15NOT_TAKEN_REASON_LEFT\x10\x01\x12\x1f\n" +
@@ -1366,9 +1362,8 @@ const file_schulkern_epochs_v1_epoch_copies_proto_rawDesc = "" +
 	"\x19NOT_TAKEN_REASON_HALF_DAY\x10\x03\x12\x1a\n" +
 	"\x16NOT_TAKEN_REASON_GRADE\x10\x04\x12\x1a\n" +
 	"\x16NOT_TAKEN_REASON_CLASH\x10\x05\x12\x1a\n" +
-	"\x16NOT_TAKEN_REASON_LEVEL\x10\x06\x12\x1b\n" +
-	"\x17NOT_TAKEN_REASON_SERIES\x10\a\x12#\n" +
-	"\x1fNOT_TAKEN_REASON_PLAN_CONFIRMED\x10\b*\x8d\x01\n" +
+	"\x16NOT_TAKEN_REASON_LEVEL\x10\x06\x12#\n" +
+	"\x1fNOT_TAKEN_REASON_PLAN_CONFIRMED\x10\b\"\x04\b\a\x10\a*\x8d\x01\n" +
 	"\n" +
 	"TakenState\x12\x1b\n" +
 	"\x17TAKEN_STATE_UNSPECIFIED\x10\x00\x12\x16\n" +

@@ -32,9 +32,6 @@ export const NOTE_MAX = 500;
             }
           </ul>
         }
-        @if (series()) {
-          <p class="sk-sm sk-m0" data-e2e="plan.sheet.series">{{ i18n.t('plan.sheet.series') }}</p>
-        }
         @if (goes()) {
           <p class="sk-sm sk-m0" data-e2e="plan.sheet.goes">{{ goes() }}</p>
         }
@@ -83,8 +80,6 @@ export class EnrolSheet {
   readonly busy = input(false);
   /** "Wird dafür entfernt: …": the choices the pick takes out of the plan (REQ-CUST-ACAD-008). */
   readonly goes = input('');
-  /** A module for the whole year is involved: nothing is replaced, and the sheet says why. */
-  readonly series = input(false);
   /** Nothing warns: the sheet only names what goes, and the pick counts at once. */
   protected readonly swap = computed(() => this.lines().length === 0 && this.goes() !== '');
   /** Staff enrol on the student's behalf (slice 2C.3): what happens with the entry, instead of the student's text. */

@@ -183,7 +183,7 @@ A feature that is switched off is not asked; what it had prepared stays, and *Re
 | :--- | :--- | :--- |
 | `schedules` | The week of half-days (and the midday); without an entry the week of the last school day goes on. A week below the rules of the new level is kept and is an open point; the reason of the release counts for it | A row for the year for every child with a week of her own; the followers of a changed week (`halfdays.Follower`) are not called, because each feature writes its own part |
 | `meals` | The weekdays and the menu; without an entry a subscription that runs to the end of the school year goes on, one until Christmas or Easter does not; days on which she is not there fall away | A subscription from the first day; a guardian ends or changes it free of charge until then |
-| `epochs` | Epochs and the date of the year planning, as in the current year; offerings and series from slice 11A.2h on | The windows open (§7); before 11A.2h as today, after the last day of the current year |
+| `epochs` | Epochs and the date of the year planning, as in the current year; offerings from slice 11A.2h on | The windows open (§7); before 11A.2h as today, after the last day of the current year |
 | `bus`, `care` | Go on as they are on the days on which the child is there; own entries when these features are built | Rows for the year |
 | `finance` | Contracts run until further notice and need nothing; a point for each contract that ends, and for each whose tariff belongs to the old grade | The new tariff from the first billable month, for finance to check before the first billing run |
 | `m365` | — | The consent is asked on the page of the family, not in a notice of its own; nobody is provisioned before it |
@@ -202,7 +202,7 @@ Families choose modules by the grade, the level and the site of the new year, an
 - A school that wants the plans before the summer holidays releases earlier. The page says so from the day the year is created, with the date of the first enrolment window: *Für Einschreibungen vor den Sommerferien bis etwa Mitte Juni freigeben.* Nothing forces it to wait for the last detail: a coach or a half-day still open can follow, and whoever is concerned is told.
 - A window of a year in preparation may open on any day before its epoch, also while the current year runs. Its notice, the date of the year planning and its draw wait for the release; a window that is over by then is a point of §4.
 - From the release on families and students see the epochs of both years in the planner while the current one runs. A plan of an epoch belongs to the grade, level, grid and coach of the day the epoch begins, so the new coach confirms it, also before the first school day.
-- Staff write offerings and series for the new year at any time; enrolling a child, also on her behalf, is `FAILED_PRECONDITION` `year_in_preparation` before the release.
+- Staff write offerings for the new year at any time; enrolling a child, also on her behalf, is `FAILED_PRECONDITION` `year_in_preparation` before the release.
 
 ## 8. Closing the Old Year
 

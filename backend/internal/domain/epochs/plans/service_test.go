@@ -812,3 +812,26 @@ func TestPlanner_theSubsumedPickIsOfTheSameGrid(t *testing.T) {
 		t.Fatal("the pick of the other grid was removed")
 	}
 }
+
+// plantWhen is plant for the rows that match the condition ("" for every row).
+func (s *site) plantWhen(table, op, when string) func() {
+	s.t.Helper()
+	if when == "" {
+		return s.plant(table, op)
+	}
+	ctx := context.Background()
+	if _, err := s.pool.Exec(ctx, `CREATE OR REPLACE FUNCTION planted_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN RAISE EXCEPTION 'planted'; END $$`); err != nil {
+		s.t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `CREATE TRIGGER planted BEFORE `+op+` ON `+table+` FOR EACH ROW WHEN (`+when+`) EXECUTE FUNCTION planted_failure()`); err != nil {
+		s.t.Fatal(err)
+	}
+	return func() {
+		if _, err := s.pool.Exec(ctx, `DROP TRIGGER planted ON `+table); err != nil {
+			s.t.Fatal(err)
+		}
+	}
+}
+
+func msg(err error) string { return status.Convert(err).Message() }

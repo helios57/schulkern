@@ -2,7 +2,7 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 367 Requirements (333 MUST · 29 SHOULD · 5 COULD)
+## Catalogue: 364 Requirements (330 MUST · 29 SHOULD · 5 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
@@ -27,7 +27,7 @@ Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md
 - **IDs are never reused.** Dropped requirements are deleted; gaps such as `REQ-TECH-RPC-003` are intentional. The area `REQ-CUST-PAY` (`-001` to `-014`, file 08) and the journey `UJ-18` are dropped as a whole ([ADR-28](../DECISIONS.md)).
 - **Priority:** `MUST` = needed when its feature ships (core `MUST`s for every release). `SHOULD` = v1.x; leave room in the design. `COULD` = built only when the school asks for it; in no phase of the plan.
 - **The 50-student test:** a `MUST` is something a 50-student school would miss in its first year. Prefer a printout, a CLI command or a CSV export over a subsystem.
-- **Rules warn, staff override** ([ADR-23](../DECISIONS.md)): write business rules as warnings; hard stops only for access, consent and court orders, integrity, and bank/authority formats, plus the two decisions of [ADR-27](../DECISIONS.md): a change by the student or a guardian to a plan the coach confirmed, and their removal of an epoch of a whole-year series.
+- **Rules warn, staff override** ([ADR-23](../DECISIONS.md)): write business rules as warnings; hard stops only for access, consent and court orders, integrity, and bank/authority formats, plus the decision of [ADR-27](../DECISIONS.md): a change by the student or a guardian to a plan the coach confirmed.
 - **Testable wording:** numbers, states and roles; no "fast" or "secure".
 - **Adding one:** next number, a journey step (happy path + denial or edge case), a matrix row, and the counts (AGENTS.md §8).
 - **One clause, one check:** every clause of a requirement is asserted by a journey step; a clause no step can assert is reworded or removed. A customer `MUST` has at least one happy-path and one edge or denial step.

@@ -159,8 +159,6 @@ a{color:inherit}
                       <sc-if value="{{o.hasTopic}}" hint-placeholder-val="{{ false }}"><span class="sk-xs">Thema: {{o.topic}}</span></sc-if>
                       <span class="sk-xs sk-strong sk-num">{{o.when}}</span>
                       <sc-if value="{{o.hasMeta}}" hint-placeholder-val="{{ true }}"><span class="sk-xs sk-muted">{{o.meta}}</span></sc-if>
-                      <sc-if value="{{o.isSeries}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted sk-num">Reihe: Epoche 2 – 5</span></sc-if>
-                      <sc-if value="{{o.isWhole}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted sk-num">Reihe: Epoche 1 – 5 · Nur für alle Epochen</span><span class="sk-xs">Sprich mit deinem Coach oder der Lehrperson, wenn du aufhören möchtest.</span></sc-if>
                       <sc-if value="{{o.hasChip}}" hint-placeholder-val="{{ false }}"><span class="{{o.chipCls}}" style="align-self: flex-start; margin-top: 2px; white-space: normal"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{o.chipIcon}}"/></svg>{{o.chip}}</span></sc-if>
                       <sc-if value="{{o.hasPlain}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted sk-num">{{o.plain}}</span></sc-if>
                     </span>
@@ -364,7 +362,7 @@ class Component extends DCLogic {
       const lead = o.own ? 'eigene Zeit ' + o.own + (o.ws ? ' · ' + fmt(o.ws) + ' WS' : '') : (o.len === 2 ? 'bis ' + until : '') + (o.len === 2 && o.ws ? ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS' : '');
       return {
         hasOther: false, other: '', frame: '', title: o.title, when: o.d + ' ' + rangeOf(o).join('–'), titleCls: 'sk-strong', on: on, locked: readonly, pick: choose(o, false), dot: dotStyle(on),
-        hasMeta: true, meta: (lead ? lead + ' · ' : '') + o.kind, isSeries: o.title === 'Töpfern', isWhole: o.title === 'Theater' && on,
+        hasMeta: true, meta: (lead ? lead + ' · ' : '') + o.kind,
         hasChip: !!chip, chip: chip, chipCls: cls, chipIcon: icon, hasPlain: !!plain, plain: plain,
         hasTopic: !!o.topic, topic: o.topic || '', hasInfo: !o.study, infoLabel: 'Details zu ' + o.title
       };
@@ -402,7 +400,7 @@ class Component extends DCLogic {
     // window of its own with its real time, before she chooses it; the time grid of the settings stays as it is
     const extraVm = () => {
       const on = !!st.extra;
-      const plain = { hasOther: false, other: '', frame: '', isSeries: false, isWhole: false, locked: readonly, chip: '', chipCls: '', chipIcon: '', plain: '', topic: '', hasChip: false, hasPlain: false, hasTopic: false };
+      const plain = { hasOther: false, other: '', frame: '', locked: readonly, chip: '', chipCls: '', chipIcon: '', plain: '', topic: '', hasChip: false, hasPlain: false, hasTopic: false };
       return { cls: 'pl-cell' + (st.day === 'Di' ? '' : ' sk-only-wide'), style: '--c: 2; --r: 5', time: '12:15–13:15', label: 'Dienstag 12:15', covered: false, hasMore: false, fixed: false, choose: true, hasAsk: false, options: [
         Object.assign({}, plain, { title: 'Kochen Mittelstufe', titleCls: 'sk-strong', hasOther: true, other: 'Mittelstufe Lernwil', frame: 'border: 2px solid var(--sk-accent-text)', when: 'Di 12:15–13:15', on: on, pick: () => { if (!readonly) this.setState({ extra: true }); }, dot: dotStyle(on), hasMeta: true, meta: '1 WS · ' + TP, hasInfo: true, infoLabel: 'Details zu Kochen Mittelstufe' }),
         Object.assign({}, plain, { title: 'Frei lassen', titleCls: 'sk-muted', on: !on, pick: () => { if (!readonly) this.setState({ extra: false }); }, dot: dotStyle(!on), hasMeta: false, meta: '', hasInfo: false, infoLabel: '' })

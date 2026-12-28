@@ -42,7 +42,6 @@ func alternativesFor(ctx context.Context, db querier, today time.Time, studentID
 		  AND coalesce(a.starts_at, afw.starts_at) < coalesce(o.ends_at, olw.ends_at)
 		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = $2::uuid)
 		  AND student_sees_offering($2::uuid, a.offering_id, $3::date)
-		  AND NOT EXISTS (SELECT 1 FROM offering_series s WHERE s.series_id = a.series_id AND s.whole_year)
 		  AND NOT EXISTS (SELECT 1 FROM enrolments x JOIN epoch_plans pl ON pl.plan_id = x.plan_id
 		                  WHERE pl.student_id = $2::uuid AND x.offering_id = a.offering_id AND x.status <> 'CANCELLED')
 		ORDER BY m.title, a.group_label, a.offering_id`, offeringID, studentID, today.Format(time.DateOnly))
@@ -87,15 +86,8 @@ func decided(ctx context.Context, db querier, offeringID string, now time.Time) 
 // afterDraw is the state of a place asked for in a limited offering whose places are settled already
 // (the draw has run, or the window was extended): a free place is CONFIRMED, a full offering WAITLISTED at
 // the end of its list (the position is returned); before that the place is REQUESTED until the draw. The student is the one whose
-// place it is: a whole-year series does not count her own places against her.
+// place it is.
 func afterDraw(ctx context.Context, db querier, offeringID, student string, max int, now time.Time) (string, int, error) {
-	// The places of an offering of a whole-year series with a maximum are the series' places (slice 2D.24).
-	if id, err := limitedSeries(ctx, db, offeringID); err != nil || id != "" {
-		if err != nil {
-			return "", 0, err
-		}
-		return afterDrawSeries(ctx, db, now, id, student)
-	}
 	ran, err := decided(ctx, db, offeringID, now)
 	if err != nil {
 		return "", 0, err
@@ -149,9 +141,6 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 		}
 		// A confirmed plan is binding: this answer comes before every other business refusal (slice 2D.6).
 		if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
-			return err
-		}
-		if err := refuseWholeYear(ctx, tx, offeringID); err != nil {
 			return err
 		}
 		if state != Requested {

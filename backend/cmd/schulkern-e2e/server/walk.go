@@ -187,7 +187,6 @@ var noChild = map[string]string{
 	"epochs.offerings_copied":          "an offering by its title, no child",
 	"epochs.offerings_created":         "an offering by its title, no child",
 	"epochs.offerings_imported":        "an offering by its title, no child",
-	"epochs.series_loosened_staff":     "an offering by its title, no child",
 	"epochs.special_cover":             "an offering by its title, no child",
 	"epochs.special_open":              "an offering by its title and who stood in, no child",
 	"epochs.special_teacher":           "an offering by its title, no child",

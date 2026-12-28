@@ -400,9 +400,6 @@
       <div class="sk-help">
         {{ max().trim() ? i18n.t('modules.offer.max.help', { n: max().trim() }) : i18n.t('modules.offer.max.none') }}
       </div>
-      @if (offering()?.series?.wholeYear) {
-        <div class="sk-help" data-e2e="offeringEdit.max.series">{{ i18n.t('modules.series.maxHelp') }}</div>
-      }
     </fieldset>
 
     @if (released() && needsReason()) {
@@ -744,12 +741,6 @@
         <div class="sk-sm sk-muted">{{ i18n.t('modules.weeks.afterSave') }}</div>
       }
     </section>
-
-    @if (offering(); as saved) {
-      @if (saved.status !== cancelledStatus && !saved.personalStudentId) {
-        <sk-series-form [offeringId]="saved.id" />
-      }
-    }
 
     @if (released()) {
       <section

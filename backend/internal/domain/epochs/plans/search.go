@@ -221,7 +221,7 @@ func (t travelMap) overlap(a, b *epochsv1.Offering) bool {
 // out (the rule of enrolOne).
 func clashOf(enrolmentID string, o, pick *epochsv1.Offering, closed bool) *epochsv1.Clash {
 	f, p := o.Fields, pick.Fields
-	goes := enrolmentID != "" && !closed && !o.GetSeries().GetWholeYear() && !pick.GetSeries().GetWholeYear() && f.GridId == p.GridId &&
+	goes := enrolmentID != "" && !closed && f.GridId == p.GridId &&
 		p.LastWindow > p.FirstWindow && f.FirstWindow > p.FirstWindow && f.LastWindow <= p.LastWindow
 	return &epochsv1.Clash{EnrolmentId: enrolmentID, Title: title(o), Weekday: f.Weekday, StartsAt: o.StartsAt, EndsAt: o.EndsAt, Goes: goes}
 }

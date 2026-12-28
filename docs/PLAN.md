@@ -52,7 +52,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 744 steps (34 · 166 · 544) in 172 slices, Phase 3 holds 76 in 26 slices (§6a) and phases 4–11 hold 676 in 134 slices (§6b); 6 steps are in no phase. These numbers stand only here; `node ci/steps.mjs write` counts them from the table of §7, and the step gate compares them. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
+Phases 0–2 hold 729 steps (34 · 166 · 529) in 169 slices, Phase 3 holds 76 in 26 slices (§6a) and phases 4–11 hold 676 in 134 slices (§6b); 6 steps are in no phase. These numbers stand only here; `node ci/steps.mjs write` counts them from the table of §7, and the step gate compares them. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
 
 ## 1. How We Build
 
@@ -473,7 +473,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2C:** security review of decisions and on-behalf actions. **Owner can test:** as coach accept and reject pending enrolments with the child, send a plan back with a note, confirm it; as guardian see *Meine Woche* of the child.
 
-### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Levels by Hand and Unlocked Grids, Requests, Coach Deputies, Year Planning, Series and Workload Targets
+### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Levels by Hand and Unlocked Grids, Requests, Coach Deputies, Year Planning and Workload Targets
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -497,14 +497,14 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2D.19** A deputy for a coach | Story, acceptance criteria, tests and definition of done: [#91](https://github.com/helios57/schulkern/issues/91) | `UJ-17.S81`, `UJ-16.S35`, `UJ-16.E29`, `UJ-17.E59`, `UJ-17.E60`, `UJ-17.E61`, `UJ-17.E106` (`go`) | — | — | — | 2D.9, 1A.8, 2D.13, 2D.15 |
 | **2D.20** Class teacher and offering's teacher enrol several | Story, acceptance criteria, tests and definition of done: [#92](https://github.com/helios57/schulkern/issues/92) | `UJ-16.S36`, `UJ-16.S37`, `UJ-16.E30`, `UJ-16.S42`, `UJ-16.E34` | — | — | — | 2D.5, 2D.12 |
 | **2D.21** Enrol in every epoch of the year | Story, acceptance criteria, tests and definition of done: [#93](https://github.com/helios57/schulkern/issues/93) | `UJ-17.S82`, `UJ-15.S40`, `UJ-15.E29`, `UJ-17.E63` | — | — | — | 2D.6, 2B.5 |
-| **2D.22** Offering series | Story, acceptance criteria, tests and definition of done: [#94](https://github.com/helios57/schulkern/issues/94) | `UJ-14.S28`, `UJ-14.E26`, `UJ-15.S41` | — | — | — | 2D.21 |
-| **2D.23** Whole-year series | Story, acceptance criteria, tests and definition of done: [#95](https://github.com/helios57/schulkern/issues/95) | `UJ-14.S29`, `UJ-14.E29`, `UJ-15.S42`, `UJ-15.E30`, `UJ-16.S38`, `UJ-16.E31` | — | — | — | 2D.22, 2D.6 |
-| **2D.24** Whole-year series: one draw and a later epoch | Story, acceptance criteria, tests and definition of done: [#96](https://github.com/helios57/schulkern/issues/96) | `UJ-15.S43` (`go`), `UJ-14.S30`, `UJ-14.E28`, `UJ-16.S39`, `UJ-14.E27` | — | — | — | 2D.23, 2B.5 |
+| **2D.22** Offering series: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | — | — | — | — | 2D.21 |
+| **2D.23** Whole-year series: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | — | — | — | — | 2D.22, 2D.6 |
+| **2D.24** Whole-year series: one draw and a later epoch: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | — | — | — | — | 2D.23, 2B.5 |
 | **2D.25** Workload targets per level and per student | Story, acceptance criteria, tests and definition of done: [#97](https://github.com/helios57/schulkern/issues/97) | `UJ-17.S83`, `UJ-17.E64`, `UJ-16.S40`, `UJ-16.S41`, `UJ-16.E32`, `UJ-16.E33` | — | — | — | 2C.1, 1D.16, 2D.15 |
 | **2D.26** Epochs of the next school year | Story, acceptance criteria, tests and definition of done: [#74](https://github.com/helios57/schulkern/issues/74) | `UJ-17.S85`, `E66` | — | — | — | 2A.1, 1D.19 |
 | **2D.27** A coach enters her own deputy, for all or single coachees | Wish [#519](https://github.com/helios57/schulkern/issues/519) | `UJ-16.S95`, `UJ-16.S96`, `UJ-16.E85` (`go`) | — | — | — | 2D.19 |
 
-**Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student whose plan is not confirmed yet and decide it as coach; see that a confirmed plan cannot be changed by the student; as coach look at a coachee's plan of an earlier epoch; as a teacher open the week plan of a student she does not coach; as admin set up a time grid for the middle level of one site and give the kinds of a grid their own labels and colours, then see them in a student's planner; as admin show the upper level's offerings to one grade of a site, and as secretary unlock them for a whole class; appoint a deputy for a coach and act as that deputy on a coachee's confirmed plan; as class teacher enrol the own class in another teacher's offering; as admin open the enrolment for the whole school year, plan a later epoch as a student, enrol in a series from a chosen epoch, as coach remove a student from a whole-year series with a reason, see one draw for a whole-year series with a maximum, and set the workload bands of a level and an individual target for one student.
+**Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student whose plan is not confirmed yet and decide it as coach; see that a confirmed plan cannot be changed by the student; as coach look at a coachee's plan of an earlier epoch; as a teacher open the week plan of a student she does not coach; as admin set up a time grid for the middle level of one site and give the kinds of a grid their own labels and colours, then see them in a student's planner; as admin show the upper level's offerings to one grade of a site, and as secretary unlock them for a whole class; appoint a deputy for a coach and act as that deputy on a coachee's confirmed plan; as class teacher enrol the own class in another teacher's offering; as admin open the enrolment for the whole school year, plan a later epoch as a student, and set the workload bands of a level and an individual target for one student.
 
 ### Milestone 2E: Lists, Calendar, Notification Choice, Import, Printouts, Day Sheet, Catalog by Level and Site, Travel Time
 
@@ -538,7 +538,7 @@ Milestone issue: [#146](https://github.com/helios57/schulkern/issues/146) (its s
 | **2F.5** Individual learning goals | Story, acceptance criteria, tests and definition of done: [#143](https://github.com/helios57/schulkern/issues/143) | `UJ-16.S28`, `E15` (`go`), `E16`, `E17`, `E18`, `E19` | — | — | — | 2F.2, 2F.3 |
 | **2F.6** Goal of a child without a plan | Story, acceptance criteria, tests and definition of done: [#144](https://github.com/helios57/schulkern/issues/144) | `UJ-15.E21`, `E24`, `E25`, `UJ-16.E12` | — | — | — | 2F.4 |
 | **2F.7** Completions seen by the student | Story, acceptance criteria, tests and definition of done: [#145](https://github.com/helios57/schulkern/issues/145) | `UJ-16.S13`, `S23`, `S21` | — | — | — | 2F.3 |
-| **2F.8** Trial and removal by the coach | Story, acceptance criteria, tests and definition of done: [#159](https://github.com/helios57/schulkern/issues/159) (head of the partner school, 2026-12-18, wish [#158](https://github.com/helios57/schulkern/issues/158); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S46`, `S47`, `S48`, `S49` (`go`), `E38`, `E39` | — | — | — | 2C.9, 2D.6, 2D.19, 2D.23, 2D.25, 1A.9 |
+| **2F.8** Trial and removal by the coach | Story, acceptance criteria, tests and definition of done: [#159](https://github.com/helios57/schulkern/issues/159) (head of the partner school, 2026-12-18, wish [#158](https://github.com/helios57/schulkern/issues/158); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S46`, `S47`, `S48`, `S49` (`go`), `E38`, `E39` | — | — | — | 2C.9, 2D.6, 2D.19, 2D.25, 1A.9 |
 | **2F.9** Completion states, upgrade, *Bitte abmelden* | Story, acceptance criteria, tests and definition of done: [#167](https://github.com/helios57/schulkern/issues/167) (head of the partner school, 2026-12-18, wish [#163](https://github.com/helios57/schulkern/issues/163); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S50`, `S51`, `E40`, `E41` (`go`) | — | — | — | 2F.2, 2F.7, 2F.8 |
 | **2F.9a** The block *Ohne feste Zeit* above the week grid | Wish [#179](https://github.com/helios57/schulkern/issues/179), `REQ-CUST-ACAD-053` | `UJ-15.S48`, `E35` | — | — | — | 2F.9 |
 | **2F.9b** Demo levels and time grids for both sites | Wish [#166](https://github.com/helios57/schulkern/issues/166), `REQ-TECH-QA-012` | `UJ-13.S17` | — | — | — | 2F.9a |
@@ -1002,9 +1002,9 @@ Kind is `playwright` unless listed here as `go`: `UJ-17.E230`–`E238`, `UJ-17.E
 | 2D.19 | UJ-17.S81, UJ-16.S35, UJ-16.E29, UJ-17.E59, UJ-17.E60, UJ-17.E61, UJ-17.E106 |
 | 2D.20 | UJ-16.S36, UJ-16.S37, UJ-16.E30, UJ-16.S42, UJ-16.E34 |
 | 2D.21 | UJ-17.S82, UJ-15.S40, UJ-15.E29, UJ-17.E63 |
-| 2D.22 | UJ-14.S28, UJ-14.E26, UJ-15.S41 |
-| 2D.23 | UJ-14.S29, UJ-14.E29, UJ-15.S42, UJ-15.E30, UJ-16.S38, UJ-16.E31 |
-| 2D.24 | UJ-15.S43, UJ-14.S30, UJ-14.E28, UJ-16.S39, UJ-14.E27 |
+| 2D.22 | — |
+| 2D.23 | — |
+| 2D.24 | — |
 | 2D.25 | UJ-17.S83, UJ-17.E64, UJ-16.S40, UJ-16.S41, UJ-16.E32, UJ-16.E33 |
 | 2D.26 | UJ-17.S85, UJ-17.E66 |
 | 2D.27 | UJ-16.S95, UJ-16.S96, UJ-16.E85 |
@@ -1046,7 +1046,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-17.E230`–`E238`, `UJ-17.E
 | 2F.15 | UJ-14.S35, UJ-14.E34 |
 | 2F.16 | UJ-14.S36, UJ-14.E35 |
 | 2F.17 | UJ-16.S67, UJ-15.S58, UJ-15.E57, UJ-17.S98, UJ-17.S182, UJ-17.E96 |
-| 2F.18 | UJ-15.S61, UJ-15.S63, UJ-15.E61, UJ-15.E63, UJ-15.E64, UJ-16.S70 |
+| 2F.18 | UJ-15.S61, UJ-15.S63, UJ-15.E61, UJ-15.E64, UJ-16.S70 |
 | 2F.19 | UJ-15.S62, UJ-15.E62, UJ-16.S71 |
 | 2F.20 | UJ-16.S72, UJ-16.E72 |
 | 2F.21 | UJ-14.S40 |

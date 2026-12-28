@@ -7,11 +7,9 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
-	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -153,39 +151,6 @@ func TestRemovalRequested_staysAfterTheEpochUntilTheCoachActs(t *testing.T) {
 	}
 	if len(w.todo(w.coach)) != 0 {
 		t.Error("the enrolment is gone and still a to-do")
-	}
-}
-
-// RemoveFromSeries: the epoch a teacher reported with *Bitte abmelden* ends REMOVED, the later epochs follow the rule (WITHDRAWN for a
-// running epoch, REMOVED for one that has not started) — here the reported epoch is the running one.
-func TestRemovalRequested_seriesEndsTheReportedEpochAsRemoved(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	s.clock.Set(time.Date(2026, 8, 20, 9, 0, 0, 0, clock.Zurich))
-	s.yearPlanning(&commonv1.LocalDate{Year: 2026, Month: 8, Day: 17})
-	noraID := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)
-	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
-	coachID := s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid`, noraID)
-	three, four := s.offerInEpoch(3, "Zeichnen", 2, 3, 3, 0), s.offerInEpoch(4, "Zeichnen", 2, 3, 3, 0)
-	if err := s.wholeSeries(three, four); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.enrol(nora, three, ""); err != nil {
-		t.Fatal(err)
-	}
-	s.clock.Set(time.Date(2027, 1, 12, 9, 0, 0, 0, clock.Zurich))
-	enrolment := s.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans p USING (plan_id) WHERE p.student_id = $1::uuid AND en.offering_id = $2::uuid`, noraID, three)
-	s.mustExec(`INSERT INTO module_completions (enrolment_id, status, comment, recorded_by, recorded_at, upgrades) VALUES ($1::uuid, 'REMOVAL_REQUESTED', '', $2::uuid, $3, '')`,
-		enrolment, s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Zeichnen'`), s.clock.Now())
-	if _, err := s.svc.RemoveFromSeries(s.as(coachID), &epochsv1.RemoveFromSeriesRequest{IdempotencyKey: key(), StudentId: noraID, OfferingId: four, FromEpochNumber: 3, Reason: "Falsch eingeschrieben"}); err != nil {
-		t.Fatal(err)
-	}
-	got := map[string]string{}
-	for _, o := range []string{three, four} {
-		got[o] = s.id(`SELECT coalesce(en.cancel_reason, '') FROM enrolments en JOIN epoch_plans p USING (plan_id) WHERE p.student_id = $1::uuid AND en.offering_id = $2::uuid`, noraID, o)
-	}
-	if got[three] != "REMOVED" || got[four] != "REMOVED" {
-		t.Errorf("the reported epoch and the later one: %v", got)
 	}
 }
 

@@ -50,16 +50,10 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 		// The enrolments of many plans end with it: their plan rows come before the offering (DATA-MODEL §4,
 		// "Locks"). Only the school admin cancels an offering with enrolments, so only she takes them; a preview writes
 		// nothing and holds no lock, so it never blocks a plan command.
-		// The order of series.go (changeSeries): the series of the module first, then the plans, then the offerings.
-		var err error
-		if !req.GetPreview() {
-			err = lockSeriesIfMay(ctx, tx, p, req.GetOfferingId())
-		}
-		if err == nil && s.Places != nil && !req.GetPreview() && p.Roles.Has(authz.RoleSchoolAdmin) && isUUID(req.GetOfferingId()) {
-			err = s.Places.LockPlans(ctx, tx, req.GetOfferingId(), false)
-		}
-		if err != nil {
-			return err
+		if s.Places != nil && !req.GetPreview() && p.Roles.Has(authz.RoleSchoolAdmin) && isUUID(req.GetOfferingId()) {
+			if err := s.Places.LockPlans(ctx, tx, req.GetOfferingId(), false); err != nil {
+				return err
+			}
 		}
 		return s.cancelIn(ctx, tx, now, p, req, reason, message, nil, out)
 	})
@@ -73,13 +67,6 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 // the notice to the offering's teachers leaves out `skip`, the people who asked, who get the notice of the decision instead.
 func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.CancelOfferingRequest,
 	reason, message string, skip []string, out *epochsv1.CancelOfferingResponse) error {
-	// A change of a series of the module runs alone (the order of series.go: this lock, then the plans, then the offerings); the
-	// command took it already, the decision on a teacher's request takes it here.
-	if !req.GetPreview() {
-		if err := lockSeriesIfMay(ctx, tx, p, req.GetOfferingId()); err != nil {
-			return err
-		}
-	}
 	r, err := lockFor(ctx, tx, p, now, req.GetOfferingId())
 	if err != nil {
 		return err
@@ -131,11 +118,6 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	if _, err := tx.Exec(ctx, `
 		UPDATE module_offerings SET status = $2, updated_at = $3, row_version = row_version + 1
 		WHERE offering_id = $1::uuid`, r.offering.Id, Cancelled, now); err != nil {
-		return err
-	}
-	// The cancelled offering leaves its series (slice 2D.23; REQ-CUST-ACAD-047): the other members stay, and a series that is left
-	// with one offering ends.
-	if err := s.leaveSeries(ctx, tx, now, p, r.offering); err != nil {
 		return err
 	}
 	var students []string
@@ -225,16 +207,6 @@ func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time
 	return b.Close(ctx, tx)
 }
 
-// lockSeriesCommand takes the lock that lets one change of a series of the module run at a time (changeSeries takes the same
-// one); an invalid or unknown offering locks nothing. Taking it twice in a transaction does nothing the second time.
-func lockSeriesCommand(ctx context.Context, tx pgx.Tx, offeringID string) error {
-	if !isUUID(offeringID) {
-		return nil
-	}
-	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('series:' || module_id::text)) FROM module_offerings WHERE offering_id = $1::uuid`, offeringID)
-	return err
-}
-
 // mayChangeOffering reads, without a lock, whether the caller may change the offering: the school admin and its teachers.
 func mayChangeOffering(ctx context.Context, tx pgx.Tx, p session.Principal, offeringID string) (bool, error) {
 	if !isUUID(offeringID) {
@@ -245,13 +217,4 @@ func mayChangeOffering(ctx context.Context, tx pgx.Tx, p session.Principal, offe
 		SELECT $2 OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = $1::uuid AND t.user_id = $3::uuid)`,
 		offeringID, p.Roles.Has(authz.RoleSchoolAdmin), p.UserID).Scan(&may)
 	return may, err
-}
-
-// lockSeriesIfMay takes the series lock for somebody who may change the offering; anyone else locks nothing and is refused by lockFor.
-func lockSeriesIfMay(ctx context.Context, tx pgx.Tx, p session.Principal, offeringID string) error {
-	may, err := mayChangeOffering(ctx, tx, p, offeringID)
-	if err == nil && may {
-		err = lockSeriesCommand(ctx, tx, offeringID)
-	}
-	return err
 }

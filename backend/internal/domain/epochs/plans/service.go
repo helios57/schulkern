@@ -37,7 +37,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/series"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -344,13 +343,8 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 func releasedOfferings(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }, epochID, studentID string, today time.Time) ([]*epochsv1.Offering, error) {
-	list, err := listReleased(ctx, db, epochID, `(o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
+	return listReleased(ctx, db, epochID, `(o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
 		  AND `+sees("$2::uuid", "$1::uuid", "$3::date"), studentID, today.Format(time.DateOnly))
-	if err != nil {
-		return nil, err
-	}
-	// The series each belongs to (slice 2D.22).
-	return list, series.Fill(ctx, db, series.Viewer{Student: studentID, Today: today.Format(time.DateOnly)}, list...)
 }
 
 // listReleased lists the released offerings of an epoch ($1) that meet a condition over the offering o (its arguments are $2, …),
@@ -577,9 +571,9 @@ const rankSQL = `CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM e
 func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string, of map[string]*epochsv1.Plan) error {
 	rows, err := db.Query(ctx, `
 		SELECT en.plan_id::text, en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0),
-		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id OR dr.series_id IS NOT NULL
+		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id
 		       OR (en.draw_run_id IS NULL AND o.max_participants > 0 AND `+offerings.SettledSQL("en.offering_id", "$2")+`),
-		       dr.offering_id <> en.offering_id AND dr.series_id IS NULL,
+		       dr.offering_id <> en.offering_id,
 		       en.trial,
 		       `+rankSQL+`,
 		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
@@ -900,10 +894,8 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 	return out, nil
 }
 
-// enrolOne is the body of Enrol for one offering in the transaction of its command; EnrolSeries (slice 2D.22) runs it once per
-// epoch. series is nil for a pick of the caller: an offering of a whole-year series is then not enrolled alone (errWholeYear,
-// slice 2D.23). A pick of a series action names the flag its caller read, and an offering whose series changed since is refused.
-func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.EnrolRequest, out *epochsv1.EnrolResponse, series *bool) error {
+// enrolIn is the body of Enrol in the transaction of its command.
+func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.EnrolRequest, out *epochsv1.EnrolResponse) error {
 	note := strings.TrimSpace(req.GetStudentNote())
 	student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 	if err != nil {
@@ -993,14 +985,6 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	if err != nil {
 		return err
 	}
-	// The mark *Nur für alle Epochen* is read under the offering's lock, which the change of a series also takes (slice 2D.23).
-	if _, whole, err := seriesFlag(ctx, tx, req.GetOfferingId()); err != nil {
-		return err
-	} else if series == nil && whole {
-		return errWholeYear
-	} else if series != nil && *series != whole {
-		return status.Error(codes.Aborted, "series_changed")
-	}
 	// Staff who may decide about this enrolment (the student's coach, the offering's teachers, the school
 	// admin) accept their own entry in the same call; the secretary's waits for them (slice 2C.3).
 	decider := false
@@ -1069,13 +1053,7 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			if err != nil {
 				return err
 			}
-			// One epoch of a whole-year series is never taken along; a series action over several epochs takes nothing along either,
-			// because nobody was told what would go: each clashes.
-			_, whole, err := seriesFlag(ctx, tx, m.offeringID)
-			if err != nil {
-				return err
-			}
-			if same && !whole && series == nil {
+			if same {
 				remove[m.id] = true
 				continue
 			}
@@ -1100,18 +1078,6 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		return err
 	}
 	warnings := warningsOf(rules, len(beside) > 0, closed)
-	// A member of a whole-year series is never replaced or subsumed: only RemoveFromSeries ends it (REQ-CUST-ACAD-047).
-	var going []string
-	for _, m := range active {
-		if remove[m.id] {
-			going = append(going, m.offeringID)
-		}
-	}
-	if len(going) > 0 {
-		if err := refuseWholeYear(ctx, tx, going...); err != nil {
-			return err
-		}
-	}
 	var freed, touched []string
 	for _, m := range active {
 		if !remove[m.id] {
@@ -1279,9 +1245,6 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if done, err := s.removeReported(ctx, tx, now, p, req, out); err != nil || done {
 			return err
 		}
-		if err := wholeYearFirst(ctx, tx, now, p, req.GetStudentId(), req.GetEnrolmentId()); err != nil {
-			return err
-		}
 		student, staff, err := s.withdrawActor(ctx, tx, now, p, req)
 		if err != nil {
 			return err
@@ -1388,11 +1351,6 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		if !owner {
 			return status.Error(codes.PermissionDenied, ReasonPlanConfirmed)
 		}
-	}
-	// One epoch of a whole-year series is never removed alone (slice 2D.23; REQ-CUST-ACAD-047): for every caller, staff on behalf
-	// included, the way forward is RemoveFromSeries.
-	if err := refuseWholeYear(ctx, tx, offeringID); err != nil {
-		return err
 	}
 	// A rejection stands: withdrawing and enrolling again would get around it.
 	if state == Rejected {

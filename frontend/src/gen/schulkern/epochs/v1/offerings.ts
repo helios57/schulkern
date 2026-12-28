@@ -263,10 +263,6 @@ export interface Offering {
   typeLabel: string;
   /** The colour 1-12 of the offering's Art, 0 for none; see type_id. */
   typeColour: number;
-  /** The series (*Reihe*) the offering belongs to (slice 2D.22; REQ-CUST-ACAD-046); unset for an offering in none. */
-  series:
-    | OfferingSeries
-    | undefined;
   /**
    * Nobody chose its form here (fields.kind), its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
    * was held with and takes nothing over from the module any more.
@@ -290,30 +286,6 @@ export interface Offering {
   copiesEnrolments: boolean;
   /** A draft made by a copy: how many children come along when it is released. Teachers of it and the office only. */
   takenAlong: number;
-}
-
-/**
- * The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;
- * DATA-MODEL §4, offering_series). Every offering of it reads "Reihe: Epoche first_epoch – last_epoch".
- */
-export interface OfferingSeries {
-  /** The id of the series (UUID). */
-  id: string;
-  /** The number of the first epoch of the series that a reader sees: its released offerings, and the offering itself. */
-  firstEpoch: number;
-  /** The number of the last epoch of the series that a reader sees. */
-  lastEpoch: number;
-  /** Nur für alle Epochen* (slice 2D.23; REQ-CUST-ACAD-047): an enrolment covers every offering of the series whose epoch has not ended, and the family cannot remove single epochs. */
-  wholeYear: boolean;
-  /** The numbers of the epochs of the series that a reader sees, in order: its released offerings and the offering itself. */
-  epochs: number[];
-  /** The released offerings of those epochs, in the same order, so a reader enrols in the one of an epoch (slice 2D.22). */
-  offeringIds: string[];
-  /**
-   * How many students hold an active enrolment in the series (slice 2D.24): the form of the offering says how many people a later
-   * epoch enrols or how many stay enrolled when the mark is cleared. Only for the readers who may edit the offering; else 0.
-   */
-  enrolledStudents: number;
 }
 
 /**
@@ -911,7 +883,6 @@ function createBaseOffering(): Offering {
     typeId: "",
     typeLabel: "",
     typeColour: 0,
-    series: undefined,
     keepsPast: false,
     typeFromModule: false,
     otherGrid: false,
@@ -1017,9 +988,6 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.typeColour !== 0) {
       writer.uint32(240).int32(message.typeColour);
-    }
-    if (message.series !== undefined) {
-      OfferingSeries.encode(message.series, writer.uint32(250).fork()).join();
     }
     if (message.keepsPast !== false) {
       writer.uint32(256).bool(message.keepsPast);
@@ -1301,14 +1269,6 @@ export const Offering: MessageFns<Offering> = {
             message.typeColour = reader.int32();
             continue;
           }
-          case 31: {
-            if (tag !== 250) {
-              break;
-            }
-
-            message.series = OfferingSeries.decode(reader, reader.uint32());
-            continue;
-          }
           case 32: {
             if (tag !== 256) {
               break;
@@ -1497,7 +1457,6 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.type_colour)
         ? globalThis.Number(object.type_colour)
         : 0,
-      series: isSet(object.series) ? OfferingSeries.fromJSON(object.series) : undefined,
       keepsPast: isSet(object.keepsPast)
         ? globalThis.Boolean(object.keepsPast)
         : isSet(object.keeps_past)
@@ -1633,9 +1592,6 @@ export const Offering: MessageFns<Offering> = {
     if (message.typeColour !== 0) {
       obj.typeColour = Math.round(message.typeColour);
     }
-    if (message.series !== undefined) {
-      obj.series = OfferingSeries.toJSON(message.series);
-    }
     if (message.keepsPast !== false) {
       obj.keepsPast = message.keepsPast;
     }
@@ -1702,9 +1658,6 @@ export const Offering: MessageFns<Offering> = {
     message.typeId = object.typeId ?? "";
     message.typeLabel = object.typeLabel ?? "";
     message.typeColour = object.typeColour ?? 0;
-    message.series = (object.series !== undefined && object.series !== null)
-      ? OfferingSeries.fromPartial(object.series)
-      : undefined;
     message.keepsPast = object.keepsPast ?? false;
     message.typeFromModule = object.typeFromModule ?? false;
     message.otherGrid = object.otherGrid ?? false;
@@ -1713,207 +1666,6 @@ export const Offering: MessageFns<Offering> = {
     message.ownText = object.ownText ?? false;
     message.copiesEnrolments = object.copiesEnrolments ?? false;
     message.takenAlong = object.takenAlong ?? 0;
-    return message;
-  },
-};
-
-function createBaseOfferingSeries(): OfferingSeries {
-  return { id: "", firstEpoch: 0, lastEpoch: 0, wholeYear: false, epochs: [], offeringIds: [], enrolledStudents: 0 };
-}
-
-export const OfferingSeries: MessageFns<OfferingSeries> = {
-  encode(message: OfferingSeries, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.id !== "") {
-      writer.uint32(10).string(message.id);
-    }
-    if (message.firstEpoch !== 0) {
-      writer.uint32(16).int32(message.firstEpoch);
-    }
-    if (message.lastEpoch !== 0) {
-      writer.uint32(24).int32(message.lastEpoch);
-    }
-    if (message.wholeYear !== false) {
-      writer.uint32(32).bool(message.wholeYear);
-    }
-    if (message.epochs.length !== 0) {
-      writer.uint32(42).fork();
-      for (const v of message.epochs) {
-        writer.int32(v);
-      }
-      writer.join();
-    }
-    for (const v of message.offeringIds) {
-      writer.uint32(50).string(v!);
-    }
-    if (message.enrolledStudents !== 0) {
-      writer.uint32(56).int32(message.enrolledStudents);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): OfferingSeries {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseOfferingSeries();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.id = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.firstEpoch = reader.int32();
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.lastEpoch = reader.int32();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.wholeYear = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag === 40) {
-              message.epochs.push(reader.int32());
-
-              continue;
-            }
-
-            if (tag === 42) {
-              const end2 = reader.uint32() + reader.pos;
-              while (reader.pos < end2) {
-                message.epochs.push(reader.int32());
-              }
-
-              continue;
-            }
-
-            break;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.offeringIds.push(reader.string());
-            continue;
-          }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.enrolledStudents = reader.int32();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): OfferingSeries {
-    return {
-      id: isSet(object.id) ? globalThis.String(object.id) : "",
-      firstEpoch: isSet(object.firstEpoch)
-        ? globalThis.Number(object.firstEpoch)
-        : isSet(object.first_epoch)
-        ? globalThis.Number(object.first_epoch)
-        : 0,
-      lastEpoch: isSet(object.lastEpoch)
-        ? globalThis.Number(object.lastEpoch)
-        : isSet(object.last_epoch)
-        ? globalThis.Number(object.last_epoch)
-        : 0,
-      wholeYear: isSet(object.wholeYear)
-        ? globalThis.Boolean(object.wholeYear)
-        : isSet(object.whole_year)
-        ? globalThis.Boolean(object.whole_year)
-        : false,
-      epochs: globalThis.Array.isArray(object?.epochs)
-        ? object.epochs.map((e: any) => globalThis.Number(e))
-        : [],
-      offeringIds: globalThis.Array.isArray(object?.offeringIds)
-        ? object.offeringIds.map((e: any) => globalThis.String(e))
-        : globalThis.Array.isArray(object?.offering_ids)
-        ? object.offering_ids.map((e: any) => globalThis.String(e))
-        : [],
-      enrolledStudents: isSet(object.enrolledStudents)
-        ? globalThis.Number(object.enrolledStudents)
-        : isSet(object.enrolled_students)
-        ? globalThis.Number(object.enrolled_students)
-        : 0,
-    };
-  },
-
-  toJSON(message: OfferingSeries): unknown {
-    const obj: any = {};
-    if (message.id !== "") {
-      obj.id = message.id;
-    }
-    if (message.firstEpoch !== 0) {
-      obj.firstEpoch = Math.round(message.firstEpoch);
-    }
-    if (message.lastEpoch !== 0) {
-      obj.lastEpoch = Math.round(message.lastEpoch);
-    }
-    if (message.wholeYear !== false) {
-      obj.wholeYear = message.wholeYear;
-    }
-    if (message.epochs?.length) {
-      obj.epochs = message.epochs.map((e) => Math.round(e));
-    }
-    if (message.offeringIds?.length) {
-      obj.offeringIds = message.offeringIds;
-    }
-    if (message.enrolledStudents !== 0) {
-      obj.enrolledStudents = Math.round(message.enrolledStudents);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<OfferingSeries>): OfferingSeries {
-    return OfferingSeries.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<OfferingSeries>): OfferingSeries {
-    const message = createBaseOfferingSeries();
-    message.id = object.id ?? "";
-    message.firstEpoch = object.firstEpoch ?? 0;
-    message.lastEpoch = object.lastEpoch ?? 0;
-    message.wholeYear = object.wholeYear ?? false;
-    message.epochs = object.epochs?.map((e) => e) || [];
-    message.offeringIds = object.offeringIds?.map((e) => e) || [];
-    message.enrolledStudents = object.enrolledStudents ?? 0;
     return message;
   },
 };

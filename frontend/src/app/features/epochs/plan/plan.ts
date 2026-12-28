@@ -81,8 +81,6 @@ export interface Swap {
   /** The choices and self modules that stay and clash with the pick: it waits for a decision beside them. */
   held: readonly Held[];
   selfs: readonly SelfModule[];
-  /** A module for the whole year is among them (the pick or a choice): it is never replaced and replaces nothing. */
-  series: boolean;
 }
 
 type Held = Cell['held'][number];
@@ -90,13 +88,11 @@ type Held = Cell['held'][number];
 /**
  * What picking an offering in a cell does (REQ-CUST-ACAD-008, REQ-CUST-ACAD-064; the rule of the server's Enrol), so the page says it
  * before the tap counts: one choice of the window is replaced, more than one or a self module clash; a pick over two windows takes a
- * choice that stands alone in the second with it. A whole-year series replaces nothing and is never replaced, and after the window
+ * choice that stands alone in the second with it. After the window
  * (`closed`) only a choice that waits for a decision goes.
  */
 export function swapOf(day: readonly Cell[], cell: Cell, o: Offering, closed: boolean): Swap {
-  const whole = (h: Held) => !!h.offering.series?.wholeYear;
-  const may = (h: Held) =>
-    !o.series?.wholeYear && !whole(h) && (!closed || h.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING);
+  const may = (h: Held) => !closed || h.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING;
   const here = rivals(cell, o);
   const only = here.held.length === 1 && here.selfs.length === 0 ? here.held[0] : undefined;
   const replaces = only && may(only) ? only : undefined;
@@ -135,7 +131,6 @@ export function swapOf(day: readonly Cell[], cell: Cell, o: Offering, closed: bo
     goes: [...(replaces ? [replaces] : []), ...taken],
     held,
     selfs: [...selfs.values()],
-    series: held.some(whole) || (!!o.series?.wholeYear && held.length + selfs.size > 0),
   };
 }
 

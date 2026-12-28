@@ -54,7 +54,6 @@ const (
 	notGrade     = "GRADE"
 	notClash     = "CLASH"
 	notLevel     = "LEVEL"
-	notSeries    = "SERIES"
 	notConfirmed = "PLAN_CONFIRMED"
 )
 
@@ -108,10 +107,10 @@ func (c *checker) check(ctx context.Context, offeringID string, students []strin
 	}
 	day := c.day.Format(time.DateOnly)
 	var module string
-	var whole, graded bool
+	var graded bool
 	if err := c.tx.QueryRow(ctx, `
-		SELECT o.module_id::text, coalesce(s.whole_year, false), EXISTS (SELECT 1 FROM module_rules r WHERE r.module_id = o.module_id AND r.kind = 'GRADE_RANGE')
-		FROM module_offerings o LEFT JOIN offering_series s ON s.series_id = o.series_id WHERE o.offering_id = $1::uuid`, offeringID).Scan(&module, &whole, &graded); err != nil {
+		SELECT o.module_id::text, EXISTS (SELECT 1 FROM module_rules r WHERE r.module_id = o.module_id AND r.kind = 'GRADE_RANGE')
+		FROM module_offerings o WHERE o.offering_id = $1::uuid`, offeringID).Scan(&module, &graded); err != nil {
 		return nil, err
 	}
 	me, err := choiceOf(ctx, c.tx, offeringID)
@@ -138,8 +137,6 @@ func (c *checker) check(ctx context.Context, offeringID string, students []strin
 		plans[id] = plan
 		v := verdict{}
 		switch {
-		case whole:
-			v.reason = notSeries
 		case !there:
 			v.reason = notLeft
 		case confirmed:
@@ -302,14 +299,11 @@ func (s *Service) TakeAlong(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 	}
 	coaches := map[string]*countedAlong{}
 	for _, x := range copied {
-		// The children of a whole-year series are in every epoch of it already: they are not taken along a second time.
 		rows, err := tx.Query(ctx, `
 			SELECT pl.student_id::text FROM module_offerings o JOIN enrolments en ON en.offering_id = o.offering_id JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			JOIN students st ON st.student_id = pl.student_id
 			WHERE o.offering_id = $1::uuid AND en.status = 'CONFIRMED' AND NOT en.trial AND grid_copies_enrolments(o.grid_id)
-			  AND NOT EXISTS (SELECT 1 FROM offering_series se JOIN module_offerings m ON m.series_id = se.series_id
-			                  WHERE se.series_id = o.series_id AND se.whole_year AND m.epoch_id = $2::uuid AND m.status <> 'CANCELLED')
-			ORDER BY st.last_name, st.first_name, st.student_id`, x.From, epochID)
+			ORDER BY st.last_name, st.first_name, st.student_id`, x.From)
 		if err != nil {
 			return 0, 0, err
 		}

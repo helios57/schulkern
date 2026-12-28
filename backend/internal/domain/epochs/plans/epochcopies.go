@@ -324,7 +324,7 @@ var notTaken = map[string]epochsv1.NotTakenReason{
 	notLeft: epochsv1.NotTakenReason_NOT_TAKEN_REASON_LEFT, notGrid: epochsv1.NotTakenReason_NOT_TAKEN_REASON_OTHER_GRID,
 	notHalfDay: epochsv1.NotTakenReason_NOT_TAKEN_REASON_HALF_DAY, notGrade: epochsv1.NotTakenReason_NOT_TAKEN_REASON_GRADE,
 	notClash: epochsv1.NotTakenReason_NOT_TAKEN_REASON_CLASH, notLevel: epochsv1.NotTakenReason_NOT_TAKEN_REASON_LEVEL,
-	notSeries: epochsv1.NotTakenReason_NOT_TAKEN_REASON_SERIES, notConfirmed: epochsv1.NotTakenReason_NOT_TAKEN_REASON_PLAN_CONFIRMED,
+	notConfirmed: epochsv1.NotTakenReason_NOT_TAKEN_REASON_PLAN_CONFIRMED,
 }
 
 // GetTakenAlong lists the children taken along with the offerings of an epoch, as far as the reader sees them.

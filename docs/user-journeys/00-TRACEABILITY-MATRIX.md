@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**367 requirements (333 MUST · 29 SHOULD · 5 COULD) · 18 journeys · 1505 steps · 15 personas**
+**364 requirements (330 MUST · 29 SHOULD · 5 COULD) · 18 journeys · 1487 steps · 15 personas**
 
 ## Journeys
 
@@ -77,8 +77,6 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-043` | MUST | Offerings of another grid by grade, a rule of the school | `UP-09`, `UP-12`, `UP-04`, `UP-02` | `UJ-17.S79`, `UJ-16.E27`, `UJ-17.E57`, `UJ-17.E58`, `UJ-17.E62`, `UJ-13.S18`, `UJ-13.S19`, `UJ-17.E117` |
 | `REQ-CUST-ACAD-044` | MUST | Unlock another level for a class or several students in one step | `UP-04`, `UP-12`, `UP-01`, `UP-02` | `UJ-16.S34`, `UJ-17.S80`, `UJ-16.E28` |
 | `REQ-CUST-ACAD-045` | MUST | Enrol in every epoch of the school year | `UP-09`, `UP-12`, `UP-03`, `UP-04` | `UJ-17.S82`, `UJ-15.S40`, `UJ-15.E29`, `UJ-17.E63` |
-| `REQ-CUST-ACAD-046` | MUST | Offering series over several epochs | `UP-03`, `UP-04` | `UJ-14.S28`, `UJ-14.E26`, `UJ-15.S41` |
-| `REQ-CUST-ACAD-047` | MUST | Whole-year series | `UP-03`, `UP-01`, `UP-04` | `UJ-14.S29`, `UJ-14.E27`, `UJ-14.E29`, `UJ-15.S42`, `UJ-15.E30`, `UJ-16.S38`, `UJ-16.E31`, `UJ-14.S30`, `UJ-14.E28`, `UJ-15.S43`, `UJ-16.S39`, `UJ-16.E38`, `UJ-15.E64` |
 | `REQ-CUST-ACAD-048` | MUST | Workload targets per level and per student | `UP-09`, `UP-04`, `UP-01`, `UP-02`, `UP-03` | `UJ-17.S83`, `UJ-17.E64`, `UJ-16.S40`, `UJ-16.S41`, `UJ-16.E32`, `UJ-16.E33`, `UJ-16.S48`, `UJ-17.E118`, `UJ-16.S89`, `UJ-16.S90`, `UJ-16.E83` |
 | `REQ-CUST-ACAD-049` | MUST | Modules and offerings of one level at one site | `UP-04`, `UP-09`, `UP-12`, `UP-03`, `UP-01` | `UJ-16.S43`, `UJ-16.S44`, `UJ-16.E35`, `UJ-16.E36`, `UJ-14.S36`, `UJ-02.S108` |
 | `REQ-CUST-ACAD-050` | MUST | Travel time between sites | `UP-09`, `UP-12`, `UP-03`, `UP-04` | `UJ-17.S87`, `UJ-17.E71`, `UJ-15.S45`, `UJ-15.E31`, `UJ-14.E30` |
@@ -86,7 +84,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-052` | MUST | Year summary of an offering (*Jahreszusammenfassung*) | `UP-04`, `UP-01` | `UJ-16.S54`, `UJ-16.E44`, `UJ-02.S18`, `UJ-02.S85` |
 | `REQ-CUST-ACAD-053` | MUST | The block *Ohne feste Zeit* above the week grid | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S48`, `UJ-15.E35`, `UJ-16.S72`, `UJ-16.E72` |
 | `REQ-CUST-ACAD-054` | MUST | Coaching appointments set by the coach (*Coaching-Termine*) | `UP-09`, `UP-04`, `UP-03`, `UP-01`, `UP-02` | `UJ-17.S90`, `UJ-17.E74`, `UJ-16.S56`, `UJ-16.S57`, `UJ-16.S58`, `UJ-16.S59`, `UJ-16.E46`, `UJ-16.E47`, `UJ-16.E48`, `UJ-15.S49`, `UJ-15.E36`, `UJ-13.S18`, `UJ-13.S20`, `UJ-17.E117`, `UJ-17.S150`, `UJ-16.S85`, `UJ-16.S86`, `UJ-16.S87`, `UJ-16.S92` |
-| `REQ-CUST-ACAD-064` | MUST | An extra window for what lies outside the student's grid | `UP-01`, `UP-04`, `UP-14` | `UJ-15.S61`, `UJ-15.S63`, `UJ-15.E61`, `UJ-15.E63`, `UJ-16.S70`, `UJ-15.E22`, `UJ-16.S72`, `UJ-02.S100` |
+| `REQ-CUST-ACAD-064` | MUST | An extra window for what lies outside the student's grid | `UP-01`, `UP-04`, `UP-14` | `UJ-15.S61`, `UJ-15.S63`, `UJ-15.E61`, `UJ-16.S70`, `UJ-15.E22`, `UJ-16.S72`, `UJ-02.S100` |
 | `REQ-CUST-ACAD-059` | MUST | Timetable of all offerings of an epoch | `UP-04`, `UP-03`, `UP-01`, `UP-09`, `UP-12` | `UJ-16.S67`, `UJ-15.S58`, `UJ-15.E57`, `UJ-17.S98`, `UJ-17.E96`, `UJ-02.S100`, `UJ-15.S70` |
 | `REQ-CUST-ACAD-057` | MUST | The questions of the reflection as a setting | `UP-09`, `UP-03`, `UP-12`, `UP-04` | `UJ-17.S94`, `UJ-17.E94`, `UJ-17.E95`, `UJ-15.S32`, `UJ-15.S47` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01`, `UP-04` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8`, `UJ-03.E15`, `UJ-03.S32`, `UJ-09.E56`, `UJ-03.S73`, `UJ-03.E73`, `UJ-09.S101` |

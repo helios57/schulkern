@@ -3,6 +3,8 @@ package offerings_test
 import (
 	"context"
 	"errors"
+	"io"
+	"log/slog"
 	"slices"
 	"testing"
 
@@ -14,21 +16,64 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
 // The offerings' side of a copy with its enrolments (issue #559; REQ-CUST-ACAD-104, -105): copied once, released with the children or held back,
 // changed without a word to the families, and taken back. Who comes along and why not is the business of package plans.
 
+// yearSite is a site with the epochs of the year, two teachers and the school admin.
+type yearSite struct {
+	*site
+	lukas, simon, karin context.Context
+	epoch               map[int]string
+}
+
+func newYearSite(t *testing.T) *yearSite {
+	s := newSite(t)
+	owner := func(module string) context.Context {
+		return s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = $1`, module))
+	}
+	r := &yearSite{site: s, lukas: owner("Holzwerkstatt I"), simon: owner("Naturlehre: Wasser"), karin: s.as(s.only(authz.RoleSchoolAdmin, 0)), epoch: map[int]string{}}
+	for n := 1; n <= 5; n++ {
+		r.epoch[n] = s.id(`SELECT epoch_id::text FROM epochs WHERE number = $1`, n)
+	}
+	return r
+}
+
+// offer makes an offering of a module in an epoch as the school admin, for the lead teacher of the module; released when it is.
+func (s *yearSite) offer(module string, epoch, weekday int, group string, release bool) string {
+	s.t.Helper()
+	made, err := s.svc.CreateOffering(s.karin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(),
+		ModuleId:  s.id(`SELECT module_id::text FROM modules WHERE title = $1`, module),
+		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE title = $1`, module),
+		Fields:    &epochsv1.OfferingFields{EpochId: s.epoch[epoch], Weekday: int32(weekday), FirstWindow: 4, LastWindow: 4, GroupLabel: group}})
+	if err != nil {
+		s.t.Fatalf("offering %s in epoch %d: %v", module, epoch, err)
+	}
+	if release {
+		if _, err := s.svc.ReleaseOffering(s.karin, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: made.Offering.Id}); err != nil {
+			s.t.Fatalf("release: %v", err)
+		}
+	}
+	return made.Offering.Id
+}
+
+// withPlaces wires the enrolments of the feature, as the installation does.
+func (s *yearSite) withPlaces() {
+	s.svc.Places = plans.NewService(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
 // copySite has one offering of Epoch 2 with two children, on levels that copy enrolments.
 type copySite struct {
-	*seriesSite
+	*yearSite
 	source   string
 	children []string
 }
 
 func newCopySite(t *testing.T) *copySite {
-	c := &copySite{seriesSite: newSeriesSite(t)}
+	c := &copySite{yearSite: newYearSite(t)}
 	c.withPlaces()
 	c.exec(`INSERT INTO level_enrolment_rules (level_id, student, guardians, copy_enrolments, updated_at) SELECT level_id, true, true, true, '2026-10-06' FROM school_levels
 		ON CONFLICT (level_id) DO UPDATE SET copy_enrolments = true`)
@@ -113,7 +158,7 @@ func TestEpochCopy_withEnrolments(t *testing.T) {
 	draft := c.id(`SELECT offering_id::text FROM epoch_copy_offerings`)
 
 	// The release needs an agreement for each child: held without a reason, with its names, and nothing is written.
-	c.exec(`INSERT INTO module_rules (module_id, kind) VALUES ($1::uuid, 'AGREEMENT')`, c.module)
+	c.exec(`INSERT INTO module_rules (module_id, kind) VALUES ($1::uuid, 'AGREEMENT')`, c.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt I'`))
 	held, err := c.release(draft, "")
 	if err != nil || !slices.Contains(held.Warnings, offerings.WarningTakenAlong) || len(held.TakenAlong) != int(got.Taken) || held.Enrolled != 0 ||
 		held.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT || c.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid`, draft) != 0 {

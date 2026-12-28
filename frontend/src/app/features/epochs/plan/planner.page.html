@@ -63,11 +63,6 @@
     <sk-icon name="alert" /><span>{{ text }}</span>
   </p>
 }
-@if (kept()) {
-  <p class="sk-notice-line" role="status" data-e2e="plan.kept">
-    <sk-icon name="lock" /><span>{{ i18n.t('plan.series.kept', { titles: kept() }) }}</span>
-  </p>
-}
 @if (refused().length > 0) {
   <p class="sk-error" role="alert" data-e2e="plan.refused">
     <sk-icon name="alert" />{{ i18n.t('plan.refused', { titles: refused().join(', ') }) }}
@@ -340,17 +335,6 @@
                       @if (o.limit) {
                         <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.limit">{{ o.limit }}</span>
                       }
-                      @if (o.offering.series; as series) {
-                        <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.series">{{
-                          i18n.t(series.wholeYear ? 'plan.series.lineWhole' : 'plan.series.line', {
-                            from: series.firstEpoch,
-                            to: series.lastEpoch,
-                          })
-                        }}</span>
-                        @if (series.wholeYear && o.on) {
-                          <span class="sk-xs" data-e2e="plan.option.whole">{{ i18n.t('plan.series.wholeStop') }}</span>
-                        }
-                      }
                     </span>
                   </button>
                   @if (o.info) {
@@ -399,7 +383,6 @@
       [title]="title(pending.offering)"
       [lines]="pending.lines"
       [goes]="goesOf(pending.swap)"
-      [series]="pending.swap.series"
       [intro]="sheetIntro()"
       [busy]="busy()"
       (confirmed)="confirm($event)"

@@ -60,9 +60,6 @@ func (s *Service) takeOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	var last *epochsv1.WithdrawResponse
 	for _, id := range enrolments {
 		req := &epochsv1.WithdrawRequest{StudentId: student, EnrolmentId: id}
-		if err := wholeYearFirst(ctx, tx, now, p, student, id); err != nil {
-			return nil, err
-		}
 		who, staff, err := s.withdrawActor(ctx, tx, now, p, req)
 		if err != nil {
 			return nil, err

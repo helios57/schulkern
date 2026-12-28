@@ -14,7 +14,6 @@ import { useSession } from './login';
 import type { Mail } from './mail';
 import { JOURNEY_DAY, noraWithHerPlan, plannerWorld } from './planner';
 import { decideSelf, proposeSelf } from './self';
-import { accept } from './whole-year';
 import { createModule, epochOf, myPlan, offer, studentId } from './warnings';
 
 /**
@@ -22,6 +21,20 @@ import { createModule, epochOf, myPlan, offer, studentId } from './warnings';
  * them, and the rows of the page.
  */
 const plans = PlanServiceDefinition;
+
+/** The person of the page accepts a pending enrolment. */
+async function accept(page: Page, server: Server, enrolmentId: string): Promise<void> {
+  await withRpc(page, server, (rpc) =>
+    firstValueFrom(
+      rpc.transport.request(plans, plans.methods.decideEnrolment, {
+        idempotencyKey: crypto.randomUUID(),
+        enrolmentId,
+        accept: true,
+        comment: '',
+      }),
+    ),
+  );
+}
 
 export const LEVELS = ['sehr zufrieden', 'zufrieden', 'wenig zufrieden', 'gar nicht zufrieden'];
 export const SCALE = ['Immer', 'Meistens', 'Selten', 'Nie'];

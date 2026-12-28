@@ -18,7 +18,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
-	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -232,27 +231,6 @@ func TestQuiet_enrolledAnew(t *testing.T) {
 			t.Errorf("%s, she sees it %v, %d notices", got, sees(t, c, theater), c.notices(c.noraUser, plans.KindStaffEnrolment))
 		}
 	})
-	t.Run("the offering joins her series", func(t *testing.T) {
-		t.Parallel()
-		c := newCopySite(t)
-		theater := c.copied()
-		c.takeOut(theater, c.three...)
-		c.yearPlanning(&commonv1.LocalDate{Year: 2026, Month: 8, Day: 17})
-		four, five := c.offerInEpoch(4, "Theater", 1, 4, 4, 0), c.offerInEpoch(5, "Theater", 1, 4, 4, 0)
-		if err := c.wholeSeries(four, five); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := c.enrolSeries(c.lukas, four, 4, c.nora); err != nil {
-			t.Fatal(err)
-		}
-		c.exec(`DELETE FROM notifications`)
-		if err := c.wholeSeries(four, five, theater); err != nil {
-			t.Fatal(err)
-		}
-		if got := c.state(theater, c.nora); got != "CONFIRMED" || !sees(t, c, theater) || c.notices(c.noraUser, plans.KindSeriesAdded) != 1 {
-			t.Errorf("%s, she sees it %v, %d notices", got, sees(t, c, theater), c.notices(c.noraUser, plans.KindSeriesAdded))
-		}
-	})
 	// The alternative takes the place of the one she lost in the draw: her own choice leads to one she sees, a copied one to one she does not.
 	for _, own := range []bool{true, false} {
 		name := "the alternative of a copied enrolment"
@@ -422,7 +400,7 @@ func TestQuiet_everyWayToEnrolAnewSaysSo(t *testing.T) {
 			}
 		}
 	}
-	if found < 7 {
-		t.Errorf("%d statements found, want at least 7", found)
+	if found < 6 {
+		t.Errorf("%d statements found, want at least 6", found)
 	}
 }

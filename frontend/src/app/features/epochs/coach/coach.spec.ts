@@ -157,20 +157,18 @@ describe('the plan of a selected student (UJ-16.S31)', () => {
 });
 
 describe('the removal of an enrolment in the coach’s view (UJ-16.S50, E61)', () => {
-  const facts = { readOnly: false, asCoach: true, asked: false, planConfirmed: true, trial: false, wholeYear: false };
+  const facts = { readOnly: false, asCoach: true, asked: false, planConfirmed: true, trial: false };
 
-  it('offers it in a confirmed plan and for a trial, never for one epoch of a whole-year series', () => {
+  it('offers it in a confirmed plan and for a trial', () => {
     expect(canRemove(facts)).toBe(true);
     expect(canRemove({ ...facts, planConfirmed: false })).toBe(false);
     expect(canRemove({ ...facts, planConfirmed: false, trial: true })).toBe(true);
-    expect(canRemove({ ...facts, wholeYear: true, asked: true })).toBe(false);
   });
 
   it('offers it in a past school year only for what a teacher reported, and only to the coach', () => {
     const past = { ...facts, readOnly: true };
     expect(canRemove(past)).toBe(false);
     expect(canRemove({ ...past, asked: true })).toBe(true);
-    expect(canRemove({ ...past, asked: true, wholeYear: true })).toBe(true);
     expect(canRemove({ ...past, asked: true, asCoach: false })).toBe(false);
     expect(canRemove({ ...past, trial: true })).toBe(false);
   });

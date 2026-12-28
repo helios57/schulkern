@@ -50,11 +50,6 @@ func (s *Service) RemoveCopy(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	if err := mayUndo(by); err != nil {
 		return out, err
 	}
-	// The series of the modules, then the offerings: the lock order of series.go.
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('series:' || module_id)) FROM (SELECT DISTINCT o.module_id::text AS module_id
-		FROM epoch_copy_offerings c JOIN module_offerings o USING (offering_id) WHERE c.epoch_id = $1::uuid ORDER BY 1) m`, epochID); err != nil {
-		return out, err
-	}
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('taken:' || offering_id)) FROM (SELECT offering_id::text AS offering_id
 		FROM epoch_copy_offerings WHERE epoch_id = $1::uuid ORDER BY 1) c`, epochID); err != nil {
 		return out, err
@@ -98,9 +93,6 @@ func (s *Service) RemoveCopy(ctx context.Context, tx pgx.Tx, now time.Time, p se
 			if !slices.Contains(out.Teachers, t) {
 				out.Teachers = append(out.Teachers, t)
 			}
-		}
-		if err := s.leaveSeries(ctx, tx, now, p, r.offering); err != nil {
-			return out, err
 		}
 		gone = append(gone, r.offering)
 	}

@@ -1383,7 +1383,6 @@
   "trail.action.ABSENCE_CHANGED": "Absence changed",
   "trail.change.absence": "Absence: {before} → {after}",
   "audit.yearPlanning": "Enrolment for the whole school year from: {before} → {after}",
-  "audit.offeringSeries": "Offering series: {before} → {after}",
   "trail.action.COMPLETION_RECORDED_LATE": "Completion recorded after the closing week",
   "trail.change.completionLate": "Completion in “{offering}” recorded after the closing week",
   "trail.change.mealWaived": "Meal of {day} not billed ({amount})",

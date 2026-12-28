@@ -77,7 +77,6 @@ import { HalfDaysHint } from '../plan/half-days-hint';
 import { CoachApi } from './coach.api';
 import { CompletionProgressCard } from './completion-progress';
 import { PlanNotes } from './plan-notes';
-import { SeriesRemoval } from './series-removal';
 import { StudentFeedbackCard } from './student-feedback';
 import {
   RowState,
@@ -134,7 +133,6 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     PrintButton,
     RequestList,
     RouterLink,
-    SeriesRemoval,
     SpecialSlot,
     StudentFeedbackCard,
     StudentLevelPanel,
@@ -362,7 +360,6 @@ export class CoachPage {
       asked: !!this.askedOf(h.enrolment.id),
       planConfirmed: this.detail()?.plan?.state === PlanState.PLAN_STATE_CONFIRMED,
       trial: h.enrolment.trial,
-      wholeYear: !!h.offering.series?.wholeYear,
     });
   }
 

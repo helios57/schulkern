@@ -101,14 +101,13 @@ export interface RemovalFacts {
   asked: boolean;
   planConfirmed: boolean;
   trial: boolean;
-  wholeYear: boolean;
 }
 
 /**
- * In a plan that takes actions a trial goes at any time and an enrolment once the plan is confirmed, never one epoch of a whole-year series
- * alone; in the read-only plan of a school year that ended only what a teacher reported, and only for the coach (Withdraw).
+ * In a plan that takes actions a trial goes at any time and an enrolment once the plan is confirmed;
+ * in the read-only plan of a school year that ended only what a teacher reported, and only for the coach (Withdraw).
  */
 export function canRemove(f: RemovalFacts): boolean {
   if (f.readOnly) return f.asCoach && f.asked;
-  return f.trial || (f.planConfirmed && !f.wholeYear);
+  return f.trial || f.planConfirmed;
 }

@@ -169,8 +169,7 @@ message Offering {
   string type_label = 29;
   // The colour 1-12 of the offering's Art, 0 for none; see type_id.
   int32 type_colour = 30;
-  // The series (*Reihe*) the offering belongs to (slice 2D.22; REQ-CUST-ACAD-046); unset for an offering in none.
-  OfferingSeries series = 31;
+  reserved 31;
   // Nobody chose its form here (fields.kind), its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
   // was held with and takes nothing over from the module any more.
   bool keeps_past = 32;
@@ -191,26 +190,6 @@ message Offering {
   bool copies_enrolments = 40;
   // A draft made by a copy: how many children come along when it is released. Teachers of it and the office only.
   int32 taken_along = 41;
-}
-
-// The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;
-// DATA-MODEL §4, offering_series). Every offering of it reads "Reihe: Epoche first_epoch – last_epoch".
-message OfferingSeries {
-  // The id of the series (UUID).
-  string id = 1;
-  // The number of the first epoch of the series that a reader sees: its released offerings, and the offering itself.
-  int32 first_epoch = 2;
-  // The number of the last epoch of the series that a reader sees.
-  int32 last_epoch = 3;
-  // *Nur für alle Epochen* (slice 2D.23; REQ-CUST-ACAD-047): an enrolment covers every offering of the series whose epoch has not ended, and the family cannot remove single epochs.
-  bool whole_year = 4;
-  // The numbers of the epochs of the series that a reader sees, in order: its released offerings and the offering itself.
-  repeated int32 epochs = 5;
-  // The released offerings of those epochs, in the same order, so a reader enrols in the one of an epoch (slice 2D.22).
-  repeated string offering_ids = 6;
-  // How many students hold an active enrolment in the series (slice 2D.24): the form of the offering says how many people a later
-  // epoch enrols or how many stay enrolled when the mark is cleared. Only for the readers who may edit the offering; else 0.
-  int32 enrolled_students = 7;
 }
 
 // An Art of a time grid: the school's own label for one kind of offering, with an optional colour (slice 2D.11;

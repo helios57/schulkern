@@ -33,7 +33,6 @@ import { KINDS, WORKLOADS, hours, kindName, meta, noHours } from './labels';
 import { SaveAnyway } from '../office/team-warnings';
 import { ModulesApi } from './modules.api';
 import { unfitTime } from './time-question';
-import { SeriesForm } from './series-form';
 import {
   DAYS,
   effectText,
@@ -109,7 +108,7 @@ interface WeekRow {
  */
 @Component({
   selector: 'sk-offering-edit-page',
-  imports: [RouterLink, Button, Chip, Field, Input, Icon, CancelPanel, SeriesForm, BackLink, SaveAnyway],
+  imports: [RouterLink, Button, Chip, Field, Input, Icon, CancelPanel, BackLink, SaveAnyway],
   templateUrl: './offering-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -337,8 +336,6 @@ export class OfferingEditPage {
     return !!e && e.state === EpochState.EPOCH_STATE_PLANNED && !e.enrolmentClosed;
   });
   protected readonly released = computed(() => this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED);
-  /** The status a cancelled offering has; it has no series to form. */
-  protected readonly cancelledStatus = OfferingStatus.OFFERING_STATUS_CANCELLED;
   protected readonly noHours = computed(() => noHours(this.kind()));
   /** An *Angebot* always has a fixed time: the form offers no *Ohne feste Zeit* (UJ-14.S33). */
   protected readonly needsTime = computed(() => this.kind() === ModuleKind.MODULE_KIND_OFFER);

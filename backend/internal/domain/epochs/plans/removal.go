@@ -70,8 +70,7 @@ type removal struct{ enrolment, epoch, student, name, title, teacher, comment st
 
 // removeReported is *Abmelden* after *Bitte abmelden* in a school year that ended (slice 2F.10; REQ-CUST-ACAD-018, UJ-16.E61): the plans of that
 // year are read-only, but a sheet filled in in the summer may still report a wrong enrolment. The student's coach (summerCoach) and the
-// school admin take the student out entirely, without a reason; there is no window, no waitlist and, for an epoch of a whole-year series, no later
-// epoch that would be split off (RemoveFromSeries keeps the running year). done is false for
+// school admin take the student out entirely, without a reason; there is no window and no waitlist. done is false for
 // any other removal and any other caller, whom Withdraw answers as always.
 func (s *Service) removeReported(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.WithdrawRequest, out *epochsv1.WithdrawResponse) (done bool, err error) {
 	var student, plan, epoch, offering string

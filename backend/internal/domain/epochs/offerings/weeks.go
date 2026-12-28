@@ -105,7 +105,7 @@ func (s *Service) GetWeekProgramme(ctx context.Context, req *epochsv1.GetWeekPro
 	}
 	r, err := one(ctx, s.pool, p, s.clock.Now(), req.GetOfferingId())
 	if err == nil {
-		_, err = s.seesGrid(ctx, p, r)
+		err = s.seesGrid(ctx, p, r)
 	}
 	if err != nil {
 		return nil, s.done("reading an offering", err)

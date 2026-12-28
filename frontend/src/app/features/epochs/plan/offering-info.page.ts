@@ -10,7 +10,6 @@ import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { EnrolmentStatus, GetOfferingInfoResponse, RuleCheck } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
-import { value } from '../../../core/people/labels';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, noHours } from '../teacher/labels';
@@ -53,7 +52,6 @@ export class OfferingInfoPage {
   /** The colour the offering carries: its Art's, else its subject's (slice 2D.11). */
   protected readonly colourOf = colourOf;
   protected readonly i18n = inject(I18n);
-  protected readonly value = value;
   protected readonly api = inject(PlanApi);
   private readonly router = inject(Router);
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
@@ -176,7 +174,6 @@ export class OfferingInfoPage {
     () =>
       this.canAct() &&
       !this.binding() &&
-      !this.whole() &&
       !this.trial() &&
       (this.windowOpen() || this.info()?.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING),
   );
@@ -329,7 +326,7 @@ export class OfferingInfoPage {
 
   protected readonly action = computed<Action>(() => {
     const i = this.info();
-    return i && !this.whole() ? actionOf(i, this.canPick()) : '';
+    return i ? actionOf(i, this.canPick()) : '';
   });
   protected readonly actionLabel = computed(() => {
     switch (this.action()) {
@@ -360,37 +357,6 @@ export class OfferingInfoPage {
         )
       : '';
   });
-  /** *Für alle Epochen einschreiben* takes nothing out of a plan: what a single pick would take stays and clashes, and the page says so. */
-  protected readonly seriesClash = computed(() => {
-    const titles = (this.info()?.clashWith ?? []).filter((w) => w.goes).map((w) => w.title);
-    return titles.length > 0 ? this.i18n.t('plan.series.clash', { titles: titles.join(', ') }) : '';
-  });
-  /** The offering is in a series marked *Nur für alle Epochen* (slice 2D.23): one action enrols in all, no single epoch is removed. */
-  protected readonly whole = computed(() => !!this.offering()?.series?.wholeYear);
-  /** The epochs of the series from this offering's epoch on: the choices of *Für alle Epochen einschreiben* (slice 2D.22); all of a whole-year series. */
-  protected readonly seriesStarts = computed(() => {
-    const o = this.offering();
-    const epochs = o?.series?.epochs ?? [];
-    return epochs.length > 1
-      ? o?.series?.wholeYear
-        ? [...epochs]
-        : epochs.filter((n) => n >= (o?.epochNumber ?? 0))
-      : [];
-  });
-  /** The epoch the series action starts from: the one chosen, else this offering's own. */
-  protected readonly seriesFrom = signal(0);
-  protected readonly seriesStart = computed(() => this.seriesFrom() || this.seriesStarts()[0] || 0);
-  /** The enrolment in the whole series is offered while a single one is. */
-  protected readonly canSeries = computed(
-    () =>
-      this.seriesStarts().length > 0 &&
-      this.canPick() &&
-      !this.trial() &&
-      !this.rejectedBy() &&
-      (!this.whole() || !this.info()?.enrolment),
-  );
-  /** *In 3 Epochen eingeschrieben: Epoche 3, 4, 5.* after the action. */
-  protected readonly seriesDone = signal('');
   /** The status line under the title of the action bar after the student's own action. */
   protected readonly status = computed(() => {
     const d = this.done();
@@ -501,30 +467,6 @@ export class OfferingInfoPage {
     await this.router.navigate(['/plan'], {
       queryParams: { epoch: arrival.epochId, ...(student ? { student } : {}) },
       replaceUrl: true,
-    });
-  }
-
-  /** *Für alle Epochen einschreiben*: every offering of the series from the chosen epoch on, each under the rules of its epoch. */
-  protected async enrolSeries(): Promise<void> {
-    const i = this.info();
-    const from = this.seriesStart();
-    if (!i?.offering || !from || this.busy() || !this.canSeries()) return;
-    this.seriesDone.set('');
-    await this.change(async () => {
-      const done = await this.api.enrolSeries(crypto.randomUUID(), i.offering!.id, from);
-      const n = done.epochNumbers.length;
-      const one = n === 1;
-      this.seriesDone.set(
-        this.i18n.t(one ? 'plan.series.done.one' : 'plan.series.done.other', {
-          n,
-          epochs: this.i18n.t(one ? 'plan.series.epochs.one' : 'plan.series.epochs.other', {
-            list: done.epochNumbers.join(', '),
-          }),
-        }),
-      );
-      this.done.set('');
-      this.removed.set([]);
-      this.settled();
     });
   }
 

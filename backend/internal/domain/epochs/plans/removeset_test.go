@@ -8,8 +8,8 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
-	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -38,26 +38,20 @@ func (s *site) coachOf(student string) string {
 	return s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid`, student)
 }
 
+func (s *site) schoolAdmin() context.Context {
+	return s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+}
+
 func (s *site) removeSet(ctx context.Context, on string, ids ...string) (*epochsv1.RemoveEnrolmentsResponse, error) {
 	return s.svc.RemoveEnrolments(ctx, &epochsv1.RemoveEnrolmentsRequest{IdempotencyKey: key(), StudentId: on, EnrolmentIds: ids})
 }
 
-// UJ-15.E64 (Go side; REQ-CUST-ACAD-047): a pick over two windows takes along only a normal choice of the second one, says so before, and
-// never touches a whole-year series; a pick of a whole-year series replaces nothing; RemoveEnrolments refuses one epoch of a series as a whole.
-func TestPick_overAWholeYearSeries(t *testing.T) {
+// UJ-15.E64 (Go side; REQ-CUST-ACAD-008): a pick over two windows takes along only the choice of the second one and says so before.
+func TestPick_overTwoWindows(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	user := s.students(1)[0]
 	nora, student := s.as(user), s.studentOf(user)
-	s.yearPlanning(&commonv1.LocalDate{Year: 2026, Month: 8, Day: 17})
-	series := func(first int) string {
-		here := s.offerInEpoch(2, "Zeichnen", 1, first, first, 0)
-		if err := s.wholeSeries(here, s.offerInEpoch(3, "Zeichnen", 1, first, first, 0)); err != nil {
-			t.Fatal(err)
-		}
-		return here
-	}
-	year4, year5 := series(4), series(5)
 	w4, w5, long := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true), s.offer("Geschichte: Entdeckungen", 1, 5, 5, 0, true), s.offer("Theater", 1, 4, 5, 0, true)
 	pending, confirmed := epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING, epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED
 
@@ -71,10 +65,9 @@ func TestPick_overAWholeYearSeries(t *testing.T) {
 		removed []string
 		state   epochsv1.EnrolmentStatus
 	}{
-		{"a series in the first window", []string{year4, w5}, long, "", []string{w5}, 1, []string{w5}, pending},
-		{"a series in the second window", []string{w4, year5}, long, w4, nil, 2, []string{w4}, pending},
-		{"a normal one in the second window only", []string{w5}, long, "", []string{w5}, 0, []string{w5}, confirmed},
-		{"a series over a normal one", []string{w4}, year4, "", nil, 1, nil, pending},
+		{"one in each window", []string{w4, w5}, long, "", []string{w5}, 1, []string{w5}, pending},
+		{"one in each window, the first replaced", []string{w4, w5}, long, w4, []string{w5}, 1, []string{w4, w5}, confirmed},
+		{"one in the second window only", []string{w5}, long, "", []string{w5}, 0, []string{w5}, confirmed},
 	} {
 		s.mustExec(`DELETE FROM enrolments`)
 		for _, o := range c.held {
@@ -104,23 +97,9 @@ func TestPick_overAWholeYearSeries(t *testing.T) {
 			t.Errorf("%s: %v %v", c.name, got, err)
 		}
 	}
-
-	s.mustExec(`DELETE FROM enrolments`)
-	for _, o := range []string{year4, w5} {
-		if _, err := s.enrol(nora, o, ""); err != nil {
-			t.Fatal(err)
-		}
-	}
-	before := s.inPlan(student)
-	if _, err := s.svc.RemoveEnrolments(nora, &epochsv1.RemoveEnrolmentsRequest{IdempotencyKey: key(), EnrolmentIds: s.enrolmentsOf(student, w5, year4)}); msg(err) != plans.ReasonSeriesWholeYear {
-		t.Errorf("a set with one epoch of a series: %v", err)
-	}
-	if s.inPlan(student) != before {
-		t.Error("the refused set removed something")
-	}
 }
 
-// UJ-15.S63 UJ-15.E63 (Go side; REQ-CUST-ACAD-008): *Frei lassen* takes a set out as a whole or not at all, whoever asks.
+// UJ-15.S63 (Go side; REQ-CUST-ACAD-008): *Frei lassen* takes a set out as a whole or not at all, whoever asks.
 func TestRemoveEnrolments_allOrNone(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)

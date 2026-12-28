@@ -13,7 +13,6 @@ const REASONS: Partial<Record<NotTakenReason, I18nKey>> = {
   [NotTakenReason.NOT_TAKEN_REASON_GRADE]: 'epochs.taken.reason.grade',
   [NotTakenReason.NOT_TAKEN_REASON_CLASH]: 'epochs.taken.reason.clash',
   [NotTakenReason.NOT_TAKEN_REASON_LEVEL]: 'epochs.taken.reason.level',
-  [NotTakenReason.NOT_TAKEN_REASON_SERIES]: 'epochs.taken.reason.series',
   [NotTakenReason.NOT_TAKEN_REASON_PLAN_CONFIRMED]: 'epochs.taken.reason.confirmed',
 };
 

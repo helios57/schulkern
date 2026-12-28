@@ -47,7 +47,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/series"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -135,14 +134,6 @@ type Places interface {
 	// LockPlans locks the plan rows of the offering's enrolments in plan_id order (only the waitlisted ones when
 	// onlyWaitlisted), before the offering itself is locked: the lock order of DATA-MODEL §4, "Locks".
 	LockPlans(ctx context.Context, tx pgx.Tx, offeringID string, onlyWaitlisted bool) error
-	// JoinSeries enrols every student of a whole-year series in an offering that joined it, in the state of her series
-	// enrolment (a clash it causes is only a warning), with the audit rows, the notices of the families and coaches (never
-	// to p) and the live events of the plans (slice 2D.24).
-	JoinSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, seriesID, offeringID string) error
-	// SeriesLoosened tells the students enrolled in the leaving offerings of a whole-year series, their families and coaches and
-	// the teachers of the series' offerings (series), once each and never p, that their enrolments stay as plain ones: the mark
-	// *Nur für alle Epochen* was cleared or the series dissolved (all), or these offerings left it (slice 2D.24).
-	SeriesLoosened(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, series, leaving []string, all bool) error
 	// Hours reads the plans that count the weekly hours of the offering (confirmed or asked for, no trial), by name, with what
 	// they count and should count in tenths (REQ-CUST-ACAD-088).
 	Hours(ctx context.Context, tx pgx.Tx, now time.Time, offeringID string) ([]PlanHours, error)
@@ -240,7 +231,7 @@ var selectOfferings = `
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND sg.valid_period @> {today}
 	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)),
-	       o.series_id IS NOT NULL, NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.lead),
+	       NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.lead),
 	       grid_copies_enrolments(o.grid_id), CASE WHEN o.status = 'DRAFT' THEN (SELECT count(*)::integer FROM taken_along ta WHERE ta.offering_id = o.offering_id AND ta.state = 'LISTED' AND ta.student_id <> ALL({kept})
 	         -- as many as the list shows her, which leaves out her own children
 	         AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE sg.student_id = ta.student_id AND g.user_id = $1::uuid AND sg.valid_period @> {today})) ELSE 0 END
@@ -261,8 +252,6 @@ type row struct {
 	teaches  bool
 	// circle: the caller is the student of a personal offering or a guardian of hers.
 	circle bool
-	// inSeries: the offering belongs to a series, so the read of the series is needed.
-	inSeries bool
 }
 
 // visible: a draft only for its teachers and the office; a personal offering only for them, every teacher
@@ -275,7 +264,7 @@ func (r row) visible(p session.Principal) bool {
 	return r.status != Draft || r.teaches || office(p)
 }
 
-// read reads offerings as the caller sees them, without their series and without what they show for their Art.
+// read reads offerings as the caller sees them, without what they show for their Art.
 func read(ctx context.Context, db querier, p session.Principal, now time.Time, where string, args ...any) ([]row, error) {
 	args = append(append([]any{p.UserID}, args...), catalog.Day(now).Format(time.DateOnly), append([]string{}, people.KeptBack(ctx)...))
 	rows, err := db.Query(ctx, strings.NewReplacer("{today}", "$"+strconv.Itoa(len(args)-1)+"::date", "{kept}", "$"+strconv.Itoa(len(args))+"::uuid[]").
@@ -292,7 +281,7 @@ func read(ctx context.Context, db querier, p session.Principal, now time.Time, w
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
 			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd,
-			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &chosen, &o.TypeFromModule, &o.ExcludedFromEvaluation, &r.circle, &r.inSeries, &o.NoLead, &o.CopiesEnrolments, &o.TakenAlong); err != nil {
+			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &chosen, &o.TypeFromModule, &o.ExcludedFromEvaluation, &r.circle, &o.NoLead, &o.CopiesEnrolments, &o.TakenAlong); err != nil {
 			return r, err
 		}
 		// The children of a copy are the business of its teachers and the office.
@@ -314,23 +303,16 @@ func read(ctx context.Context, db querier, p session.Principal, now time.Time, w
 	})
 }
 
-// list reads offerings as read does, with their series and what each shows for its Art.
+// list reads offerings as read does, with what each shows for its Art.
 func list(ctx context.Context, db querier, p session.Principal, now time.Time, where string, args ...any) ([]row, error) {
 	listed, err := read(ctx, db, p, now, where, args...)
 	if err != nil {
 		return nil, err
 	}
-	// The series of those that belong to one, and what each offering shows for its Art, in one read each (slice 2D.11).
+	// What each offering shows for its Art, in one read (slice 2D.11).
 	shown := make([]*epochsv1.Offering, len(listed))
-	var inSeries []*epochsv1.Offering
 	for i, r := range listed {
 		shown[i] = r.offering
-		if r.inSeries {
-			inSeries = append(inSeries, r.offering)
-		}
-	}
-	if err := series.Fill(ctx, db, series.Viewer{Count: p.Roles.Has(authz.RoleSchoolAdmin) || p.Roles.Has(authz.RoleTeacher)}, inSeries...); err != nil {
-		return nil, err
 	}
 	return listed, kinds.Fill(ctx, db, shown...)
 }
@@ -352,7 +334,7 @@ func known(ctx context.Context, db querier, p session.Principal, now time.Time, 
 	return rows[0], nil
 }
 
-// oneOf is one with the read to use: list, or read where only the caller's right counts (no series, no Art).
+// oneOf is one with the read to use: list, or read where only the caller's right counts (no Art).
 func oneOf(ctx context.Context, db querier, p session.Principal, now time.Time, id string,
 	from func(context.Context, querier, session.Principal, time.Time, string, ...any) ([]row, error)) (row, error) {
 	if !isUUID(id) {
@@ -371,39 +353,39 @@ func oneOf(ctx context.Context, db querier, p session.Principal, now time.Time, 
 // seesGrid answers NOT_FOUND for a student or a guardian who may not see the offering's grid (REQ-CUST-ACAD-042):
 // the offering must be one the student sees (student_sees_offering) for herself or for a child of the guardian
 // with custody or academic view (not info-only). Teachers and the office read every offering.
-func (s *Service) seesGrid(ctx context.Context, p session.Principal, r row) (string, error) {
+func (s *Service) seesGrid(ctx context.Context, p session.Principal, r row) error {
 	today := catalog.Day(s.clock.Now()).Format(time.DateOnly)
 	// A personal offering says when and where one student is: whoever a pickup restriction names for her finds none, in no role
 	// (REQ-CUST-SAFE-012).
 	if student := r.offering.PersonalStudentId; student != "" {
 		var withheld bool
 		if err := s.pool.QueryRow(ctx, `SELECT pickup_restricted($1::uuid, $2::uuid, daterange($3::date, NULL))`, student, p.UserID, today).Scan(&withheld); err != nil {
-			return "", err
+			return err
 		}
 		if withheld {
-			return "", status.Error(codes.NotFound, "offering")
+			return status.Error(codes.NotFound, "offering")
 		}
 	}
 	if office(p) || r.teaches || p.Roles.Has(authz.RoleTeacher) {
-		return "", nil
+		return nil
 	}
-	var student string
+	var sees bool
 	err := s.pool.QueryRow(ctx, `
-		SELECT coalesce((
-		    SELECT st.student_id::text FROM students st
+		SELECT EXISTS (
+		    SELECT 1 FROM students st
 		    WHERE (st.user_id = $1::uuid
 		           OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 		                      WHERE sg.student_id = st.student_id AND g.user_id = $1::uuid AND sg.valid_period @> $3::date
 		                        AND (sg.custody OR sg.academic_view) AND NOT sg.info_only))
-		      AND student_sees_offering(st.student_id, $2::uuid, $3::date) ORDER BY st.student_id LIMIT 1), '')`,
-		p.UserID, r.offering.Id, today).Scan(&student)
+		      AND student_sees_offering(st.student_id, $2::uuid, $3::date))`,
+		p.UserID, r.offering.Id, today).Scan(&sees)
 	if err != nil {
-		return "", err
+		return err
 	}
-	if student == "" {
-		return "", status.Error(codes.NotFound, "offering")
+	if !sees {
+		return status.Error(codes.NotFound, "offering")
 	}
-	return student, nil
+	return nil
 }
 
 // ListMyOfferings returns the offerings the caller teaches and the epochs of the school year.
@@ -465,24 +447,13 @@ func (s *Service) GetOffering(ctx context.Context, req *epochsv1.GetOfferingRequ
 		return nil, err
 	}
 	r, err := one(ctx, s.pool, p, s.clock.Now(), req.GetOfferingId())
-	student := ""
 	if err == nil {
-		student, err = s.seesGrid(ctx, p, r)
-	}
-	if err == nil && student != "" {
-		// A family reads only the members of the series that her student sees.
-		err = series.Fill(ctx, s.pool, series.Viewer{Student: student, Today: catalog.Day(s.clock.Now()).Format(time.DateOnly)}, r.offering)
+		err = s.seesGrid(ctx, p, r)
 	}
 	if err != nil {
 		return nil, s.done("reading an offering", err)
 	}
-	out := &epochsv1.GetOfferingResponse{Offering: r.offering}
-	if r.offering.Editable && r.status != Cancelled && r.offering.PersonalStudentId == "" {
-		if out.SeriesChoices, err = seriesChoices(ctx, s.pool, p, r.offering); err != nil {
-			return nil, s.done("listing the series choices", err)
-		}
-	}
-	return out, nil
+	return &epochsv1.GetOfferingResponse{Offering: r.offering}, nil
 }
 
 // fields are the checked fields of the form; weekday 0 is *Ohne feste Zeit*, room "" none, max 0 none;
@@ -850,41 +821,10 @@ func notArchived(ctx context.Context, tx pgx.Tx, moduleID string) error {
 	return nil
 }
 
-// lockSeriesOf locks the offering and, when it is in a series, every offering of it, in offering_id order: the one lock order of
-// the series commands and of the draw job (setSeriesMax, drawOneSeries), so a change of the maximum and the draw never wait for
-// each other in a cycle. The series is read before the lock and again after it: once the offering's own row is locked its series
-// cannot change any more, so a series that changed while the lock waited is locked again with its members.
-func lockSeriesOf(ctx context.Context, tx pgx.Tx, id string) error {
-	const lock = `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid OR (series_id IS NOT NULL AND series_id = $2::uuid) ORDER BY offering_id FOR UPDATE`
-	const series = `SELECT coalesce(series_id::text, '') FROM module_offerings WHERE offering_id = $1::uuid`
-	var locked string
-	for attempt := 0; attempt < 2; attempt++ {
-		var now string
-		err := tx.QueryRow(ctx, series, id).Scan(&now)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil // an offering that does not exist locks nothing (the caller answers NOT_FOUND)
-		}
-		if err == nil && attempt > 0 && now == locked {
-			return nil
-		}
-		if err == nil {
-			_, err = tx.Exec(ctx, lock, id, nullUUID(now))
-		}
-		if err != nil {
-			return err
-		}
-		locked = now
-	}
-	// The second pass held the offering's own row: its series is the one just read.
-	return nil
-}
-
-// nullUUID is the argument of a uuid parameter that is NULL for an empty text.
-func nullUUID(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
+// lockOffering locks the offering; one that does not exist locks nothing (the caller answers NOT_FOUND).
+func lockOffering(ctx context.Context, tx pgx.Tx, id string) error {
+	_, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid FOR UPDATE`, id)
+	return err
 }
 
 // lockFor reads an offering for a change by the caller: NOT_FOUND as for GetOffering,
@@ -894,7 +834,7 @@ func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time,
 	if !isUUID(id) {
 		return row{}, status.Error(codes.InvalidArgument, "offering_id")
 	}
-	// The right comes first, from a plain read: someone who may not change the offering locks nothing (neither it nor its series).
+	// The right comes first, from a plain read: someone who may not change the offering locks nothing.
 	r, err := oneOf(ctx, tx, p, now, id, read)
 	if err != nil {
 		return r, err
@@ -902,7 +842,7 @@ func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time,
 	if !r.offering.Editable {
 		return r, status.Error(codes.PermissionDenied, "not_teacher")
 	}
-	err = lockSeriesOf(ctx, tx, id)
+	err = lockOffering(ctx, tx, id)
 	if err == nil {
 		// Read again under the lock: the offering may have been cancelled or moved meanwhile.
 		r, err = one(ctx, tx, p, now, id)
@@ -992,11 +932,6 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if err != nil {
 			return err
 		}
-		// A member of a series stays in its epoch and for everyone: leaving the series is the way forward.
-		if r.offering.Series != nil && (f.epoch != r.offering.Fields.EpochId || f.personal != r.offering.PersonalStudentId) {
-			return status.Error(codes.FailedPrecondition, "in_series")
-		}
-		wholeYear := r.offering.Series != nil && r.offering.Series.WholeYear
 		if r.status != Draft && f.epoch != r.offering.Fields.EpochId {
 			return status.Error(codes.FailedPrecondition, "epoch_fixed")
 		}
@@ -1035,15 +970,6 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			if enrolled, confirmed, err = counts(ctx, tx, before.Id, kept); err != nil {
 				return err
 			}
-			// The maximum of a whole-year series is the same for all its offerings: it is judged against the fullest one.
-			if wholeYear {
-				if places, err = seriesConfirmed(ctx, tx, before.Series.Id, nil); err != nil {
-					return err
-				}
-				if confirmed, err = seriesConfirmed(ctx, tx, before.Series.Id, kept); err != nil {
-					return err
-				}
-			}
 			if clashed, err = clashingPlans(ctx, tx, before.Id); err != nil {
 				return err
 			}
@@ -1071,16 +997,6 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			before.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
 			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ), f.kind, f.chosen); err != nil {
 			return err
-		}
-		// A whole-year series has one maximum for all its offerings: set on one, written on all (slice 2D.24; REQ-CUST-ACAD-047).
-		if wholeYear && int32(f.max) != before.Fields.MaxParticipants {
-			wrote, err := setSeriesMax(ctx, tx, now, before.Series.Id, int32(f.max), false)
-			if err != nil {
-				return err
-			}
-			if err := announce(ctx, tx, now, p, wrote); err != nil {
-				return err
-			}
 		}
 		if lead != "" {
 			if err := swapLead(ctx, tx, before.Id, lead); err != nil {

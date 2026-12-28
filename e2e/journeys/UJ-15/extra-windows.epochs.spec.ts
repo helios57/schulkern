@@ -5,12 +5,10 @@ import { bytesOf, downloadOf, pdfLines, pdfPlaces } from '../../fixtures/exports
 import { LEO, extraCell, extraWorld, gridWindows, leosPlanner, timesOf, unlockFor } from '../../fixtures/extra-windows';
 import { useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
-import { linkSeries } from '../../fixtures/series';
-import { createModule, epochIdOf, offer } from '../../fixtures/warnings';
+import { createModule, offer } from '../../fixtures/warnings';
 import { enrolFor } from '../../fixtures/week';
-import { setYearPlanning } from '../../fixtures/year-planning';
 
-// UJ-15.S61, S63, E61, E63, E64 (#215, feature epochs, boards Planner, MyWeek and WeekPlanPdf; REQ-CUST-ACAD-064): an offering that overlaps no window
+// UJ-15.S61, S63, E61, E64 (#215, feature epochs, boards Planner, MyWeek and WeekPlanPdf; REQ-CUST-ACAD-064): an offering that overlaps no window
 // of the student's grid stands in an extra window with its real time, before she chooses it; the grid of the settings stays as it is.
 
 const LEOS_WINDOWS = ['08:15–09:45', '10:15–11:45', '13:30–15:00'];
@@ -194,7 +192,7 @@ test.describe('UJ-15 extra windows', () => {
     await shot('UJ-15.S63', 'CoachPlans', lukas);
   });
 
-  test('a whole-year series in a shared extra window stays with Frei lassen and with a pick over it, and the planner says why @UJ-15.E63', async ({
+  test('a pick over two windows names what goes in both before it goes @UJ-15.E64', async ({
     server,
     mail,
     newPage,
@@ -203,91 +201,19 @@ test.describe('UJ-15 extra windows', () => {
     const w = await extraWorld(server, mail, newPage);
     const admin = await rawRpc(w.office.request, server.url);
     try {
-      // The series holds Epoch 4 too, whose window opens later: the year planning takes its enrolments already.
-      await setYearPlanning(admin, '2026-12-08');
-      const epoch4 = await epochIdOf(w.office, server, 4);
-      const drums = await createModule(admin, 'Trommeln', '', ModuleKind.MODULE_KIND_GUIDED, 10);
-      const at = (epochId: string, ownStart: string, ownEnd: string) => ({
-        epochId,
-        weekday: 2,
-        ownStart,
-        ownEnd,
-        gridId: w.ownGrid,
-      });
-      const first = await offer(admin, drums, 'Daniel Ryser', at(w.epochId, '15:15', '16:00'));
-      await linkSeries(admin, first, [await offer(admin, drums, 'Daniel Ryser', at(epoch4, '15:15', '16:00'))], true);
-      const juggling = await createModule(admin, 'Jonglieren', '', ModuleKind.MODULE_KIND_GUIDED, 10);
-      const later = await offer(admin, juggling, 'Ruth Ammann', at(w.epochId, '16:00', '16:45'));
-      const circus = await createModule(admin, 'Zirkus', '', ModuleKind.MODULE_KIND_GUIDED, 10);
-      await offer(admin, circus, 'Miriam Hofer', at(w.epochId, '15:15', '16:45'));
-      for (const id of [first, later]) await enrolFor(admin, w.leo, id);
-    } finally {
-      admin.close();
-    }
-    const page = w.mirjam;
-    await leosPlanner(page, w);
-    const evening = extraCell(page, 'plan.cell', 2).filter({ hasText: '15:15–16:45' });
-    const option = (title: string) =>
-      evening
-        .getByTestId('plan.option')
-        .filter({ has: page.getByTestId('plan.option.title').getByText(title, { exact: true }) });
-    await expect(option('Trommeln')).toHaveAttribute('aria-checked', 'true');
-    await evening.getByTestId('plan.free').click();
-    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'false');
-    await expect(option('Trommeln')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('plan.kept')).toContainText(
-      'Bleibt gewählt, weil es für alle Epochen gilt: Trommeln.',
-    );
-    await expect(page.getByTestId('plan.removed')).toHaveText('Jonglieren entfernt');
-    await shot('UJ-15.E63', 'Planner', page);
-    await option('Jonglieren').click();
-    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('plan.kept')).toHaveCount(0);
-
-    // A tap on the series itself says the same; a pick over it never ends it.
-    await option('Trommeln').click();
-    await expect(page.getByTestId('plan.kept')).toContainText('Trommeln');
-    await option('Jonglieren').click();
-    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'false');
-    await option('Zirkus').click();
-    await expect(page.getByTestId('plan.sheet.warning')).toHaveText([
-      'Zeitfenster schon belegt: Trommeln (Di 15:15–16:00)',
-    ]);
-    await page.getByTestId('plan.sheet.confirm').click();
-    await expect(option('Zirkus')).toHaveAttribute('aria-checked', 'true');
-    await expect(option('Zirkus').getByTestId('plan.option.chip')).toHaveText('Wartet auf Entscheid');
-    await expect(option('Trommeln')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('plan.error')).toHaveCount(0);
-    await expect(page.getByTestId('plan.refused')).toHaveCount(0);
-  });
-
-  test('a pick over two windows names the module of the second one before it goes, and keeps the whole-year series @UJ-15.E64', async ({
-    server,
-    mail,
-    newPage,
-    shot,
-  }) => {
-    const w = await extraWorld(server, mail, newPage);
-    const admin = await rawRpc(w.office.request, server.url);
-    try {
-      // The series holds Epoch 4 too, whose window opens later: the year planning takes its enrolments already.
-      await setYearPlanning(admin, '2026-12-08');
-      const epoch4 = await epochIdOf(w.office, server, 4);
-      const drums = await createModule(admin, 'Trommeln', '', ModuleKind.MODULE_KIND_GUIDED, 10);
-      const at = (epochId: string, firstWindow: number, lastWindow: number) => ({
-        epochId,
+      const at = (firstWindow: number, lastWindow: number) => ({
+        epochId: w.epochId,
         weekday: 2,
         firstWindow,
         lastWindow,
         gridId: w.ownGrid,
       });
-      const first = await offer(admin, drums, 'Daniel Ryser', at(w.epochId, 1, 1));
-      await linkSeries(admin, first, [await offer(admin, drums, 'Daniel Ryser', at(epoch4, 1, 1))], true);
+      const drums = await createModule(admin, 'Trommeln', '', ModuleKind.MODULE_KIND_GUIDED, 10);
+      const first = await offer(admin, drums, 'Daniel Ryser', at(1, 1));
       const painting = await createModule(admin, 'Malen', '', ModuleKind.MODULE_KIND_GUIDED, 10);
-      const second = await offer(admin, painting, 'Ruth Ammann', at(w.epochId, 2, 2));
+      const second = await offer(admin, painting, 'Ruth Ammann', at(2, 2));
       const orchestra = await createModule(admin, 'Orchester', '', ModuleKind.MODULE_KIND_GUIDED, 10);
-      const both = await offer(admin, orchestra, 'Miriam Hofer', at(w.epochId, 1, 2));
-      await linkSeries(admin, both, [await offer(admin, orchestra, 'Miriam Hofer', at(epoch4, 1, 2))]);
+      await offer(admin, orchestra, 'Miriam Hofer', at(1, 2));
       for (const id of [first, second]) await enrolFor(admin, w.leo, id);
     } finally {
       admin.close();
@@ -297,37 +223,23 @@ test.describe('UJ-15 extra windows', () => {
     await expect(choice(page, 2, 1, 'Trommeln')).toHaveAttribute('aria-checked', 'true');
     await expect(choice(page, 2, 2, 'Malen')).toHaveAttribute('aria-checked', 'true');
 
-    // For all epochs nothing is taken out: the offering page says so before the tap.
-    await cell(page, 2, 1)
-      .locator('.sk-pl-optrow')
-      .filter({ has: page.getByTestId('plan.option.title').getByText('Orchester', { exact: true }) })
-      .getByTestId('plan.option.info')
-      .click();
-    await expect(page.getByTestId('info.series.clash')).toHaveText(
-      'Bleibt im Plan: Malen. Die Einschreibung wartet in dieser Epoche auf Entscheid.',
-    );
-    await shot('UJ-15.E64', 'OfferingInfo', page);
-    await leosPlanner(page, w);
-
-    // The sheet names what stays and what goes, and says why the series is not replaced. Cancelled, nothing changed.
+    // The sheet names both modules that go. Cancelled, nothing changed.
     await choice(page, 2, 1, 'Orchester').click();
-    await expect(page.getByTestId('plan.sheet.warning')).toHaveText([
-      'Zeitfenster schon belegt: Trommeln (Di 08:15–09:45)',
-    ]);
-    await expect(page.getByTestId('plan.sheet.goes')).toHaveText('Wird dafür entfernt: Malen');
-    await expect(page.getByTestId('plan.sheet.series')).toContainText('gilt, wird nie ersetzt');
+    await expect(page.getByTestId('plan.sheet.goes')).toHaveText('Wird dafür entfernt: Trommeln, Malen');
+    await expect(page.getByTestId('plan.sheet.warning')).toHaveCount(0);
     await shot('UJ-15.E64', 'Planner', page);
     await page.getByTestId('plan.sheet.cancel').click();
+    await expect(choice(page, 2, 1, 'Trommeln')).toHaveAttribute('aria-checked', 'true');
     await expect(choice(page, 2, 2, 'Malen')).toHaveAttribute('aria-checked', 'true');
 
     await choice(page, 2, 1, 'Orchester').click();
     await page.getByTestId('plan.sheet.confirm').click();
     const orchester = choice(page, 2, 1, 'Orchester');
     await expect(orchester).toHaveAttribute('aria-checked', 'true');
-    await expect(orchester.getByTestId('plan.option.chip')).toHaveText('Wartet auf Entscheid');
-    await expect(choice(page, 2, 1, 'Trommeln')).toHaveAttribute('aria-checked', 'true');
+    await expect(orchester).not.toContainText('Wartet auf Entscheid');
+    await expect(choice(page, 2, 1, 'Trommeln')).toHaveAttribute('aria-checked', 'false');
     await expect(cell(page, 2, 2)).not.toContainText('Malen');
-    await expect(page.getByTestId('plan.removed')).toHaveText('Malen entfernt');
+    await expect(page.getByTestId('plan.removed')).toHaveText('Trommeln, Malen entfernt');
     await expect(page.getByTestId('plan.error')).toHaveCount(0);
     await expect(page.getByTestId('plan.refused')).toHaveCount(0);
   });

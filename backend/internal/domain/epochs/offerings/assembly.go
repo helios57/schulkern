@@ -46,18 +46,15 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 			}
 			return d, err
 		},
-		// The series of the module, the plans of the enrolled students, then the offering with its series, are locked before the request, as
-		// the cancel does (series, plans, offering, request everywhere; a teacher's request takes the offering and then the request).
+		// The plans of the enrolled students, then the offering, are locked before the request, as the cancel does (plans, offering, request
+		// everywhere; a teacher's request takes the offering and then the request).
 		Lock: func(ctx context.Context, tx pgx.Tx, _ time.Time, r override.Request) error {
-			err := lockSeriesCommand(ctx, tx, r.TargetID)
-			if err == nil && s.Places != nil {
-				err = s.Places.LockPlans(ctx, tx, r.TargetID, false)
+			if s.Places != nil {
+				if err := s.Places.LockPlans(ctx, tx, r.TargetID, false); err != nil {
+					return err
+				}
 			}
-			// The offering with its series, as the cancel takes them (lockFor).
-			if err == nil {
-				err = lockSeriesOf(ctx, tx, r.TargetID)
-			}
-			return err
+			return lockOffering(ctx, tx, r.TargetID)
 		},
 		Replay: s.replayCancel,
 	})

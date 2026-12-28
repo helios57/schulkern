@@ -242,3 +242,12 @@ func (s *Service) keptFrom(ctx context.Context, p session.Principal, today time.
 	rel, err := people.GuardianRelations(ctx, s.pool, today, p.UserID)
 	return func(id string) bool { return banned[id] || own[id] && !rel.ActsFor(id) }, err
 }
+
+// stringsOf runs a query that returns one text per row.
+func stringsOf(ctx context.Context, db querier, sql string, args ...any) ([]string, error) {
+	rows, err := db.Query(ctx, sql, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}

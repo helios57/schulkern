@@ -27078,30 +27078,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.DissolveOfferingSeriesRequest": {
-        "description": "Dissolves the series of an offering.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID per click: a retry saves once (PROTO-CONTRACTS §4).",
-            "type": "string"
-          },
-          "offeringId": {
-            "description": "The offering whose series is dissolved (UUID).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.DissolveOfferingSeriesResponse": {
-        "description": "The offering after the dissolve.",
-        "properties": {
-          "offering": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.Offering",
-            "description": "The offering, in no series."
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.DrawResult": {
         "description": "The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.",
         "properties": {
@@ -27285,67 +27261,6 @@
             "description": "The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone in its second window.",
             "items": {
               "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.EnrolSeriesRequest": {
-        "description": "Enrols in the offerings of a series.",
-        "properties": {
-          "fromEpochNumber": {
-            "description": "The number of the first epoch to enrol in; the epochs before it are left out.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "idempotencyKey": {
-            "description": "A UUID per tap: a retry saves once (PROTO-CONTRACTS §4).",
-            "type": "string"
-          },
-          "offeringId": {
-            "description": "Any offering of the series.",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "Empty for the caller's own.",
-            "type": "string"
-          },
-          "view": {
-            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
-            "enum": [
-              "ROLE_UNSPECIFIED",
-              "ROLE_GUARDIAN",
-              "ROLE_STUDENT_OS",
-              "ROLE_TEACHER",
-              "ROLE_SECRETARY",
-              "ROLE_KITCHEN_STAFF",
-              "ROLE_CARE_STAFF",
-              "ROLE_BUS_DRIVER",
-              "ROLE_FINANCE_ADMIN",
-              "ROLE_SCHOOL_ADMIN",
-              "ROLE_DPO_AUDITOR"
-            ],
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.EnrolSeriesResponse": {
-        "description": "The enrolments of a series action.",
-        "properties": {
-          "enrolments": {
-            "description": "One enrolment per epoch enrolled in, in the order of the epochs.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.Enrolment"
-            },
-            "type": "array"
-          },
-          "epochNumbers": {
-            "description": "The number of the epoch of each enrolment, in the same order.",
-            "items": {
-              "format": "int32",
-              "type": "integer"
             },
             "type": "array"
           }
@@ -29461,13 +29376,6 @@
           "offering": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Offering",
             "description": "The offering."
-          },
-          "seriesChoices": {
-            "description": "The offerings the form could link it with: per other epoch of its school year one offering of the same module that the caller may change and that is in no other series, the one in its series first, else the first by group and creation. Only for an offering the caller may change.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.SeriesChoice"
-            },
-            "type": "array"
           }
         },
         "type": "object"
@@ -29953,37 +29861,6 @@
           "reflection": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.SelfReflection",
             "description": "The self-reflection."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.GetSeriesEnrolmentsRequest": {
-        "description": "Asks what a student holds in a whole-year series.",
-        "properties": {
-          "offeringId": {
-            "description": "Any offering of the series (UUID).",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "The student (UUID).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.GetSeriesEnrolmentsResponse": {
-        "description": "What the student holds in the series.",
-        "properties": {
-          "enrolments": {
-            "description": "The active enrolments of the student in the series, by epoch.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.SeriesEnrolment"
-            },
-            "type": "array"
-          },
-          "title": {
-            "description": "The title of the module of the series.",
-            "type": "string"
           }
         },
         "type": "object"
@@ -33247,10 +33124,6 @@
             "format": "int32",
             "type": "integer"
           },
-          "series": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingSeries",
-            "description": "The series (*Reihe*) the offering belongs to; unset for an offering in none."
-          },
           "startsAt": {
             "description": "\"HH:MM\" from the start of the first to the end of the last window, or the own start and end time; empty without a fixed time.",
             "type": "string"
@@ -33659,50 +33532,6 @@
           "title": {
             "description": "The title with the group.",
             "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.OfferingSeries": {
-        "description": "The series (*Reihe*) of the offerings of one module in several epochs of one school year (DATA-MODEL §4, offering_series). Every offering of it reads \"Reihe: Epoche first_epoch – last_epoch\".",
-        "properties": {
-          "enrolledStudents": {
-            "description": "How many students hold an active enrolment in the series: the form of the offering says how many people a later epoch enrols or how many stay enrolled when the mark is cleared. Only for the readers who may edit the offering; else 0.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "epochs": {
-            "description": "The numbers of the epochs of the series that a reader sees, in order: its released offerings and the offering itself.",
-            "items": {
-              "format": "int32",
-              "type": "integer"
-            },
-            "type": "array"
-          },
-          "firstEpoch": {
-            "description": "The number of the first epoch of the series that a reader sees: its released offerings, and the offering itself.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "id": {
-            "description": "The id of the series (UUID).",
-            "type": "string"
-          },
-          "lastEpoch": {
-            "description": "The number of the last epoch of the series that a reader sees.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "offeringIds": {
-            "description": "The released offerings of those epochs, in the same order, so a reader enrols in the one of an epoch.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "wholeYear": {
-            "description": "*Nur für alle Epochen*: an enrolment covers every offering of the series whose epoch has not ended, and the family cannot remove single epochs.",
-            "type": "boolean"
           }
         },
         "type": "object"
@@ -35071,51 +34900,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.RemoveFromSeriesRequest": {
-        "description": "Removes a student from a whole-year series from an epoch on, or from one epoch only.",
-        "properties": {
-          "fromEpochNumber": {
-            "description": "The number of the first epoch that ends; the epochs before it stay. It is not an epoch that has ended.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "idempotencyKey": {
-            "description": "A UUID per confirmation: a retry saves once (PROTO-CONTRACTS §4).",
-            "type": "string"
-          },
-          "offeringId": {
-            "description": "Any offering of the series (UUID).",
-            "type": "string"
-          },
-          "onlyThisEpoch": {
-            "description": "Ends only the epoch from_epoch_number (*Für diese Epoche abmelden*, for example for a camp); the later epochs stay.",
-            "type": "boolean"
-          },
-          "reason": {
-            "description": "Why; required, at most 500 characters.",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "The student (UUID).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.RemoveFromSeriesResponse": {
-        "description": "The epochs that ended.",
-        "properties": {
-          "epochNumbers": {
-            "description": "The numbers of the epochs whose enrolment ended, in order.",
-            "items": {
-              "format": "int32",
-              "type": "integer"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.RemoveTeamMeetingRequest": {
         "description": "Removes a meeting.",
         "properties": {
@@ -35951,41 +35735,6 @@
           "feedback": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingFeedback",
             "description": "The feedback."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SaveOfferingSeriesRequest": {
-        "description": "Links offerings into a series, or changes a series.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID per save: a retry saves once (PROTO-CONTRACTS §4).",
-            "type": "string"
-          },
-          "linkedOfferingIds": {
-            "description": "All other offerings of the series (UUIDs); one per epoch, none in the epoch of offering_id.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "offeringId": {
-            "description": "The offering whose series is saved (UUID).",
-            "type": "string"
-          },
-          "wholeYear": {
-            "description": "*Nur für alle Epochen*: an enrolment in the series covers every offering of it whose epoch has not ended, and only the coach, the offering's teachers and the school admin remove the student, with a reason. Only a series without active enrolments can be marked; a mark can be cleared at any time.",
-            "type": "boolean"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SaveOfferingSeriesResponse": {
-        "description": "The offering after the save.",
-        "properties": {
-          "offering": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.Offering",
-            "description": "The offering with its series."
           }
         },
         "type": "object"
@@ -37426,65 +37175,6 @@
           "survey": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Survey",
             "description": "The survey."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SeriesChoice": {
-        "description": "An offering of another epoch that can be linked into a series.",
-        "properties": {
-          "epochNumber": {
-            "description": "The number of its epoch in the school year.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "groupLabel": {
-            "description": "Its group label; empty for none.",
-            "type": "string"
-          },
-          "linked": {
-            "description": "It is in the series of the offering of the request already.",
-            "type": "boolean"
-          },
-          "offeringId": {
-            "description": "The id of the offering (UUID).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SeriesEnrolment": {
-        "description": "One enrolment of the student in an offering of the series.",
-        "properties": {
-          "ended": {
-            "description": "The epoch has ended: it cannot be chosen and stays.",
-            "type": "boolean"
-          },
-          "epochNumber": {
-            "description": "The number of the epoch.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "offeringId": {
-            "description": "The offering of that epoch (UUID).",
-            "type": "string"
-          },
-          "started": {
-            "description": "The epoch has started: ending it counts as withdrawn.",
-            "type": "boolean"
-          },
-          "status": {
-            "description": "The state of the enrolment.",
-            "enum": [
-              "ENROLMENT_STATUS_UNSPECIFIED",
-              "ENROLMENT_STATUS_PENDING",
-              "ENROLMENT_STATUS_REQUESTED",
-              "ENROLMENT_STATUS_CONFIRMED",
-              "ENROLMENT_STATUS_WAITLISTED",
-              "ENROLMENT_STATUS_REJECTED",
-              "ENROLMENT_STATUS_CANCELLED"
-            ],
-            "type": "string"
           }
         },
         "type": "object"
@@ -39292,7 +38982,6 @@
               "NOT_TAKEN_REASON_GRADE",
               "NOT_TAKEN_REASON_CLASH",
               "NOT_TAKEN_REASON_LEVEL",
-              "NOT_TAKEN_REASON_SERIES",
               "NOT_TAKEN_REASON_PLAN_CONFIRMED"
             ],
             "type": "string"
@@ -83674,93 +83363,6 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries": {
-      "post": {
-        "description": "Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change. Audited and live as SaveOfferingSeries; the people of a whole-year series with enrolments are told as there, nobody else. The teachers of the offering and the school admin. INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"series_invalid\" for an offering that is in no series. NOT_FOUND \"offering\" and PERMISSION_DENIED \"not_teacher\" as for SaveOfferingSeries.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "CatalogService_DissolveOfferingSeries",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "offeringId": "\u003cid from a List... answer\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.DissolveOfferingSeriesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.DissolveOfferingSeriesResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change.",
-        "tags": [
-          "CatalogService"
-        ],
-        "x-schulkern-action": "epochs.modules.write",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "idempotency_key",
-          "offering_id",
-          "series_invalid",
-          "offering",
-          "not_teacher"
-        ],
-        "x-schulkern-roles": [
-          "TEACHER",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.epochs.v1.CatalogService/GetOffering": {
       "post": {
         "description": "One offering. INVALID_ARGUMENT \"offering_id\" for an ID that is no UUID. NOT_FOUND \"offering\" for no such offering, and the same for what the caller may not see: a draft (only its teachers and the office see it), a personal offering outside its circle (read by every teacher), and, for a student or guardian, an offering whose time grid is not shown to the student.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -84946,101 +84548,6 @@
           "level"
         ],
         "x-schulkern-roles": [
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingSeries": {
-      "post": {
-        "description": "Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*), or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is unlinked. The teachers of the offering and the school admin; a teacher links only offerings she teaches. At most one offering of an epoch belongs to a series, and an offering is in one series only. Saving a series that is as it was (members and whole_year) changes nothing. One audit row (SETTINGS_CHANGED, field offering_series, before and after the epochs of the series as \"2–5\", empty for none, with \" *\" after them for a whole-year series); every offering it links or unlinks reaches open clients live (OfferingChanged). Nobody is notified for an ordinary series (PROFILES §3, live only). A whole-year series (*Nur für alle Epochen*) has one maximum for all its offerings: an offering without a maximum that joins takes it. An offering of a later epoch that has not started may join a whole-year series with enrolments: every student enrolled in the series is enrolled in it in the state of her series enrolment (a clash is only a warning), with an audit row each, and her family and coach are told. Clearing the mark, removing an offering or dissolving a whole-year series with enrolments keeps every enrolment as a plain one in its state (a waitlist keeps its order); the students, their families and coaches and the teachers of the series are told once each; requests that wait for the series' draw go to the draw of their epoch. INVALID_ARGUMENT names the field: \"idempotency_key\", \"offering_id\", \"linked_offering_ids\" (not UUIDs), and \"series_invalid\" for a different module, a different school year, a cancelled offering, a second offering of one epoch, an offering that is in another series, or no linked offering at all; with whole_year also for a draft offering, one with another maximum than the series, one that was drawn alone, and, in a series with enrolments, an epoch that has started. FAILED_PRECONDITION \"series_has_enrolments\" when the save marks a series with active enrolments whole_year, or adds an offering with enrolments of its own to a whole-year series. NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for someone who does not teach the offering (or a linked one) and is not the school admin; FAILED_PRECONDITION \"cancelled\" for a cancelled offering.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "CatalogService_SaveOfferingSeries",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "offeringId": "\u003cid from a List... answer\u003e",
-                "linkedOfferingIds": [
-                  "\u003cid from a List... answer\u003e"
-                ],
-                "wholeYear": "\u003ctrue or false: ask the person\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveOfferingSeriesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveOfferingSeriesResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*), or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is unlinked.",
-        "tags": [
-          "CatalogService"
-        ],
-        "x-schulkern-action": "epochs.modules.write",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "FAILED_PRECONDITION",
-          "NOT_FOUND",
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "idempotency_key",
-          "offering_id",
-          "linked_offering_ids",
-          "series_invalid",
-          "series_has_enrolments",
-          "offering",
-          "not_teacher",
-          "cancelled"
-        ],
-        "x-schulkern-roles": [
-          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -92481,105 +91988,6 @@
         ]
       }
     },
-    "/api/v1/schulkern.epochs.v1.PlanService/EnrolSeries": {
-      "post": {
-        "description": "Enrols the student in every offering of the series (*Reihe*) of an offering from an epoch on: one enrolment per epoch of the series whose number is from_epoch_number or later, in the order of the epochs, each as Enrol makes it under the rules of its own epoch (warnings, places, the draw, the year planning of REQ-CUST-ACAD-045); an epoch the student holds the offering in already keeps its enrolment. All or nothing: one refusal ends the whole action and nothing is enrolled. INVALID_ARGUMENT \"offering_id\", \"student_id\", \"idempotency_key\", \"from_epoch_number\" (below 1, or after the last epoch of the series the student may enrol in) and \"series\" for an offering in no series. NOT_FOUND \"offering\" and \"epoch\" as for Enrol. PERMISSION_DENIED \"student\" and \"on_behalf\" as for Enrol. FAILED_PRECONDITION \"plan_confirmed\" when the plan of one of those epochs is confirmed and the student or a guardian acts, and the other codes of Enrol for the epoch that refuses.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "PlanService_EnrolSeries",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "studentId": "\u003cid from a List... answer\u003e",
-                "offeringId": "\u003cid from a List... answer\u003e",
-                "fromEpochNumber": "\u003cnumber\u003e",
-                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolSeriesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolSeriesResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Enrols the student in every offering of the series (*Reihe*) of an offering from an epoch on: one enrolment per epoch of the series whose number is from_epoch_number or later, in the order of the epochs, each as Enrol makes it under the rules of its own epoch (warnings, places, the draw, the year planning of REQ-CUST-ACAD-045); an epoch the student holds the offering in already keeps its enrolment.",
-        "tags": [
-          "PlanService"
-        ],
-        "x-schulkern-action": "epochs.plan.build",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "PERMISSION_DENIED",
-          "FAILED_PRECONDITION"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Epoch plan: build and submit",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "offering_id",
-          "student_id",
-          "idempotency_key",
-          "from_epoch_number",
-          "series",
-          "offering",
-          "epoch",
-          "student",
-          "on_behalf",
-          "plan_confirmed"
-        ],
-        "x-schulkern-roles": [
-          "GUARDIAN",
-          "STUDENT_OS",
-          "TEACHER",
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.epochs.v1.PlanService/GetCataloguePdf": {
       "post": {
         "description": "The module catalogue of an epoch as an A4 portrait PDF in the caller's language: the released offerings the student sees (her grid, the grids unlocked for her, her own personal offerings; never a draft, a cancelled one or another student's personal one), by subject and title, each with Art, WS, weekday and window or own time or no fixed time, room, teachers, description, learning goals and the places that are free (the maximum less the confirmed and the asked-for places). Nothing is stored or sent. Read by whoever reads her plan, as GetWeekPlanPdf. INVALID_ARGUMENT \"student_id\" or \"epoch_id\" (no UUID); PERMISSION_DENIED \"student\"; NOT_FOUND \"epoch\"; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -92813,82 +92221,6 @@
           "STUDENT_OS",
           "TEACHER",
           "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.PlanService/GetSeriesEnrolments": {
-      "post": {
-        "description": "The enrolments a student holds in the whole-year series of an offering and which of them end for a choice of the first epoch (board CoachPlans, the panel of RemoveFromSeries). Read by whoever may call RemoveFromSeries for them. INVALID_ARGUMENT \"offering_id\", \"student_id\", \"series\" (not a whole-year series). NOT_FOUND \"offering\". PERMISSION_DENIED \"not_owner\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Decide a pending enrolment\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "PlanService_GetSeriesEnrolments",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "studentId": "\u003cid from a List... answer\u003e",
-                "offeringId": "\u003cid from a List... answer\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.GetSeriesEnrolmentsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetSeriesEnrolmentsResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The enrolments a student holds in the whole-year series of an offering and which of them end for a choice of the first epoch (board CoachPlans, the panel of RemoveFromSeries).",
-        "tags": [
-          "PlanService"
-        ],
-        "x-schulkern-action": "epochs.enrolments.decide",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Decide a pending enrolment",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "offering_id",
-          "student_id",
-          "series",
-          "offering",
-          "not_owner"
-        ],
-        "x-schulkern-roles": [
-          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -93140,7 +92472,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/RemoveEnrolments": {
       "post": {
-        "description": "Removes several enrolments of one plan in one transaction, all or none, each with the rules, the notices and the refusals of Withdraw (REQ-CUST-ACAD-008: *Frei lassen* of a window that holds more than one). A warning holds the whole call back: nothing is removed and the answer lists it. INVALID_ARGUMENT \"enrolment_ids\" for none, more than 20 or a malformed ID, \"student_id\" and \"idempotency_key\"; NOT_FOUND \"enrolment\" when one is not in one and the same plan of the student or is cancelled; FAILED_PRECONDITION \"series_whole_year\", \"rejected\", \"plan_confirmed\" and \"window_not_open\", PERMISSION_DENIED \"student\" and \"plan_confirmed\" as Withdraw.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Removes several enrolments of one plan in one transaction, all or none, each with the rules, the notices and the refusals of Withdraw (REQ-CUST-ACAD-008: *Frei lassen* of a window that holds more than one). A warning holds the whole call back: nothing is removed and the answer lists it. INVALID_ARGUMENT \"enrolment_ids\" for none, more than 20 or a malformed ID, \"student_id\" and \"idempotency_key\"; NOT_FOUND \"enrolment\" when one is not in one and the same plan of the student or is cancelled; FAILED_PRECONDITION \"rejected\", \"plan_confirmed\" and \"window_not_open\", PERMISSION_DENIED \"student\" and \"plan_confirmed\" as Withdraw.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_RemoveEnrolments",
         "parameters": [
           {
@@ -93219,7 +92551,6 @@
           "student_id",
           "idempotency_key",
           "enrolment",
-          "series_whole_year",
           "rejected",
           "plan_confirmed",
           "window_not_open",
@@ -93230,102 +92561,6 @@
           "STUDENT_OS",
           "TEACHER",
           "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.PlanService/RemoveFromSeries": {
-      "post": {
-        "description": "Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (*Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, *Für diese Epoche abmelden*, only the one of epoch number from_epoch_number, for example for a camp, and the later epochs stay). The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN when she held the place (CONFIRMED), else REMOVED as well (also after *Bitte abmelden*); the earlier epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with the reason) per enrolment. The places it frees move the series' waitlist up when a place is free in every offering whose epoch has not ended (a place freed in one epoch only stays free for that epoch). The student's family, her coach and the teachers of the offerings concerned are told once each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for the offerings she teaches, and the school admin. INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"student_id\", \"from_epoch_number\" (below 1), \"reason\" (empty or over 500 characters), \"period\" (an epoch that has ended) and \"series\" for an offering in no whole-year series. NOT_FOUND \"offering\" and \"enrolment\" (the student holds nothing from that epoch on). PERMISSION_DENIED \"not_owner\" for anyone else.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Decide a pending enrolment\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "PlanService_RemoveFromSeries",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "studentId": "\u003cid from a List... answer\u003e",
-                "offeringId": "\u003cid from a List... answer\u003e",
-                "fromEpochNumber": "\u003cnumber\u003e",
-                "reason": "\u003cfree text from the person\u003e",
-                "onlyThisEpoch": "\u003ctrue or false: ask the person\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.RemoveFromSeriesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.RemoveFromSeriesResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (*Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, *Für diese Epoche abmelden*, only the one of epoch number from_epoch_number, for example for a camp, and the later epochs stay).",
-        "tags": [
-          "PlanService"
-        ],
-        "x-schulkern-action": "epochs.enrolments.decide",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Decide a pending enrolment",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "idempotency_key",
-          "offering_id",
-          "student_id",
-          "from_epoch_number",
-          "reason",
-          "period",
-          "series",
-          "offering",
-          "enrolment",
-          "not_owner"
-        ],
-        "x-schulkern-roles": [
-          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -93811,7 +93046,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/Withdraw": {
       "post": {
-        "description": "Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED; WITHDRAWN for a CONFIRMED one while its epoch runs, except a trial and one the teacher marked *Bitte abmelden*); a PENDING one at any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed (the coach's removal from a confirmed plan excepted, below), unless send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT \"enrolment_id\", \"student_id\", \"request_reason\" or \"override_reason\" (over 500 characters), \"idempotency_key\". NOT_FOUND \"enrolment\" for one that is not in the student's plan or is cancelled, \"epoch\". PERMISSION_DENIED \"student\" for a plan the caller may not change; \"override\" for an override_reason from anyone but the student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her deputy) and the school admin: PERMISSION_DENIED \"plan_confirmed\" for the offering's teachers and the secretary, FAILED_PRECONDITION \"plan_confirmed\" for the student or a guardian, as for Enrol. A removal that leaves a confirmed plan below the minimum workload is removed by the student's coach (also her deputy) always at once and without a reason, also after the enrolment window (owner, 2026-12-18; recorded as any removal on behalf, no override), and answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload warning. FAILED_PRECONDITION \"rejected\" for a rejected enrolment (a rejection stands); \"window_not_open\" before the window opens; \"series_whole_year\" for an enrolment of a whole-year series (*Nur für alle Epochen*), for every caller: the family asks the coach or the offering's teacher, who use RemoveFromSeries. An epoch of a school year that ended takes one removal: an enrolment a teacher reported with *Bitte abmelden* is taken out at once and without a reason by the student's coach (in the summer the one at the end of that year; also her deputy) and the school admin, also one of a whole-year series; any other is NOT_FOUND \"epoch\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED; WITHDRAWN for a CONFIRMED one while its epoch runs, except a trial and one the teacher marked *Bitte abmelden*); a PENDING one at any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed (the coach's removal from a confirmed plan excepted, below), unless send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT \"enrolment_id\", \"student_id\", \"request_reason\" or \"override_reason\" (over 500 characters), \"idempotency_key\". NOT_FOUND \"enrolment\" for one that is not in the student's plan or is cancelled, \"epoch\". PERMISSION_DENIED \"student\" for a plan the caller may not change; \"override\" for an override_reason from anyone but the student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her deputy) and the school admin: PERMISSION_DENIED \"plan_confirmed\" for the offering's teachers and the secretary, FAILED_PRECONDITION \"plan_confirmed\" for the student or a guardian, as for Enrol. A removal that leaves a confirmed plan below the minimum workload is removed by the student's coach (also her deputy) always at once and without a reason, also after the enrolment window (owner, 2026-12-18; recorded as any removal on behalf, no override), and answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload warning. FAILED_PRECONDITION \"rejected\" for a rejected enrolment (a rejection stands); \"window_not_open\" before the window opens. An epoch of a school year that ended takes one removal: an enrolment a teacher reported with *Bitte abmelden* is taken out at once and without a reason by the student's coach (in the summer the one at the end of that year; also her deputy) and the school admin; any other is NOT_FOUND \"epoch\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_Withdraw",
         "parameters": [
           {
@@ -93897,8 +93132,7 @@
           "override",
           "plan_confirmed",
           "rejected",
-          "window_not_open",
-          "series_whole_year"
+          "window_not_open"
         ],
         "x-schulkern-roles": [
           "GUARDIAN",

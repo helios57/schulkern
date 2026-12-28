@@ -278,15 +278,14 @@ func checkFeedback(t *testing.T, pool *pgxpool.Pool, epoch int) {
 	}
 }
 
-// checkNoRepetition: nobody takes a module a second time, except study time and the epochs of a series, and a module that requires
+// checkNoRepetition: nobody takes a module a second time, except study time, and a module that requires
 // another comes in a later epoch than that one, which was completed when its epoch is over.
 func checkNoRepetition(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
-	const taken = `WITH taken AS (SELECT p.student_id, o.module_id, o.series_id, e.number, e.epoch_id, mc.status FROM enrolments en JOIN epoch_plans p ON p.plan_id = en.plan_id
+	const taken = `WITH taken AS (SELECT p.student_id, o.module_id, e.number, e.epoch_id, mc.status FROM enrolments en JOIN epoch_plans p ON p.plan_id = en.plan_id
 		JOIN epochs e ON e.epoch_id = p.epoch_id JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id AND m.kind <> 'STUDY_TIME'
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id) `
-	if n := One[int](t, pool, taken+`SELECT count(*) FROM taken a JOIN taken b USING (student_id, module_id) WHERE a.number < b.number
-		AND (a.series_id IS NULL OR a.series_id IS DISTINCT FROM b.series_id)`); n != 0 {
+	if n := One[int](t, pool, taken+`SELECT count(*) FROM taken a JOIN taken b USING (student_id, module_id) WHERE a.number < b.number`); n != 0 {
 		t.Errorf("%d modules are taken a second time", n)
 	}
 	if n := One[int](t, pool, taken+`SELECT count(*) FROM taken a JOIN module_rules r ON r.module_id = a.module_id AND r.kind = 'PREREQUISITE' WHERE NOT EXISTS (

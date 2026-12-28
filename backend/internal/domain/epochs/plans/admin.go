@@ -239,10 +239,8 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		                 JOIN module_offerings ao ON ao.offering_id = mv.offering_id JOIN modules am ON am.module_id = ao.module_id
 		                 WHERE mv.plan_id = en.plan_id AND mv.draw_run_id = en.draw_run_id AND mv.offering_id <> en.offering_id
 		                   AND mv.status = 'CONFIRMED'
-		                   AND NOT EXISTS (SELECT 1 FROM draw_runs sr WHERE sr.draw_run_id = en.draw_run_id AND sr.series_id IS NOT NULL)
 		                 ORDER BY mv.created_at, mv.enrolment_id LIMIT 1), ''),
-		       coalesce(en.draw_run_id = (SELECT d.draw_run_id FROM draw_runs d WHERE d.offering_id = en.offering_id
-		                                  OR (d.series_id IS NOT NULL AND d.series_id = o.series_id)), false)
+		       coalesce(en.draw_run_id = (SELECT d.draw_run_id FROM draw_runs d WHERE d.offering_id = en.offering_id), false)
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
@@ -286,8 +284,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		SELECT (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'PENDING' AND NOT trial)::integer,
 		       d.run_at, d.requests, d.places,
 		       d.moved, d.moved_to
-		FROM (SELECT 1) one LEFT JOIN draw_runs d ON d.offering_id = $1::uuid
-		     OR (d.series_id IS NOT NULL AND d.series_id = (SELECT series_id FROM module_offerings WHERE offering_id = $1::uuid))`, offeringID).Scan(&out.Pending, &ran, &requests, &places, &moved, &movedTo); err != nil {
+		FROM (SELECT 1) one LEFT JOIN draw_runs d ON d.offering_id = $1::uuid`, offeringID).Scan(&out.Pending, &ran, &requests, &places, &moved, &movedTo); err != nil {
 		return nil, err
 	}
 	if ran != nil {
@@ -295,7 +292,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		out.DrawnOn = &commonv1.LocalDate{Year: int32(at.Year()), Month: int32(at.Month()), Day: int32(at.Day())}
 		out.DrawnAt = at.Format("15:04")
 		if err := db.QueryRow(ctx, `SELECT e.draw_seed FROM draw_runs d JOIN epochs e ON e.epoch_id = d.epoch_id
-			WHERE d.offering_id = $1::uuid OR (d.series_id IS NOT NULL AND d.series_id = (SELECT series_id FROM module_offerings WHERE offering_id = $1::uuid))`, offeringID).Scan(&out.DrawSeed); err != nil {
+			WHERE d.offering_id = $1::uuid`, offeringID).Scan(&out.DrawSeed); err != nil {
 			return nil, err
 		}
 		// The result as the draw wrote it: draw_runs keeps the requests, the free places and the moves of the
@@ -518,10 +515,6 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 		if err != nil {
 			return err
 		}
-		// A place in one epoch of a whole-year series would split the year: the series has one set of places (REQ-CUST-ACAD-047).
-		if err := refuseWholeYear(ctx, tx, l.id); err != nil {
-			return err
-		}
 		taken, err := confirmed(ctx, tx, l.id)
 		if err != nil {
 			return err
@@ -567,9 +560,6 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 func (a *AdminService) replayOverMaximum(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r override.Request, reason string, skip []string) error {
 	l, planID, err := lockForOffice(ctx, tx, now, r.TargetID, r.StudentID)
 	if err != nil {
-		return err
-	}
-	if err := refuseWholeYear(ctx, tx, l.id); err != nil {
 		return err
 	}
 	taken, err := confirmed(ctx, tx, l.id)
@@ -666,9 +656,6 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 	err = a.s.command(ctx, p, req.GetIdempotencyKey(), "AddToWaitlist", out, func(tx pgx.Tx, now time.Time) error {
 		l, planID, err := lockForOffice(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
 		if err != nil {
-			return err
-		}
-		if err := refuseWholeYear(ctx, tx, l.id); err != nil {
 			return err
 		}
 		ran, err := decided(ctx, tx, l.id, now)

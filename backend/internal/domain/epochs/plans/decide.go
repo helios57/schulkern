@@ -329,20 +329,6 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 		} else if err := currentYearOnly(ctx, tx, now, e); err != nil {
 			return err
 		}
-		// A rejection inside a whole-year series ends this epoch and every later one (below), so the series' locks come first (lock.go).
-		seriesID, whole, err := seriesFlag(ctx, tx, offeringID)
-		if err != nil {
-			return err
-		}
-		// An accepted enrolment of a series with a maximum takes the series' places and moves its other waiting enrolments up with it
-		// (slice 2D.24), so its locks come first as well.
-		limited := whole && req.GetAccept() && max > 0
-		whole = whole && !req.GetAccept()
-		if whole || limited {
-			if err := lockSeries(ctx, tx, student, seriesID); err != nil {
-				return err
-			}
-		}
 		// Then the locks (lock.go) and the state under them.
 		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
 			return err
@@ -359,11 +345,6 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 		}
 		if state != Pending {
 			return status.Error(codes.FailedPrecondition, "not_pending")
-		}
-		if whole {
-			if err := s.endLaterInSeries(ctx, tx, now, p, student, seriesID, req.GetEnrolmentId(), comment); err != nil {
-				return err
-			}
 		}
 		next, position := Rejected, 0
 		if req.GetAccept() {
@@ -410,11 +391,6 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 		}
 		if err := s.tellDecision(ctx, tx, p, now, student, offeringID, next, title, comment); err != nil {
 			return err
-		}
-		if limited {
-			if err := s.promoteSeries(ctx, tx, now, p.UserID, seriesID); err != nil {
-				return err
-			}
 		}
 		e, err := epochOf(ctx, tx, now, epochID)
 		if err != nil {
@@ -486,30 +462,4 @@ func (s *Service) tellDecision(ctx context.Context, tx pgx.Tx, p session.Princip
 		}
 	}
 	return planChanged(ctx, tx, now, scopes, student)
-}
-
-// endLaterInSeries ends the later held epochs of a whole-year series when the PENDING enrolment of one epoch is rejected, as
-// RemoveFromSeries does (the rejection comment is the reason, the same audit rows and notices), so the year is never split. The rejected
-// enrolment itself stays REJECTED, so a new enrolment is refused, and the earlier epochs stay (REQ-CUST-ACAD-047; ADR-27).
-func (s *Service) endLaterInSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student, seriesID, enrolment, comment string) error {
-	held, _, err := seriesHeld(ctx, tx, now, student, seriesID, true)
-	if err != nil {
-		return err
-	}
-	from := int32(0)
-	for _, h := range held {
-		if h.enrolment == enrolment {
-			from = h.number
-		}
-	}
-	var ending []heldInSeries
-	for _, h := range held {
-		if h.enrolment != enrolment && h.number > from && !h.ended {
-			ending = append(ending, h)
-		}
-	}
-	if len(ending) == 0 {
-		return nil
-	}
-	return s.endSeries(ctx, tx, now, p, student, ending, comment, false)
 }

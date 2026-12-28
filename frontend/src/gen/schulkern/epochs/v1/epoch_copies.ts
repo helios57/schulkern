@@ -34,8 +34,6 @@ export enum NotTakenReason {
   NOT_TAKEN_REASON_CLASH = 5,
   /** NOT_TAKEN_REASON_LEVEL - Her level copies no enrolments. */
   NOT_TAKEN_REASON_LEVEL = 6,
-  /** NOT_TAKEN_REASON_SERIES - The offering belongs to a whole-year series, which is enrolled as a whole. */
-  NOT_TAKEN_REASON_SERIES = 7,
   /** NOT_TAKEN_REASON_PLAN_CONFIRMED - Her coach has confirmed her plan of the epoch already: a confirmed plan is not changed by a copy. */
   NOT_TAKEN_REASON_PLAN_CONFIRMED = 8,
   UNRECOGNIZED = -1,
@@ -64,9 +62,6 @@ export function notTakenReasonFromJSON(object: any): NotTakenReason {
     case 6:
     case "NOT_TAKEN_REASON_LEVEL":
       return NotTakenReason.NOT_TAKEN_REASON_LEVEL;
-    case 7:
-    case "NOT_TAKEN_REASON_SERIES":
-      return NotTakenReason.NOT_TAKEN_REASON_SERIES;
     case 8:
     case "NOT_TAKEN_REASON_PLAN_CONFIRMED":
       return NotTakenReason.NOT_TAKEN_REASON_PLAN_CONFIRMED;
@@ -93,8 +88,6 @@ export function notTakenReasonToJSON(object: NotTakenReason): string {
       return "NOT_TAKEN_REASON_CLASH";
     case NotTakenReason.NOT_TAKEN_REASON_LEVEL:
       return "NOT_TAKEN_REASON_LEVEL";
-    case NotTakenReason.NOT_TAKEN_REASON_SERIES:
-      return "NOT_TAKEN_REASON_SERIES";
     case NotTakenReason.NOT_TAKEN_REASON_PLAN_CONFIRMED:
       return "NOT_TAKEN_REASON_PLAN_CONFIRMED";
     case NotTakenReason.UNRECOGNIZED:

@@ -109,6 +109,6 @@ export class NoFixedBlock {
   });
 
   protected removable(c: NoFixedCard): boolean {
-    return this.editable() && this.canRemove() && !!c.held && !c.held.offering.series?.wholeYear;
+    return this.editable() && this.canRemove() && !!c.held;
   }
 }

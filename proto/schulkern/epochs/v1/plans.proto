@@ -68,17 +68,6 @@ service PlanService {
   // "other_grid" when staff enrol a student in a released offering of a time grid that does not show to her (unlock
   // the grid for her first, REQ-CUST-ACAD-042; the student and her guardians get NOT_FOUND "offering").
   rpc Enrol(EnrolRequest) returns (EnrolResponse);
-  // Enrols the student in every offering of the series (*Reihe*) of an offering from an epoch on (slice 2D.22;
-  // REQ-CUST-ACAD-046; ADR-27): one enrolment per epoch of the series whose number is from_epoch_number or later, in
-  // the order of the epochs, each as Enrol makes it under the rules of its own epoch (warnings, places, the draw, the
-  // year planning of REQ-CUST-ACAD-045); an epoch the student holds the offering in already keeps its enrolment. All
-  // or nothing: one refusal ends the whole action and nothing is enrolled. INVALID_ARGUMENT "offering_id",
-  // "student_id", "idempotency_key", "from_epoch_number" (below 1, or after the last epoch of the series the student
-  // may enrol in) and "series" for an offering in no series. NOT_FOUND "offering" and "epoch" as for Enrol.
-  // PERMISSION_DENIED "student" and "on_behalf" as for Enrol. FAILED_PRECONDITION "plan_confirmed" when the plan of
-  // one of those epochs is confirmed and the student or a guardian acts, and the other codes of Enrol for the epoch
-  // that refuses.
-  rpc EnrolSeries(EnrolSeriesRequest) returns (EnrolSeriesResponse);
   // Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED; WITHDRAWN for a CONFIRMED one
   // while its epoch runs, except a trial and one the teacher marked *Bitte abmelden*); a PENDING one at
   // any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed (the coach's removal from a confirmed plan excepted, below), unless
@@ -94,42 +83,20 @@ service PlanService {
   // until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
   // the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
   // warning. FAILED_PRECONDITION "rejected" for a rejected enrolment (a rejection stands);
-  // "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
-  // alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
-  // teacher, who use RemoveFromSeries. An epoch of a school year that ended takes one removal (slice 2F.10;
+  // "window_not_open" before the window opens. An epoch of a school year that ended takes one removal (slice 2F.10;
   // REQ-CUST-ACAD-018): an enrolment a teacher reported with *Bitte abmelden* is taken out at once and without a reason by the
-  // student's coach (in the summer the one at the end of that year; also her deputy) and the school admin, also one of a
-  // whole-year series; any other is NOT_FOUND "epoch".
+  // student's coach (in the summer the one at the end of that year; also her deputy) and the school admin;
+  // any other is NOT_FOUND "epoch".
   rpc Withdraw(WithdrawRequest) returns (WithdrawResponse);
 
   // Removes several enrolments of one plan in one transaction, all or none, each with the rules, the notices and the refusals of
   // Withdraw (REQ-CUST-ACAD-008: *Frei lassen* of a window that holds more than one). A warning holds the whole call back: nothing is
   // removed and the answer lists it. INVALID_ARGUMENT "enrolment_ids" for none, more than 20 or a malformed ID, "student_id" and
   // "idempotency_key"; NOT_FOUND "enrolment" when one is not in one and the same plan of the student or is cancelled;
-  // FAILED_PRECONDITION "series_whole_year", "rejected", "plan_confirmed" and "window_not_open", PERMISSION_DENIED "student" and
+  // FAILED_PRECONDITION "rejected", "plan_confirmed" and "window_not_open", PERMISSION_DENIED "student" and
   // "plan_confirmed" as Withdraw.
   rpc RemoveEnrolments(RemoveEnrolmentsRequest) returns (RemoveEnrolmentsResponse);
 
-  // Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
-  // ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
-  // epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, slice
-  // 2D.24, *Für diese Epoche abmelden*, only the one of epoch number from_epoch_number, for example for a camp, and the
-  // later epochs stay). The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN when she held the
-  // place (CONFIRMED), else REMOVED as well (also after *Bitte abmelden*); the earlier
-  // epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with
-  // the reason) per enrolment. The places it frees move the series' waitlist up when a place is free in every offering whose
-  // epoch has not ended (a place freed in one epoch only stays free for that epoch). The student's family, her coach and the
-  // teachers of the offerings concerned are told once each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for
-  // the offerings she teaches, and the school admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "student_id",
-  // "from_epoch_number" (below 1), "reason" (empty or over 500 characters), "period" (an epoch that has ended) and
-  // "series" for an offering in no whole-year series. NOT_FOUND "offering" and "enrolment" (the student holds nothing
-  // from that epoch on). PERMISSION_DENIED "not_owner" for anyone else.
-  rpc RemoveFromSeries(RemoveFromSeriesRequest) returns (RemoveFromSeriesResponse);
-  // The enrolments a student holds in the whole-year series of an offering and which of them end for a choice of the
-  // first epoch (board CoachPlans, the panel of RemoveFromSeries; slice 2D.23). Read by whoever may call
-  // RemoveFromSeries for them. INVALID_ARGUMENT "offering_id", "student_id", "series" (not a whole-year series).
-  // NOT_FOUND "offering". PERMISSION_DENIED "not_owner".
-  rpc GetSeriesEnrolments(GetSeriesEnrolmentsRequest) returns (GetSeriesEnrolmentsResponse);
   // The search list (board Browse): every released offering of the epoch that matches the text and the
   // filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
   // are never listed. Outside the filters nothing is hidden: an offering whose window the plan holds is
@@ -677,28 +644,6 @@ message EnrolRequest {
   optional schulkern.core.v1.Role view = 8;
 }
 
-// Enrols in the offerings of a series.
-message EnrolSeriesRequest {
-  // A UUID per tap: a retry saves once (PROTO-CONTRACTS §4).
-  string idempotency_key = 1;
-  // Empty for the caller's own.
-  string student_id = 2;
-  // Any offering of the series.
-  string offering_id = 3;
-  // The number of the first epoch to enrol in; the epochs before it are left out.
-  int32 from_epoch_number = 4;
-  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
-  optional schulkern.core.v1.Role view = 5;
-}
-
-// The enrolments of a series action.
-message EnrolSeriesResponse {
-  // One enrolment per epoch enrolled in, in the order of the epochs.
-  repeated Enrolment enrolments = 1;
-  // The number of the epoch of each enrolment, in the same order.
-  repeated int32 epoch_numbers = 2;
-}
-
 // The answer to an enrolment.
 message EnrolResponse {
   // The new enrolment with its status and warnings.
@@ -1045,56 +990,4 @@ message DecideEnrolmentRequest {
 message DecideEnrolmentResponse {
   // The enrolment after the decision, with its new status.
   PendingEnrolment decided = 1;
-}
-
-// Removes a student from a whole-year series from an epoch on, or from one epoch only.
-message RemoveFromSeriesRequest {
-  // A UUID per confirmation: a retry saves once (PROTO-CONTRACTS §4).
-  string idempotency_key = 1;
-  // The student (UUID).
-  string student_id = 2;
-  // Any offering of the series (UUID).
-  string offering_id = 3;
-  // The number of the first epoch that ends; the epochs before it stay. It is not an epoch that has ended.
-  int32 from_epoch_number = 4;
-  // Why; required, at most 500 characters.
-  string reason = 5;
-  // Ends only the epoch from_epoch_number (*Für diese Epoche abmelden*, slice 2D.24, for example for a camp); the later epochs stay.
-  bool only_this_epoch = 6;
-}
-
-// The epochs that ended.
-message RemoveFromSeriesResponse {
-  // The numbers of the epochs whose enrolment ended, in order.
-  repeated int32 epoch_numbers = 1;
-}
-
-// Asks what a student holds in a whole-year series.
-message GetSeriesEnrolmentsRequest {
-  // The student (UUID).
-  string student_id = 1;
-  // Any offering of the series (UUID).
-  string offering_id = 2;
-}
-
-// One enrolment of the student in an offering of the series.
-message SeriesEnrolment {
-  // The number of the epoch.
-  int32 epoch_number = 1;
-  // The offering of that epoch (UUID).
-  string offering_id = 2;
-  // The state of the enrolment.
-  EnrolmentStatus status = 3;
-  // The epoch has started: ending it counts as withdrawn.
-  bool started = 4;
-  // The epoch has ended: it cannot be chosen and stays.
-  bool ended = 5;
-}
-
-// What the student holds in the series.
-message GetSeriesEnrolmentsResponse {
-  // The title of the module of the series.
-  string title = 1;
-  // The active enrolments of the student in the series, by epoch.
-  repeated SeriesEnrolment enrolments = 2;
 }

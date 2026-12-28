@@ -54,8 +54,7 @@ enum NotTakenReason {
   NOT_TAKEN_REASON_CLASH = 5;
   // Her level copies no enrolments.
   NOT_TAKEN_REASON_LEVEL = 6;
-  // The offering belongs to a whole-year series, which is enrolled as a whole.
-  NOT_TAKEN_REASON_SERIES = 7;
+  reserved 7;
   // Her coach has confirmed her plan of the epoch already: a confirmed plan is not changed by a copy.
   NOT_TAKEN_REASON_PLAN_CONFIRMED = 8;
 }

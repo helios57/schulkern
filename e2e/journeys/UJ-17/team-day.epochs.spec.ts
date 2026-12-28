@@ -13,12 +13,16 @@ import { absencesOf, block, openTeam, rowOf, standIn, teamWorld, weekdayOf } fro
 import { openEpochs } from '../../fixtures/epoch-groups';
 import { epochOf, offer } from '../../fixtures/warnings';
 import { noticeCount } from '../../fixtures/weekplans';
-import { noraGuardian, petraEmail } from '../../fixtures/whole-year';
 
 // UJ-17.S245 to S252, E248 (issue 565, feature epochs, boards DaySheet, OfferingEdit, Modules): the view *Team* of *Tagblatt* on Monday 2026-11-02 at Lernwil with the
 // *Orientierungsschule*. Andrea Brunner is the secretary, Lukas Meier and Petra Lang teachers there, Simon Hunziker one of the other site.
 
 const service = TeamDayServiceDefinition;
+/** Petra Lang's address. */
+const petraEmail = (): string => seed.roster.staff.find((s) => s.name === 'Petra Lang')!.email;
+/** The first guardian with an account of Nora (UP-01). */
+const noraGuardian = () =>
+  seed.roster.guardians.find((g) => g.status === 'ACTIVE' && g.children.split(', ').includes('Norah Keller'))!;
 const LESSON = 'Geschichte: Entdeckungen';
 const TODAY = day('2026-11-02');
 

@@ -76,7 +76,7 @@ func TestFollowed_everyWay(t *testing.T) {
 			})
 		}
 	}
-	reaches := map[string]bool{"changed": true, "announce": true}
+	reaches := map[string]bool{"changed": true}
 	for again := true; again; {
 		again = false
 		for fn, list := range calls {
