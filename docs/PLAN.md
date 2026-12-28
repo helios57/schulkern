@@ -265,6 +265,8 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 
 | Lane | Bundle | Issues | What they share |
 | :---: | :--- | :--- | :--- |
+| A | Team view and marks | #565, #561 | the day sheet and the staff plan |
+| A | Offerings of the care team | #567 with #566 | rights that follow the offering, and the walk over every command |
 | A | Chores | #520 with #205 | the chore lists with settings per level, after the check-in |
 | A | Pickup and missing | #306, #309, #370, #371, #372, #313, #289 | who may fetch a child, and what follows when one is missing |
 | A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369, #322 | trips, care groups and urgent alarms |
