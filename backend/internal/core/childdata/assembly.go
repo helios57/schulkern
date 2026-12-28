@@ -5,6 +5,7 @@ package childdata
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -40,6 +41,18 @@ func Teachers(hooks *people.Hooks) func(ctx context.Context, tx pgx.Tx, now time
 	}
 }
 
+// readers are what TeachersEach has said to one question for several fields (OneQuestion).
+type readers map[string]map[string]bool
+
+type readersKey struct{}
+
+// OneQuestion returns a context for asking who reads several fields one after the other: TeachersEach then works out whom a person teaches and coaches for the
+// first of them, and says the same for the others. It lives as long as that one question of one call, in one transaction that changes nothing in between; whoever
+// reads or writes values asks without it.
+func OneQuestion(ctx context.Context) context.Context {
+	return context.WithValue(ctx, readersKey{}, readers{})
+}
+
 // TeachersEach is Teachers for several children at once.
 func TeachersEach(hooks *people.Hooks) func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, students []string) (map[string]bool, error) {
 	return func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, students []string) (map[string]bool, error) {
@@ -54,6 +67,11 @@ func TeachersEach(hooks *people.Hooks) func(ctx context.Context, tx pgx.Tx, now 
 			return out, nil
 		}
 		today := command.Today(now)
+		said, _ := ctx.Value(readersKey{}).(readers)
+		question := p.UserID + " " + command.ISO(today) + " " + strings.Join(students, " ")
+		if out, ok := said[question]; ok {
+			return maps.Clone(out), nil
+		}
 		here, _, err := attending.At(ctx, tx, today, students...)
 		if err != nil {
 			return nil, err
@@ -80,6 +98,9 @@ func TeachersEach(hooks *people.Hooks) func(ctx context.Context, tx pgx.Tx, now 
 			for _, id := range ids {
 				out[id] = rel.Coachees[id] || rel.ClassMembers[id] || slices.ContainsFunc(taught, func(t people.Teaches) bool { return t.Student == id })
 			}
+		}
+		if said != nil {
+			said[question] = maps.Clone(out)
 		}
 		return out, nil
 	}

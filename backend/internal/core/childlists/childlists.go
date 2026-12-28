@@ -235,11 +235,12 @@ func (s *Service) offered(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	}
 	words := childdata.Words{Locale: locale}
 	var out []*corev1.ChildListField
+	one := childdata.OneQuestion(ctx)
 	for _, f := range fields {
 		if f.Personal || f.Key == childdata.KeyClass {
 			continue
 		}
-		may, err := f.ReadableOf(ctx, tx, now, p, others)
+		may, err := f.ReadableOf(one, tx, now, p, others)
 		if err != nil {
 			return nil, err
 		}
