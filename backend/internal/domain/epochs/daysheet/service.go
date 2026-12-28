@@ -30,18 +30,15 @@ func localDate(t time.Time) *commonv1.LocalDate {
 	return &commonv1.LocalDate{Year: int32(t.Year()), Month: int32(t.Month()), Day: int32(t.Day())}
 }
 
-// facts are the relations that let a teacher mark students, by the student: she teaches her in an offering of the epoch (confirmed), acts as her coach on
+// facts are the relations that let a teacher mark students, by the student: she teaches her in the epoch (taughtSQL), acts as her coach on
 // the day, also as a coach's deputy (authz.Relations.CoachOf), or has the student's site and level as one of her own places (lists.Reader.OwnPlaces, to which
 // the students of her offerings count too). That last one never holds for an own child, about whom she knows what a guardian does (people.OwnChildren).
-func (s *Service) facts(ctx context.Context, db catalog.DB, now time.Time, epochID string, day time.Time, user string) (map[string]authz.NotThereFacts, error) {
+func (s *Service) facts(ctx context.Context, db catalog.DB, now time.Time, day time.Time, user string) (map[string]authz.NotThereFacts, error) {
 	r := &reader{ctx: ctx, db: db}
 	teaches := map[string]bool{}
 	for _, id := range rows(r, `
-		SELECT DISTINCT pl.student_id::text
-		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-		JOIN module_offering_teachers t ON t.offering_id = en.offering_id
-		WHERE pl.epoch_id = $1::uuid AND en.status = 'CONFIRMED' AND t.user_id = $2::uuid`,
-		func(row pgx.CollectableRow) (id string, err error) { return id, row.Scan(&id) }, epochID, user) {
+		SELECT DISTINCT x.student_id::text FROM (`+taughtSQL+`) x WHERE x.user_id = $2::uuid`,
+		func(row pgx.CollectableRow) (id string, err error) { return id, row.Scan(&id) }, dateText(day), user) {
 		teaches[id] = true
 	}
 	if r.err != nil {
@@ -118,7 +115,7 @@ func (s *Service) GetDaySheet(ctx context.Context, req *epochsv1.GetDaySheetRequ
 	}
 	var known map[string]authz.NotThereFacts
 	if p.Roles&authz.Office == 0 {
-		if known, err = s.facts(ctx, s.db, now, v.epoch.ID, v.refDay(now), p.UserID); err != nil {
+		if known, err = s.facts(ctx, s.db, now, v.refDay(now), p.UserID); err != nil {
 			return nil, s.done("reading the relations", err)
 		}
 	}
@@ -347,7 +344,7 @@ func (s *Service) target(ctx context.Context, tx pgx.Tx, now time.Time, p sessio
 	// The relationship comes before anything that tells whether the student exists or is enrolled: a teacher without one learns nothing.
 	var known map[string]authz.NotThereFacts
 	if p.Roles&authz.Office == 0 {
-		if known, err = s.facts(ctx, tx, now, e.ID, day, p.UserID); err != nil {
+		if known, err = s.facts(ctx, tx, now, day, p.UserID); err != nil {
 			return day, "", err
 		}
 	}

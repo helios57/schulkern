@@ -221,6 +221,19 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.EpochCopyService/GetTakenAlong":      ActionEpochsPrepare,
 	"/schulkern.epochs.v1.EpochCopyService/ChangeTakenAlong":   ActionEpochsPrepare,
 	"/schulkern.epochs.v1.EpochCopyService/SaveEpochPreparers": ActionSettings,
+	// The special days (issue #562): the service decides who prepares epochs, whose offering it is and who enrols a child.
+	"/schulkern.epochs.v1.SpecialDayService/ListSpecialDays":         ActionModulesRead,
+	"/schulkern.epochs.v1.SpecialDayService/GetSpecialDay":           ActionModulesRead,
+	"/schulkern.epochs.v1.SpecialDayService/SaveSpecialDay":          ActionEpochsPrepare,
+	"/schulkern.epochs.v1.SpecialDayService/ReleaseSpecialDay":       ActionEpochsPrepare,
+	"/schulkern.epochs.v1.SpecialDayService/DeleteSpecialDay":        ActionEpochsPrepare,
+	"/schulkern.epochs.v1.SpecialDayService/SaveSpecialOffering":     ActionModulesWrite,
+	"/schulkern.epochs.v1.SpecialDayService/ReleaseSpecialOffering":  ActionModulesWrite,
+	"/schulkern.epochs.v1.SpecialDayService/DeleteSpecialOffering":   ActionModulesWrite,
+	"/schulkern.epochs.v1.SpecialDayService/ListSpecialParticipants": ActionModulesRead,
+	"/schulkern.epochs.v1.SpecialDayService/SetSpecialEnrolment":     ActionPlanBuild,
+	"/schulkern.epochs.v1.SpecialDayService/SetOfferingCover":        ActionSettings,
+	"/schulkern.epochs.v1.SpecialDayService/GetSpecialWeek":          ActionPlanBuild,
 	// The level and site of the catalog view (slice 2E.8): every teacher and the school admin, for her own choice.
 	"/schulkern.epochs.v1.CatalogService/SetCatalogScope": ActionCatalogScope,
 

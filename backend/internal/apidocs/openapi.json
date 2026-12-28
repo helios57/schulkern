@@ -26174,6 +26174,60 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.DeleteSpecialDayRequest": {
+        "description": "Deletes a special day.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "Repeats the same request without a second effect (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the caller saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "specialDayId": {
+            "description": "The special day (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.DeleteSpecialDayResponse": {
+        "description": "The special day is gone.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.DeleteSpecialOfferingRequest": {
+        "description": "Deletes an offering of a special day.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "Repeats the same request without a second effect (UUID).",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The offering (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the caller saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.DeleteSpecialOfferingResponse": {
+        "description": "The offering is gone.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.epochs.v1.DeleteTimeEntryRequest": {
         "description": "The request of DeleteTimeEntry.",
         "properties": {
@@ -29117,6 +29171,110 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetSpecialDayRequest": {
+        "description": "Asks for one special day.",
+        "properties": {
+          "specialDayId": {
+            "description": "The ID (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSpecialDayResponse": {
+        "description": "One special day.",
+        "properties": {
+          "canDecide": {
+            "description": "Whether the caller decides about the clashes, and chooses the teachers of an offering.",
+            "type": "boolean"
+          },
+          "canEdit": {
+            "description": "Whether the caller changes the special day.",
+            "type": "boolean"
+          },
+          "canOffer": {
+            "description": "Whether the caller may add an offering.",
+            "type": "boolean"
+          },
+          "clashes": {
+            "description": "The offerings of the epoch its teachers cannot hold then; for who makes special days.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialClash"
+            },
+            "type": "array"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDay",
+            "description": "The special day."
+          },
+          "offerings": {
+            "description": "Its offerings by day and time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialOffering"
+            },
+            "type": "array"
+          },
+          "rooms": {
+            "description": "The rooms to choose from.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayOption"
+            },
+            "type": "array"
+          },
+          "teachers": {
+            "description": "The teachers to choose from.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayOption"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSpecialWeekRequest": {
+        "description": "Asks for the special days of a child, or of the calling teacher.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch (UUID).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child (UUID); empty is the caller: the student herself, or the teacher.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view of the page, for a person with several roles: she reads as a parent or as staff. It never gives a right.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSpecialWeekResponse": {
+        "description": "The special days.",
+        "properties": {
+          "weeks": {
+            "description": "They by their first day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialWeek"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetStudentFeedbackRequest": {
         "description": "Asks for the feedback of a student's offerings in an epoch.",
         "properties": {
@@ -31035,6 +31193,98 @@
             "description": "The Mondays of the school weeks of the epoch, in order.",
             "items": {
               "$ref": "#/components/schemas/schulkern.common.v1.LocalDate"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSpecialDaysRequest": {
+        "description": "Asks for the special days of the school year of an epoch.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch (UUID); empty is the running or the next one.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSpecialDaysResponse": {
+        "description": "The special days.",
+        "properties": {
+          "canEdit": {
+            "description": "Whether the caller makes and changes special days.",
+            "type": "boolean"
+          },
+          "classes": {
+            "description": "The classes to choose from; for who makes special days.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayOption"
+            },
+            "type": "array"
+          },
+          "days": {
+            "description": "The special days by their first day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDay"
+            },
+            "type": "array"
+          },
+          "epochs": {
+            "description": "The epochs of the school year.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialEpoch"
+            },
+            "type": "array"
+          },
+          "grids": {
+            "description": "The time grids whose times can be taken over.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialGrid"
+            },
+            "type": "array"
+          },
+          "levels": {
+            "description": "The levels to choose from.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayOption"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites to choose from.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayOption"
+            },
+            "type": "array"
+          },
+          "students": {
+            "description": "The children to choose from, \"Mia F. (4a)\"; for who makes special days.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayOption"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSpecialParticipantsRequest": {
+        "description": "Asks for the children of an offering.",
+        "properties": {
+          "offeringId": {
+            "description": "The offering (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListSpecialParticipantsResponse": {
+        "description": "The children of an offering.",
+        "properties": {
+          "children": {
+            "description": "The children the special day holds for on a day of the offering: the enrolled ones first, then by class and name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialParticipant"
             },
             "type": "array"
           }
@@ -33718,6 +33968,70 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ReleaseSpecialDayRequest": {
+        "description": "Releases a special day.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "Repeats the same request without a second effect (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the caller saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "specialDayId": {
+            "description": "The special day (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ReleaseSpecialDayResponse": {
+        "description": "The special day as released.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDay",
+            "description": "The special day."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ReleaseSpecialOfferingRequest": {
+        "description": "Releases an offering of a special day.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "Repeats the same request without a second effect (UUID).",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The offering (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the caller saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ReleaseSpecialOfferingResponse": {
+        "description": "The offering as released.",
+        "properties": {
+          "offering": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialOffering",
+            "description": "The offering."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.RemovalRequest": {
         "description": "A teacher's request to take a student out of a module: *Bitte abmelden* on the completion sheet.",
         "properties": {
@@ -35296,6 +35610,89 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SaveSpecialDayRequest": {
+        "description": "Makes or changes a special day.",
+        "properties": {
+          "fields": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayFields",
+            "description": "What it says."
+          },
+          "idempotencyKey": {
+            "description": "Repeats the same request without a second effect (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the form was opened with; 0 for a new one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "specialDayId": {
+            "description": "The special day (UUID); empty makes a new one.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveSpecialDayResponse": {
+        "description": "The special day as saved.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDay",
+            "description": "The special day."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveSpecialOfferingRequest": {
+        "description": "Makes or changes an offering of a special day.",
+        "properties": {
+          "fields": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialOfferingFields",
+            "description": "What it says; without teachers a teacher holds it herself."
+          },
+          "idempotencyKey": {
+            "description": "Repeats the same request without a second effect (UUID).",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The offering (UUID); empty makes a new one.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the form was opened with; 0 for a new one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "specialDayId": {
+            "description": "The special day (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveSpecialOfferingResponse": {
+        "description": "The offering as saved.",
+        "properties": {
+          "busy": {
+            "description": "What else takes place in its room or with its teachers at its time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialBusy"
+            },
+            "type": "array"
+          },
+          "offering": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialOffering",
+            "description": "The offering."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SaveSurveyRequest": {
         "description": "Creates a survey or changes its days.",
         "properties": {
@@ -36395,6 +36792,49 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SetOfferingCoverRequest": {
+        "description": "Decides about an offering of the epoch on a day.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "dropped": {
+            "description": "It does not take place.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "Repeats the same request without a second effect (UUID).",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The offering of the epoch (UUID).",
+            "type": "string"
+          },
+          "specialDayId": {
+            "description": "The special day the teacher is at (UUID).",
+            "type": "string"
+          },
+          "substituteId": {
+            "description": "Who holds it instead (UUID); empty with dropped false takes the decision back.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetOfferingCoverResponse": {
+        "description": "The clashes as they are now.",
+        "properties": {
+          "clashes": {
+            "description": "The clashes of the special day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialClash"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SetReportTargetPrintRequest": {
         "description": "The request of SetReportTargetPrint.",
         "properties": {
@@ -36416,6 +36856,62 @@
       "schulkern.epochs.v1.SetReportTargetPrintResponse": {
         "description": "The answer of SetReportTargetPrint.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetSpecialEnrolmentRequest": {
+        "description": "Enrols a child or takes her out.",
+        "properties": {
+          "enrolled": {
+            "description": "Whether she is enrolled from now on.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "Repeats the same request without a second effect (UUID).",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The offering (UUID).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child (UUID).",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view of the page, for a person with several roles: a teacher enrols her own child as a parent there. It never gives a right.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetSpecialEnrolmentResponse": {
+        "description": "The enrolment as it is now.",
+        "properties": {
+          "state": {
+            "description": "Its state; unspecified when she is not enrolled.",
+            "enum": [
+              "SPECIAL_ENROLMENT_STATE_UNSPECIFIED",
+              "SPECIAL_ENROLMENT_STATE_PENDING",
+              "SPECIAL_ENROLMENT_STATE_REQUESTED",
+              "SPECIAL_ENROLMENT_STATE_CONFIRMED",
+              "SPECIAL_ENROLMENT_STATE_WAITLISTED"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "schulkern.epochs.v1.SetTargetBandRequest": {
@@ -36507,6 +37003,466 @@
             "description": "What her plan counts after the change, in tenths.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialBusy": {
+        "description": "Something at the same time in the room of an offering or with one of its teachers.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "room": {
+            "description": "Whether it is the room; otherwise it is a teacher.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialClash": {
+        "description": "An offering of the epoch whose teacher holds an offering of the special day at the same time, while it goes on for other children.",
+        "properties": {
+          "children": {
+            "description": "How many children it goes on for.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "dropped": {
+            "description": "It does not take place on that day.",
+            "type": "boolean"
+          },
+          "endsAt": {
+            "description": "Its end, \"HH:MM\".",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The offering of the epoch (UUID).",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its beginning, \"HH:MM\".",
+            "type": "string"
+          },
+          "substituteId": {
+            "description": "Who holds it instead (UUID); empty for nobody.",
+            "type": "string"
+          },
+          "substituteName": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "teacherNames": {
+            "description": "The teachers who are at the special day.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialDay": {
+        "description": "A special day.",
+        "properties": {
+          "audience": {
+            "description": "The names of whom it holds for: \"Mittelstufe, Spielhausen\", a class, a child.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "children": {
+            "description": "How many children it holds for.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "drawn": {
+            "description": "Whether its draw has run.",
+            "type": "boolean"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayFields",
+            "description": "What it says."
+          },
+          "id": {
+            "description": "The ID (UUID).",
+            "type": "string"
+          },
+          "released": {
+            "description": "Whether it is released.",
+            "type": "boolean"
+          },
+          "rowVersion": {
+            "description": "The version for the next change.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "windowOpen": {
+            "description": "Whether its window is open now.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialDayFields": {
+        "description": "What a special day says.",
+        "properties": {
+          "classIds": {
+            "description": "The classes it holds for (UUID).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "epochId": {
+            "description": "The epoch it lies in (UUID); it never changes.",
+            "type": "string"
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "inYearReport": {
+            "description": "Whether the year reports show it with the offerings a child attended.",
+            "type": "boolean"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day."
+          },
+          "name": {
+            "description": "\"Projektwoche Wald\", at most 80 characters.",
+            "type": "string"
+          },
+          "places": {
+            "description": "The sites and levels it holds for.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayPlace"
+            },
+            "type": "array"
+          },
+          "studentIds": {
+            "description": "The single children it holds for (UUID).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "times": {
+            "description": "Its times.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayTime"
+            },
+            "type": "array"
+          },
+          "windowCloses": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it closes; the draw follows."
+          },
+          "windowOpens": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the enrolment window opens."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialDayOption": {
+        "description": "Something to choose from.",
+        "properties": {
+          "id": {
+            "description": "The ID (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialDayPlace": {
+        "description": "A place a special day holds for: a site, a level, or a level at a site.",
+        "properties": {
+          "levelId": {
+            "description": "The level (UUID); empty is every level.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site (UUID); empty is every site.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialDayTime": {
+        "description": "A time of the timetable of a special day.",
+        "properties": {
+          "endsAt": {
+            "description": "The end, \"HH:MM\".",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "The beginning, \"HH:MM\".",
+            "type": "string"
+          },
+          "weekday": {
+            "description": "1 (Monday) to 5 (Friday); 0 is every day.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialEpoch": {
+        "description": "An epoch a special day can lie in.",
+        "properties": {
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its first day."
+          },
+          "id": {
+            "description": "The ID (UUID).",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its last day."
+          },
+          "number": {
+            "description": "Its number.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialGrid": {
+        "description": "A time grid with its times.",
+        "properties": {
+          "id": {
+            "description": "The ID (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "times": {
+            "description": "Its time windows, without the fixed blocks.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialDayTime"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialOffering": {
+        "description": "An offering of a special day.",
+        "properties": {
+          "canEdit": {
+            "description": "Whether the caller changes it.",
+            "type": "boolean"
+          },
+          "enrolled": {
+            "description": "How many children have a place; 0 for a family.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialOfferingFields",
+            "description": "What it says."
+          },
+          "id": {
+            "description": "The ID (UUID).",
+            "type": "string"
+          },
+          "released": {
+            "description": "Whether it is released.",
+            "type": "boolean"
+          },
+          "roomName": {
+            "description": "The name of the room.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version for the next change.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "specialDayId": {
+            "description": "The special day (UUID).",
+            "type": "string"
+          },
+          "state": {
+            "description": "The enrolment of the child asked for; unspecified when she has none.",
+            "enum": [
+              "SPECIAL_ENROLMENT_STATE_UNSPECIFIED",
+              "SPECIAL_ENROLMENT_STATE_PENDING",
+              "SPECIAL_ENROLMENT_STATE_REQUESTED",
+              "SPECIAL_ENROLMENT_STATE_CONFIRMED",
+              "SPECIAL_ENROLMENT_STATE_WAITLISTED"
+            ],
+            "type": "string"
+          },
+          "teacherNames": {
+            "description": "The names of who holds it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "waiting": {
+            "description": "How many wait for a decision, the draw or a place; 0 for a family.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialOfferingFields": {
+        "description": "What an offering of a special day says.",
+        "properties": {
+          "days": {
+            "description": "The days it takes place on, all of them days of the special day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.common.v1.LocalDate"
+            },
+            "type": "array"
+          },
+          "description": {
+            "description": "What the children do, at most 1000 characters.",
+            "type": "string"
+          },
+          "endsAt": {
+            "description": "The end, \"HH:MM\".",
+            "type": "string"
+          },
+          "maxParticipants": {
+            "description": "How many children have a place; 0 is no limit.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "roomId": {
+            "description": "The room (UUID); empty is none.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "The beginning, \"HH:MM\".",
+            "type": "string"
+          },
+          "teacherIds": {
+            "description": "Who holds it (UUID).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "\"Hütte bauen\", at most 100 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialParticipant": {
+        "description": "A child an offering is for.",
+        "properties": {
+          "canChange": {
+            "description": "Whether the caller enrols her or takes her out.",
+            "type": "boolean"
+          },
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "elsewhere": {
+            "description": "Her other offering of the special day at the same time; empty for none.",
+            "type": "string"
+          },
+          "name": {
+            "description": "\"Mia F.\".",
+            "type": "string"
+          },
+          "state": {
+            "description": "Her enrolment here; unspecified when she has none.",
+            "enum": [
+              "SPECIAL_ENROLMENT_STATE_UNSPECIFIED",
+              "SPECIAL_ENROLMENT_STATE_PENDING",
+              "SPECIAL_ENROLMENT_STATE_REQUESTED",
+              "SPECIAL_ENROLMENT_STATE_CONFIRMED",
+              "SPECIAL_ENROLMENT_STATE_WAITLISTED"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SpecialWeek": {
+        "description": "A released special day as a child or a teacher sees it.",
+        "properties": {
+          "canEnrol": {
+            "description": "Whether the caller enrols the child.",
+            "type": "boolean"
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its first day."
+          },
+          "id": {
+            "description": "The ID (UUID).",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its last day."
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "offerings": {
+            "description": "Its released offerings by day and time; of a teacher her own ones.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialOffering"
+            },
+            "type": "array"
+          },
+          "windowCloses": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it closes."
+          },
+          "windowOpen": {
+            "description": "Whether it is open now.",
+            "type": "boolean"
+          },
+          "windowOpens": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the enrolment window opens."
           }
         },
         "type": "object"
@@ -93253,6 +94209,1074 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/DeleteSpecialDay": {
+      "post": {
+        "description": "Deletes a special day with its offerings and enrolments (who may save it): the usual plan holds again. Of a released one everybody concerned hears once. NOT_FOUND \"special_day\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: prepare, copy, take the children along\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_DeleteSpecialDay",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "specialDayId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.DeleteSpecialDayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.DeleteSpecialDayResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Deletes a special day with its offerings and enrolments (who may save it): the usual plan holds again.",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.prepare",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: prepare, copy, take the children along",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "special_day",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/DeleteSpecialOffering": {
+      "post": {
+        "description": "Deletes an offering of a special day (who may save it); its children hear of it when both are released. NOT_FOUND \"offering\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_DeleteSpecialOffering",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.DeleteSpecialOfferingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.DeleteSpecialOfferingResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Deletes an offering of a special day (who may save it); its children hear of it when both are released.",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.modules.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "offering",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/GetSpecialDay": {
+      "post": {
+        "description": "One special day with its offerings, for the staff: a draft of an offering is seen by its teachers and by who prepares epochs. NOT_FOUND \"special_day\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_GetSpecialDay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "specialDayId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetSpecialDayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetSpecialDayResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "One special day with its offerings, for the staff: a draft of an offering is seen by its teachers and by who prepares epochs.",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.modules.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "special_day"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/GetSpecialWeek": {
+      "post": {
+        "description": "The released special days of a child in an epoch with their offerings and her enrolments: whoever reads her plan. Without a child a teacher gets the released special days in which she holds an offering, with her own offerings alone. INVALID_ARGUMENT \"epoch_id\" or \"student_id\"; PERMISSION_DENIED \"student\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_GetSpecialWeek",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetSpecialWeekRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetSpecialWeekResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The released special days of a child in an epoch with their offerings and her enrolments: whoever reads her plan.",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.plan.build",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch plan: build and submit",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "epoch_id",
+          "student_id",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/ListSpecialDays": {
+      "post": {
+        "description": "The special days of a school year's epochs, drafts too, for the staff. INVALID_ARGUMENT \"epoch_id\"; NOT_FOUND \"epoch\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_ListSpecialDays",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListSpecialDaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListSpecialDaysResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The special days of a school year's epochs, drafts too, for the staff.",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.modules.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "epoch_id",
+          "epoch"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/ListSpecialParticipants": {
+      "post": {
+        "description": "The children an offering is for, with their enrolment, for the staff. NOT_FOUND \"offering\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_ListSpecialParticipants",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListSpecialParticipantsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListSpecialParticipantsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The children an offering is for, with their enrolment, for the staff.",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.modules.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "offering"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/ReleaseSpecialDay": {
+      "post": {
+        "description": "Releases a special day (who may save it): from now on it holds, and the children and their parents get one notice. NOT_FOUND \"special_day\"; ABORTED \"stale\"; FAILED_PRECONDITION \"year_not_released\" while its school year is in preparation.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: prepare, copy, take the children along\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_ReleaseSpecialDay",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "specialDayId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ReleaseSpecialDayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ReleaseSpecialDayResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Releases a special day (who may save it): from now on it holds, and the children and their parents get one notice.",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.prepare",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: prepare, copy, take the children along",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "special_day",
+          "stale",
+          "year_not_released"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/ReleaseSpecialOffering": {
+      "post": {
+        "description": "Releases an offering of a special day (who may save it). NOT_FOUND \"offering\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_ReleaseSpecialOffering",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ReleaseSpecialOfferingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ReleaseSpecialOfferingResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Releases an offering of a special day (who may save it).",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.modules.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "offering",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/SaveSpecialDay": {
+      "post": {
+        "description": "Makes or changes a special day (the school admin and who prepares epochs, everybody else is PERMISSION_DENIED \"preparer\"; once per idempotency key). A change of a released one is told once to everybody it held or holds for, and to its teachers. INVALID_ARGUMENT \"idempotency_key\", \"name\", \"days\" (outside the epoch, or backwards), \"audience\" (nobody chosen, or something unknown), \"times\", \"window\"; NOT_FOUND \"epoch\" or \"special_day\"; ABORTED \"stale\"; FAILED_PRECONDITION \"offering_days\" when an offering has a day that would be outside, \"drawn\" when the window would move after the draw.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: prepare, copy, take the children along\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_SaveSpecialDay",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "specialDayId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "fields": {
+                  "epochId": "\u003cid from a List... answer\u003e",
+                  "name": "\u003cname\u003e",
+                  "firstDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "lastDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "places": [
+                    {
+                      "siteId": "\u003cid from a List... answer\u003e",
+                      "levelId": "\u003cid from a List... answer\u003e"
+                    }
+                  ],
+                  "classIds": [
+                    "\u003cid from a List... answer\u003e"
+                  ],
+                  "studentIds": [
+                    "\u003cid from a List... answer\u003e"
+                  ],
+                  "times": [
+                    {
+                      "weekday": "\u003cnumber\u003e",
+                      "startsAt": "\u003cstarts at\u003e",
+                      "endsAt": "\u003cends at\u003e"
+                    }
+                  ],
+                  "windowOpens": "\u003ctime, RFC 3339\u003e",
+                  "windowCloses": "\u003ctime, RFC 3339\u003e",
+                  "inYearReport": "\u003ctrue or false: ask the person\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSpecialDayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSpecialDayResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Makes or changes a special day (the school admin and who prepares epochs, everybody else is PERMISSION_DENIED \"preparer\"; once per idempotency key).",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.prepare",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: prepare, copy, take the children along",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "preparer",
+          "idempotency_key",
+          "name",
+          "days",
+          "audience",
+          "times",
+          "window",
+          "epoch",
+          "special_day",
+          "stale",
+          "offering_days",
+          "drawn"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/SaveSpecialOffering": {
+      "post": {
+        "description": "Makes or changes an offering of a special day: a teacher her own ones, the school admin all. A change of a released one of a released special day is told once to its children and parents. The answer names what else takes place in the room or with the teachers then; it is saved all the same. INVALID_ARGUMENT \"idempotency_key\", \"title\", \"description\", \"days\", \"times\", \"room\", \"teachers\", \"max\"; NOT_FOUND \"special_day\" or \"offering\"; PERMISSION_DENIED \"offering\" for somebody else's; ABORTED \"stale\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_SaveSpecialOffering",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "specialDayId": "\u003cid from a List... answer\u003e",
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "fields": {
+                  "title": "\u003ctitle\u003e",
+                  "description": "\u003cdescription\u003e",
+                  "days": [
+                    {
+                      "year": "\u003cnumber\u003e",
+                      "month": "\u003cnumber\u003e",
+                      "day": "\u003cnumber\u003e"
+                    }
+                  ],
+                  "startsAt": "\u003cstarts at\u003e",
+                  "endsAt": "\u003cends at\u003e",
+                  "roomId": "\u003cid from a List... answer\u003e",
+                  "maxParticipants": "\u003cnumber\u003e",
+                  "teacherIds": [
+                    "\u003cid from a List... answer\u003e"
+                  ]
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSpecialOfferingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSpecialOfferingResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Makes or changes an offering of a special day: a teacher her own ones, the school admin all.",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.modules.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "title",
+          "description",
+          "days",
+          "times",
+          "room",
+          "teachers",
+          "max",
+          "special_day",
+          "offering",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/SetOfferingCover": {
+      "post": {
+        "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. INVALID_ARGUMENT \"idempotency_key\", \"date\", \"substitute\" (no teacher, or one of the offering); NOT_FOUND \"special_day\", \"offering\" when there is no such clash; FAILED_PRECONDITION \"not_released\" while the special day is a draft.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_SetOfferingCover",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "specialDayId": "\u003cid from a List... answer\u003e",
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "date": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "dropped": "\u003ctrue or false: ask the person\u003e",
+                "substituteId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SetOfferingCoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SetOfferingCoverResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "date",
+          "substitute",
+          "special_day",
+          "offering",
+          "not_released"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.SpecialDayService/SetSpecialEnrolment": {
+      "post": {
+        "description": "Enrols a child in an offering, or takes her out (once per idempotency key): who of the family does it on her level, her coach, the school admin and the secretary, and the teachers of the offering on every level. Before the window only the staff; after it, or at the time of another offering of hers, a family's entry waits for the teacher or the coach, who enrols or takes out. With a maximum the draw at the end of the window decides, but for what the teachers and the school admin enter, which holds at once. INVALID_ARGUMENT \"idempotency_key\"; NOT_FOUND \"offering\" (a draft too) or \"student\" (the special day does not hold for her); PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"not_open\" before the window, \"closed\" when a family gives a place back after it, \"full\" when the teacher's place is over the maximum, \"over\" when its last day has passed.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "SpecialDayService_SetSpecialEnrolment",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "enrolled": "\u003ctrue or false: ask the person\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SetSpecialEnrolmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SetSpecialEnrolmentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Enrols a child in an offering, or takes her out (once per idempotency key): who of the family does it on her level, her coach, the school admin and the secretary, and the teachers of the offering on every level.",
+        "tags": [
+          "SpecialDayService"
+        ],
+        "x-schulkern-action": "epochs.plan.build",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch plan: build and submit",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "offering",
+          "student",
+          "not_open",
+          "closed",
+          "full",
+          "over"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.SurveyService/AnswerSurvey": {
       "post": {
         "description": "Stores the answers of one student, once and for good. The answers carry no person, time or order, and nothing in the response, the events or the stored command holds one. Errors: as GetSurveyForm, and ALREADY_EXISTS \"answered\" (also by the other parent or on another device); FAILED_PRECONDITION \"offering\" for an offering she is not confirmed in and \"coach\" when her coach is another one than the form named (nothing is stored); INVALID_ARGUMENT \"idempotency_key\", \"rating\" (not 1 to 5, an offering twice, a comment without a rating, or not one rating per statement), \"comment\" (over 500 characters), \"empty\" (neither a rating nor a comment).\n\nRights: roles GUARDIAN, STUDENT_OS (row \"Surveys: answer an offering or coach survey\" of PROFILES §3); browser only: a key never calls it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -110343,6 +112367,10 @@
     {
       "description": "The RPCs of schulkern.core.v1.SettingsService.",
       "name": "SettingsService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.SpecialDayService.",
+      "name": "SpecialDayService"
     },
     {
       "description": "The RPCs of schulkern.meals.v1.StaffMealService.",

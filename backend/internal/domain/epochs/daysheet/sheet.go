@@ -146,6 +146,8 @@ type offering struct {
 	Own             bool
 	Start, End      string
 	Subject, Art    int32
+	// Special: an offering of a special day, which stands by its real times and is on every sheet.
+	Special bool
 }
 
 // colour is the colour of the offering's Art, else of its subject (REQ-CUST-ACAD-039); 0 is neutral.
@@ -172,7 +174,30 @@ func placed(o offering, gridID string, windows []window) (at []int, times bool) 
 			at = append(at, i)
 		}
 	}
+	if o.Special && len(at) == 0 {
+		at = nearest(o, windows)
+	}
 	return at, !byWindows
+}
+
+// nearest is the module window that begins closest to an offering of a special day whose times lie in none, so that it is on the sheet all the same.
+func nearest(o offering, windows []window) []int {
+	best, gap := -1, 0
+	for i, w := range windows {
+		if d := minutes(w.Start) - minutes(o.Start); !w.Fixed && (best < 0 || max(d, -d) < gap) {
+			best, gap = i, max(d, -d)
+		}
+	}
+	if best < 0 {
+		return nil
+	}
+	return []int{best}
+}
+
+// minutes is a time of day "HH:MM" as minutes after midnight.
+func minutes(s string) int {
+	t, _ := time.Parse("15:04", s)
+	return t.Hour()*60 + t.Minute()
 }
 
 // cell is one offering of a person in a window.
@@ -336,7 +361,16 @@ func (v *view) refDay(now time.Time) time.Time {
 	return day
 }
 
-// offerings are the released offerings of the weekday with the colours they show (REQ-CUST-ACAD-039).
+// day is the date of the sheet as SQL takes it; nil for a weekday without a date, which shows the model week of the epoch.
+func (v *view) day() *string {
+	if v.date.IsZero() {
+		return nil
+	}
+	d := dateText(v.date)
+	return &d
+}
+
+// offerings are the released offerings of the weekday, on a date those that take place (offering_held), with the colours they show (REQ-CUST-ACAD-039).
 func (v *view) offerings(ctx context.Context, db catalog.DB) ([]offering, error) {
 	r := &reader{ctx: ctx, db: db}
 	offerings := rows(r, `
@@ -350,10 +384,10 @@ func (v *view) offerings(ctx context.Context, db catalog.DB) ([]offering, error)
 		LEFT JOIN subjects s ON s.subject_id = m.subject_id
 		LEFT JOIN time_windows fw ON fw.grid_id = o.grid_id AND fw.weekday = o.weekday AND fw.position = o.first_window
 		LEFT JOIN time_windows lw ON lw.grid_id = o.grid_id AND lw.weekday = o.weekday AND lw.position = o.last_window
-		WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED' AND o.weekday = $2`,
+		WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED' AND o.weekday = $2 AND ($3::date IS NULL OR offering_held(o.offering_id, $3::date))`,
 		func(row pgx.CollectableRow) (o offering, err error) {
 			return o, row.Scan(&o.ID, &o.Title, &o.Grid, &o.First, &o.Last, &o.Own, &o.Start, &o.End, &o.Subject)
-		}, v.epoch.ID, v.weekday)
+		}, v.epoch.ID, v.weekday, v.day())
 	if r.err != nil {
 		return nil, r.err
 	}
@@ -400,20 +434,36 @@ func (v *view) load(ctx context.Context, db catalog.DB, now time.Time) error {
 		student, offering string
 		trial             bool
 	}
-	enrolled := rows(r, `
-		SELECT pl.student_id::text, en.offering_id::text, en.trial
-		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-		WHERE pl.epoch_id = $1::uuid AND en.status = 'CONFIRMED' AND en.offering_id = ANY($2::uuid[])`,
-		func(row pgx.CollectableRow) (e enrolment, err error) {
-			return e, row.Scan(&e.student, &e.offering, &e.trial)
-		}, v.epoch.ID, ids)
+	scanEnrolment := func(row pgx.CollectableRow) (e enrolment, err error) {
+		return e, row.Scan(&e.student, &e.offering, &e.trial)
+	}
+	var enrolled []enrolment
+	if day := v.day(); day == nil {
+		enrolled = rows(r, `
+			SELECT pl.student_id::text, en.offering_id::text, en.trial
+			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+			WHERE pl.epoch_id = $1::uuid AND en.status = 'CONFIRMED' AND en.offering_id = ANY($2::uuid[])`, scanEnrolment, v.epoch.ID, ids)
+	} else {
+		// On a date everybody has what student_lessons and teacher_lessons say: on a special day its offerings, never a self module here.
+		enrolled = rows(r, `SELECT student_id::text, lesson_id::text, trial FROM student_lessons(NULL, $1::date, $1::date) WHERE kind <> 'SELF'`, scanEnrolment, *day)
+		for _, o := range rows(r, `
+			SELECT d.lesson_id::text, d.title, to_char(d.starts_at, 'HH24:MI'), to_char(d.ends_at, 'HH24:MI')
+			FROM lesson_details(ARRAY(SELECT DISTINCT lesson_id FROM teacher_lessons(NULL, $1::date, $1::date) WHERE kind = 'SPECIAL')) d`,
+			func(row pgx.CollectableRow) (o offering, err error) {
+				o.Special = true
+				return o, row.Scan(&o.ID, &o.Title, &o.Start, &o.End)
+			}, *day) {
+			ids, byID[o.ID] = append(ids, o.ID), o
+		}
+	}
 	type teacher struct{ offering, id, name, last, first string }
 	teachers := rows(r, `
-		SELECT t.offering_id::text, u.user_id::text, u.first_name || ' ' || u.last_name, u.last_name, u.first_name
-		FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = ANY($1::uuid[])`,
+		SELECT t.lesson_id::text, u.user_id::text, u.first_name || ' ' || u.last_name, u.last_name, u.first_name
+		FROM (SELECT offering_id AS lesson_id, user_id FROM module_offering_teachers WHERE $2::date IS NULL AND offering_id = ANY($1::uuid[])
+		      UNION ALL SELECT lesson_id, user_id FROM teacher_lessons(NULL, $2::date, $2::date) WHERE lesson_id = ANY($1::uuid[])) t JOIN users u ON u.user_id = t.user_id`,
 		func(row pgx.CollectableRow) (t teacher, err error) {
 			return t, row.Scan(&t.offering, &t.id, &t.name, &t.last, &t.first)
-		}, ids)
+		}, ids, v.day())
 	if r.err != nil {
 		return r.err
 	}
@@ -428,11 +478,22 @@ func (v *view) load(ctx context.Context, db catalog.DB, now time.Time) error {
 			p.Cells[v.windows[i].ID] = append(p.Cells[v.windows[i].ID], c)
 		}
 	}
+	// An offering of a special day has no grid: its teacher is on the sheet of every grid a child of hers has, and everywhere while it has no child.
+	pos := map[string]int{}
+	for i := range students {
+		students[i].Cells = map[string][]cell{}
+		pos[students[i].ID] = i
+	}
+	visits, hers := map[string]bool{}, map[string]bool{}
+	for _, e := range enrolled {
+		_, on := pos[e.student]
+		visits[e.offering], hers[e.offering] = true, hers[e.offering] || on
+	}
 	// The staff first, by last name: whoever teaches an offering of the grid on this weekday.
 	staff := map[string]*person{}
 	var order []teacher
 	for _, t := range teachers {
-		if o := byID[t.offering]; o.Grid != v.grid.ID {
+		if o := byID[t.offering]; !o.Special && o.Grid != v.grid.ID || o.Special && visits[o.ID] && !hers[o.ID] {
 			continue
 		}
 		if staff[t.id] == nil {
@@ -450,11 +511,6 @@ func (v *view) load(ctx context.Context, db catalog.DB, now time.Time) error {
 	})
 	for _, t := range order {
 		v.people = append(v.people, *staff[t.id])
-	}
-	pos := map[string]int{}
-	for i := range students {
-		students[i].Cells = map[string][]cell{}
-		pos[students[i].ID] = i
 	}
 	// Her offerings in the order of their first window, so a cell reads the same on every sheet.
 	slices.SortStableFunc(enrolled, func(a, b enrolment) int { return strings.Compare(byID[a.offering].Title, byID[b.offering].Title) })

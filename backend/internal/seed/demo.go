@@ -15,6 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/special"
 )
 
 // The demo seed of a test instance (slice K10, REQ-TECH-QA-011, REQ-TECH-QA-012): the school and one
@@ -318,11 +319,14 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if _, err := tx.Exec(ctx, `UPDATE time_grids SET name = $1 WHERE is_default`, DefaultGridName); err != nil {
 			return err
 		}
-		for _, table := range []string{"offering_types", "coaching_grid_settings", "coaching_own_windows", "report_choices", "report_print_settings", "reflection_catalogs", "survey_settings", "grade_labels", "role_names", "role_terms", "epoch_timetable_settings", "level_enrolment_rules", "epoch_preparers", "epoch_copies", "epoch_priority_settings", "plan_overview_levels", "plan_overview_choices",
+		for _, table := range []string{"offering_types", "coaching_grid_settings", "coaching_own_windows", "report_choices", "report_print_settings", "reflection_catalogs", "survey_settings", "grade_labels", "role_names", "role_terms", "epoch_timetable_settings", "level_enrolment_rules", "epoch_preparers", "epoch_copies", "epoch_priority_settings", "plan_overview_levels", "plan_overview_choices", "special_days",
 			"level_workload_bands", "coach_deputies"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM background_jobs WHERE kind = $1`, special.JobDraw); err != nil {
+			return err
 		}
 		// An open page names the version of the list it shows: the list of the seed is another one.
 		if _, err := tx.Exec(ctx, `UPDATE epoch_preparers_version SET row_version = row_version + 1`); err != nil {

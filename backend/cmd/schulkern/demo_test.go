@@ -236,6 +236,11 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 	if n := count(t, pool, `SELECT count(*) FROM year_student_choices WHERE goes`); n != 1 {
 		t.Fatalf("%d children go in the year in preparation after the reset, want the 1 of the seed", n)
 	}
+	// The special week of the demo (issue 562): released, with both offerings, children in them, and nobody told.
+	if n := count(t, pool, `SELECT count(*) FROM special_days d WHERE released_at IS NOT NULL AND 2 = (SELECT count(*) FROM special_offerings o WHERE o.special_day_id = d.special_day_id AND o.released)
+		AND EXISTS (SELECT 1 FROM special_enrolments WHERE status = 'CONFIRMED') AND NOT EXISTS (SELECT 1 FROM notifications WHERE kind LIKE 'epochs.special%')`); n != 1 {
+		t.Fatalf("%d special weeks after the reset, want the 1 of the seed", n)
+	}
 	if n := count(t, pool, `SELECT count(*) FROM guardians`); n != 85+1 {
 		t.Fatalf("%d guardians after the reset, want 86", n)
 	}

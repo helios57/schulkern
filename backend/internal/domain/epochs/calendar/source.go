@@ -13,149 +13,83 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
-	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/special"
 )
 
 // Source is the epochs feature's calendar source.
 type Source struct{}
 
-// entry is one weekly entry of an epoch before it is spread over the epoch's days.
+// entry is what somebody has on one date.
 type entry struct {
 	key, title, room string
-	weekday          int
+	day              time.Time
 	from, to         int // minutes after midnight
-	first, last      time.Time
 }
 
-// modules is a student's weekly entries: the confirmed enrolments of released offerings with a fixed time (the windows of the
-// offering's grid, or its own start and end) and her approved self modules with a time.
-const studentSQL = `
-	SELECT o.offering_id::text,
-	       m.title || coalesce(' · ' || o.group_label, ''),
-	       coalesce(r.name, ''),
-	       o.weekday,
-	       (extract(epoch FROM coalesce(o.starts_at, w1.starts_at)) / 60)::int,
-	       (extract(epoch FROM coalesce(o.ends_at, w2.ends_at)) / 60)::int,
-	       lower(e.active_period), upper(e.active_period) - 1
-	FROM enrolments en
-	     JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-	     JOIN module_offerings o ON o.offering_id = en.offering_id
-	     JOIN modules m ON m.module_id = o.module_id
-	     JOIN epochs e ON e.epoch_id = o.epoch_id
-	     LEFT JOIN rooms r ON r.room_id = o.room_id
-	     LEFT JOIN time_windows w1 ON w1.grid_id = o.grid_id AND w1.weekday = o.weekday AND w1.position = o.first_window
-	     LEFT JOIN time_windows w2 ON w2.grid_id = o.grid_id AND w2.weekday = o.weekday AND w2.position = o.last_window
-	WHERE pl.student_id = $1::uuid AND en.status = 'CONFIRMED' AND o.status = 'RELEASED' AND o.weekday IS NOT NULL
-	  AND upper(e.active_period) > $2::date
-	UNION ALL
-	SELECT s.self_module_id::text, s.title, '', s.weekday,
-	       (extract(epoch FROM w.starts_at) / 60)::int, (extract(epoch FROM w.ends_at) / 60)::int,
-	       lower(e.active_period), upper(e.active_period) - 1
-	FROM self_modules s
-	     JOIN epochs e ON e.epoch_id = s.epoch_id
-	     JOIN time_windows w ON w.grid_id = s.grid_id AND w.weekday = s.weekday AND w.position = s.window_position
-	WHERE s.student_id = $1::uuid AND s.state = 'APPROVED' AND s.weekday IS NOT NULL
-	  AND upper(e.active_period) > $2::date`
+// reach is from when to when a calendar reads: an epoch that runs stands there from its first day on, as a subscription had it.
+const reach = `
+	WITH reach AS (SELECT min(lower(e.active_period)) AS first, least(max(upper(e.active_period) - 1), $3::date) AS last FROM epochs e WHERE upper(e.active_period) > $2::date),
+	days AS (SELECT d AS day FROM reach, school_days(reach.first, reach.last) d)`
 
-// teacherSQL is a teacher's weekly entries: the released offerings she teaches with a fixed time, and the fixed blocks of the time
-// grids her offerings sit in and of the default grid, in every epoch that is not over.
-const teacherSQL = `
-	SELECT o.offering_id::text,
-	       m.title || coalesce(' · ' || o.group_label, ''),
-	       coalesce(r.name, ''),
-	       o.weekday,
-	       (extract(epoch FROM coalesce(o.starts_at, w1.starts_at)) / 60)::int,
-	       (extract(epoch FROM coalesce(o.ends_at, w2.ends_at)) / 60)::int,
-	       lower(e.active_period), upper(e.active_period) - 1
-	FROM module_offering_teachers t
-	     JOIN module_offerings o ON o.offering_id = t.offering_id
-	     JOIN modules m ON m.module_id = o.module_id
-	     JOIN epochs e ON e.epoch_id = o.epoch_id
-	     LEFT JOIN rooms r ON r.room_id = o.room_id
-	     LEFT JOIN time_windows w1 ON w1.grid_id = o.grid_id AND w1.weekday = o.weekday AND w1.position = o.first_window
-	     LEFT JOIN time_windows w2 ON w2.grid_id = o.grid_id AND w2.weekday = o.weekday AND w2.position = o.last_window
-	WHERE t.user_id = $1::uuid AND o.status = 'RELEASED' AND o.weekday IS NOT NULL
-	  AND upper(e.active_period) > $2::date
+// studentSQL is what a student has on each date (student_lessons, the one answer): the confirmed enrolments of released offerings with a fixed time, her
+// approved self modules with a time, and on a special day its offerings alone (REQ-CUST-ACAD-113).
+const studentSQL = reach + `,
+	lessons AS (SELECT l.day, l.lesson_id FROM reach, student_lessons(ARRAY[$1::uuid], reach.first, reach.last) l WHERE reach.first <= reach.last)
+	SELECT l.lesson_id::text, d.title, d.room, l.day, (extract(epoch FROM d.starts_at) / 60)::int, (extract(epoch FROM d.ends_at) / 60)::int
+	FROM lessons l JOIN days USING (day) JOIN lesson_details(ARRAY(SELECT DISTINCT lesson_id FROM lessons)) d ON d.lesson_id = l.lesson_id
+	WHERE d.starts_at < d.ends_at ORDER BY l.day, d.starts_at, l.lesson_id`
+
+// teacherSQL is what a teacher holds on each date (teacher_lessons), and the fixed blocks of the time grids her offerings sit in and of the default grid.
+const teacherSQL = reach + `,
+	lessons AS (SELECT l.day, l.lesson_id FROM reach, teacher_lessons(ARRAY[$1::uuid], reach.first, reach.last) l WHERE reach.first <= reach.last)
+	SELECT l.lesson_id::text, d.title, d.room, l.day, (extract(epoch FROM d.starts_at) / 60)::int, (extract(epoch FROM d.ends_at) / 60)::int
+	FROM lessons l JOIN days USING (day) JOIN lesson_details(ARRAY(SELECT DISTINCT lesson_id FROM lessons)) d ON d.lesson_id = l.lesson_id
+	WHERE d.starts_at < d.ends_at
 	UNION ALL
-	SELECT w.time_window_id::text, w.label, '', w.weekday,
-	       (extract(epoch FROM w.starts_at) / 60)::int, (extract(epoch FROM w.ends_at) / 60)::int,
-	       lower(e.active_period), upper(e.active_period) - 1
-	FROM time_windows w, epochs e
-	WHERE w.kind = 'FIXED' AND upper(e.active_period) > $2::date
+	SELECT w.time_window_id::text, w.label, '', days.day, (extract(epoch FROM w.starts_at) / 60)::int, (extract(epoch FROM w.ends_at) / 60)::int
+	FROM time_windows w JOIN days ON extract(isodow FROM days.day) = w.weekday JOIN epochs e ON e.active_period @> days.day AND upper(e.active_period) > $2::date
+	WHERE w.kind = 'FIXED' AND w.starts_at < w.ends_at
 	  AND w.grid_id IN (SELECT default_time_grid_id()
 	                    UNION SELECT o.grid_id FROM module_offering_teachers t JOIN module_offerings o ON o.offering_id = t.offering_id
-	                          WHERE t.user_id = $1::uuid AND o.status = 'RELEASED')`
+	                          WHERE t.user_id = $1::uuid AND o.status = 'RELEASED')
+	ORDER BY 4, 5, 1`
 
-// StudentEvents are the confirmed modules of the student with a fixed time, one event per date of the epochs that are not over.
+// StudentEvents are what the student has at a fixed time, one event per date of the epochs that are not over.
 func (Source) StudentEvents(ctx context.Context, db ical.DB, q ical.Asked, studentID string) ([]ical.Event, error) {
 	return events(ctx, db, studentSQL, studentID, q, "s")
 }
 
-// TeacherEvents are the released offerings of the teacher with a fixed time and the fixed blocks of her time grids.
+// TeacherEvents are what the teacher holds at a fixed time and the fixed blocks of her time grids.
 func (Source) TeacherEvents(ctx context.Context, db ical.DB, q ical.Asked, userID string) ([]ical.Event, error) {
 	return events(ctx, db, teacherSQL, userID, q, "t")
 }
 
-// Live: her plan, an offering, and the time windows and epochs of the settings.
+// Live: her plan, an offering, a special day, and the time windows and epochs of the settings.
 func (Source) Live() []string {
-	return []string{plans.PlanEventType, offerings.EventType}
+	return []string{plans.PlanEventType, offerings.EventType, special.EventType}
 }
 
-// events runs the query and spreads each weekly entry over the school days of its epoch: a module on a holiday does not take place.
+// events runs the query: one event per entry. A module on a holiday does not take place (school_days).
 func events(ctx context.Context, db ical.DB, query, owner string, q ical.Asked, scope string) ([]ical.Event, error) {
-	rows, err := db.Query(ctx, query, owner, q.From.Format(time.DateOnly))
+	var until *string // a file or a subscription has no end
+	if !q.Until.IsZero() {
+		last := q.Until.Format(time.DateOnly)
+		until = &last
+	}
+	rows, err := db.Query(ctx, query, owner, q.From.Format(time.DateOnly), until)
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (entry, error) {
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (ical.Event, error) {
 		var e entry
-		var from, to *int
-		err := r.Scan(&e.key, &e.title, &e.room, &e.weekday, &from, &to, &e.first, &e.last)
-		if from != nil && to != nil {
-			e.from, e.to = *from, *to
+		if err := r.Scan(&e.key, &e.title, &e.room, &e.day, &e.from, &e.to); err != nil {
+			return ical.Event{}, err
 		}
-		return e, err
+		return ical.Event{UID: uid(scope, owner, e.key, e.day), Summary: e.title, Location: e.room, Start: at(e.day, e.from), End: at(e.day, e.to), Kind: ical.KindModule}, nil
 	})
-	if err != nil {
-		return nil, err
-	}
-	if len(list) == 0 {
-		return nil, nil
-	}
-	// An epoch that runs stands there from its first day on, as a subscription had it.
-	first := list[0].first
-	for _, e := range list {
-		if e.first.Before(first) {
-			first = e.first
-		}
-	}
-	school, err := duty.SchoolDays(ctx, db, first, q.Until)
-	if err != nil {
-		return nil, err
-	}
-	var out []ical.Event
-	for _, e := range list {
-		if e.to <= e.from {
-			continue
-		}
-		for _, d := range school {
-			if int(d.Weekday()) != e.weekday || d.Before(e.first) || d.After(e.last) {
-				continue
-			}
-			out = append(out, ical.Event{
-				UID:      uid(scope, owner, e.key, d),
-				Summary:  e.title,
-				Location: e.room,
-				Start:    at(d, e.from),
-				End:      at(d, e.to),
-				Kind:     ical.KindModule,
-			})
-		}
-	}
-	return out, nil
 }
 
 // at is the time of the day (minutes after midnight) on a date, in the school's time zone.

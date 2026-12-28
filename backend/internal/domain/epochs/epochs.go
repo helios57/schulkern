@@ -8,6 +8,7 @@ import (
 
 	"google.golang.org/grpc"
 
+	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -24,6 +25,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/reports"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/special"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/surveys"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -54,7 +56,7 @@ func Feature() feature.Feature {
 	return feature.Feature{
 		Name:       Name,
 		SchoolYear: feature.SchoolYear{Nothing: "every epoch, offering, plan and unlock belongs to one school year of its own; those of the next year are planned in it"},
-		Services:   []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc, &epochsv1.EnrolmentRuleService_ServiceDesc, &epochsv1.EpochCopyService_ServiceDesc, &epochsv1.PlanTextService_ServiceDesc, &epochsv1.PlanOverviewService_ServiceDesc, &epochsv1.EvaluationService_ServiceDesc, &epochsv1.SurveyService_ServiceDesc, &epochsv1.ReportService_ServiceDesc},
+		Services:   []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc, &epochsv1.EnrolmentRuleService_ServiceDesc, &epochsv1.EpochCopyService_ServiceDesc, &epochsv1.PlanTextService_ServiceDesc, &epochsv1.PlanOverviewService_ServiceDesc, &epochsv1.EvaluationService_ServiceDesc, &epochsv1.SurveyService_ServiceDesc, &epochsv1.ReportService_ServiceDesc, &epochsv1.SpecialDayService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			planner := plans.NewService(r.Pool, r.Clock, r.Log)
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
@@ -91,6 +93,13 @@ func Feature() feature.Feature {
 			r.Service(&epochsv1.EnrolmentRuleService_ServiceDesc, plans.NewEnrolmentRuleService(planner))
 			// The copies of whole epochs, the children taken along and who prepares epochs (issue #559).
 			r.Service(&epochsv1.EpochCopyService_ServiceDesc, plans.NewEpochCopyService(planner, offeringsSvc))
+			// The special days and weeks (issue #562).
+			specialSvc := special.NewService(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log, Wake: r.WakeJobs})
+			r.Service(&epochsv1.SpecialDayService_ServiceDesc, specialSvc)
+			for kind, handler := range specialSvc.Jobs() {
+				r.Job(kind, handler)
+			}
+			special.RegisterTopics()
 			// The student's own text in her week plan (issue #426).
 			r.Service(&epochsv1.PlanTextService_ServiceDesc, plans.NewPlanTextService(planner))
 			// The week plans of many children at once (wish #457).
@@ -193,6 +202,7 @@ func Feature() feature.Feature {
 					surveys.Renderers(),
 					offerings.RequestRenderers(),
 					plans.EpochCopyRenderers(),
+					special.Renderers(),
 				} {
 					// Whoever reads a notice as staff never finds her own child behind its link.
 					for kind, renderer := range plans.StaffLinks(renderers) {

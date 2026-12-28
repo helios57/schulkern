@@ -1,0 +1,507 @@
+// The messages of SpecialDayService (PROTO-CONTRACTS §3, epochs.v1): special days and weeks inside an epoch with a timetable and enrolments of their
+// own (issue #562; REQ-CUST-ACAD-110 to -114; DATA-MODEL §4, "Special Days"; boards SpecialDays and SpecialWeek).
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// Special days: on its days a released one takes the place of the usual plan of the children it holds for, and of nobody else. No family finds a draft.
+// A call without a session is UNAUTHENTICATED "no session"; whoever has no right of PROFILES §3 is PERMISSION_DENIED.
+service SpecialDayService {
+  // The special days of a school year's epochs, drafts too, for the staff. INVALID_ARGUMENT "epoch_id"; NOT_FOUND "epoch".
+  rpc ListSpecialDays(ListSpecialDaysRequest) returns (ListSpecialDaysResponse);
+  // One special day with its offerings, for the staff: a draft of an offering is seen by its teachers and by who prepares epochs. NOT_FOUND "special_day".
+  rpc GetSpecialDay(GetSpecialDayRequest) returns (GetSpecialDayResponse);
+  // Makes or changes a special day (the school admin and who prepares epochs, everybody else is PERMISSION_DENIED "preparer"; once per idempotency
+  // key). A change of a released one is told once to everybody it held or holds for, and to its teachers. INVALID_ARGUMENT "idempotency_key", "name",
+  // "days" (outside the epoch, or backwards), "audience" (nobody chosen, or something unknown), "times", "window"; NOT_FOUND "epoch" or
+  // "special_day"; ABORTED "stale"; FAILED_PRECONDITION "offering_days" when an offering has a day that would be outside, "drawn" when the
+  // window would move after the draw.
+  rpc SaveSpecialDay(SaveSpecialDayRequest) returns (SaveSpecialDayResponse);
+  // Releases a special day (who may save it): from now on it holds, and the children and their parents get one notice. NOT_FOUND "special_day"; ABORTED "stale";
+  // FAILED_PRECONDITION "year_not_released" while its school year is in preparation.
+  rpc ReleaseSpecialDay(ReleaseSpecialDayRequest) returns (ReleaseSpecialDayResponse);
+  // Deletes a special day with its offerings and enrolments (who may save it): the usual plan holds again. Of a released one everybody concerned hears
+  // once. NOT_FOUND "special_day"; ABORTED "stale".
+  rpc DeleteSpecialDay(DeleteSpecialDayRequest) returns (DeleteSpecialDayResponse);
+  // Makes or changes an offering of a special day: a teacher her own ones, the school admin all. A change of a released one of a released special day is
+  // told once to its children and parents. The answer names what else takes place in the room or with the teachers then; it is saved all the same.
+  // INVALID_ARGUMENT "idempotency_key", "title", "description", "days", "times", "room", "teachers", "max"; NOT_FOUND "special_day" or "offering";
+  // PERMISSION_DENIED "offering" for somebody else's; ABORTED "stale".
+  rpc SaveSpecialOffering(SaveSpecialOfferingRequest) returns (SaveSpecialOfferingResponse);
+  // Releases an offering of a special day (who may save it). NOT_FOUND "offering"; ABORTED "stale".
+  rpc ReleaseSpecialOffering(ReleaseSpecialOfferingRequest) returns (ReleaseSpecialOfferingResponse);
+  // Deletes an offering of a special day (who may save it); its children hear of it when both are released. NOT_FOUND "offering"; ABORTED "stale".
+  rpc DeleteSpecialOffering(DeleteSpecialOfferingRequest) returns (DeleteSpecialOfferingResponse);
+  // The children an offering is for, with their enrolment, for the staff. NOT_FOUND "offering".
+  rpc ListSpecialParticipants(ListSpecialParticipantsRequest) returns (ListSpecialParticipantsResponse);
+  // Enrols a child in an offering, or takes her out (once per idempotency key): who of the family does it on her level, her coach, the school admin and the
+  // secretary, and the teachers of the offering on every level. Before the window only the staff; after it, or at the time of another offering of hers, a
+  // family's entry waits for the teacher or the coach, who enrols or takes out. With a maximum the draw at the end of the window decides, but for what the
+  // teachers and the school admin enter, which holds at once. INVALID_ARGUMENT "idempotency_key"; NOT_FOUND "offering" (a draft too) or "student" (the
+  // special day does not hold for her); PERMISSION_DENIED "student"; FAILED_PRECONDITION "not_open" before the window, "closed" when a family gives
+  // a place back after it, "full" when the teacher's place is over the maximum, "over" when its last day has passed.
+  rpc SetSpecialEnrolment(SetSpecialEnrolmentRequest) returns (SetSpecialEnrolmentResponse);
+  // Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
+  // place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
+  // INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash;
+  // FAILED_PRECONDITION "not_released" while the special day is a draft.
+  rpc SetOfferingCover(SetOfferingCoverRequest) returns (SetOfferingCoverResponse);
+  // The released special days of a child in an epoch with their offerings and her enrolments: whoever reads her plan. Without a child a teacher gets the
+  // released special days in which she holds an offering, with her own offerings alone. INVALID_ARGUMENT "epoch_id" or "student_id"; PERMISSION_DENIED "student".
+  rpc GetSpecialWeek(GetSpecialWeekRequest) returns (GetSpecialWeekResponse);
+}
+
+// What became of an enrolment.
+enum SpecialEnrolmentState {
+  // Not enrolled.
+  SPECIAL_ENROLMENT_STATE_UNSPECIFIED = 0;
+  // It waits for the teacher or the coach.
+  SPECIAL_ENROLMENT_STATE_PENDING = 1;
+  // It waits for the draw at the end of the window.
+  SPECIAL_ENROLMENT_STATE_REQUESTED = 2;
+  // She has a place.
+  SPECIAL_ENROLMENT_STATE_CONFIRMED = 3;
+  // She is on the waitlist.
+  SPECIAL_ENROLMENT_STATE_WAITLISTED = 4;
+}
+
+// A place a special day holds for: a site, a level, or a level at a site.
+message SpecialDayPlace {
+  // The site (UUID); empty is every site.
+  string site_id = 1;
+  // The level (UUID); empty is every level.
+  string level_id = 2;
+}
+
+// A time of the timetable of a special day.
+message SpecialDayTime {
+  // 1 (Monday) to 5 (Friday); 0 is every day.
+  int32 weekday = 1;
+  // The beginning, "HH:MM".
+  string starts_at = 2;
+  // The end, "HH:MM".
+  string ends_at = 3;
+}
+
+// Something to choose from.
+message SpecialDayOption {
+  // The ID (UUID).
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// What a special day says.
+message SpecialDayFields {
+  // The epoch it lies in (UUID); it never changes.
+  string epoch_id = 1;
+  // "Projektwoche Wald", at most 80 characters.
+  string name = 2;
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 3;
+  // The last day.
+  schulkern.common.v1.LocalDate last_day = 4;
+  // The sites and levels it holds for.
+  repeated SpecialDayPlace places = 5;
+  // The classes it holds for (UUID).
+  repeated string class_ids = 6;
+  // The single children it holds for (UUID).
+  repeated string student_ids = 7;
+  // Its times.
+  repeated SpecialDayTime times = 8;
+  // When the enrolment window opens.
+  google.protobuf.Timestamp window_opens = 9;
+  // When it closes; the draw follows.
+  google.protobuf.Timestamp window_closes = 10;
+  // Whether the year reports show it with the offerings a child attended.
+  bool in_year_report = 11;
+}
+
+// A special day.
+message SpecialDay {
+  // The ID (UUID).
+  string id = 1;
+  // What it says.
+  SpecialDayFields fields = 2;
+  // Whether it is released.
+  bool released = 3;
+  // The version for the next change.
+  int64 row_version = 4;
+  // The names of whom it holds for: "Mittelstufe, Spielhausen", a class, a child.
+  repeated string audience = 5;
+  // How many children it holds for.
+  int32 children = 6;
+  // Whether its window is open now.
+  bool window_open = 7;
+  // Whether its draw has run.
+  bool drawn = 8;
+}
+
+// What an offering of a special day says.
+message SpecialOfferingFields {
+  // "Hütte bauen", at most 100 characters.
+  string title = 1;
+  // What the children do, at most 1000 characters.
+  string description = 2;
+  // The days it takes place on, all of them days of the special day.
+  repeated schulkern.common.v1.LocalDate days = 3;
+  // The beginning, "HH:MM".
+  string starts_at = 4;
+  // The end, "HH:MM".
+  string ends_at = 5;
+  // The room (UUID); empty is none.
+  string room_id = 6;
+  // How many children have a place; 0 is no limit.
+  int32 max_participants = 7;
+  // Who holds it (UUID).
+  repeated string teacher_ids = 8;
+}
+
+// An offering of a special day.
+message SpecialOffering {
+  // The ID (UUID).
+  string id = 1;
+  // The special day (UUID).
+  string special_day_id = 2;
+  // What it says.
+  SpecialOfferingFields fields = 3;
+  // Whether it is released.
+  bool released = 4;
+  // The version for the next change.
+  int64 row_version = 5;
+  // The name of the room.
+  string room_name = 6;
+  // The names of who holds it.
+  repeated string teacher_names = 7;
+  // How many children have a place; 0 for a family.
+  int32 enrolled = 8;
+  // How many wait for a decision, the draw or a place; 0 for a family.
+  int32 waiting = 9;
+  // Whether the caller changes it.
+  bool can_edit = 10;
+  // The enrolment of the child asked for; unspecified when she has none.
+  SpecialEnrolmentState state = 11;
+}
+
+// An offering of the epoch whose teacher holds an offering of the special day at the same time, while it goes on for other children.
+message SpecialClash {
+  // The offering of the epoch (UUID).
+  string offering_id = 1;
+  // Its title.
+  string title = 2;
+  // The day.
+  schulkern.common.v1.LocalDate date = 3;
+  // Its beginning, "HH:MM".
+  string starts_at = 4;
+  // Its end, "HH:MM".
+  string ends_at = 5;
+  // The teachers who are at the special day.
+  repeated string teacher_names = 6;
+  // How many children it goes on for.
+  int32 children = 7;
+  // It does not take place on that day.
+  bool dropped = 8;
+  // Who holds it instead (UUID); empty for nobody.
+  string substitute_id = 9;
+  // Her name.
+  string substitute_name = 10;
+}
+
+// Something at the same time in the room of an offering or with one of its teachers.
+message SpecialBusy {
+  // Its title.
+  string title = 1;
+  // The day.
+  schulkern.common.v1.LocalDate date = 2;
+  // Whether it is the room; otherwise it is a teacher.
+  bool room = 3;
+}
+
+// Asks for the special days of the school year of an epoch.
+message ListSpecialDaysRequest {
+  // The epoch (UUID); empty is the running or the next one.
+  string epoch_id = 1;
+}
+
+// An epoch a special day can lie in.
+message SpecialEpoch {
+  // The ID (UUID).
+  string id = 1;
+  // Its number.
+  int32 number = 2;
+  // Its first day.
+  schulkern.common.v1.LocalDate first_day = 3;
+  // Its last day.
+  schulkern.common.v1.LocalDate last_day = 4;
+}
+
+// The special days.
+message ListSpecialDaysResponse {
+  // The special days by their first day.
+  repeated SpecialDay days = 1;
+  // The epochs of the school year.
+  repeated SpecialEpoch epochs = 2;
+  // Whether the caller makes and changes special days.
+  bool can_edit = 3;
+  // The sites to choose from.
+  repeated SpecialDayOption sites = 4;
+  // The levels to choose from.
+  repeated SpecialDayOption levels = 5;
+  // The classes to choose from; for who makes special days.
+  repeated SpecialDayOption classes = 6;
+  // The children to choose from, "Mia F. (4a)"; for who makes special days.
+  repeated SpecialDayOption students = 7;
+  // The time grids whose times can be taken over.
+  repeated SpecialGrid grids = 8;
+}
+
+// A time grid with its times.
+message SpecialGrid {
+  // The ID (UUID).
+  string id = 1;
+  // Its name.
+  string name = 2;
+  // Its time windows, without the fixed blocks.
+  repeated SpecialDayTime times = 3;
+}
+
+// Asks for one special day.
+message GetSpecialDayRequest {
+  // The ID (UUID).
+  string special_day_id = 1;
+}
+
+// One special day.
+message GetSpecialDayResponse {
+  // The special day.
+  SpecialDay day = 1;
+  // Its offerings by day and time.
+  repeated SpecialOffering offerings = 2;
+  // The offerings of the epoch its teachers cannot hold then; for who makes special days.
+  repeated SpecialClash clashes = 3;
+  // Whether the caller changes the special day.
+  bool can_edit = 4;
+  // Whether the caller may add an offering.
+  bool can_offer = 5;
+  // Whether the caller decides about the clashes, and chooses the teachers of an offering.
+  bool can_decide = 6;
+  // The rooms to choose from.
+  repeated SpecialDayOption rooms = 7;
+  // The teachers to choose from.
+  repeated SpecialDayOption teachers = 8;
+}
+
+// Makes or changes a special day.
+message SaveSpecialDayRequest {
+  // Repeats the same request without a second effect (UUID).
+  string idempotency_key = 1;
+  // The special day (UUID); empty makes a new one.
+  string special_day_id = 2;
+  // The version the form was opened with; 0 for a new one.
+  int64 row_version = 3;
+  // What it says.
+  SpecialDayFields fields = 4;
+}
+
+// The special day as saved.
+message SaveSpecialDayResponse {
+  // The special day.
+  SpecialDay day = 1;
+}
+
+// Releases a special day.
+message ReleaseSpecialDayRequest {
+  // Repeats the same request without a second effect (UUID).
+  string idempotency_key = 1;
+  // The special day (UUID).
+  string special_day_id = 2;
+  // The version the caller saw.
+  int64 row_version = 3;
+}
+
+// The special day as released.
+message ReleaseSpecialDayResponse {
+  // The special day.
+  SpecialDay day = 1;
+}
+
+// Deletes a special day.
+message DeleteSpecialDayRequest {
+  // Repeats the same request without a second effect (UUID).
+  string idempotency_key = 1;
+  // The special day (UUID).
+  string special_day_id = 2;
+  // The version the caller saw.
+  int64 row_version = 3;
+}
+
+// The special day is gone.
+message DeleteSpecialDayResponse {}
+
+// Makes or changes an offering of a special day.
+message SaveSpecialOfferingRequest {
+  // Repeats the same request without a second effect (UUID).
+  string idempotency_key = 1;
+  // The special day (UUID).
+  string special_day_id = 2;
+  // The offering (UUID); empty makes a new one.
+  string offering_id = 3;
+  // The version the form was opened with; 0 for a new one.
+  int64 row_version = 4;
+  // What it says; without teachers a teacher holds it herself.
+  SpecialOfferingFields fields = 5;
+}
+
+// The offering as saved.
+message SaveSpecialOfferingResponse {
+  // The offering.
+  SpecialOffering offering = 1;
+  // What else takes place in its room or with its teachers at its time.
+  repeated SpecialBusy busy = 2;
+}
+
+// Releases an offering of a special day.
+message ReleaseSpecialOfferingRequest {
+  // Repeats the same request without a second effect (UUID).
+  string idempotency_key = 1;
+  // The offering (UUID).
+  string offering_id = 2;
+  // The version the caller saw.
+  int64 row_version = 3;
+}
+
+// The offering as released.
+message ReleaseSpecialOfferingResponse {
+  // The offering.
+  SpecialOffering offering = 1;
+}
+
+// Deletes an offering of a special day.
+message DeleteSpecialOfferingRequest {
+  // Repeats the same request without a second effect (UUID).
+  string idempotency_key = 1;
+  // The offering (UUID).
+  string offering_id = 2;
+  // The version the caller saw.
+  int64 row_version = 3;
+}
+
+// The offering is gone.
+message DeleteSpecialOfferingResponse {}
+
+// Asks for the children of an offering.
+message ListSpecialParticipantsRequest {
+  // The offering (UUID).
+  string offering_id = 1;
+}
+
+// A child an offering is for.
+message SpecialParticipant {
+  // The child (UUID).
+  string student_id = 1;
+  // "Mia F.".
+  string name = 2;
+  // Her class.
+  string class_name = 3;
+  // Her enrolment here; unspecified when she has none.
+  SpecialEnrolmentState state = 4;
+  // Her other offering of the special day at the same time; empty for none.
+  string elsewhere = 5;
+  // Whether the caller enrols her or takes her out.
+  bool can_change = 6;
+}
+
+// The children of an offering.
+message ListSpecialParticipantsResponse {
+  // The children the special day holds for on a day of the offering: the enrolled ones first, then by class and name.
+  repeated SpecialParticipant children = 1;
+}
+
+// Enrols a child or takes her out.
+message SetSpecialEnrolmentRequest {
+  // Repeats the same request without a second effect (UUID).
+  string idempotency_key = 1;
+  // The offering (UUID).
+  string offering_id = 2;
+  // The child (UUID).
+  string student_id = 3;
+  // Whether she is enrolled from now on.
+  bool enrolled = 4;
+  // The view of the page, for a person with several roles: a teacher enrols her own child as a parent there. It never gives a right.
+  optional schulkern.core.v1.Role view = 5;
+}
+
+// The enrolment as it is now.
+message SetSpecialEnrolmentResponse {
+  // Its state; unspecified when she is not enrolled.
+  SpecialEnrolmentState state = 1;
+}
+
+// Decides about an offering of the epoch on a day.
+message SetOfferingCoverRequest {
+  // Repeats the same request without a second effect (UUID).
+  string idempotency_key = 1;
+  // The special day the teacher is at (UUID).
+  string special_day_id = 2;
+  // The offering of the epoch (UUID).
+  string offering_id = 3;
+  // The day.
+  schulkern.common.v1.LocalDate date = 4;
+  // It does not take place.
+  bool dropped = 5;
+  // Who holds it instead (UUID); empty with dropped false takes the decision back.
+  string substitute_id = 6;
+}
+
+// The clashes as they are now.
+message SetOfferingCoverResponse {
+  // The clashes of the special day.
+  repeated SpecialClash clashes = 1;
+}
+
+// Asks for the special days of a child, or of the calling teacher.
+message GetSpecialWeekRequest {
+  // The epoch (UUID).
+  string epoch_id = 1;
+  // The child (UUID); empty is the caller: the student herself, or the teacher.
+  string student_id = 2;
+  // The view of the page, for a person with several roles: she reads as a parent or as staff. It never gives a right.
+  optional schulkern.core.v1.Role view = 3;
+}
+
+// A released special day as a child or a teacher sees it.
+message SpecialWeek {
+  // The ID (UUID).
+  string id = 1;
+  // Its name.
+  string name = 2;
+  // Its first day.
+  schulkern.common.v1.LocalDate first_day = 3;
+  // Its last day.
+  schulkern.common.v1.LocalDate last_day = 4;
+  // When the enrolment window opens.
+  google.protobuf.Timestamp window_opens = 5;
+  // When it closes.
+  google.protobuf.Timestamp window_closes = 6;
+  // Whether it is open now.
+  bool window_open = 7;
+  // Its released offerings by day and time; of a teacher her own ones.
+  repeated SpecialOffering offerings = 8;
+  // Whether the caller enrols the child.
+  bool can_enrol = 9;
+}
+
+// The special days.
+message GetSpecialWeekResponse {
+  // They by their first day.
+  repeated SpecialWeek weeks = 1;
+}
+
+// Something of the special days changed: open pages read them again.
+message SpecialDaysChanged {}

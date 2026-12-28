@@ -41,6 +41,14 @@ func Faulty(t testing.TB, pool *pgxpool.Pool) (*pgxpool.Pool, *Cutter) {
 	return second, c
 }
 
+// At runs do with its nth statement failing, for what answers with the error itself, as a job does.
+func (c *Cutter) At(n int64, do func() error) error {
+	defer c.n.Store(0)
+	c.seen.Store(0)
+	c.n.Store(n)
+	return do()
+}
+
 // EveryStatement runs do with its 1st, 2nd, … statement failing until it runs through: every failure answers INTERNAL, and nothing is half
 // stored (state, a query of one text on the healthy pool, stays the same).
 func (c *Cutter) EveryStatement(t testing.TB, pool *pgxpool.Pool, what, state string, do func() error) {

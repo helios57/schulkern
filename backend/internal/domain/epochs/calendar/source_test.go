@@ -306,3 +306,18 @@ func TestEvents_aFailingDatabaseIsAnError(t *testing.T) {
 		t.Error("a malformed ID: no error")
 	}
 }
+
+// A page asks for a month and gets the days up to its last one; it reads again when a plan, an offering or a special day changes.
+func TestStudentEvents_aPageEndsWithItsLastDay(t *testing.T) {
+	s := newSite(t)
+	userID := s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)
+	s.enrol(s.as(userID), s.offer("Holzwerkstatt II", 2, 4, 5, 0, true))
+	student := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, userID)
+	got, err := calendar.Source{}.StudentEvents(context.Background(), s.pool, ical.Asked{From: today, Today: today, Until: time.Date(2026, 11, 10, 0, 0, 0, 0, time.UTC)}, student)
+	if err != nil || len(got) != 3 {
+		t.Errorf("%d events up to 10 November, want 3: %v", len(got), err)
+	}
+	if live := (calendar.Source{}).Live(); len(live) != 3 {
+		t.Errorf("live: %v", live)
+	}
+}

@@ -25,7 +25,7 @@ type Usage struct{}
 func (Usage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (settings.Uses, error) {
 	out := settings.Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
 	rows, err := db.Query(ctx, `
-		SELECT 'room', room_id::text, count(*)::integer FROM module_offerings WHERE room_id IS NOT NULL GROUP BY room_id
+		SELECT 'room', room_id::text, count(*)::integer FROM (SELECT room_id FROM module_offerings UNION ALL SELECT room_id FROM special_offerings) o WHERE room_id IS NOT NULL GROUP BY room_id
 		UNION ALL
 		SELECT 'subject', subject_id::text, count(*)::integer FROM modules WHERE subject_id IS NOT NULL GROUP BY subject_id
 		UNION ALL

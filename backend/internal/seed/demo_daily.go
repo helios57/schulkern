@@ -30,6 +30,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/absences"
 	"github.com/helios57/schulkern/backend/internal/domain/bus"
 	"github.com/helios57/schulkern/backend/internal/domain/care"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/special"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	"github.com/helios57/schulkern/backend/internal/domain/safety"
 	absencesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
@@ -79,7 +80,7 @@ func WriteDemoDaily(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys, now 
 		for _, x := range []struct {
 			what  string
 			write func() error
-		}{{"the messages", d.messages}, {"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}, {"who is there", d.onsite}, {"the assembly point", d.alarm}, {"the conferences", d.conferences}, {"the notes", d.conferenceNotes}, {"the check-in", d.checkIn}} {
+		}{{"the messages", d.messages}, {"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}, {"who is there", d.onsite}, {"the assembly point", d.alarm}, {"the conferences", d.conferences}, {"the notes", d.conferenceNotes}, {"the check-in", d.checkIn}, {"the special week", d.special}} {
 			if err := x.write(); err != nil {
 				return fmt.Errorf("%s: %w", x.what, err)
 			}
@@ -320,8 +321,8 @@ func (d *daily) restriction(report func(who context.Context, student string) err
 // silent takes back what the commands would tell: the notices, their neutral emails and the live events. The trail begins empty, as after Reset.
 func (d *daily) silent() error {
 	for _, sql := range []string{
-		`DELETE FROM notifications WHERE kind LIKE 'safety.%' OR created_at = $1 AND (kind LIKE 'absences.%' OR kind LIKE 'bus.%' OR kind LIKE 'meals.%' OR kind LIKE 'comm.%' OR kind LIKE 'core.staff\_%' OR kind = 'core.visit')`,
-		`DELETE FROM domain_events WHERE created_at = $1 AND type ~ '^schulkern\.(absences|bus|care|comm|meals|core)\.' OR type LIKE 'schulkern.safety.%' AND created_at <= $1`,
+		`DELETE FROM notifications WHERE kind LIKE 'safety.%' OR created_at = $1 AND (kind LIKE 'absences.%' OR kind LIKE 'bus.%' OR kind LIKE 'meals.%' OR kind LIKE 'comm.%' OR kind LIKE 'core.staff\_%' OR kind LIKE 'epochs.special\_%' OR kind = 'core.visit')`,
+		`DELETE FROM domain_events WHERE created_at = $1 AND type ~ '^schulkern\.(absences|bus|care|comm|meals|core)\.' OR type = '` + special.EventType + `' AND created_at = $1 OR type LIKE 'schulkern.safety.%' AND created_at <= $1`,
 	} {
 		if _, err := d.tx.Exec(d.ctx, sql, d.now); err != nil {
 			return err
@@ -332,7 +333,7 @@ func (d *daily) silent() error {
 	}
 	// The reminders and emails of the drill were due on its day.
 	_, err := d.tx.Exec(d.ctx, `DELETE FROM background_jobs WHERE status = 'QUEUED' AND (feature = $4 OR feature = $1 AND kind = $2 AND
-		(encode(payload, 'escape') ~ 'safety\.' OR created_at = $3 AND encode(payload, 'escape') ~ '(absences|bus|comm|meals)\.|core\.(staff_|visit)'))`,
+		(encode(payload, 'escape') ~ 'safety\.' OR created_at = $3 AND encode(payload, 'escape') ~ '(absences|bus|comm|meals)\.|core\.(staff_|visit)|epochs\.special_'))`,
 		jobs.FeatureCore, notify.JobNoticeEmail, d.now, safety.Name)
 	return err
 }

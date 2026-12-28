@@ -58,7 +58,8 @@ func (p participant) state() epochsv1.ModuleTickState {
 	return epochsv1.ModuleTickState_MODULE_TICK_STATE_OPEN
 }
 
-// participants are the children of the offerings on a day by first name: whoever has a confirmed place and is at the school then.
+// participants are the children of the offerings on a day by first name: whoever has a confirmed place, is at no special day and is at the
+// school then (student_lessons).
 func (s *Service) participants(ctx context.Context, db catalog.DB, day time.Time, offerings []offering) (map[string][]participant, error) {
 	ids := make([]string, len(offerings))
 	starts, ends := map[string]string{}, map[string]string{}
@@ -71,13 +72,13 @@ func (s *Service) participants(ctx context.Context, db catalog.DB, day time.Time
 		participant
 	}
 	list := rows(r, `
-		SELECT en.offering_id::text, st.student_id::text, st.first_name || ' ' || st.last_name, c.name, ARRAY(SELECT x.id::text FROM (SELECT coalesce(e.coach_user_id, c.class_teacher_user_id) AS id
+		SELECT en.lesson_id::text, st.student_id::text, st.first_name || ' ' || st.last_name, c.name, ARRAY(SELECT x.id::text FROM (SELECT coalesce(e.coach_user_id, c.class_teacher_user_id) AS id
 		           UNION SELECT coach_deputy_for(coalesce(e.coach_user_id, c.class_teacher_user_id), st.student_id, $2::date)) x WHERE x.id IS NOT NULL ORDER BY 1),
 		       t.here, coalesce(u.first_name || ' ' || u.last_name, ''), t.marked_at
-		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
+		FROM student_lessons(NULL, $2::date, $2::date) en JOIN students st ON st.student_id = en.student_id
 		JOIN student_enrollments e ON e.student_id = st.student_id AND e.active_period @> $2::date JOIN classes c ON c.class_id = e.class_id
-		LEFT JOIN module_ticks t ON t.offering_id = en.offering_id AND t.day = $2::date AND t.student_id = st.student_id LEFT JOIN users u ON u.user_id = t.marked_by
-		WHERE en.offering_id = ANY($1::uuid[]) AND en.status = 'CONFIRMED'
+		LEFT JOIN module_ticks t ON t.offering_id = en.lesson_id AND t.day = $2::date AND t.student_id = st.student_id LEFT JOIN users u ON u.user_id = t.marked_by
+		WHERE en.lesson_id = ANY($1::uuid[]) AND en.kind = 'OFFERING'
 		ORDER BY st.first_name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.student_id`, func(q pgx.CollectableRow) (x row, err error) {
 		err = q.Scan(&x.offering, &x.id, &x.name, &x.class, &x.coaches, &x.here, &x.by, &x.at)
 		return x, err
@@ -137,14 +138,15 @@ func checks(ctx context.Context, db catalog.DB, day time.Time) (map[string][2]st
 
 type teacherOf struct{ offering, id, name string }
 
-func teachersOf(ctx context.Context, db catalog.DB, offerings []string) ([]teacherOf, error) {
+// teachersOf are who holds the offerings on a day, with whoever stands in (teacher_lessons).
+func teachersOf(ctx context.Context, db catalog.DB, day time.Time, offerings []string) ([]teacherOf, error) {
 	r := &reader{ctx: ctx, db: db}
-	list := rows(r, `SELECT t.offering_id::text, u.user_id::text, u.first_name || ' ' || u.last_name FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id
-		WHERE t.offering_id = ANY($1::uuid[]) ORDER BY u.last_name COLLATE "und-x-icu", u.first_name, u.user_id`,
+	list := rows(r, `SELECT t.lesson_id::text, u.user_id::text, u.first_name || ' ' || u.last_name FROM teacher_lessons(NULL, $2::date, $2::date) t JOIN users u ON u.user_id = t.user_id
+		WHERE t.lesson_id = ANY($1::uuid[]) ORDER BY u.last_name COLLATE "und-x-icu", u.first_name, u.user_id`,
 		func(q pgx.CollectableRow) (x teacherOf, err error) {
 			err = q.Scan(&x.offering, &x.id, &x.name)
 			return x, err
-		}, offerings)
+		}, offerings, dateText(day))
 	return list, r.err
 }
 
@@ -199,7 +201,7 @@ func (s *Service) modulesOf(ctx context.Context, p session.Principal, v *view, n
 	if err != nil {
 		return nil, err
 	}
-	teachers, err := teachersOf(ctx, s.db, ids)
+	teachers, err := teachersOf(ctx, s.db, v.date, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -265,7 +267,16 @@ func (s *Service) hold(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 	if err != nil {
 		return h, err
 	}
-	list, err := teachersOf(ctx, tx, []string{id})
+	v := &view{epoch: e, date: today, weekday: weekdayOf(today)}
+	offerings, err := v.offerings(ctx, tx)
+	if err != nil {
+		return h, err
+	}
+	i := slices.IndexFunc(offerings, func(o offering) bool { return strings.EqualFold(o.ID, id) })
+	if i < 0 {
+		return h, status.Error(codes.NotFound, "offering")
+	}
+	list, err := teachersOf(ctx, tx, today, []string{id})
 	if err != nil {
 		return h, err
 	}
@@ -274,15 +285,6 @@ func (s *Service) hold(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 	}
 	if p.Roles&authz.Office == 0 && !slices.Contains(h.teachers, p.UserID) {
 		return h, status.Error(codes.PermissionDenied, "offering")
-	}
-	v := &view{epoch: e, weekday: weekdayOf(today)}
-	offerings, err := v.offerings(ctx, tx)
-	if err != nil {
-		return h, err
-	}
-	i := slices.IndexFunc(offerings, func(o offering) bool { return strings.EqualFold(o.ID, id) })
-	if i < 0 {
-		return h, status.Error(codes.NotFound, "offering")
 	}
 	h.offering, h.epoch = offerings[i], e.ID
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('module_check:' || $1))`, h.ID); err != nil {

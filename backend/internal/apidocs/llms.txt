@@ -695,6 +695,21 @@
 - /api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED.
 - /api/v1/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED); the decision is cleared and the coach is told again (the student's circle too when the school admin acts).
 
+### SpecialDayService
+
+- /api/v1/schulkern.epochs.v1.SpecialDayService/DeleteSpecialDay  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Deletes a special day with its offerings and enrolments (who may save it): the usual plan holds again.
+- /api/v1/schulkern.epochs.v1.SpecialDayService/DeleteSpecialOffering  [roles TEACHER,SCHOOL_ADMIN]: Deletes an offering of a special day (who may save it); its children hear of it when both are released.
+- /api/v1/schulkern.epochs.v1.SpecialDayService/GetSpecialDay  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: One special day with its offerings, for the staff: a draft of an offering is seen by its teachers and by who prepares epochs.
+- /api/v1/schulkern.epochs.v1.SpecialDayService/GetSpecialWeek  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The released special days of a child in an epoch with their offerings and her enrolments: whoever reads her plan.
+- /api/v1/schulkern.epochs.v1.SpecialDayService/ListSpecialDays  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The special days of a school year's epochs, drafts too, for the staff.
+- /api/v1/schulkern.epochs.v1.SpecialDayService/ListSpecialParticipants  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The children an offering is for, with their enrolment, for the staff.
+- /api/v1/schulkern.epochs.v1.SpecialDayService/ReleaseSpecialDay  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Releases a special day (who may save it): from now on it holds, and the children and their parents get one notice.
+- /api/v1/schulkern.epochs.v1.SpecialDayService/ReleaseSpecialOffering  [roles TEACHER,SCHOOL_ADMIN]: Releases an offering of a special day (who may save it).
+- /api/v1/schulkern.epochs.v1.SpecialDayService/SaveSpecialDay  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Makes or changes a special day (the school admin and who prepares epochs, everybody else is PERMISSION_DENIED "preparer"; once per idempotency key).
+- /api/v1/schulkern.epochs.v1.SpecialDayService/SaveSpecialOffering  [roles TEACHER,SCHOOL_ADMIN]: Makes or changes an offering of a special day: a teacher her own ones, the school admin all.
+- /api/v1/schulkern.epochs.v1.SpecialDayService/SetOfferingCover  [roles SCHOOL_ADMIN]: Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or som...
+- /api/v1/schulkern.epochs.v1.SpecialDayService/SetSpecialEnrolment  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Enrols a child in an offering, or takes her out (once per idempotency key): who of the family does it on her level, her coach, the school admin and the secretary, and the teachers of the offering on every level.
+
 ### SurveyService
 
 - /api/v1/schulkern.epochs.v1.SurveyService/AnswerSurvey  [browser only]: Stores the answers of one student, once and for good.

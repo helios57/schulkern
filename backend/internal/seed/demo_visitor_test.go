@@ -92,6 +92,13 @@ var visitorSettings = [][2]string{
 	{"coaching_own_windows", `INSERT INTO coaching_own_windows (grid_id, weekday, starts_at, ends_at) SELECT time_grid_id, 1, '07:00', '07:30' FROM time_grids WHERE is_default`},
 	{"epoch_year_settings", `INSERT INTO epoch_year_settings (academic_year_id, year_planning_from, updated_at) SELECT academic_year_id, '2000-01-01', now() FROM academic_years
 		ON CONFLICT (academic_year_id) DO UPDATE SET year_planning_from = excluded.year_planning_from`},
+	{"special_days", `INSERT INTO special_days (epoch_id, name, first_day, last_day, window_opens, window_closes, in_year_report, draw_seed)
+		SELECT epoch_id, 'Tag der Besucher', lower(active_period), lower(active_period), now(), now() + interval '1 day', true, 1 FROM epochs`},
+	{"special_day_places", `INSERT INTO special_day_places (special_day_id, site_id) SELECT special_day_id, site_id FROM special_days, sites`},
+	{"special_day_classes", `INSERT INTO special_day_classes (special_day_id, class_id) SELECT special_day_id, class_id FROM special_days, classes`},
+	{"special_day_times", `INSERT INTO special_day_times (special_day_id, weekday, starts_at, ends_at) SELECT special_day_id, 0, '08:00', '12:00' FROM special_days`},
+	{"special_offering_days", `WITH o AS (INSERT INTO special_offerings (special_day_id, title, starts_at, ends_at) SELECT special_day_id, 'Hütte', '08:00', '12:00' FROM special_days RETURNING offering_id, special_day_id)
+		INSERT INTO special_offering_days (offering_id, day) SELECT o.offering_id, d.first_day FROM o JOIN special_days d USING (special_day_id)`},
 	{"epoch_timetable_settings", `INSERT INTO epoch_timetable_settings (families) VALUES (false)`},
 	{"epoch_priority_settings", `INSERT INTO epoch_priority_settings (rule) VALUES ('LAST_OF_LEVEL')`},
 	{"level_enrolment_rules", `UPDATE level_enrolment_rules SET student = NOT student, guardians = NOT guardians, copy_enrolments = NOT copy_enrolments`},

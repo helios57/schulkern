@@ -81,6 +81,7 @@ var sources = []func() map[Locale]map[Key]string{
 	mealDays,
 	messageCatalogs,
 	missingCatalogs,
+	specialCatalogs,
 	passkeyCatalogs,
 	permissionCatalogs,
 	printCatalogs,
