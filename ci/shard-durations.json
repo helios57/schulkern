@@ -432,7 +432,7 @@
     "journeys/UJ-17/bands.epochs.spec.ts": 6,
     "journeys/UJ-17/behalf.epochs.spec.ts": 16,
     "journeys/UJ-17/calendar.epochs.spec.ts": 3,
-    "journeys/UJ-17/cancel-move.epochs.spec.ts": 38,
+    "journeys/UJ-17/cancel-raise.epochs.spec.ts": 31,
     "journeys/UJ-17/catalog-import.epochs.spec.ts": 21,
     "journeys/UJ-17/change.epochs.spec.ts": 16,
     "journeys/UJ-17/class-by-hand.spec.ts": 13,

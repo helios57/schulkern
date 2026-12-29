@@ -142,12 +142,12 @@ export async function clipboardOf(page: Page): Promise<string> {
   return page.evaluate(() => navigator.clipboard.readText());
 }
 
-/** The offerings of Nora's calendar: Epoch 2, the groups of Geografie as in UJ-17.S37. */
+/** The offerings of Nora's calendar: Epoch 2, with two groups of Geografie. */
 const NORAS_EPOCH: readonly PlannedOffering[] = [
   { title: 'Holzwerkstatt II', weekday: 2, first: 4, last: 5 },
   { title: 'Mathematik: Prozentrechnen', weekday: 1, first: 4 },
   { title: 'Geografie: Alpen', weekday: 2, first: 2, group: 'G1' },
-  { title: 'Geografie: Alpen', weekday: 2, first: 3, group: 'G2', max: 8 },
+  { title: 'Geografie: Alpen', weekday: 2, first: 3, group: 'G2' },
   { title: 'Töpfern', weekday: 3, first: 2, max: 4 },
 ];
 

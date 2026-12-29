@@ -45,9 +45,6 @@ const (
 	outcomeOver        = "over"
 	// KindPromoted tells that a freed place went to the first waitlisted student.
 	KindPromoted = "epochs.promoted"
-	// KindMoved tells that the school admin moved a student into another offering (slice 2D.3): subject the
-	// student, related the new offering, Params.Before the title she left, After the new one, Message the message.
-	KindMoved = "epochs.enrolment_moved"
 )
 
 // AdminService implements EnrolmentAdminService.
@@ -310,11 +307,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 	for _, x := range out.Pool {
 		x.WaitlistPosition = position[x.StudentId]
 	}
-	// Where a participant can be moved (slice 2D.3): the school admin moves, and only a released offering has participants to move.
-	if out.CanAct && o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
-		out.MoveTargets, err = moveTargets(ctx, db, catalog.Day(now), offeringID, "")
-	}
-	return out, err
+	return out, nil
 }
 
 // poolOf lists the students enrolled today with the state each holds in the offering (UNSPECIFIED without one); a personal

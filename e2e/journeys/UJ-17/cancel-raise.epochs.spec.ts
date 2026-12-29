@@ -14,8 +14,7 @@ import { seed } from '../../fixtures/seed';
 import { epochOf, moduleId, offer, studentId } from '../../fixtures/warnings';
 import { enrolFor, showEpoch2, studentIds, weekCell } from '../../fixtures/week';
 
-// UJ-17.S40, E18, S37 and E43: the school admin cancels an offering with enrolments, moves a student into another
-// group and raises a maximum after the draw (slice 2D.3, feature epochs, boards Enrolments, OfferingDetail, Planner,
+// UJ-17.S40, E18 and E43: the school admin cancels an offering with enrolments and raises a maximum after the draw (slice 2D.3, feature epochs, boards Enrolments, OfferingDetail, Planner,
 // MyWeek, TeacherModule and OfferingEdit). Karin uses the session the setup project signed in for real; the others
 // have a page each, signed in before they are told anything (a notice must not disturb a sign-in link).
 
@@ -243,112 +242,6 @@ test.describe('UJ-17 cancel and move', () => {
     await expect(rows).toHaveCount(1);
     await expect(rows.getByTestId('audit.reason')).toHaveText('Lehrperson fällt aus');
     await expect(rows.getByTestId('audit.action.chip')).toHaveText('Ausnahme');
-  });
-
-  test('Nora moves from Geografie: Alpen G1 into G2 with a reason: the targets, live week and lists, everyone told once, one audit row @UJ-17.S37', async ({
-    page,
-    server,
-    mail,
-    newPage,
-    newTab,
-    shot,
-  }) => {
-    await server.clock.set(JOURNEY_DAY);
-    await server.quiesce();
-    const [nora, mirjam, lukas, petra] = await Promise.all([newPage(), newPage(), newPage(), newPage()]);
-    await Promise.all([
-      useSession(page, 'karin'),
-      useSession(lukas, 'lukas'),
-      signInByLink(mirjam, server, mail, seed.people.mirjam.email),
-      signIn(petra, server, mail, staff('Petra Lang').email),
-    ]);
-    await noraAccepts(page, nora, server, mail);
-    // G1 (Tue W2, Lukas Meier) and G2 (Tue W3, Petra Lang, at most 8); Zeichnen in G1's window; Französisch on
-    // Thursday is no target.
-    let g1 = '';
-    let g2 = '';
-    await withRpc(page, server, async (admin) => {
-      const epochId = (await epochOf(admin, 2)).id;
-      const geo = await moduleId(admin, 'Geografie: Alpen');
-      const at = (first: number) => ({ epochId, weekday: 2, firstWindow: first, lastWindow: first });
-      g1 = await offer(admin, geo, 'Lukas Meier', { ...at(2), groupLabel: 'G1' });
-      g2 = await offer(admin, geo, 'Petra Lang', { ...at(3), groupLabel: 'G2', maxParticipants: 8 });
-      await offer(admin, await moduleId(admin, 'Zeichnen'), 'Ruth Ammann', at(2));
-      await offer(admin, await moduleId(admin, 'Französisch B1'), 'Daniel Ryser', { ...at(1), weekday: 4 });
-      expect(await enrolFor(admin, await studentId(admin, NORA.name), g1)).toBe(3);
-    });
-    await server.quiesce();
-    // The entry on her behalf told some of them already: the move adds one email each.
-    const told = [seed.people.nora.email, seed.people.mirjam.email, seed.people.lukas.email, staff('Petra Lang').email];
-    const topic = 'Einschreibung durch die Schule';
-    const before = await Promise.all(told.map(async (email) => (await mails(mail, email, topic)).length));
-    await nora.goto('/');
-    await showEpoch2(nora);
-    await expect(weekCell(nora, 2, 2)).toContainText('Geografie: Alpen');
-    await lukas.goto(`/modules/offering/${g1}`);
-    await expect(lukas.getByTestId('tm.participant.name')).toHaveText([NORA.name]);
-    const second = await newTab();
-    await second.goto(`/modules/offerings/${g2}`);
-    await expect(second.getByTestId('offeringDetail.noParticipants')).toBeVisible();
-
-    // The panel offers the other group of the module and the offering in the same window.
-    await page.goto(`/modules/offerings/${g1}`);
-    await page.getByTestId('offeringDetail.move.open').click();
-    const who = page.getByTestId('offeringDetail.move.who');
-    await who.selectOption((await who.locator('option').filter({ hasText: NORA.name }).getAttribute('value'))!);
-    await expect(page.getByTestId('offeringDetail.move.to').locator('option')).toHaveText([
-      '',
-      'Geografie: Alpen · G2 · Di 11:00–12:00 (0 von 8)',
-      'Zeichnen · Di 09:45–10:45 (0 bestätigt)',
-    ]);
-    await page
-      .getByTestId('offeringDetail.move.to')
-      .selectOption({ label: 'Geografie: Alpen · G2 · Di 11:00–12:00 (0 von 8)' });
-    // Without a reason nothing is moved.
-    await page.getByTestId('offeringDetail.move.submit').click();
-    await expect(page.getByTestId('offeringDetail.move.reasonMissing')).toHaveText(
-      'Ohne Begründung wird nicht verschoben.',
-    );
-    await expect(page.getByTestId('offeringDetail.participant')).toHaveCount(1);
-    await shot('UJ-17.S37', 'OfferingDetail');
-
-    await page.getByTestId('offeringDetail.move.reason').fill('Empfehlung des Coachs');
-    await page.getByTestId('offeringDetail.move.submit').click();
-    await expect(page.getByTestId('offeringDetail.move.note')).toHaveText(
-      `${NORA.name} ist jetzt in Geografie: Alpen · G2. Alle Betroffenen sind informiert.`,
-    );
-    await expect(page.getByTestId('offeringDetail.noParticipants')).toBeVisible();
-
-    // Live, without a reload: Nora's week, G1's list of its teacher and G2's list in the second tab.
-    await expect(weekCell(nora, 2, 3)).toContainText('Geografie: Alpen');
-    await expect(weekCell(nora, 2, 2)).not.toContainText('Geografie: Alpen');
-    await shot('UJ-17.S37', 'MyWeek', nora);
-    await expect(lukas.getByTestId('tm.participants.none')).toBeVisible();
-    await shot('UJ-17.S37', 'TeacherModule', lukas);
-    await expect(second.getByTestId('offeringDetail.participant.name')).toHaveText([NORA.name]);
-
-    // Nora, her mother, her coach (who also teaches G1) and the teacher of G2 are told once; Karin none.
-    const moved = 'von «Geografie: Alpen · G1» nach «Geografie: Alpen · G2» verschoben worden.';
-    expect(await notices(nora, 'verschoben')).toEqual([`Du bist ${moved}`]);
-    expect(await notices(mirjam, 'verschoben')).toEqual([`${NORA.firstName} ist ${moved}`]);
-    expect(await notices(lukas, 'verschoben')).toEqual([`${NORA.name} ist ${moved}`]);
-    expect(await notices(petra, 'verschoben')).toEqual([`${NORA.name} ist ${moved}`]);
-    await openNotices(page);
-    await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'verschoben' })).toHaveCount(0);
-    await server.quiesce();
-    for (const [i, email] of told.entries()) {
-      expect(await mails(mail, email, topic), email).toHaveLength(before[i]! + 1);
-    }
-
-    // One audit row: before, after, reason.
-    await page.goto('/audit');
-    const rows = page.getByTestId('audit.row').filter({ hasText: 'verschoben' });
-    await expect(rows).toHaveCount(1);
-    await expect(rows.getByTestId('audit.actor')).toHaveText(seed.people.karin.name);
-    await expect(rows.getByTestId('audit.change')).toHaveText(
-      'Von «Geografie: Alpen · G1» nach «Geografie: Alpen · G2» verschoben',
-    );
-    await expect(rows.getByTestId('audit.reason')).toHaveText('Empfehlung des Coachs');
   });
 
   test('Robotik-Labor after the draw gets 10 places instead of 8: the first two on the waitlist move up, leave Töpfern and are told with their family, coach and teachers, nobody else @UJ-17.E43', async ({

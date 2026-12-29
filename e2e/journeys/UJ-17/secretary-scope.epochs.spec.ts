@@ -75,14 +75,14 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
     for (const id of ['enrolments.remind', 'enrolments.offering.cancelHint'])
       await expect(andrea.getByTestId(id), id).toHaveCount(0);
 
-    // The offering: its participants, and no edit, cancel or move.
+    // The offering: its participants, and no edit and no cancel.
     await andrea.goto(`/modules/offerings/${w.offering}`);
     await expect(andrea.getByTestId('offeringDetail.title')).toHaveText('Holzwerkstatt II');
     await expect(andrea.getByTestId('offeringDetail.participant')).toHaveCount(3);
-    for (const id of ['offeringDetail.edit', 'offeringDetail.actions', 'offeringDetail.move.open', 'cancel.open'])
+    for (const id of ['offeringDetail.edit', 'offeringDetail.actions', 'cancel.open'])
       await expect(andrea.getByTestId(id), id).toHaveCount(0);
 
-    // The four calls of the school admin are refused; the roster and the offering stay as they were.
+    // The three calls of the school admin are refused; the roster and the offering stay as they were.
     const rpc = await rawRpc(andrea.request, server.url);
     const office = await rawRpc(w.office.request, server.url);
     try {
@@ -105,17 +105,8 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
       expect(reminderBefore.remindableStudents).toBeGreaterThan(0);
       const noticesBefore = await noticeCount(w.lukas, server);
 
-      // The four calls of the school admin are refused, one after the other.
+      // The three calls of the school admin are refused, one after the other.
       const calls: (() => Observable<unknown>)[] = [
-        () =>
-          rpc.transport.request(admin, admin.methods.moveEnrolment, {
-            idempotencyKey: crypto.randomUUID(),
-            offeringId: w.offering,
-            studentId: w.ids.get(w.enrolled[0]!.name)!,
-            targetOfferingId: target,
-            reason: 'Platz für eine andere Schülerin',
-            message: '',
-          }),
         () =>
           rpc.transport.request(catalog, catalog.methods.cancelOffering, {
             idempotencyKey: crypto.randomUUID(),
@@ -140,7 +131,7 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
       ];
       const refused: number[] = [];
       for (const call of calls) refused.push(await codeOf(firstValueFrom(call())));
-      expect(refused).toEqual(Array(4).fill(GrpcStatus.PERMISSION_DENIED));
+      expect(refused).toEqual(Array(3).fill(GrpcStatus.PERMISSION_DENIED));
       await server.quiesce();
       expect((await overview()).reminder).toBeUndefined();
       expect(await noticeCount(w.lukas, server)).toBe(noticesBefore);

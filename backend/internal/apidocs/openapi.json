@@ -28917,13 +28917,6 @@
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day and \"HH:MM\" of the draw; unset until a draw ran (an offering settled without a draw has none)."
           },
-          "moveTargets": {
-            "description": "For the school admin, the offerings a participant can be moved to (MoveEnrolment): the other released groups of the module and the released offerings that overlap it on its weekday, in the same epoch.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.MoveTarget"
-            },
-            "type": "array"
-          },
           "offering": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Offering",
             "description": "With enrolled, requested, waitlisted, rule_count and drawn (the places are settled)."
@@ -32389,83 +32382,6 @@
           "moduleId": {
             "description": "The enrolment, or the self module.",
             "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.MoveEnrolmentRequest": {
-        "description": "Moves a confirmed student to another offering of the same epoch.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
-            "type": "string"
-          },
-          "message": {
-            "description": "Optional, at most 200 characters: the message in the notices.",
-            "type": "string"
-          },
-          "offeringId": {
-            "description": "The offering she leaves and the student.",
-            "type": "string"
-          },
-          "reason": {
-            "description": "Required, at most 500 characters: kept in the audit row.",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "The ID of the student to move (UUID).",
-            "type": "string"
-          },
-          "targetOfferingId": {
-            "description": "The ID of the offering she moves to (UUID); one of move_targets.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.MoveEnrolmentResponse": {
-        "description": "The roster of the offering the student left.",
-        "properties": {
-          "offering": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.GetOfferingEnrolmentsResponse",
-            "description": "The offering she left, as GetOfferingEnrolments reads it."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.MoveTarget": {
-        "description": "An offering a participant can be moved to.",
-        "properties": {
-          "endsAt": {
-            "description": "The end time, \"HH:MM\"; empty without a fixed time.",
-            "type": "string"
-          },
-          "enrolled": {
-            "description": "The confirmed students (without trials) and the maximum (0 for none).",
-            "format": "int32",
-            "type": "integer"
-          },
-          "maxParticipants": {
-            "description": "The maximum number of participants; 0 for none.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "offeringId": {
-            "description": "The ID of the target offering (UUID).",
-            "type": "string"
-          },
-          "startsAt": {
-            "description": "\"HH:MM\"; empty without a fixed time.",
-            "type": "string"
-          },
-          "title": {
-            "description": "\"Geografie: Alpen · G2\".",
-            "type": "string"
-          },
-          "weekday": {
-            "description": "1 Monday … 5 Friday; 0 without a fixed time.",
-            "format": "int32",
-            "type": "integer"
           }
         },
         "type": "object"
@@ -87915,102 +87831,6 @@
         ],
         "x-schulkern-roles": [
           "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment": {
-      "post": {
-        "description": "Moves a confirmed student into another group of the module or another offering in the same window: the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state. The student, her guardians, her coach and the teachers of both offerings are told once each (portal and neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT \"reason\" without a reason (at most 500 characters) and \"message\" over 200 characters; NOT_FOUND \"enrolment\" when she holds no confirmed enrolment in the offering; NOT_FOUND \"target\" for a target that is none of GetOfferingEnrolmentsResponse.move_targets; FAILED_PRECONDITION \"target_full\" for one without a free place; ALREADY_EXISTS \"enrolled\" when she holds an enrolment in the target. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID) and \"target_offering_id\" (not a UUID, or the offering she leaves), \"idempotency_key\"; PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Move, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "EnrolmentAdminService_MoveEnrolment",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "offeringId": "\u003cid from a List... answer\u003e",
-                "studentId": "\u003cid from a List... answer\u003e",
-                "targetOfferingId": "\u003cid from a List... answer\u003e",
-                "reason": "\u003cfree text from the person\u003e",
-                "message": "\u003cfree text from the person\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.MoveEnrolmentRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.MoveEnrolmentResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Moves a confirmed student into another group of the module or another offering in the same window: the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state.",
-        "tags": [
-          "EnrolmentAdminService"
-        ],
-        "x-schulkern-action": "epochs.enrolments.write",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "FAILED_PRECONDITION",
-          "ALREADY_EXISTS",
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Move, cancel an offering with enrolments",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "reason",
-          "message",
-          "enrolment",
-          "target",
-          "target_full",
-          "enrolled",
-          "offering_id",
-          "target_offering_id",
-          "idempotency_key"
-        ],
-        "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

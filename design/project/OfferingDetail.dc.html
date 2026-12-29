@@ -211,45 +211,6 @@ a{color:inherit}
           </sc-if>
 
           <sc-if value="{{active}}" hint-placeholder-val="{{ true }}">
-            <button type="button" class="sk-row" aria-expanded="{{moveOpen}}" onClick="{{toggleMove}}">
-              <span class="sk-strong" style="flex: 1; min-width: 0">In andere Gruppe verschieben</span>
-              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{moveChev}}"/></svg>
-            </button>
-            <sc-if value="{{moveOpen}}" hint-placeholder-val="{{ true }}">
-              <div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 2px 8px">
-                <div class="sk-field">
-                  <label class="sk-label" for="od-move-who">Schülerin oder Schüler</label>
-                  <select class="sk-input" id="od-move-who" value="{{moveWho}}" onChange="{{setMoveWho}}">
-                    <sc-for list="{{moveOptions}}" as="m" hint-placeholder-count="8">
-                      <option value="{{m.v}}">{{m.label}}</option>
-                    </sc-for>
-                  </select>
-                </div>
-                <div class="sk-field">
-                  <label class="sk-label" for="od-move-to">Nach</label>
-                  <select class="sk-input" id="od-move-to" value="{{moveTo}}" onChange="{{setMoveTo}}">
-                    <option value="Robotik-Labor · G2">G2 · Do 09:45–10:45 (5 von 8)</option>
-                    <option value="Töpfern">Töpfern · Di 13:30–14:30</option>
-                  </select>
-                  <div class="sk-help">Andere Gruppe des Moduls oder ein Angebot im selben Zeitfenster.</div>
-                </div>
-                <div class="sk-field">
-                  <label class="sk-label" for="od-move-reason">Begründung</label>
-                  <input class="sk-input" id="od-move-reason" type="text" autocomplete="off" value="{{moveReason}}" aria-invalid="{{moveErr}}" onChange="{{setMoveReason}}">
-                  <sc-if value="{{moveErr}}" hint-placeholder-val="{{ false }}">
-                    <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ohne Begründung wird nicht verschoben.</div>
-                  </sc-if>
-                </div>
-                <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schülerin oder der Schüler, die Eltern, der Coach und die Lehrpersonen beider Angebote werden informiert (Portal und neutrale E-Mail).</span></div>
-                <div class="sk-field">
-                  <label class="sk-label" for="od-move-msg">Nachricht dazu <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
-                  <input class="sk-input" id="od-move-msg" type="text" autocomplete="off" maxlength="200">
-                </div>
-                <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{move}}">Verschieben</button>
-                <div class="sk-xs sk-muted" role="status">{{moveStatus}}</div>
-              </div>
-            </sc-if>
-
             <button type="button" class="sk-row" aria-expanded="{{manyOpen}}" onClick="{{toggleMany}}">
               <span class="sk-strong" style="flex: 1; min-width: 0">Schülerinnen und Schüler hinzufügen</span>
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{manyChev}}"/></svg>
@@ -387,7 +348,7 @@ class Component extends DCLogic {
         { name: 'Dario Zaugg', cls: '5. Klasse', rules: 'Ab OS 8', ok: false, by: 'Daniel Ryser (Coach)', date: '05.10.2026', comment: 'Zusammen besprochen: Dario nimmt zuerst Werken.' }
       ],
       comments: {}, tried: '',
-      panel: '', moveWho: 'Olivia Nyffeler', moveTo: 'Robotik-Labor · G2', moveReason: 'Empfehlung des Coachs', moveTried: false, moveStatus: '',
+      panel: '',
       severalReason: '', severalTried: false,
       cancelOpen: false, cancelled: false, cancelReason: '', cancelTried: false
     };
@@ -409,20 +370,8 @@ class Component extends DCLogic {
       wl: { label: 'Warteliste', chipCls: 'sk-chip', icon: icons.list }
     }[kind]);
     const n = st.confirmed.length;
-    const mover = st.confirmed.find((c) => c.name === st.moveWho) || st.confirmed[0];
     const without = (list, name) => list.filter((c) => c.name !== name);
 
-    const move = () => {
-      if (!st.moveReason.trim()) return this.setState({ moveTried: true, moveStatus: '' });
-      if (!mover) return;
-      const next = st.waitlist[0];
-      const confirmed = without(st.confirmed, mover.name).concat(next ? [Object.assign({}, next, { hint: 'von der Warteliste nachgerückt' })] : []);
-      this.setState({
-        confirmed: confirmed, waitlist: st.waitlist.slice(1), moveTried: false,
-        moveWho: confirmed.length ? confirmed[0].name : '',
-        moveStatus: mover.name + ' ist jetzt in ' + st.moveTo + '. Alle Betroffenen sind informiert.' + (next ? ' ' + next.name + ' rückt von der Warteliste nach.' : '')
-      });
-    };
     const decide = (w, ok) => () => {
       const comment = (st.comments[w.id] || '').trim();
       if (!ok && !comment) return this.setState({ tried: w.id });
@@ -465,14 +414,6 @@ class Component extends DCLogic {
       people: st.confirmed.map((c) => Object.assign({}, c, chip('ok'))).concat(st.requested.map((c) => Object.assign({}, c, chip('req')))).map((c) => Object.assign({}, c, { hasHint: !!c.hint })),
       waitlist: st.waitlist.map((c, i) => Object.assign({}, c, chip('wl'), { pos: i + 1, posLabel: 'Wartelistenplatz ' + (i + 1) })),
       noWaitlist: st.waitlist.length === 0,
-      moveOpen: st.panel === 'move', moveChev: st.panel === 'move' ? icons.up : icons.down,
-      toggleMove: () => this.setState({ panel: st.panel === 'move' ? '' : 'move', cancelOpen: false }),
-      moveWho: mover ? mover.name : '', setMoveWho: (ev) => this.setState({ moveWho: ev.target.value, moveStatus: '' }),
-      moveOptions: st.confirmed.map((c) => ({ v: c.name, label: c.name + ' · ' + c.cls })),
-      moveTo: st.moveTo, setMoveTo: (ev) => this.setState({ moveTo: ev.target.value }),
-      moveReason: st.moveReason, setMoveReason: (ev) => this.setState({ moveReason: ev.target.value }),
-      moveErr: st.moveTried && !st.moveReason.trim(),
-      move: move, moveStatus: st.moveStatus,
       manyOpen: st.panel === 'many', manyChev: st.panel === 'many' ? icons.up : icons.down,
       classOpen: st.panel === 'class', classChev: st.panel === 'class' ? icons.up : icons.down,
       toggleMany: () => this.setState({ panel: st.panel === 'many' ? '' : 'many', cancelOpen: false }),

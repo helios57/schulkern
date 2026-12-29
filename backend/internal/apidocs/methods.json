@@ -37573,12 +37573,6 @@
       "description": "The result of the draw as it ran (unset until a draw ran): a snapshot kept in draw_runs (the requests, the places, the moves and the titles they went to) that a later promotion, removal, new pick or staff addition does not change."
      },
      {
-      "name": "move_targets",
-      "json": "moveTargets",
-      "type": "MoveTarget[]",
-      "description": "For the school admin, the offerings a participant can be moved to (MoveEnrolment): the other released groups of the module and the released offerings that overlap it on its weekday, in the same epoch."
-     },
-     {
       "name": "pool",
       "json": "pool",
       "type": "Candidate[]",
@@ -37596,114 +37590,6 @@
     "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments"
-  },
-  {
-   "service": "EnrolmentAdminService",
-   "package": "schulkern.epochs.v1",
-   "name": "MoveEnrolment",
-   "path": "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment",
-   "feature": "epochs",
-   "summary": "Moves a confirmed student into another group of the module or another offering in the same window: the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state.",
-   "description": "Moves a confirmed student into another group of the module or another offering in the same window: the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state. The student, her guardians, her coach and the teachers of both offerings are told once each (portal and neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT \"reason\" without a reason (at most 500 characters) and \"message\" over 200 characters; NOT_FOUND \"enrolment\" when she holds no confirmed enrolment in the offering; NOT_FOUND \"target\" for a target that is none of GetOfferingEnrolmentsResponse.move_targets; FAILED_PRECONDITION \"target_full\" for one without a free place; ALREADY_EXISTS \"enrolled\" when she holds an enrolment in the target. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID) and \"target_offering_id\" (not a UUID, or the offering she leaves), \"idempotency_key\"; PERMISSION_DENIED \"school admin\" for anyone else.",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "epochs.enrolments.write",
-    "row": "Move, cancel an offering with enrolments",
-    "roles": [
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "INVALID_ARGUMENT",
-    "NOT_FOUND",
-    "FAILED_PRECONDITION",
-    "ALREADY_EXISTS",
-    "PERMISSION_DENIED"
-   ],
-   "reasons": [
-    "reason",
-    "message",
-    "enrolment",
-    "target",
-    "target_full",
-    "enrolled",
-    "offering_id",
-    "target_offering_id",
-    "idempotency_key"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "MoveEnrolmentRequest",
-    "fullName": "schulkern.epochs.v1.MoveEnrolmentRequest",
-    "description": "Moves a confirmed student to another offering of the same epoch.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice."
-     },
-     {
-      "name": "offering_id",
-      "json": "offeringId",
-      "type": "string",
-      "description": "The offering she leaves and the student."
-     },
-     {
-      "name": "student_id",
-      "json": "studentId",
-      "type": "string",
-      "description": "The ID of the student to move (UUID)."
-     },
-     {
-      "name": "target_offering_id",
-      "json": "targetOfferingId",
-      "type": "string",
-      "description": "The ID of the offering she moves to (UUID); one of move_targets."
-     },
-     {
-      "name": "reason",
-      "json": "reason",
-      "type": "string",
-      "description": "Required, at most 500 characters: kept in the audit row."
-     },
-     {
-      "name": "message",
-      "json": "message",
-      "type": "string",
-      "description": "Optional, at most 200 characters: the message in the notices."
-     }
-    ]
-   },
-   "response": {
-    "name": "MoveEnrolmentResponse",
-    "fullName": "schulkern.epochs.v1.MoveEnrolmentResponse",
-    "description": "The roster of the offering the student left.",
-    "fields": [
-     {
-      "name": "offering",
-      "json": "offering",
-      "type": "GetOfferingEnrolmentsResponse",
-      "description": "The offering she left, as GetOfferingEnrolments reads it."
-     }
-    ]
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "offeringId": "\u003cid from a List... answer\u003e",
-    "studentId": "\u003cid from a List... answer\u003e",
-    "targetOfferingId": "\u003cid from a List... answer\u003e",
-    "reason": "\u003cfree text from the person\u003e",
-    "message": "\u003cfree text from the person\u003e"
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"targetOfferingId\":\"\u003cid from a List... answer\u003e\",\"reason\":\"\u003cfree text from the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment"
   },
   {
    "service": "EnrolmentAdminService",

@@ -247,12 +247,6 @@ func TestEnrolmentRules_theFamilyHearsOnce(t *testing.T) {
 		t.Fatalf("the swap back: %v, %d notices, want 4", err, total())
 	}
 	says("the swap back", "Töpfern", "Zeichnen")
-	told := total()
-	// In the confirmed plan a move to another group is told as well.
-	group := r.offer("Töpfern", 2, 1, 1, 0, true)
-	if err := r.moveLeo(clay, group); err != nil || total() != told+1 {
-		t.Fatalf("the move: %v, %d notices, want one more than %d", err, total(), told)
-	}
 	view := notify.View{Kind: plans.KindStaffEnrolment, Student: &notify.Student{ID: r.leo, FirstName: "Leo", LastName: "Keller", Sight: authz.StudentSight{Guardian: true}},
 		Params: notify.Params{Before: "behalf_swapped", After: "Zeichnen", Subject: "Töpfern", Message: "Lukas Meier"}}
 	if got := plans.DrawRenderers()[plans.KindStaffEnrolment].Render(i18n.DeCH, view).What; got != "Lukas Meier hat im bestätigten Plan von Leo «Töpfern» durch «Zeichnen» ersetzt." {
@@ -265,41 +259,6 @@ func TestEnrolmentRules_theFamilyHearsOnce(t *testing.T) {
 	view.Params = notify.Params{Before: "2"}
 	if got := plans.CoachRenderers()[plans.KindPlanConfirmed].Render(i18n.DeCH, view); got.Link != "/?epoch=2&student="+r.leo {
 		t.Errorf("the confirmation leads to %q", got.Link)
-	}
-}
-
-func (r *ruleSite) moveLeo(from, to string) error {
-	return second(plans.NewAdminService(r.site.svc).MoveEnrolment(r.admin, &epochsv1.MoveEnrolmentRequest{IdempotencyKey: key(), OfferingId: from, StudentId: r.leo,
-		TargetOfferingId: to, Reason: "Gruppen ausgeglichen"}))
-}
-
-// Before the coach confirms the plan the family hears nothing of a move either; the coach and the teachers do, also about their own child, and
-// what the student wrote into her plan moves along.
-func TestEnrolmentRules_aMoveBeforeTheConfirmation(t *testing.T) {
-	t.Parallel()
-	r := newRuleSite(t)
-	r.set(r.leoLevel, false, false)
-	mirjam := r.user("mirjam@example.ch")
-	from, to := r.offer("Töpfern", 1, 1, 1, 0, true), r.offer("Töpfern", 2, 1, 1, 0, true)
-	if err := r.enrolFor(r.lukas, r.leo, from); err != nil {
-		t.Fatal(err)
-	}
-	r.exec(`INSERT INTO plan_texts (enrolment_id, text, updated_by, updated_at) SELECT enrolment_id, 'Schalen', $2::uuid, '2026-10-06T10:00:00Z' FROM enrolments WHERE offering_id = $1::uuid`, from, r.lukasID)
-	if err := r.moveLeo(from, to); err != nil {
-		t.Fatal(err)
-	}
-	ruth := r.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
-	if r.notices(mirjam, plans.KindMoved) != 0 || r.notices(r.lukasID, plans.KindMoved) != 1 || r.notices(ruth, plans.KindMoved) != 1 {
-		t.Errorf("told: mother %d, coach %d, teacher %d", r.notices(mirjam, plans.KindMoved), r.notices(r.lukasID, plans.KindMoved), r.notices(ruth, plans.KindMoved))
-	}
-	if n := r.count(`SELECT count(*)::integer FROM plan_texts t JOIN enrolments en USING (enrolment_id) WHERE en.offering_id = $1::uuid AND en.status = 'CONFIRMED' AND t.text = 'Schalen'`, to); n != 1 {
-		t.Errorf("%d texts moved along", n)
-	}
-	// Ruth is Leo's guardian too: she hears of it as the teacher.
-	r.exec(`WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, '2026-08-01', '2026-08-01') RETURNING guardian_id)
-		INSERT INTO student_guardians SELECT $2::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-01,)' FROM g`, ruth, r.leo)
-	if err := r.moveLeo(to, from); err != nil || r.notices(ruth, plans.KindMoved) != 2 {
-		t.Errorf("the teacher who is his mother: %v, %d notices", err, r.notices(ruth, plans.KindMoved))
 	}
 }
 

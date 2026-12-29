@@ -22,7 +22,6 @@ func TestAnswers_leaveOutTheKeptChild(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	offering, users, _ := s.drawn(2, 3)
-	second := s.offer("Töpfern", 2, 3, 3, 9, true)
 	var in, waiting []string
 	for _, u := range users[:3] {
 		if st, _ := s.status(u, offering); st == "CONFIRMED" {
@@ -34,7 +33,7 @@ func TestAnswers_leaveOutTheKeptChild(t *testing.T) {
 	if len(in) != 2 || len(waiting) != 1 {
 		t.Fatalf("the draw: %v in, %v waiting", in, waiting)
 	}
-	kept, other := in[0], in[1]
+	kept := in[0]
 	ctx := s.staff(authz.RoleSchoolAdmin)
 	// She does not see her own name where the child stood; the names of the fixtures are unique by first and last name.
 	name := s.id(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, kept)
@@ -51,7 +50,6 @@ func TestAnswers_leaveOutTheKeptChild(t *testing.T) {
 	const service = "/schulkern.epochs.v1.EnrolmentAdminService/"
 	over := &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: waiting[0], Reason: "Absprache"}
 	several := &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: offering, StudentIds: []string{s.studentOf(users[4])}, OverrideReason: "Absprache"}
-	move := &epochsv1.MoveEnrolmentRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: other, TargetOfferingId: second, Reason: "Absprache"}
 	for _, c := range []struct {
 		method string
 		req    proto.Message
@@ -59,7 +57,6 @@ func TestAnswers_leaveOutTheKeptChild(t *testing.T) {
 	}{
 		{service + "EnrolOverMaximum", over, func(ctx context.Context) (proto.Message, error) { return admin.EnrolOverMaximum(ctx, over) }},
 		{service + "EnrolStudents", several, func(ctx context.Context) (proto.Message, error) { return admin.EnrolStudents(ctx, several) }},
-		{service + "MoveEnrolment", move, func(ctx context.Context) (proto.Message, error) { return admin.MoveEnrolment(ctx, move) }},
 	} {
 		leavesOut(t, ctx, guard, c.method, c.req, c.call, kept, name)
 	}

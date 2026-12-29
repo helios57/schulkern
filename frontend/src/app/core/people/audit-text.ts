@@ -216,7 +216,6 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   SUBMITTED_ON_BEHALF: 'people.trail.action.SUBMITTED_ON_BEHALF',
   ENROLMENT_ACCEPTED: 'people.trail.action.ENROLMENT_ACCEPTED',
   ENROLMENT_REJECTED: 'people.trail.action.ENROLMENT_REJECTED',
-  ENROLMENT_MOVED: 'people.trail.action.ENROLMENT_MOVED',
   OVERRIDE_DECLINED: 'people.trail.action.OVERRIDE_DECLINED',
   REGISTERED_LATE: 'people.trail.action.REGISTERED_LATE',
   CONSENT_CHANGED: 'people.trail.action.CONSENT_CHANGED',
@@ -1460,8 +1459,6 @@ export class AuditText {
           entry.after === 'given' ? 'people.trail.change.consentGiven' : 'people.trail.change.consentRefused',
           { what: entry.field },
         );
-      case 'ENROLMENT_MOVED':
-        return this.i18n.t('people.trail.change.enrolmentMoved', { before: entry.before, after: entry.after });
       case 'PLAN_CONFIRMED_OVERRIDE':
         return this.i18n.t('people.trail.change.planConfirmedOverride', {
           total: this.decimal(entry.before),

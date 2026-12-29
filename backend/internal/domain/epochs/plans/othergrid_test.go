@@ -5,8 +5,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -19,16 +17,12 @@ func (s *site) toSpielhausen(user string) {
 	s.mustExec(`UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1)`, s.studentOf(user), site)
 }
 
-// UJ-17.S37, UJ-15.S38, REQ-CUST-ACAD-042: a target of another grid is not offered and a move to it is refused;
-// an alternative of another grid is refused; a cancelled or rejected enrolment does not keep an offering visible.
-func TestGrids_moveAndAlternativeStayOnTheStudentsGrid(t *testing.T) {
+// UJ-15.S38, REQ-CUST-ACAD-042: an alternative of another grid is refused; a cancelled or rejected enrolment does not keep an offering visible.
+func TestGrids_alternativeStaysOnTheStudentsGrid(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
-	admin := plans.NewAdminService(s.svc)
-	adminCtx := s.staff(authz.RoleSchoolAdmin)
 	user := s.students(1)[0]
 	g1 := s.offer("Geografie: Alpen", 2, 2, 2, 0, true)
-	g2 := s.offer("Geografie: Alpen", 2, 3, 3, 0, true)
 	limited := s.offer("Töpfern", 1, 4, 4, 1, true)
 	a1 := s.offer("Theater", 1, 4, 4, 0, true)
 	a2 := s.offer("Theater", 1, 4, 4, 0, true)
@@ -39,28 +33,11 @@ func TestGrids_moveAndAlternativeStayOnTheStudentsGrid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	targets := func() int {
-		page, err := admin.GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: g1})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return len(page.MoveTargets)
-	}
-	if targets() == 0 {
-		t.Fatal("before the move to another site the other group is a target")
-	}
 	if _, err := s.svc.SetAlternative(s.as(user), &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: a2}); err != nil {
 		t.Fatalf("an alternative on her grid: %v", err)
 	}
 
 	s.toSpielhausen(user)
-	if n := targets(); n != 0 {
-		t.Errorf("targets of another grid: %d", n)
-	}
-	_, err = admin.MoveEnrolment(adminCtx, &epochsv1.MoveEnrolmentRequest{IdempotencyKey: key(), OfferingId: g1, StudentId: s.studentOf(user), TargetOfferingId: g2, Reason: "Wunsch"})
-	if code(err) != codes.NotFound {
-		t.Errorf("a move to another grid: %v", err)
-	}
 	_, err = s.svc.SetAlternative(s.as(user), &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: a1})
 	if code(err) != codes.InvalidArgument {
 		t.Errorf("an alternative of another grid: %v", err)

@@ -165,11 +165,6 @@ const (
 	// An offering with enrolments was cancelled (slice 2D.3; UJ-17.S40), told to the families of the enrolled
 	// students and their coaches: {module}, {time} (as NoticeChangeTime shows a time) and {note}.
 	NoticeOfferingCancelledPlan Key = "notice.offering_cancelled_plan"
-	// The school admin moved a student into another offering (slice 2D.3; UJ-17.S37), told to the student herself
-	// ("Own"), her guardians, her coach and the teachers of both offerings: {student}, {module} (the one she left),
-	// {alt} (the one she is in now) and {note}.
-	NoticeMovedOwn Key = "notice.moved_own"
-	NoticeMoved    Key = "notice.moved"
 )
 
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
@@ -285,8 +280,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeSelfProposedStaff:            "{actor} hat für {student} das Selbstmodul «{module}» vorgeschlagen.",
 			NoticeSelfResubmittedStaff:         "{actor} hat für {student} das Selbstmodul «{module}» überarbeitet und neu eingereicht.",
 			NoticeOfferingCancelledPlan:        "«{module}» ({time}) ist abgesagt. Das Zeitfenster ist im Plan wieder frei.{note}",
-			NoticeMovedOwn:                     "Du bist von «{module}» nach «{alt}» verschoben worden.{note}",
-			NoticeMoved:                        "{student} ist von «{module}» nach «{alt}» verschoben worden.{note}",
 		},
 		FrCH: {
 			NoticeTopicOfferings:    "Modules",
@@ -398,8 +391,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeSelfProposedStaff:            "{actor} a proposé pour {student} le module personnel « {module} ».",
 			NoticeSelfResubmittedStaff:         "{actor} a remanié pour {student} le module personnel « {module} » et l'a soumis à nouveau.",
 			NoticeOfferingCancelledPlan:        "« {module} » ({time}) est annulé. La plage horaire est de nouveau libre dans le plan.{note}",
-			NoticeMovedOwn:                     "Tu as été déplacé·e de « {module} » vers « {alt} ».{note}",
-			NoticeMoved:                        "{student} a été déplacé·e de « {module} » vers « {alt} ».{note}",
 		},
 		ItCH: {
 			NoticeTopicOfferings:    "Moduli",
@@ -511,8 +502,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeSelfProposedStaff:            "{actor} ha proposto per {student} il modulo personale «{module}».",
 			NoticeSelfResubmittedStaff:         "{actor} ha rielaborato per {student} il modulo personale «{module}» e l'ha inviato di nuovo.",
 			NoticeOfferingCancelledPlan:        "«{module}» ({time}) è annullato. La fascia oraria è di nuovo libera nel piano.{note}",
-			NoticeMovedOwn:                     "Sei stato/a spostato/a da «{module}» a «{alt}».{note}",
-			NoticeMoved:                        "{student} è stato/a spostato/a da «{module}» a «{alt}».{note}",
 		},
 		En: {
 			NoticeTopicOfferings:    "Modules",
@@ -624,8 +613,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeSelfProposedStaff:            "{actor} proposed the self module “{module}” for {student}.",
 			NoticeSelfResubmittedStaff:         "{actor} revised the self module “{module}” for {student} and submitted it again.",
 			NoticeOfferingCancelledPlan:        "“{module}” ({time}) is cancelled. The time slot is free again in the plan.{note}",
-			NoticeMovedOwn:                     "You were moved from “{module}” to “{alt}”.{note}",
-			NoticeMoved:                        "{student} was moved from “{module}” to “{alt}”.{note}",
 		},
 	}
 }

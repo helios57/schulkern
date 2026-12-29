@@ -14,8 +14,8 @@ import (
 func TestStaffLinks_neverTheOwnChild(t *testing.T) {
 	both := authz.RoleTeacher | authz.RoleGuardian
 	seen := 0
-	// The notices of an entry by staff, a move and the waitlist (issue 434).
-	named := map[string]bool{plans.KindStaffEnrolment: true, plans.KindMoved: true, plans.KindPromoted: true}
+	// The notices of an entry by staff and the waitlist (issue 434).
+	named := map[string]bool{plans.KindStaffEnrolment: true, plans.KindPromoted: true}
 	for _, renderers := range []map[string]notify.Renderer{plans.DrawRenderers(), plans.CoachRenderers(), plans.DecisionRenderers(), plans.PlanRenderers(),
 		plans.GridUnlockRenderers(), plans.GridRuleRenderers(), plans.ReminderRenderers(), plans.RequestRenderers(), plans.CoachReminderRenderers(), plans.RemarkRenderers()} {
 		for kind, r := range plans.StaffLinks(renderers) {

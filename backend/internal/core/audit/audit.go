@@ -298,11 +298,6 @@ const (
 	// EnrolmentRejected: a pending enrolment was rejected (the comment is required).
 	EnrolmentRejected Action = "ENROLMENT_REJECTED"
 
-	// EnrolmentMoved: the school admin moved a confirmed student into another offering (slice 2D.3, UJ-17.S37;
-	// subject the student, related the offering she is in now, field "offering", before the title of the one she
-	// left, after the title of the new one, reason the required reason).
-	EnrolmentMoved Action = "ENROLMENT_MOVED"
-
 	// RegisteredLate: the author of an event or the school admin accepted an answer after the deadline of the registration (slice 8A.1,
 	// UJ-04.E8; subject the student, related the event, field its title, before and after "open", "registered" or "not_coming", reason the
 	// required reason; override).

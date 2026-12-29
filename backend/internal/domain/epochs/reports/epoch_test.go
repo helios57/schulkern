@@ -108,7 +108,7 @@ func TestListedAndNotCounted(t *testing.T) {
 	trial := s.take(nora, 2, mod{"Handarbeit", "", "", 20}, open)
 	s.exec(`UPDATE enrolments SET trial = true WHERE enrolment_id = $1::uuid`, trial)
 	for title, set := range map[string]string{
-		"Verschoben": `status = 'CANCELLED', cancel_reason = 'MOVED', cancelled_at = updated_at`, "Entfernt": `status = 'CANCELLED', cancel_reason = 'REMOVED', cancelled_at = updated_at`,
+		"Entfernt":  `status = 'CANCELLED', cancel_reason = 'REMOVED', cancelled_at = updated_at`,
 		"Abgelehnt": `status = 'REJECTED', decision_comment = 'nein'`, "Wartet": `status = 'PENDING', warnings = '{CLASH}'`, "Warteliste": `status = 'WAITLISTED'`,
 		"Verlost": `status = 'REQUESTED'`,
 	} {

@@ -191,7 +191,6 @@ func RegisterTopic() {
 	notify.RegisterTopic(KindDrawUnplaced, i18n.NoticeTopicDraw)
 	notify.RegisterTopic(KindStaffEnrolment, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindPromoted, i18n.NoticeTopicDraw)
-	notify.RegisterTopic(KindMoved, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindStaffEnrolments, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindPlanSubmitted, i18n.NoticeTopicPlan)
 	notify.RegisterTopic(KindPlanReopened, i18n.NoticeTopicPlan)
@@ -264,24 +263,6 @@ func DrawRenderers() map[string]notify.Renderer {
 		KindStaffEnrolments: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/",
 				What: staffEnrolments(l, v)}
-		}},
-		KindMoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
-			if v.Student == nil {
-				return t
-			}
-			key, name := i18n.NoticeMoved, v.Student.Name()
-			if v.Student.Sight.Own {
-				key = i18n.NoticeMovedOwn
-			} else if v.Student.Sight.Guardian {
-				name = v.Student.FirstName
-			}
-			note := ""
-			if v.Params.Message != "" {
-				note = " «" + v.Params.Message + "»"
-			}
-			t.What = i18n.T(l, key, map[string]string{"student": name, "module": v.Params.Before, "alt": v.Params.After, "note": note})
-			return t
 		}},
 		KindPromoted: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: "/plan"}

@@ -95,7 +95,7 @@
 
 ### `UJ-15.S19` — Calendar Subscription and Link Renewal
 1. **Action:** `UP-03` clicks *Kalender abonnieren*, fetches the private link, clicks *Link erneuern* and fetches both links (screens: `MyWeek`).
-2. **Expected:** The first link answers `200` with the same events as the file, `Cache-Control: private, no-store`. After renewing (*"Neuer Link erstellt. Der alte Link gilt nicht mehr."*) the old URL answers `404`, the new one `200`. When `UP-09` then moves Nora to another group (`UJ-17.S37`), the next fetch shows the new time.
+2. **Expected:** The first link answers `200` with the same events as the file, `Cache-Control: private, no-store`. After renewing (*"Neuer Link erstellt. Der alte Link gilt nicht mehr."*) the old URL answers `404`, the new one `200`. When `UP-09` then takes Nora out of *Geografie: Alpen · G1* and enrols her in *G2*, the next fetch shows the new time.
 
 ### `UJ-15.S20` — Module Completions per Epoch and School Year
 1. **Action:** `UP-03` opens *Meine Abschlüsse* and switches between *Epoche 1* and *Epoche 2*; `UP-01` opens the same for Leo (screens: `Completions`).

@@ -60,9 +60,8 @@ func TestTeacherRulesUnlock_unreadableTables(t *testing.T) {
 	}
 }
 
-// UJ-16.S33, UJ-17.S37: a table that cannot be read answers INTERNAL on the unlock of one grid and on the move of an
-// enrolment, whichever read meets it first; with the table back the same call works.
-func TestUnlockAndMove_unreadableTables(t *testing.T) {
+// UJ-16.S33: a table that cannot be read answers INTERNAL on the unlock of one grid, whichever read meets it first; with the table back the same call works.
+func TestUnlock_unreadableTables(t *testing.T) {
 	t.Parallel()
 	for _, table := range []string{"epochs", "academic_years", "time_grids", "student_grid_unlocks", "student_enrollments", "classes", "students"} {
 		t.Run("unlock without "+table, func(t *testing.T) {
@@ -78,36 +77,9 @@ func TestUnlockAndMove_unreadableTables(t *testing.T) {
 			}
 		})
 	}
-	for _, table := range []string{"epoch_plans", "module_offering_teachers", "enrolments", "module_offerings", "modules", "epochs", "draw_runs",
-		"module_rules", "self_modules", "time_windows", "student_enrollments", "classes", "student_guardians", "users"} {
-		t.Run("move without "+table, func(t *testing.T) {
-			s := newSite(t)
-			admin := plans.NewAdminService(s.svc)
-			adminCtx := s.staff(authz.RoleSchoolAdmin)
-			user := s.students(1)[0]
-			from := s.offer("Geografie: Alpen", 2, 2, 2, 0, true)
-			to := s.offer("Geografie: Alpen", 2, 3, 3, 0, true)
-			if _, err := s.enrol(s.as(user), from, ""); err != nil {
-				t.Fatal(err)
-			}
-			move := func() error {
-				_, err := admin.MoveEnrolment(adminCtx, &epochsv1.MoveEnrolmentRequest{IdempotencyKey: key(), OfferingId: from,
-					StudentId: s.studentOf(user), TargetOfferingId: to, Reason: "Gruppe passt besser"})
-				return err
-			}
-			s.mustExec(`ALTER TABLE ` + table + ` RENAME TO gone_` + table)
-			if err := move(); code(err) != codes.Internal {
-				t.Errorf("without %s: %v", table, err)
-			}
-			s.mustExec(`ALTER TABLE gone_` + table + ` RENAME TO ` + table)
-			if err := move(); err != nil {
-				t.Errorf("with %s back: %v", table, err)
-			}
-		})
-	}
 }
 
-// UJ-15.S10, UJ-17.S37: a table that cannot be read answers INTERNAL on the plan of a student (read by herself) and on the
+// UJ-15.S10: a table that cannot be read answers INTERNAL on the plan of a student (read by herself) and on the
 // enrolment list of an offering (read by the office), whichever read meets it first.
 func TestPlanAndRoster_unreadableTables(t *testing.T) {
 	t.Parallel()

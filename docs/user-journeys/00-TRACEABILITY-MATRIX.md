@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**363 requirements (329 MUST · 29 SHOULD · 5 COULD) · 18 journeys · 1477 steps · 15 personas**
+**363 requirements (329 MUST · 29 SHOULD · 5 COULD) · 18 journeys · 1476 steps · 15 personas**
 
 ## Journeys
 
@@ -42,7 +42,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-009` | MUST | Fair places & plan confirmation | `UP-03`, `UP-04`, `UP-09` | `UJ-02.S9`, `UJ-02.S10`, `UJ-15.S10`, `UJ-15.S16`, `UJ-16.S1`, `UJ-16.S3`, `UJ-16.S7`, `UJ-16.S8`, `UJ-16.S9`, `UJ-16.S10`, `UJ-17.S32`, `UJ-17.S34`, `UJ-17.S35`, `UJ-17.S41`, `UJ-02.E4`, `UJ-02.E11`, `UJ-15.E4`, `UJ-16.E1`, `UJ-16.E2`, `UJ-16.E3`, `UJ-16.E10`, `UJ-17.E17`, `UJ-02.S15`, `UJ-02.S16`, `UJ-16.S25`, `UJ-17.E27`, `UJ-17.E43`, `UJ-16.S32`, `UJ-16.E23`, `UJ-02.S107`, `UJ-17.E253` |
 | `REQ-CUST-ACAD-010` | MUST | Self modules (*Selbstmodule*) | `UP-03`, `UP-04`, `UP-09` | `UJ-02.S3`, `UJ-15.S21`, `UJ-15.S23`, `UJ-15.E10`, `UJ-16.E5`, `UJ-16.E20`, `UJ-17.E41`, `UJ-17.E42`, `UJ-02.E6` |
 | `REQ-CUST-ACAD-011` | MUST | Change of the school year (*Schuljahreswechsel*) | `UP-09` | `UJ-07.S3`, `UJ-07.S4`, `UJ-07.S6`, `UJ-07.S25`, `UJ-07.S26`, `UJ-07.E3`, `UJ-07.E5` |
-| `REQ-CUST-ACAD-012` | MUST | Changes & cancellations | `UP-09`, `UP-04`, `UP-03` | `UJ-02.S5`, `UJ-14.S16`, `UJ-17.S37`, `UJ-17.S40`, `UJ-17.S46`, `UJ-02.E6`, `UJ-14.E4`, `UJ-15.E2`, `UJ-17.E18`, `UJ-16.S1`, `UJ-17.S47`, `UJ-14.E12`, `UJ-15.E11`, `UJ-14.E13`, `UJ-16.S24`, `UJ-14.E23`, `UJ-16.S49` |
+| `REQ-CUST-ACAD-012` | MUST | Changes & cancellations | `UP-09`, `UP-04`, `UP-03` | `UJ-02.S5`, `UJ-14.S16`, `UJ-17.S40`, `UJ-17.S46`, `UJ-02.E6`, `UJ-14.E4`, `UJ-15.E2`, `UJ-17.E18`, `UJ-16.S1`, `UJ-17.S47`, `UJ-14.E12`, `UJ-15.E11`, `UJ-14.E13`, `UJ-16.S24`, `UJ-14.E23`, `UJ-16.S49` |
 | `REQ-CUST-ACAD-013` | MUST | Reject & withdraw | `UP-01`, `UP-09` | `UJ-02.S4`, `UJ-02.S14`, `UJ-02.E14`, `UJ-02.E38` |
 | `REQ-CUST-ACAD-014` | SHOULD | Learning reports (*Lernberichte*) | `UP-04`, `UP-01`, `UP-14` | `UJ-02.S6`, `UJ-02.S31`, `UJ-02.E33` |
 | `REQ-CUST-ACAD-015` | SHOULD | OS transition (*Übertritt*) | `UP-03`, `UP-01` | `UJ-09.E8` |

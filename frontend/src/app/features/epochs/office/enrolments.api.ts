@@ -33,28 +33,6 @@ export class EnrolmentsApi {
     );
   }
 
-  /** Moves a confirmed student into another group or an offering of the same window (slice 2D.3, UJ-17.S37). */
-  async move(
-    idempotencyKey: string,
-    offeringId: string,
-    studentId: string,
-    targetOfferingId: string,
-    reason: string,
-    message: string,
-  ): Promise<GetOfferingEnrolmentsResponse | undefined> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.moveEnrolment, {
-        idempotencyKey,
-        offeringId,
-        studentId,
-        targetOfferingId,
-        reason,
-        message,
-      }),
-    );
-    return answer.offering;
-  }
-
   /**
    * Several students in one offering with one reason (slice 2D.5, UJ-17.S57, S66, E37); `preview` only reads the warnings of
    * each and writes nothing.

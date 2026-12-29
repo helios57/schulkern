@@ -210,60 +210,12 @@ export interface GetOfferingEnrolmentsResponse {
     | DrawResult
     | undefined;
   /**
-   * For the school admin, the offerings a participant can be moved to (MoveEnrolment): the other released
-   * groups of the module and the released offerings that overlap it on its weekday, in the same epoch.
-   */
-  moveTargets: MoveTarget[];
-  /**
    * For the school admin: every student enrolled today with her state here (UNSPECIFIED, or the one she holds, CONFIRMED
    * too), by name: the picker of EnrolStudents and its whole-class panel; a personal offering lists only its student.
    */
   pool: Candidate[];
   /** The seed of the epoch's draw, set with the draw's time (the order of the lottery follows from it and the IDs). */
   drawSeed: bigint;
-}
-
-/** An offering a participant can be moved to. */
-export interface MoveTarget {
-  /** The ID of the target offering (UUID). */
-  offeringId: string;
-  /** "Geografie: Alpen · G2". */
-  title: string;
-  /** 1 Monday … 5 Friday; 0 without a fixed time. */
-  weekday: number;
-  /** "HH:MM"; empty without a fixed time. */
-  startsAt: string;
-  /** The end time, "HH:MM"; empty without a fixed time. */
-  endsAt: string;
-  /** The confirmed students (without trials) and the maximum (0 for none). */
-  enrolled: number;
-  /** The maximum number of participants; 0 for none. */
-  maxParticipants: number;
-}
-
-/** Moves a confirmed student to another offering of the same epoch. */
-export interface MoveEnrolmentRequest {
-  /**
-   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
-   * does nothing twice.
-   */
-  idempotencyKey: string;
-  /** The offering she leaves and the student. */
-  offeringId: string;
-  /** The ID of the student to move (UUID). */
-  studentId: string;
-  /** The ID of the offering she moves to (UUID); one of move_targets. */
-  targetOfferingId: string;
-  /** Required, at most 500 characters: kept in the audit row. */
-  reason: string;
-  /** Optional, at most 200 characters: the message in the notices. */
-  message: string;
-}
-
-/** The roster of the offering the student left. */
-export interface MoveEnrolmentResponse {
-  /** The offering she left, as GetOfferingEnrolments reads it. */
-  offering: GetOfferingEnrolmentsResponse | undefined;
 }
 
 /**
@@ -1755,7 +1707,6 @@ function createBaseGetOfferingEnrolmentsResponse(): GetOfferingEnrolmentsRespons
     drawnAt: "",
     canAct: false,
     drawResult: undefined,
-    moveTargets: [],
     pool: [],
     drawSeed: 0n,
   };
@@ -1786,9 +1737,6 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     }
     if (message.drawResult !== undefined) {
       DrawResult.encode(message.drawResult, writer.uint32(74).fork()).join();
-    }
-    for (const v of message.moveTargets) {
-      MoveTarget.encode(v!, writer.uint32(82).fork()).join();
     }
     for (const v of message.pool) {
       Candidate.encode(v!, writer.uint32(90).fork()).join();
@@ -1879,14 +1827,6 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
             message.drawResult = DrawResult.decode(reader, reader.uint32());
             continue;
           }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.moveTargets.push(MoveTarget.decode(reader, reader.uint32()));
-            continue;
-          }
           case 11: {
             if (tag !== 90) {
               break;
@@ -1945,11 +1885,6 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
         : isSet(object.draw_result)
         ? DrawResult.fromJSON(object.draw_result)
         : undefined,
-      moveTargets: globalThis.Array.isArray(object?.moveTargets)
-        ? object.moveTargets.map((e: any) => MoveTarget.fromJSON(e))
-        : globalThis.Array.isArray(object?.move_targets)
-        ? object.move_targets.map((e: any) => MoveTarget.fromJSON(e))
-        : [],
       pool: globalThis.Array.isArray(object?.pool)
         ? object.pool.map((e: any) => Candidate.fromJSON(e))
         : [],
@@ -1987,9 +1922,6 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     if (message.drawResult !== undefined) {
       obj.drawResult = DrawResult.toJSON(message.drawResult);
     }
-    if (message.moveTargets?.length) {
-      obj.moveTargets = message.moveTargets.map((e) => MoveTarget.toJSON(e));
-    }
     if (message.pool?.length) {
       obj.pool = message.pool.map((e) => Candidate.toJSON(e));
     }
@@ -2018,424 +1950,8 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     message.drawResult = (object.drawResult !== undefined && object.drawResult !== null)
       ? DrawResult.fromPartial(object.drawResult)
       : undefined;
-    message.moveTargets = object.moveTargets?.map((e) => MoveTarget.fromPartial(e)) || [];
     message.pool = object.pool?.map((e) => Candidate.fromPartial(e)) || [];
     message.drawSeed = (object.drawSeed !== undefined && object.drawSeed !== null) ? BigInt(object.drawSeed) : 0n;
-    return message;
-  },
-};
-
-function createBaseMoveTarget(): MoveTarget {
-  return { offeringId: "", title: "", weekday: 0, startsAt: "", endsAt: "", enrolled: 0, maxParticipants: 0 };
-}
-
-export const MoveTarget: MessageFns<MoveTarget> = {
-  encode(message: MoveTarget, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.offeringId !== "") {
-      writer.uint32(10).string(message.offeringId);
-    }
-    if (message.title !== "") {
-      writer.uint32(18).string(message.title);
-    }
-    if (message.weekday !== 0) {
-      writer.uint32(24).int32(message.weekday);
-    }
-    if (message.startsAt !== "") {
-      writer.uint32(34).string(message.startsAt);
-    }
-    if (message.endsAt !== "") {
-      writer.uint32(42).string(message.endsAt);
-    }
-    if (message.enrolled !== 0) {
-      writer.uint32(48).int32(message.enrolled);
-    }
-    if (message.maxParticipants !== 0) {
-      writer.uint32(56).int32(message.maxParticipants);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): MoveTarget {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseMoveTarget();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.offeringId = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.title = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.weekday = reader.int32();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.startsAt = reader.string();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.endsAt = reader.string();
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.enrolled = reader.int32();
-            continue;
-          }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.maxParticipants = reader.int32();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): MoveTarget {
-    return {
-      offeringId: isSet(object.offeringId)
-        ? globalThis.String(object.offeringId)
-        : isSet(object.offering_id)
-        ? globalThis.String(object.offering_id)
-        : "",
-      title: isSet(object.title) ? globalThis.String(object.title) : "",
-      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
-      startsAt: isSet(object.startsAt)
-        ? globalThis.String(object.startsAt)
-        : isSet(object.starts_at)
-        ? globalThis.String(object.starts_at)
-        : "",
-      endsAt: isSet(object.endsAt)
-        ? globalThis.String(object.endsAt)
-        : isSet(object.ends_at)
-        ? globalThis.String(object.ends_at)
-        : "",
-      enrolled: isSet(object.enrolled) ? globalThis.Number(object.enrolled) : 0,
-      maxParticipants: isSet(object.maxParticipants)
-        ? globalThis.Number(object.maxParticipants)
-        : isSet(object.max_participants)
-        ? globalThis.Number(object.max_participants)
-        : 0,
-    };
-  },
-
-  toJSON(message: MoveTarget): unknown {
-    const obj: any = {};
-    if (message.offeringId !== "") {
-      obj.offeringId = message.offeringId;
-    }
-    if (message.title !== "") {
-      obj.title = message.title;
-    }
-    if (message.weekday !== 0) {
-      obj.weekday = Math.round(message.weekday);
-    }
-    if (message.startsAt !== "") {
-      obj.startsAt = message.startsAt;
-    }
-    if (message.endsAt !== "") {
-      obj.endsAt = message.endsAt;
-    }
-    if (message.enrolled !== 0) {
-      obj.enrolled = Math.round(message.enrolled);
-    }
-    if (message.maxParticipants !== 0) {
-      obj.maxParticipants = Math.round(message.maxParticipants);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<MoveTarget>): MoveTarget {
-    return MoveTarget.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<MoveTarget>): MoveTarget {
-    const message = createBaseMoveTarget();
-    message.offeringId = object.offeringId ?? "";
-    message.title = object.title ?? "";
-    message.weekday = object.weekday ?? 0;
-    message.startsAt = object.startsAt ?? "";
-    message.endsAt = object.endsAt ?? "";
-    message.enrolled = object.enrolled ?? 0;
-    message.maxParticipants = object.maxParticipants ?? 0;
-    return message;
-  },
-};
-
-function createBaseMoveEnrolmentRequest(): MoveEnrolmentRequest {
-  return { idempotencyKey: "", offeringId: "", studentId: "", targetOfferingId: "", reason: "", message: "" };
-}
-
-export const MoveEnrolmentRequest: MessageFns<MoveEnrolmentRequest> = {
-  encode(message: MoveEnrolmentRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.offeringId !== "") {
-      writer.uint32(18).string(message.offeringId);
-    }
-    if (message.studentId !== "") {
-      writer.uint32(26).string(message.studentId);
-    }
-    if (message.targetOfferingId !== "") {
-      writer.uint32(34).string(message.targetOfferingId);
-    }
-    if (message.reason !== "") {
-      writer.uint32(42).string(message.reason);
-    }
-    if (message.message !== "") {
-      writer.uint32(50).string(message.message);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): MoveEnrolmentRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseMoveEnrolmentRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.offeringId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.studentId = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.targetOfferingId = reader.string();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.reason = reader.string();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.message = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): MoveEnrolmentRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      offeringId: isSet(object.offeringId)
-        ? globalThis.String(object.offeringId)
-        : isSet(object.offering_id)
-        ? globalThis.String(object.offering_id)
-        : "",
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-      targetOfferingId: isSet(object.targetOfferingId)
-        ? globalThis.String(object.targetOfferingId)
-        : isSet(object.target_offering_id)
-        ? globalThis.String(object.target_offering_id)
-        : "",
-      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
-      message: isSet(object.message) ? globalThis.String(object.message) : "",
-    };
-  },
-
-  toJSON(message: MoveEnrolmentRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.offeringId !== "") {
-      obj.offeringId = message.offeringId;
-    }
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    if (message.targetOfferingId !== "") {
-      obj.targetOfferingId = message.targetOfferingId;
-    }
-    if (message.reason !== "") {
-      obj.reason = message.reason;
-    }
-    if (message.message !== "") {
-      obj.message = message.message;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<MoveEnrolmentRequest>): MoveEnrolmentRequest {
-    return MoveEnrolmentRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<MoveEnrolmentRequest>): MoveEnrolmentRequest {
-    const message = createBaseMoveEnrolmentRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.offeringId = object.offeringId ?? "";
-    message.studentId = object.studentId ?? "";
-    message.targetOfferingId = object.targetOfferingId ?? "";
-    message.reason = object.reason ?? "";
-    message.message = object.message ?? "";
-    return message;
-  },
-};
-
-function createBaseMoveEnrolmentResponse(): MoveEnrolmentResponse {
-  return { offering: undefined };
-}
-
-export const MoveEnrolmentResponse: MessageFns<MoveEnrolmentResponse> = {
-  encode(message: MoveEnrolmentResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.offering !== undefined) {
-      GetOfferingEnrolmentsResponse.encode(message.offering, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): MoveEnrolmentResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseMoveEnrolmentResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.offering = GetOfferingEnrolmentsResponse.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): MoveEnrolmentResponse {
-    return { offering: isSet(object.offering) ? GetOfferingEnrolmentsResponse.fromJSON(object.offering) : undefined };
-  },
-
-  toJSON(message: MoveEnrolmentResponse): unknown {
-    const obj: any = {};
-    if (message.offering !== undefined) {
-      obj.offering = GetOfferingEnrolmentsResponse.toJSON(message.offering);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<MoveEnrolmentResponse>): MoveEnrolmentResponse {
-    return MoveEnrolmentResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<MoveEnrolmentResponse>): MoveEnrolmentResponse {
-    const message = createBaseMoveEnrolmentResponse();
-    message.offering = (object.offering !== undefined && object.offering !== null)
-      ? GetOfferingEnrolmentsResponse.fromPartial(object.offering)
-      : undefined;
     return message;
   },
 };
@@ -3536,27 +3052,6 @@ export const EnrolmentAdminServiceDefinition = {
       requestType: SendPlanReminderRequest as typeof SendPlanReminderRequest,
       requestStream: false,
       responseType: SendPlanReminderResponse as typeof SendPlanReminderResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * Moves a confirmed student into another group of the module or another offering in the same window
-     * (slice 2D.3; UJ-17.S37): the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered
-     * by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state. The
-     * student, her guardians, her coach and the teachers of both offerings are told once each (portal and
-     * neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT "reason" without
-     * a reason (at most 500 characters) and "message" over 200 characters; NOT_FOUND "enrolment" when she holds
-     * no confirmed enrolment in the offering; NOT_FOUND "target" for a target that is none of
-     * GetOfferingEnrolmentsResponse.move_targets; FAILED_PRECONDITION "target_full" for one without a free place;
-     * ALREADY_EXISTS "enrolled" when she holds an enrolment in the target. INVALID_ARGUMENT "offering_id"
-     * (offering_id or student_id is not a UUID) and "target_offering_id" (not a UUID, or the offering she leaves),
-     * "idempotency_key"; PERMISSION_DENIED "school admin" for anyone else.
-     */
-    moveEnrolment: {
-      name: "MoveEnrolment",
-      requestType: MoveEnrolmentRequest as typeof MoveEnrolmentRequest,
-      requestStream: false,
-      responseType: MoveEnrolmentResponse as typeof MoveEnrolmentResponse,
       responseStream: false,
       options: {},
     },

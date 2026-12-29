@@ -607,7 +607,6 @@ var matrix = map[string]map[string]bool{
 	// secretary (slice 8A.1; the service decides), ✓ school admin.
 	"/schulkern.core.v1.OverrideService/ListOverrideRequests":     moduleReaders,
 	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":    moduleReaders,
-	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":    schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": schoolAdmin,
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings":      moduleReaders,
 	"/schulkern.epochs.v1.EpochCopyService/ListEpochCopies":       moduleReaders,

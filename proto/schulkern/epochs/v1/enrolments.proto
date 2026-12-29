@@ -70,18 +70,6 @@ service EnrolmentAdminService {
   // (only an epoch of the school year that holds today is found); INVALID_ARGUMENT "epoch_id" (not a UUID)
   // and "idempotency_key"; PERMISSION_DENIED "school admin" for anyone else.
   rpc SendPlanReminder(SendPlanReminderRequest) returns (SendPlanReminderResponse);
-  // Moves a confirmed student into another group of the module or another offering in the same window
-  // (slice 2D.3; UJ-17.S37): the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered
-  // by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state. The
-  // student, her guardians, her coach and the teachers of both offerings are told once each (portal and
-  // neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT "reason" without
-  // a reason (at most 500 characters) and "message" over 200 characters; NOT_FOUND "enrolment" when she holds
-  // no confirmed enrolment in the offering; NOT_FOUND "target" for a target that is none of
-  // GetOfferingEnrolmentsResponse.move_targets; FAILED_PRECONDITION "target_full" for one without a free place;
-  // ALREADY_EXISTS "enrolled" when she holds an enrolment in the target. INVALID_ARGUMENT "offering_id"
-  // (offering_id or student_id is not a UUID) and "target_offering_id" (not a UUID, or the offering she leaves),
-  // "idempotency_key"; PERMISSION_DENIED "school admin" for anyone else.
-  rpc MoveEnrolment(MoveEnrolmentRequest) returns (MoveEnrolmentResponse);
 }
 
 // Asks for the enrolment state of one epoch.
@@ -241,55 +229,11 @@ message GetOfferingEnrolmentsResponse {
   // places, the moves and the titles they went to) that a later promotion, removal, new pick or staff addition
   // does not change (UJ-02.S16, UJ-17.E17).
   DrawResult draw_result = 9;
-  // For the school admin, the offerings a participant can be moved to (MoveEnrolment): the other released
-  // groups of the module and the released offerings that overlap it on its weekday, in the same epoch.
-  repeated MoveTarget move_targets = 10;
   // For the school admin: every student enrolled today with her state here (UNSPECIFIED, or the one she holds, CONFIRMED
   // too), by name: the picker of EnrolStudents and its whole-class panel; a personal offering lists only its student.
   repeated Candidate pool = 11;
   // The seed of the epoch's draw, set with the draw's time (the order of the lottery follows from it and the IDs).
   int64 draw_seed = 12;
-}
-
-// An offering a participant can be moved to.
-message MoveTarget {
-  // The ID of the target offering (UUID).
-  string offering_id = 1;
-  // "Geografie: Alpen · G2".
-  string title = 2;
-  // 1 Monday … 5 Friday; 0 without a fixed time.
-  int32 weekday = 3;
-  // "HH:MM"; empty without a fixed time.
-  string starts_at = 4;
-  // The end time, "HH:MM"; empty without a fixed time.
-  string ends_at = 5;
-  // The confirmed students (without trials) and the maximum (0 for none).
-  int32 enrolled = 6;
-  // The maximum number of participants; 0 for none.
-  int32 max_participants = 7;
-}
-
-// Moves a confirmed student to another offering of the same epoch.
-message MoveEnrolmentRequest {
-  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
-  // does nothing twice.
-  string idempotency_key = 1;
-  // The offering she leaves and the student.
-  string offering_id = 2;
-  // The ID of the student to move (UUID).
-  string student_id = 3;
-  // The ID of the offering she moves to (UUID); one of move_targets.
-  string target_offering_id = 4;
-  // Required, at most 500 characters: kept in the audit row.
-  string reason = 5;
-  // Optional, at most 200 characters: the message in the notices.
-  string message = 6;
-}
-
-// The roster of the offering the student left.
-message MoveEnrolmentResponse {
-  // The offering she left, as GetOfferingEnrolments reads it.
-  GetOfferingEnrolmentsResponse offering = 1;
 }
 
 // The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those

@@ -1,4 +1,4 @@
-import { MoveTarget, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n } from '../../../core/i18n/i18n';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -13,9 +13,6 @@ import {
   remindRefusal,
   reminderText,
   rulesText,
-  targetFull,
-  targetSlot,
-  targetText,
   underFilled,
 } from './enrolments';
 
@@ -97,7 +94,7 @@ describe('the enrolment overview', () => {
   });
 });
 
-describe('cancel and move (slice 2D.3)', () => {
+describe('cancel (slice 2D.3)', () => {
   const minOnly = (enrolled: number) =>
     Offering.fromPartial({ enrolled, fields: { maxParticipants: 0, minParticipants: 6 } });
 
@@ -107,29 +104,6 @@ describe('cancel and move (slice 2D.3)', () => {
     expect(placesState(minOnly(6))).toMatchObject({ key: 'epochs.enrol.state.enough', count: 6, max: 6 });
     expect(underFilled(minOnly(6))).toBe(false);
     expect(underFilled(limited({ requested: 11 }))).toBe(false);
-  });
-
-  it('names a move target with its time and places, and a full one as full', () => {
-    const g2 = MoveTarget.fromPartial({
-      title: 'Geografie: Alpen · G2',
-      weekday: 2,
-      startsAt: '11:00',
-      endsAt: '12:00',
-      enrolled: 5,
-      maxParticipants: 8,
-    });
-    expect(targetSlot(i18n, g2)).toBe('modules.day.2 11:00–12:00');
-    expect(targetText(i18n, g2)).toBe(
-      'epochs.od.move.target(Geografie: Alpen · G2,modules.day.2 11:00–12:00,epochs.od.move.places(5,8))',
-    );
-    expect(targetFull(g2)).toBe(false);
-    const full = { ...g2, enrolled: 8 };
-    expect(targetFull(full)).toBe(true);
-    expect(targetText(i18n, full)).toContain('epochs.od.move.full');
-    const open = MoveTarget.fromPartial({ title: 'Zeichnen', weekday: 0, enrolled: 2 });
-    expect(targetSlot(i18n, open)).toBe('modules.offer.noFixedTime');
-    expect(targetText(i18n, open)).toContain('epochs.od.move.confirmed(2)');
-    expect(targetFull(open)).toBe(false);
   });
 
   it('lists the consequences of a cancel', () => {

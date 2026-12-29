@@ -170,18 +170,6 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
         ),
         codeOf(
           firstValueFrom(
-            rpc.transport.request(admin, admin.methods.moveEnrolment, {
-              idempotencyKey: crypto.randomUUID(),
-              offeringId: holz,
-              studentId: ids.get(NORA.name)!,
-              targetOfferingId: w.world.offerings['lernzeit']!,
-              reason: 'Platz für eine andere Schülerin',
-              message: '',
-            }),
-          ),
-        ),
-        codeOf(
-          firstValueFrom(
             rpc.transport.request(admin, admin.methods.enrolStudents, {
               idempotencyKey: crypto.randomUUID(),
               offeringId: holz,
@@ -200,7 +188,7 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
           ),
         ),
       ]);
-      expect(refused).toEqual(Array(4).fill(GrpcStatus.PERMISSION_DENIED));
+      expect(refused).toEqual(Array(3).fill(GrpcStatus.PERMISSION_DENIED));
 
       // Elin's enrolment still waits, Nora keeps her place, Jonas is not on the waitlist.
       const after = await readOffering(rpc, holz);

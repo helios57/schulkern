@@ -320,7 +320,6 @@ var rpcRules = map[string]Action{
 	// The requests to the owners of soft rules (slice 2D.4): the owner (coach, offering's teacher, the author of an event) and the school admin.
 	"/schulkern.core.v1.OverrideService/ListOverrideRequests":     ActionRuleOwner,
 	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":    ActionRuleOwner,
-	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":    ActionEnrolmentsWrite,
 	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": ActionEnrolmentsWrite,
 	// The exports (slice 2E.1): every teacher downloads any participant list, the office also the enrolments and the history.
 	"/schulkern.epochs.v1.ExportService/GetExports":         ActionExports,

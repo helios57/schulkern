@@ -400,7 +400,7 @@ func TestQuiet_everyWayToEnrolAnewSaysSo(t *testing.T) {
 			}
 		}
 	}
-	if found < 5 {
-		t.Errorf("%d statements found, want at least 5", found)
+	if found < 4 {
+		t.Errorf("%d statements found, want at least 4", found)
 	}
 }

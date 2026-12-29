@@ -213,35 +213,6 @@ func TestAdminEnrolments_writesThatFail(t *testing.T) {
 		t.Fatalf("the place once the database works: %v", err)
 	}
 
-	// The move of a confirmed student to the next group.
-	next := s.offer("Töpfern", 2, 5, 5, 0, true)
-	var confirmed string
-	for _, u := range people[:3] {
-		if st, _ := s.status(u, offering); st == "CONFIRMED" {
-			confirmed = u
-			break
-		}
-	}
-	move := func() error {
-		_, err := admin.MoveEnrolment(adminCtx, &epochsv1.MoveEnrolmentRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: s.studentOf(confirmed),
-			TargetOfferingId: next, Reason: "Gruppe passt besser"})
-		return err
-	}
-	for _, c := range []struct{ table, op string }{
-		{"enrolments", "UPDATE"}, {"admin_audit_log", "INSERT"}, {"notifications", "INSERT"}, {"domain_events", "INSERT"},
-	} {
-		undo := s.plant(c.table, c.op)
-		if err := move(); code(err) != codes.Internal {
-			t.Errorf("a move with %s %s failing: %v", c.table, c.op, err)
-		}
-		undo()
-	}
-	if st, _ := s.status(confirmed, offering); st != "CONFIRMED" {
-		t.Fatalf("a failed move changed her status to %s", st)
-	}
-	if err := move(); err != nil {
-		t.Fatalf("the move once the database works: %v", err)
-	}
 }
 
 // UJ-17.S45: what staff do for a student (enrol, submit, set the target band, confirm) tells the circle in the same

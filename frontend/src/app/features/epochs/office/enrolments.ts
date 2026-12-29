@@ -1,11 +1,10 @@
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { MoveTarget, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n, I18nKey } from '../../../core/i18n/i18n';
 import type { ChipTone } from '../../../ui/chip';
 import type { IconName } from '../../../ui/icon';
-import { DAYS } from '../teacher/offering-labels';
 
 /** The state of a limited offering in the overview: after the draw, before it, too few, or enough. */
 export interface PlacesState {
@@ -113,27 +112,6 @@ export function remindRefusal(error: unknown): I18nKey {
 /** An offering below its minimum (*Unter Mindestgrösse*): the overview offers to cancel it (UJ-17.S40). */
 export function underFilled(o: Offering): boolean {
   return placesState(o).key === 'epochs.catalog.hint.low';
-}
-
-/** "Di 11:00–12:00", or "Ohne feste Zeit". */
-export function targetSlot(i18n: I18n, t: MoveTarget): string {
-  if (t.weekday < 1 || t.weekday > 5) return i18n.t('modules.offer.noFixedTime');
-  return `${i18n.t(DAYS[t.weekday - 1]!)} ${t.startsAt}–${t.endsAt}`;
-}
-
-/** A target has no free place for a move. */
-export function targetFull(t: MoveTarget): boolean {
-  return t.maxParticipants > 0 && t.enrolled >= t.maxParticipants;
-}
-
-/** "Geografie: Alpen · G2 · Di 11:00–12:00 (5 von 8)" in the move picker; "(voll)" for a full one. */
-export function targetText(i18n: I18n, t: MoveTarget): string {
-  const places = targetFull(t)
-    ? i18n.t('epochs.od.move.full')
-    : t.maxParticipants > 0
-      ? i18n.t('epochs.od.move.places', { n: t.enrolled, max: t.maxParticipants })
-      : i18n.t('epochs.od.move.confirmed', { n: t.enrolled });
-  return i18n.t('epochs.od.move.target', { title: t.title, slot: targetSlot(i18n, t), places });
 }
 
 /** What a cancel does, as the confirmation lists it (UJ-17.S40): the enrolments, the window, who is told. */

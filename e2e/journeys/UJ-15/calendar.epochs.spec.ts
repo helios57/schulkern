@@ -1,5 +1,4 @@
 import { firstValueFrom } from 'rxjs';
-import { EnrolmentAdminServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/enrolments';
 import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { expect, test } from '../../fixtures';
@@ -19,6 +18,8 @@ import {
   timed,
 } from '../../fixtures/calendar';
 import { NORA } from '../../fixtures/coach';
+import { withdrawFor } from '../../fixtures/level-bands';
+import { enrolFor } from '../../fixtures/week';
 
 // UJ-15.S18, S19: Nora's week plan as a `.ics` file and as a subscription (slice 2E.2, feature epochs, board MyWeek). On the day of
 // the journey, 2026-10-06, she is confirmed in Holzwerkstatt II, Mathematik: Prozentrechnen and Geografie: Alpen G1; Töpfern waits
@@ -154,19 +155,10 @@ test.describe('UJ-15 calendar of the week plan', () => {
     expect(await feedEvents(renewed)).toEqual(file);
     await shot('UJ-15.S19', 'MyWeek', nora);
 
-    // UP-09 moves Nora from Geografie: Alpen G1 into G2 (UJ-17.S37): the next fetch shows the new time, with no new link.
+    // UP-09 takes Nora out of Geografie: Alpen G1 and enrols her in G2: the next fetch shows the new time, with no new link.
     await withRpc(w.office, server, async (admin) => {
-      const plans = EnrolmentAdminServiceDefinition;
-      await firstValueFrom(
-        admin.transport.request(plans, plans.methods.moveEnrolment, {
-          idempotencyKey: crypto.randomUUID(),
-          offeringId: w.geoG1,
-          studentId: w.ids.get(NORA.name)!,
-          targetOfferingId: w.geoG2,
-          reason: 'Empfehlung des Coachs',
-          message: '',
-        }),
-      );
+      await withdrawFor(admin, w.ids.get(NORA.name)!, '', w.geoG1);
+      await enrolFor(admin, w.ids.get(NORA.name)!, w.geoG2);
     });
     await server.quiesce();
     const moved = (await feedEvents(renewed)).filter((e) => e.summary.startsWith('Geografie'));
