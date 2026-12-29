@@ -134,9 +134,9 @@ func (s *Service) RegisterRequests(reg *override.Registry) {
 			SubjectID: r.StudentID, Field: "absence", After: rep.text(), Reason: reason, Override: true})
 	}
 	reg.Register(override.Kind{Name: KindPast, Owner: corev1.OwnerRole_OWNER_ROLE_OFFICE, Owners: officeOf(authz.RoleSecretary), Describe: describe, Lock: lock, Replay: replay,
-		Settled: settled, Requested: KindRequested, Decided: KindDecided, Silent: held, Apart: true})
+		Settled: settled, Requested: KindRequested, Decided: KindDecided, Silent: held})
 	reg.Register(override.Kind{Name: KindRestricted, Owner: corev1.OwnerRole_OWNER_ROLE_OFFICE, Owners: callers, Describe: describe, Lock: lock, Replay: replay,
-		Requested: KindRestrictedReported, Silent: always, Apart: true})
+		Requested: KindRestrictedReported, Silent: always})
 }
 
 // NewService returns the service.

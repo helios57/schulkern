@@ -65,8 +65,6 @@ func newSiteWith(t *testing.T, kept bool) *site {
 	svc, off := plans.NewService(pool, clk, log), offerings.NewService(pool, clk, log)
 	// The feature's wiring: a cancel ends the enrolments, a raised maximum promotes the waitlist (slice 2D.3).
 	off.Places = svc
-	// One registry holds the kinds of both services, as in the installation.
-	off.UseOverrides(svc.Overrides())
 	return &site{t: t, pool: pool, clock: clk, svc: svc, off: off}
 }
 
@@ -265,7 +263,7 @@ func TestPlanner(t *testing.T) {
 	}
 	// A removal after the window is a soft rule (slice 2D.4): the warning, nothing removed.
 	if gone, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: hist.Enrolment.Id}); err != nil ||
-		len(gone.Warnings) != 1 || gone.Warnings[0] != plans.WarnWindowClosed || gone.Requested {
+		len(gone.Warnings) != 1 || gone.Warnings[0] != plans.WarnWindowClosed {
 		t.Errorf("withdraw after the window: %v %v", gone, err)
 	}
 	s.clock.Set(time.Date(2026, 9, 27, 23, 0, 0, 0, clock.Zurich))

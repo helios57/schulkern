@@ -15,7 +15,7 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// UJ-15.E2, UJ-15.E27, UJ-17.S45: a removal after the window or the request for it that fails in the middle (audit row,
+// UJ-15.E2, UJ-15.E27, UJ-17.S45: a removal after the window that fails in the middle (audit row,
 // notice, live event, request row) answers INTERNAL and leaves the plan, the audit trail and the requests as they were.
 func TestWithdrawAfterTheWindow_writesThatFail(t *testing.T) {
 	t.Parallel()
@@ -31,7 +31,6 @@ func TestWithdrawAfterTheWindow_writesThatFail(t *testing.T) {
 	w.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
 
 	remove := func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "Im Gespräch vereinbart" }
-	ask := func(r *epochsv1.WithdrawRequest) { r.SendRequest = true; r.RequestReason = "zu viel" }
 	steps := []struct {
 		table, op string
 		who       string
@@ -41,9 +40,6 @@ func TestWithdrawAfterTheWindow_writesThatFail(t *testing.T) {
 		{"notifications", "INSERT", w.admin, remove},
 		{"domain_events", "INSERT", w.admin, remove},
 		{"enrolments", "UPDATE", w.admin, remove},
-		{"override_requests", "INSERT", w.studentUser, ask},
-		{"notifications", "INSERT", w.studentUser, ask},
-		{"domain_events", "INSERT", w.studentUser, ask},
 	}
 	for _, c := range steps {
 		undo := w.plant(c.table, c.op)
@@ -53,7 +49,6 @@ func TestWithdrawAfterTheWindow_writesThatFail(t *testing.T) {
 		undo()
 	}
 	if w.count(`SELECT count(*) FROM enrolments WHERE enrolment_id = $1::uuid AND status <> 'CANCELLED'`, enrolment) != 1 ||
-		w.count(`SELECT count(*) FROM override_requests`) != 0 ||
 		w.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'REMOVED_ON_BEHALF'`) != 0 {
 		t.Fatal("a failed removal left a trace")
 	}

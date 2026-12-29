@@ -89,8 +89,6 @@ export class TeacherApi {
         idempotencyKey,
         studentId,
         enrolmentId,
-        sendRequest: false,
-        requestReason: '',
         overrideReason: '',
       }),
     );

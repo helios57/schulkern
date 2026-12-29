@@ -13,11 +13,6 @@ const (
 	// NoticeStaffEnrolmentsRequested is the sentence about the students a class teacher asked a place for before the draw: {actor},
 	// {requested} and {module} (slice 2D.20).
 	NoticeStaffEnrolmentsRequested Key = "notice.staff_enrolments_requested"
-	// NoticeCancelRequested is told to the school admin: {requester} asks to cancel {module} with {reason}; the decisions are
-	// told to the requester: {decider}, {module} and {reason}.
-	NoticeCancelRequested Key = "notice.cancel_requested"
-	NoticeCancelApproved  Key = "notice.cancel_approved"
-	NoticeCancelDeclined  Key = "notice.cancel_declined"
 )
 
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
@@ -29,9 +24,6 @@ func severalCatalogs() map[Locale]map[Key]string {
 			NoticeStaffEnrolments:          "{actor} hat {students} in «{module}» eingeschrieben.",
 			NoticeStaffEnrolmentsWait:      "{actor} hat {students} in «{module}» eingeschrieben. Die Einschreibung von {waiting} wartet auf Entscheid.",
 			NoticeStaffEnrolmentsRequested: "{actor} hat für {requested} einen Platz in «{module}» angefragt. Die Ziehung entscheidet.",
-			NoticeCancelRequested:          "{requester} bittet darum, «{module}» abzusagen: «{reason}»",
-			NoticeCancelApproved:           "{decider} hat deine Anfrage angenommen: «{module}» ist abgesagt. Begründung: «{reason}»",
-			NoticeCancelDeclined:           "{decider} hat deine Anfrage zurückgewiesen, «{module}» abzusagen. Begründung: «{reason}»",
 		},
 		FrCH: {
 			NoticeStaffBehalfClashOwn:      "{actor} t'a inscrit à « {module} ». L'horaire chevauche « {other} ».",
@@ -39,9 +31,6 @@ func severalCatalogs() map[Locale]map[Key]string {
 			NoticeStaffEnrolments:          "{actor} a inscrit {students} à « {module} ».",
 			NoticeStaffEnrolmentsWait:      "{actor} a inscrit {students} à « {module} ». L'inscription de {waiting} attend une décision.",
 			NoticeStaffEnrolmentsRequested: "{actor} a demandé une place à « {module} » pour {requested}. Le tirage décide.",
-			NoticeCancelRequested:          "{requester} demande d'annuler « {module} » : « {reason} »",
-			NoticeCancelApproved:           "{decider} a accepté ta demande : « {module} » est annulé. Motif : « {reason} »",
-			NoticeCancelDeclined:           "{decider} a refusé ta demande d'annuler « {module} ». Motif : « {reason} »",
 		},
 		ItCH: {
 			NoticeStaffBehalfClashOwn:      "{actor} ti ha iscritto a «{module}». L'orario si sovrappone a «{other}».",
@@ -49,9 +38,6 @@ func severalCatalogs() map[Locale]map[Key]string {
 			NoticeStaffEnrolments:          "{actor} ha iscritto {students} a «{module}».",
 			NoticeStaffEnrolmentsWait:      "{actor} ha iscritto {students} a «{module}». L'iscrizione di {waiting} attende una decisione.",
 			NoticeStaffEnrolmentsRequested: "{actor} ha richiesto un posto in «{module}» per {requested}. Decide il sorteggio.",
-			NoticeCancelRequested:          "{requester} chiede di annullare «{module}»: «{reason}»",
-			NoticeCancelApproved:           "{decider} ha accettato la tua richiesta: «{module}» è annullato. Motivo: «{reason}»",
-			NoticeCancelDeclined:           "{decider} ha respinto la tua richiesta di annullare «{module}». Motivo: «{reason}»",
 		},
 		En: {
 			NoticeStaffBehalfClashOwn:      "{actor} enrolled you in “{module}”. The time overlaps “{other}”.",
@@ -59,9 +45,6 @@ func severalCatalogs() map[Locale]map[Key]string {
 			NoticeStaffEnrolments:          "{actor} enrolled {students} in “{module}”.",
 			NoticeStaffEnrolmentsWait:      "{actor} enrolled {students} in “{module}”. The enrolment of {waiting} waits for a decision.",
 			NoticeStaffEnrolmentsRequested: "{actor} asked for a place in “{module}” for {requested}. The draw decides.",
-			NoticeCancelRequested:          "{requester} asks to cancel “{module}”: “{reason}”",
-			NoticeCancelApproved:           "{decider} accepted your request: “{module}” is cancelled. Reason: “{reason}”",
-			NoticeCancelDeclined:           "{decider} declined your request to cancel “{module}”. Reason: “{reason}”",
 		},
 	}
 }

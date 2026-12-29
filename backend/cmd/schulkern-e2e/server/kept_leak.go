@@ -29,11 +29,11 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	absencesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -182,7 +182,11 @@ func (s *keptSchools) furnish(w *walkWorld) {
 		draft.Publish = false
 		return draft
 	}(), &commv1.SaveAnnouncementResponse{})
-	unary(w.t, w.again(seed.Lukas), catalogService+"CancelOffering", &epochsv1.CancelOfferingRequest{IdempotencyKey: uuid.New().String(), OfferingId: w.ids["offering_id"][0], OverrideReason: "x"}, &epochsv1.CancelOfferingResponse{})
+	// A report about a day that is over, of the other child of Sandra, waits for the office.
+	unary(w.t, w.again(seed.Person{Email: "sandra@example.ch", FirstName: markParent, LastName: "Wyss", Roles: authz.RoleGuardian}), "/schulkern.absences.v1.AbsenceService/ReportAbsence", &absencesv1.ReportAbsenceRequest{IdempotencyKey: uuid.New().String(), SendRequest: true,
+		StudentId: w.text(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`), CategoryId: w.text(`SELECT category_id::text FROM absence_categories WHERE builtin = 'ILLNESS'`),
+		Days: &absencesv1.AbsenceDays{FirstDay: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 5}, LastDay: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 5}, Half: absencesv1.AbsenceHalf_ABSENCE_HALF_DAY}},
+		&absencesv1.ReportAbsenceResponse{})
 	unary(w.t, w.again(seed.Karin), "/schulkern.account.v1.AccountService/GetPush", &accountv1.GetPushRequest{}, &accountv1.GetPushResponse{}) // the key of the installation
 	w.exec(`CREATE SCHEMA walk`)
 	w.exec(`CREATE TABLE walk.log (seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, tbl text, op text, before jsonb, after jsonb)`)

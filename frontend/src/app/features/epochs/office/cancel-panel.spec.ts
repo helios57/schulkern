@@ -26,7 +26,7 @@ const offering = Offering.fromPartial({
 
 type Method = { name: string; responseType: { fromPartial(value: object): unknown } };
 
-/** The teacher of an offering, who is asked for a reason for every maximum; `held` is what the server says of the way its cancel goes. It counts no enrolments. */
+/** The teacher of an offering, who is asked for a reason for every maximum; `held` is what the server says of its enrolments. It counts no enrolments. */
 async function teacher(held: boolean, confirmed = 0) {
   const sent: CancelOfferingRequest[] = [];
   const answers: Record<string, object> = {
@@ -43,7 +43,7 @@ async function teacher(held: boolean, confirmed = 0) {
       return of(
         CancelOfferingResponse.fromPartial({
           held,
-          requested: held && !waits,
+          deciderNames: held ? ['Karin Frei', 'Urs Amsler'] : [],
           offering: held || waits ? offering : cancelled,
         }),
       );
@@ -87,9 +87,9 @@ function page(fixture: { nativeElement: HTMLElement; whenStable(): Promise<unkno
   };
 }
 
-// REQ-CUST-SAFE-012: to a teacher from whom a child is kept every cancel goes as a request, also of an offering in which she reads nobody.
+// REQ-CUST-SAFE-012: a teacher from whom a child is kept is refused every cancel, also of an offering in which she reads nobody.
 describe('the cancel of an offering that counts nobody', () => {
-  it('asks for the reason of the request when the server says it goes that way', async () => {
+  it('says whom to talk to when the server says it has enrolments', async () => {
     const sent = await teacher(true);
     const fixture = TestBed.createComponent(CancelPanel);
     fixture.componentRef.setInput('offering', offering);
@@ -97,19 +97,12 @@ describe('the cancel of an offering that counts nobody', () => {
     const at = page(fixture);
     await at.settle();
     await at.click('cancel.open');
-    expect(at.find('cancel.requestInfo')).not.toBeNull();
-    await at.click('cancel.confirm');
-    expect(at.find('cancel.reasonMissing')).not.toBeNull();
+    expect(at.find('cancel.refused')!.textContent).toContain('Sprich mit Karin Frei, Urs Amsler.');
+    expect(at.find('cancel.confirm')).toBeNull();
     expect(sent).toHaveLength(1);
-    const reason = at.find<HTMLInputElement>('cancel.reason')!;
-    reason.value = 'Krank';
-    reason.dispatchEvent(new Event('input'));
-    await at.click('cancel.confirm');
-    expect(sent.at(-1)!.overrideReason).toBe('Krank');
-    expect(at.find('cancel.requested')).not.toBeNull();
   });
 
-  it('opens the request on the page of the offering, and the plain confirmation for everybody else', async () => {
+  it('says so on the page of the offering, and shows the plain confirmation for everybody else', async () => {
     for (const held of [true, false]) {
       TestBed.resetTestingModule();
       await teacher(held);
@@ -117,7 +110,7 @@ describe('the cancel of an offering that counts nobody', () => {
       await at.settle();
       await at.click('offeringEdit.cancelOffering.open');
       await at.settle();
-      expect(at.find('cancel.requestInfo') !== null).toBe(held);
+      expect(at.find('cancel.refused') !== null).toBe(held);
       expect(at.find('offeringEdit.cancelOffering.confirm') !== null).toBe(!held);
     }
   });

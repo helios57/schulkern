@@ -45,7 +45,7 @@ import {
   toRequest,
 } from './search';
 import { EnrolSheet } from './enrol-sheet';
-import { RequestSheet } from './request-sheet';
+import { OverrideSheet } from './override-sheet';
 import {
   bound,
   confirmedHint,
@@ -99,12 +99,12 @@ interface Card {
   act: string;
   enrolled: { key: I18nKey; tone: 'ok' | 'accent' | 'warn' } | undefined;
   enrolmentId: string;
-  /** A request to remove the enrolment after the window is open (slice 2D.4; UJ-15.E2). */
-  removalRequested: boolean;
-  /** The offering is full: the coach cannot enrol over the maximum herself, she sends a request (slice 2D.4; UJ-16.S24). */
-  full: boolean;
-  /** The coach's request for a place over the maximum was sent. */
-  asked: boolean;
+  /** *Entfernen* stands on the card. */
+  removable: boolean;
+  /** The offering is full, and the reader enrols over its maximum with a reason (UJ-17.S45). */
+  over: boolean;
+  /** The offering is full, and staff who may not enrol over its maximum read whom to talk to (UJ-16.S24); "" otherwise. */
+  talk: string;
   /** The enrolment was rejected (slice 2C.2): who decided and the comment, "Lukas Meier: «nächstes Jahr»". */
   rejected: string | undefined;
 }
@@ -126,7 +126,7 @@ interface Card {
     EnrolSheet,
     Icon,
     PrintButton,
-    RequestSheet,
+    OverrideSheet,
     RouterLink,
     TimetableView,
     RemovedToast,
@@ -189,11 +189,13 @@ export class BrowsePage {
   /** The epochs of the school year for the epoch choice (slice 2D.21). */
   protected readonly epochs = computed(() => this.answer()?.epochs ?? []);
   /**
-   * The window is closed and the coach has not confirmed the plan: *Entfernen* shows the warning, and the removal is a
-   * request to the coach (slice 2D.4; UJ-15.E2). A confirmed plan stays as it is (UJ-15.E27).
+   * The window is closed and the coach has not confirmed the plan: whoever owns the rule removes with a reason, and the student and a
+   * guardian only take out a trial and what waits for a decision; the page says whom they talk to (UJ-15.E2). A confirmed plan stays as it is (UJ-15.E27).
    */
   protected readonly afterWindow = computed(() => this.canAct() && !this.binding() && windowOver(this.epoch()));
   protected readonly canRemove = computed(() => this.canPick() || this.afterWindow());
+  /** A removal found the window closed meanwhile: nothing was removed. */
+  protected readonly closedNow = signal(false);
   /** The window is over and the reader does not decide about enrolments: the page says whom to ask. */
   protected readonly asks = computed(() =>
     asksWhom(this.epoch(), {
@@ -204,16 +206,13 @@ export class BrowsePage {
       child: this.child(),
     }),
   );
-  /** The card whose removal after the window waits for the request, and the coach's request for a full offering. */
+  /** The card whose removal after the window, and the one whose place over the maximum, waits for the reason. */
   protected readonly closing = signal<Card | undefined>(undefined);
   protected readonly overFull = signal<Card | undefined>(undefined);
   protected readonly sheetError = signal(false);
-  /** The offerings the coach sent a request for a place over the maximum for, in this visit. */
-  protected readonly sentOver = signal<ReadonlySet<string>>(new Set());
-  /** The school admin owns the rule of a place over the maximum herself: the sheet enrols at once. */
   private readonly session = inject(SessionStore);
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
-  /** Staff who own the rule of a removal after the window (the coach, the school admin) remove it with a reason; the secretary asks. */
+  /** Staff who own the rule of a removal after the window (the coach, the school admin) remove it with a reason. */
   protected readonly staffOwns = computed(
     () => this.api.behalf() !== '' && this.session.view() !== Role.ROLE_SECRETARY,
   );
@@ -421,6 +420,8 @@ export class BrowsePage {
     const warned = hit.warnings.length > 0;
     let act = '';
     const full = max > 0 && o.enrolled >= max;
+    const over = full && this.api.behalf() !== '' && (this.admin() || o.editable);
+    let talk = '';
     if (!en && !no && this.canPick() && o.status === OfferingStatus.OFFERING_STATUS_RELEASED) {
       act = this.i18n.t(warned ? 'plan.search.act.warn' : ask ? 'plan.search.act.ask' : 'plan.search.act.enrol');
     } else if (
@@ -431,8 +432,9 @@ export class BrowsePage {
       !this.binding() &&
       o.status === OfferingStatus.OFFERING_STATUS_RELEASED
     ) {
-      // Staff who act for a student can ask for a place in a full offering, also after the draw (slice 2D.4; UJ-16.S24).
-      act = this.i18n.t('plan.search.act.over');
+      // Whoever owns the rule enrols over the maximum, also after the draw; other staff read whom to talk to (UJ-16.S24).
+      if (over) act = this.i18n.t('plan.search.act.over');
+      else talk = this.i18n.t('plan.search.full.talk', { teachers: o.teacherNames.join(', ') });
     }
     const e = this.epoch();
     const opens = waitsToOpen(e) ? (e?.enrolmentFrom ?? e?.dates?.enrolmentFirstDay) : undefined;
@@ -480,9 +482,13 @@ export class BrowsePage {
                 : { key: 'plan.search.state.in', tone: 'ok' }))
         : undefined,
       enrolmentId: en?.id ?? '',
-      removalRequested: en?.removalRequested ?? false,
-      full,
-      asked: this.sentOver().has(o.id),
+      removable:
+        !!en &&
+        (this.canPick() ||
+          (this.afterWindow() &&
+            (this.staffOwns() || en.trial || en.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING))),
+      over,
+      talk,
       rejected: no ? rejectedBy(this.i18n, no) : undefined,
     };
   }
@@ -554,8 +560,7 @@ export class BrowsePage {
   /** The action of a card: a pick without a warning is saved; one with a warning opens the sheet. */
   protected async act(c: Card): Promise<void> {
     if (this.busy()) return;
-    // Staff who act for a student cannot override a full offering: they ask its teachers (slice 2D.4; UJ-16.S24).
-    if (this.api.behalf() && c.full) {
+    if (c.over) {
       this.sheetError.set(false);
       this.overFull.set(c);
       return;
@@ -587,42 +592,38 @@ export class BrowsePage {
     if (this.busy() || !this.canRemove()) return;
     await this.change(async () => {
       const got = await this.api.withdraw(crypto.randomUUID(), c.enrolmentId);
-      // After the window nothing is removed: the warning and the way to the owner of the rule (slice 2D.4).
+      // After the window nothing is removed: whoever owns the rule gives the reason, everybody else reads whom to talk to.
+      this.closedNow.set(got.warnings.length > 0 && !this.staffOwns());
       if (got.warnings.length > 0) {
         this.sheetError.set(false);
-        this.closing.set(c);
+        if (this.staffOwns()) this.closing.set(c);
         return;
       }
       this.removed.set([c.title]);
     });
   }
 
-  /** *Anfrage senden* after the window: the student's removal goes to the coach; the coach removes it with her reason. */
-  protected async sendRemoval(reason: string): Promise<void> {
+  /** *Mit Begründung entfernen* after the window. */
+  protected async removeAnyway(reason: string): Promise<void> {
     const c = this.closing();
     if (!c || this.busy()) return;
-    await this.ask(async () => {
-      await this.api.withdraw(
-        crypto.randomUUID(),
-        c.enrolmentId,
-        this.staffOwns() ? { overrideReason: reason } : { sendRequest: true, requestReason: reason },
-      );
+    await this.decided(async () => {
+      await this.api.withdraw(crypto.randomUUID(), c.enrolmentId, reason);
       this.closing.set(undefined);
     });
   }
 
-  /** *An die Lehrperson senden*: the coach's request for a place in a full offering. */
-  protected async sendOver(reason: string): Promise<void> {
+  /** *Mit Begründung einschreiben* over the maximum. */
+  protected async enrolOver(reason: string): Promise<void> {
     const c = this.overFull();
     if (!c || this.busy()) return;
-    await this.ask(async () => {
+    await this.decided(async () => {
       await this.api.enrolOverMaximum(crypto.randomUUID(), c.hit.offering!.id, reason);
-      this.sentOver.update((set) => new Set(set).add(c.hit.offering!.id));
       this.overFull.set(undefined);
     });
   }
 
-  private async ask(call: () => Promise<void>): Promise<void> {
+  private async decided(call: () => Promise<void>): Promise<void> {
     this.busy.set(true);
     try {
       await call();
@@ -635,25 +636,9 @@ export class BrowsePage {
     await this.load(toRequest(this.filters()));
   }
 
-  /** The lines of the sheet of a removal after the window and the words of what it does. */
-  protected closedLines(): string[] {
-    return [this.i18n.t('plan.request.line.window')];
-  }
-
-  protected closedIntro(c: Card): string {
-    return this.i18n.t(this.staffOwns() ? 'plan.request.intro.override' : 'plan.request.intro.window', {
-      title: c.title,
-    });
-  }
-
-  /** The school admin and a teacher of the offering own the rule of the maximum: the server enrols at once (UJ-17.S45). */
-  protected ownsOver(c: Card): boolean {
-    return this.admin() || c.hit.offering?.editable === true;
-  }
-
   protected overLines(c: Card): string[] {
     const o = c.hit.offering!;
-    return [this.i18n.t('plan.request.line.over', { n: o.enrolled, max: o.fields?.maxParticipants ?? 0 })];
+    return [this.i18n.t('plan.override.line.over', { n: o.enrolled, max: o.fields?.maxParticipants ?? 0 })];
   }
 
   private async change(call: () => Promise<unknown>): Promise<void> {

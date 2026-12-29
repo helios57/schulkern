@@ -15,8 +15,6 @@ import { ReportSlot } from '../../../core/people/report-slot';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
-import { OverrideRequest, OwnerRole } from '../../../../gen/schulkern/core/v1/override';
-import { RequestsApi } from '../../../core/requests/requests.api';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { CoachingCard } from '../coaching/coaching-card';
 import { coachingFeed } from '../coaching/coaching';
@@ -56,9 +54,6 @@ export class TeacherWeekPage {
   protected readonly special = inject(SpecialChoice);
   protected readonly i18n = inject(I18n);
   private readonly api = inject(TeacherApi);
-  private readonly requests = inject(RequestsApi);
-  /** The open requests the teacher owns (slice 2D.4; UJ-16.S24). */
-  private readonly openRequests = signal<OverrideRequest[]>([]);
   private readonly session = inject(SessionStore);
   /** Her own coaching appointments (slice 2F.9d; UJ-16.S56): the cards of *Start*. */
   private readonly coachingApi = inject(CoachingAppointmentsApi);
@@ -145,20 +140,6 @@ export class TeacherWeekPage {
         link: '/coachees',
       });
     }
-    // The requests to the owner of a rule (slice 2D.4): a place over the maximum of her offering, a removal after the window
-    // of her coachee; each leads to where she decides it.
-    for (const role of [OwnerRole.OWNER_ROLE_TEACHER, OwnerRole.OWNER_ROLE_COACH]) {
-      const mine = this.openRequests().filter((r) => r.ownerRole === role);
-      if (mine.length === 0) continue;
-      out.push({
-        key: `requests-${role}`,
-        e2e: 'requests',
-        n: mine.length,
-        title: this.i18n.t(mine.length === 1 ? 'requests.todo.one' : 'requests.todo.other', { n: mine.length }),
-        sub: '',
-        link: role === OwnerRole.OWNER_ROLE_TEACHER ? `/modules/offering/${mine[0].targetId}` : '/coachees',
-      });
-    }
     const waiting = this.decisions.waiting();
     if (waiting > 0)
       out.push({
@@ -230,15 +211,6 @@ export class TeacherWeekPage {
       // An appointment may need, or leave, an extra window of the week.
       this.coachingApi.appointments();
       void untracked(() => this.load());
-    });
-    effect(() => {
-      this.requests.changes();
-      untracked(() =>
-        this.requests.list().then(
-          (open) => this.openRequests.set(open),
-          (error: unknown) => console.warn('the requests did not load', error),
-        ),
-      );
     });
   }
 

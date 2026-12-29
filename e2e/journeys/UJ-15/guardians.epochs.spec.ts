@@ -109,8 +109,6 @@ test.describe('UJ-15 a guardian and a child with a login', () => {
               idempotencyKey: idempotencyKey(),
               studentId,
               enrolmentId: [...before.byOffering.values()][0]!.id,
-              sendRequest: false,
-              requestReason: '',
               overrideReason: '',
             }),
           ),

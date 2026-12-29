@@ -61,6 +61,7 @@ describe('who enrols', () => {
       fixture = TestBed.createComponent(WhoEnrols);
       fixture.componentRef.setInput('closed', true);
       fixture.componentRef.setInput('coach', coach);
+      fixture.componentRef.setInput('coachName', coach && 'Lukas Meier');
       fixture.componentRef.setInput('child', leo);
       await fixture.whenStable();
       const el = fixture.nativeElement as HTMLElement;
@@ -73,7 +74,7 @@ describe('who enrols', () => {
     expect(await closed('')).toEqual(['plan.closed.office', '']);
     // The secretary enrols nobody then either: she is not sent to herself.
     view = Role.ROLE_SECRETARY;
-    expect((await closed(''))[0]).toBe('plan.closed.staff');
+    expect((await closed(''))[0]).toBe('plan.closed.admin');
     expect((await closed('lukas'))[0]).toBe('plan.closed.staff');
   });
 

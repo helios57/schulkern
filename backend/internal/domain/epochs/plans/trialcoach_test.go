@@ -160,7 +160,7 @@ func TestTrial_removedEntirelyByTheTeacherBeforeTheConfirmation(t *testing.T) {
 	_, closes := w.closes()
 	w.clock.Set(closes.Add(48 * time.Hour))
 	got, err := w.withdraw(w.teacher, trial, nil)
-	if err != nil || len(got.Warnings) != 0 || got.Requested || len(got.Plan.Enrolments) != 0 {
+	if err != nil || len(got.Warnings) != 0 || len(got.Plan.Enrolments) != 0 {
 		t.Fatalf("the teacher removes the trial: %v %v", got, err)
 	}
 	if w.cancelReason(trial) != "REMOVED" {

@@ -37,7 +37,7 @@ const (
 // The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary and
 // every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move,
 // cancel an offering with enrolments, …" ✓ school admin alone; EnrolOverMaximum also a teacher
-// of the offering, and the student's coach as a request. The draw is a job; no RPC starts, previews or
+// of the offering. The draw is a job; no RPC starts, previews or
 // repeats it.
 type EnrolmentAdminServiceClient interface {
 	// The limited released offerings of an epoch (a maximum or a minimum) with their requests, places, waitlist and whether their
@@ -54,9 +54,8 @@ type EnrolmentAdminServiceClient interface {
 	GetOfferingEnrolments(ctx context.Context, in *GetOfferingEnrolmentsRequest, opts ...grpc.CallOption) (*GetOfferingEnrolmentsResponse, error)
 	// Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
 	// stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason"; at most 500
-	// characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as
-	// a request (send_request), anyone else is PERMISSION_DENIED "override", and a coach who does not act for the
-	// student PERMISSION_DENIED "student". FAILED_PRECONDITION "not_limited" for an offering without a maximum
+	// characters). The school admin and a teacher of the offering enrol at once; anyone else is
+	// PERMISSION_DENIED "override". FAILED_PRECONDITION "not_limited" for an offering without a maximum
 	// "not_full" while a place is free and "other_grid" for an offering of a time grid that does not show to her (unlock the
 	// grid first); ALREADY_EXISTS "enrolled" when she holds a confirmed enrolment.
 	// INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" for an offering that
@@ -159,7 +158,7 @@ func (c *enrolmentAdminServiceClient) SendPlanReminder(ctx context.Context, in *
 // The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary and
 // every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move,
 // cancel an offering with enrolments, …" ✓ school admin alone; EnrolOverMaximum also a teacher
-// of the offering, and the student's coach as a request. The draw is a job; no RPC starts, previews or
+// of the offering. The draw is a job; no RPC starts, previews or
 // repeats it.
 type EnrolmentAdminServiceServer interface {
 	// The limited released offerings of an epoch (a maximum or a minimum) with their requests, places, waitlist and whether their
@@ -176,9 +175,8 @@ type EnrolmentAdminServiceServer interface {
 	GetOfferingEnrolments(context.Context, *GetOfferingEnrolmentsRequest) (*GetOfferingEnrolmentsResponse, error)
 	// Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
 	// stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason"; at most 500
-	// characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as
-	// a request (send_request), anyone else is PERMISSION_DENIED "override", and a coach who does not act for the
-	// student PERMISSION_DENIED "student". FAILED_PRECONDITION "not_limited" for an offering without a maximum
+	// characters). The school admin and a teacher of the offering enrol at once; anyone else is
+	// PERMISSION_DENIED "override". FAILED_PRECONDITION "not_limited" for an offering without a maximum
 	// "not_full" while a place is free and "other_grid" for an offering of a time grid that does not show to her (unlock the
 	// grid first); ALREADY_EXISTS "enrolled" when she holds a confirmed enrolment.
 	// INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" for an offering that

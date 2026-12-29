@@ -15,10 +15,9 @@ import (
 // reaches changed or announce without it is listed here with who does it. A new one is red until somebody has looked at it.
 func TestFollowed_everyWay(t *testing.T) {
 	want := map[string]string{
-		"(Handover).HandOver":    "Handover.End, after its last unit",
-		"(Service).replayCancel": "itself, as its last step",
-		"ImportDraft":            "a new draft, about which nobody decided",
-		"(Service).RemoveCopy":   "drafts alone, about which nobody decided",
+		"(Handover).HandOver":  "Handover.End, after its last unit",
+		"ImportDraft":          "a new draft, about which nobody decided",
+		"(Service).RemoveCopy": "drafts alone, about which nobody decided",
 	}
 	files, err := os.ReadDir(".")
 	if err != nil {

@@ -7,7 +7,6 @@ import listsCss from '../../../../styles/lists.css' with { loader: 'file' };
 import overviewCss from '../../../../styles/plan-overview.css' with { loader: 'file' };
 import planCss from '../../../../styles/plan.css' with { loader: 'file' };
 import reportsCss from '../../../../styles/reports.css' with { loader: 'file' };
-import requestsCss from '../../../../styles/requests.css' with { loader: 'file' };
 import calendarsCss from '../../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import teacherCss from '../../../../styles/teacher.css' with { loader: 'file' };
 import { afterLoading } from '../../../core/after-loading';
@@ -91,7 +90,7 @@ export const coachRoutes: Routes = [
       plan: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
-      styles: () => loadStyles(calendarsCss, planCss, coachCss, teacherCss, requestsCss, classesCss),
+      styles: () => loadStyles(calendarsCss, planCss, coachCss, teacherCss, classesCss),
     },
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./coach.page').then((m) => m.CoachPage) },

@@ -24,8 +24,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// The requests to the owners of soft rules of slice 2D.4 against a clone of the fixtures (ADR-23; UJ-15.E2,
-// UJ-16.S24, UJ-17.S45, S46, E21). Core knows no command: the test registers a kind of its own, which stands for
+// The requests to the owners of soft rules of slice 2D.4 against a clone of the fixtures (ADR-23; UJ-03.E8). Core knows no command: the test registers a kind of its own, which stands for
 // what a feature registers.
 
 const kindName = "test.command"
@@ -52,7 +51,7 @@ func newSite(t *testing.T) *site {
 	pool := testfx.NewPool(t)
 	s := &site{t: t, pool: pool, clock: clocktest.NewFakeClock(time.Date(2026, 10, 12, 10, 0, 0, 0, clock.Zurich)), reg: override.NewRegistry()}
 	s.reg.Register(override.Kind{
-		Name: kindName, Owner: corev1.OwnerRole_OWNER_ROLE_COACH, Requested: "test.requested", Decided: "test.decided",
+		Name: kindName, Owner: corev1.OwnerRole_OWNER_ROLE_AUTHOR, Requested: "test.requested", Decided: "test.decided",
 		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
 			return s.owners, nil
 		},
@@ -200,7 +199,7 @@ func TestRequests(t *testing.T) {
 	}
 	mine := list(lukasCtx, &corev1.ListOverrideRequestsRequest{})
 	if len(mine) != 1 || mine[0].Id != id || !mine[0].Decidable || mine[0].Subject != "Chor" || mine[0].CountBefore != 9 || mine[0].CountAfter != 8 ||
-		mine[0].OwnerRole != corev1.OwnerRole_OWNER_ROLE_COACH || len(mine[0].OwnerNames) != 1 || mine[0].RequestReason != "weil" ||
+		mine[0].OwnerRole != corev1.OwnerRole_OWNER_ROLE_AUTHOR || len(mine[0].OwnerNames) != 1 || mine[0].RequestReason != "weil" ||
 		len(mine[0].Warnings) != 1 || mine[0].TargetId != offering || mine[0].StudentName == "" || mine[0].RequesterName == "" {
 		t.Fatalf("the owner's list: %v", mine)
 	}
@@ -210,22 +209,10 @@ func TestRequests(t *testing.T) {
 	if got := list(daniel, &corev1.ListOverrideRequestsRequest{}); len(got) != 0 {
 		t.Fatalf("a teacher who owns nothing sees: %v", got)
 	}
-	if got := list(karin, &corev1.ListOverrideRequestsRequest{StudentId: uuid.New().String()}); len(got) != 0 {
-		t.Fatalf("another student: %v", got)
-	}
-	if got := list(karin, &corev1.ListOverrideRequestsRequest{TargetId: offering}); len(got) != 1 {
-		t.Fatalf("the offering's filter: %v", got)
-	}
-	if _, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{StudentId: "x"}); code(err) != codes.InvalidArgument {
-		t.Fatalf("a bad student ID: %v", err)
-	}
-	if _, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{TargetId: "x"}); code(err) != codes.InvalidArgument {
-		t.Fatalf("a bad target ID: %v", err)
-	}
 
 	// The dashboard's line: the number and the oldest request with its owner.
 	n, oldest, err := s.reg.Summary(context.Background(), s.pool, now, "")
-	if err != nil || n != 1 || oldest.OwnerRole != corev1.OwnerRole_OWNER_ROLE_COACH || oldest.OwnerName == "" {
+	if err != nil || n != 1 || oldest.OwnerRole != corev1.OwnerRole_OWNER_ROLE_AUTHOR || oldest.OwnerName == "" {
 		t.Fatalf("the summary: %d %v %v", n, oldest, err)
 	}
 
@@ -539,7 +526,7 @@ func TestRequestWithoutAStudent(t *testing.T) {
 		t.Fatalf("the owner's notice: %d", n)
 	}
 	for _, ctx := range []context.Context{lukasCtx, karin} {
-		l, err := s.svc.ListOverrideRequests(ctx, &corev1.ListOverrideRequestsRequest{TargetId: target})
+		l, err := s.svc.ListOverrideRequests(ctx, &corev1.ListOverrideRequestsRequest{})
 		if err != nil || len(l.Requests) != 1 || l.Requests[0].StudentId != "" || l.Requests[0].StudentName != "" || l.Requests[0].Subject != "Töpfern" || !l.Requests[0].Decidable {
 			t.Fatalf("the list: %v %v", l, err)
 		}
@@ -666,14 +653,14 @@ func TestUnreadableOwnersAndFailingLocks(t *testing.T) {
 	replay := func(context.Context, pgx.Tx, time.Time, session.Principal, override.Request, string, []string) error {
 		return nil
 	}
-	s.reg.Register(override.Kind{Name: "t.owners", Owner: corev1.OwnerRole_OWNER_ROLE_TEACHER, Describe: describe, Replay: replay,
+	s.reg.Register(override.Kind{Name: "t.owners", Owner: corev1.OwnerRole_OWNER_ROLE_AUTHOR, Describe: describe, Replay: replay,
 		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
 			if readable {
 				return nil, nil
 			}
 			return nil, pgx.ErrNoRows
 		}})
-	s.reg.Register(override.Kind{Name: "t.lock", Owner: corev1.OwnerRole_OWNER_ROLE_TEACHER, Describe: describe, Replay: replay,
+	s.reg.Register(override.Kind{Name: "t.lock", Owner: corev1.OwnerRole_OWNER_ROLE_AUTHOR, Describe: describe, Replay: replay,
 		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
 			return nil, nil
 		},
@@ -698,7 +685,7 @@ func TestUnreadableOwnersAndFailingLocks(t *testing.T) {
 	}
 	// An error that is not about the one request (the database) still fails the list, in either read.
 	s.exec(`DELETE FROM override_requests`)
-	s.reg.Register(override.Kind{Name: "t.boom", Owner: corev1.OwnerRole_OWNER_ROLE_TEACHER, Replay: replay,
+	s.reg.Register(override.Kind{Name: "t.boom", Owner: corev1.OwnerRole_OWNER_ROLE_AUTHOR, Replay: replay,
 		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
 			return nil, boom
 		},
@@ -708,7 +695,7 @@ func TestUnreadableOwnersAndFailingLocks(t *testing.T) {
 		t.Fatalf("owners that fail: %v", err)
 	}
 	s.exec(`DELETE FROM override_requests`)
-	s.reg.Register(override.Kind{Name: "t.boom", Owner: corev1.OwnerRole_OWNER_ROLE_TEACHER, Replay: replay,
+	s.reg.Register(override.Kind{Name: "t.boom", Owner: corev1.OwnerRole_OWNER_ROLE_AUTHOR, Replay: replay,
 		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
 			return nil, nil
 		},

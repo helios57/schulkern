@@ -2,8 +2,6 @@ package plans_test
 
 import (
 	"context"
-	"io"
-	"log/slog"
 	"maps"
 	"slices"
 	"strings"
@@ -14,9 +12,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
-	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -371,10 +367,10 @@ func TestEnrolStudents_unreadableTables(t *testing.T) {
 	}
 }
 
-// A place freed by a removal the coach approved after the draw goes to the first on the waitlist in the same transaction; the
-// student's circle and the offering's teachers are told once, never the coach whose decision freed it (slice 2D.5; UJ-17.S41).
+// A place the coach freed after the draw goes to the first on the waitlist in the same transaction; the
+// student's circle and the offering's teachers are told once, never the coach who freed it (slice 2D.5; UJ-17.S41).
 // UJ-17.S41
-func TestPromotionAfterAnApprovedRemoval(t *testing.T) {
+func TestPromotionAfterTheCoachRemoved(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	offering, people, _ := s.drawn(1, 2)
@@ -387,12 +383,7 @@ func TestPromotionAfterAnApprovedRemoval(t *testing.T) {
 	}
 	coach := s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid`, s.studentOf(winner))
 	enrolment := s.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid`, s.studentOf(winner), offering)
-	asked, err := s.svc.Withdraw(s.as(winner), &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: enrolment, SendRequest: true, RequestReason: "Passt nicht"})
-	if err != nil || !asked.Requested {
-		t.Fatalf("the request: %v %v", asked, err)
-	}
-	requests := override.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), s.svc.Overrides(), nil)
-	if _, err := requests.DecideOverrideRequest(s.as(coach), &corev1.DecideOverrideRequestRequest{IdempotencyKey: key(), RequestId: asked.RequestId, Approve: true, Reason: "Im Coaching besprochen"}); err != nil {
+	if _, err := s.svc.Withdraw(s.as(coach), &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: s.studentOf(winner), EnrolmentId: enrolment, OverrideReason: "Im Coaching besprochen"}); err != nil {
 		t.Fatal(err)
 	}
 	if st, _ := s.status(loser, offering); st != "CONFIRMED" {

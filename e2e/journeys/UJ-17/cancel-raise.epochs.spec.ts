@@ -112,12 +112,12 @@ test.describe('UJ-17 cancel and move', () => {
     await server.quiesce();
     const ruthBefore = (await neutral(mail, staff('Ruth Ammann').email)).length;
 
-    // Ruth Ammann teaches Töpfern, which has enrolments: the cancel preview is read only on the click, and what opens is the
-    // request to the school management (UJ-14.E4), which does the cancel.
+    // Ruth Ammann teaches Töpfern, which has enrolments: the cancel preview is read only on the click, and what opens
+    // says whom to talk to (UJ-14.E4).
     await page.goto(`/modules/offerings/${toepfern}`);
     await ruth.goto((await page.getByTestId('offeringDetail.edit').getAttribute('href'))!);
     await ruth.getByTestId('offeringEdit.cancelOffering.open').click();
-    await expect(ruth.getByTestId('cancel.requestInfo')).toBeVisible();
+    await expect(ruth.getByTestId('cancel.refused')).toBeVisible();
     await expect(ruth.getByTestId('offeringEdit.cancelOffering.open')).toHaveCount(0);
 
     // The enrolments list Töpfern below its minimum; the confirmation lists the consequences.

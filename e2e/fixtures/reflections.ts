@@ -107,8 +107,6 @@ export async function schulband(w: CoachWorld, server: Server): Promise<{ withdr
             idempotencyKey: crypto.randomUUID(),
             studentId: w.studentIds.nora,
             enrolmentId,
-            sendRequest: false,
-            requestReason: '',
             overrideReason: 'Sie schafft beides nicht.',
           }),
         );

@@ -52,8 +52,6 @@ async function takeOut(admin: RawRpc, studentId: string, epoch: number, offering
       idempotencyKey: crypto.randomUUID(),
       studentId,
       enrolmentId: mine.id,
-      sendRequest: false,
-      requestReason: '',
       overrideReason: 'Sie wechselt.',
     }),
   );

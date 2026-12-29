@@ -260,28 +260,21 @@ export class PlanApi {
 
   /**
    * Removes an enrolment. After the window nothing is removed and the answer lists the warning WINDOW_CLOSED (slice 2D.4;
-   * UJ-15.E2); `sendRequest` stores the removal as a request to the coach, `overrideReason` removes it for the coach.
+   * UJ-15.E2); `overrideReason` removes it for whoever owns the rule.
    */
-  withdraw(
-    idempotencyKey: string,
-    enrolmentId: string,
-    after: { sendRequest?: boolean; requestReason?: string; overrideReason?: string } = {},
-  ): Promise<WithdrawResponse> {
+  withdraw(idempotencyKey: string, enrolmentId: string, overrideReason = ''): Promise<WithdrawResponse> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.withdraw, {
         idempotencyKey,
         studentId: this.child(),
         enrolmentId,
-        sendRequest: after.sendRequest ?? false,
-        requestReason: after.requestReason ?? '',
-        overrideReason: after.overrideReason ?? '',
+        overrideReason,
       }),
     );
   }
 
   /**
-   * A place over the maximum for the student staff act for (slice 2D.4; UJ-16.S24): the coach sends it to the offering's
-   * teachers, the school admin and the offering's teachers enrol at once.
+   * A place over the maximum for the student staff act for (UJ-17.S45): the school admin and the offering's teachers, with a reason.
    */
   enrolOverMaximum(idempotencyKey: string, offeringId: string, reason: string): Promise<EnrolOverMaximumResponse> {
     const admin = EnrolmentAdminServiceDefinition;
@@ -291,7 +284,6 @@ export class PlanApi {
         offeringId,
         studentId: this.behalf(),
         reason,
-        sendRequest: true,
       }),
     );
   }

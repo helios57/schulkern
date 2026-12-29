@@ -31,9 +31,8 @@ type module struct {
 	tests, tasks     *int16
 	trial, withdrawn bool
 	// excluded: the module does not count in the evaluation (slice 2G.6).
-	excluded   bool
-	endedOn    *time.Time
-	approvedBy string
+	excluded bool
+	endedOn  *time.Time
 }
 
 func (m module) self() bool { return m.selfModule != "" }
@@ -271,20 +270,8 @@ func (f *facts) loadDetails(ctx context.Context, db catalog.DB) error {
 		return err
 	}
 	teachers := map[string]string{}
-	var id, name, student string
+	var id, name string
 	if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error { teachers[id] = name; return nil }); err != nil {
-		return err
-	}
-	rows, err = db.Query(ctx, `
-		SELECT DISTINCT ON (r.target_id, r.student_id) r.target_id::text, r.student_id::text, u.first_name || ' ' || u.last_name
-		FROM override_requests r JOIN users u ON u.user_id = r.decided_by
-		WHERE r.kind = $2 AND r.status = 'APPROVED' AND r.target_id = ANY($1::uuid[])
-		ORDER BY r.target_id, r.student_id, r.decided_at DESC`, ids, plans.KindWithdrawRequest)
-	if err != nil {
-		return err
-	}
-	approved := map[slot]string{}
-	if _, err := pgx.ForEachRow(rows, []any{&id, &student, &name}, func() error { approved[slot{student, id}] = name; return nil }); err != nil {
 		return err
 	}
 	for _, list := range f.modules {
@@ -293,9 +280,6 @@ func (f *facts) loadDetails(ctx context.Context, db catalog.DB) error {
 				continue
 			}
 			list[i].teachers = teachers[m.offering]
-			if m.withdrawn {
-				list[i].approvedBy = approved[slot{m.student, m.offering}]
-			}
 		}
 	}
 	return nil

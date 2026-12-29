@@ -55,7 +55,7 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 				return err
 			}
 		}
-		return s.cancelIn(ctx, tx, now, p, req, reason, message, nil, out)
+		return s.cancelIn(ctx, tx, now, p, req, reason, message, out)
 	})
 	if err != nil && !errors.Is(err, errHeld) {
 		return nil, s.done("cancelling an offering", err)
@@ -63,10 +63,9 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 	return out, nil
 }
 
-// cancelIn is the cancel in the transaction of the command or of the school admin's decision on a teacher's request (slice 2D.5);
-// the notice to the offering's teachers leaves out `skip`, the people who asked, who get the notice of the decision instead.
+// cancelIn is the cancel in the transaction of the command.
 func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.CancelOfferingRequest,
-	reason, message string, skip []string, out *epochsv1.CancelOfferingResponse) error {
+	reason, message string, out *epochsv1.CancelOfferingResponse) error {
 	r, err := lockFor(ctx, tx, p, now, req.GetOfferingId())
 	if err != nil {
 		return err
@@ -96,9 +95,16 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		out.Offering = r.offering
 		return errHeld
 	}
-	// An offering with enrolments is the school admin's to cancel: a teacher's cancel is a request to her (slice 2D.5, UJ-14.E4).
+	// An offering with enrolments is the school admin's to cancel (UJ-14.E4): a teacher reads in the preview whom to talk to, and her cancel is refused.
 	if held && !p.Roles.Has(authz.RoleSchoolAdmin) {
-		return s.askToCancel(ctx, tx, now, p, r.offering, seen, reason, message, req.GetPreview(), out)
+		if !req.GetPreview() {
+			return status.Error(codes.PermissionDenied, "enrolments")
+		}
+		out.Enrolments, out.Offering = int32(seen), r.offering
+		if out.DeciderNames, err = schoolAdmins(ctx, tx, now); err != nil {
+			return err
+		}
+		return errHeld
 	}
 	// Students lose a running module only when it holds enrolments: an empty offering is cancelled without a word.
 	var started bool
@@ -129,20 +135,8 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			return err
 		}
 	}
-	if err := tellCancelled(ctx, tx, p, now, r.offering, students, message, skip); err != nil {
+	if err := tellCancelled(ctx, tx, p, now, r.offering, students, message); err != nil {
 		return err
-	}
-	// A request to cancel it that is still open has no point any more; the decision of an approved one settles itself.
-	if len(skip) == 0 && s.overrides != nil {
-		// Only the school admin is named as the one who closed it; a teacher who cancels an offering without enrolments closes it
-		// without a decider. The closure has no audit row of its own: the cancel is audited below, as with an approved request.
-		decider := ""
-		if p.Roles.Has(authz.RoleSchoolAdmin) {
-			decider = p.UserID
-		}
-		if err := s.overrides.Supersede(ctx, tx, now, decider, KindCancelRequest, r.offering.Id); err != nil {
-			return err
-		}
 	}
 	// One audit row (UJ-14.S16): who cancelled which offering; after the start with the reason (UJ-17.E18).
 	if err := audit.Append(ctx, tx, now, audit.Entry{
@@ -162,9 +156,8 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 
 // tellCancelled tells everyone concerned once (never the actor): the circles of the enrolled students (the student,
 // her guardians, her coach) that the offering is cancelled and its window free again, and its teachers that it is
-// cancelled; a teacher in such a circle (a coach, say) gets the circle's notice only. `skip` are the teachers who asked for the
-// cancel and have the notice of the decision: they are left out of the teachers' notice, never out of a circle they belong to.
-func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, o *epochsv1.Offering, students []string, message string, skip []string) error {
+// cancelled; a teacher in such a circle (a coach, say) gets the circle's notice only.
+func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, o *epochsv1.Offering, students []string, message string) error {
 	family := map[string]bool{}
 	for _, st := range students {
 		circle, err := catalog.EnrolledCircle(ctx, tx, catalog.Day(now), st, o.Id)
@@ -196,7 +189,7 @@ func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time
 		}
 	}
 	for _, t := range teachers {
-		if slices.Contains(people, t) || slices.Contains(skip, t) {
+		if slices.Contains(people, t) {
 			continue
 		}
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindOfferingCancelled, SubjectKind: notify.SubjectAccount, SubjectID: t, RelatedID: o.Id,
@@ -205,6 +198,16 @@ func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time
 		}
 	}
 	return b.Close(ctx, tx)
+}
+
+// schoolAdmins lists the names of the school admins of today, by name.
+func schoolAdmins(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE'
+		ORDER BY last_name, first_name, user_id`, int32(authz.RoleSchoolAdmin), now)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // mayChangeOffering reads, without a lock, whether the caller may change the offering: the school admin and its teachers.

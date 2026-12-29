@@ -30,7 +30,6 @@ import { EvaluationApi } from '../evaluation/evaluation.api';
 import { FeedbackPanel } from './feedback.panel';
 import { ListDownloads } from '../exports/list-downloads';
 import { DecisionCard } from '../decide/decision-card';
-import { RequestList } from '../../../core/requests/request-list';
 import { DecisionList } from '../decide/decisions';
 import { SeveralPanel } from '../office/several-panel';
 import { offeringTitle, tenths } from '../plan/plan';
@@ -55,7 +54,6 @@ import { TeacherApi } from './teacher.api';
     Icon,
     ListDownloads,
     PeopleSearch,
-    RequestList,
     RouterLink,
     SeveralPanel,
   ],

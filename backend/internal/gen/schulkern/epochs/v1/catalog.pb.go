@@ -3158,8 +3158,7 @@ type CancelOfferingRequest struct {
 	// The ID of the offering to cancel (UUID).
 	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// The reason: the school admin's to cancel an offering with enrolments after its epoch started
-	// (EPOCH_STARTED), or a teacher's, required, to ask the school admin to cancel an offering with
-	// enrolments; at most 500 characters.
+	// (EPOCH_STARTED); at most 500 characters.
 	OverrideReason string `protobuf:"bytes,3,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	// The optional message to the people told, at most 200 characters.
 	Message string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -3253,13 +3252,11 @@ type CancelOfferingResponse struct {
 	Warnings []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The enrolments the cancel ends (pending, requested, confirmed or waitlisted), counted before it.
 	Enrolments int32 `protobuf:"varint,3,opt,name=enrolments,proto3" json:"enrolments,omitempty"`
-	// The cancel was stored as a request (request_id) to the school admin, whose reason is override_reason; the offering is unchanged.
-	Requested bool `protobuf:"varint,4,opt,name=requested,proto3" json:"requested,omitempty"`
-	// The ID of the request to the school admin (UUID); empty unless requested.
-	RequestId string `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	// The cancel goes the way of an offering with enrolments: a teacher's is a request, and `only_if_empty` holds it back. It says so of every
-	// offering to a caller whom a pickup restriction names, also with enrolments = 0 (REQ-CUST-SAFE-012).
-	Held          bool `protobuf:"varint,6,opt,name=held,proto3" json:"held,omitempty"`
+	// The cancel goes the way of an offering with enrolments: only the school admin cancels it, and `only_if_empty` holds it back. It says so
+	// of every offering to a caller whom a pickup restriction names, also with enrolments = 0 (REQ-CUST-SAFE-012).
+	Held bool `protobuf:"varint,6,opt,name=held,proto3" json:"held,omitempty"`
+	// The names of the school admins, whom a teacher talks to about an offering she may not cancel herself; filled in her preview only.
+	DeciderNames  []string `protobuf:"bytes,7,rep,name=decider_names,json=deciderNames,proto3" json:"decider_names,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3315,25 +3312,18 @@ func (x *CancelOfferingResponse) GetEnrolments() int32 {
 	return 0
 }
 
-func (x *CancelOfferingResponse) GetRequested() bool {
-	if x != nil {
-		return x.Requested
-	}
-	return false
-}
-
-func (x *CancelOfferingResponse) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
 func (x *CancelOfferingResponse) GetHeld() bool {
 	if x != nil {
 		return x.Held
 	}
 	return false
+}
+
+func (x *CancelOfferingResponse) GetDeciderNames() []string {
+	if x != nil {
+		return x.DeciderNames
+	}
+	return nil
 }
 
 // The days and the window of an epoch as the form edits them.
@@ -4822,17 +4812,15 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\x0foverride_reason\x18\x03 \x01(\tR\x0eoverrideReason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x18\n" +
 	"\apreview\x18\x05 \x01(\bR\apreview\x12\"\n" +
-	"\ronly_if_empty\x18\x06 \x01(\bR\vonlyIfEmpty\"\xe0\x01\n" +
+	"\ronly_if_empty\x18\x06 \x01(\bR\vonlyIfEmpty\"\xc8\x01\n" +
 	"\x16CancelOfferingResponse\x129\n" +
 	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12\x1a\n" +
 	"\bwarnings\x18\x02 \x03(\tR\bwarnings\x12\x1e\n" +
 	"\n" +
 	"enrolments\x18\x03 \x01(\x05R\n" +
-	"enrolments\x12\x1c\n" +
-	"\trequested\x18\x04 \x01(\bR\trequested\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x05 \x01(\tR\trequestId\x12\x12\n" +
-	"\x04held\x18\x06 \x01(\bR\x04held\"\xe8\x03\n" +
+	"enrolments\x12\x12\n" +
+	"\x04held\x18\x06 \x01(\bR\x04held\x12#\n" +
+	"\rdecider_names\x18\a \x03(\tR\fdeciderNames\"\xe8\x03\n" +
 	"\n" +
 	"EpochDates\x12;\n" +
 	"\tfirst_day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +

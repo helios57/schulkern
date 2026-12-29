@@ -12,6 +12,8 @@ The travel time between two sites is gone: two offerings overlap by their times 
 
 Nobody names a substitute for the draw any more: whoever gets no place stays on the waitlist, and her coach plans the window with her again. *Ersatz für dieses Zeitfenster*, what else is at the time of an offering one gave up, stays.
 
+Nobody sends a request to somebody at the same school any more for a removal after the window, a place over the maximum or the cancelling of an offering with enrolments: the page says whom to talk to, by name, and that person decides with a reason. The page *Anfragen* stays for what comes from the families and the office: a past absence, a full bus, a late registration, a full volunteer shift, an export with missing data. Requests of the three removed kinds are deleted (migration 0703).
+
 ## 2026-12-29: what nobody noticed is gone (issue 582)
 
 Functions that a second way already covers, or that nobody could reach, are removed. The page of an offering has no field of its own any more for a place over the maximum or on the waitlist: *Kinder hinzufügen* enrols over the maximum with a reason, and the search enrols a child for the family and puts her on the waitlist when the offering is full. Everybody who is told of such an entry reads now what the child has: a place, a request before the draw, or a rank on the waitlist, also when a coach replaces a module in a confirmed plan or ends a trial. An offering without children that a special day covers drops out by itself; nobody keeps it as an exception any more. The program no longer reads completion sheets in the form they had before the six statuses, and the database and the texts keep nothing any more that no page reads.

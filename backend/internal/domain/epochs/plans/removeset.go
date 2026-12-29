@@ -65,7 +65,7 @@ func (s *Service) takeOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 			return nil, err
 		}
 		last = &epochsv1.WithdrawResponse{}
-		if err := s.withdrawIn(ctx, tx, now, p, who, staff, req, nil, last); err != nil {
+		if err := s.withdrawIn(ctx, tx, now, p, who, staff, req, last); err != nil {
 			return last, err
 		}
 	}

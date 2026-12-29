@@ -525,7 +525,7 @@ export interface GetDashboardResponse {
     | EnrolmentStanding
     | undefined;
   /**
-   * The open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): their number and the oldest one; for
+   * The open requests to the owners of soft rules (slice 2D.4; UJ-03.E8): their number and the oldest one; for
    * the school admin every one, for the secretary those she decides (slice 6C.1).
    */
   openRequests: number;

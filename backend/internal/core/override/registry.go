@@ -1,5 +1,5 @@
-// Package override is the request to the owner of a soft rule (ADR-23, REQ-CUST-GOV-021; slice 2D.4, UJ-15.E2,
-// UJ-16.S24, UJ-17.S45, S46, E21). A command that someone may not override herself is stored in override_requests
+// Package override is the request to the owner of a soft rule (ADR-23, REQ-CUST-GOV-021; slice 2D.4,
+// UJ-03.E8). A command that someone may not override herself is stored in override_requests
 // and goes to the owner of the rule, who approves it (the stored command runs again with her reason, in the same
 // transaction) or declines it; the school admin decides every request. Core knows no command: a feature registers
 // the kinds of request it owns (ADR-24), with who owns the rule, what the request changes and how it is replayed.
@@ -48,7 +48,7 @@ type Request struct {
 	// Warnings are the soft rules the command ran into.
 	Warnings []string
 	Status   string
-	// StudentID is the student whose rule it is; TargetID the record the request names (the offering), "" for none.
+	// StudentID is the student whose rule it is; TargetID the record the request names (the event), "" for none.
 	StudentID, TargetID string
 	RequestedBy         string
 	// Also are the further people who asked for the same while it was open.
@@ -61,10 +61,8 @@ type Request struct {
 type Detail struct {
 	// Subject is the title of the record the request names.
 	Subject string
-	// Before and After count what the request changes (the confirmed participants of an offering).
+	// Before and After count what the request changes (the registered children of an event).
 	Before, After int32
-	// Lapsed are the warnings of the request that do not hold for whoever reads it while it is open.
-	Lapsed []string
 	// Facts are what the owner has to know to decide, in the kind's own order; the list alone shows them, never a notice.
 	Facts []string
 	// Answers are the answers the request changes, as they hold now and as they would be; none for a request without questions.
@@ -83,8 +81,8 @@ type Kind struct {
 	Name string
 	// Owner is who owns the rule: the role the list names.
 	Owner corev1.OwnerRole
-	// Owners returns the accounts that own the rule now, read when the list is read (a coach move takes the request
-	// along); the school admin always decides, whether she is among them or not.
+	// Owners returns the accounts that own the rule now, read when the list is read (the request moves
+	// along with the rule); the school admin always decides, whether she is among them or not.
 	Owners func(ctx context.Context, db Querier, now time.Time, r Request) ([]string, error)
 	// Describe reads what the request changes.
 	Describe func(ctx context.Context, db Querier, now time.Time, r Request) (Detail, error)
@@ -97,13 +95,8 @@ type Kind struct {
 	// people who asked (the requester and those who asked for the same), who get the notice of the decision instead.
 	Replay func(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r Request, reason string, skip []string) error
 	// Settled runs in the transaction of every decision, approved or declined, after the request is settled: the feature tells the
-	// live views of the people concerned that the request is no more (a student's page that shows *Anfrage gesendet*). Optional.
-	// RequestedSelf is the notice kind of a request that the student made herself (her own account asks), "" to use Requested.
-	RequestedSelf string
-	Settled       func(ctx context.Context, tx pgx.Tx, now time.Time, r Request) error
-	// Apart: two open requests about the same student and record may ask for different things and are decided one by one (two guardians
-	// who disagree). Otherwise an approval answers every other open one about the same thing too: it has happened.
-	Apart bool
+	// live views of the people concerned that the request is no more. Optional.
+	Settled func(ctx context.Context, tx pgx.Tx, now time.Time, r Request) error
 	// Requested and Decided are the kinds of the notices: the owners are told of a new request (Params.Before the
 	// student's name, After the title, Message the requester), the requester of the decision (Params.Before "approved"
 	// or "declined", After the title, Message the decider, Subject the reason). The feature registers their renderers.
@@ -320,10 +313,8 @@ func (r *Registry) Create(ctx context.Context, tx pgx.Tx, now time.Time, n New) 
 	}
 	if k.Requested != "" {
 		var student, who string
-		var own bool
 		if n.StudentID != "" {
-			if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name, user_id IS NOT DISTINCT FROM $2::uuid FROM students WHERE student_id = $1::uuid`,
-				n.StudentID, n.Requester).Scan(&student, &own); err != nil {
+			if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, n.StudentID).Scan(&student); err != nil {
 				return "", err
 			}
 		}
@@ -334,11 +325,7 @@ func (r *Registry) Create(ctx context.Context, tx pgx.Tx, now time.Time, n New) 
 		if err != nil {
 			return "", err
 		}
-		kind := k.Requested
-		if own && k.RequestedSelf != "" {
-			kind = k.RequestedSelf
-		}
-		if err := tell(ctx, tx, now, n.Requester, kind, n.StudentID, n.TargetID,
+		if err := tell(ctx, tx, now, n.Requester, k.Requested, n.StudentID, n.TargetID,
 			notify.Params{Before: student, After: d.Subject, Message: who, Subject: n.Reason}, owners); err != nil {
 			return "", err
 		}
@@ -347,13 +334,13 @@ func (r *Registry) Create(ctx context.Context, tx pgx.Tx, now time.Time, n New) 
 }
 
 // ReasonSuperseded is the decision text of a request that closed itself because what it asked for happened some other way
-// (an offering a teacher asked to cancel was cancelled by the school admin directly); the list shows it in the reader's language.
+// (the event it was about was cancelled); the list shows it in the reader's language.
 const ReasonSuperseded = "superseded"
 
 // Supersede settles the open requests of a kind about a record as approved, in the transaction of the change that made them
 // pointless, and tells the live lists of everyone concerned. The people who asked are told by that change itself.
 //
-// `actor` is the school admin who cancelled it, or "" when someone else did (a teacher): the closure then has no decider.
+// `actor` is who did it, or "" for a closure without a decider.
 func (r *Registry) Supersede(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind, target string) error {
 	rows, err := tx.Query(ctx, `
 		UPDATE override_requests SET status = $4, decided_by = NULLIF($2, '')::uuid, decided_at = $5, decision_reason = $6, row_version = row_version + 1
@@ -409,17 +396,6 @@ func (r *Registry) CloseWithout(ctx context.Context, tx pgx.Tx, now time.Time, k
 		}
 	}
 	return out, nil
-}
-
-// Askers are the people of the open requests of a kind about a record.
-func (r *Registry) Askers(ctx context.Context, tx pgx.Tx, kind, target string) ([]string, error) {
-	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT p::text FROM override_requests q, unnest(ARRAY[q.requested_by] || q.also_requested_by) p
-		WHERE q.status = 'PENDING' AND q.kind = $1 AND q.target_id = $2::uuid ORDER BY 1`, kind, target)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // Withdraw takes back the open request of a kind about a student and a record for a person who asked for it. When others asked for
@@ -481,7 +457,7 @@ func retried(run func() error) error {
 }
 
 // tell writes a notice to the people: about the student when the request names one, else about each person's own account (the
-// request concerns a record, such as an offering, and no single student).
+// request concerns a record, such as an event, and no single student).
 func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind, student, target string, params notify.Params, people []string) error {
 	b := notify.NewBatch(actor, now)
 	if student != "" {

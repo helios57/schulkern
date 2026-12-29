@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { expect, test } from '../../fixtures';
@@ -9,6 +10,7 @@ import { NORA, coachWorld } from '../../fixtures/coach';
 import { loginStudents, windowCloses } from '../../fixtures/enrol-admin';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, plannerWorld } from '../../fixtures/planner';
+import { outcome } from '../../fixtures/requests';
 import { rawRpc } from '../../fixtures/rpc';
 import { clickIfNarrow } from '../../fixtures/viewport';
 import { seed } from '../../fixtures/seed';
@@ -244,7 +246,7 @@ test.describe('UJ-14 a released offering is changed', () => {
       ).toHaveCount(0);
     }
   });
-  test('Lukas Meier cancels Holzwerkstatt II with 11 enrolments: it goes to Karin Tobler as a request with his reason, nothing is cancelled until she approves; then 11 families and coaches are told and he sees it live @UJ-14.E4 @phone', async ({
+  test('Lukas Meier may not cancel Holzwerkstatt II with 11 enrolments and reads whom to talk to; Karin Tobler cancels it, 11 families and coaches are told and he sees it live @UJ-14.E4 @phone', async ({
     page,
     server,
     mail,
@@ -277,55 +279,49 @@ test.describe('UJ-14 a released offering is changed', () => {
     await expect(lukas.getByTestId('tm.participant')).toHaveCount(11);
     await server.quiesce();
 
-    // The cancel form of an offering with enrolments is the request: the reason is asked for, nothing is cancelled.
+    // The form says whom to talk to and offers no cancel; the raw call is refused, and nobody is told.
     await openChange(lukas, server, holzId);
     await lukas.getByTestId('offeringEdit.cancelOffering.open').click();
-    await expect(lukas.getByTestId('cancel.requestInfo')).toHaveText(
-      'Mit Einschreibungen sagt die Schulleitung ab. Deine Absage geht als Anfrage an die Schulleitung.',
+    await expect(lukas.getByTestId('cancel.refused')).toContainText(
+      'Das Angebot hat Einschreibungen. Dann sagt nur die Schuladministration ab: Sprich mit',
     );
-    await expect(lukas.getByTestId('cancel.confirm')).toHaveText('Anfrage senden');
-    await lukas.getByTestId('cancel.confirm').click();
-    await expect(lukas.getByTestId('cancel.reasonMissing')).toBeVisible();
-    await expect(lukas.getByTestId('cancel.requested')).toHaveCount(0);
+    await expect(lukas.getByTestId('cancel.refused')).toContainText('Karin Tobler');
+    await expect(lukas.getByTestId('cancel.confirm')).toHaveCount(0);
     await shot('UJ-14.E4', 'OfferingEdit', lukas);
-    const reason = 'Der Werkraum wird umgebaut';
-    await lukas.getByTestId('cancel.reason').fill(reason);
-    await lukas.getByTestId('cancel.confirm').click();
-    await expect(lukas.getByTestId('cancel.requested')).toContainText('Die Anfrage geht an die Schulleitung.');
-    await lukas.goto('/modules');
-    await shot('UJ-14.E4', 'Modules', lukas);
+    const told = await mail.recipients();
+    const refused = await withRpc(lukas, server, (rpc) =>
+      outcome(
+        firstValueFrom(
+          rpc.transport.request(CatalogServiceDefinition, CatalogServiceDefinition.methods.cancelOffering, {
+            idempotencyKey: crypto.randomUUID(),
+            offeringId: holzId,
+            overrideReason: 'Der Werkraum ist besetzt',
+            message: '',
+            preview: false,
+            onlyIfEmpty: false,
+          }),
+        ),
+      ),
+    );
+    expect(refused).toBe(`${GrpcStatus.PERMISSION_DENIED}:enrolments`);
+    await server.quiesce();
+    expect(await mail.recipients()).toEqual(told);
     await lukas.goto(`/modules/offering/${holzId}`);
     await expect(lukas.getByTestId('tm.participant')).toHaveCount(11);
 
-    // Karin Tobler finds the request with his reason, the effect and the warning; the offering is unchanged.
-    await page.goto('/requests');
-    const row = page.getByTestId('requests.row').filter({ hasText: 'Holzwerkstatt II' });
-    await expect(row.getByTestId('requests.row.what')).toHaveText(
-      'Lukas Meier möchte «Holzwerkstatt II» mit Einschreibungen absagen.',
-    );
-    await expect(row.getByTestId('requests.row.warning')).toHaveText(['Das Angebot hat Einschreibungen']);
-    await expect(row.getByTestId('requests.row.owner')).toHaveText('Schuladmin');
-    await row.click();
-    await expect(page.getByTestId('request.asked')).toHaveText(`Begründung der Anfrage: «${reason}»`);
-    await expect(page.getByTestId('request.effect')).toHaveText('Holzwerkstatt II: 0 statt 11 Teilnehmende');
-    await shot('UJ-14.E4', 'Requests');
-
-    // She approves with her reason: the offering is cancelled, he sees it live and has the decision.
-    await page.getByTestId('request.reason').fill('Dann sagen wir ab');
-    await page.getByTestId('request.approve').click();
-    await expect(page.getByTestId('requests.row')).toHaveCount(0);
+    // Karin Tobler cancels it: he sees it live, and has the notice of the circle as the coach of enrolled students, once.
+    await page.goto(`/modules/offerings/${holzId}`);
+    await page.getByTestId('cancel.open').click();
+    await page.getByTestId('cancel.confirm').click();
+    await expect(page.getByTestId('offeringDetail.state')).toHaveText('Abgesagt');
     await expect(lukas.getByTestId('tm.participant')).toHaveCount(0);
     await expect(lukas.getByTestId('tm.denied')).toBeVisible();
-    await page.goto(`/modules/offerings/${holzId}`);
-    await expect(page.getByTestId('offeringDetail.state')).toHaveText('Abgesagt');
     await lukas.goto('/notifications');
-    // He has the decision, and, as the coach of enrolled students, the notice of their circle (not the teachers' notice as well).
     await expect(lukas.getByTestId('notifications.entry.what').filter({ hasText: 'ist abgesagt' })).toHaveText([
-      'Karin Tobler hat deine Anfrage angenommen: «Holzwerkstatt II» ist abgesagt. Begründung: «Dann sagen wir ab»',
       '«Holzwerkstatt II» (Di 13:30–15:45) ist abgesagt. Das Zeitfenster ist im Plan wieder frei.',
     ]);
 
-    // The 11 students and their families are told by the neutral email once; Lukas, who asked, has none of the cancel itself.
+    // The 11 students and their families are told by the neutral email once.
     await server.quiesce();
     const planChanged = async (email: string) => (await mail.to(email)).filter((m) => m.text.includes('Plan geändert'));
     const eleven = loginStudents().slice(0, 11);

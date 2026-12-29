@@ -42,7 +42,6 @@ func newSite(t *testing.T) *site {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	svc, off := plans.NewService(pool, clk, log), offerings.NewService(pool, clk, log)
 	off.Places = svc
-	off.UseOverrides(svc.Overrides())
 	return &site{t: t, pool: pool, clock: clk, svc: svc, off: off}
 }
 

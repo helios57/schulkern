@@ -4,80 +4,15 @@ package offerings
 // pieces of 64 KB, so together they cost one piece and spread over the package one each (REQ-TECH-SYS-001).
 
 import (
-	"context"
 	"log/slog"
 	"strings"
-	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/override"
-	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
-
-// UseOverrides sets the registry of the requests and registers the kind of this package there.
-func (s *Service) UseOverrides(reg *override.Registry) *Service {
-	s.overrides = reg
-	reg.Register(override.Kind{
-		Name: KindCancelRequest, Owner: corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN, Requested: KindCancelRequested, Decided: KindCancelDecided,
-		Owners: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) ([]string, error) {
-			rows, err := db.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleSchoolAdmin), now)
-			if err != nil {
-				return nil, err
-			}
-			return pgx.CollectRows(rows, pgx.RowTo[string])
-		},
-		Describe: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) (d override.Detail, err error) {
-			// The cancel ends every place: the confirmed participants go to none. A request about an offering without enrolments comes from somebody whom a
-			// pickup restriction names (Service.cancelIn), or they have ended since: its warning does not hold.
-			var enrolled int
-			err = db.QueryRow(ctx, `
-				SELECT m.title || coalesce(' · ' || o.group_label, ''),
-				       (SELECT count(*) FROM enrolments WHERE offering_id = o.offering_id AND status = 'CONFIRMED' AND NOT trial)::integer,
-				       (SELECT count(*) FROM enrolments WHERE offering_id = o.offering_id AND status IN `+counted+`)::integer
-				FROM module_offerings o JOIN modules m ON m.module_id = o.module_id WHERE o.offering_id = $1::uuid`, r.TargetID).Scan(&d.Subject, &d.Before, &enrolled)
-			if enrolled == 0 {
-				d.Lapsed = []string{WarningHasEnrolments}
-			}
-			return d, err
-		},
-		// The plans of the enrolled students, then the offering, are locked before the request, as the cancel does (plans, offering, request
-		// everywhere; a teacher's request takes the offering and then the request).
-		Lock: func(ctx context.Context, tx pgx.Tx, _ time.Time, r override.Request) error {
-			if s.Places != nil {
-				if err := s.Places.LockPlans(ctx, tx, r.TargetID, false); err != nil {
-					return err
-				}
-			}
-			return lockOffering(ctx, tx, r.TargetID)
-		},
-		Replay: s.replayCancel,
-	})
-	return s
-}
-
-// RequestRenderers are the texts of the notices of the cancel request in the notification list.
-func RequestRenderers() map[string]notify.Renderer {
-	return map[string]notify.Renderer{
-		KindCancelRequested: {Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicRequest, nil), Link: "/requests",
-				What: i18n.T(l, i18n.NoticeCancelRequested, map[string]string{"requester": v.Params.Message, "module": v.Params.After, "reason": v.Params.Subject})}
-		}},
-		KindCancelDecided: {Render: func(l i18n.Locale, v notify.View) notify.Text {
-			key := i18n.NoticeCancelDeclined
-			if v.Params.Before == "approved" {
-				key = i18n.NoticeCancelApproved
-			}
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicRequest, nil), Link: "/modules",
-				What: i18n.T(l, key, map[string]string{"decider": v.Params.Message, "module": v.Params.After, "reason": v.Params.Subject})}
-		}},
-	}
-}
 
 // changeRenderer is the text of the notice in the notification list; it links to the reader's start page,
 // where the family's and the teacher's week show the new time and room.
@@ -106,7 +41,7 @@ func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
 
 // NewServiceOn returns the service on a pool or a transaction.
 func NewServiceOn(db Conn, c clock.Clock, log *slog.Logger) *Service {
-	return (&Service{pool: db, clock: c, log: log}).UseOverrides(override.NewRegistry())
+	return &Service{pool: db, clock: c, log: log}
 }
 
 // Renderers are the texts of the notices of an offering in the notification list: the topic
@@ -170,8 +105,6 @@ func RegisterTopics() {
 	}
 	notify.RegisterTopic(KindWindowChanged, i18n.NoticeTopicPlanChanged)
 	notify.RegisterTopic(KindOfferingChanged, i18n.NoticeTopicPlanChanged)
-	notify.RegisterTopic(KindCancelRequested, i18n.NoticeTopicRequest)
-	notify.RegisterTopic(KindCancelDecided, i18n.NoticeTopicRequest)
 	notify.RegisterTopic(KindOfferingCancelledPlan, i18n.NoticeTopicPlanChanged)
 }
 

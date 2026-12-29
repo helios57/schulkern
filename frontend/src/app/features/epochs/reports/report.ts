@@ -275,9 +275,7 @@ export function uncountedOf(i18n: I18n, u: UncountedModule): Uncounted {
             ? i18n.t('reports.uncounted.withdrawn', { n: ws(i18n, u.workloadTenths) })
             : i18n.t('reports.uncounted.withdrawn.nohours'),
         icon: 'close',
-        text: u.approvedByName
-          ? i18n.t('reports.uncounted.withdrawn.approved', { day, name: u.approvedByName })
-          : i18n.t('reports.uncounted.withdrawn.text', { day }),
+        text: i18n.t('reports.uncounted.withdrawn.text', { day }),
       };
     }
     case UncountedReason.UNCOUNTED_REASON_EXCLUDED:

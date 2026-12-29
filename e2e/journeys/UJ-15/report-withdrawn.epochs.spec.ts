@@ -7,18 +7,18 @@ import { noticeTexts } from '../../fixtures/decide';
 import { onTheDay } from '../../fixtures/evaluation';
 import { useSession } from '../../fixtures/login';
 import { noraNow, reportRow, reportWorld, tileOf } from '../../fixtures/reports';
-import { askToRemove, enrolmentIn } from '../../fixtures/requests';
+import { enrolmentIn, removeAsCoach } from '../../fixtures/requests';
 import { createModule, offer } from '../../fixtures/warnings';
 import { enrolFor, weekCell } from '../../fixtures/week';
 
 // UJ-15.E11 (slice 2G.1, feature epochs, boards MyWeek, CoachPlans and Reports; REQ-CUST-ACAD-012, -019): Nora also holds Schulband (1
-// WS, Thu W1, in the window of Naturlehre: Wasser · G1), asks to be removed on 2026-11-10 while Epoch 2 runs, and her coach approves it:
+// WS, Thu W1, in the window of Naturlehre: Wasser · G1), and her coach removes it on 2026-11-10 while Epoch 2 runs:
 // the report lists it as withdrawn and counts it nowhere.
 
 const plans = PlanServiceDefinition;
 
 test.describe('UJ-15 a module withdrawn while the epoch runs', () => {
-  test('Schulband stays in the plan until Lukas approves; the report reads Abgebrochen · 1 WS and 20,5 WS enrolled @UJ-15.E11', async ({
+  test('Schulband is removed by Lukas with a reason; the report reads Abgebrochen · 1 WS and 20,5 WS enrolled @UJ-15.E11', async ({
     server,
     mail,
     newPage,
@@ -56,20 +56,12 @@ test.describe('UJ-15 a module withdrawn while the epoch runs', () => {
           'Zeitfenster doppelt belegt: Naturlehre: Wasser · G1',
         ]);
 
-        // Her request removes nothing.
         const enrolment = await enrolmentIn(nora, server, '', schulband, w.world.epoch);
-        await askToRemove(nora, server, '', enrolment!.id, 'Die Proben passen nicht.');
-        await expect(both).toHaveCount(2);
-
         const lukas = await newPage();
         await useSession(lukas, 'lukas');
         await lukas.goto(`/coachees?student=${w.studentIds.nora}&epoch=${w.world.epoch}`);
-        const asked = lukas.getByTestId('request.card').filter({ hasText: 'Schulband' });
-        await expect(asked).toHaveCount(1);
-        await asked.getByTestId('request.reason').fill('Im Coaching besprochen.');
-        await asked.getByTestId('request.approve').click();
-        await expect(asked).toHaveCount(0);
         await shot('UJ-15.E11', 'CoachPlans', lukas);
+        await removeAsCoach(lukas, server, w.studentIds.nora, enrolment!.id, 'Im Coaching besprochen.');
 
         // Live in her week: only Naturlehre, without the mark of two modules at once; she is told who decided and why.
         await expect(slot.getByTestId('week.cell.title')).toHaveText(['Naturlehre: Wasser · G1']);
@@ -88,9 +80,7 @@ test.describe('UJ-15 a module withdrawn while the epoch runs', () => {
     await expect(reportRow(nora, 'Schulband')).toHaveCount(0);
     const gone = nora.getByTestId('rp.uncounted.row').filter({ hasText: 'Schulband' });
     await expect(gone.getByTestId('rp.uncounted.chip')).toHaveText('Abgebrochen · 1 WS');
-    await expect(gone.getByTestId('rp.uncounted.text')).toHaveText(
-      'Am 10.11.2026 abgemeldet, angenommen von Lukas Meier. Ohne Abschlussblatt.',
-    );
+    await expect(gone.getByTestId('rp.uncounted.text')).toHaveText('Am 10.11.2026 abgemeldet. Ohne Abschlussblatt.');
     await shot('UJ-15.E11', 'Reports', nora);
     await nora.goto('/plan/completions');
     await expect(nora.getByTestId('cp.row')).toHaveCount(14);

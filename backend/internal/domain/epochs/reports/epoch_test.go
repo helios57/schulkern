@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -94,7 +93,7 @@ func TestEveryStatus(t *testing.T) {
 	}
 }
 
-// UJ-15.E11, E13: a module withdrawn after the epoch started is listed with its WS, the day and who approved it; a trial without WS; both
+// UJ-15.E11, E13: a module withdrawn after the epoch started is listed with its WS, and the day; a trial without WS; both
 // count nowhere. An enrolment moved, removed before the epoch, rejected, waiting or on the waitlist is no part of the report.
 func TestListedAndNotCounted(t *testing.T) {
 	s := newSite(t)
@@ -103,8 +102,6 @@ func TestListedAndNotCounted(t *testing.T) {
 	band := s.offer(2, mod{"Schulband", "Musik", "", 10})
 	gone := s.enrol(nora, band, 2, open)
 	s.exec(`UPDATE enrolments SET status = 'CANCELLED', cancel_reason = 'WITHDRAWN', cancelled_at = '2026-11-10 09:30+01' WHERE enrolment_id = $1::uuid`, gone)
-	s.exec(`INSERT INTO override_requests (kind, payload, status, student_id, target_id, requested_by, requested_at, decided_by, decided_at, decision_reason)
-		VALUES ($1, '', 'APPROVED', $2::uuid, $3::uuid, $4::uuid, $5, $4::uuid, $5, 'gut')`, plans.KindWithdrawRequest, nora, band, s.user("Lukas Meier"), s.clock.Now())
 	trial := s.take(nora, 2, mod{"Handarbeit", "", "", 20}, open)
 	s.exec(`UPDATE enrolments SET trial = true WHERE enrolment_id = $1::uuid`, trial)
 	for title, set := range map[string]string{
@@ -123,7 +120,7 @@ func TestListedAndNotCounted(t *testing.T) {
 		t.Errorf("the trial: %v", u)
 	}
 	if u := r.Uncounted[1]; u.Reason != epochsv1.UncountedReason_UNCOUNTED_REASON_WITHDRAWN || u.WorkloadTenths != 10 || u.EndedOn.GetDay() != 10 ||
-		u.EndedOn.GetMonth() != 11 || u.ApprovedByName != "Lukas Meier" {
+		u.EndedOn.GetMonth() != 11 {
 		t.Errorf("the withdrawn module: %v", u)
 	}
 }
@@ -282,7 +279,7 @@ func TestFailingReads(t *testing.T) {
 	nora := s.student("Norah Keller")
 	s.norasEpoch2(nora)
 	ctx := s.account(nora)
-	for _, table := range []string{"override_requests", "epoch_plans", "self_modules", "level_evaluations", "academic_years", "student_guardians", "students"} {
+	for _, table := range []string{"epoch_plans", "self_modules", "level_evaluations", "academic_years", "student_guardians", "students"} {
 		s.exec(`ALTER TABLE ` + table + ` RENAME TO gone`)
 		if _, err := s.report(ctx, "", ""); says(err) != "Internal internal" && says(err) != "" {
 			t.Errorf("%s: %v", table, err)

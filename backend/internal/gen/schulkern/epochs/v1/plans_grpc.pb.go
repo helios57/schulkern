@@ -101,8 +101,8 @@ type PlanServiceClient interface {
 	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED; WITHDRAWN for a CONFIRMED one
 	// while its epoch runs, except a trial and one the teacher marked *Bitte abmelden*); a PENDING one at
 	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed (the coach's removal from a confirmed plan excepted, below), unless
-	// send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
-	// "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
+	// override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
+	// "student_id" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
 	// "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
 	// "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
 	// student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her
@@ -111,7 +111,7 @@ type PlanServiceClient interface {
 	// a confirmed plan below the minimum workload is removed by the student's coach (also her deputy) always at once and without a reason, also after the enrolment window (owner, 2026-12-18; recorded as any removal on behalf, no override), and
 	// answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed
 	// until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
-	// the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
+	// the offering's teachers while the plan is not confirmed and never asks for a window or a workload
 	// warning. FAILED_PRECONDITION "rejected" for a rejected enrolment (a rejection stands);
 	// "window_not_open" before the window opens. An epoch of a school year that ended takes one removal (slice 2F.10;
 	// REQ-CUST-ACAD-018): an enrolment a teacher reported with *Bitte abmelden* is taken out at once and without a reason by the
@@ -417,8 +417,8 @@ type PlanServiceServer interface {
 	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED; WITHDRAWN for a CONFIRMED one
 	// while its epoch runs, except a trial and one the teacher marked *Bitte abmelden*); a PENDING one at
 	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed (the coach's removal from a confirmed plan excepted, below), unless
-	// send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
-	// "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
+	// override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
+	// "student_id" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
 	// "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
 	// "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
 	// student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her
@@ -427,7 +427,7 @@ type PlanServiceServer interface {
 	// a confirmed plan below the minimum workload is removed by the student's coach (also her deputy) always at once and without a reason, also after the enrolment window (owner, 2026-12-18; recorded as any removal on behalf, no override), and
 	// answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed
 	// until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
-	// the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
+	// the offering's teachers while the plan is not confirmed and never asks for a window or a workload
 	// warning. FAILED_PRECONDITION "rejected" for a rejected enrolment (a rejection stands);
 	// "window_not_open" before the window opens. An epoch of a school year that ended takes one removal (slice 2F.10;
 	// REQ-CUST-ACAD-018): an enrolment a teacher reported with *Bitte abmelden* is taken out at once and without a reason by the

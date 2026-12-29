@@ -6,7 +6,6 @@ import { Router, provideRouter } from '@angular/router';
 import { Coachee, GetCoacheePlanResponse, ListCoacheesResponse } from '../../../../gen/schulkern/epochs/v1/coach';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
-import { RequestsApi } from '../../../core/requests/requests.api';
 import { DecideApi } from '../decide/decide.api';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { epochsDictionary } from '../epochs.i18n';
@@ -74,7 +73,6 @@ async function open(
       { provide: CoachApi, useValue: { changes, list: () => Promise.resolve(current.list), ...api } },
       { provide: CoachingAppointmentsApi, useValue: coaching },
       { provide: DecideApi, useValue: { changes: signal(0), pending } },
-      { provide: RequestsApi, useValue: { changes: signal(0), list: () => Promise.resolve([]) } },
       { provide: SchoolGrids, useValue: { many: () => false } },
     ],
   });

@@ -1379,7 +1379,7 @@ type GetDashboardResponse struct {
 	// The epoch of the enrolment card; unset without the feature epochs or an epoch of the school year
 	// (the feature fills it through a core interface).
 	Enrolment *EnrolmentStanding `protobuf:"bytes,6,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
-	// The open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): their number and the oldest one; for
+	// The open requests to the owners of soft rules (slice 2D.4; UJ-03.E8): their number and the oldest one; for
 	// the school admin every one, for the secretary those she decides (slice 6C.1).
 	OpenRequests int32 `protobuf:"varint,7,opt,name=open_requests,json=openRequests,proto3" json:"open_requests,omitempty"`
 	// The request that has waited longest; unset when there is none.

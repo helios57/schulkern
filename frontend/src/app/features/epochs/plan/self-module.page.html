@@ -94,7 +94,13 @@
 }
 
 @if (asks() || (isNew() && !canAct())) {
-  <sk-who-enrols [closed]="asks()" [by]="enrolledBy()" [coach]="coachId()" [child]="child()" />
+  <sk-who-enrols
+    [closed]="asks()"
+    [by]="enrolledBy()"
+    [coach]="coachId()"
+    [coachName]="coachName()"
+    [child]="child()"
+  />
 }
 @if (boundHint()) {
   <div class="sk-notice-line" role="status" data-e2e="self.confirmed.hint">

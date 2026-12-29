@@ -90,8 +90,6 @@ export async function enrolUpTo(
             idempotencyKey: crypto.randomUUID(),
             studentId: '',
             enrolmentId: picked.enrolment!.id,
-            sendRequest: false,
-            requestReason: '',
             overrideReason: '',
           }),
         );

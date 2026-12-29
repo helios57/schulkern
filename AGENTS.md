@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-363 requirements (329 MUST · 29 SHOULD · 5 COULD) · 15 personas · 18 journeys with 1475 steps · 31 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+363 requirements (329 MUST · 29 SHOULD · 5 COULD) · 15 personas · 18 journeys with 1473 steps · 31 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -108,9 +108,9 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - External data enters and leaves only through adapters (`RosterSource`, `ExportSink`, `BillingSink`), keeping `external_source`/`external_id`. Local edits to imported fields live in `field_overrides`.
 
 **Overrides, never dead ends ([ADR-23](docs/DECISIONS.md))**
-- Business rules warn; staff who own the rule (PROFILES §3, soft rule → owner role; e.g. the coach for the workload of a coachee's epoch plan) override with a reason (stored, audited, badged). Other users' commands are saved in `override_requests` and go to the owner instead of being refused.
+- Business rules warn; staff who own the rule (PROFILES §3, soft rule → owner role; e.g. the coach for the workload of a coachee's epoch plan) override with a reason (stored, audited, badged). Whoever may not is never left at a dead end: a command from outside the team waits in `override_requests` for the owner (past absence, full bus, late registration, volunteer shift, export with gaps), and in `epochs` the screen names the person to talk to (removal after the window, a place over the maximum, cancelling an offering with enrolments; owner, 2026-12-29).
 - `processed_commands` is written only when a command commits, so an override or step-up retry with the same `idempotency_key` works.
-- An approved request closes every other open request about the same student and record; whoever joins an open request keeps their own message.
+- Requests about the same student and record are decided one by one; whoever joins an open request keeps their own message.
 - **Flexible, but always communicated:** a change or override that affects other people notifies everyone concerned in the same transaction (students, guardians, coaches, teachers involved: old → new, who, optional message). Who is told is the table *Changes and who is informed* in PROFILES §3 (a change without a row is a spec gap); a journey step asserts the notices; nobody is told about something they may not see.
 - Hard stops only for access control and security, consent and court orders, data integrity and races, output a bank or authority rejects, and, by owner decision, a change of the student or a guardian to an epoch plan the coach confirmed, and, by decision of the head of the partner school (2026-12-28), their enrolment after the window ([ADR-27](docs/DECISIONS.md)); each shows the way forward. A pickup restriction of an authority has no exception, not even for a day.
 

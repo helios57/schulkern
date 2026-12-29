@@ -21,8 +21,7 @@ import {
 import { RequestsApi } from './requests.api';
 
 /**
- * One request to the owner of a soft rule (boards Requests, RequestsPhone, CoachPlans, TeacherModule; slice 2D.4;
- * UJ-15.E2, UJ-16.S24, UJ-17.S45, S46, E21): who asks, for whom, what, the warnings and the owner, and, for the one who
+ * One request to the owner of a soft rule (boards Requests, RequestsPhone; slice 2D.4; UJ-03.E8): who asks, for whom, what, the warnings and the owner, and, for the one who
  * may decide it, the reason and *Annehmen* / *Zurückweisen*. Both need a reason. A request that is decided reads the
  * decision.
  */

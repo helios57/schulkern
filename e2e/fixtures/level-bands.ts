@@ -229,8 +229,6 @@ export async function withdrawFor(rpc: RawRpc, student: string, epochId: string,
       idempotencyKey: crypto.randomUUID(),
       studentId: student,
       enrolmentId: enrolment.id,
-      sendRequest: false,
-      requestReason: '',
       overrideReason: '',
     }),
   );

@@ -82,7 +82,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Sie entscheiden über Vorschläge für eigene Module.
 - Sie schicken einen Plan mit Notiz zurück oder bestätigen ihn.
 - **Ein bestätigter Plan ist verbindlich:** Die Schüler:in kann ihn nicht mehr selbst ändern. Wer etwas ändern möchte, spricht mit dem Coach. Der Coach kann den Plan zurückschicken oder für die Schüler:in ändern.
-- Nach dem Ende der Einschreibung wird das Entfernen eines Moduls zur Anfrage an den Coach, solange der Plan nicht bestätigt ist. Sagt eine Lehrperson ein Angebot mit Eingeschriebenen ab, entscheidet die Schulleitung unter *Anfragen*.
+- Nach dem Ende der Einschreibung entfernt der Coach oder die Schuladministration ein Modul, mit Begründung; Schülerinnen, Schüler und Eltern lesen, mit wem sie sprechen. Ebenso schreibt nur die Lehrperson des Angebots oder die Schuladministration über das Maximum ein, und ein Angebot mit Eingeschriebenen sagt nur die Schuladministration ab.
 - **Coaching-Termine:** Coaches tragen sie für ein Kind oder für mehrere ein. Die Schulleitung legt pro Zeitraster fest, in welchen Zeitfenstern sie liegen dürfen, auch mit eigenen Fenstern über Mittag, und wählt eine Farbe für den Epochenplan. Eine *Ausnahme* steht nur bei dem Kind, das sie betrifft, mit dem Grund.
 - **Ziel in Wochenstunden:** Es gilt ab der gewählten Epoche für den Rest des Schuljahres. Hatte ein Kind im letzten Schuljahr eine eigene Vorgabe, erinnert Schulkern den Coach daran.
 

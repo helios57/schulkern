@@ -1,7 +1,7 @@
 // OverrideService: the requests a person made to someone who owns a soft rule (ADR-23, REQ-CUST-GOV-021;
-// slice 2D.4, UJ-15.E2, UJ-16.S24, UJ-17.S45, S46, E21). A command that someone may not override herself is
-// stored in override_requests and goes to the owner of the rule: the student's coach (a removal after the
-// enrolment window) or the offering's teacher (a place over the maximum); the school admin decides all.
+// slice 2D.4). A command that someone may not override herself is
+// stored in override_requests and goes to the owner of the rule: the author of the event (a registration after the
+// deadline) or the office (an absence for days that are over); the school admin decides all.
 // Approving replays the stored command with the decider's reason in the same transaction; declining changes
 // nothing. A feature registers the kinds of request it owns (ADR-24); the core knows none of them.
 
@@ -35,15 +35,13 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers, the secretary and the school
-// admin in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
-// student, the teachers of the offering, the author of the event, who may be the secretary, and the secretary for days
-// that are over in an absence) and always the school admin. Everyone else gets PERMISSION_DENIED.
+// admin in (the matrix row); the service decides whose request: the owner of the rule (the author of the event, who may be the
+// secretary, and the secretary for days that are over in an absence) and always the school admin. Everyone else gets PERMISSION_DENIED.
 type OverrideServiceClient interface {
 	// The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
-	// ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or
-	// one offering's participant list. Each request carries `decidable` (true only for an open request whose kind
-	// is registered, that is whose feature is on). INVALID_ARGUMENT "student_id" or "target_id" for a filter that is
-	// no UUID. A request whose record can no longer be read is left out of the list instead of failing it.
+	// ones of the last 30 days, newest first. Each request carries `decidable` (true only for an open request whose kind
+	// is registered, that is whose feature is on). PERMISSION_DENIED for a student or a guardian. A request whose record can no longer be
+	// read is left out of the list instead of failing it.
 	ListOverrideRequests(ctx context.Context, in *ListOverrideRequestsRequest, opts ...grpc.CallOption) (*ListOverrideRequestsResponse, error)
 	// Approves or declines a request. The reason is required for both (INVALID_ARGUMENT "reason", at most 500
 	// characters), "request_id" or "idempotency_key" (no UUID, or a key used before by another person or for another
@@ -91,15 +89,13 @@ func (c *overrideServiceClient) DecideOverrideRequest(ctx context.Context, in *D
 // for forward compatibility.
 //
 // Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers, the secretary and the school
-// admin in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
-// student, the teachers of the offering, the author of the event, who may be the secretary, and the secretary for days
-// that are over in an absence) and always the school admin. Everyone else gets PERMISSION_DENIED.
+// admin in (the matrix row); the service decides whose request: the owner of the rule (the author of the event, who may be the
+// secretary, and the secretary for days that are over in an absence) and always the school admin. Everyone else gets PERMISSION_DENIED.
 type OverrideServiceServer interface {
 	// The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
-	// ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or
-	// one offering's participant list. Each request carries `decidable` (true only for an open request whose kind
-	// is registered, that is whose feature is on). INVALID_ARGUMENT "student_id" or "target_id" for a filter that is
-	// no UUID. A request whose record can no longer be read is left out of the list instead of failing it.
+	// ones of the last 30 days, newest first. Each request carries `decidable` (true only for an open request whose kind
+	// is registered, that is whose feature is on). PERMISSION_DENIED for a student or a guardian. A request whose record can no longer be
+	// read is left out of the list instead of failing it.
 	ListOverrideRequests(context.Context, *ListOverrideRequestsRequest) (*ListOverrideRequestsResponse, error)
 	// Approves or declines a request. The reason is required for both (INVALID_ARGUMENT "reason", at most 500
 	// characters), "request_id" or "idempotency_key" (no UUID, or a key used before by another person or for another

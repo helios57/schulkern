@@ -94,8 +94,6 @@ function calls(rpc: RawRpc, studentId: string) {
             idempotencyKey: crypto.randomUUID(),
             studentId,
             enrolmentId,
-            sendRequest: false,
-            requestReason: '',
             overrideReason: '',
           }),
         ),

@@ -223,7 +223,13 @@
       }
       <div class="sk-oi-act">
         @if (asks() || (!canAct() && !api.behalf() && !ended())) {
-          <sk-who-enrols [closed]="asks()" [by]="i.enrolledBy" [coach]="i.coachUserId" [child]="child()" />
+          <sk-who-enrols
+            [closed]="asks()"
+            [by]="i.enrolledBy"
+            [coach]="i.coachUserId"
+            [coachName]="i.coachName"
+            [child]="child()"
+          />
         }
         @if (boundHint()) {
           <div class="sk-notice-line" role="status" data-e2e="info.confirmed.hint">

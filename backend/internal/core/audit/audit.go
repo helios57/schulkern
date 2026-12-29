@@ -312,7 +312,7 @@ const (
 	// student, field "photos", before "open", after "done").
 	PhotosTakenDown Action = "PHOTOS_TAKEN_DOWN"
 
-	// OverrideDeclined: the owner of a soft rule or the school admin declined a request (slice 2D.4, UJ-17.S46; subject
+	// OverrideDeclined: the owner of a soft rule or the school admin declined a request (slice 2D.4, UJ-03.E8; subject
 	// the student, related the record the request names, field "request", before the kind of request, after the
 	// record's title, reason the required reason). An approved request writes the row of the command it replays.
 	OverrideDeclined Action = "OVERRIDE_DECLINED"

@@ -23,7 +23,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -383,27 +382,6 @@ func TestFollow_substituteLocked(t *testing.T) {
 	}
 	if got := m.told(m.petra); got != "open 08:30–09:30" {
 		t.Errorf("Petra heard %q", got)
-	}
-}
-
-// The cancellation a teacher asked for is approved: that is no command of the offering, and the decision goes with it all the same.
-func TestFollow_cancellationApproved(t *testing.T) {
-	m := newMonday(t)
-	m.decide(m.day, false, m.stand)
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	requests := override.NewService(m.pool, m.clock, log, m.off.Overrides(), nil)
-	petra := session.WithPrincipal(context.Background(), session.Principal{SessionID: "s", Roles: authz.RoleTeacher, UserID: m.petra})
-	asked := must[*epochsv1.CancelOfferingResponse](t)(m.off.CancelOffering(petra, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: m.usual, OverrideReason: "Lager"}))
-	if !asked.Requested {
-		t.Fatal("no request")
-	}
-	m.quiet()
-	must[*corev1.DecideOverrideRequestResponse](t)(requests.DecideOverrideRequest(m.admin, &corev1.DecideOverrideRequestRequest{IdempotencyKey: key(), RequestId: asked.RequestId, Approve: true, Reason: "gut"}))
-	if got := m.state(); got != "none stands in 0 Anna - events 1" {
-		t.Error(got)
-	}
-	if got := m.told(m.stand); got != "cover gone 08:30–09:30" {
-		t.Errorf("who stood in heard %q", got)
 	}
 }
 

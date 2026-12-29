@@ -79,7 +79,6 @@ const selectRequest = `
 	       r.requested_by::text, r.also_requested_by::text[], r.requested_at, coalesce(r.request_reason, ''),
 	       coalesce(s.first_name || ' ' || s.last_name, ''), coalesce(c.name, ''), ru.first_name || ' ' || ru.last_name,
 	       coalesce(du.first_name || ' ' || du.last_name, ''), r.decided_at, coalesce(r.decision_reason, ''),
-	       s.user_id IS NOT DISTINCT FROM r.requested_by,
 	       ARRAY(SELECT u.first_name || ' ' || u.last_name FROM unnest(r.also_requested_by) WITH ORDINALITY a(id, n) JOIN users u ON u.user_id = a.id ORDER BY a.n),
 	       ARRAY(SELECT coalesce(r.also_reasons[a.n], '') FROM unnest(r.also_requested_by) WITH ORDINALITY a(id, n) JOIN users u ON u.user_id = a.id ORDER BY a.n)
 	FROM override_requests r
@@ -94,13 +93,12 @@ type row struct {
 	Request
 	student, class, requester, decider, decision string
 	decidedAt                                    *time.Time
-	self                                         bool
 	alsoNames, alsoReasons                       []string
 }
 
 func scanRow(r pgx.CollectableRow) (x row, err error) {
 	err = r.Scan(&x.ID, &x.Kind, &x.Payload, &x.Warnings, &x.Status, &x.StudentID, &x.TargetID, &x.RequestedBy, &x.Also, &x.RequestedAt, &x.Reason,
-		&x.student, &x.class, &x.requester, &x.decider, &x.decidedAt, &x.decision, &x.self, &x.alsoNames, &x.alsoReasons)
+		&x.student, &x.class, &x.requester, &x.decider, &x.decidedAt, &x.decision, &x.alsoNames, &x.alsoReasons)
 	return x, err
 }
 
@@ -135,21 +133,14 @@ func (s *Service) ListOverrideRequests(ctx context.Context, req *corev1.ListOver
 	if err != nil {
 		return nil, err
 	}
-	if req.GetStudentId() != "" && !isUUID(req.GetStudentId()) {
-		return nil, status.Error(codes.InvalidArgument, "student_id")
-	}
-	if req.GetTargetId() != "" && !isUUID(req.GetTargetId()) {
-		return nil, status.Error(codes.InvalidArgument, "target_id")
-	}
 	now := s.clock.Now()
 	out := &corev1.ListOverrideRequestsResponse{}
-	where, order := `r.status = 'PENDING' AND $4::timestamptz IS NOT NULL`, `r.requested_at, r.request_id`
+	where, order := `r.status = 'PENDING' AND $2::timestamptz IS NOT NULL`, `r.requested_at, r.request_id`
 	if req.GetDecided() {
-		where, order = `r.status <> 'PENDING' AND r.decided_at > $4::timestamptz - make_interval(days => `+strconv.Itoa(DecidedDays)+`)`, `r.decided_at DESC, r.request_id`
+		where, order = `r.status <> 'PENDING' AND r.decided_at > $2::timestamptz - make_interval(days => `+strconv.Itoa(DecidedDays)+`)`, `r.decided_at DESC, r.request_id`
 	}
 	rows, err := s.pool.Query(ctx, selectRequest+` WHERE `+where+`
-		  AND ($2 = '' OR r.student_id = NULLIF($2, '')::uuid) AND ($3 = '' OR r.target_id = NULLIF($3, '')::uuid)
-		ORDER BY `+order, day(now), req.GetStudentId(), req.GetTargetId(), now)
+		ORDER BY `+order, day(now), now)
 	if err != nil {
 		return nil, s.done("listing", err)
 	}
@@ -233,7 +224,7 @@ func (s *Service) message(ctx context.Context, db Querier, now time.Time, x row,
 	m := &corev1.OverrideRequest{
 		Id: x.ID, Kind: x.Kind, Status: statusOf(x.Status), RequesterName: x.requester, StudentId: x.StudentID, StudentName: x.student,
 		ClassName: x.class, TargetId: x.TargetID, Warnings: x.Warnings, RequestedAt: timestamppb.New(x.RequestedAt), RequestReason: x.Reason,
-		DeciderName: x.decider, DecisionReason: x.decision, Self: x.self,
+		DeciderName: x.decider, DecisionReason: x.decision,
 	}
 	for i, name := range x.alsoNames {
 		m.AlsoAsked = append(m.AlsoAsked, &corev1.AlsoAsked{Name: name, Reason: x.alsoReasons[i]})
@@ -261,7 +252,6 @@ func (s *Service) message(ctx context.Context, db Querier, now time.Time, x row,
 	// What a request changes is read while it is open; a decided one has changed it already.
 	if x.Status == Pending {
 		m.CountBefore, m.CountAfter = d.Before, d.After
-		m.Warnings = slices.DeleteFunc(slices.Clone(m.Warnings), func(w string) bool { return slices.Contains(d.Lapsed, w) })
 		for _, a := range d.Answers {
 			m.Answers = append(m.Answers, &corev1.AnswerChange{Question: a.Question, Before: answerOf(a.Before), After: answerOf(a.After)})
 		}
@@ -474,11 +464,6 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 			return err
 		}
 	}
-	if req.GetApprove() && !k.Apart {
-		if err := s.answerOthers(ctx, tx, now, k, x, p.UserID, who, reason, d); err != nil {
-			return err
-		}
-	}
 	if !req.GetApprove() {
 		subject, subjectID := audit.KindStudent, x.StudentID
 		if subjectID == "" {
@@ -499,32 +484,6 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 		return err
 	}
 	out.Request = m
-	return nil
-}
-
-// answerOthers settles the other open requests about the same student and record with an approval: what they ask for has happened. Whoever
-// asked is told the decision as the first one is.
-func (s *Service) answerOthers(ctx context.Context, tx pgx.Tx, now time.Time, k Kind, x row, decider, who, reason string, d Detail) error {
-	others, err := s.reg.open(ctx, tx, x.Kind, x.StudentID, x.TargetID)
-	if err != nil {
-		return err
-	}
-	for _, o := range others {
-		if _, err := tx.Exec(ctx, `
-			UPDATE override_requests SET status = $2, decided_by = $3::uuid, decided_at = $4, decision_reason = $5, row_version = row_version + 1
-			WHERE request_id = $1::uuid`, o.ID, Approved, decider, now, reason); err != nil {
-			return err
-		}
-		if k.Decided != "" {
-			if err := tell(ctx, tx, now, decider, k.Decided, x.StudentID, x.TargetID,
-				notify.Params{Before: "approved", After: d.Subject, Message: who, Subject: reason}, o.people()); err != nil {
-				return err
-			}
-		}
-		if err := s.reg.moved(ctx, tx, now, k, o, []string{decider}); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 

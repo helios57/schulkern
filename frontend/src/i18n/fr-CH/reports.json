@@ -91,7 +91,6 @@
   "uncounted.withdrawn": "Interrompu · {n} HS",
   "uncounted.withdrawn.nohours": "Interrompu",
   "uncounted.withdrawn.text": "Désinscrit le {day}. Sans feuille de validation.",
-  "uncounted.withdrawn.approved": "Désinscrit le {day}, accepté par {name}. Sans feuille de validation.",
   "uncounted.trial": "Essai",
   "uncounted.trial.text": "Sans heures hebdomadaires ni validation.",
   "uncounted.study": "Sans HS",

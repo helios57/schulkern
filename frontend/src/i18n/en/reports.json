@@ -91,7 +91,6 @@
   "uncounted.withdrawn": "Withdrawn · {n} WS",
   "uncounted.withdrawn.nohours": "Withdrawn",
   "uncounted.withdrawn.text": "Withdrawn on {day}. No completion sheet.",
-  "uncounted.withdrawn.approved": "Withdrawn on {day}, approved by {name}. No completion sheet.",
   "uncounted.trial": "Trial",
   "uncounted.trial.text": "No weekly hours and no completion.",
   "uncounted.study": "No WS",

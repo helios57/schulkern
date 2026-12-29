@@ -317,7 +317,7 @@ func RegisterTopics() {
 // lateKind is the request after the deadline: the author owns the rule, whoever she is, a teacher or the office.
 func (s *Service) lateKind() override.Kind {
 	return override.Kind{
-		Name: KindLate, Apart: true, Owner: corev1.OwnerRole_OWNER_ROLE_AUTHOR, Requested: KindLateAsked, Decided: KindLateDecided,
+		Name: KindLate, Owner: corev1.OwnerRole_OWNER_ROLE_AUTHOR, Requested: KindLateAsked, Decided: KindLateDecided,
 		Owners: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) ([]string, error) {
 			// An author who left or no longer sends announcements decides nothing; the school admin always does.
 			return column(ctx, db, `

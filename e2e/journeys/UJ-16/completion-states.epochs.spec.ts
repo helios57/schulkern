@@ -302,8 +302,6 @@ test.describe('UJ-16 completion states', () => {
               idempotencyKey: crypto.randomUUID(),
               studentId,
               enrolmentId: enrolment,
-              sendRequest: false,
-              requestReason: '',
               overrideReason: '',
             }),
           ),

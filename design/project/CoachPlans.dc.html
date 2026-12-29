@@ -280,20 +280,6 @@ a{color:inherit}
               <div class="sk-sm" role="status">{{decStatus}}</div>
             </section>
           </sc-if>
-          <sc-if value="{{hasReq}}" hint-placeholder-val="{{ false }}">
-            <section aria-labelledby="cp-req" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--sk-accent); border-radius: calc(var(--sk-r) + 4px); background: var(--sk-accent-soft)">
-              <div class="sk-cluster"><h3 class="sk-h3 sk-grow" id="cp-req">Anfrage: Modul abgeben</h3><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{reqState}}</span></div>
-              <p class="sk-sm" style="margin: 0">Nora möchte <span class="sk-strong">Schulband</span> (Do 08:30, 1 WS) abgeben. Das Einschreibefenster ist geschlossen. «Die Probe überschneidet sich mit Naturlehre.»</p>
-              <sc-if value="{{reqOpen}}" hint-placeholder-val="{{ true }}">
-                <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Nora, ihre Eltern und Miriam Hofer (Schulband) werden informiert.</span></div>
-                <div class="sk-field"><label class="sk-label" for="cp-reqmsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="cp-reqmsg" rows="1" style="min-height: 44px"></textarea></div>
-                <div class="sk-actions">
-                  <button type="button" class="sk-btn" onClick="{{reqNo}}">Zurückweisen</button>
-                  <button type="button" class="sk-btn sk-btn--soft" onClick="{{reqYes}}">Annehmen</button>
-                </div>
-              </sc-if>
-            </section>
-          </sc-if>
           <sc-if value="{{outside}}" hint-placeholder-val="{{ false }}">
             <div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">Mo Nachmittag liegt ausserhalb der Halbtage von Leo.</span> Sport: Ballspiele (Mo 13:30–15:45). Kläre mit den Eltern, ob Leo dann kommt. Bestätigen geht mit diesem Hinweis.</div></div>
           </sc-if>
@@ -524,7 +510,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben","Anfrage Modul abgeben","Bitte abmelden","Ausserhalb der Halbtage","Mitkopiert","Abschlüsse eingetragen","Abschlüsse offen","Rückmeldungen","Jahreszusammenfassung","Jahreszusammenfassung im Bericht"],"section":"Board state"},"ansicht":{"editor":"enum","default":"Coach","options":["Coach","Nur lesen"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Pläne und Auswertungen","options":["Pläne und Auswertungen","Mit Berichten und Notfallkarten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2280}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben","Bitte abmelden","Ausserhalb der Halbtage","Mitkopiert","Abschlüsse eingetragen","Abschlüsse offen","Rückmeldungen","Jahreszusammenfassung","Jahreszusammenfassung im Bericht"],"section":"Board state"},"ansicht":{"editor":"enum","default":"Coach","options":["Coach","Nur lesen"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Pläne und Auswertungen","options":["Pläne und Auswertungen","Mit Berichten und Notfallkarten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2280}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -731,10 +717,7 @@ class Component extends DCLogic {
         note: x.p.cls + (x.p.empty ? ' · noch nichts gewählt' : ' · ' + x.v.count + ' Module' + (x.v.level === 'low' ? ' · unter dem Minimum' : ''))
       })),
       dFirst: sel.name.split(' ')[0],
-      hasReq: (this.props.stand ?? 'Normal') === 'Anfrage Modul abgeben' && sel.name === 'Nora Keller', reqOpen: !st.req,
       hasAsked: (this.props.stand ?? 'Normal') === 'Bitte abmelden' && sel.name === 'Nora Keller',
-      reqState: st.req === 'yes' ? 'Angenommen' : (st.req === 'no' ? 'Zurückgewiesen' : 'Wartet auf Entscheid'),
-      reqYes: () => this.setState({ req: 'yes' }), reqNo: () => this.setState({ req: 'no' }),
       dLabel: 'Plan von ' + sel.name, dIni: sel.name.split(' ').map((s) => s[0]).join(''), dName: sel.name,
       dSub: ro ? sel.cls + ' · Coach Simon Hunziker' : sel.cls + ' · ' + sel.when,
       readOnly: ro, canEnrol: !ro, selfLink: !!sel.self && !ro,

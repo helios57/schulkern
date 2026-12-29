@@ -1,13 +1,4 @@
-import {
-  afterNextRender,
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
@@ -26,8 +17,8 @@ const EPOCH_STARTED = 'EPOCH_STARTED';
  * *Angebot absagen* of the school admin (boards OfferingDetail and Enrolments; slice 2D.3, UJ-17.S40, E18): the
  * confirmation lists what the cancel does (from the server's preview: the enrolments it ends, and the warning
  * *Die Epoche läuft bereits.* once the epoch started, which needs a reason), an optional message, *Ja, absagen*
- * and *Nicht absagen*, which changes nothing. A teacher's cancel of an offering with enrolments is a request to the school
- * admin (slice 2D.5, UJ-14.E4): the reason is required, the button reads *Anfrage senden*, and nothing is cancelled.
+ * and *Nicht absagen*, which changes nothing. A teacher does not cancel an offering with enrolments
+ * (UJ-14.E4): the panel says whom of the school admins she talks to.
  */
 @Component({
   selector: 'sk-cancel-panel',
@@ -40,8 +31,6 @@ export class CancelPanel {
   private readonly api = inject(ModulesApi);
   private readonly session = inject(SessionStore);
   protected readonly value = value;
-  /** The caller is not the school admin: with enrolments her cancel goes to the school admin as a request. */
-  protected readonly request = computed(() => this.session.view() !== Role.ROLE_SCHOOL_ADMIN);
 
   readonly offering = input.required<Offering>();
   /** The question above the consequences: "Töpfern wirklich absagen?" (Enrolments), none on the offering's page. */
@@ -50,21 +39,18 @@ export class CancelPanel {
   readonly autoOpen = input(false);
   /** Told the offering as cancelled. No output: the live change may take this panel from the page before the answer, and then an output is lost. */
   readonly cancelled = input.required<(offering: Offering) => unknown>();
-  /** The cancel was sent to the school admin as a request. */
-  readonly requested = output<void>();
-
   protected readonly open = signal(false);
   protected readonly enrolments = signal(0);
-  /** The server's word that the cancel goes the way of an offering with enrolments; the count may be 0 then (REQ-CUST-SAFE-012). */
-  private readonly held = signal(false);
+  /** The offering has enrolments and the caller may not cancel it then; the count may be 0 (REQ-CUST-SAFE-012). */
+  protected readonly refused = signal(false);
+  /** Whom she talks to: the school admins. */
+  protected readonly deciders = signal('');
   protected readonly started = signal(false);
   protected readonly reason = signal('');
   protected readonly reasonMissing = signal(false);
   protected readonly message = signal('');
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
-  /** The request is sent: the panel says so and offers nothing more. */
-  protected readonly sent = signal(false);
   /** A key per opened confirmation: a repeated click or a retry cancels once. */
   private key = crypto.randomUUID();
   constructor() {
@@ -87,9 +73,6 @@ export class CancelPanel {
     ),
   );
 
-  /** A request needs a reason. */
-  protected readonly asking = computed(() => this.request() && this.held());
-
   /** Opens the confirmation with the server's preview, or closes it: *Nicht absagen* leaves everything as it is. */
   protected async toggle(): Promise<void> {
     if (this.open()) {
@@ -104,7 +87,8 @@ export class CancelPanel {
     try {
       const preview = await this.api.cancelWith(crypto.randomUUID(), this.offering().id, { preview: true });
       this.enrolments.set(preview.enrolments);
-      this.held.set(preview.held);
+      this.refused.set(preview.held && this.session.view() !== Role.ROLE_SCHOOL_ADMIN);
+      this.deciders.set(preview.deciderNames.join(', '));
       this.started.set(preview.warnings.includes(EPOCH_STARTED));
       this.open.set(true);
     } catch (error) {
@@ -117,7 +101,7 @@ export class CancelPanel {
   protected async confirm(): Promise<void> {
     if (this.busy()) return;
     const reason = this.reason().trim();
-    this.reasonMissing.set((this.started() || this.asking()) && reason === '');
+    this.reasonMissing.set(this.started() && reason === '');
     if (this.reasonMissing()) return;
     this.busy.set(true);
     const cancelled = this.cancelled();
@@ -126,13 +110,6 @@ export class CancelPanel {
         overrideReason: reason,
         message: this.message().trim(),
       });
-      if (answer.requested) {
-        this.open.set(false);
-        this.failed.set(false);
-        this.sent.set(true);
-        this.requested.emit();
-        return;
-      }
       if (answer.warnings.includes(EPOCH_STARTED)) {
         // The epoch started while the confirmation was open: the reason is asked for now.
         this.started.set(true);

@@ -406,8 +406,6 @@
             </section>
           }
 
-          <sk-request-list [studentId]="d.studentId" />
-
           @if (d.grid?.epoch?.id; as epochOfPlan) {
             @if (asCoach()) {
               <sk-completion-progress [studentId]="d.studentId" [epochId]="epochOfPlan" [firstName]="d.firstName" />
@@ -911,15 +909,6 @@
         @if (c.override) {
           <span skChip tone="warn" data-e2e="coach.row.override"
             ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.override') }}</span
-          >
-        }
-        @if (requestsOf(c) > 0) {
-          <span skChip tone="accent" data-e2e="coach.row.requests"
-            ><sk-icon name="bell" />{{
-              i18n.t(requestsOf(c) === 1 ? 'requests.coach.one' : 'requests.coach.other', {
-                n: requestsOf(c),
-              })
-            }}</span
           >
         }
         @if (c.openDecisions > 0) {

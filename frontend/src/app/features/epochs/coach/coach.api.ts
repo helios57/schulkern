@@ -186,8 +186,6 @@ export class CoachApi {
         idempotencyKey,
         studentId,
         enrolmentId,
-        sendRequest: false,
-        requestReason: '',
         overrideReason: '',
       }),
     );

@@ -91,21 +91,6 @@ a{color:inherit}
       </sc-if>
     </section>
 
-    <sc-if value="{{hasCap}}" hint-placeholder-val="{{ false }}">
-      <section class="sk-card" aria-labelledby="tm-cap" style="display: flex; flex-direction: column; gap: 10px; max-width: 760px">
-        <div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="tm-cap">Anfrage: Platz über dem Maximum</h2><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{capState}}</span></div>
-        <p class="sk-sm" style="margin: 0"><span class="sk-strong">Karin Tobler</span> (Schulleitung) möchte Ben Kaufmann als 13. Person aufnehmen (höchstens 12 Plätze): «Ben ist neu an der Schule und hat das Einschreibefenster verpasst.»</p>
-        <sc-if value="{{capOpen}}" hint-placeholder-val="{{ true }}">
-          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Ben, seine Eltern, sein Coach und die Schulleitung werden informiert.</span></div>
-          <div class="sk-field"><label class="sk-label" for="tm-capmsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="tm-capmsg" rows="1" style="min-height: 44px"></textarea></div>
-          <div class="sk-actions">
-            <button type="button" class="sk-btn" onClick="{{capNo}}">Zurückweisen</button>
-            <button type="button" class="sk-btn sk-btn--soft" onClick="{{capYes}}">Annehmen</button>
-          </div>
-        </sc-if>
-      </section>
-    </sc-if>
-
     <!-- Slice 2D.20 (UJ-16.S36, S37, E30): the teacher of the offering offers every student, the class teacher only her own class; on a phone the panel is a sheet over the whole screen. -->
     <section class="sk-card" aria-labelledby="tm-act" style="display: flex; flex-direction: column; gap: 10px; max-width: 760px">
       <h2 class="sk-h3" id="tm-act">Aktionen</h2>
@@ -391,7 +376,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Anfrage über dem Maximum","Nach der Abschlusswoche","Abschluss zu zweit","Rückmeldung","Rückmeldung zu zweit","Jahreszusammenfassung","Jahreszusammenfassung im Bericht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Nach der Abschlusswoche","Abschluss zu zweit","Rückmeldung","Rückmeldung zu zweit","Jahreszusammenfassung","Jahreszusammenfassung im Bericht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -560,10 +545,7 @@ class Component extends DCLogic {
       rows: rows,
       progress: entered + ' von ' + rows.length + ' eingetragen',
       decShown: !!st.decShown, toggleDec: () => this.setState({ decShown: !st.decShown }), decToggle: st.decShown ? 'Zuklappen' : 'Yara Sommer, OS 8 · Regel nicht erfüllt · jetzt entscheiden',
-      isLate: (this.props.stand ?? 'Normal') === 'Nach der Abschlusswoche',
-      hasCap: (this.props.stand ?? 'Normal') === 'Anfrage über dem Maximum', capOpen: !st.cap,
-      capState: st.cap === 'yes' ? 'Angenommen' : (st.cap === 'no' ? 'Zurückgewiesen' : 'Wartet auf Entscheid'),
-      capYes: () => this.setState({ cap: 'yes' }), capNo: () => this.setState({ cap: 'no' })
+      isLate: (this.props.stand ?? 'Normal') === 'Nach der Abschlusswoche'
     };
   }
 }

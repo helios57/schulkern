@@ -14,9 +14,9 @@ export const protobufFileName = "schulkern/core/v1/override.proto";
 
 /**
  * OverrideService: the requests a person made to someone who owns a soft rule (ADR-23, REQ-CUST-GOV-021;
- * slice 2D.4, UJ-15.E2, UJ-16.S24, UJ-17.S45, S46, E21). A command that someone may not override herself is
- * stored in override_requests and goes to the owner of the rule: the student's coach (a removal after the
- * enrolment window) or the offering's teacher (a place over the maximum); the school admin decides all.
+ * slice 2D.4). A command that someone may not override herself is
+ * stored in override_requests and goes to the owner of the rule: the author of the event (a registration after the
+ * deadline) or the office (an absence for days that are over); the school admin decides all.
  * Approving replays the stored command with the decider's reason in the same transaction; declining changes
  * nothing. A feature registers the kinds of request it owns (ADR-24); the core knows none of them.
  */
@@ -75,11 +75,7 @@ export function overrideStatusToJSON(object: OverrideStatus): string {
 export enum OwnerRole {
   /** OWNER_ROLE_UNSPECIFIED - Not a valid owner role; never sent by the server. */
   OWNER_ROLE_UNSPECIFIED = 0,
-  /** OWNER_ROLE_COACH - The coach of the day of the student. */
-  OWNER_ROLE_COACH = 1,
-  /** OWNER_ROLE_TEACHER - The teachers of the offering. */
-  OWNER_ROLE_TEACHER = 2,
-  /** OWNER_ROLE_SCHOOL_ADMIN - The school admin: the owner of the rule of a cancellation request, who decides every request besides the owners. */
+  /** OWNER_ROLE_SCHOOL_ADMIN - The school admin, who decides every request besides the owners. */
   OWNER_ROLE_SCHOOL_ADMIN = 3,
   /** OWNER_ROLE_AUTHOR - The author of the event, a teacher or the office (a registration after the deadline, feature comm). */
   OWNER_ROLE_AUTHOR = 4,
@@ -96,12 +92,6 @@ export function ownerRoleFromJSON(object: any): OwnerRole {
     case 0:
     case "OWNER_ROLE_UNSPECIFIED":
       return OwnerRole.OWNER_ROLE_UNSPECIFIED;
-    case 1:
-    case "OWNER_ROLE_COACH":
-      return OwnerRole.OWNER_ROLE_COACH;
-    case 2:
-    case "OWNER_ROLE_TEACHER":
-      return OwnerRole.OWNER_ROLE_TEACHER;
     case 3:
     case "OWNER_ROLE_SCHOOL_ADMIN":
       return OwnerRole.OWNER_ROLE_SCHOOL_ADMIN;
@@ -122,10 +112,6 @@ export function ownerRoleToJSON(object: OwnerRole): string {
   switch (object) {
     case OwnerRole.OWNER_ROLE_UNSPECIFIED:
       return "OWNER_ROLE_UNSPECIFIED";
-    case OwnerRole.OWNER_ROLE_COACH:
-      return "OWNER_ROLE_COACH";
-    case OwnerRole.OWNER_ROLE_TEACHER:
-      return "OWNER_ROLE_TEACHER";
     case OwnerRole.OWNER_ROLE_SCHOOL_ADMIN:
       return "OWNER_ROLE_SCHOOL_ADMIN";
     case OwnerRole.OWNER_ROLE_AUTHOR:
@@ -185,13 +171,9 @@ export function answerValueToJSON(object: AnswerValue): string {
 export interface ListOverrideRequestsRequest {
   /** False for the open requests, oldest first; true for the decided ones of the last 30 days, newest first. */
   decided: boolean;
-  /** Only the requests about this student (UUID); empty for all. */
-  studentId: string;
-  /** Only the requests about this record, the offering (UUID); empty for all. */
-  targetId: string;
 }
 
-/** The override requests that match the filters. */
+/** The override requests the caller asked for. */
 export interface ListOverrideRequestsResponse {
   /** The requests, in the order described at ListOverrideRequests. */
   requests: OverrideRequest[];
@@ -202,7 +184,7 @@ export interface OverrideRequest {
   /** The id of the request (UUID). */
   id: string;
   /**
-   * The registered kind: "epochs.withdraw", "epochs.enrol_over_maximum", "epochs.cancel_offering", "comm.late_registration",
+   * The registered kind: "comm.late_registration",
    * "absences.past", "absences.restricted".
    */
   kind: string;
@@ -210,21 +192,21 @@ export interface OverrideRequest {
   status: OverrideStatus;
   /** The display name of the person who made the request. */
   requesterName: string;
-  /** Empty for a request that concerns no single student (an offering with many enrolments). */
+  /** Empty for a request that concerns no single student. */
   studentId: string;
   /** The display name of the student the request concerns; empty when student_id is empty. */
   studentName: string;
   /** The name of the student's class; empty when student_id is empty or she has none. */
   className: string;
-  /** The record the request is about (the offering's ID); its title is subject. */
+  /** The record the request is about (the event's ID); its title is subject. */
   targetId: string;
   /**
-   * The title of the offering the request is about, with its group; for an absence its days, "2026-11-16|2026-11-16|PM" (first day, last day,
+   * The title of the event the request is about; for an absence its days, "2026-11-16|2026-11-16|PM" (first day, last day,
    * DAY, AM or PM); empty for a kind whose feature is off.
    */
   subject: string;
   /**
-   * The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY", "HAS_ENROLMENTS", "REGISTRATION_CLOSED", "PAST_DATE",
+   * The soft rules the command ran into: "REGISTRATION_CLOSED", "PAST_DATE",
    * "PICKUP_RESTRICTION".
    */
   warnings: string[];
@@ -242,11 +224,11 @@ export interface OverrideRequest {
   /** The requester's reason; empty for none. */
   requestReason: string;
   /**
-   * What the request changes: the confirmed participants of the offering before the command; set while the
+   * What the request changes: the registered children of the event before the command; set while the
    * request is open, 0 once it is decided.
    */
   countBefore: number;
-  /** The number of confirmed participants after the command; set while the request is open, 0 once decided. */
+  /** The number of registered children after the command; set while the request is open, 0 once decided. */
   countAfter: number;
   /** The display name of the person who decided; empty while the request is open. */
   deciderName: string;
@@ -261,8 +243,6 @@ export interface OverrideRequest {
    * is the owner of the rule or the school admin; false for a decided request.
    */
   decidable: boolean;
-  /** The requester is the student herself (her own account asks). */
-  self: boolean;
   /** The other people who asked for the same, each with her own message; they get the decision too. */
   alsoAsked: AlsoAsked[];
   /** The answers an open request changes, now and after it; empty for a request without questions. */
@@ -325,19 +305,13 @@ export interface OverrideRequestsChanged {
 }
 
 function createBaseListOverrideRequestsRequest(): ListOverrideRequestsRequest {
-  return { decided: false, studentId: "", targetId: "" };
+  return { decided: false };
 }
 
 export const ListOverrideRequestsRequest: MessageFns<ListOverrideRequestsRequest> = {
   encode(message: ListOverrideRequestsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.decided !== false) {
       writer.uint32(8).bool(message.decided);
-    }
-    if (message.studentId !== "") {
-      writer.uint32(18).string(message.studentId);
-    }
-    if (message.targetId !== "") {
-      writer.uint32(26).string(message.targetId);
     }
     return writer;
   },
@@ -363,22 +337,6 @@ export const ListOverrideRequestsRequest: MessageFns<ListOverrideRequestsRequest
             message.decided = reader.bool();
             continue;
           }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.studentId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.targetId = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -392,31 +350,13 @@ export const ListOverrideRequestsRequest: MessageFns<ListOverrideRequestsRequest
   },
 
   fromJSON(object: any): ListOverrideRequestsRequest {
-    return {
-      decided: isSet(object.decided) ? globalThis.Boolean(object.decided) : false,
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-      targetId: isSet(object.targetId)
-        ? globalThis.String(object.targetId)
-        : isSet(object.target_id)
-        ? globalThis.String(object.target_id)
-        : "",
-    };
+    return { decided: isSet(object.decided) ? globalThis.Boolean(object.decided) : false };
   },
 
   toJSON(message: ListOverrideRequestsRequest): unknown {
     const obj: any = {};
     if (message.decided !== false) {
       obj.decided = message.decided;
-    }
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    if (message.targetId !== "") {
-      obj.targetId = message.targetId;
     }
     return obj;
   },
@@ -427,8 +367,6 @@ export const ListOverrideRequestsRequest: MessageFns<ListOverrideRequestsRequest
   fromPartial(object: DeepPartial<ListOverrideRequestsRequest>): ListOverrideRequestsRequest {
     const message = createBaseListOverrideRequestsRequest();
     message.decided = object.decided ?? false;
-    message.studentId = object.studentId ?? "";
-    message.targetId = object.targetId ?? "";
     return message;
   },
 };
@@ -526,7 +464,6 @@ function createBaseOverrideRequest(): OverrideRequest {
     decidedAt: undefined,
     decisionReason: "",
     decidable: false,
-    self: false,
     alsoAsked: [],
     answers: [],
     facts: [],
@@ -594,9 +531,6 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     }
     if (message.decidable !== false) {
       writer.uint32(160).bool(message.decidable);
-    }
-    if (message.self !== false) {
-      writer.uint32(168).bool(message.self);
     }
     for (const v of message.alsoAsked) {
       AlsoAsked.encode(v!, writer.uint32(178).fork()).join();
@@ -783,14 +717,6 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
             message.decidable = reader.bool();
             continue;
           }
-          case 21: {
-            if (tag !== 168) {
-              break;
-            }
-
-            message.self = reader.bool();
-            continue;
-          }
           case 22: {
             if (tag !== 178) {
               break;
@@ -907,7 +833,6 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
         ? globalThis.String(object.decision_reason)
         : "",
       decidable: isSet(object.decidable) ? globalThis.Boolean(object.decidable) : false,
-      self: isSet(object.self) ? globalThis.Boolean(object.self) : false,
       alsoAsked: globalThis.Array.isArray(object?.alsoAsked)
         ? object.alsoAsked.map((e: any) => AlsoAsked.fromJSON(e))
         : globalThis.Array.isArray(object?.also_asked)
@@ -984,9 +909,6 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     if (message.decidable !== false) {
       obj.decidable = message.decidable;
     }
-    if (message.self !== false) {
-      obj.self = message.self;
-    }
     if (message.alsoAsked?.length) {
       obj.alsoAsked = message.alsoAsked.map((e) => AlsoAsked.toJSON(e));
     }
@@ -1024,7 +946,6 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     message.decidedAt = object.decidedAt ?? undefined;
     message.decisionReason = object.decisionReason ?? "";
     message.decidable = object.decidable ?? false;
-    message.self = object.self ?? false;
     message.alsoAsked = object.alsoAsked?.map((e) => AlsoAsked.fromPartial(e)) || [];
     message.answers = object.answers?.map((e) => AnswerChange.fromPartial(e)) || [];
     message.facts = object.facts?.map((e) => e) || [];
@@ -1487,9 +1408,8 @@ export const OverrideRequestsChanged: MessageFns<OverrideRequestsChanged> = {
 
 /**
  * Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers, the secretary and the school
- * admin in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
- * student, the teachers of the offering, the author of the event, who may be the secretary, and the secretary for days
- * that are over in an absence) and always the school admin. Everyone else gets PERMISSION_DENIED.
+ * admin in (the matrix row); the service decides whose request: the owner of the rule (the author of the event, who may be the
+ * secretary, and the secretary for days that are over in an absence) and always the school admin. Everyone else gets PERMISSION_DENIED.
  */
 export type OverrideServiceDefinition = typeof OverrideServiceDefinition;
 export const OverrideServiceDefinition = {
@@ -1498,10 +1418,9 @@ export const OverrideServiceDefinition = {
   methods: {
     /**
      * The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
-     * ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or
-     * one offering's participant list. Each request carries `decidable` (true only for an open request whose kind
-     * is registered, that is whose feature is on). INVALID_ARGUMENT "student_id" or "target_id" for a filter that is
-     * no UUID. A request whose record can no longer be read is left out of the list instead of failing it.
+     * ones of the last 30 days, newest first. Each request carries `decidable` (true only for an open request whose kind
+     * is registered, that is whose feature is on). PERMISSION_DENIED for a student or a guardian. A request whose record can no longer be
+     * read is left out of the list instead of failing it.
      */
     listOverrideRequests: {
       name: "ListOverrideRequests",

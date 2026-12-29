@@ -385,22 +385,7 @@ a{color:inherit}
               </div>
             </sc-if>
             <sc-if value="{{teacherCancel}}" hint-placeholder-val="{{ true }}">
-            <sc-if value="{{cancelClosed}}" hint-placeholder-val="{{ true }}">
-              <p class="sk-sm sk-muted" style="margin: 0">Mit Einschreibungen sagt die Schulleitung ab: Sie teilt die 11 Lernenden um und informiert alle.</p>
-              <div class="sk-actions"><button type="button" class="sk-btn sk-btn--danger" onClick="{{openCancel}}">Absage anfragen</button></div>
-            </sc-if>
-            <sc-if value="{{cancelOpen}}" hint-placeholder-val="{{ false }}">
-              <div class="sk-field">
-                <label class="sk-label" for="oe-creason">Grund der Absage</label>
-                <textarea class="sk-input" id="oe-creason" rows="2" style="min-height: 64px" placeholder="z. B. Werkraum wird umgebaut"></textarea>
-              </div>
-              <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schulleitung wird informiert. Die 11 Lernenden, ihre Eltern und ihre Coaches erfahren es, sobald die Schulleitung abgesagt hat.</span></div>
-              <div class="sk-actions">
-                <button type="button" class="sk-btn" onClick="{{closeCancel}}">Abbrechen</button>
-                <button type="button" class="sk-btn sk-btn--danger" onClick="{{sendCancel}}">Absage an die Schulleitung senden</button>
-              </div>
-            </sc-if>
-            <div class="sk-xs sk-muted" role="status">{{cancelStatus}}</div>
+            <p class="sk-sm sk-muted" style="margin: 0">Das Angebot hat Einschreibungen. Dann sagt nur die Schuladministration ab: Sprich mit Karin Tobler.</p>
             <p class="sk-xs sk-muted" style="margin: 0">Ohne Einschreibungen sagst du selbst ab: «Angebot absagen» mit einer Bestätigung, niemand muss informiert werden.</p>
             </sc-if>
           </section>
@@ -418,7 +403,7 @@ class Component extends DCLogic {
     this.state = {
       touched: false, ep: '2', day: 'Do', first: 4, len: 2, none: false, room: 'Werkraum', min: '', max: '12', ws: '2',
       group: '', taken: null, more: false, personal: false, reason: '', tried: false, released: false, overridden: false, status: '',
-      topic: '', pass: '', msg: '', isChange: false, cancel: '', office: false, own: false, ownStart: '13:45', ownEnd: '15:15', handOver: '', locked: false
+      topic: '', pass: '', msg: '', isChange: false, office: false, own: false, ownStart: '13:45', ownEnd: '15:15', handOver: '', locked: false
     };
   }
   renderVals() {
@@ -529,9 +514,7 @@ class Component extends DCLogic {
       isChange: isChange, isNew: !isChange, isOffice: !!cur.office, notOffice: !cur.office, backLabel: cur.office ? 'Angebote der Epoche' : 'Meine Module', backHref: cur.office ? 'Catalog.dc.html' : 'Modules.dc.html',
       errMinMax: !!cur.min && !!cur.max && Number(cur.min) > Number(cur.max),
       belowConfirmed: isChange && !!cur.max && Number(cur.max) < 11, belowText: '11 / ' + cur.max + ': Mehr bestätigte Einschreibungen als Plätze.',
-      cancelClosed: cur.cancel === '', cancelOpen: cur.cancel === 'open', officeCancel: !!cur.office, teacherCancel: !cur.office,
-      openCancel: () => up({ cancel: 'open' }), closeCancel: () => up({ cancel: '' }), sendCancel: () => up({ cancel: 'sent' }),
-      cancelStatus: cur.cancel === 'sent' ? 'Anfrage gesendet um 14:05. Die Schulleitung entscheidet und informiert.' : '',
+      officeCancel: !!cur.office, teacherCancel: !cur.office,
       overLine: (isChange ? 'Holzwerkstatt II · Werken · Treffpunkt · freigegeben für Epoche 2' : 'Holzwerkstatt I' + (cur.group ? ' · ' + cur.group : '') + ' · Werken · Treffpunkt'),
       pageTitle: isChange ? 'Angebot ändern' : 'Für Epoche anbieten',
       effectLine: (cur.none || cur.day !== 'Di' || cur.first !== 4 || cur.len !== 2 || cur.room !== 'Werkraum')

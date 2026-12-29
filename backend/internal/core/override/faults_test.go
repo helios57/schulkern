@@ -96,7 +96,7 @@ func TestChanges_areWholeOrNothing(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	// The decision that answers both, on the service with the same database.
+	// The decision about one of the two, on the service with the same database.
 	svc := override.NewService(pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), s.reg, nil)
 	id := s.id(`SELECT request_id::text FROM override_requests WHERE requested_by = $1::uuid`, andrea)
 	for at := int32(1); at < 200; at++ {
@@ -114,7 +114,7 @@ func TestChanges_areWholeOrNothing(t *testing.T) {
 			t.Fatalf("the decision, query %d: something of it stayed", at)
 		}
 	}
-	if n := s.count(`SELECT count(*) FROM override_requests WHERE status = 'PENDING'`); n != 0 {
+	if n := s.count(`SELECT count(*) FROM override_requests WHERE status = 'PENDING'`); n != 1 {
 		t.Errorf("%d requests are open", n)
 	}
 }

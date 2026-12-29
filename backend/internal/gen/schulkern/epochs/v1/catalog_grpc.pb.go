@@ -171,14 +171,11 @@ type CatalogServiceClient interface {
 	CopyOffering(ctx context.Context, in *CopyOfferingRequest, opts ...grpc.CallOption) (*CopyOfferingResponse, error)
 	// Cancels a released offering (*Angebot absagen*).
 	// The teachers of it and the school admin. INVALID_ARGUMENT "offering_id", "idempotency_key",
-	// "override_reason" (over 500 characters, or empty when a teacher asks to cancel an offering with
-	// enrolments), "message" (over 200). NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED
+	// "override_reason" (over 500 characters), "message" (over 200). NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED
 	// "not_teacher" for a teacher who does not teach it. FAILED_PRECONDITION "cancelled" for a cancelled
 	// one and "draft" for a draft (a draft is changed, never cancelled: no family saw it). An offering that
 	// holds enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
-	// (a teacher's cancel of such an offering is a request to the school admin with her override_reason,
-	// required; nothing is cancelled until the school admin approves it in the list of
-	// requests): its enrolments end as cancelled, so the window is free again in those plans, and the
+	// (PERMISSION_DENIED "enrolments" for a teacher; her preview names the school admins to talk to): its enrolments end as cancelled, so the window is free again in those plans, and the
 	// families of the students, their coaches and its teachers are told once each (portal and neutral
 	// email, with the optional message). When it holds enrolments and its epoch has started, the soft rule
 	// EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit
@@ -660,14 +657,11 @@ type CatalogServiceServer interface {
 	CopyOffering(context.Context, *CopyOfferingRequest) (*CopyOfferingResponse, error)
 	// Cancels a released offering (*Angebot absagen*).
 	// The teachers of it and the school admin. INVALID_ARGUMENT "offering_id", "idempotency_key",
-	// "override_reason" (over 500 characters, or empty when a teacher asks to cancel an offering with
-	// enrolments), "message" (over 200). NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED
+	// "override_reason" (over 500 characters), "message" (over 200). NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED
 	// "not_teacher" for a teacher who does not teach it. FAILED_PRECONDITION "cancelled" for a cancelled
 	// one and "draft" for a draft (a draft is changed, never cancelled: no family saw it). An offering that
 	// holds enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
-	// (a teacher's cancel of such an offering is a request to the school admin with her override_reason,
-	// required; nothing is cancelled until the school admin approves it in the list of
-	// requests): its enrolments end as cancelled, so the window is free again in those plans, and the
+	// (PERMISSION_DENIED "enrolments" for a teacher; her preview names the school admins to talk to): its enrolments end as cancelled, so the window is free again in those plans, and the
 	// families of the students, their coaches and its teachers are told once each (portal and neutral
 	// email, with the optional message). When it holds enrolments and its epoch has started, the soft rule
 	// EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit

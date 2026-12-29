@@ -344,8 +344,6 @@ export interface Enrolment {
    * or a guardian picked it.
    */
   enteredByName: string;
-  /** A request to remove this enrolment after the window is open (slice 2D.4; UJ-15.E2): *Anfrage gesendet*. */
-  removalRequested: boolean;
   /**
    * It came with a copy of the offering, and the family sees it only once the coach confirms the plan (REQ-CUST-ACAD-104). Never sent to the
    * family.
@@ -705,7 +703,7 @@ export interface ConvertTrialResponse {
   plan: Plan | undefined;
 }
 
-/** Removes an enrolment, or after the enrolment window asks for its removal. */
+/** Removes an enrolment. */
 export interface WithdrawRequest {
   /**
    * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
@@ -717,18 +715,9 @@ export interface WithdrawRequest {
   /** The ID of the enrolment to remove. */
   enrolmentId: string;
   /**
-   * After the enrolment window (slice 2D.4; UJ-15.E2): without send_request or override_reason nothing is removed and
-   * the answer lists the warning WINDOW_CLOSED. send_request stores the removal as a request to the student's coach
-   * (and the school admin), with the optional request_reason (at most 500 characters). override_reason (required,
-   * at most 500 characters) removes it at once for the owner of the rule, the student's coach or the school admin,
-   * also from a plan the coach confirmed (it stays confirmed); PERMISSION_DENIED "override" for anyone else.
-   */
-  sendRequest: boolean;
-  /** The optional reason sent with a removal request (send_request); at most 500 characters. */
-  requestReason: string;
-  /**
-   * The reason a staff member gives to remove the enrolment after the window (ADR-23); required for that,
-   * at most 500 characters.
+   * After the enrolment window (UJ-15.E2) nothing is removed without it, and the answer lists the warning WINDOW_CLOSED. With it (at most 500
+   * characters) the owner of the rule, the student's coach or the school admin, removes it at once, also from a plan the coach confirmed
+   * (it stays confirmed); PERMISSION_DENIED "override" for anyone else.
    */
   overrideReason: string;
   /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
@@ -746,10 +735,6 @@ export interface WithdrawResponse {
    * coach's removal below the minimum is done and answers "WORKLOAD_LOW" as a hint (the plan no longer holds the enrolment).
    */
   warnings: string[];
-  /** The removal was stored as a request (request_id), which is open until the owner decides. */
-  requested: boolean;
-  /** The ID of the removal request; empty unless requested is true. */
-  requestId: string;
   /**
    * With the warning WORKLOAD_LOW: the plan's total after the removal and the minimum of the student's target, both in
    * tenths of a WS; 0 otherwise (slice 2F.8).
@@ -857,6 +842,8 @@ export interface SearchOfferingsResponse {
   enrolledBy: EnrolledBy;
   /** The account of the coach, as in GetPlanResponse. */
   coachUserId: string;
+  /** The name of the coach; empty for none. */
+  coachName: string;
 }
 
 /** Asks for the offering page of one released offering. */
@@ -951,6 +938,8 @@ export interface GetOfferingInfoResponse {
   enrolledBy: EnrolledBy;
   /** The account of the coach, as in GetPlanResponse. */
   coachUserId: string;
+  /** The name of the coach; empty for none. */
+  coachName: string;
 }
 
 /**
@@ -2239,7 +2228,6 @@ function createBaseEnrolment(): Enrolment {
     decisionComment: "",
     decidedByName: "",
     enteredByName: "",
-    removalRequested: false,
     quiet: false,
     clashesWith: [],
   };
@@ -2279,9 +2267,6 @@ export const Enrolment: MessageFns<Enrolment> = {
     }
     if (message.enteredByName !== "") {
       writer.uint32(106).string(message.enteredByName);
-    }
-    if (message.removalRequested !== false) {
-      writer.uint32(112).bool(message.removalRequested);
     }
     if (message.quiet !== false) {
       writer.uint32(120).bool(message.quiet);
@@ -2393,14 +2378,6 @@ export const Enrolment: MessageFns<Enrolment> = {
             message.enteredByName = reader.string();
             continue;
           }
-          case 14: {
-            if (tag !== 112) {
-              break;
-            }
-
-            message.removalRequested = reader.bool();
-            continue;
-          }
           case 15: {
             if (tag !== 120) {
               break;
@@ -2466,11 +2443,6 @@ export const Enrolment: MessageFns<Enrolment> = {
         : isSet(object.entered_by_name)
         ? globalThis.String(object.entered_by_name)
         : "",
-      removalRequested: isSet(object.removalRequested)
-        ? globalThis.Boolean(object.removalRequested)
-        : isSet(object.removal_requested)
-        ? globalThis.Boolean(object.removal_requested)
-        : false,
       quiet: isSet(object.quiet) ? globalThis.Boolean(object.quiet) : false,
       clashesWith: globalThis.Array.isArray(object?.clashesWith)
         ? object.clashesWith.map((e: any) => globalThis.String(e))
@@ -2515,9 +2487,6 @@ export const Enrolment: MessageFns<Enrolment> = {
     if (message.enteredByName !== "") {
       obj.enteredByName = message.enteredByName;
     }
-    if (message.removalRequested !== false) {
-      obj.removalRequested = message.removalRequested;
-    }
     if (message.quiet !== false) {
       obj.quiet = message.quiet;
     }
@@ -2543,7 +2512,6 @@ export const Enrolment: MessageFns<Enrolment> = {
     message.decisionComment = object.decisionComment ?? "";
     message.decidedByName = object.decidedByName ?? "";
     message.enteredByName = object.enteredByName ?? "";
-    message.removalRequested = object.removalRequested ?? false;
     message.quiet = object.quiet ?? false;
     message.clashesWith = object.clashesWith?.map((e) => e) || [];
     return message;
@@ -5215,15 +5183,7 @@ export const ConvertTrialResponse: MessageFns<ConvertTrialResponse> = {
 };
 
 function createBaseWithdrawRequest(): WithdrawRequest {
-  return {
-    idempotencyKey: "",
-    studentId: "",
-    enrolmentId: "",
-    sendRequest: false,
-    requestReason: "",
-    overrideReason: "",
-    view: undefined,
-  };
+  return { idempotencyKey: "", studentId: "", enrolmentId: "", overrideReason: "", view: undefined };
 }
 
 export const WithdrawRequest: MessageFns<WithdrawRequest> = {
@@ -5236,12 +5196,6 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
     }
     if (message.enrolmentId !== "") {
       writer.uint32(26).string(message.enrolmentId);
-    }
-    if (message.sendRequest !== false) {
-      writer.uint32(32).bool(message.sendRequest);
-    }
-    if (message.requestReason !== "") {
-      writer.uint32(42).string(message.requestReason);
     }
     if (message.overrideReason !== "") {
       writer.uint32(50).string(message.overrideReason);
@@ -5289,22 +5243,6 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
             message.enrolmentId = reader.string();
             continue;
           }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.sendRequest = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.requestReason = reader.string();
-            continue;
-          }
           case 6: {
             if (tag !== 50) {
               break;
@@ -5350,16 +5288,6 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
         : isSet(object.enrolment_id)
         ? globalThis.String(object.enrolment_id)
         : "",
-      sendRequest: isSet(object.sendRequest)
-        ? globalThis.Boolean(object.sendRequest)
-        : isSet(object.send_request)
-        ? globalThis.Boolean(object.send_request)
-        : false,
-      requestReason: isSet(object.requestReason)
-        ? globalThis.String(object.requestReason)
-        : isSet(object.request_reason)
-        ? globalThis.String(object.request_reason)
-        : "",
       overrideReason: isSet(object.overrideReason)
         ? globalThis.String(object.overrideReason)
         : isSet(object.override_reason)
@@ -5380,12 +5308,6 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
     if (message.enrolmentId !== "") {
       obj.enrolmentId = message.enrolmentId;
     }
-    if (message.sendRequest !== false) {
-      obj.sendRequest = message.sendRequest;
-    }
-    if (message.requestReason !== "") {
-      obj.requestReason = message.requestReason;
-    }
     if (message.overrideReason !== "") {
       obj.overrideReason = message.overrideReason;
     }
@@ -5403,8 +5325,6 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.enrolmentId = object.enrolmentId ?? "";
-    message.sendRequest = object.sendRequest ?? false;
-    message.requestReason = object.requestReason ?? "";
     message.overrideReason = object.overrideReason ?? "";
     message.view = object.view ?? undefined;
     return message;
@@ -5412,7 +5332,7 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
 };
 
 function createBaseWithdrawResponse(): WithdrawResponse {
-  return { plan: undefined, warnings: [], requested: false, requestId: "", totalTenths: 0, minTenths: 0 };
+  return { plan: undefined, warnings: [], totalTenths: 0, minTenths: 0 };
 }
 
 export const WithdrawResponse: MessageFns<WithdrawResponse> = {
@@ -5422,12 +5342,6 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
     }
     for (const v of message.warnings) {
       writer.uint32(18).string(v!);
-    }
-    if (message.requested !== false) {
-      writer.uint32(24).bool(message.requested);
-    }
-    if (message.requestId !== "") {
-      writer.uint32(34).string(message.requestId);
     }
     if (message.totalTenths !== 0) {
       writer.uint32(40).int32(message.totalTenths);
@@ -5467,22 +5381,6 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
             message.warnings.push(reader.string());
             continue;
           }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.requested = reader.bool();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.requestId = reader.string();
-            continue;
-          }
           case 5: {
             if (tag !== 40) {
               break;
@@ -5515,12 +5413,6 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
     return {
       plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
       warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
-      requested: isSet(object.requested) ? globalThis.Boolean(object.requested) : false,
-      requestId: isSet(object.requestId)
-        ? globalThis.String(object.requestId)
-        : isSet(object.request_id)
-        ? globalThis.String(object.request_id)
-        : "",
       totalTenths: isSet(object.totalTenths)
         ? globalThis.Number(object.totalTenths)
         : isSet(object.total_tenths)
@@ -5542,12 +5434,6 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
     if (message.warnings?.length) {
       obj.warnings = message.warnings;
     }
-    if (message.requested !== false) {
-      obj.requested = message.requested;
-    }
-    if (message.requestId !== "") {
-      obj.requestId = message.requestId;
-    }
     if (message.totalTenths !== 0) {
       obj.totalTenths = Math.round(message.totalTenths);
     }
@@ -5564,8 +5450,6 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
     const message = createBaseWithdrawResponse();
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     message.warnings = object.warnings?.map((e) => e) || [];
-    message.requested = object.requested ?? false;
-    message.requestId = object.requestId ?? "";
     message.totalTenths = object.totalTenths ?? 0;
     message.minTenths = object.minTenths ?? 0;
     return message;
@@ -6112,6 +5996,7 @@ function createBaseSearchOfferingsResponse(): SearchOfferingsResponse {
     canAct: false,
     enrolledBy: 0,
     coachUserId: "",
+    coachName: "",
   };
 }
 
@@ -6146,6 +6031,9 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     }
     if (message.coachUserId !== "") {
       writer.uint32(82).string(message.coachUserId);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(90).string(message.coachName);
     }
     return writer;
   },
@@ -6243,6 +6131,14 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
             message.coachUserId = reader.string();
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6279,6 +6175,11 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
         : isSet(object.coach_user_id)
         ? globalThis.String(object.coach_user_id)
         : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
     };
   },
 
@@ -6314,6 +6215,9 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     if (message.coachUserId !== "") {
       obj.coachUserId = message.coachUserId;
     }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
     return obj;
   },
 
@@ -6332,6 +6236,7 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     message.canAct = object.canAct ?? false;
     message.enrolledBy = object.enrolledBy ?? 0;
     message.coachUserId = object.coachUserId ?? "";
+    message.coachName = object.coachName ?? "";
     return message;
   },
 };
@@ -6700,6 +6605,7 @@ function createBaseGetOfferingInfoResponse(): GetOfferingInfoResponse {
     canAct: false,
     enrolledBy: 0,
     coachUserId: "",
+    coachName: "",
   };
 }
 
@@ -6755,6 +6661,9 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     }
     if (message.coachUserId !== "") {
       writer.uint32(138).string(message.coachUserId);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(146).string(message.coachName);
     }
     return writer;
   },
@@ -6908,6 +6817,14 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
             message.coachUserId = reader.string();
             continue;
           }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6969,6 +6886,11 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
         : isSet(object.coach_user_id)
         ? globalThis.String(object.coach_user_id)
         : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
     };
   },
 
@@ -7025,6 +6947,9 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     if (message.coachUserId !== "") {
       obj.coachUserId = message.coachUserId;
     }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
     return obj;
   },
 
@@ -7056,6 +6981,7 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     message.canAct = object.canAct ?? false;
     message.enrolledBy = object.enrolledBy ?? 0;
     message.coachUserId = object.coachUserId ?? "";
+    message.coachName = object.coachName ?? "";
     return message;
   },
 };
@@ -8079,8 +8005,8 @@ export const PlanServiceDefinition = {
      * Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED; WITHDRAWN for a CONFIRMED one
      * while its epoch runs, except a trial and one the teacher marked *Bitte abmelden*); a PENDING one at
      * any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed (the coach's removal from a confirmed plan excepted, below), unless
-     * send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
-     * "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
+     * override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
+     * "student_id" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
      * "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
      * "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
      * student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her
@@ -8089,7 +8015,7 @@ export const PlanServiceDefinition = {
      * a confirmed plan below the minimum workload is removed by the student's coach (also her deputy) always at once and without a reason, also after the enrolment window (owner, 2026-12-18; recorded as any removal on behalf, no override), and
      * answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed
      * until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
-     * the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
+     * the offering's teachers while the plan is not confirmed and never asks for a window or a workload
      * warning. FAILED_PRECONDITION "rejected" for a rejected enrolment (a rejection stands);
      * "window_not_open" before the window opens. An epoch of a school year that ended takes one removal (slice 2F.10;
      * REQ-CUST-ACAD-018): an enrolment a teacher reported with *Bitte abmelden* is taken out at once and without a reason by the

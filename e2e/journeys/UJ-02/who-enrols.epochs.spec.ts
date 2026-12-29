@@ -191,8 +191,6 @@ test.describe('UJ-02 who enrols', () => {
             rpc.transport.request(plans, plans.methods.withdraw, {
               ...ask(),
               enrolmentId: plan!.enrolments[0]!.id,
-              sendRequest: false,
-              requestReason: '',
               overrideReason: '',
             }),
           ),

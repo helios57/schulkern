@@ -98,12 +98,6 @@ export function whatText(i18n: I18n, r: OverrideRequest): string {
     module: absence ? daysText(i18n, r.subject) : r.subject,
   };
   switch (r.kind) {
-    case 'epochs.withdraw':
-      return i18n.t(r.self ? 'requests.what.withdrawSelf' : 'requests.what.withdraw', params);
-    case 'epochs.enrol_over_maximum':
-      return i18n.t('requests.what.over', params);
-    case 'epochs.cancel_offering':
-      return i18n.t('requests.what.cancel', params);
     case 'comm.late_registration':
       if (r.countAfter === r.countBefore) return i18n.t('requests.what.late', params);
       return i18n.t(r.countAfter > r.countBefore ? 'requests.what.lateOn' : 'requests.what.lateOff', params);
@@ -119,10 +113,6 @@ export function whatText(i18n: I18n, r: OverrideRequest): string {
 /** The kind of request as a short title. */
 export function kindText(i18n: I18n, r: OverrideRequest): string {
   switch (r.kind) {
-    case 'epochs.enrol_over_maximum':
-      return i18n.t('requests.kind.over');
-    case 'epochs.cancel_offering':
-      return i18n.t('requests.kind.cancel');
     case 'comm.late_registration':
       return i18n.t('requests.kind.late');
     case 'absences.past':
@@ -130,18 +120,14 @@ export function kindText(i18n: I18n, r: OverrideRequest): string {
     case 'absences.restricted':
       return i18n.t('requests.kind.restricted');
     default:
-      return i18n.t('requests.kind.withdraw');
+      return i18n.t('requests.title');
   }
 }
 
-/** The owner of the rule: "Coach Lukas Meier", "Lehrperson Simon Hunziker", else the school admin. */
+/** The owner of the rule: "Verfasst von Lukas Meier", "Sekretariat (Andrea Brunner)", else the school admin. */
 export function ownerText(i18n: I18n, role: OwnerRole, names: readonly string[]): string {
   const name = names.join(', ');
   switch (role) {
-    case OwnerRole.OWNER_ROLE_COACH:
-      return i18n.t('requests.owner.coach', { name });
-    case OwnerRole.OWNER_ROLE_TEACHER:
-      return i18n.t('requests.owner.teacher', { name });
     // An author who left has no name here: the school admin decides.
     case OwnerRole.OWNER_ROLE_AUTHOR:
       return name ? i18n.t('requests.owner.author', { name }) : i18n.t('requests.owner.admin');
@@ -155,9 +141,6 @@ export function ownerText(i18n: I18n, role: OwnerRole, names: readonly string[])
 /** The warning of a rule the command ran into, as the school names it. */
 export function warningText(i18n: I18n, code: string): string {
   switch (code) {
-    case 'WINDOW_CLOSED':
-    case 'CAPACITY':
-    case 'HAS_ENROLMENTS':
     case 'REGISTRATION_CLOSED':
     case 'PAST_DATE':
     case 'PICKUP_RESTRICTION':
@@ -167,7 +150,7 @@ export function warningText(i18n: I18n, code: string): string {
   }
 }
 
-/** The effect of an open request: "Robotik-Labor: 9 statt 8 Teilnehmende"; empty for one that has no counts. */
+/** The effect of an open request: "Herbstwanderung: 9 statt 8 Teilnehmende"; empty for one that has no counts. */
 export function effectText(i18n: I18n, r: OverrideRequest): string {
   if (r.status !== OverrideStatus.OVERRIDE_STATUS_PENDING || r.countBefore === r.countAfter) return '';
   return i18n.t('requests.effect', { module: r.subject, before: r.countBefore, after: r.countAfter });

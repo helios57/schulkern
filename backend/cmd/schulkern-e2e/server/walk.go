@@ -172,8 +172,6 @@ var noChild = map[string]string{
 	"dates.cancelled":                  "a date of the school",
 	"dates.moved":                      "a date of the school",
 	"dates.new":                        "a date of the school",
-	"epochs.cancel_decided":            "an offering by its title, no child",
-	"epochs.cancel_requested":          "an offering by its title, no child",
 	"epochs.completions_open":          "an offering by its title, no child",
 	"epochs.enrolment_open":            "the epochs and surveys of the school",
 	"epochs.epoch_changed":             "the epochs and surveys of the school",

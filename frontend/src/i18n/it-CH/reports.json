@@ -91,7 +91,6 @@
   "uncounted.withdrawn": "Interrotto · {n} OS",
   "uncounted.withdrawn.nohours": "Interrotto",
   "uncounted.withdrawn.text": "Disiscritto il {day}. Senza foglio di conclusione.",
-  "uncounted.withdrawn.approved": "Disiscritto il {day}, accettato da {name}. Senza foglio di conclusione.",
   "uncounted.trial": "Prova",
   "uncounted.trial.text": "Senza ore settimanali e senza conclusione.",
   "uncounted.study": "Senza OS",

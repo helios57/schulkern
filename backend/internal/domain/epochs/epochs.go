@@ -74,11 +74,6 @@ func Feature() feature.Feature {
 				planner.OnFactsChanged(func(ctx context.Context, ids []string) { r.Events.FactsChanged(ctx, ids) })
 				r.Events.AddGridSource(plans.UnlockedGrids)
 			}
-			// The requests to the owners of soft rules: a removal after the window and a place over the maximum (slice 2D.4).
-			if r.Overrides != nil {
-				planner.UseOverrides(r.Overrides)
-				offeringsSvc.UseOverrides(r.Overrides)
-			}
 			// The half-days of the students beside their plans, the modules a change of them touches, and the starts of the epochs (slice 5B.3).
 			planner.UseHalfDays(r.HalfDays)
 			if r.HalfDays != nil {
@@ -174,7 +169,7 @@ func Feature() feature.Feature {
 			if r.Topics != nil {
 				r.Topics.Register(Name, i18n.NoticeCategoryEpochs)
 			}
-			plans.RegisterRequestTopics()
+			plans.RegisterRemovalTopic()
 			offerings.RegisterTopics()
 			modules.RegisterTopics()
 			catalog.RegisterTopic()
@@ -201,12 +196,11 @@ func Feature() feature.Feature {
 					plans.GridRuleRenderers(),
 					plans.ReminderRenderers(),
 					plans.CoachReminderRenderers(),
-					plans.RequestRenderers(),
+					plans.RemovalRenderers(),
 					plans.RemarkRenderers(),
 					completions.Renderers(),
 					evaluation.Renderers(),
 					surveys.Renderers(),
-					offerings.RequestRenderers(),
 					plans.EpochCopyRenderers(),
 					special.Renderers(),
 				} {

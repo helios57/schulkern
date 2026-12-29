@@ -1451,8 +1451,6 @@ type UncountedModule struct {
 	WorkloadTenths int32 `protobuf:"varint,4,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// The day a withdrawn module ended.
 	EndedOn *v1.LocalDate `protobuf:"bytes,5,opt,name=ended_on,json=endedOn,proto3" json:"ended_on,omitempty"`
-	// Who approved the request to withdraw; empty when there was none.
-	ApprovedByName string `protobuf:"bytes,6,opt,name=approved_by_name,json=approvedByName,proto3" json:"approved_by_name,omitempty"`
 	// The completion of a module that does not count (reason EXCLUDED); UNSPECIFIED while it is open. A module that does not count and was
 	// withdrawn, is a trial or study time has that reason.
 	Status        CompletionStatus `protobuf:"varint,7,opt,name=status,proto3,enum=schulkern.epochs.v1.CompletionStatus" json:"status,omitempty"`
@@ -1523,13 +1521,6 @@ func (x *UncountedModule) GetEndedOn() *v1.LocalDate {
 		return x.EndedOn
 	}
 	return nil
-}
-
-func (x *UncountedModule) GetApprovedByName() string {
-	if x != nil {
-		return x.ApprovedByName
-	}
-	return ""
 }
 
 func (x *UncountedModule) GetStatus() CompletionStatus {
@@ -4934,14 +4925,13 @@ const file_schulkern_epochs_v1_reports_proto_rawDesc = "" +
 	" \x01(\x05H\x01R\x12assignmentsPercent\x88\x01\x01\x12\x18\n" +
 	"\acomment\x18\v \x01(\tR\acommentB\x10\n" +
 	"\x0e_tests_percentB\x16\n" +
-	"\x14_assignments_percent\"\xce\x02\n" +
+	"\x14_assignments_percent\"\xa4\x02\n" +
 	"\x0fUncountedModule\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12<\n" +
 	"\x06reason\x18\x02 \x01(\x0e2$.schulkern.epochs.v1.UncountedReasonR\x06reason\x12\x1a\n" +
 	"\bteachers\x18\x03 \x01(\tR\bteachers\x12'\n" +
 	"\x0fworkload_tenths\x18\x04 \x01(\x05R\x0eworkloadTenths\x129\n" +
-	"\bended_on\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\aendedOn\x12(\n" +
-	"\x10approved_by_name\x18\x06 \x01(\tR\x0eapprovedByName\x12=\n" +
+	"\bended_on\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\aendedOn\x12=\n" +
 	"\x06status\x18\a \x01(\x0e2%.schulkern.epochs.v1.CompletionStatusR\x06status\"\xb3\x01\n" +
 	"\x0eSubjectFigures\x127\n" +
 	"\x05group\x18\x01 \x01(\x0e2!.schulkern.epochs.v1.SubjectGroupR\x05group\x12\x12\n" +

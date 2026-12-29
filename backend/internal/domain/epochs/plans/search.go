@@ -33,6 +33,9 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 	if out.CoachUserId, err = coachOf(ctx, s.pool, student, now); err != nil {
 		return nil, s.done("reading the coach", err)
 	}
+	if out.CoachName, err = coachNameOf(ctx, s.pool, student, now); err != nil {
+		return nil, s.done("reading the name of the coach", err)
+	}
 	// The epochs of its school year, for the epoch choice (slice 2D.21).
 	year, err := catalog.List(ctx, s.pool, e.YearID)
 	if err != nil {

@@ -6,7 +6,6 @@ import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import modulesCss from '../../../styles/modules.css' with { loader: 'file' };
 import planCss from '../../../styles/plan.css' with { loader: 'file' };
 import reportsCss from '../../../styles/reports.css' with { loader: 'file' };
-import requestsCss from '../../../styles/requests.css' with { loader: 'file' };
 import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
 import specialCss from '../../../styles/special.css' with { loader: 'file' };
 import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
@@ -108,7 +107,7 @@ export const epochsRoutes: Routes = [
       {
         path: 'offering/:id',
         canMatch: [teacherOrAdmin],
-        resolve: { styles: () => loadStyles(teacherCss, requestsCss) },
+        resolve: { styles: () => loadStyles(teacherCss) },
         loadComponent: () => import('./teacher/offering.page').then((m) => m.TeacherOfferingPage),
       },
       {

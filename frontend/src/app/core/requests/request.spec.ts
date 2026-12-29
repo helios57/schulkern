@@ -25,11 +25,11 @@ const i18n = {
 const request = (change: Partial<OverrideRequest> = {}): OverrideRequest =>
   OverrideRequest.fromPartial({
     id: 'r1',
-    kind: 'epochs.withdraw',
+    kind: 'comm.late_registration',
     status: OverrideStatus.OVERRIDE_STATUS_PENDING,
     requesterName: 'Reto Wyss',
     studentName: 'Mael Wyss',
-    subject: 'Werken',
+    subject: 'Herbstwanderung',
     countBefore: 9,
     countAfter: 8,
     ...change,
@@ -37,34 +37,21 @@ const request = (change: Partial<OverrideRequest> = {}): OverrideRequest =>
 
 describe('the texts of a request', () => {
   it('says what each kind asks for', () => {
-    const params = '{"requester":"Reto Wyss","student":"Mael Wyss","module":"Werken"}';
-    expect(whatText(i18n, request())).toBe(`requests.what.withdraw${params}`);
-    expect(whatText(i18n, request({ kind: 'epochs.enrol_over_maximum' }))).toBe(`requests.what.over${params}`);
-    expect(whatText(i18n, request({ kind: 'epochs.cancel_offering' }))).toBe(`requests.what.cancel${params}`);
+    const params = '{"requester":"Reto Wyss","student":"Mael Wyss","module":"Herbstwanderung"}';
+    expect(whatText(i18n, request())).toBe(`requests.what.lateOff${params}`);
     expect(whatText(i18n, request({ kind: 'later.kind' }))).toBe(`requests.what.unknown${params}`);
   });
 
-  it('does not name a student twice when she asks for herself', () => {
-    expect(whatText(i18n, request({ self: true }))).toContain('requests.what.withdrawSelf');
-  });
-
   it('names the kind, the owner and the warnings', () => {
-    expect(kindText(i18n, request())).toBe('requests.kind.withdraw');
-    expect(kindText(i18n, request({ kind: 'epochs.enrol_over_maximum' }))).toBe('requests.kind.over');
-    expect(kindText(i18n, request({ kind: 'epochs.cancel_offering' }))).toBe('requests.kind.cancel');
-    expect(warningText(i18n, 'HAS_ENROLMENTS')).toBe('requests.warn.HAS_ENROLMENTS');
-    expect(ownerText(i18n, OwnerRole.OWNER_ROLE_COACH, ['Lukas Meier'])).toBe(
-      'requests.owner.coach{"name":"Lukas Meier"}',
-    );
-    expect(ownerText(i18n, OwnerRole.OWNER_ROLE_TEACHER, ['A', 'B'])).toBe('requests.owner.teacher{"name":"A, B"}');
+    expect(kindText(i18n, request())).toBe('requests.kind.late');
+    expect(ownerText(i18n, OwnerRole.OWNER_ROLE_OFFICE, ['A', 'B'])).toBe('requests.owner.office{"name":"A, B"}');
+    expect(warningText(i18n, 'REGISTRATION_CLOSED')).toBe('requests.warn.REGISTRATION_CLOSED');
     expect(ownerText(i18n, OwnerRole.OWNER_ROLE_UNSPECIFIED, [])).toBe('requests.owner.admin');
-    expect(warningText(i18n, 'WINDOW_CLOSED')).toBe('requests.warn.WINDOW_CLOSED');
-    expect(warningText(i18n, 'CAPACITY')).toBe('requests.warn.CAPACITY');
     expect(warningText(i18n, 'LATER')).toBe('LATER');
   });
 
   it('shows what an open request changes and nothing for a decided one or a request without a change', () => {
-    expect(effectText(i18n, request())).toBe('requests.effect{"module":"Werken","before":9,"after":8}');
+    expect(effectText(i18n, request())).toBe('requests.effect{"module":"Herbstwanderung","before":9,"after":8}');
     expect(effectText(i18n, request({ countAfter: 9 }))).toBe('');
     expect(effectText(i18n, request({ status: OverrideStatus.OVERRIDE_STATUS_APPROVED }))).toBe('');
     expect(isOpen(request())).toBe(true);

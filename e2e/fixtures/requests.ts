@@ -1,17 +1,15 @@
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { OverrideServiceDefinition, type OverrideRequest } from '../../frontend/src/gen/schulkern/core/v1/override';
-import { EnrolmentAdminServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/enrolments';
 import { PlanServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { rawRpc } from './rpc';
 
 /**
- * The helpers of the journeys of the requests to the owners of soft rules (slice 2D.4; UJ-15.E2, E27, UJ-16.S24, UJ-17.S45,
- * S46, E21): the lists and decisions through a raw client, and the two commands that become a request.
+ * The helpers of the journeys of the requests to the owners of soft rules (slice 2D.4; UJ-03.E8): the lists and decisions through a raw
+ * client, and the removal by the coach after the window (UJ-15.E2).
  */
 const overrides = OverrideServiceDefinition;
 const plans = PlanServiceDefinition;
-const admin = EnrolmentAdminServiceDefinition;
 
 /** What a raw call answered: OK, or "<code>:<message>". */
 export const outcome = (call: Promise<unknown>) =>
@@ -24,7 +22,7 @@ export const outcome = (call: Promise<unknown>) =>
 export async function requestsOf(
   page: Page,
   server: { url: string },
-  filter: { decided?: boolean; targetId?: string } = {},
+  filter: { decided?: boolean } = {},
 ): Promise<OverrideRequest[]> {
   const rpc = await rawRpc(page.request, server.url);
   try {
@@ -32,8 +30,6 @@ export async function requestsOf(
       await firstValueFrom(
         rpc.transport.request(overrides, overrides.methods.listOverrideRequests, {
           decided: filter.decided ?? false,
-          studentId: '',
-          targetId: filter.targetId ?? '',
         }),
       )
     ).requests;
@@ -67,14 +63,14 @@ export async function decideRaw(
   }
 }
 
-/** The person of the page asks to remove an enrolment of a student after the window (the child's ID, '' for her own). */
-export async function askToRemove(
+/** The coach of the page removes an enrolment of a student after the window with a reason (UJ-15.E2). */
+export async function removeAsCoach(
   page: Page,
   server: { url: string },
   studentId: string,
   enrolmentId: string,
-  reason = '',
-): Promise<string> {
+  reason: string,
+): Promise<void> {
   const rpc = await rawRpc(page.request, server.url);
   try {
     const answer = await firstValueFrom(
@@ -82,37 +78,10 @@ export async function askToRemove(
         idempotencyKey: crypto.randomUUID(),
         studentId,
         enrolmentId,
-        sendRequest: true,
-        requestReason: reason,
-        overrideReason: '',
+        overrideReason: reason,
       }),
     );
-    return answer.requestId;
-  } finally {
-    rpc.close();
-  }
-}
-
-/** The coach of a student asks for a place in a full offering; returns the request's ID. */
-export async function askForPlace(
-  page: Page,
-  server: { url: string },
-  studentId: string,
-  offeringId: string,
-  reason: string,
-): Promise<string> {
-  const rpc = await rawRpc(page.request, server.url);
-  try {
-    const answer = await firstValueFrom(
-      rpc.transport.request(admin, admin.methods.enrolOverMaximum, {
-        idempotencyKey: crypto.randomUUID(),
-        offeringId,
-        studentId,
-        reason,
-        sendRequest: true,
-      }),
-    );
-    return answer.requestId;
+    if (answer.warnings.length > 0) throw new Error(`nothing was removed: ${answer.warnings.join(', ')}`);
   } finally {
     rpc.close();
   }

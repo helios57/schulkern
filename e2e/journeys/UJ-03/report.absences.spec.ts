@@ -11,6 +11,7 @@ import { expect, test } from '../../fixtures';
 import { absences, reportAbsent } from '../../fixtures/absences';
 import { withRpc } from '../../fixtures/catalog';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
+import { decideRaw, requestsOf } from '../../fixtures/requests';
 import { seed } from '../../fixtures/seed';
 import { guardianAccepts } from '../../fixtures/week';
 
@@ -184,6 +185,10 @@ test.describe('UJ-03 a guardian reports an absence', () => {
     const andrea = await newPage();
     await useSession(andrea, 'andrea');
     await andrea.goto('/overview');
+    await expect(andrea.getByTestId('people.dashboard.requests.title')).toHaveText('2 offene Anfragen');
+    await expect(andrea.getByTestId('people.dashboard.requests.hint')).toHaveText(
+      'die älteste wartet bei Sekretariat (Andrea Brunner)',
+    );
     await andrea.getByTestId('people.dashboard.requests').click();
     await expect(andrea).toHaveURL('/requests');
     const row = (date: string) => andrea.getByTestId('requests.row').filter({ hasText: date });
@@ -195,6 +200,18 @@ test.describe('UJ-03 a guardian reports an absence', () => {
     );
     await expect(card.getByTestId('request.facts')).toHaveText('Grund und Notiz der Familie: Krankheit · «Bauchweh»');
     await expect(card.getByTestId('request.warning')).toHaveText('Datum in der Vergangenheit');
+    // Both answers need a reason, and a teacher who does not own the request decides nothing.
+    for (const answer of ['request.decline', 'request.approve']) {
+      await card.getByTestId(answer).click();
+      await expect(card.getByTestId('request.reason.error')).toHaveText(
+        'Bitte eine Begründung angeben, auch beim Zurückweisen.',
+      );
+    }
+    const teacher = await newPage();
+    await useSession(teacher, 'lukas');
+    const [first] = await requestsOf(andrea, server);
+    expect(await requestsOf(teacher, server)).toEqual([]);
+    expect(await decideRaw(teacher, server, first!.id, true, 'Ja')).toBe(`${GrpcStatus.PERMISSION_DENIED}:owner`);
     await card.getByTestId('request.reason').fill('Mit der Klassenlehrperson geklärt');
     await shot('UJ-03.E8', 'Requests', andrea);
     await card.getByTestId('request.approve').click();
@@ -212,6 +229,14 @@ test.describe('UJ-03 a guardian reports an absence', () => {
       'Abgelehnt von Andrea Brunner: «Leo war an diesem Tag im Unterricht»',
     );
     await shot('UJ-03.E8', 'AbsenceReport');
+    await andrea.getByTestId('requests.tab.decided').click();
+    await expect(andrea.getByTestId('requests.row')).toHaveCount(2);
+    await expect(row('08.01.2027').getByTestId('requests.row.result')).toHaveText('Angenommen');
+    await expect(row('07.01.2027').getByTestId('requests.row.result')).toHaveText('Zurückgewiesen');
+    expect(await decideRaw(andrea, server, first!.id, false, 'Doch nicht')).toBe(
+      `${GrpcStatus.FAILED_PRECONDITION}:decided`,
+    );
+    await andrea.getByTestId('requests.tab.open').click();
     await page.goto('/notifications');
     await expect(page.getByTestId('notifications.entry.what').first()).toContainText(
       'Begründung: «Leo war an diesem Tag im Unterricht»',

@@ -8,16 +8,13 @@ import { ABSENCES_EVENT } from '../shell/daily';
 /** The live event of a request that was made or decided (scopes: the owners, the office, the requester). */
 export const REQUESTS_EVENT = 'schulkern.core.v1.OverrideRequestsChanged';
 
-/** Which requests a list shows: open or decided, of one student or one offering. */
+/** Which requests a list shows: open or decided. */
 export interface RequestFilter {
   decided?: boolean;
-  studentId?: string;
-  targetId?: string;
 }
 
 /**
- * The requests to the owners of soft rules (OverrideService, slice 2D.4): the lists of the school admin, the coach
- * and the offering's teachers load them. `changes` moves with every request event and every reload the stream asks
+ * The requests to the owners of soft rules (OverrideService, slice 2D.4): the page *Anfragen* loads them. `changes` moves with every request event and every reload the stream asks
  * for, so the lists follow live; it also moves with the absences, because a request about one says on which days the
  * child is absent already.
  */
@@ -42,8 +39,6 @@ export class RequestsApi {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.listOverrideRequests, {
         decided: filter.decided ?? false,
-        studentId: filter.studentId ?? '',
-        targetId: filter.targetId ?? '',
       }),
     );
     return answer.requests;

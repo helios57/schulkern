@@ -15,7 +15,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary and
 // every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move,
 // cancel an offering with enrolments, …" ✓ school admin alone; EnrolOverMaximum also a teacher
-// of the offering, and the student's coach as a request. The draw is a job; no RPC starts, previews or
+// of the offering. The draw is a job; no RPC starts, previews or
 // repeats it.
 service EnrolmentAdminService {
   // The limited released offerings of an epoch (a maximum or a minimum) with their requests, places, waitlist and whether their
@@ -32,9 +32,8 @@ service EnrolmentAdminService {
   rpc GetOfferingEnrolments(GetOfferingEnrolmentsRequest) returns (GetOfferingEnrolmentsResponse);
   // Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
   // stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason"; at most 500
-  // characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as
-  // a request (send_request), anyone else is PERMISSION_DENIED "override", and a coach who does not act for the
-  // student PERMISSION_DENIED "student". FAILED_PRECONDITION "not_limited" for an offering without a maximum
+  // characters). The school admin and a teacher of the offering enrol at once; anyone else is
+  // PERMISSION_DENIED "override". FAILED_PRECONDITION "not_limited" for an offering without a maximum
   // "not_full" while a place is free and "other_grid" for an offering of a time grid that does not show to her (unlock the
   // grid first); ALREADY_EXISTS "enrolled" when she holds a confirmed enrolment.
   // INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" for an offering that
@@ -252,20 +251,12 @@ message EnrolOverMaximumRequest {
   string student_id = 3;
   // Required, at most 500 characters.
   string reason = 4;
-  // Slice 2D.4 (UJ-16.S24): the caller owns the rule when she is the school admin or a teacher of the offering; anyone
-  // else who acts for the student (her coach) sends the request to the offering's teachers instead with send_request
-  // (the reason is theirs to read), otherwise PERMISSION_DENIED "override".
-  bool send_request = 5;
 }
 
-// The roster after the enrolment, or the request that was sent instead.
+// The roster after the enrolment.
 message EnrolOverMaximumResponse {
-  // The roster after the enrolment; unset for a request.
+  // The roster after the enrolment.
   GetOfferingEnrolmentsResponse offering = 1;
-  // The enrolment was stored as a request (request_id), open until a teacher of the offering or the school admin decides.
-  bool requested = 2;
-  // The ID of the request (UUID); empty unless requested.
-  string request_id = 3;
 }
 
 // Enrols several students in one offering in one transaction, or previews the warnings.

@@ -37,6 +37,9 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 	if out.CoachUserId, err = coachOf(ctx, s.pool, student, s.clock.Now()); err != nil {
 		return nil, s.done("reading the coach", err)
 	}
+	if out.CoachName, err = coachNameOf(ctx, s.pool, student, s.clock.Now()); err != nil {
+		return nil, s.done("reading the name of the coach", err)
+	}
 	err = s.pool.QueryRow(ctx, `
 		SELECT o.epoch_id::text, o.module_id::text, m.description, m.completion_criteria, m.learning_goals, m.additional_info,
 		       coalesce((SELECT r.name FROM rooms r WHERE r.room_id = o.room_id), '')

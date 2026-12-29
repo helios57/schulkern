@@ -5,12 +5,11 @@ import { I18n } from '../../../core/i18n/i18n';
 export const REASON_MAX = 500;
 
 /**
- * The sheet of a soft rule the person may not override herself (slice 2D.4; ADR-23; UJ-15.E2, UJ-16.S24; boards Browse and
- * Planner): the warning, what the answer will do and a reason, then *Anfrage senden* to the owner of the rule. A removal
- * after the window needs no reason from the student; a place over the maximum does, and so does the coach's own removal.
+ * The sheet of a soft rule for the person who owns it (ADR-23; UJ-15.E2, UJ-17.S45; board Browse): the warning, what the answer
+ * will do and the reason, which is required.
  */
 @Component({
-  selector: 'sk-request-sheet',
+  selector: 'sk-override-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sk-pl-sheet-wrap">
@@ -18,40 +17,40 @@ export const REASON_MAX = 500;
         class="sk-sheet sk-pl-sheet"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="request-sheet-title"
-        data-e2e="plan.request.sheet"
+        aria-labelledby="override-sheet-title"
+        data-e2e="plan.override.sheet"
       >
-        <h2 class="sk-h3" id="request-sheet-title">{{ heading() }}</h2>
+        <h2 class="sk-h3" id="override-sheet-title">{{ heading() }}</h2>
         <p class="sk-strong sk-m0">{{ title() }}</p>
-        <ul class="sk-pl-warns" data-e2e="plan.request.warnings">
+        <ul class="sk-pl-warns" data-e2e="plan.override.warnings">
           @for (line of lines(); track line) {
-            <li data-e2e="plan.request.warning">{{ line }}</li>
+            <li data-e2e="plan.override.warning">{{ line }}</li>
           }
         </ul>
-        <p class="sk-sm sk-m0" data-e2e="plan.request.intro">{{ intro() }}</p>
+        <p class="sk-sm sk-m0" data-e2e="plan.override.intro">{{ intro() }}</p>
         <div class="sk-field">
-          <label class="sk-label" for="request-reason">{{ reasonLabel() }}</label>
+          <label class="sk-label" for="override-reason">{{ i18n.t('plan.override.reason') }}</label>
           <textarea
             class="sk-input"
-            id="request-reason"
+            id="override-reason"
             rows="3"
             [attr.maxlength]="max"
             [attr.aria-invalid]="missing()"
             [value]="reason()"
             (input)="typed($event)"
-            data-e2e="plan.request.reason"
+            data-e2e="plan.override.reason"
           ></textarea>
           @if (missing()) {
-            <div class="sk-error" role="alert" data-e2e="plan.request.reason.error">
-              {{ i18n.t('plan.request.reason.missing') }}
+            <div class="sk-error" role="alert" data-e2e="plan.override.reason.error">
+              {{ i18n.t('plan.override.reason.missing') }}
             </div>
           }
         </div>
         @if (error()) {
-          <p class="sk-error sk-m0" role="alert" data-e2e="plan.request.error">{{ i18n.t('plan.request.error') }}</p>
+          <p class="sk-error sk-m0" role="alert" data-e2e="plan.override.error">{{ i18n.t('plan.override.error') }}</p>
         }
         <div class="sk-actions">
-          <button type="button" class="sk-btn" (click)="cancelled.emit()" data-e2e="plan.request.cancel">
+          <button type="button" class="sk-btn" (click)="cancelled.emit()" data-e2e="plan.override.cancel">
             {{ i18n.t('plan.sheet.cancel') }}
           </button>
           <button
@@ -59,7 +58,7 @@ export const REASON_MAX = 500;
             class="sk-btn sk-btn--primary"
             [disabled]="busy()"
             (click)="send()"
-            data-e2e="plan.request.confirm"
+            data-e2e="plan.override.confirm"
           >
             {{ confirm() }}
           </button>
@@ -68,18 +67,15 @@ export const REASON_MAX = 500;
     </div>
   `,
 })
-export class RequestSheet {
+export class OverrideSheet {
   protected readonly i18n = inject(I18n);
   protected readonly max = REASON_MAX;
-  /** The heading, the offering's title, the warnings, what the answer does, the reason's label and the button. */
+  /** The heading, the offering's title, the warnings, what the answer does and the button. */
   readonly heading = input.required<string>();
   readonly title = input.required<string>();
   readonly lines = input.required<readonly string[]>();
   readonly intro = input.required<string>();
-  readonly reasonLabel = input.required<string>();
   readonly confirm = input.required<string>();
-  /** The reason is required (a place over the maximum, the coach's own removal). */
-  readonly required = input(false);
   readonly busy = input(false);
   /** The call failed: the sheet stays and says so. */
   readonly error = input(false);
@@ -96,7 +92,7 @@ export class RequestSheet {
 
   protected send(): void {
     const reason = this.reason().trim();
-    if (this.required() && !reason) {
+    if (!reason) {
       this.missing.set(true);
       return;
     }

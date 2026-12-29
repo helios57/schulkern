@@ -324,8 +324,6 @@ message UncountedModule {
   int32 workload_tenths = 4;
   // The day a withdrawn module ended.
   schulkern.common.v1.LocalDate ended_on = 5;
-  // Who approved the request to withdraw; empty when there was none.
-  string approved_by_name = 6;
   // The completion of a module that does not count (reason EXCLUDED); UNSPECIFIED while it is open. A module that does not count and was
   // withdrawn, is a trial or study time has that reason.
   CompletionStatus status = 7;

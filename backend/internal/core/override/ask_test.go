@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"testing"
-	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -12,7 +11,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
-	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -42,7 +40,7 @@ func TestAsk_dropsNothing(t *testing.T) {
 	// list is what Lukas reads: "id: asker «message», also «message»".
 	list := func() map[string]string {
 		t.Helper()
-		out, err := s.svc.ListOverrideRequests(lukasCtx, &corev1.ListOverrideRequestsRequest{TargetId: target})
+		out, err := s.svc.ListOverrideRequests(lukasCtx, &corev1.ListOverrideRequestsRequest{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -115,87 +113,58 @@ func TestAsk_dropsNothing(t *testing.T) {
 	}
 }
 
-// An approval answers everybody who asked for the same thing, whatever they wrote; a kind whose requests stand apart is decided one by
+// Two open requests about the same student and record that ask for different things (two guardians who disagree) are decided one by
 // one. Whoever may not ask any more is taken off, and the last one takes the request along.
-func TestDecide_answersTheOthers(t *testing.T) {
+func TestDecide_oneByOne(t *testing.T) {
 	s := newSite(t)
 	lukas, lukasCtx := s.user(seed.Lukas)
 	andrea, _ := s.user(seed.Andrea)
 	karin, _ := s.user(seed.Karin)
 	s.owners = []string{lukas}
 	student := s.id(`SELECT student_id::text FROM students ORDER BY student_id LIMIT 1`)
+	target := uuid.New().String()
 	do := func(call func(tx pgx.Tx) error) {
 		t.Helper()
 		if err := pgx.BeginFunc(context.Background(), s.pool, call); err != nil {
 			t.Fatal(err)
 		}
 	}
-	ask := func(kind, target, who, payload string) (id string) {
+	ask := func(who, payload string) (id string) {
 		t.Helper()
 		do(func(tx pgx.Tx) (err error) {
-			id, _, err = s.reg.Ask(context.Background(), tx, s.clock.Now(), override.New{Kind: kind, Payload: []byte(payload), StudentID: student, TargetID: target, Requester: who})
+			id, _, err = s.reg.Ask(context.Background(), tx, s.clock.Now(), override.New{Kind: kindName, Payload: []byte(payload), StudentID: student, TargetID: target, Requester: who})
 			return err
 		})
 		return id
 	}
 	open := `SELECT count(*) FROM override_requests WHERE status = 'PENDING' AND target_id = $1::uuid`
-	decided := `SELECT count(*) FROM notifications WHERE kind = 'test.decided' AND user_id = $1::uuid`
-	one := uuid.New().String()
-	first := ask(kindName, one, andrea, "with a message")
-	ask(kindName, one, karin, "with another one")
+	first := ask(andrea, "coming")
+	ask(karin, "not coming")
 	if _, err := s.decide(lukasCtx, first, true, "ja"); err != nil {
 		t.Fatal(err)
 	}
-	if s.count(open, one) != 0 || s.count(decided, andrea) != 1 || s.count(decided, karin) != 1 {
-		t.Error("the second one still waits, or was not told")
-	}
-	two := uuid.New().String()
-	first = ask(kindName, two, andrea, "a")
-	ask(kindName, two, karin, "b")
-	if _, err := s.decide(lukasCtx, first, false, "nein"); err != nil {
-		t.Fatal(err)
-	}
-	if s.count(open, two) != 1 {
-		t.Error("a refusal answers only its own request")
-	}
-
-	s.reg.Register(override.Kind{Name: "test.apart", Apart: true, Decided: "test.decided",
-		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
-			return s.owners, nil
-		},
-		Describe: func(context.Context, override.Querier, time.Time, override.Request) (override.Detail, error) {
-			return override.Detail{}, nil
-		},
-		Replay: func(context.Context, pgx.Tx, time.Time, session.Principal, override.Request, string, []string) error {
-			return nil
-		}})
-	three := uuid.New().String()
-	first = ask("test.apart", three, andrea, "coming")
-	ask("test.apart", three, karin, "not coming")
-	if _, err := s.decide(lukasCtx, first, true, "ja"); err != nil {
-		t.Fatal(err)
-	}
-	if s.count(open, three) != 1 {
+	if s.count(open, target) != 1 {
 		t.Error("the other wish was not decided")
 	}
-	ask("test.apart", three, andrea, "not coming")
+	ask(andrea, "not coming")
 	may := func(person, _ string) (bool, error) { return person != karin, nil }
 	do(func(tx pgx.Tx) error {
-		_, err := s.reg.CloseWithout(context.Background(), tx, s.clock.Now(), "test.apart", three, may)
+		_, err := s.reg.CloseWithout(context.Background(), tx, s.clock.Now(), kindName, target, may)
 		return err
 	})
-	if by := s.id(`SELECT requested_by::text || cardinality(also_requested_by) FROM override_requests WHERE status = 'PENDING' AND target_id = $1::uuid`, three); by != andrea+"0" {
+	if by := s.id(`SELECT requested_by::text || cardinality(also_requested_by) FROM override_requests WHERE status = 'PENDING' AND target_id = $1::uuid`, target); by != andrea+"0" {
 		t.Errorf("left to %s", by)
 	}
 	do(func(tx pgx.Tx) error {
-		_, err := s.reg.CloseWithout(context.Background(), tx, s.clock.Now(), "test.apart", three, func(string, string) (bool, error) { return false, nil })
+		_, err := s.reg.CloseWithout(context.Background(), tx, s.clock.Now(), kindName, target, func(string, string) (bool, error) { return false, nil })
 		return err
 	})
-	if s.count(open, three) != 0 {
+	if s.count(open, target) != 0 {
 		t.Error("a request nobody is left on stays")
 	}
+	ask(andrea, "coming")
 	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
-		_, err := s.reg.CloseWithout(context.Background(), tx, s.clock.Now(), kindName, two, func(string, string) (bool, error) { return false, errors.New("down") })
+		_, err := s.reg.CloseWithout(context.Background(), tx, s.clock.Now(), kindName, target, func(string, string) (bool, error) { return false, errors.New("down") })
 		return err
 	}); err == nil {
 		t.Error("the error of the question is swallowed")

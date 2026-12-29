@@ -3,10 +3,9 @@ import { firstValueFrom } from 'rxjs';
 import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/coach';
 import { PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { GrpcStatus } from 'nggorpc';
-import { OverrideStatus, OwnerRole } from '../../../frontend/src/gen/schulkern/core/v1/override';
 import { expect, test } from '../../fixtures';
 import { noticeTexts } from '../../fixtures/decide';
-import { outcome, requestsOf } from '../../fixtures/requests';
+import { outcome } from '../../fixtures/requests';
 import { seed } from '../../fixtures/seed';
 import { NORA, coachWorld, coacheeId } from '../../fixtures/coach';
 import { planFor } from '../../fixtures/behalf';
@@ -361,7 +360,7 @@ test.describe('UJ-15 remove', () => {
     await expect(lukas.getByTestId('plan.state')).toHaveText('Bestätigt');
   });
 
-  test('Entfernen of Chor after the window is a request: the warning, nothing removed, Lukas approves with a reason, Chor leaves the plan live, the family is told @UJ-15.E2 @phone', async ({
+  test('After the window Nora has no Entfernen and reads whom to talk to; Lukas removes Chor with a reason, it leaves the plan live, the family is told @UJ-15.E2 @phone', async ({
     server,
     mail,
     newPage,
@@ -375,71 +374,56 @@ test.describe('UJ-15 remove', () => {
     await server.quiesce();
     const planChanged = async (email: string) =>
       (await mail.to(email)).filter((m) => m.text.includes('Plan geändert')).length;
-    await w.office.goto('/requests');
-    await expect(w.office.getByTestId('requests.empty')).toHaveText('Keine offenen Anfragen.');
-    await w.lukas.goto('/coachees');
-    const row = w.lukas.getByTestId('coach.row').filter({ hasText: NORA.name });
-    await expect(row).toHaveCount(1);
-
-    // Nora's search list: Chor with Entfernen; the tap shows the warning and removes nothing.
+    // Nora's search list: Chor without Entfernen, and the page names her coach; the raw call removes nothing.
     await w.nora.goto('/plan/search');
     if ((await w.nora.getByTestId('browse.chip.free').getAttribute('aria-pressed')) === 'true') {
       await w.nora.getByTestId('browse.chip.free').click();
     }
     const chorCard = card(w.nora, 'Chor');
     await expect(chorCard.getByTestId('browse.card.state')).toHaveText('Eingeschrieben');
-    await chorCard.getByTestId('browse.card.remove').click();
-    await expect(w.nora.getByTestId('plan.request.warning')).toHaveText(['Einschreibefenster geschlossen']);
-    await expect(w.nora.getByTestId('plan.request.intro')).toContainText('Nichts wird entfernt.');
-    await shot('UJ-15.E2', 'Browse', w.nora);
-    expect((await planOf(w.nora, server)).byOffering.get(chor)!.status).toBe(3);
-    expect(await requestsOf(w.office, server)).toHaveLength(0);
-
-    // Anfrage senden: one request for the coach, Chor stays and says so.
-    await w.nora.getByTestId('plan.request.confirm').click();
-    await expect(w.nora.getByTestId('plan.request.sheet')).toHaveCount(0);
-    await expect(chorCard.getByTestId('browse.card.requested')).toHaveText('Anfrage gesendet');
     await expect(chorCard.getByTestId('browse.card.remove')).toHaveCount(0);
-    await expect(chorCard.getByTestId('browse.card.state')).toHaveText('Eingeschrieben');
-    const [stored] = await requestsOf(w.office, server);
-    expect(stored).toMatchObject({
-      kind: 'epochs.withdraw',
-      status: OverrideStatus.OVERRIDE_STATUS_PENDING,
-      studentName: NORA.name,
-      subject: 'Chor',
-      warnings: ['WINDOW_CLOSED'],
-      ownerRole: OwnerRole.OWNER_ROLE_COACH,
-      ownerNames: ['Lukas Meier'],
-    });
-    expect(await requestsOf(w.office, server)).toHaveLength(1);
-
-    // It reaches Lukas live: *1 Anfrage offen* in the coach list, the request in Nora's plan; the office has it too.
-    await expect(row.getByTestId('coach.row.requests')).toHaveText('1 Anfrage offen');
-    await row.click();
-    const asked = w.lukas.getByTestId('request.card');
-    await expect(asked).toHaveCount(1);
-    await expect(asked.getByTestId('request.what')).toHaveText(`${NORA.name} möchte aus «Chor» abgemeldet werden.`);
-    await expect(asked.getByTestId('request.warning')).toHaveText(['Einschreibefenster geschlossen']);
-    await expect(asked.getByTestId('request.owner')).toHaveText('Besitzer: Coach Lukas Meier');
-    await shot('UJ-15.E2', 'CoachPlans', w.lukas);
-    await expect(w.office.getByTestId('requests.row')).toHaveCount(1);
-    await expect(w.office.getByTestId('requests.row.owner')).toHaveText('Coach Lukas Meier');
-    expect(await noticeTexts(w.lukas)).toContain(
-      `${NORA.name} bittet darum, nach Fensterschluss aus «Chor» abgemeldet zu werden.`,
+    await expect(w.nora.getByTestId('plan.closed')).toHaveText(
+      'Die Einschreibefrist ist vorbei. Für eine Änderung sprich mit Lukas Meier (Coach).',
     );
-    await w.lukas.goto('/coachees');
-    await row.click();
+    await shot('UJ-15.E2', 'Browse', w.nora);
+    const held = (await planOf(w.nora, server)).byOffering.get(chor)!;
+    const rpc = await rawRpc(w.nora.request, server.url);
+    try {
+      const withdraw = (overrideReason: string) =>
+        firstValueFrom(
+          rpc.transport.request(PlanServiceDefinition, PlanServiceDefinition.methods.withdraw, {
+            idempotencyKey: crypto.randomUUID(),
+            studentId: '',
+            enrolmentId: held.id,
+            overrideReason,
+          }),
+        );
+      expect((await withdraw('')).warnings).toEqual(['WINDOW_CLOSED']);
+      expect(await outcome(withdraw('Ich will nicht mehr'))).toBe(`${GrpcStatus.PERMISSION_DENIED}:override`);
+    } finally {
+      rpc.close();
+    }
+    expect((await planOf(w.nora, server)).byOffering.get(chor)).toEqual(held);
     await server.quiesce();
     const before = { nora: await planChanged(NORA.email), mirjam: await planChanged(seed.people.mirjam.email) };
 
-    // Lukas approves with a reason: the request leaves both lists, Chor leaves Nora's plan live.
-    await asked.getByTestId('request.reason').fill('Im Coaching besprochen.');
-    await asked.getByTestId('request.approve').click();
-    await expect(w.lukas.getByTestId('request.card')).toHaveCount(0);
-    await expect(row.getByTestId('coach.row.requests')).toHaveCount(0);
-    await expect(w.office.getByTestId('requests.empty')).toHaveText('Keine offenen Anfragen.');
+    // Lukas opens Nora's search list from her plan: Entfernen asks for his reason, and Chor leaves Nora's plan live.
+    await w.lukas.goto('/coachees');
+    await w.lukas.getByTestId('coach.row').filter({ hasText: NORA.name }).click();
+    await shot('UJ-15.E2', 'CoachPlans', w.lukas);
+    await w.lukas.getByTestId('coach.enrol').click();
+    await w.lukas.getByTestId('plan.nav.search').click();
+    await w.lukas.getByTestId('browse.chip.free').click(); // also what she holds
+    await expect(w.lukas.getByTestId('browse.chip.free')).toHaveAttribute('aria-pressed', 'false');
+    await w.lukas.getByTestId('browse.q').fill('Chor');
+    await card(w.lukas, 'Chor').getByTestId('browse.card.remove').click();
+    await expect(w.lukas.getByTestId('plan.override.warning')).toHaveText(['Einschreibefenster geschlossen']);
+    await w.lukas.getByTestId('plan.override.confirm').click();
+    await expect(w.lukas.getByTestId('plan.override.reason.error')).toHaveText('Bitte eine Begründung angeben.');
+    await w.lukas.getByTestId('plan.override.reason').fill('Im Coaching besprochen.');
+    await w.lukas.getByTestId('plan.override.confirm').click();
+    await expect(w.lukas.getByTestId('plan.override.sheet')).toHaveCount(0);
     await expect(chorCard.getByTestId('browse.card.state')).toHaveCount(0);
-    await expect(chorCard.getByTestId('browse.card.requested')).toHaveCount(0);
     expect((await planOf(w.nora, server)).byOffering.has(chor)).toBe(false);
     await w.nora.goto('/');
     await expect(w.nora.getByTestId('week.title')).toBeVisible();
@@ -447,18 +431,14 @@ test.describe('UJ-15 remove', () => {
 
     // Nora and her mother are told who decided and why, with the neutral email Plan geändert; Lukas is not told.
     const reason = 'Begründung: «Im Coaching besprochen.»';
-    expect(await noticeTexts(w.nora)).toContain(
-      `Lukas Meier hat deine Anfrage angenommen: ${NORA.name} ist aus «Chor» abgemeldet. ${reason}`,
-    );
+    expect(await noticeTexts(w.nora)).toContain(`Lukas Meier hat dich aus «Chor» abgemeldet. ${reason}`);
     expect(await noticeTexts(mirjam)).toContain(`Lukas Meier hat ${NORA.firstName} aus «Chor» abgemeldet. ${reason}`);
     await server.quiesce();
     expect(await planChanged(NORA.email)).toBe(before.nora + 1);
     expect(await planChanged(seed.people.mirjam.email)).toBe(before.mirjam + 1);
-    expect((await noticeTexts(w.lukas)).filter((t) => t.includes('angenommen') || t.includes('Begründung'))).toEqual(
-      [],
-    );
+    expect((await noticeTexts(w.lukas)).filter((t) => t.includes('Begründung'))).toEqual([]);
 
-    // One audit row names the removal with its reason; the request is listed as decided.
+    // One audit row names the removal with its reason.
     await w.office.goto('/audit');
     const audit = w.office
       .getByTestId('audit.row')
@@ -467,15 +447,9 @@ test.describe('UJ-15 remove', () => {
     await expect(audit.getByTestId('audit.action.chip')).toHaveText('Ausnahme');
     await expect(audit.getByTestId('audit.actor')).toHaveText('Lukas Meier');
     await expect(audit.getByTestId('audit.change')).toHaveText('Abmeldung im Namen: Chor');
-    const [done] = await requestsOf(w.office, server, { decided: true });
-    expect(done).toMatchObject({
-      status: OverrideStatus.OVERRIDE_STATUS_APPROVED,
-      deciderName: 'Lukas Meier',
-      decisionReason: 'Im Coaching besprochen.',
-    });
   });
 
-  test('On a plan the coach confirmed there is no Entfernen after the window: the hint, a raw Withdraw answers plan_confirmed, no request, nobody told @UJ-15.E27', async ({
+  test('On a plan the coach confirmed there is no Entfernen after the window: the hint, a raw Withdraw answers plan_confirmed, nobody told @UJ-15.E27', async ({
     server,
     mail,
     newPage,
@@ -499,13 +473,12 @@ test.describe('UJ-15 remove', () => {
       'Dein Plan ist von deinem Coach bestätigt. Für eine Änderung wende dich an deinen Coach.',
     );
     await expect(chorCard.getByTestId('browse.card.remove')).toHaveCount(0);
-    await expect(chorCard.getByTestId('browse.card.requested')).toHaveCount(0);
     await shot('UJ-15.E27', 'Browse', w.nora);
     await w.nora.goto('/');
     await expect(w.nora.getByTestId('week.state')).toHaveText('Bestätigt von Lukas Meier');
     await shot('UJ-15.E27', 'MyWeek', w.nora);
 
-    // The raw Withdraw: plan_confirmed, not window_closed; nothing changes and no request exists.
+    // The raw Withdraw: plan_confirmed, not window_closed; nothing changes.
     const held = (await planOf(w.nora, server)).byOffering.get(chor)!;
     const rpc = await rawRpc(w.nora.request, server.url);
     try {
@@ -515,8 +488,6 @@ test.describe('UJ-15 remove', () => {
             idempotencyKey: crypto.randomUUID(),
             studentId: '',
             enrolmentId: held.id,
-            sendRequest: true,
-            requestReason: '',
             overrideReason: '',
           }),
         ),
@@ -527,14 +498,6 @@ test.describe('UJ-15 remove', () => {
     }
     await server.quiesce();
     expect((await planOf(w.nora, server)).byOffering.get(chor)).toEqual(held);
-    expect(await requestsOf(w.office, server)).toEqual([]);
-    expect(await requestsOf(w.lukas, server)).toEqual([]);
-    await w.office.goto('/requests');
-    await expect(w.office.getByTestId('requests.empty')).toHaveText('Keine offenen Anfragen.');
-    await w.lukas.goto('/coachees');
-    await expect(
-      w.lukas.getByTestId('coach.row').filter({ hasText: NORA.name }).getByTestId('coach.row.requests'),
-    ).toHaveCount(0);
     expect(await mail.recipients()).toEqual(before);
   });
 });

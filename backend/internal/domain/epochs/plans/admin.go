@@ -12,13 +12,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -451,10 +449,8 @@ func confirmed(ctx context.Context, tx pgx.Tx, offeringID string) (n int, err er
 	return n, err
 }
 
-// EnrolOverMaximum enrols a student in a full offering with a reason. The school admin and the offering's teachers own
-// the rule and enrol at once (UJ-17.S45); the student's coach, who may not override it, sends the same call as a request
-// to the offering's teachers (send_request, slice 2D.4; UJ-16.S24), who approve it in the participant list or decline it,
-// and the school admin decides it as well.
+// EnrolOverMaximum enrols a student in a full offering with a reason. The school admin and the offering's teachers own the rule
+// (UJ-17.S45); anyone else is refused and talks to them (UJ-16.S24).
 func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.EnrolOverMaximumRequest) (*epochsv1.EnrolOverMaximumResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -478,16 +474,7 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 			}
 		}
 		if !owner {
-			// Not the owner of the rule: her coach's request goes to the owner; anyone else is refused.
-			if !req.GetSendRequest() {
-				return status.Error(codes.PermissionDenied, "override")
-			}
-			if ok, err := actsForStudent(ctx, tx, now, p, req.GetStudentId(), true); err != nil || !ok {
-				if err == nil {
-					err = status.Error(codes.PermissionDenied, "student")
-				}
-				return err
-			}
+			return status.Error(codes.PermissionDenied, "override")
 		}
 		l, planID, err := lockForOffice(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
 		if err != nil {
@@ -507,22 +494,11 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 		if state == Confirmed {
 			return status.Error(codes.AlreadyExists, "enrolled")
 		}
-		if owner {
-			if err := a.enrolOver(ctx, tx, p, now, l, planID, enrolment, req.GetStudentId(), reason, nil, taken); err != nil {
-				return err
-			}
-			out.Offering, err = a.roster(ctx, tx, p, now, l.id)
+		if err := a.enrolOver(ctx, tx, p, now, l, planID, enrolment, req.GetStudentId(), reason, taken); err != nil {
 			return err
 		}
-		// A message of two strings always marshals.
-		payload, _ := proto.Marshal(&epochsv1.EnrolOverMaximumRequest{OfferingId: l.id, StudentId: req.GetStudentId()})
-		id, _, err := a.s.overrides.Ask(ctx, tx, now, override.New{Kind: KindOverMaximumRequest, Payload: payload, Warnings: []string{WarnCapacity},
-			StudentID: req.GetStudentId(), TargetID: l.id, Requester: p.UserID, Reason: reason})
-		if err != nil {
-			return err
-		}
-		out.Requested, out.RequestId = true, id
-		return nil
+		out.Offering, err = a.roster(ctx, tx, p, now, l.id)
+		return err
 	})
 	if err != nil {
 		return nil, a.s.done("enrolling over the maximum", err)
@@ -533,34 +509,9 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 	return out, nil
 }
 
-// replayOverMaximum runs the stored enrolment as the decider, with her reason (slice 2D.4): the school admin or a teacher
-// of the offering.
-func (a *AdminService) replayOverMaximum(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r override.Request, reason string, skip []string) error {
-	l, planID, err := lockForOffice(ctx, tx, now, r.TargetID, r.StudentID)
-	if err != nil {
-		return err
-	}
-	taken, err := confirmed(ctx, tx, l.id)
-	if err != nil {
-		return err
-	}
-	if taken < l.max {
-		// A place was freed meanwhile: the enrolment needs no exception any more, so it is not replayed as one.
-		return status.Error(codes.FailedPrecondition, "not_full")
-	}
-	enrolment, state, err := held(ctx, tx, planID, l.id)
-	if err != nil {
-		return err
-	}
-	if state == Confirmed {
-		return status.Error(codes.AlreadyExists, "enrolled")
-	}
-	return a.enrolOver(ctx, tx, decider, now, l, planID, enrolment, r.StudentID, reason, skip, taken)
-}
-
 // enrolOver enrols the student in the full offering over its maximum with the reason, audits and tells everyone
-// concerned except `skip`.
-func (a *AdminService) enrolOver(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, l offeringLock, planID, enrolment, student, reason string, skip []string, taken int) error {
+// concerned.
+func (a *AdminService) enrolOver(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, l offeringLock, planID, enrolment, student, reason string, taken int) error {
 	// The warnings of the pick are kept as the badge: the decider accepts them in the same step.
 	e, err := epochOf(ctx, tx, now, l.epoch)
 	if err != nil {
@@ -596,7 +547,7 @@ func (a *AdminService) enrolOver(ctx context.Context, tx pgx.Tx, p session.Princ
 		Reason: reason, Override: true}); err != nil {
 		return err
 	}
-	return a.tell(ctx, tx, p, now, student, outcomeOver, l, skip...)
+	return a.tell(ctx, tx, p, now, student, outcomeOver, l)
 }
 
 // clashes tells whether another active enrolment of the plan overlaps the offering in real time.

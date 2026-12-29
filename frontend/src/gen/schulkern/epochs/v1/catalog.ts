@@ -664,8 +664,7 @@ export interface CancelOfferingRequest {
   offeringId: string;
   /**
    * The reason: the school admin's to cancel an offering with enrolments after its epoch started
-   * (EPOCH_STARTED), or a teacher's, required, to ask the school admin to cancel an offering with
-   * enrolments; at most 500 characters.
+   * (EPOCH_STARTED); at most 500 characters.
    */
   overrideReason: string;
   /** The optional message to the people told, at most 200 characters. */
@@ -689,15 +688,13 @@ export interface CancelOfferingResponse {
   warnings: string[];
   /** The enrolments the cancel ends (pending, requested, confirmed or waitlisted), counted before it. */
   enrolments: number;
-  /** The cancel was stored as a request (request_id) to the school admin, whose reason is override_reason; the offering is unchanged. */
-  requested: boolean;
-  /** The ID of the request to the school admin (UUID); empty unless requested. */
-  requestId: string;
   /**
-   * The cancel goes the way of an offering with enrolments: a teacher's is a request, and `only_if_empty` holds it back. It says so of every
-   * offering to a caller whom a pickup restriction names, also with enrolments = 0 (REQ-CUST-SAFE-012).
+   * The cancel goes the way of an offering with enrolments: only the school admin cancels it, and `only_if_empty` holds it back. It says so
+   * of every offering to a caller whom a pickup restriction names, also with enrolments = 0 (REQ-CUST-SAFE-012).
    */
   held: boolean;
+  /** The names of the school admins, whom a teacher talks to about an offering she may not cancel herself; filled in her preview only. */
+  deciderNames: string[];
 }
 
 /** The days and the window of an epoch as the form edits them. */
@@ -6259,7 +6256,7 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
 };
 
 function createBaseCancelOfferingResponse(): CancelOfferingResponse {
-  return { offering: undefined, warnings: [], enrolments: 0, requested: false, requestId: "", held: false };
+  return { offering: undefined, warnings: [], enrolments: 0, held: false, deciderNames: [] };
 }
 
 export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
@@ -6273,14 +6270,11 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
     if (message.enrolments !== 0) {
       writer.uint32(24).int32(message.enrolments);
     }
-    if (message.requested !== false) {
-      writer.uint32(32).bool(message.requested);
-    }
-    if (message.requestId !== "") {
-      writer.uint32(42).string(message.requestId);
-    }
     if (message.held !== false) {
       writer.uint32(48).bool(message.held);
+    }
+    for (const v of message.deciderNames) {
+      writer.uint32(58).string(v!);
     }
     return writer;
   },
@@ -6322,28 +6316,20 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
             message.enrolments = reader.int32();
             continue;
           }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.requested = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.requestId = reader.string();
-            continue;
-          }
           case 6: {
             if (tag !== 48) {
               break;
             }
 
             message.held = reader.bool();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.deciderNames.push(reader.string());
             continue;
           }
         }
@@ -6363,13 +6349,12 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
       offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined,
       warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
       enrolments: isSet(object.enrolments) ? globalThis.Number(object.enrolments) : 0,
-      requested: isSet(object.requested) ? globalThis.Boolean(object.requested) : false,
-      requestId: isSet(object.requestId)
-        ? globalThis.String(object.requestId)
-        : isSet(object.request_id)
-        ? globalThis.String(object.request_id)
-        : "",
       held: isSet(object.held) ? globalThis.Boolean(object.held) : false,
+      deciderNames: globalThis.Array.isArray(object?.deciderNames)
+        ? object.deciderNames.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.decider_names)
+        ? object.decider_names.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -6384,14 +6369,11 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
     if (message.enrolments !== 0) {
       obj.enrolments = Math.round(message.enrolments);
     }
-    if (message.requested !== false) {
-      obj.requested = message.requested;
-    }
-    if (message.requestId !== "") {
-      obj.requestId = message.requestId;
-    }
     if (message.held !== false) {
       obj.held = message.held;
+    }
+    if (message.deciderNames?.length) {
+      obj.deciderNames = message.deciderNames;
     }
     return obj;
   },
@@ -6406,9 +6388,8 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
       : undefined;
     message.warnings = object.warnings?.map((e) => e) || [];
     message.enrolments = object.enrolments ?? 0;
-    message.requested = object.requested ?? false;
-    message.requestId = object.requestId ?? "";
     message.held = object.held ?? false;
+    message.deciderNames = object.deciderNames?.map((e) => e) || [];
     return message;
   },
 };
@@ -8878,14 +8859,11 @@ export const CatalogServiceDefinition = {
     /**
      * Cancels a released offering (*Angebot absagen*).
      * The teachers of it and the school admin. INVALID_ARGUMENT "offering_id", "idempotency_key",
-     * "override_reason" (over 500 characters, or empty when a teacher asks to cancel an offering with
-     * enrolments), "message" (over 200). NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED
+     * "override_reason" (over 500 characters), "message" (over 200). NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED
      * "not_teacher" for a teacher who does not teach it. FAILED_PRECONDITION "cancelled" for a cancelled
      * one and "draft" for a draft (a draft is changed, never cancelled: no family saw it). An offering that
      * holds enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
-     * (a teacher's cancel of such an offering is a request to the school admin with her override_reason,
-     * required; nothing is cancelled until the school admin approves it in the list of
-     * requests): its enrolments end as cancelled, so the window is free again in those plans, and the
+     * (PERMISSION_DENIED "enrolments" for a teacher; her preview names the school admins to talk to): its enrolments end as cancelled, so the window is free again in those plans, and the
      * families of the students, their coaches and its teachers are told once each (portal and neutral
      * email, with the optional message). When it holds enrolments and its epoch has started, the soft rule
      * EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit

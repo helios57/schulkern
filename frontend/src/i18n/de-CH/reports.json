@@ -91,7 +91,6 @@
   "uncounted.withdrawn": "Abgebrochen · {n} WS",
   "uncounted.withdrawn.nohours": "Abgebrochen",
   "uncounted.withdrawn.text": "Am {day} abgemeldet. Ohne Abschlussblatt.",
-  "uncounted.withdrawn.approved": "Am {day} abgemeldet, angenommen von {name}. Ohne Abschlussblatt.",
   "uncounted.trial": "Schnuppern",
   "uncounted.trial.text": "Ohne Wochenstunden und ohne Abschluss.",
   "uncounted.study": "Ohne WS",

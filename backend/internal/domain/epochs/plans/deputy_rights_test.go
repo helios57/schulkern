@@ -112,15 +112,9 @@ func TestCoachDeputy_decisions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// After the window: the student's removal request goes to the coach and the deputy; the deputy removes with a reason.
+	// After the window: the deputy removes with a reason in her period, and not after it.
 	w.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
 	d.period("in")
-	if asked, err := w.withdraw(w.studentUser, id, func(r *epochsv1.WithdrawRequest) { r.SendRequest = true }); err != nil || !asked.Requested {
-		t.Fatalf("the request: %v %v", asked, err)
-	}
-	if w.noticeCount(plans.KindWithdrawRequestedSelf, w.outsider) != 1 || w.noticeCount(plans.KindWithdrawRequestedSelf, w.coach) != 1 {
-		t.Fatal("the owners of the request")
-	}
 	d.period("after")
 	if _, err := w.withdraw(w.outsider, id, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "Lager" }); err == nil ||
 		w.count(`SELECT count(*) FROM enrolments WHERE enrolment_id = $1::uuid AND status = 'CANCELLED'`, id) != 0 {

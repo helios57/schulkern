@@ -133,7 +133,6 @@ a{color:inherit}
           <div class="sk-sm sk-strong" role="status">{{note}}</div>
         </sc-if>
         <span>Keine offenen Anfragen.</span>
-        <sc-if value="{{modules}}" hint-placeholder-val="{{ true }}"><a href="Enrolments.dc.html" class="sk-btn">Zu den Einschreibungen</a></sc-if>
       </div>
     </sc-if>
 
@@ -165,33 +164,13 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"halbtage":{"editor":"enum","default":"aus","options":["aus","Belegung an"],"section":"Board state"},"anfragen":{"editor":"enum","default":"Module","options":["Module","Absenz und Bus","Lehrperson: Anmeldung nach der Frist","Schulleitung: Aufnahme und Helfereinsatz","Export mit fehlenden Angaben"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"halbtage":{"editor":"enum","default":"aus","options":["aus","Belegung an"],"section":"Board state"},"anfragen":{"editor":"enum","default":"Absenz und Bus","options":["Absenz und Bus","Lehrperson: Anmeldung nach der Frist","Schulleitung: Aufnahme und Helfereinsatz","Export mit fehlenden Angaben"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
       sel: 'r1', open: false, reason: '', reasonErr: false, note: '',
-      pending: [
-        {
-          id: 'r1', ini: 'LM', who: 'Lukas Meier', whoRole: 'Coach', forWho: 'Lara Wenger, OS 7',
-          what: 'Einschreiben ins Robotik-Labor · G1 statt Töpfern', slot: 'Di 13:30–14:30 · 1 WS · Epoche 2', when: '27.10.2026, 11:20',
-          warns: [{ short: 'Angebot voll', title: 'Angebot voll', text: '8 von 8 Plätzen sind belegt. Lara steht seit der Ziehung auf der Warteliste.' }],
-          effect: 'Robotik-Labor 9 statt 8 Teilnehmende · Töpfern 6 statt 7',
-          owner: 'Simon Hunziker', ownerRole: 'Lehrperson des Angebots', done: 'Lara Wenger ist im Robotik-Labor eingeschrieben.'
-        },
-        {
-          id: 'r2', ini: 'RW', who: 'Reto Wyss', whoRole: 'Vater', forWho: 'Mael Wyss, 4. Klasse',
-          what: 'Abmelden von Werken', slot: 'Do 13:30–14:30 · 1 WS · Epoche 2', when: '26.10.2026, 19:12',
-          warns: [{ short: 'Fenster geschlossen', title: 'Einschreibefenster geschlossen', text: 'Das Fenster für Epoche 2 schloss am 09.10.2026 um 18:00. Danach entscheidet der Coach über eine Abmeldung.' }],
-          effect: 'Do 13:30 wird in Maels Plan frei · Werken 8 statt 9 Teilnehmende',
-          owner: 'Lukas Meier', ownerRole: 'Coach von Mael', done: 'Mael Wyss ist von Werken abgemeldet.'
-        }
-      ],
-      decided: [
-        { who: 'Ursula Aebi für Tim Aebi, OS 7', what: 'Abmelden von Handarbeit · Di 11:00–12:00', warn: 'Einschreibefenster geschlossen', ok: true, by: 'Lukas Meier, Coach', at: '26.10.2026, 15:12', reason: 'Wechsel in der ersten Woche mit dem Coach abgesprochen' },
-        { who: 'Simon Hunziker für Milan Kovac, OS 9', what: 'Einschreiben in Holzwerkstatt II · Di 13:30–15:45', warn: 'Angebot voll (12 von 12)', ok: false, by: 'Lukas Meier, Lehrperson des Angebots', at: '26.10.2026, 09:30', reason: 'Der Werkraum hat nur 12 Arbeitsplätze.' },
-        { who: 'Carla Bianchi für Luca Bianchi, OS 8', what: 'Abmelden von Berufswahl · Di 08:30–09:30', warn: 'Einschreibefenster geschlossen', ok: true, by: 'Lukas Meier, Coach', at: '26.10.2026, 08:05', reason: 'Mit Luca und der Familie im Coaching besprochen' }
-      ]
+      pending: [], decided: []
     };
   }
   renderVals() {
@@ -199,11 +178,10 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     // the requests of the features comm and admissions
-    const kind = this.props.anfragen ?? 'Module';
+    const kind = this.props.anfragen ?? 'Absenz und Bus';
     const teacher = kind === 'Lehrperson: Anmeldung nach der Frist', daily = kind === 'Absenz und Bus';
     if (this._kind !== kind) {
       const before = this._kind; this._kind = kind;
-      if (before === undefined) this._own = { pending: st.pending, decided: st.decided };
       const late = [{
         id: 'c1', ini: 'SW', who: 'Sandra Wyss', whoRole: 'Mutter', forWho: 'Mael Wyss, 4. Klasse', what: 'Anmelden zum Herbstwaldausflug', slot: 'Di 06.10.2026 · Regenstiefel: Ja', when: '03.10.2026, 09:14',
         warns: [{ short: 'Frist abgelaufen', title: 'Anmeldefrist abgelaufen', text: 'Die Frist war am 02.10.2026. Nachricht: «Wir haben den Brief erst heute gesehen.»' }],
@@ -232,8 +210,8 @@ class Component extends DCLogic {
         effect: 'Andrea Brunner kann die Datei herunterladen. Die fehlenden Felder bleiben leer.',
         owner: 'Karin Tobler', ownerRole: 'Schulleitung', done: 'Andrea Brunner kann die Statistik jetzt herunterladen.'
       }];
-      const list = teacher ? late : daily ? day : kind === 'Export mit fehlenden Angaben' ? gaps : kind === 'Module' ? this._own.pending : school;
-      Object.assign(st, { pending: list, decided: kind === 'Module' ? this._own.decided : daily ? dayDone : [], sel: list[0].id, open: before === undefined ? st.open : false, reason: '', reasonErr: false, note: '' });
+      const list = teacher ? late : daily ? day : kind === 'Export mit fehlenden Angaben' ? gaps : school;
+      Object.assign(st, { pending: list, decided: daily ? dayDone : [], sel: list[0].id, open: before === undefined ? st.open : false, reason: '', reasonErr: false, note: '' });
     }
     const cur = st.pending.find((r) => r.id === st.sel) || st.pending[0] || null;
     const decide = (ok) => () => {
@@ -266,11 +244,11 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1340px',
-      teacher: teacher, office: !teacher, isAdmin: !teacher && !daily, modules: kind === 'Module', extends: !!(cur && cur.extend),
+      teacher: teacher, office: !teacher, isAdmin: !teacher && !daily, extends: !!(cur && cur.extend),
       who: teacher ? 'Lukas Meier' : daily ? 'Andrea Brunner' : 'Karin Tobler', ini: teacher ? 'LM' : daily ? 'AB' : 'KT', role: teacher ? 'Lehrperson und Coach' : daily ? 'Sekretariat' : 'Schulleitung',
       backTo: teacher ? 'Announcements.dc.html' : 'Dashboard.dc.html', backName: teacher ? 'Mitteilungen' : 'Übersicht',
       lead: teacher ? 'Hier stehen Anmeldungen zu deinen Anlässen, die nach der Frist gekommen sind. Du entscheidest, mit Begründung.'
-        : 'Wer eine Regel nicht selbst übersteuern darf, schickt eine Anfrage. Die zuständige Person nimmt sie an oder weist sie zurück, mit Begründung.' + (kind === 'Module' ? ' Beispiele sind eine Abmeldung nach dem Einschreibefenster oder ein Platz über dem Maximum. Einschreibungen mit Warnung stehen nicht hier: Über sie entscheidet die Lehrperson oder der Coach.' : ''),
+        : 'Wer eine Regel nicht selbst übersteuern darf, schickt eine Anfrage. Die zuständige Person nimmt sie an oder weist sie zurück, mit Begründung.',
       told: cur && cur.told ? cur.told : 'Wer gefragt hat und die betroffene Familie werden über den Entscheid informiert.',
       openLabel: n === 1 ? '1 offene Anfrage' : n + ' offene Anfragen',
       note: st.note, hasNote: !!st.note, same: cur && cur.same ? cur.same : '', hasSame: !!(cur && cur.same),

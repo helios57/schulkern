@@ -64,8 +64,6 @@ import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
 import { formatWs, parseWs } from '../../../core/settings/bands';
-import { RequestList } from '../../../core/requests/request-list';
-import { RequestsApi } from '../../../core/requests/requests.api';
 import { WayBack } from '../../../core/way-back';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { CoachingUnplaced } from '../coaching/coaching-unplaced';
@@ -131,7 +129,6 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     PeopleSearch,
     PlanNotes,
     PrintButton,
-    RequestList,
     RouterLink,
     SpecialSlot,
     StudentFeedbackCard,
@@ -178,9 +175,6 @@ export class CoachPage {
   /** The offerings of the child's enrolments that an appointment overlaps: their cards carry the mark *Überschneidung*. */
   protected readonly overlapped = computed(() => overlappedOfferings(this.coaching.list()));
   private readonly decide = inject(DecideApi);
-  private readonly requests = inject(RequestsApi);
-  /** The open requests to the coach per student (slice 2D.4): *1 Anfrage offen* in the list. */
-  private readonly asked = signal<ReadonlyMap<string, number>>(new Map());
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly go = injectOwnNavigation();
@@ -538,20 +532,6 @@ export class CoachPage {
       this.coachingApi.appointments();
       void untracked(() => this.load());
     });
-    // A request was made or decided: the counts of the list follow.
-    effect(() => {
-      this.requests.changes();
-      untracked(() =>
-        this.requests.list().then(
-          (open) => {
-            const counts = new Map<string, number>();
-            for (const r of open) counts.set(r.studentId, (counts.get(r.studentId) ?? 0) + 1);
-            this.asked.set(counts);
-          },
-          (error: unknown) => console.warn('the requests did not load', error),
-        ),
-      );
-    });
   }
 
   /** "In Stellvertretung für Lukas Meier · bis 13.11.2026". */
@@ -559,11 +539,6 @@ export class CoachPage {
     const l = d.lastDay;
     const last = l ? `${String(l.day).padStart(2, '0')}.${String(l.month).padStart(2, '0')}.${l.year}` : '';
     return this.i18n.t('epochs.coach.deputy.title', { coach: d.coachName, last });
-  }
-
-  /** The open requests about a coachee that her coach decides. */
-  protected requestsOf(c: Coachee): number {
-    return this.asked().get(c.studentId) ?? 0;
   }
 
   /** One load of the list at a time, plus one follow-up: an older answer never lands after a newer one (issue 181). */

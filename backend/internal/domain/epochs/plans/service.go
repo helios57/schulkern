@@ -26,9 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
-	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
-	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -70,8 +68,6 @@ type Service struct {
 	// factsChanged tells the live streams of these accounts that what they may see changed (AuthzFactsChanged); nil in a
 	// test that has no stream.
 	factsChanged func(ctx context.Context, userIDs []string)
-	// overrides holds the requests to the owners of soft rules (slice 2D.4): this service registers its kinds there.
-	overrides *override.Registry
 	// halfDays is what the installation knows about the half-days of the students (milestone 5B); nil knows nothing.
 	halfDays *halfdays.Hooks
 }
@@ -575,8 +571,6 @@ func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string
 		       `+rankSQL+`,
 		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
-		       EXISTS (SELECT 1 FROM override_requests q WHERE q.status = 'PENDING' AND q.kind = '`+KindWithdrawRequest+`'
-		               AND q.student_id = pl.student_id AND q.target_id = en.offering_id),
 		       `+modules.LivedKind+` = 'STUDY_TIME' OR m.excluded_from_evaluation, m.excluded_from_evaluation, en.quiet
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		WHERE en.plan_id = ANY($1::uuid[]) AND en.status <> 'CANCELLED'
@@ -592,7 +586,7 @@ func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string
 		// uncounted: study time and a module that does not count in the evaluation are no module of the meter; the latter is in no sum.
 		var uncounted, excluded bool
 		if err := r.Scan(&id, &en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.Drawn,
-			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &en.RemovalRequested, &uncounted, &excluded, &en.Quiet); err != nil {
+			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &uncounted, &excluded, &en.Quiet); err != nil {
 			return struct{}{}, err
 		}
 		plan := of[id]
@@ -1156,9 +1150,6 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 	if !isUUID(req.GetEnrolmentId()) {
 		return nil, status.Error(codes.InvalidArgument, "enrolment_id")
 	}
-	if utf8.RuneCountInString(strings.TrimSpace(req.GetRequestReason())) > MaxReason {
-		return nil, status.Error(codes.InvalidArgument, "request_reason")
-	}
 	if utf8.RuneCountInString(strings.TrimSpace(req.GetOverrideReason())) > MaxReason {
 		return nil, status.Error(codes.InvalidArgument, "override_reason")
 	}
@@ -1171,7 +1162,7 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if err != nil {
 			return err
 		}
-		return s.withdrawIn(ctx, tx, now, p, student, staff, req, nil, out)
+		return s.withdrawIn(ctx, tx, now, p, student, staff, req, out)
 	})
 	// A warning is an answer, not a change: it was held back, nothing is stored, and the same key may come again with a reason.
 	if err != nil && !errors.Is(err, errWarned) {
@@ -1237,7 +1228,7 @@ func ownsRemoval(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 // withdrawIn is Withdraw in the caller's transaction, also for the replay of an approved request (skip are the people who asked,
 // whom the approval already told).
 func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, staff bool,
-	req *epochsv1.WithdrawRequest, skip []string, out *epochsv1.WithdrawResponse) error {
+	req *epochsv1.WithdrawRequest, out *epochsv1.WithdrawResponse) error {
 	// The plan and the offering first (lock.go), so the promotion below sees what Enrol and DecideEnrolment committed.
 	if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
 		return err
@@ -1256,7 +1247,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		return err
 	}
 	// A confirmed plan is binding, also after the window: the answer is the way to the coach, never a closed
-	// window and never an offer of a removal request (slice 2D.6; owner, 2026-12-10). Staff are not refused.
+	// window (slice 2D.6; owner, 2026-12-10). Staff are not refused.
 	if !staff {
 		if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
 			return err
@@ -1283,12 +1274,12 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		return err
 	}
 	// A pending enrolment holds no place: the student takes it back at any time. Any other removal needs the open
-	// window; after it the coach owns the rule (a soft rule: a warning, a request to the coach, an override).
+	// window; after it the coach owns the rule (a soft rule: a warning, an override).
 	reason := strings.TrimSpace(req.GetOverrideReason())
 	overridden := false
 	var answer error
 	var held []string
-	// A trial is removed entirely at any time, without a window, a request or a workload warning (slice 2F.8; REQ-CUST-ACAD-021).
+	// A trial is removed entirely at any time, without a window or a workload warning (slice 2F.8; REQ-CUST-ACAD-021).
 	if state != Pending && !trial {
 		closed, err := openWindow(e, now)
 		if err != nil {
@@ -1329,27 +1320,11 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 				return status.Error(codes.PermissionDenied, "override")
 			case reason != "":
 				overridden = true
-			// The owner of the rule does not ask herself: she gets the warning and removes it with her reason.
-			case req.GetSendRequest() && !owner:
-				// A message of two strings always marshals.
-				payload, _ := proto.Marshal(&epochsv1.WithdrawRequest{StudentId: student, EnrolmentId: req.GetEnrolmentId()})
-				id, created, err := s.overrides.Ask(ctx, tx, now, override.New{Kind: KindWithdrawRequest, Payload: payload, Warnings: []string{WarnWindowClosed},
-					StudentID: student, TargetID: offeringID, Requester: p.UserID, Reason: strings.TrimSpace(req.GetRequestReason())})
-				if err != nil {
-					return err
-				}
-				if created {
-					// The student's circle and the office see the request on the plan at once.
-					if err := s.requestChanged(ctx, tx, now, student, p.UserID); err != nil {
-						return err
-					}
-				}
-				out.Requested, out.RequestId = true, id
 			default:
 				out.Warnings, answer = held, errWarned
 			}
 			if !overridden {
-				// An answer, not a removal: the plan as it is; a warning is held back, a request is kept.
+				// An answer, not a removal: the plan as it is.
 				if out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID); err != nil {
 					return err
 				}
@@ -1373,8 +1348,6 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 			return err
 		}
 	}
-	// A decided request is the removal it asked for, also if the window is open again by the time it is replayed.
-	overridden = overridden || (len(skip) > 0 && reason != "")
 	switch {
 	case trial && staff:
 		// Entirely removed: the family, the coach and the offering's teachers are told, the plan keeps its state.
@@ -1393,7 +1366,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		if err := s.touched(ctx, tx, now, student, offeringID); err != nil {
 			return err
 		}
-		if err := s.removedAfterWindow(ctx, tx, p, now, student, offeringID, reason, skip, auditWarnings); err != nil {
+		if err := s.removedAfterWindow(ctx, tx, p, now, student, offeringID, reason, auditWarnings); err != nil {
 			return err
 		}
 	case staff:
@@ -1442,18 +1415,4 @@ func (s *Service) leavesLow(ctx context.Context, tx pgx.Tx, now time.Time, stude
 	}
 	out.TotalTenths, out.MinTenths = total, minimum
 	return true, nil
-}
-
-// requestChanged tells the plan's live streams of a removal request: the requester, the student's circle, the office and
-// every teacher.
-func (s *Service) requestChanged(ctx context.Context, tx pgx.Tx, now time.Time, student, requester string) error {
-	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
-	if err != nil {
-		return err
-	}
-	scopes := []string{events.UserScope(requester)}
-	for _, u := range circle {
-		scopes = append(scopes, events.UserScope(u))
-	}
-	return planChanged(ctx, tx, now, scopes, student)
 }

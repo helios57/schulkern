@@ -885,8 +885,6 @@ type Enrolment struct {
 	// Entered by staff on the student's behalf (slice 2C.3): the name of the person; empty when the student
 	// or a guardian picked it.
 	EnteredByName string `protobuf:"bytes,13,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
-	// A request to remove this enrolment after the window is open (slice 2D.4; UJ-15.E2): *Anfrage gesendet*.
-	RemovalRequested bool `protobuf:"varint,14,opt,name=removal_requested,json=removalRequested,proto3" json:"removal_requested,omitempty"`
 	// It came with a copy of the offering, and the family sees it only once the coach confirms the plan (REQ-CUST-ACAD-104). Never sent to the
 	// family.
 	Quiet bool `protobuf:"varint,15,opt,name=quiet,proto3" json:"quiet,omitempty"`
@@ -1002,13 +1000,6 @@ func (x *Enrolment) GetEnteredByName() string {
 		return x.EnteredByName
 	}
 	return ""
-}
-
-func (x *Enrolment) GetRemovalRequested() bool {
-	if x != nil {
-		return x.RemovalRequested
-	}
-	return false
 }
 
 func (x *Enrolment) GetQuiet() bool {
@@ -2523,7 +2514,7 @@ func (x *ConvertTrialResponse) GetPlan() *Plan {
 	return nil
 }
 
-// Removes an enrolment, or after the enrolment window asks for its removal.
+// Removes an enrolment.
 type WithdrawRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
@@ -2533,16 +2524,9 @@ type WithdrawRequest struct {
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The ID of the enrolment to remove.
 	EnrolmentId string `protobuf:"bytes,3,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
-	// After the enrolment window (slice 2D.4; UJ-15.E2): without send_request or override_reason nothing is removed and
-	// the answer lists the warning WINDOW_CLOSED. send_request stores the removal as a request to the student's coach
-	// (and the school admin), with the optional request_reason (at most 500 characters). override_reason (required,
-	// at most 500 characters) removes it at once for the owner of the rule, the student's coach or the school admin,
-	// also from a plan the coach confirmed (it stays confirmed); PERMISSION_DENIED "override" for anyone else.
-	SendRequest bool `protobuf:"varint,4,opt,name=send_request,json=sendRequest,proto3" json:"send_request,omitempty"`
-	// The optional reason sent with a removal request (send_request); at most 500 characters.
-	RequestReason string `protobuf:"bytes,5,opt,name=request_reason,json=requestReason,proto3" json:"request_reason,omitempty"`
-	// The reason a staff member gives to remove the enrolment after the window (ADR-23); required for that,
-	// at most 500 characters.
+	// After the enrolment window (UJ-15.E2) nothing is removed without it, and the answer lists the warning WINDOW_CLOSED. With it (at most 500
+	// characters) the owner of the rule, the student's coach or the school admin, removes it at once, also from a plan the coach confirmed
+	// (it stays confirmed); PERMISSION_DENIED "override" for anyone else.
 	OverrideReason string `protobuf:"bytes,6,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
 	View          *v1.Role `protobuf:"varint,7,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
@@ -2601,20 +2585,6 @@ func (x *WithdrawRequest) GetEnrolmentId() string {
 	return ""
 }
 
-func (x *WithdrawRequest) GetSendRequest() bool {
-	if x != nil {
-		return x.SendRequest
-	}
-	return false
-}
-
-func (x *WithdrawRequest) GetRequestReason() string {
-	if x != nil {
-		return x.RequestReason
-	}
-	return ""
-}
-
 func (x *WithdrawRequest) GetOverrideReason() string {
 	if x != nil {
 		return x.OverrideReason
@@ -2637,10 +2607,6 @@ type WithdrawResponse struct {
 	// The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED", or "WORKLOAD_LOW" (slice 2F.8); the
 	// coach's removal below the minimum is done and answers "WORKLOAD_LOW" as a hint (the plan no longer holds the enrolment).
 	Warnings []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
-	// The removal was stored as a request (request_id), which is open until the owner decides.
-	Requested bool `protobuf:"varint,3,opt,name=requested,proto3" json:"requested,omitempty"`
-	// The ID of the removal request; empty unless requested is true.
-	RequestId string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	// With the warning WORKLOAD_LOW: the plan's total after the removal and the minimum of the student's target, both in
 	// tenths of a WS; 0 otherwise (slice 2F.8).
 	TotalTenths int32 `protobuf:"varint,5,opt,name=total_tenths,json=totalTenths,proto3" json:"total_tenths,omitempty"`
@@ -2692,20 +2658,6 @@ func (x *WithdrawResponse) GetWarnings() []string {
 		return x.Warnings
 	}
 	return nil
-}
-
-func (x *WithdrawResponse) GetRequested() bool {
-	if x != nil {
-		return x.Requested
-	}
-	return false
-}
-
-func (x *WithdrawResponse) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
 }
 
 func (x *WithdrawResponse) GetTotalTenths() int32 {
@@ -3041,7 +2993,9 @@ type SearchOfferingsResponse struct {
 	// Who enrols the student, as in GetPlanResponse.
 	EnrolledBy EnrolledBy `protobuf:"varint,9,opt,name=enrolled_by,json=enrolledBy,proto3,enum=schulkern.epochs.v1.EnrolledBy" json:"enrolled_by,omitempty"`
 	// The account of the coach, as in GetPlanResponse.
-	CoachUserId   string `protobuf:"bytes,10,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	CoachUserId string `protobuf:"bytes,10,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	// The name of the coach; empty for none.
+	CoachName     string `protobuf:"bytes,11,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3142,6 +3096,13 @@ func (x *SearchOfferingsResponse) GetEnrolledBy() EnrolledBy {
 func (x *SearchOfferingsResponse) GetCoachUserId() string {
 	if x != nil {
 		return x.CoachUserId
+	}
+	return ""
+}
+
+func (x *SearchOfferingsResponse) GetCoachName() string {
+	if x != nil {
+		return x.CoachName
 	}
 	return ""
 }
@@ -3387,7 +3348,9 @@ type GetOfferingInfoResponse struct {
 	// Who enrols the student, as in GetPlanResponse.
 	EnrolledBy EnrolledBy `protobuf:"varint,16,opt,name=enrolled_by,json=enrolledBy,proto3,enum=schulkern.epochs.v1.EnrolledBy" json:"enrolled_by,omitempty"`
 	// The account of the coach, as in GetPlanResponse.
-	CoachUserId   string `protobuf:"bytes,17,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	CoachUserId string `protobuf:"bytes,17,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	// The name of the coach; empty for none.
+	CoachName     string `protobuf:"bytes,18,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3537,6 +3500,13 @@ func (x *GetOfferingInfoResponse) GetEnrolledBy() EnrolledBy {
 func (x *GetOfferingInfoResponse) GetCoachUserId() string {
 	if x != nil {
 		return x.CoachUserId
+	}
+	return ""
+}
+
+func (x *GetOfferingInfoResponse) GetCoachName() string {
+	if x != nil {
+		return x.CoachName
 	}
 	return ""
 }
@@ -4098,7 +4068,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"N\n" +
 	"\x17GetCataloguePdfResponse\x123\n" +
-	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\xf3\x03\n" +
+	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\xc6\x03\n" +
 	"\tEnrolment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
@@ -4112,8 +4082,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	" \x01(\bR\x05trial\x12)\n" +
 	"\x10decision_comment\x18\v \x01(\tR\x0fdecisionComment\x12&\n" +
 	"\x0fdecided_by_name\x18\f \x01(\tR\rdecidedByName\x12&\n" +
-	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\x12+\n" +
-	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\x12\x14\n" +
+	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\x12\x14\n" +
 	"\x05quiet\x18\x0f \x01(\bR\x05quiet\x12!\n" +
 	"\fclashes_with\x18\x10 \x03(\tR\vclashesWith\"\x98\a\n" +
 	"\x04Plan\x12\x0e\n" +
@@ -4248,23 +4217,18 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x05_view\"\x83\x01\n" +
 	"\x14ConvertTrialResponse\x12<\n" +
 	"\tenrolment\x18\x01 \x01(\v2\x1e.schulkern.epochs.v1.EnrolmentR\tenrolment\x12-\n" +
-	"\x04plan\x18\x02 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"\xaa\x02\n" +
+	"\x04plan\x18\x02 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"\xe0\x01\n" +
 	"\x0fWithdrawRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12!\n" +
-	"\fenrolment_id\x18\x03 \x01(\tR\venrolmentId\x12!\n" +
-	"\fsend_request\x18\x04 \x01(\bR\vsendRequest\x12%\n" +
-	"\x0erequest_reason\x18\x05 \x01(\tR\rrequestReason\x12'\n" +
+	"\fenrolment_id\x18\x03 \x01(\tR\venrolmentId\x12'\n" +
 	"\x0foverride_reason\x18\x06 \x01(\tR\x0eoverrideReason\x120\n" +
 	"\x04view\x18\a \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\"\xdc\x01\n" +
+	"\x05_view\"\x9f\x01\n" +
 	"\x10WithdrawResponse\x12-\n" +
 	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12\x1a\n" +
-	"\bwarnings\x18\x02 \x03(\tR\bwarnings\x12\x1c\n" +
-	"\trequested\x18\x03 \x01(\bR\trequested\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\x12!\n" +
+	"\bwarnings\x18\x02 \x03(\tR\bwarnings\x12!\n" +
 	"\ftotal_tenths\x18\x05 \x01(\x05R\vtotalTenths\x12\x1d\n" +
 	"\n" +
 	"min_tenths\x18\x06 \x01(\x05R\tminTenths\"\x86\x03\n" +
@@ -4294,7 +4258,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\n" +
 	"clash_with\x18\x02 \x03(\v2\x1a.schulkern.epochs.v1.ClashR\tclashWith\x12\x1a\n" +
 	"\bwarnings\x18\x03 \x03(\tR\bwarnings\x124\n" +
-	"\x05rules\x18\x04 \x03(\v2\x1e.schulkern.epochs.v1.RuleCheckR\x05rules\"\xcc\x03\n" +
+	"\x05rules\x18\x04 \x03(\v2\x1e.schulkern.epochs.v1.RuleCheckR\x05rules\"\xeb\x03\n" +
 	"\x17SearchOfferingsResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x122\n" +
 	"\x04hits\x18\x02 \x03(\v2\x1e.schulkern.epochs.v1.SearchHitR\x04hits\x12\x14\n" +
@@ -4307,7 +4271,9 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\venrolled_by\x18\t \x01(\x0e2\x1f.schulkern.epochs.v1.EnrolledByR\n" +
 	"enrolledBy\x12\"\n" +
 	"\rcoach_user_id\x18\n" +
-	" \x01(\tR\vcoachUserId\"\x93\x01\n" +
+	" \x01(\tR\vcoachUserId\x12\x1d\n" +
+	"\n" +
+	"coach_name\x18\v \x01(\tR\tcoachName\"\x93\x01\n" +
 	"\x16GetOfferingInfoRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1f\n" +
@@ -4324,7 +4290,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"offeringId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12'\n" +
 	"\x0fworkload_tenths\x18\x03 \x01(\x05R\x0eworkloadTenths\x12)\n" +
-	"\x10max_participants\x18\x04 \x01(\x05R\x0fmaxParticipants\"\xde\x06\n" +
+	"\x10max_participants\x18\x04 \x01(\x05R\x0fmaxParticipants\"\xfd\x06\n" +
 	"\x17GetOfferingInfoResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\boffering\x18\x02 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12 \n" +
@@ -4345,7 +4311,9 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\acan_act\x18\x0f \x01(\bR\x06canAct\x12@\n" +
 	"\venrolled_by\x18\x10 \x01(\x0e2\x1f.schulkern.epochs.v1.EnrolledByR\n" +
 	"enrolledBy\x12\"\n" +
-	"\rcoach_user_id\x18\x11 \x01(\tR\vcoachUserId\"\xc9\a\n" +
+	"\rcoach_user_id\x18\x11 \x01(\tR\vcoachUserId\x12\x1d\n" +
+	"\n" +
+	"coach_name\x18\x12 \x01(\tR\tcoachName\"\xc9\a\n" +
 	"\x10PendingEnrolment\x12!\n" +
 	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12\x1d\n" +
 	"\n" +

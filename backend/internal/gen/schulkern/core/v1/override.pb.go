@@ -1,7 +1,7 @@
 // OverrideService: the requests a person made to someone who owns a soft rule (ADR-23, REQ-CUST-GOV-021;
-// slice 2D.4, UJ-15.E2, UJ-16.S24, UJ-17.S45, S46, E21). A command that someone may not override herself is
-// stored in override_requests and goes to the owner of the rule: the student's coach (a removal after the
-// enrolment window) or the offering's teacher (a place over the maximum); the school admin decides all.
+// slice 2D.4). A command that someone may not override herself is
+// stored in override_requests and goes to the owner of the rule: the author of the event (a registration after the
+// deadline) or the office (an absence for days that are over); the school admin decides all.
 // Approving replays the stored command with the decider's reason in the same transaction; declining changes
 // nothing. A feature registers the kinds of request it owns (ADR-24); the core knows none of them.
 
@@ -92,11 +92,7 @@ type OwnerRole int32
 const (
 	// Not a valid owner role; never sent by the server.
 	OwnerRole_OWNER_ROLE_UNSPECIFIED OwnerRole = 0
-	// The coach of the day of the student.
-	OwnerRole_OWNER_ROLE_COACH OwnerRole = 1
-	// The teachers of the offering.
-	OwnerRole_OWNER_ROLE_TEACHER OwnerRole = 2
-	// The school admin: the owner of the rule of a cancellation request, who decides every request besides the owners.
+	// The school admin, who decides every request besides the owners.
 	OwnerRole_OWNER_ROLE_SCHOOL_ADMIN OwnerRole = 3
 	// The author of the event, a teacher or the office (a registration after the deadline, feature comm).
 	OwnerRole_OWNER_ROLE_AUTHOR OwnerRole = 4
@@ -109,16 +105,12 @@ const (
 var (
 	OwnerRole_name = map[int32]string{
 		0: "OWNER_ROLE_UNSPECIFIED",
-		1: "OWNER_ROLE_COACH",
-		2: "OWNER_ROLE_TEACHER",
 		3: "OWNER_ROLE_SCHOOL_ADMIN",
 		4: "OWNER_ROLE_AUTHOR",
 		5: "OWNER_ROLE_OFFICE",
 	}
 	OwnerRole_value = map[string]int32{
 		"OWNER_ROLE_UNSPECIFIED":  0,
-		"OWNER_ROLE_COACH":        1,
-		"OWNER_ROLE_TEACHER":      2,
 		"OWNER_ROLE_SCHOOL_ADMIN": 3,
 		"OWNER_ROLE_AUTHOR":       4,
 		"OWNER_ROLE_OFFICE":       5,
@@ -209,11 +201,7 @@ func (AnswerValue) EnumDescriptor() ([]byte, []int) {
 type ListOverrideRequestsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// False for the open requests, oldest first; true for the decided ones of the last 30 days, newest first.
-	Decided bool `protobuf:"varint,1,opt,name=decided,proto3" json:"decided,omitempty"`
-	// Only the requests about this student (UUID); empty for all.
-	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// Only the requests about this record, the offering (UUID); empty for all.
-	TargetId      string `protobuf:"bytes,3,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
+	Decided       bool `protobuf:"varint,1,opt,name=decided,proto3" json:"decided,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -255,21 +243,7 @@ func (x *ListOverrideRequestsRequest) GetDecided() bool {
 	return false
 }
 
-func (x *ListOverrideRequestsRequest) GetStudentId() string {
-	if x != nil {
-		return x.StudentId
-	}
-	return ""
-}
-
-func (x *ListOverrideRequestsRequest) GetTargetId() string {
-	if x != nil {
-		return x.TargetId
-	}
-	return ""
-}
-
-// The override requests that match the filters.
+// The override requests the caller asked for.
 type ListOverrideRequestsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The requests, in the order described at ListOverrideRequests.
@@ -320,25 +294,25 @@ type OverrideRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The id of the request (UUID).
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// The registered kind: "epochs.withdraw", "epochs.enrol_over_maximum", "epochs.cancel_offering", "comm.late_registration",
+	// The registered kind: "comm.late_registration",
 	// "absences.past", "absences.restricted".
 	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
 	// Whether the request is open, approved or declined.
 	Status OverrideStatus `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.core.v1.OverrideStatus" json:"status,omitempty"`
 	// The display name of the person who made the request.
 	RequesterName string `protobuf:"bytes,4,opt,name=requester_name,json=requesterName,proto3" json:"requester_name,omitempty"`
-	// Empty for a request that concerns no single student (an offering with many enrolments).
+	// Empty for a request that concerns no single student.
 	StudentId string `protobuf:"bytes,5,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The display name of the student the request concerns; empty when student_id is empty.
 	StudentName string `protobuf:"bytes,6,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
 	// The name of the student's class; empty when student_id is empty or she has none.
 	ClassName string `protobuf:"bytes,7,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	// The record the request is about (the offering's ID); its title is subject.
+	// The record the request is about (the event's ID); its title is subject.
 	TargetId string `protobuf:"bytes,8,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
-	// The title of the offering the request is about, with its group; for an absence its days, "2026-11-16|2026-11-16|PM" (first day, last day,
+	// The title of the event the request is about; for an absence its days, "2026-11-16|2026-11-16|PM" (first day, last day,
 	// DAY, AM or PM); empty for a kind whose feature is off.
 	Subject string `protobuf:"bytes,9,opt,name=subject,proto3" json:"subject,omitempty"`
-	// The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY", "HAS_ENROLMENTS", "REGISTRATION_CLOSED", "PAST_DATE",
+	// The soft rules the command ran into: "REGISTRATION_CLOSED", "PAST_DATE",
 	// "PICKUP_RESTRICTION".
 	Warnings []string `protobuf:"bytes,10,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// Who owns the rule the command ran into; unspecified for a kind whose feature is off.
@@ -350,10 +324,10 @@ type OverrideRequest struct {
 	RequestedAt *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=requested_at,json=requestedAt,proto3" json:"requested_at,omitempty"`
 	// The requester's reason; empty for none.
 	RequestReason string `protobuf:"bytes,14,opt,name=request_reason,json=requestReason,proto3" json:"request_reason,omitempty"`
-	// What the request changes: the confirmed participants of the offering before the command; set while the
+	// What the request changes: the registered children of the event before the command; set while the
 	// request is open, 0 once it is decided.
 	CountBefore int32 `protobuf:"varint,15,opt,name=count_before,json=countBefore,proto3" json:"count_before,omitempty"`
-	// The number of confirmed participants after the command; set while the request is open, 0 once decided.
+	// The number of registered children after the command; set while the request is open, 0 once decided.
 	CountAfter int32 `protobuf:"varint,16,opt,name=count_after,json=countAfter,proto3" json:"count_after,omitempty"`
 	// The display name of the person who decided; empty while the request is open.
 	DeciderName string `protobuf:"bytes,17,opt,name=decider_name,json=deciderName,proto3" json:"decider_name,omitempty"`
@@ -364,8 +338,6 @@ type OverrideRequest struct {
 	// The caller may decide it: the request is open, its kind is registered (the feature is on), and the caller
 	// is the owner of the rule or the school admin; false for a decided request.
 	Decidable bool `protobuf:"varint,20,opt,name=decidable,proto3" json:"decidable,omitempty"`
-	// The requester is the student herself (her own account asks).
-	Self bool `protobuf:"varint,21,opt,name=self,proto3" json:"self,omitempty"`
 	// The other people who asked for the same, each with her own message; they get the decision too.
 	AlsoAsked []*AlsoAsked `protobuf:"bytes,22,rep,name=also_asked,json=alsoAsked,proto3" json:"also_asked,omitempty"`
 	// The answers an open request changes, now and after it; empty for a request without questions.
@@ -545,13 +517,6 @@ func (x *OverrideRequest) GetDecisionReason() string {
 func (x *OverrideRequest) GetDecidable() bool {
 	if x != nil {
 		return x.Decidable
-	}
-	return false
-}
-
-func (x *OverrideRequest) GetSelf() bool {
-	if x != nil {
-		return x.Self
 	}
 	return false
 }
@@ -867,14 +832,11 @@ var File_schulkern_core_v1_override_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"\n" +
-	" schulkern/core/v1/override.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"s\n" +
+	" schulkern/core/v1/override.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"7\n" +
 	"\x1bListOverrideRequestsRequest\x12\x18\n" +
-	"\adecided\x18\x01 \x01(\bR\adecided\x12\x1d\n" +
-	"\n" +
-	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1b\n" +
-	"\ttarget_id\x18\x03 \x01(\tR\btargetId\"^\n" +
+	"\adecided\x18\x01 \x01(\bR\adecided\"^\n" +
 	"\x1cListOverrideRequestsResponse\x12>\n" +
-	"\brequests\x18\x01 \x03(\v2\".schulkern.core.v1.OverrideRequestR\brequests\"\x9a\a\n" +
+	"\brequests\x18\x01 \x03(\v2\".schulkern.core.v1.OverrideRequestR\brequests\"\x86\a\n" +
 	"\x0fOverrideRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x129\n" +
@@ -902,8 +864,7 @@ const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"\n" +
 	"decided_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\tdecidedAt\x12'\n" +
 	"\x0fdecision_reason\x18\x13 \x01(\tR\x0edecisionReason\x12\x1c\n" +
-	"\tdecidable\x18\x14 \x01(\bR\tdecidable\x12\x12\n" +
-	"\x04self\x18\x15 \x01(\bR\x04self\x12;\n" +
+	"\tdecidable\x18\x14 \x01(\bR\tdecidable\x12;\n" +
 	"\n" +
 	"also_asked\x18\x16 \x03(\v2\x1c.schulkern.core.v1.AlsoAskedR\talsoAsked\x129\n" +
 	"\aanswers\x18\x17 \x03(\v2\x1f.schulkern.core.v1.AnswerChangeR\aanswers\x12\x14\n" +
@@ -930,11 +891,9 @@ const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"\x1bOVERRIDE_STATUS_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17OVERRIDE_STATUS_PENDING\x10\x01\x12\x1c\n" +
 	"\x18OVERRIDE_STATUS_APPROVED\x10\x02\x12\x1c\n" +
-	"\x18OVERRIDE_STATUS_DECLINED\x10\x03*\xa0\x01\n" +
+	"\x18OVERRIDE_STATUS_DECLINED\x10\x03*r\n" +
 	"\tOwnerRole\x12\x1a\n" +
-	"\x16OWNER_ROLE_UNSPECIFIED\x10\x00\x12\x14\n" +
-	"\x10OWNER_ROLE_COACH\x10\x01\x12\x16\n" +
-	"\x12OWNER_ROLE_TEACHER\x10\x02\x12\x1b\n" +
+	"\x16OWNER_ROLE_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17OWNER_ROLE_SCHOOL_ADMIN\x10\x03\x12\x15\n" +
 	"\x11OWNER_ROLE_AUTHOR\x10\x04\x12\x15\n" +
 	"\x11OWNER_ROLE_OFFICE\x10\x05*V\n" +

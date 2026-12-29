@@ -234,24 +234,12 @@ export interface EnrolOverMaximumRequest {
   studentId: string;
   /** Required, at most 500 characters. */
   reason: string;
-  /**
-   * Slice 2D.4 (UJ-16.S24): the caller owns the rule when she is the school admin or a teacher of the offering; anyone
-   * else who acts for the student (her coach) sends the request to the offering's teachers instead with send_request
-   * (the reason is theirs to read), otherwise PERMISSION_DENIED "override".
-   */
-  sendRequest: boolean;
 }
 
-/** The roster after the enrolment, or the request that was sent instead. */
+/** The roster after the enrolment. */
 export interface EnrolOverMaximumResponse {
-  /** The roster after the enrolment; unset for a request. */
-  offering:
-    | GetOfferingEnrolmentsResponse
-    | undefined;
-  /** The enrolment was stored as a request (request_id), open until a teacher of the offering or the school admin decides. */
-  requested: boolean;
-  /** The ID of the request (UUID); empty unless requested. */
-  requestId: string;
+  /** The roster after the enrolment. */
+  offering: GetOfferingEnrolmentsResponse | undefined;
 }
 
 /** Enrols several students in one offering in one transaction, or previews the warnings. */
@@ -2009,7 +1997,7 @@ export const DrawResult: MessageFns<DrawResult> = {
 };
 
 function createBaseEnrolOverMaximumRequest(): EnrolOverMaximumRequest {
-  return { idempotencyKey: "", offeringId: "", studentId: "", reason: "", sendRequest: false };
+  return { idempotencyKey: "", offeringId: "", studentId: "", reason: "" };
 }
 
 export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
@@ -2025,9 +2013,6 @@ export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
     }
     if (message.reason !== "") {
       writer.uint32(34).string(message.reason);
-    }
-    if (message.sendRequest !== false) {
-      writer.uint32(40).bool(message.sendRequest);
     }
     return writer;
   },
@@ -2077,14 +2062,6 @@ export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
             message.reason = reader.string();
             continue;
           }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.sendRequest = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2115,11 +2092,6 @@ export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
         ? globalThis.String(object.student_id)
         : "",
       reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
-      sendRequest: isSet(object.sendRequest)
-        ? globalThis.Boolean(object.sendRequest)
-        : isSet(object.send_request)
-        ? globalThis.Boolean(object.send_request)
-        : false,
     };
   },
 
@@ -2137,9 +2109,6 @@ export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
     if (message.reason !== "") {
       obj.reason = message.reason;
     }
-    if (message.sendRequest !== false) {
-      obj.sendRequest = message.sendRequest;
-    }
     return obj;
   },
 
@@ -2152,25 +2121,18 @@ export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
     message.offeringId = object.offeringId ?? "";
     message.studentId = object.studentId ?? "";
     message.reason = object.reason ?? "";
-    message.sendRequest = object.sendRequest ?? false;
     return message;
   },
 };
 
 function createBaseEnrolOverMaximumResponse(): EnrolOverMaximumResponse {
-  return { offering: undefined, requested: false, requestId: "" };
+  return { offering: undefined };
 }
 
 export const EnrolOverMaximumResponse: MessageFns<EnrolOverMaximumResponse> = {
   encode(message: EnrolOverMaximumResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.offering !== undefined) {
       GetOfferingEnrolmentsResponse.encode(message.offering, writer.uint32(10).fork()).join();
-    }
-    if (message.requested !== false) {
-      writer.uint32(16).bool(message.requested);
-    }
-    if (message.requestId !== "") {
-      writer.uint32(26).string(message.requestId);
     }
     return writer;
   },
@@ -2196,22 +2158,6 @@ export const EnrolOverMaximumResponse: MessageFns<EnrolOverMaximumResponse> = {
             message.offering = GetOfferingEnrolmentsResponse.decode(reader, reader.uint32());
             continue;
           }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.requested = reader.bool();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.requestId = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2225,27 +2171,13 @@ export const EnrolOverMaximumResponse: MessageFns<EnrolOverMaximumResponse> = {
   },
 
   fromJSON(object: any): EnrolOverMaximumResponse {
-    return {
-      offering: isSet(object.offering) ? GetOfferingEnrolmentsResponse.fromJSON(object.offering) : undefined,
-      requested: isSet(object.requested) ? globalThis.Boolean(object.requested) : false,
-      requestId: isSet(object.requestId)
-        ? globalThis.String(object.requestId)
-        : isSet(object.request_id)
-        ? globalThis.String(object.request_id)
-        : "",
-    };
+    return { offering: isSet(object.offering) ? GetOfferingEnrolmentsResponse.fromJSON(object.offering) : undefined };
   },
 
   toJSON(message: EnrolOverMaximumResponse): unknown {
     const obj: any = {};
     if (message.offering !== undefined) {
       obj.offering = GetOfferingEnrolmentsResponse.toJSON(message.offering);
-    }
-    if (message.requested !== false) {
-      obj.requested = message.requested;
-    }
-    if (message.requestId !== "") {
-      obj.requestId = message.requestId;
     }
     return obj;
   },
@@ -2258,8 +2190,6 @@ export const EnrolOverMaximumResponse: MessageFns<EnrolOverMaximumResponse> = {
     message.offering = (object.offering !== undefined && object.offering !== null)
       ? GetOfferingEnrolmentsResponse.fromPartial(object.offering)
       : undefined;
-    message.requested = object.requested ?? false;
-    message.requestId = object.requestId ?? "";
     return message;
   },
 };
@@ -2881,7 +2811,7 @@ export const EnrolStudentsResponse: MessageFns<EnrolStudentsResponse> = {
  * The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary and
  * every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move,
  * cancel an offering with enrolments, …" ✓ school admin alone; EnrolOverMaximum also a teacher
- * of the offering, and the student's coach as a request. The draw is a job; no RPC starts, previews or
+ * of the offering. The draw is a job; no RPC starts, previews or
  * repeats it.
  */
 export type EnrolmentAdminServiceDefinition = typeof EnrolmentAdminServiceDefinition;
@@ -2922,9 +2852,8 @@ export const EnrolmentAdminServiceDefinition = {
     /**
      * Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
      * stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason"; at most 500
-     * characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as
-     * a request (send_request), anyone else is PERMISSION_DENIED "override", and a coach who does not act for the
-     * student PERMISSION_DENIED "student". FAILED_PRECONDITION "not_limited" for an offering without a maximum
+     * characters). The school admin and a teacher of the offering enrol at once; anyone else is
+     * PERMISSION_DENIED "override". FAILED_PRECONDITION "not_limited" for an offering without a maximum
      * "not_full" while a place is free and "other_grid" for an offering of a time grid that does not show to her (unlock the
      * grid first); ALREADY_EXISTS "enrolled" when she holds a confirmed enrolment.
      * INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" for an offering that

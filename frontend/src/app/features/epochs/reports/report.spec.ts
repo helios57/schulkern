@@ -205,13 +205,12 @@ describe('the rows of a report', () => {
       reason: UncountedReason.UNCOUNTED_REASON_WITHDRAWN,
       workloadTenths: 10,
       endedOn: { year: 2026, month: 11, day: 10 },
-      approvedByName: 'Lukas Meier',
     });
     expect(uncountedOf(i18n, gone)).toMatchObject({
       chip: 'Abgebrochen · 1 WS',
-      text: 'Am 10.11.2026 abgemeldet, angenommen von Lukas Meier. Ohne Abschlussblatt.',
+      text: 'Am 10.11.2026 abgemeldet. Ohne Abschlussblatt.',
     });
-    expect(uncountedOf(i18n, { ...gone, approvedByName: '', workloadTenths: 0 })).toMatchObject({
+    expect(uncountedOf(i18n, { ...gone, workloadTenths: 0 })).toMatchObject({
       chip: 'Abgebrochen',
       text: 'Am 10.11.2026 abgemeldet. Ohne Abschlussblatt.',
     });

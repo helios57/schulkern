@@ -66,6 +66,8 @@ export class WhoEnrols {
   readonly by = input(EnrolledBy.ENROLLED_BY_UNSPECIFIED);
   /** The account of her coach; empty for none. */
   readonly coach = input('');
+  /** The name of her coach, which the closed window names. */
+  readonly coachName = input('');
   /** The child a guardian looks at; undefined on the student's own plan. */
   readonly child = input<MyChild | undefined>();
   /** The name of the student staff look at who may not act for her; empty for the family. */
@@ -76,8 +78,10 @@ export class WhoEnrols {
 
   protected readonly text = computed(() => {
     if (this.closed()) {
-      if (this.session.view() === Role.ROLE_SECRETARY) return this.i18n.t('plan.closed.staff');
-      return this.i18n.t(this.coach() ? 'plan.closed.coach' : 'plan.closed.office');
+      const coach = this.coachName();
+      if (this.session.view() === Role.ROLE_SECRETARY)
+        return this.i18n.t(coach ? 'plan.closed.staff' : 'plan.closed.admin', { coach });
+      return this.i18n.t(coach ? 'plan.closed.coach' : 'plan.closed.office', { coach });
     }
     if (this.behalf()) return this.i18n.t('plan.readonly.login', { name: this.behalf() });
     const name = this.child()?.firstName ?? '';

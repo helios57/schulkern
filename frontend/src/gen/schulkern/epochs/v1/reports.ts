@@ -454,8 +454,6 @@ export interface UncountedModule {
   endedOn:
     | LocalDate
     | undefined;
-  /** Who approved the request to withdraw; empty when there was none. */
-  approvedByName: string;
   /**
    * The completion of a module that does not count (reason EXCLUDED); UNSPECIFIED while it is open. A module that does not count and was
    * withdrawn, is a trial or study time has that reason.
@@ -3115,7 +3113,7 @@ export const ReportModule: MessageFns<ReportModule> = {
 };
 
 function createBaseUncountedModule(): UncountedModule {
-  return { title: "", reason: 0, teachers: "", workloadTenths: 0, endedOn: undefined, approvedByName: "", status: 0 };
+  return { title: "", reason: 0, teachers: "", workloadTenths: 0, endedOn: undefined, status: 0 };
 }
 
 export const UncountedModule: MessageFns<UncountedModule> = {
@@ -3134,9 +3132,6 @@ export const UncountedModule: MessageFns<UncountedModule> = {
     }
     if (message.endedOn !== undefined) {
       LocalDate.encode(message.endedOn, writer.uint32(42).fork()).join();
-    }
-    if (message.approvedByName !== "") {
-      writer.uint32(50).string(message.approvedByName);
     }
     if (message.status !== 0) {
       writer.uint32(56).int32(message.status);
@@ -3197,14 +3192,6 @@ export const UncountedModule: MessageFns<UncountedModule> = {
             message.endedOn = LocalDate.decode(reader, reader.uint32());
             continue;
           }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.approvedByName = reader.string();
-            continue;
-          }
           case 7: {
             if (tag !== 56) {
               break;
@@ -3240,11 +3227,6 @@ export const UncountedModule: MessageFns<UncountedModule> = {
         : isSet(object.ended_on)
         ? LocalDate.fromJSON(object.ended_on)
         : undefined,
-      approvedByName: isSet(object.approvedByName)
-        ? globalThis.String(object.approvedByName)
-        : isSet(object.approved_by_name)
-        ? globalThis.String(object.approved_by_name)
-        : "",
       status: isSet(object.status) ? completionStatusFromJSON(object.status) : 0,
     };
   },
@@ -3266,9 +3248,6 @@ export const UncountedModule: MessageFns<UncountedModule> = {
     if (message.endedOn !== undefined) {
       obj.endedOn = LocalDate.toJSON(message.endedOn);
     }
-    if (message.approvedByName !== "") {
-      obj.approvedByName = message.approvedByName;
-    }
     if (message.status !== 0) {
       obj.status = completionStatusToJSON(message.status);
     }
@@ -3287,7 +3266,6 @@ export const UncountedModule: MessageFns<UncountedModule> = {
     message.endedOn = (object.endedOn !== undefined && object.endedOn !== null)
       ? LocalDate.fromPartial(object.endedOn)
       : undefined;
-    message.approvedByName = object.approvedByName ?? "";
     message.status = object.status ?? 0;
     return message;
   },

@@ -42,7 +42,7 @@ func (m module) uncountedProto() *epochsv1.UncountedModule {
 	case epochsv1.UncountedReason_UNCOUNTED_REASON_EXCLUDED:
 		out.Status = completions.StatusOf(m.status)
 	case epochsv1.UncountedReason_UNCOUNTED_REASON_WITHDRAWN:
-		out.WorkloadTenths, out.ApprovedByName = m.tenths, m.approvedBy
+		out.WorkloadTenths = m.tenths
 		if m.endedOn != nil {
 			out.EndedOn = catalog.DateProto(catalog.Day(*m.endedOn))
 		}

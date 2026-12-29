@@ -22,7 +22,7 @@ const plans = PlanServiceDefinition;
 const selfModules = SelfModuleServiceDefinition;
 const ruth = seed.roster.staff.find((s) => s.name === 'Ruth Ammann')!;
 const sandra = seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!;
-const ASK = 'Die Einschreibefrist ist vorbei. Für eine Änderung wende dich an den Coach.';
+const ASK = 'Die Einschreibefrist ist vorbei. Für eine Änderung sprich mit Lukas Meier (Coach).';
 
 test.describe('UJ-02 after the enrolment window', () => {
   test('Nora, her mother and the mother of Mael read whom to ask, their calls are refused, nothing waits; Lukas enrols Nora in Handarbeit, 9 of 10 @UJ-02.E6 @phone', async ({
