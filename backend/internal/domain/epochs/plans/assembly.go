@@ -237,17 +237,20 @@ func DrawRenderers() map[string]notify.Renderer {
 	staff := map[string][2]i18n.Key{
 		outcomeOver: {i18n.NoticeStaffOverOwn, i18n.NoticeStaffOver},
 
-		outcomeBehalf:               {i18n.NoticeStaffBehalfOwn, i18n.NoticeStaffBehalf},
-		outcomeBehalfPending:        {i18n.NoticeStaffBehalfWaitOwn, i18n.NoticeStaffBehalfWait},
-		outcomeBehalfRequested:      {i18n.NoticeStaffBehalfRequestedOwn, i18n.NoticeStaffBehalfRequested},
-		outcomeBehalfRequestedClash: {i18n.NoticeStaffBehalfRequestedClashOwn, i18n.NoticeStaffBehalfRequestedClash},
-		outcomeBehalfRemoved:        {i18n.NoticeStaffRemovedOwn, i18n.NoticeStaffRemoved},
-		outcomeBehalfSubmitted:      {i18n.NoticeStaffSubmittedOwn, i18n.NoticeStaffSubmitted},
-		outcomeTrialEnrolled:        {i18n.NoticeTrialEnrolledOwn, i18n.NoticeTrialEnrolled},
-		outcomeTrialRemoved:         {i18n.NoticeTrialRemovedOwn, i18n.NoticeTrialRemoved},
-		outcomeBehalfClash:          {i18n.NoticeStaffBehalfClashOwn, i18n.NoticeStaffBehalfClash},
-		outcomeBehalfSwapped:        {i18n.NoticeStaffSwappedOwn, i18n.NoticeStaffSwapped},
-		outcomeBehalfSwappedPending: {i18n.NoticeStaffSwappedWaitOwn, i18n.NoticeStaffSwappedWait},
+		outcomeBehalf:                  {i18n.NoticeStaffBehalfOwn, i18n.NoticeStaffBehalf},
+		outcomeBehalfPending:           {i18n.NoticeStaffBehalfWaitOwn, i18n.NoticeStaffBehalfWait},
+		outcomeBehalfRequested:         {i18n.NoticeStaffBehalfRequestedOwn, i18n.NoticeStaffBehalfRequested},
+		outcomeBehalfRequestedClash:    {i18n.NoticeStaffBehalfRequestedClashOwn, i18n.NoticeStaffBehalfRequestedClash},
+		outcomeBehalfWaitlisted:        {i18n.NoticeStaffBehalfWaitlistedOwn, i18n.NoticeStaffBehalfWaitlisted},
+		outcomeBehalfRemoved:           {i18n.NoticeStaffRemovedOwn, i18n.NoticeStaffRemoved},
+		outcomeBehalfSubmitted:         {i18n.NoticeStaffSubmittedOwn, i18n.NoticeStaffSubmitted},
+		outcomeTrialEnrolled:           {i18n.NoticeTrialEnrolledOwn, i18n.NoticeTrialEnrolled},
+		outcomeTrialRemoved:            {i18n.NoticeTrialRemovedOwn, i18n.NoticeTrialRemoved},
+		outcomeBehalfClash:             {i18n.NoticeStaffBehalfClashOwn, i18n.NoticeStaffBehalfClash},
+		outcomeBehalfSwapped:           {i18n.NoticeStaffSwappedOwn, i18n.NoticeStaffSwapped},
+		outcomeBehalfSwappedPending:    {i18n.NoticeStaffSwappedWaitOwn, i18n.NoticeStaffSwappedWait},
+		outcomeBehalfSwappedRequested:  {i18n.NoticeStaffSwappedRequestedOwn, i18n.NoticeStaffSwappedRequested},
+		outcomeBehalfSwappedWaitlisted: {i18n.NoticeStaffSwappedWaitlistedOwn, i18n.NoticeStaffSwappedWaitlisted},
 	}
 	return map[string]notify.Renderer{
 		KindStaffEnrolment: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {

@@ -93,15 +93,23 @@ const (
 	// NoticeStaffBehalfRequestedClash*: the same when the time overlaps a choice she holds: {other}.
 	NoticeStaffBehalfRequestedClashOwn Key = "notice.staff_behalf_requested_clash_own"
 	NoticeStaffBehalfRequestedClash    Key = "notice.staff_behalf_requested_clash"
-	NoticeStaffRemovedOwn              Key = "notice.staff_removed_own"
-	NoticeStaffSwapped                 Key = "notice.staff_swapped"
-	NoticeStaffSwappedOwn              Key = "notice.staff_swapped_own"
+	// NoticeStaffBehalfWaitlisted*: staff enrolled a student in an offering that is full after its draw (#582).
+	NoticeStaffBehalfWaitlistedOwn Key = "notice.staff_behalf_waitlisted_own"
+	NoticeStaffBehalfWaitlisted    Key = "notice.staff_behalf_waitlisted"
+	NoticeStaffRemovedOwn          Key = "notice.staff_removed_own"
+	NoticeStaffSwapped             Key = "notice.staff_swapped"
+	NoticeStaffSwappedOwn          Key = "notice.staff_swapped_own"
 	// NoticeStaffSwappedWait*: the module that came waits for a decision (issue 434).
 	NoticeStaffSwappedWait    Key = "notice.staff_swapped_wait"
 	NoticeStaffSwappedWaitOwn Key = "notice.staff_swapped_wait_own"
-	NoticeStaffRemoved        Key = "notice.staff_removed"
-	NoticeStaffSubmittedOwn   Key = "notice.staff_submitted_own"
-	NoticeStaffSubmitted      Key = "notice.staff_submitted"
+	// NoticeStaffSwappedRequested*, NoticeStaffSwappedWaitlisted*: it is a place asked for before the draw, or a rank on the waitlist (#582).
+	NoticeStaffSwappedRequestedOwn  Key = "notice.staff_swapped_requested_own"
+	NoticeStaffSwappedRequested     Key = "notice.staff_swapped_requested"
+	NoticeStaffSwappedWaitlistedOwn Key = "notice.staff_swapped_waitlisted_own"
+	NoticeStaffSwappedWaitlisted    Key = "notice.staff_swapped_waitlisted"
+	NoticeStaffRemoved              Key = "notice.staff_removed"
+	NoticeStaffSubmittedOwn         Key = "notice.staff_submitted_own"
+	NoticeStaffSubmitted            Key = "notice.staff_submitted"
 	// A freed place went to the first waitlisted student (slice 2B.6): {student} and {module}.
 	NoticePromotedOwn Key = "notice.promoted_own"
 	NoticePromoted    Key = "notice.promoted"
@@ -234,6 +242,12 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeStaffSwappedOwn:              "{actor} hat in deinem bestätigten Plan «{other}» durch «{module}» ersetzt.",
 			NoticeStaffSwappedWait:             "{actor} hat im bestätigten Plan von {student} «{other}» durch «{module}» ersetzt. «{module}» wartet noch auf Entscheid.",
 			NoticeStaffSwappedWaitOwn:          "{actor} hat in deinem bestätigten Plan «{other}» durch «{module}» ersetzt. «{module}» wartet noch auf Entscheid.",
+			NoticeStaffBehalfWaitlistedOwn:     "{actor} hat dich auf die Warteliste von «{module}» gesetzt.",
+			NoticeStaffBehalfWaitlisted:        "{actor} hat {student} auf die Warteliste von «{module}» gesetzt.",
+			NoticeStaffSwappedRequestedOwn:     "{actor} hat in deinem bestätigten Plan «{other}» entfernt und dich für einen Platz in «{module}» angemeldet. Die Plätze werden bei der Ziehung vergeben.",
+			NoticeStaffSwappedRequested:        "{actor} hat im bestätigten Plan von {student} «{other}» entfernt. {student} ist neu für einen Platz in «{module}» angemeldet. Die Plätze werden bei der Ziehung vergeben.",
+			NoticeStaffSwappedWaitlistedOwn:    "{actor} hat in deinem bestätigten Plan «{other}» entfernt und dich auf die Warteliste von «{module}» gesetzt.",
+			NoticeStaffSwappedWaitlisted:       "{actor} hat im bestätigten Plan von {student} «{other}» entfernt. {student} ist neu auf der Warteliste von «{module}».",
 			NoticeStaffRemoved:                 "{actor} hat {student} aus «{module}» abgemeldet.",
 			NoticeStaffSubmittedOwn:            "{actor} hat deinen Plan für Epoche {epoch} eingereicht.",
 			NoticeStaffSubmitted:               "{actor} hat den Plan von {student} für Epoche {epoch} eingereicht.",
@@ -341,6 +355,12 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeStaffSwappedOwn:              "{actor} a remplacé « {other} » par « {module} » dans ton plan confirmé.",
 			NoticeStaffSwappedWait:             "{actor} a remplacé « {other} » par « {module} » dans le plan confirmé de {student}. « {module} » attend encore une décision.",
 			NoticeStaffSwappedWaitOwn:          "{actor} a remplacé « {other} » par « {module} » dans ton plan confirmé. « {module} » attend encore une décision.",
+			NoticeStaffBehalfWaitlistedOwn:     "{actor} t'a inscrit sur la liste d'attente de « {module} ».",
+			NoticeStaffBehalfWaitlisted:        "{actor} a inscrit {student} sur la liste d'attente de « {module} ».",
+			NoticeStaffSwappedRequestedOwn:     "{actor} a retiré « {other} » de ton plan confirmé et a demandé une place pour toi à « {module} ». Les places sont attribuées au tirage.",
+			NoticeStaffSwappedRequested:        "{actor} a retiré « {other} » du plan confirmé de {student} et a demandé une place à « {module} ». Les places sont attribuées au tirage.",
+			NoticeStaffSwappedWaitlistedOwn:    "{actor} a retiré « {other} » de ton plan confirmé et t'a inscrit sur la liste d'attente de « {module} ».",
+			NoticeStaffSwappedWaitlisted:       "{actor} a retiré « {other} » du plan confirmé de {student}. {student} est maintenant sur la liste d'attente de « {module} ».",
 			NoticeStaffRemoved:                 "{actor} a désinscrit {student} de « {module} ».",
 			NoticeStaffSubmittedOwn:            "{actor} a envoyé ton plan de l'époque {epoch}.",
 			NoticeStaffSubmitted:               "{actor} a envoyé le plan de {student} pour l'époque {epoch}.",
@@ -448,6 +468,12 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeStaffSwappedOwn:              "{actor} ha sostituito «{other}» con «{module}» nel tuo piano confermato.",
 			NoticeStaffSwappedWait:             "{actor} ha sostituito «{other}» con «{module}» nel piano confermato di {student}. «{module}» attende ancora una decisione.",
 			NoticeStaffSwappedWaitOwn:          "{actor} ha sostituito «{other}» con «{module}» nel tuo piano confermato. «{module}» attende ancora una decisione.",
+			NoticeStaffBehalfWaitlistedOwn:     "{actor} ti ha messo in lista d'attesa per «{module}».",
+			NoticeStaffBehalfWaitlisted:        "{actor} ha messo {student} in lista d'attesa per «{module}».",
+			NoticeStaffSwappedRequestedOwn:     "{actor} ha tolto «{other}» dal tuo piano confermato e ha richiesto un posto per te in «{module}». I posti vengono assegnati con il sorteggio.",
+			NoticeStaffSwappedRequested:        "{actor} ha tolto «{other}» dal piano confermato di {student} e ha richiesto un posto in «{module}». I posti vengono assegnati con il sorteggio.",
+			NoticeStaffSwappedWaitlistedOwn:    "{actor} ha tolto «{other}» dal tuo piano confermato e ti ha messo in lista d'attesa per «{module}».",
+			NoticeStaffSwappedWaitlisted:       "{actor} ha tolto «{other}» dal piano confermato di {student}. {student} è ora in lista d'attesa per «{module}».",
 			NoticeStaffRemoved:                 "{actor} ha cancellato {student} da «{module}».",
 			NoticeStaffSubmittedOwn:            "{actor} ha inviato il tuo piano dell'epoca {epoch}.",
 			NoticeStaffSubmitted:               "{actor} ha inviato il piano di {student} per l'epoca {epoch}.",
@@ -555,6 +581,12 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeStaffSwappedOwn:              "{actor} replaced “{other}” with “{module}” in your confirmed plan.",
 			NoticeStaffSwappedWait:             "{actor} replaced “{other}” with “{module}” in the confirmed plan of {student}. “{module}” still waits for a decision.",
 			NoticeStaffSwappedWaitOwn:          "{actor} replaced “{other}” with “{module}” in your confirmed plan. “{module}” still waits for a decision.",
+			NoticeStaffBehalfWaitlistedOwn:     "{actor} put you on the waitlist of “{module}”.",
+			NoticeStaffBehalfWaitlisted:        "{actor} put {student} on the waitlist of “{module}”.",
+			NoticeStaffSwappedRequestedOwn:     "{actor} removed “{other}” from your confirmed plan and asked for a place for you in “{module}”. The places are given by the draw.",
+			NoticeStaffSwappedRequested:        "{actor} removed “{other}” from the confirmed plan of {student} and asked for a place in “{module}”. The places are given by the draw.",
+			NoticeStaffSwappedWaitlistedOwn:    "{actor} removed “{other}” from your confirmed plan and put you on the waitlist of “{module}”.",
+			NoticeStaffSwappedWaitlisted:       "{actor} removed “{other}” from the confirmed plan of {student}. {student} is now on the waitlist of “{module}”.",
 			NoticeStaffRemoved:                 "{actor} removed {student} from “{module}”.",
 			NoticeStaffSubmittedOwn:            "{actor} submitted your plan for epoch {epoch}.",
 			NoticeStaffSubmitted:               "{actor} submitted the plan of {student} for epoch {epoch}.",

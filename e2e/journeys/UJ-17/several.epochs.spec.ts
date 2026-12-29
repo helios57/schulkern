@@ -315,6 +315,7 @@ test.describe('UJ-17 several students at once', () => {
 
     await page.goto(`/modules/offerings/${robotik}`);
     await expect(page.getByTestId('offeringDetail.confirmed')).toHaveText('8 / 8');
+    await expect(page.getByTestId('offeringDetail.exception')).toHaveCount(0);
     await page.getByTestId('severalStudents.open').click();
     await page.getByTestId('severalStudents.filter').selectOption({ label: 'OS 7/8' });
     // The filter lists only OS 7/8, the search narrows by name.
@@ -346,6 +347,7 @@ test.describe('UJ-17 several students at once', () => {
       '2 eingeschrieben. Alle Betroffenen sind informiert.',
     );
     await expect(page.getByTestId('offeringDetail.confirmed')).toHaveText('10 / 8');
+    await expect(page.getByTestId('offeringDetail.exception')).toHaveText('Ausnahme');
     await expect(page.getByTestId('offeringDetail.participant.exception')).toHaveCount(2);
     await shot('UJ-17.E37', 'OfferingDetail');
     await page.goto('/audit');

@@ -120,6 +120,17 @@ type pupil struct {
 	at   int
 }
 
+// saved is the state the run saves her entry in.
+func (pu *pupil) saved() string {
+	switch {
+	case pu.pending:
+		return Pending
+	case pu.requested:
+		return Requested
+	}
+	return Confirmed
+}
+
 // runMode is how a run of enrolments goes: a preview writes nothing; a quiet run enrols the children of a copy at its release and tells nobody.
 type runMode struct{ preview, quiet bool }
 
@@ -383,15 +394,12 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 // saveOne confirms one student's enrolment; a warning is kept as the exception with the reason of the run (override_*). An entry
 // that waits (a class teacher's, with a warning she does not own) is saved PENDING with the reason of the run as her note.
 func (a *AdminService) saveOne(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, l offeringLock, pu *pupil, reason string) error {
-	why, state, note := "", "CONFIRMED", ""
+	why, state, note := "", pu.saved(), ""
 	if pu.warned {
 		why = reason
 	}
-	switch {
-	case pu.pending:
-		state, note = Pending, reason
-	case pu.requested:
-		state = Requested
+	if pu.pending {
+		note = reason
 	}
 	warnings := append([]string{}, pu.res.Warnings...)
 	var err error
@@ -494,14 +502,12 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 		if err != nil {
 			return err
 		}
-		prm := notify.Params{Before: outcomeBehalf, After: l.title, Message: actor}
-		switch {
-		case pu.requested && pu.res.Overlap != nil:
-			prm.Before, prm.Subject = outcomeBehalfRequestedClash, pu.res.Overlap.Title
-		case pu.requested:
-			prm.Before = outcomeBehalfRequested
-		case pu.pending:
-			prm.Before = outcomeBehalfPending
+		says := behalfOutcomes[pu.saved()]
+		prm := notify.Params{Before: says.entry, After: l.title, Message: actor}
+		if pu.res.Overlap != nil {
+			prm.Before, prm.Subject = says.clash, pu.res.Overlap.Title
+		}
+		if pu.pending {
 			// The deciders: the coach's deputy of the day too (slice 2D.19).
 			coach, err := coachOf(ctx, tx, pu.res.StudentId, now)
 			if err != nil {
@@ -514,8 +520,6 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 			if deputy != "" && !slices.Contains(circle, deputy) {
 				circle = append(circle, deputy)
 			}
-		case pu.res.Overlap != nil:
-			prm.Before, prm.Subject = outcomeBehalfClash, pu.res.Overlap.Title
 		}
 		// A teacher of the offering has the one notice of the run, whatever else she is to the student.
 		family, err := a.s.hearing(ctx, tx, now, pu.res.StudentId, l.id, without(circle, teachers))

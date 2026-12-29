@@ -171,6 +171,7 @@ func TestAdminEnrolments(t *testing.T) {
 	if got, err := add(adminCtx, fresh); err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED {
 		t.Fatalf("waitlist: %v %v", got, err)
 	}
+	s.everyoneTold(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)), fresh, offering, "behalf_waitlisted")
 	listed, err := admin.GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering})
 	if err != nil || len(listed.Waitlist) != 1 || !listed.Waitlist[0].AfterDraw || listed.Waitlist[0].EnteredByName == "" || listed.Waitlist[0].WaitlistPosition != 1 {
 		t.Fatalf("waitlist: %v %v", listed, err)

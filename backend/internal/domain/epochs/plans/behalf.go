@@ -30,14 +30,28 @@ const (
 	outcomeBehalf          = "behalf"
 	outcomeBehalfPending   = "behalf_pending"
 	outcomeBehalfRequested = "behalf_requested"
-	outcomeBehalfRemoved   = "behalf_removed"
-	outcomeBehalfSubmitted = "behalf_submitted"
+	// outcomeBehalfWaitlisted: the offering is full after its draw, the student is at the end of its waitlist.
+	outcomeBehalfWaitlisted = "behalf_waitlisted"
+	outcomeBehalfRemoved    = "behalf_removed"
+	outcomeBehalfSubmitted  = "behalf_submitted"
 	// outcomeBehalfSwapped tells the family of a student whom only the coach enrols of one change of the confirmed plan: Params.Subject are
 	// the modules that went, Params.After the one that came.
 	outcomeBehalfSwapped = "behalf_swapped"
 	// outcomeBehalfSwappedPending is the same while the one that came waits for a decision.
 	outcomeBehalfSwappedPending = "behalf_swapped_pending"
+	// outcomeBehalfSwappedRequested and outcomeBehalfSwappedWaitlisted are the same when the one that came is a place asked for before the
+	// draw, or a rank on the waitlist.
+	outcomeBehalfSwappedRequested  = "behalf_swapped_requested"
+	outcomeBehalfSwappedWaitlisted = "behalf_swapped_waitlisted"
 )
+
+// behalfOutcomes is the one place that decides what a notice says about an entry by the staff, by the state it was saved in.
+var behalfOutcomes = map[string]struct{ entry, clash, swap, trial string }{
+	Confirmed:  {outcomeBehalf, outcomeBehalfClash, outcomeBehalfSwapped, outcomeTrialEnrolled},
+	Pending:    {outcomeBehalfPending, outcomeBehalfPending, outcomeBehalfSwappedPending, outcomeBehalfPending},
+	Requested:  {outcomeBehalfRequested, outcomeBehalfRequestedClash, outcomeBehalfSwappedRequested, outcomeBehalfRequested},
+	Waitlisted: {outcomeBehalfWaitlisted, outcomeBehalfWaitlisted, outcomeBehalfSwappedWaitlisted, outcomeBehalfWaitlisted},
+}
 
 // deciderOf tells whether the caller may decide about an enrolment of the student in the offering: the school
 // admin, the student's coach and a teacher of the offering.
@@ -53,8 +67,8 @@ func deciderOf(ctx context.Context, db people.Querier, now time.Time, p session.
 
 // behalfEntry is what the audit row and the notice of an entry on behalf say.
 type behalfEntry struct {
-	// pending: the entry waits for a decider (the secretary's).
-	pending bool
+	// state is the one the entry was saved in.
+	state string
 	// warned: a decider accepted an entry with a warning in the same step (an override with her comment).
 	warned  bool
 	comment string
@@ -85,10 +99,6 @@ func (s *Service) onBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 		Reason: e.comment, Override: e.warned}); err != nil {
 		return err
 	}
-	outcome := outcomeBehalf
-	if e.pending {
-		outcome = outcomeBehalfPending
-	}
 	// The family of a student whom only the coach enrols hears of a swap in the confirmed plan once, old → new.
 	var swapped []string
 	if len(replaced) > 0 {
@@ -96,7 +106,7 @@ func (s *Service) onBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 			return err
 		}
 	}
-	if err := s.tellBehalf(ctx, tx, p, now, student, offering, title, outcome, swapped...); err != nil {
+	if err := s.tellBehalf(ctx, tx, p, now, student, offering, title, behalfOutcomes[e.state].entry, swapped...); err != nil {
 		return err
 	}
 	var gone []string
@@ -110,16 +120,12 @@ func (s *Service) onBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 	if len(swapped) == 0 {
 		return nil
 	}
-	return s.tellSwap(ctx, tx, p, now, student, offering, gone, []string{title}, e.pending, swapped)
+	return s.tellSwap(ctx, tx, p, now, student, offering, gone, title, e.state, swapped)
 }
 
-// tellSwap tells the family of a swap in the confirmed plan once: what went, what came, whether that waits for a decision, and who did it.
-func (s *Service) tellSwap(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string, gone, came []string, pending bool, to []string) error {
-	outcome := outcomeBehalfSwapped
-	if pending {
-		outcome = outcomeBehalfSwappedPending
-	}
-	params := notify.Params{Before: outcome, After: strings.Join(came, ", "), Subject: strings.Join(gone, ", ")}
+// tellSwap tells the family of a swap in the confirmed plan once: what went, what came and in which state, and who did it.
+func (s *Service) tellSwap(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string, gone []string, came, state string, to []string) error {
+	params := notify.Params{Before: behalfOutcomes[state].swap, After: came, Subject: strings.Join(gone, ", ")}
 	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&params.Message); err != nil {
 		return err
 	}

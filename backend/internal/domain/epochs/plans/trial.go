@@ -264,7 +264,7 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 			if err := s.touched(ctx, tx, now, student, ref.offering); err != nil {
 				return err
 			}
-			if err := s.onTrialDecided(ctx, tx, p, now, student, ref.offering, outcomeTrialEnrolled, accepted); err != nil {
+			if err := s.onTrialDecided(ctx, tx, p, now, student, ref.offering, behalfOutcomes[next].trial, accepted); err != nil {
 				return err
 			}
 		} else if err := s.changed(ctx, tx, p, now, planID, student, ref.offering); err != nil {

@@ -1213,7 +1213,7 @@ func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 			}
 		}
 		if err := s.onBehalf(ctx, tx, p, now, student, req.GetOfferingId(), cancelled, behalfEntry{
-			pending: state == Pending, warned: decidedBy != "", comment: comment, revived: revived}); err != nil {
+			state: state, warned: decidedBy != "", comment: comment, revived: revived}); err != nil {
 			return err
 		}
 	}
