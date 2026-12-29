@@ -350,95 +350,6 @@ func TestWsOfTheSixStatuses(t *testing.T) {
 	}
 }
 
-// UJ-16.E41: sheets of the previous binary (before 0152: upgrades NULL, a second attempt in retake_on and retake_percent) read as
-// upgrades; the migration rewrote nothing; the next save stores the new form and the second attempt counts once.
-//
-// @UJ-16.E41
-func TestSheetsOfThePreviousBinary(t *testing.T) {
-	s := newSite(t)
-	jonas, mia, elin := s.student("Lara", "Wenger"), s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
-	off := s.offering("Holzwerkstatt III", 4, 1, 2, jonas, mia, elin)
-	s.at(2027, 1, 6)
-	lukas := s.user("Lukas", "Meier")
-	// What the previous binary wrote: status COMPLETED or NOT_COMPLETED, the second attempt, a late reason; upgrades stays NULL.
-	legacy := func(student, status, retake string, percent int, late string) {
-		t.Helper()
-		if _, err := s.pool.Exec(context.Background(), `
-			INSERT INTO module_completions (enrolment_id, status, comment, retake_on, retake_percent, late_reason, recorded_by, recorded_at)
-			VALUES ((SELECT en.enrolment_id FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-			         WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid),
-			        $3, '', NULLIF($4, '')::date, NULLIF($5, 0), NULLIF($6, ''), $7::uuid, $8)`,
-			student, off, status, retake, percent, late, s.userID("Lukas", "Meier"), s.clock.Now()); err != nil {
-			t.Fatal(err)
-		}
-	}
-	legacy(jonas, "COMPLETED", "2026-12-17", 70, "")
-	legacy(mia, "NOT_COMPLETED", "2026-12-17", 40, "")
-	legacy(elin, "COMPLETED", "", 0, "Lernkontrolle krankheitshalber nachgeholt")
-	if n := s.count(`SELECT count(*) FROM module_completions WHERE upgrades IS NULL`); n != "3" {
-		t.Fatalf("upgrades of the legacy rows: %s", n)
-	}
-	sheet := func(student string) *epochsv1.CompletionRow {
-		t.Helper()
-		got, err := s.svc.GetCompletionSheet(lukas, &epochsv1.GetCompletionSheetRequest{OfferingId: off, StudentId: student})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return got.Row
-	}
-	if r := sheet(jonas); r.Status != upgrade || len(r.Upgrades) != 1 || r.Upgrades[0].On.Day != 17 || *r.Upgrades[0].Percent != 70 {
-		t.Errorf("jonas: %v", r)
-	}
-	if r := sheet(mia); r.Status != not || len(r.Upgrades) != 1 || r.Upgrades[0].On.Month != 12 || *r.Upgrades[0].Percent != 40 {
-		t.Errorf("mia: %v", r)
-	}
-	if r := sheet(elin); r.Status != done || len(r.Upgrades) != 0 {
-		t.Errorf("elin shows no reason and no upgrade: %v", r)
-	}
-	// Reading rewrote nothing and told nobody.
-	if n := s.count(`SELECT count(*) FROM module_completions WHERE upgrades IS NULL AND status IN ('COMPLETED', 'NOT_COMPLETED')`); n != "3" {
-		t.Errorf("reading rewrote a sheet: %s", n)
-	}
-	// Mia's sheet is saved once more with a comment: it holds exactly one upgrade, stored in the new form; the second attempt is not added twice.
-	mine := sheet(mia)
-	e := entry(mia, not, "Nachgetragen", nil, nil)
-	e.Upgrades = mine.Upgrades
-	if out, err := s.record(lukas, off, e); err != nil || out.Saved != 1 || len(out.Errors) != 0 {
-		t.Fatalf("save: %v %v", out, err)
-	}
-	if r := sheet(mia); r.Comment != "Nachgetragen" || len(r.Upgrades) != 1 || *r.Upgrades[0].Percent != 40 {
-		t.Errorf("mia after: %v", r)
-	}
-	if n := s.count(`SELECT count(*) FROM module_completions WHERE upgrades IS NOT NULL`); n != "1" {
-		t.Errorf("sheets in the new form: %s", n)
-	}
-	// A legacy sheet saved unchanged from what the screen showed (Jonas as COMPLETED_UPGRADE with his upgrade) changes nothing.
-	same := entry(jonas, upgrade, "", nil, nil)
-	same.Upgrades = sheet(jonas).Upgrades
-	if out, err := s.record(lukas, off, same); err != nil || out.Saved != 0 {
-		t.Errorf("unchanged: %v %v", out, err)
-	}
-	if n := s.sheetNotices(); n != "0" {
-		t.Errorf("notices: %s", n)
-	}
-	// The student reads the same: Jonas' module completed through the upgrade, with its WS.
-	got, err := s.svc.GetMyCompletions(s.as(s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, jonas)), &epochsv1.GetMyCompletionsRequest{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	found := false
-	for _, ep := range got.Epochs {
-		for _, r := range ep.Rows {
-			if r.EnrolmentId != "" && r.Status == upgrade && len(r.Upgrades) == 1 {
-				found = true
-			}
-		}
-	}
-	if !found {
-		t.Errorf("the student's list: %v", got)
-	}
-}
-
 // UJ-16.E6: after the closing week an entry needs no reason, shows no badge, writes no audit row and tells nobody.
 func TestLateEntryIsNormal(t *testing.T) {
 	s := newSite(t)
@@ -449,9 +360,6 @@ func TestLateEntryIsNormal(t *testing.T) {
 	got, err := s.record(lukas, off, entry(lara, done, "", nil, nil), entry(ben, not, "", nil, nil))
 	if err != nil || got.Saved != 2 {
 		t.Fatalf("late: %v %v", got, err)
-	}
-	if n := s.count(`SELECT count(*) FROM module_completions WHERE late_reason IS NOT NULL`); n != "0" {
-		t.Errorf("a late reason was stored: %s", n)
 	}
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COMPLETION_RECORDED_LATE'`); n != "0" {
 		t.Errorf("an audit row: %s", n)

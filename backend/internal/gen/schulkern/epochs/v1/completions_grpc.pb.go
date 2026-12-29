@@ -29,7 +29,6 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	CompletionService_GetCompletions_FullMethodName             = "/schulkern.epochs.v1.CompletionService/GetCompletions"
 	CompletionService_RecordCompletions_FullMethodName          = "/schulkern.epochs.v1.CompletionService/RecordCompletions"
-	CompletionService_GetCompletionSheet_FullMethodName         = "/schulkern.epochs.v1.CompletionService/GetCompletionSheet"
 	CompletionService_GetSelfModuleCompletion_FullMethodName    = "/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion"
 	CompletionService_RecordSelfModuleCompletion_FullMethodName = "/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion"
 	CompletionService_GetMyCompletions_FullMethodName           = "/schulkern.epochs.v1.CompletionService/GetMyCompletions"
@@ -75,13 +74,6 @@ type CompletionServiceClient interface {
 	// than 200 or a student twice) or "status" (UNSPECIFIED without `clear`, a status
 	// with it, or unknown).
 	RecordCompletions(ctx context.Context, in *RecordCompletionsRequest, opts ...grpc.CallOption) (*RecordCompletionsResponse, error)
-	// The completion sheet of one participant of an offering (slice 2F.2): her row with the sheet fields, the pass mark of the
-	// offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as
-	// GetCompletions: every teacher reads (read_only set for one who does not teach the offering), the school admin records;
-	// students, guardians and the other roles are PERMISSION_DENIED "permission denied". Errors: INVALID_ARGUMENT "offering_id" or
-	// "student_id" for a malformed ID; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED; NOT_FOUND
-	// "student" for a student who is not a confirmed, non-trial participant.
-	GetCompletionSheet(ctx context.Context, in *GetCompletionSheetRequest, opts ...grpc.CallOption) (*GetCompletionSheetResponse, error)
 	// The completion of an approved self module (slice 2F.2). The student's coach and the school admin read it with can_record set;
 	// every teacher reads it with read_only (ADR-27); the other roles are PERMISSION_DENIED "permission denied". Errors:
 	// INVALID_ARGUMENT "self_module_id"; NOT_FOUND "self_module" for one that does not exist or is not APPROVED.
@@ -205,16 +197,6 @@ func (c *completionServiceClient) RecordCompletions(ctx context.Context, in *Rec
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RecordCompletionsResponse)
 	err := c.cc.Invoke(ctx, CompletionService_RecordCompletions_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *completionServiceClient) GetCompletionSheet(ctx context.Context, in *GetCompletionSheetRequest, opts ...grpc.CallOption) (*GetCompletionSheetResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetCompletionSheetResponse)
-	err := c.cc.Invoke(ctx, CompletionService_GetCompletionSheet_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -381,13 +363,6 @@ type CompletionServiceServer interface {
 	// than 200 or a student twice) or "status" (UNSPECIFIED without `clear`, a status
 	// with it, or unknown).
 	RecordCompletions(context.Context, *RecordCompletionsRequest) (*RecordCompletionsResponse, error)
-	// The completion sheet of one participant of an offering (slice 2F.2): her row with the sheet fields, the pass mark of the
-	// offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as
-	// GetCompletions: every teacher reads (read_only set for one who does not teach the offering), the school admin records;
-	// students, guardians and the other roles are PERMISSION_DENIED "permission denied". Errors: INVALID_ARGUMENT "offering_id" or
-	// "student_id" for a malformed ID; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED; NOT_FOUND
-	// "student" for a student who is not a confirmed, non-trial participant.
-	GetCompletionSheet(context.Context, *GetCompletionSheetRequest) (*GetCompletionSheetResponse, error)
 	// The completion of an approved self module (slice 2F.2). The student's coach and the school admin read it with can_record set;
 	// every teacher reads it with read_only (ADR-27); the other roles are PERMISSION_DENIED "permission denied". Errors:
 	// INVALID_ARGUMENT "self_module_id"; NOT_FOUND "self_module" for one that does not exist or is not APPROVED.
@@ -503,9 +478,6 @@ func (UnimplementedCompletionServiceServer) GetCompletions(context.Context, *Get
 func (UnimplementedCompletionServiceServer) RecordCompletions(context.Context, *RecordCompletionsRequest) (*RecordCompletionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RecordCompletions not implemented")
 }
-func (UnimplementedCompletionServiceServer) GetCompletionSheet(context.Context, *GetCompletionSheetRequest) (*GetCompletionSheetResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetCompletionSheet not implemented")
-}
 func (UnimplementedCompletionServiceServer) GetSelfModuleCompletion(context.Context, *GetSelfModuleCompletionRequest) (*GetSelfModuleCompletionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSelfModuleCompletion not implemented")
 }
@@ -598,24 +570,6 @@ func _CompletionService_RecordCompletions_Handler(srv interface{}, ctx context.C
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CompletionServiceServer).RecordCompletions(ctx, req.(*RecordCompletionsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _CompletionService_GetCompletionSheet_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetCompletionSheetRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CompletionServiceServer).GetCompletionSheet(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CompletionService_GetCompletionSheet_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CompletionServiceServer).GetCompletionSheet(ctx, req.(*GetCompletionSheetRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -868,10 +822,6 @@ var CompletionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RecordCompletions",
 			Handler:    _CompletionService_RecordCompletions_Handler,
-		},
-		{
-			MethodName: "GetCompletionSheet",
-			Handler:    _CompletionService_GetCompletionSheet_Handler,
 		},
 		{
 			MethodName: "GetSelfModuleCompletion",

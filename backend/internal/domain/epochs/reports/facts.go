@@ -135,8 +135,7 @@ func load(ctx context.Context, db catalog.DB, now time.Time, epochs []catalog.Ep
 	rows, err := db.Query(ctx, `
 		SELECT pl.student_id::text, pl.epoch_id::text, en.enrolment_id::text, o.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''),
 		       coalesce(su.name, ''), coalesce(su.colour, 0)::integer, `+modules.LivedKind+`, m.excluded_from_evaluation, coalesce((o.workload_ws * 10)::integer, 0),
-		       CASE WHEN mc.status = 'COMPLETED' AND mc.upgrades IS NULL AND mc.retake_on IS NOT NULL THEN 'COMPLETED_UPGRADE'
-		            WHEN mc.status = 'REMOVAL_REQUESTED' THEN '' ELSE coalesce(mc.status, '') END,
+		       CASE WHEN mc.status = 'REMOVAL_REQUESTED' THEN '' ELSE coalesce(mc.status, '') END,
 		       coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent, en.trial, en.status = 'CANCELLED', en.cancelled_at
 		FROM epoch_plans pl
 		JOIN enrolments en ON en.plan_id = pl.plan_id

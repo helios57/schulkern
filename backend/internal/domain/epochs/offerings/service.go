@@ -1048,14 +1048,12 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			if f.max == 0 || f.max >= places {
 				// The maximum is no longer below the confirmed students: the capacity override ends (the audit rows
 				// stay); a release override stays.
-				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET capacity_override_reason = NULL, capacity_override_by = NULL,
-					capacity_override_at = NULL WHERE offering_id = $1::uuid AND capacity_override_reason IS NOT NULL`, before.Id); err != nil {
+				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET capacity_override_reason = NULL WHERE offering_id = $1::uuid AND capacity_override_reason IS NOT NULL`, before.Id); err != nil {
 					return err
 				}
 			}
 			if capacity {
-				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET capacity_override_reason = $2, capacity_override_by = $3::uuid,
-					capacity_override_at = $4 WHERE offering_id = $1::uuid`, before.Id, reason, p.UserID, now); err != nil {
+				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET capacity_override_reason = $2 WHERE offering_id = $1::uuid`, before.Id, reason); err != nil {
 					return err
 				}
 			}

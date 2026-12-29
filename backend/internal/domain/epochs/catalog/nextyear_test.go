@@ -145,20 +145,20 @@ func TestEpochsOfTheNextYear(t *testing.T) {
 	if _, found, err := catalog.ChooseYear(ctx, s.pool, time.Date(2031, 1, 1, 0, 0, 0, 0, time.UTC), ""); err != nil || found {
 		t.Errorf("no school year: %v %v", found, err)
 	}
-	if ahead, err := catalog.YearAhead(ctx, s.pool, next, time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)); err != nil || !ahead {
+	if ahead, _, err := catalog.YearAheadUntil(ctx, s.pool, next, time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)); err != nil || !ahead {
 		t.Errorf("the next year is ahead: %v %v", ahead, err)
 	}
-	if ahead, err := catalog.YearAhead(ctx, s.pool, current, time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)); err != nil || ahead {
+	if ahead, _, err := catalog.YearAheadUntil(ctx, s.pool, current, time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)); err != nil || ahead {
 		t.Errorf("the running year is not ahead: %v %v", ahead, err)
 	}
 	// In the gap between the years (after 02.07.2027) the next year is the year of today, so it is not ahead.
-	if ahead, err := catalog.YearAhead(ctx, s.pool, next, time.Date(2027, 8, 9, 0, 0, 0, 0, time.UTC)); err != nil || ahead {
+	if ahead, _, err := catalog.YearAheadUntil(ctx, s.pool, next, time.Date(2027, 8, 9, 0, 0, 0, 0, time.UTC)); err != nil || ahead {
 		t.Errorf("the next year in the summer gap: %v %v", ahead, err)
 	}
-	if ahead, err := catalog.YearAhead(ctx, s.pool, current, time.Date(2027, 8, 9, 0, 0, 0, 0, time.UTC)); err != nil || ahead {
+	if ahead, _, err := catalog.YearAheadUntil(ctx, s.pool, current, time.Date(2027, 8, 9, 0, 0, 0, 0, time.UTC)); err != nil || ahead {
 		t.Errorf("a year that is over is not ahead: %v %v", ahead, err)
 	}
-	if _, err := catalog.YearAhead(ctx, s.pool, key(), time.Now()); err == nil {
+	if _, _, err := catalog.YearAheadUntil(ctx, s.pool, key(), time.Now()); err == nil {
 		t.Error("a year that does not exist")
 	}
 }

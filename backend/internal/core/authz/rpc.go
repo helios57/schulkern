@@ -379,7 +379,6 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CompletionService/RecordCompletions": ActionCompletionRecord,
 	// The completion sheet of a participant and the completion of an approved self module (slice 2F.2): every teacher and the school
 	// admin read; the student's coach and the school admin record a self module's completion (the service decides).
-	"/schulkern.epochs.v1.CompletionService/GetCompletionSheet":         ActionStudentPlansRead,
 	"/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion":    ActionStudentPlansRead,
 	"/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion": ActionCoachPlans,
 	// The student's completions and her self-reflection (slice 2F.3): the roles of the plan builders pass, the service decides.

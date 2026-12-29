@@ -128,7 +128,7 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		       st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(mc.status, ''), coalesce(mc.comment, ''),
 		       mc.tests_percent, mc.tasks_percent,
 		       coalesce(u.first_name || ' ' || u.last_name, ''), mc.recorded_at, coalesce(mc.row_version, 0),
-		       mc.assessed_on, mc.required_percent, `+upgradeCols+`, mc.goal_ratings, sr.payload
+		       mc.assessed_on, mc.required_percent, mc.upgrades, mc.goal_ratings, sr.payload
 		FROM enrolments en
 		JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN students st ON st.student_id = pl.student_id
@@ -151,12 +151,11 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		var stored, reflected []byte
 		var own []string
 		var recorded bool
-		sh := sheet{}
+		var raw []byte
 		if err := r.Scan(&row.EnrolmentId, &own, &recorded, &row.StudentId, &row.Name, &row.ClassName, &st, &row.Comment, &tests, &tasks, &row.RecordedByName, &at, &row.RowVersion,
-			&assessed, &required, &sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &stored, &reflected); err != nil {
+			&assessed, &required, &raw, &stored, &reflected); err != nil {
 			return nil, err
 		}
-		sh.status = st
 		if required != nil {
 			v := int32(*required)
 			row.RequiredPercent = &v
@@ -171,11 +170,11 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		row.Individual, row.GoalsOpen = own != nil, !recorded
 		row.Goals = goalsOf(stored, goals)
 		applySelf(row.Goals, reflected)
-		shown, ups, err := sh.read()
+		ups, err := upgradesIn(raw)
 		if err != nil {
 			return nil, err
 		}
-		row.Status, row.Upgrades = statusOf(shown), ups
+		row.Status, row.Upgrades = statusOf(st), ups
 		if tests != nil {
 			v := int32(*tests)
 			row.TestsPercent = &v
@@ -255,40 +254,6 @@ func dayOf(d *commonv1.LocalDate) (text string, ok bool) {
 	return dateText(t), true
 }
 
-// GetCompletionSheet reads the sheet of one participant. See the contract in completions.proto.
-func (s *Service) GetCompletionSheet(ctx context.Context, req *epochsv1.GetCompletionSheetRequest) (*epochsv1.GetCompletionSheetResponse, error) {
-	p, err := principal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if !authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionStudentPlansRead) {
-		return nil, status.Error(codes.PermissionDenied, "permission denied")
-	}
-	if !isUUID(req.GetOfferingId()) {
-		return nil, status.Error(codes.InvalidArgument, "offering_id")
-	}
-	if !isUUID(req.GetStudentId()) {
-		return nil, status.Error(codes.InvalidArgument, "student_id")
-	}
-	f, err := facts(ctx, s.db, p, req.GetOfferingId())
-	if err != nil {
-		return nil, s.done("reading the offering", err)
-	}
-	v, err := view(ctx, s.db, p, s.clock.Now(), req.GetOfferingId(), f)
-	if err != nil {
-		return nil, s.done("reading the completions", err)
-	}
-	for _, r := range v.Rows {
-		if r.StudentId == req.GetStudentId() {
-			return &epochsv1.GetCompletionSheetResponse{OfferingId: v.OfferingId, Row: r, PassPercent: v.PassPercent, CanRecord: v.CanRecord, ReadOnly: v.ReadOnly}, nil
-		}
-	}
-	if err := refuseFeedbackLevel(ctx, s.db, s.clock.Now(), f.epochID, req.GetStudentId()); err != nil {
-		return nil, s.done("reading the evaluation of a student", err)
-	}
-	return nil, status.Error(codes.NotFound, "student")
-}
-
 // GetCompletions lists the completions of an offering. See the contract in completions.proto.
 func (s *Service) GetCompletions(ctx context.Context, req *epochsv1.GetCompletionsRequest) (*epochsv1.GetCompletionsResponse, error) {
 	p, err := principal(ctx)
@@ -354,7 +319,7 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 	})
 }
 
-// saved is what a participant's completion holds, in the form the screens use (a sheet of the previous binary mapped by sheet.read).
+// saved is what a participant's completion holds.
 type saved struct {
 	status, comment string
 	tests, tasks    *int32
@@ -394,7 +359,7 @@ func participants(ctx context.Context, tx pgx.Tx, offering string) (map[string]p
 	people := map[string]participant{}
 	found, err := tx.Query(ctx, `
 		SELECT pl.student_id::text, en.enrolment_id::text, pl.plan_id::text, coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
-		       coalesce(mc.assessed_on::text, ''), mc.required_percent, `+upgradeCols+`, mc.goal_ratings, coalesce(en.individual_goals, m.learning_goals),
+		       coalesce(mc.assessed_on::text, ''), mc.required_percent, mc.upgrades, mc.goal_ratings, coalesce(en.individual_goals, m.learning_goals),
 		       coalesce(mc.row_version, 0)
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
@@ -410,13 +375,13 @@ func participants(ctx context.Context, tx pgx.Tx, offering string) (map[string]p
 		var goals []string
 		var version int64
 		var tests, tasks, required *int16
-		sh := sheet{}
-		if err := found.Scan(&student, &enrolment, &plan, &sh.status, &cur.comment, &tests, &tasks, &cur.assessed, &required,
-			&sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &cur.ratings, &goals, &version); err != nil {
+		var raw []byte
+		if err := found.Scan(&student, &enrolment, &plan, &cur.status, &cur.comment, &tests, &tasks, &cur.assessed, &required,
+			&raw, &cur.ratings, &goals, &version); err != nil {
 			return nil, err
 		}
 		var err error
-		if cur.status, cur.upgrades, err = sh.read(); err != nil {
+		if cur.upgrades, err = upgradesIn(raw); err != nil {
 			return nil, err
 		}
 		if tests != nil {
@@ -625,8 +590,7 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 		batch := notify.NewBatch(p.UserID, now)
 		scopes := []string{events.ScopeOffice, events.ScopeTeachers}
 		for _, c := range changes {
-			// The second attempt columns and late_reason of a sheet of the previous binary stay as they are; upgrades is the truth now. A new
-			// sheet starts with a version of its own, so one that is taken back and written again never looks like the first one.
+			// A new sheet starts with a version of its own, so one that is taken back and written again never looks like the first one.
 			if c.clear {
 				if _, err := tx.Exec(ctx, `DELETE FROM module_completions WHERE enrolment_id = $1::uuid`, c.enrolment); err != nil {
 					return err

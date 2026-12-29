@@ -70,8 +70,8 @@ func TestTheFixtureOfNora(t *testing.T) {
 	}
 }
 
-// Besucht counts as completed, LK oder Produkt fehlt as not completed; Bitte abmelden is open and shows nothing of the sheet; a sheet of
-// the previous binary with a second attempt is an upgrade (REQ-CUST-ACAD-018). By hand: 10 + 10 + 10 of 60 WS-tenths are 50 %.
+// Besucht counts as completed, LK oder Produkt fehlt as not completed; Bitte abmelden is open and shows nothing of the sheet
+// (REQ-CUST-ACAD-018). By hand: 10 + 10 + 10 of 60 WS-tenths are 50 %.
 func TestEveryStatus(t *testing.T) {
 	s := newSite(t)
 	nora := s.student("Norah Keller")
@@ -80,21 +80,15 @@ func TestEveryStatus(t *testing.T) {
 	}
 	asked := s.take(nora, 2, mod{"E", "", "", 10}, removal)
 	s.exec(`UPDATE module_completions SET comment = 'Versehen', tests_percent = 5 WHERE enrolment_id = $1::uuid`, asked)
-	old := s.take(nora, 2, mod{"F", "", "", 10}, done)
-	s.exec(`UPDATE module_completions SET upgrades = NULL, retake_on = '2026-12-17' WHERE enrolment_id = $1::uuid`, old)
+	s.take(nora, 2, mod{"F", "", "", 10}, upgraded)
 	r := s.must(nora, 2)
 	if f := figures(r.Figures); f != "60/30/10/20 6/3/1/2 50% ws" {
 		t.Errorf("figures %s", f)
 	}
 	for _, m := range r.Modules {
-		switch m.Title {
-		case "E":
+		if m.Title == "E" {
 			if m.Status != epochsv1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED || m.Comment != "" || m.TestsPercent != nil {
 				t.Errorf("Bitte abmelden stays between the teacher and the coach: %v", m)
-			}
-		case "F":
-			if m.Status != epochsv1.CompletionStatus_COMPLETION_STATUS_COMPLETED_UPGRADE {
-				t.Errorf("the second attempt: %v", m.Status)
 			}
 		}
 	}

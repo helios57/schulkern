@@ -680,7 +680,6 @@ var matrix = map[string]map[string]bool{
 	// The completions (slice 2F.1): every teacher (UP-04) and the school admin (UP-09) read and record (the service limits a teacher to her own offerings).
 	"/schulkern.epochs.v1.CompletionService/GetCompletions":             planReaders,
 	"/schulkern.epochs.v1.CompletionService/RecordCompletions":          moduleWriters,
-	"/schulkern.epochs.v1.CompletionService/GetCompletionSheet":         planReaders,
 	"/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion":    planReaders,
 	"/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion": moduleWriters,
 	"/schulkern.epochs.v1.CompletionService/GetMyCompletions":           planBuilders,

@@ -182,7 +182,7 @@ func TestNextYearEpoch_windowInTheSummerGap(t *testing.T) {
 	}
 	// The draw is not skipped either.
 	s.clock.Set(closes.Add(time.Hour))
-	if ahead, err := catalog.YearAhead(ctx, s.pool, year, s.clock.Now()); err != nil || ahead {
+	if ahead, _, err := catalog.YearAheadUntil(ctx, s.pool, year, s.clock.Now()); err != nil || ahead {
 		t.Errorf("the draw would be skipped: %v %v", ahead, err)
 	}
 	if err := s.svc.DrawJob(ctx, jobs.Job{Payload: jobPayload(t, s, epoch, closes)}); err != nil {

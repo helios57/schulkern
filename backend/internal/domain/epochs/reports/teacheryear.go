@@ -116,7 +116,7 @@ func (s *Service) teacherYear(ctx context.Context, p session.Principal, req teac
 	out.Teacher = out.Teachers[at]
 	rows, err := s.db.Query(ctx, `
 		SELECT pl.student_id::text, coalesce(st.external_id, ''), o.offering_id::text, pl.epoch_id::text, m.code, m.title || coalesce(' · ' || o.group_label, ''),
-		       CASE WHEN mc.status = 'COMPLETED' AND mc.upgrades IS NULL AND mc.retake_on IS NOT NULL THEN 'COMPLETED_UPGRADE' ELSE coalesce(mc.status, '') END,
+		       coalesce(mc.status, ''),
 		       coalesce(mc.comment, ''), en.status = 'CANCELLED', coalesce(fb.general_text, ''), coalesce(fe.text, '')
 		FROM module_offering_teachers t
 		JOIN module_offerings o ON o.offering_id = t.offering_id

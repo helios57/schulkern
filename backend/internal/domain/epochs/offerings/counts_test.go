@@ -57,7 +57,7 @@ func TestOfferings_counts(t *testing.T) {
 		exec(`INSERT INTO enrolments (plan_id, offering_id, status, trial, created_at, updated_at)
 			SELECT plan_id, $2::uuid, $3, $4, '2026-10-01T10:00:00Z'::timestamptz, '2026-10-01T10:00:00Z'::timestamptz FROM epoch_plans WHERE student_id = $1::uuid`, students[i], offering, st, trial)
 	}
-	exec(`INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256) VALUES ($1::uuid, $2::uuid, '2026-10-01T10:00:00Z'::timestamptz, 1, 1, repeat('a', 64))`, epoch2, offering)
+	exec(`INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places) VALUES ($1::uuid, $2::uuid, '2026-10-01T10:00:00Z'::timestamptz, 1, 1)`, epoch2, offering)
 
 	list, err := offerings.Limited(context.Background(), s.pool, testNow, karin, epoch2)
 	if err != nil || len(list) != 1 {

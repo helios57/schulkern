@@ -211,8 +211,8 @@ func TestOfferings_changeReleased(t *testing.T) {
 	}
 	// The capacity override ends with the maximum below the confirmed students; its audit row and the release
 	// override stay, and so does the mark.
-	if s.count(`SELECT count(*) FROM module_offerings WHERE offering_id = $1::uuid AND capacity_override_reason IS NULL AND capacity_override_by IS NULL
-			AND capacity_override_at IS NULL AND override_reason = 'Lehrperson doppelt'`, id) != 1 ||
+	if s.count(`SELECT count(*) FROM module_offerings WHERE offering_id = $1::uuid AND capacity_override_reason IS NULL
+			AND override_reason = 'Lehrperson doppelt'`, id) != 1 ||
 		s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OFFERING_CHANGED' AND override AND reason = 'Nur eine Scheibe'`) != 1 || !overridden() {
 		t.Fatal("the override of the maximum did not end with it, or took the release override along")
 	}

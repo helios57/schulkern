@@ -28522,47 +28522,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.GetCompletionSheetRequest": {
-        "description": "Asks for the completion sheet of one participant.",
-        "properties": {
-          "offeringId": {
-            "description": "The ID of the offering (UUID).",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "The ID of the student (UUID).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.GetCompletionSheetResponse": {
-        "description": "The completion sheet of one participant.",
-        "properties": {
-          "canRecord": {
-            "description": "True when the caller may record: a teacher of the offering and the school admin.",
-            "type": "boolean"
-          },
-          "offeringId": {
-            "description": "The ID of the offering (UUID).",
-            "type": "string"
-          },
-          "passPercent": {
-            "description": "The pass mark of the offering in percent; unset for none. Shown, never enforced.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "readOnly": {
-            "description": "True for an offering the caller does not teach and is no school admin of.",
-            "type": "boolean"
-          },
-          "row": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionRow",
-            "description": "The participant's row with the sheet fields; its goals hold the saved ones, or the module's current goals unrated while nothing is recorded."
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.GetCompletionsRequest": {
         "description": "Asks for the completions of one offering.",
         "properties": {
@@ -86109,81 +86068,6 @@
           "STUDENT_OS",
           "TEACHER",
           "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.CompletionService/GetCompletionSheet": {
-      "post": {
-        "description": "The completion sheet of one participant of an offering: her row with the sheet fields, the pass mark of the offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as GetCompletions: every teacher reads (read_only set for one who does not teach the offering), the school admin records; students, guardians and the other roles are PERMISSION_DENIED \"permission denied\". Errors: INVALID_ARGUMENT \"offering_id\" or \"student_id\" for a malformed ID; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED; NOT_FOUND \"student\" for a student who is not a confirmed, non-trial participant.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "CompletionService_GetCompletionSheet",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionSheetRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionSheetResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The completion sheet of one participant of an offering: her row with the sheet fields, the pass mark of the offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded).",
-        "tags": [
-          "CompletionService"
-        ],
-        "x-schulkern-action": "epochs.plans.read",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED",
-          "INVALID_ARGUMENT",
-          "NOT_FOUND"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Plan of any student, read-only, in any epoch",
-        "x-schulkern-read-only": true,
-        "x-schulkern-reasons": [
-          "offering_id",
-          "student_id",
-          "offering",
-          "student"
-        ],
-        "x-schulkern-roles": [
-          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

@@ -316,16 +316,10 @@ func StaffReads(ctx context.Context) bool {
 	return !ok || p.Roles&(authz.RoleTeacher|authz.RoleCareStaff|authz.Office) != 0
 }
 
-// YearAhead reports whether the school year lies ahead of the one that holds today: it is in preparation, or it has not begun and
+// YearAheadUntil reports whether the school year lies ahead of the one that holds today: it is in preparation, or it has not begun and
 // another year still holds today. In the gap between two years the next one is the year of today (YearOf), so
 // it is not ahead. The epochs of a year ahead take no enrolments, so the jobs of their windows do nothing
-// (slice 2D.26).
-func YearAhead(ctx context.Context, db DB, yearID string, now time.Time) (bool, error) {
-	ahead, _, err := YearAheadUntil(ctx, db, yearID, now)
-	return ahead, err
-}
-
-// YearAheadUntil is YearAhead and, for a year ahead, the first instant of the day after the last day of the year of today (in
+// (slice 2D.26). For a year ahead it says the first instant of the day after the last day of the year of today (in
 // Zurich), when the year of the epochs becomes the year of today: a job of a window that came due earlier is queued again then
 // (slice 2D.27), also when the dates of the current year moved after the window was saved.
 func YearAheadUntil(ctx context.Context, db DB, yearID string, now time.Time) (ahead bool, again time.Time, err error) {
@@ -525,7 +519,7 @@ func Update(ctx context.Context, tx DB, id string, d Dates, o Override) (Epoch, 
 	period, closing, opens, closes := ranges(d)
 	_, err := tx.Exec(ctx, `
 		UPDATE epochs SET active_period = $2::daterange, enrolment_window = tstzrange($3, $4), closing_week = $5::daterange,
-		                  override_reason = NULLIF($6, ''), override_by = NULLIF($7, '')::uuid, override_at = $8, overlap_kept = false
+		                  override_reason = NULLIF($6, ''), override_by = NULLIF($7, '')::uuid, override_at = $8
 		WHERE epoch_id = $1::uuid`,
 		id, period, opens, closes, closing, o.Reason, o.By, overrideAt(o))
 	if err != nil {

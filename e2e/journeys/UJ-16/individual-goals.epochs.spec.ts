@@ -36,14 +36,14 @@ interface World extends CoachWorld {
   yaraId: string;
 }
 
-/** The ID of the enrolment of a student in the offering, read from her completion sheet by the page of a teacher. */
+/** The ID of the enrolment of a student in the offering, read from the completion sheets by the page of a teacher. */
 async function enrolmentOf(page: Page, server: Server, offering: string, studentId: string): Promise<string> {
   const rpc = await rawRpc(page.request, server.url);
   try {
-    const sheet = await firstValueFrom(
-      rpc.transport.request(completions, completions.methods.getCompletionSheet, { offeringId: offering, studentId }),
+    const { rows } = await firstValueFrom(
+      rpc.transport.request(completions, completions.methods.getCompletions, { offeringId: offering }),
     );
-    return sheet.row!.enrolmentId;
+    return rows.find((r) => r.studentId === studentId)!.enrolmentId;
   } finally {
     rpc.close();
   }

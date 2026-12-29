@@ -43,13 +43,6 @@ service CompletionService {
   // than 200 or a student twice) or "status" (UNSPECIFIED without `clear`, a status
   // with it, or unknown).
   rpc RecordCompletions(RecordCompletionsRequest) returns (RecordCompletionsResponse);
-  // The completion sheet of one participant of an offering (slice 2F.2): her row with the sheet fields, the pass mark of the
-  // offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as
-  // GetCompletions: every teacher reads (read_only set for one who does not teach the offering), the school admin records;
-  // students, guardians and the other roles are PERMISSION_DENIED "permission denied". Errors: INVALID_ARGUMENT "offering_id" or
-  // "student_id" for a malformed ID; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED; NOT_FOUND
-  // "student" for a student who is not a confirmed, non-trial participant.
-  rpc GetCompletionSheet(GetCompletionSheetRequest) returns (GetCompletionSheetResponse);
   // The completion of an approved self module (slice 2F.2). The student's coach and the school admin read it with can_record set;
   // every teacher reads it with read_only (ADR-27); the other roles are PERMISSION_DENIED "permission denied". Errors:
   // INVALID_ARGUMENT "self_module_id"; NOT_FOUND "self_module" for one that does not exist or is not APPROVED.
@@ -359,29 +352,6 @@ message CompletionsChanged {
   string offering_id = 1;
   // The ID of the self module (UUID) of a self-module completion; empty otherwise (slice 2F.2).
   string self_module_id = 2;
-}
-
-// Asks for the completion sheet of one participant.
-message GetCompletionSheetRequest {
-  // The ID of the offering (UUID).
-  string offering_id = 1;
-  // The ID of the student (UUID).
-  string student_id = 2;
-}
-
-// The completion sheet of one participant.
-message GetCompletionSheetResponse {
-  // The ID of the offering (UUID).
-  string offering_id = 1;
-  // The participant's row with the sheet fields; its goals hold the saved ones, or the module's current goals unrated while
-  // nothing is recorded.
-  CompletionRow row = 2;
-  // The pass mark of the offering in percent; unset for none. Shown, never enforced.
-  optional int32 pass_percent = 3;
-  // True when the caller may record: a teacher of the offering and the school admin.
-  bool can_record = 4;
-  // True for an offering the caller does not teach and is no school admin of.
-  bool read_only = 5;
 }
 
 // Asks for the completion of an approved self module.

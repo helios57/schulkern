@@ -2,6 +2,7 @@ package completions_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -29,13 +30,23 @@ func sheet(student string, st epochsv1.CompletionStatus) *epochsv1.CompletionEnt
 	return &epochsv1.CompletionEntry{StudentId: student, Status: st}
 }
 
-func (s *site) row(ctx context.Context, off, student string) *epochsv1.GetCompletionSheetResponse {
+// theSheet is the sheet of one participant, with what the list says beside it.
+type theSheet struct {
+	*epochsv1.GetCompletionsResponse
+	Row *epochsv1.CompletionRow
+}
+
+func (s *site) row(ctx context.Context, off, student string) theSheet {
 	s.t.Helper()
-	got, err := s.svc.GetCompletionSheet(ctx, &epochsv1.GetCompletionSheetRequest{OfferingId: off, StudentId: student})
+	got, err := s.svc.GetCompletions(ctx, &epochsv1.GetCompletionsRequest{OfferingId: off})
 	if err != nil {
 		s.t.Fatalf("sheet: %v", err)
 	}
-	return got
+	at := slices.IndexFunc(got.Rows, func(r *epochsv1.CompletionRow) bool { return r.StudentId == student })
+	if at < 0 {
+		s.t.Fatalf("no sheet: %v", got)
+	}
+	return theSheet{got, got.Rows[at]}
 }
 
 // UJ-16.E11: an upgrade before the assessment and one outside 0-100 are field errors with their position, the other values and rows are
@@ -167,14 +178,14 @@ func TestCompletionSheetGoals(t *testing.T) {
 	}
 }
 
-// GetCompletionSheet: every teacher reads (read_only), the school admin records; students, guardians and the secretary are denied; a
-// student who does not take part is NOT_FOUND.
-func TestGetCompletionSheetRights(t *testing.T) {
+// GetCompletions: every teacher reads (read_only), the school admin records; students, guardians and the secretary are denied; a
+// student who does not take part is not in it.
+func TestGetCompletionsRights(t *testing.T) {
 	s := newSite(t)
 	lara := s.student("Lara", "Wenger")
 	off := s.offering("Holzwerkstatt III", 4, 1, 2, lara)
 	s.at(2026, 12, 15)
-	req := &epochsv1.GetCompletionSheetRequest{OfferingId: off, StudentId: lara}
+	req := &epochsv1.GetCompletionsRequest{OfferingId: off}
 	if got := s.row(s.user("Simon", "Hunziker"), off, lara); !got.ReadOnly || got.CanRecord {
 		t.Errorf("another teacher: %v", got)
 	}
@@ -184,31 +195,32 @@ func TestGetCompletionSheetRights(t *testing.T) {
 	studentCtx := s.as(s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, lara))
 	guardian := s.as(s.id(`SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id WHERE sg.student_id = $1::uuid AND g.user_id IS NOT NULL LIMIT 1`, lara))
 	for name, ctx := range map[string]context.Context{"student": studentCtx, "guardian": guardian, "secretary": s.staff(authz.RoleSecretary)} {
-		if _, err := s.svc.GetCompletionSheet(ctx, req); code(err) != codes.PermissionDenied {
+		if _, err := s.svc.GetCompletions(ctx, req); code(err) != codes.PermissionDenied {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if _, err := s.svc.GetCompletionSheet(context.Background(), req); code(err) != codes.Unauthenticated {
+	if _, err := s.svc.GetCompletions(context.Background(), req); code(err) != codes.Unauthenticated {
 		t.Errorf("no session: %v", err)
 	}
 	lukas := s.user("Lukas", "Meier")
 	for _, c := range []struct {
-		req  *epochsv1.GetCompletionSheetRequest
+		req  *epochsv1.GetCompletionsRequest
 		code codes.Code
 		msg  string
 	}{
-		{&epochsv1.GetCompletionSheetRequest{OfferingId: "x", StudentId: lara}, codes.InvalidArgument, "offering_id"},
-		{&epochsv1.GetCompletionSheetRequest{OfferingId: off, StudentId: "x"}, codes.InvalidArgument, "student_id"},
-		{&epochsv1.GetCompletionSheetRequest{OfferingId: off, StudentId: s.student("Noah", "Stucki")}, codes.NotFound, "student"},
-		{&epochsv1.GetCompletionSheetRequest{OfferingId: key(), StudentId: lara}, codes.NotFound, "offering"},
+		{&epochsv1.GetCompletionsRequest{OfferingId: "x"}, codes.InvalidArgument, "offering_id"},
+		{&epochsv1.GetCompletionsRequest{OfferingId: key()}, codes.NotFound, "offering"},
 	} {
-		if _, err := s.svc.GetCompletionSheet(lukas, c.req); code(err) != c.code || status.Convert(err).Message() != c.msg {
+		if _, err := s.svc.GetCompletions(lukas, c.req); code(err) != c.code || status.Convert(err).Message() != c.msg {
 			t.Errorf("%s: %v", c.msg, err)
 		}
 	}
+	if got := s.row(lukas, off, lara); len(got.Rows) != 1 {
+		t.Errorf("somebody who does not take part: %v", got)
+	}
 	for n := 1; ; n++ {
 		restore := s.svc.FailAt(n)
-		_, err := s.svc.GetCompletionSheet(lukas, req)
+		_, err := s.svc.GetCompletions(lukas, req)
 		restore()
 		if err == nil {
 			return

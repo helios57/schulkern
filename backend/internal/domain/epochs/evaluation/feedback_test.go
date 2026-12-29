@@ -389,9 +389,6 @@ func TestAFeedbackLevelHasNoCompletions(t *testing.T) {
 	if err != nil || len(list.Rows) != 1 || list.Rows[0].StudentId != w.olivia {
 		t.Errorf("the sheets: %v %v", list, err)
 	}
-	if _, err := w.sheets.GetCompletionSheet(w.teacher, &epochsv1.GetCompletionSheetRequest{OfferingId: w.offering, StudentId: w.ben}); says(err) != "feedback_level" {
-		t.Errorf("the sheet of a child on a feedback level: %v", err)
-	}
 	mother := w.as(w.parents(w.ben)[0])
 	mine, err := w.sheets.GetMyCompletions(mother, &epochsv1.GetMyCompletionsRequest{StudentId: w.ben})
 	if err != nil || len(mine.Epochs) != 0 || mine.Year.Modules != 0 {

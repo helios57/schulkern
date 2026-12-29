@@ -3,7 +3,6 @@ package migrations_test
 import (
 	"context"
 	"regexp"
-	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -75,7 +74,7 @@ func TestMigration0122_movesCapacityOverrides(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	exec(`ALTER TABLE module_offerings DROP COLUMN capacity_override_reason, DROP COLUMN capacity_override_by, DROP COLUMN capacity_override_at`)
+	exec(`ALTER TABLE module_offerings DROP COLUMN capacity_override_reason`)
 	var module, epoch, actor string
 	if err := pool.QueryRow(ctx, `SELECT (SELECT module_id::text FROM modules LIMIT 1), (SELECT epoch_id::text FROM epochs LIMIT 1),
 		(SELECT user_id::text FROM users LIMIT 1)`).Scan(&module, &epoch, &actor); err != nil {
@@ -301,93 +300,6 @@ func TestMigration0150_trialAtOnce(t *testing.T) {
 	}
 }
 
-// 0152 widens the status check and adds `upgrades`, and rewrites no row: a sheet of the previous binary (a second attempt in the old
-// columns, upgrades NULL) is as it was, and the previous binary's statuses still pass (UJ-16.E41). The test puts the clone back to
-// the state before the file, writes the old sheets and runs the file.
-func TestMigration0152_completionStatesRewriteNothing(t *testing.T) {
-	pool := testfx.NewPool(t)
-	ctx := context.Background()
-	exec := func(sql string, args ...any) {
-		t.Helper()
-		if _, err := pool.Exec(ctx, sql, args...); err != nil {
-			t.Fatal(err)
-		}
-	}
-	exec(`ALTER TABLE module_completions DROP CONSTRAINT module_completions_status_check, DROP COLUMN upgrades`)
-	exec(`ALTER TABLE module_completions ADD CONSTRAINT module_completions_status_check CHECK (status IN ('COMPLETED', 'NOT_COMPLETED'))`)
-	var module, epoch, student string
-	if err := pool.QueryRow(ctx, `SELECT (SELECT module_id::text FROM modules LIMIT 1), (SELECT epoch_id::text FROM epochs LIMIT 1),
-		(SELECT student_id::text FROM students LIMIT 1)`).Scan(&module, &epoch, &student); err != nil {
-		t.Fatal(err)
-	}
-	var plan string
-	if err := pool.QueryRow(ctx, `INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
-		VALUES ($1::uuid, $2::uuid, 16, 18, now(), now()) RETURNING plan_id::text`, student, epoch).Scan(&plan); err != nil {
-		t.Fatal(err)
-	}
-	sheet := func(status, retake string, percent int, late string) string {
-		t.Helper()
-		var offering, enrolment string
-		if err := pool.QueryRow(ctx, `INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
-			VALUES ($1::uuid, $2::uuid, 'RELEASED', now(), now(), now()) RETURNING offering_id::text`, module, epoch).Scan(&offering); err != nil {
-			t.Fatal(err)
-		}
-		if err := pool.QueryRow(ctx, `INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at)
-			VALUES ($1::uuid, $2::uuid, 'CONFIRMED', now(), now()) RETURNING enrolment_id::text`, plan, offering).Scan(&enrolment); err != nil {
-			t.Fatal(err)
-		}
-		exec(`INSERT INTO module_completions (enrolment_id, status, retake_on, retake_percent, late_reason, recorded_at)
-			VALUES ($1::uuid, $2, NULLIF($3, '')::date, NULLIF($4, 0), NULLIF($5, ''), now())`, enrolment, status, retake, percent, late)
-		return enrolment
-	}
-	jonas := sheet("COMPLETED", "2026-12-17", 70, "")
-	mia := sheet("NOT_COMPLETED", "2026-12-17", 40, "")
-	elin := sheet("COMPLETED", "", 0, "nach der Abschlusswoche")
-	read := func() map[string]string {
-		t.Helper()
-		rows, err := pool.Query(ctx, `SELECT enrolment_id::text, status || '|' || coalesce(retake_on::text, '') || '|' || coalesce(retake_percent::text, '') || '|' || coalesce(late_reason, '')
-			FROM module_completions`)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer rows.Close()
-		out := map[string]string{}
-		for rows.Next() {
-			var id, v string
-			if err := rows.Scan(&id, &v); err != nil {
-				t.Fatal(err)
-			}
-			out[id] = v
-		}
-		return out
-	}
-	was := read()
-	if _, err := pool.Exec(ctx, `INSERT INTO module_completions (enrolment_id, status, recorded_at) VALUES ($1::uuid, 'ATTENDED', now())`, jonas); err == nil {
-		t.Fatal("the previous check takes ATTENDED")
-	}
-	sql, err := migrations.FS.ReadFile("0152_epochs_completion_states.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	exec(string(sql))
-	now := read()
-	for _, id := range []string{jonas, mia, elin} {
-		if was[id] == "" || now[id] != was[id] {
-			t.Errorf("sheet %s: %q became %q", id, was[id], now[id])
-		}
-	}
-	var nulls int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM module_completions WHERE upgrades IS NULL`).Scan(&nulls); err != nil || nulls != 3 {
-		t.Errorf("upgrades is NULL on %d sheets: %v", nulls, err)
-	}
-	for _, status := range []string{"COMPLETED_UPGRADE", "ATTENDED", "WORK_MISSING", "REMOVAL_REQUESTED"} {
-		exec(`UPDATE module_completions SET status = $2 WHERE enrolment_id = $1::uuid`, mia, status)
-	}
-	if _, err := pool.Exec(ctx, `UPDATE module_completions SET status = 'MAYBE' WHERE enrolment_id = $1::uuid`, mia); err == nil {
-		t.Error("an unknown status is accepted")
-	}
-}
-
 // 0166 turns WITHDRAWN into REMOVED for the entries whose columns prove that they waited (a note or a warning of the family that nobody
 // decided, a position behind the places of the draw) and leaves every held place and every doubtful row alone.
 func TestMigration0166_onlyProvablyWaitingEntries(t *testing.T) {
@@ -414,8 +326,8 @@ func TestMigration0166_onlyProvablyWaitingEntries(t *testing.T) {
 		t.Helper()
 		offering := id(`INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
 			VALUES ($1::uuid, $2::uuid, 'RELEASED', '2026-10-06', '2026-10-06', '2026-10-06') RETURNING offering_id::text`, module, epoch)
-		run := id(`INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256)
-			VALUES ($1::uuid, $2::uuid, '2026-10-09', 5, 2, repeat('a', 64)) RETURNING draw_run_id::text`, epoch, offering)
+		run := id(`INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places)
+			VALUES ($1::uuid, $2::uuid, '2026-10-09', 5, 2) RETURNING draw_run_id::text`, epoch, offering)
 		en := id(`INSERT INTO enrolments (plan_id, offering_id, status, cancelled_at, cancel_reason, created_at, updated_at)
 			VALUES ($1::uuid, $2::uuid, 'CANCELLED', '2026-11-02', $3, '2026-10-06', '2026-11-02') RETURNING enrolment_id::text`, plan, offering, reason)
 		return id(`WITH v AS (SELECT $2::uuid AS staff, $3::uuid AS run)
@@ -481,8 +393,8 @@ func TestMigration0682_theDrawOfASeriesMovedNobody(t *testing.T) {
 		SELECT (SELECT module_id FROM modules LIMIT 1), p.epoch_id, 'RELEASED', v.label, '2026-10-06', '2026-10-06', '2026-10-06'
 		FROM (SELECT epoch_id, row_number() OVER (ORDER BY number) AS n FROM epochs JOIN epoch_plans USING (epoch_id) WHERE epoch_plans.created_at = '2026-10-06') p
 		JOIN (VALUES ('first', 1), ('later', 2), ('full', 1), ('moved', 1)) v (label, n) USING (n)`)
-	exec(`INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256, series_id)
-		SELECT epoch_id, offering_id, '2026-10-09', 5, 2, repeat('a', 64), CASE group_label WHEN 'first' THEN uuidv7() END
+	exec(`INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, series_id)
+		SELECT epoch_id, offering_id, '2026-10-09', 5, 2, CASE group_label WHEN 'first' THEN uuidv7() END
 		FROM module_offerings WHERE group_label IN ('first', 'full')`)
 	exec(`INSERT INTO enrolments (plan_id, offering_id, status, draw_run_id, created_at, updated_at)
 		SELECT pl.plan_id, o.offering_id, 'CONFIRMED', d.draw_run_id, '2026-10-06', '2026-10-09'
@@ -565,56 +477,4 @@ func TestMigration0155_plansWithCompletionsCountAsTold(t *testing.T) {
 		t.Errorf("%s plans whose guardians count as told", n)
 	}
 	exec(`INSERT INTO epoch_reminders (epoch_id, kind, sent_at) VALUES ($1::uuid, 'COMPLETION_NOTICE', now())`, epoch)
-}
-
-// 0644 refuses two epochs of a school year with common days. An installation may hold such epochs already, from before the program asked for a reason: they
-// stay as they are, the new version starts, and only a new one is refused. The test puts a clone back into the state before 0644.
-func TestMigration0644_epochsThatOverlapAlready(t *testing.T) {
-	pool := testfx.NewPool(t)
-	ctx := context.Background()
-	exec := func(sql string, args ...any) error {
-		_, err := pool.Exec(ctx, sql, args...)
-		return err
-	}
-	must := func(sql string, args ...any) {
-		t.Helper()
-		if err := exec(sql, args...); err != nil {
-			t.Fatalf("%s: %v", sql, err)
-		}
-	}
-	must(`DROP TABLE taken_along, epoch_copy_offerings, epoch_copies, epoch_preparers_version, epoch_preparers CASCADE`)
-	must(`DROP TRIGGER IF EXISTS epoch_preparers_leave ON users`)
-	must(`DROP FUNCTION epoch_preparer_left, grid_copies_enrolments, student_family, places_taken, waitlist_end, plan_unseen, enrolment_picked CASCADE`)
-	must(`ALTER TABLE enrolments DROP COLUMN quiet CASCADE`)
-	must(`ALTER TABLE level_enrolment_rules DROP COLUMN copy_enrolments CASCADE`)
-	must(`ALTER TABLE epochs DROP CONSTRAINT epochs_no_overlap`)
-	must(`ALTER TABLE epochs DROP COLUMN IF EXISTS overlap_kept`)
-	// Three epochs beside those of the fixtures: 11 and 12 share days, 13 shares some with both; 14 stands alone.
-	epoch := `INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
-		SELECT academic_year_id, $1, daterange($2::date, $3::date), tstzrange('2020-01-01', '2020-01-02'), daterange($3::date - 5, $3::date), 1 FROM epochs WHERE number = 1`
-	must(epoch, 11, "2019-01-07", "2019-02-18")
-	must(epoch, 12, "2019-02-11", "2019-03-18")
-	must(epoch, 13, "2019-02-04", "2019-03-04")
-	must(epoch, 14, "2019-05-06", "2019-06-03")
-	const all = `SELECT string_agg(number || ' ' || active_period::text, ', ' ORDER BY number) FROM epochs`
-	var before, after string
-	if err := pool.QueryRow(ctx, all).Scan(&before); err != nil {
-		t.Fatal(err)
-	}
-	file, err := migrations.FS.ReadFile("0644_epochs_copy_enrolments.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := exec(string(file)); err != nil {
-		t.Fatalf("the new version does not start: %v", err)
-	}
-	if err := pool.QueryRow(ctx, all).Scan(&after); err != nil || before != after {
-		t.Errorf("the epochs before: %s\nafter: %s %v", before, after, err)
-	}
-	for number, first := range map[int]string{15: "2019-01-14", 16: "2019-05-13"} {
-		if err := exec(epoch, number, first, "2019-05-20"); err == nil || !strings.Contains(err.Error(), "epochs_no_overlap") {
-			t.Errorf("a new epoch from %s: %v", first, err)
-		}
-	}
-	must(epoch, 17, "2019-09-02", "2019-10-07")
 }

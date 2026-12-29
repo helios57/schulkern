@@ -171,7 +171,7 @@ func epochRows(ctx context.Context, db catalog.DB, now time.Time, student, epoch
 		       coalesce((SELECT string_agg(u.first_name || ' ' || u.last_name, ', ' ORDER BY u.last_name, u.first_name)
 		                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), ''),
 		       coalesce((o.workload_ws * 10)::integer, 0), coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
-		       mc.assessed_on, coalesce(mc.required_percent, o.pass_percent), `+upgradeCols+`, mc.goal_ratings,
+		       mc.assessed_on, coalesce(mc.required_percent, o.pass_percent), mc.upgrades, mc.goal_ratings,
 		       coalesce(en.individual_goals, m.learning_goals), sr.payload,
 		       coalesce(ru.first_name || ' ' || ru.last_name, ''), mc.recorded_at, `+modules.LivedKind+`, `+modules.LivedKind+` = 'STUDY_TIME', m.excluded_from_evaluation
 		FROM epoch_plans pl
@@ -193,17 +193,16 @@ func epochRows(ctx context.Context, db catalog.DB, now time.Time, student, epoch
 		var assessed, at *time.Time
 		var stored, reflected []byte
 		var current []string
-		sh := sheet{}
+		var raw []byte
 		if err := r.Scan(&row.EnrolmentId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment, &tests, &tasks,
-			&assessed, &required, &sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &stored, &current, &reflected, &row.RecordedByName, &at, &kind, &row.NoSheet, &row.Excluded); err != nil {
+			&assessed, &required, &raw, &stored, &current, &reflected, &row.RecordedByName, &at, &kind, &row.NoSheet, &row.Excluded); err != nil {
 			return nil, err
 		}
 		row.ModuleKind = modules.KindOf(kind)
-		sh.status = st
 		if st == RemovalRequested {
 			// *Bitte abmelden* is between the teacher and the coach: the family sees the module as open, without the sheet.
 			row.Comment, row.RecordedByName, at, tests, tasks, assessed, required, stored = "", "", nil, nil, nil, nil, nil, nil
-			sh = sheet{}
+			st, raw = "", nil
 		}
 		if assessed != nil {
 			row.AssessedOn = localDate(*assessed)
@@ -217,11 +216,11 @@ func epochRows(ctx context.Context, db catalog.DB, now time.Time, student, epoch
 		}
 		row.Goals = goalsOf(stored, current)
 		applySelf(row.Goals, reflected)
-		shown, ups, err := sh.read()
+		ups, err := upgradesIn(raw)
 		if err != nil {
 			return nil, err
 		}
-		row.Status, row.Upgrades = statusOf(shown), ups
+		row.Status, row.Upgrades = statusOf(st), ups
 		if tests != nil {
 			v := int32(*tests)
 			row.TestsPercent = &v

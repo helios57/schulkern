@@ -4,7 +4,7 @@ The one document that keeps history besides the commit messages and the making-o
 
 ## 2026-12-29: what nobody noticed is gone (issue 582)
 
-Functions that a second way already covers, or that nobody could reach, are removed. The page of an offering has no field of its own any more for a place over the maximum or on the waitlist: *Kinder hinzufügen* enrols over the maximum with a reason, and the search enrols a child for the family and puts her on the waitlist when the offering is full. An offering without children that a special day covers drops out by itself; nobody keeps it as an exception any more.
+Functions that a second way already covers, or that nobody could reach, are removed. The page of an offering has no field of its own any more for a place over the maximum or on the waitlist: *Kinder hinzufügen* enrols over the maximum with a reason, and the search enrols a child for the family and puts her on the waitlist when the offering is full. An offering without children that a special day covers drops out by itself; nobody keeps it as an exception any more. The program no longer reads completion sheets in the form they had before the six statuses, and the database and the texts keep nothing any more that no page reads.
 
 ## 2026-12-28: fewer special cases in epochs and enrolment (issue 581)
 

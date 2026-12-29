@@ -1,8 +1,6 @@
 package completions
 
 import (
-	"time"
-
 	"google.golang.org/protobuf/proto"
 
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -53,45 +51,12 @@ func CountsAsCompleted(s string) bool {
 	return s == Completed || s == CompletedUpgrade || s == Attended
 }
 
-// sheet is what a row of module_completions holds of the status and the upgrades, as the table keeps it.
-type sheet struct {
-	status string
-	// raw is the stored list of upgrades (StoredUpgrades); has tells whether the sheet was saved in the new form (upgrades not NULL).
-	raw []byte
-	has bool
-	// retakeOn and retakePct are the second attempt of a sheet saved before slice 2F.9.
-	retakeOn  *time.Time
-	retakePct *int16
+// upgradesIn is the stored list of upgrades of a sheet; none for a participant without one.
+func upgradesIn(raw []byte) ([]*epochsv1.Upgrade, error) {
+	var u epochsv1.StoredUpgrades
+	err := proto.Unmarshal(raw, &u)
+	return u.Upgrades, err
 }
-
-// read maps the stored sheet to the status and the upgrades the screens show: a sheet saved before slice 2F.9 reads its second
-// attempt as the first upgrade, and COMPLETED with one as COMPLETED_UPGRADE (NOT_COMPLETED stays and keeps the upgrade). The table is
-// not rewritten; the next save writes the new form, and the second attempt then counts once.
-func (s sheet) read() (string, []*epochsv1.Upgrade, error) {
-	if s.has {
-		var u epochsv1.StoredUpgrades
-		if err := proto.Unmarshal(s.raw, &u); err != nil {
-			return "", nil, err
-		}
-		return s.status, u.Upgrades, nil
-	}
-	if s.status == "" || s.retakeOn == nil {
-		return s.status, nil, nil
-	}
-	up := &epochsv1.Upgrade{On: localDate(*s.retakeOn)}
-	if s.retakePct != nil {
-		v := int32(*s.retakePct)
-		up.Percent = &v
-	}
-	status := s.status
-	if status == Completed {
-		status = CompletedUpgrade
-	}
-	return status, []*epochsv1.Upgrade{up}, nil
-}
-
-// upgradeCols are the columns that sheet reads, after the status: the stored list, whether it is set, the second attempt.
-const upgradeCols = `mc.upgrades, mc.upgrades IS NOT NULL, mc.retake_on, mc.retake_percent`
 
 // marshalUpgrades is the stored form of a list: deterministic, so two equal lists compare equal; an empty list is an empty,
 // non-NULL value.

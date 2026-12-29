@@ -197,21 +197,11 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 		}
 		order := Lottery(e.DrawSeed, o.id, students)
 
-		// The checksum covers the offering and the order with each outcome, nothing else.
-		sum := sha256.New()
-		sum.Write([]byte(o.id))
-		for i, st := range order {
-			if i < places {
-				sum.Write([]byte("\n" + st + ":C"))
-			} else {
-				sum.Write([]byte("\n" + st + ":W"))
-			}
-		}
 		var run string
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6) RETURNING draw_run_id::text`,
-			e.ID, o.id, now, len(order), places, hex.EncodeToString(sum.Sum(nil))).Scan(&run); err != nil {
+			INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5) RETURNING draw_run_id::text`,
+			e.ID, o.id, now, len(order), places).Scan(&run); err != nil {
 			return err
 		}
 		// One audit row per drawn offering: the offering and the counts, no names (UJ-02.S9).

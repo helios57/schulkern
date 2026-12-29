@@ -100,8 +100,8 @@ func osStudents(t *testing.T, n int) []seed.Person {
 }
 
 // drawn runs the job of a clone at the close of the window and returns, per offering, the result of
-// the draw and its checksum.
-func drawn(t *testing.T, template string, seedShift int) (result map[string]string, sums map[string]string, offerings map[string]string) {
+// the draw: each student with her place in the order.
+func drawn(t *testing.T, template string, seedShift int) (result, offerings map[string]string) {
 	t.Helper()
 	h := startFrom(t, template)
 	h.setClock(zurich(2026, 10, 6, 9))
@@ -117,14 +117,13 @@ func drawn(t *testing.T, template string, seedShift int) (result map[string]stri
 	}
 	h.setClock(zurich(2026, 10, 9, 18))
 	h.quiesce()
-	result, sums, offerings = map[string]string{}, map[string]string{}, map[string]string{}
+	result, offerings = map[string]string{}, map[string]string{}
 	for _, title := range []string{"Töpfern", "Zeichnen"} {
 		id := h.text(`SELECT o.offering_id::text FROM module_offerings o JOIN modules m USING (module_id) WHERE m.title = $1`, title)
 		offerings[title] = id
 		result[title] = h.text(draws, id)
-		sums[title] = h.text(`SELECT result_sha256 FROM draw_runs WHERE offering_id = $1::uuid`, id)
 	}
-	return result, sums, offerings
+	return result, offerings
 }
 
 // @UJ-02.E11
@@ -144,9 +143,9 @@ func TestDraw_theSameSeedAndInputGiveTheSameResult(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = testfx.DropSessionTemplate(context.Background(), admin, template) })
 
-	first, firstSums, offerings := drawn(t, template, 0)
-	second, secondSums, _ := drawn(t, template, 0)
-	third, thirdSums, _ := drawn(t, template, 1)
+	first, offerings := drawn(t, template, 0)
+	second, _ := drawn(t, template, 0)
+	third, _ := drawn(t, template, 1)
 
 	for title, want := range map[string]struct{ confirmed, waitlisted int }{"Töpfern": {8, 3}, "Zeichnen": {5, 3}} {
 		got := strings.Split(first[title], ",")
@@ -166,12 +165,12 @@ func TestDraw_theSameSeedAndInputGiveTheSameResult(t *testing.T) {
 		if !strings.HasPrefix(got[len(got)-1], "WAITLISTED:") || !strings.HasPrefix(got[0], "CONFIRMED:") {
 			t.Fatalf("%s: %s", title, first[title])
 		}
-		// The first two clones agree on everything; the checksum is a hash of the result.
-		if first[title] != second[title] || firstSums[title] != secondSums[title] || len(firstSums[title]) != 64 {
+		// The first two clones agree on everything.
+		if first[title] != second[title] {
 			t.Fatalf("%s: the same input and seed differ:\n%s\n%s", title, first[title], second[title])
 		}
-		// Another seed changes the order and the checksum.
-		if first[title] == third[title] || firstSums[title] == thirdSums[title] {
+		// Another seed changes the order.
+		if first[title] == third[title] {
 			t.Fatalf("%s: another seed gives the same result", title)
 		}
 	}
