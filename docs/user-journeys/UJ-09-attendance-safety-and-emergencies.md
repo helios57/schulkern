@@ -6,7 +6,7 @@
 - **Preconditions:**
   1. `UP-04` teaches the class *3./4. Klasse* of the level *Primarschule*; Leo's absence is unreported. The check-in has the settings of a new school: everybody is there by default, the guardians are told at once, deadlines `08:30` and `13:45`, guardian window 15 min; take-over time 5 min; duty number `044 000 33 99`.
   2. Lina Graf: active KESB pickup restriction for Daniel (recorded in S32, there not yet active). Leo has 1 approved leave day this year.
-- **Phone (390 px):** S1–S7, S9–S12, S30–S33, S41–S44, S45–S47, S49–S51, S54, S55 and S80–S101 also run in the phone project (boards `StaffPlan`, `AttendanceList`, `AssemblyPoint`, `Visits`, `LunchList`, `RollCall`, `MissingCase`, `PickupAnnounce`, `Absences`, `AbsencesWeek`, `DaySheet`, `SettingsDaily`, `LeaveRequest`, `LeaveQueue`, `Broadcast`, `BroadcastStatus`, `Evacuation`, `IncidentReport`, `Excursion`, `AttendanceOverview`, `PickupRestrictions`, `Medication`, `BroadcastTemplates`).
+- **Phone (390 px):** S1–S7, S9–S12, S30–S33, S41–S44, S45–S47, S49–S51, S54, S55 and S80–S101 also run in the phone project (boards `StaffPlan`, `AttendanceList`, `AssemblyPoint`, `Visits`, `LunchList`, `RollCall`, `MissingCase`, `PickupAnnounce`, `Absences`, `AbsencesWeek`, `DaySheet`, `SettingsDaily`, `LeaveRequest`, `LeaveQueue`, `Broadcast`, `BroadcastStatus`, `Evacuation`, `IncidentReport`, `Excursion`, `AttendanceOverview`, `PickupRestrictions`, `Medication`).
 - **Push:** every notice goes to the portal, by email and as Web Push to the devices where it is switched on (`UJ-04.S11`); the push about a missing child is an urgent one.
 
 "Live" means within 2 s without reload (AGENTS.md §6).

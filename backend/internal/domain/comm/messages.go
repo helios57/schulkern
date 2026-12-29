@@ -17,7 +17,7 @@ import (
 )
 
 // MessageService implements the service of the same name (slice 8A.3): conversations between a family and the school about one child. Who
-// reads one is asked at every call (inbox): whose link, teaching or duty ended reads nothing of it any more.
+// reads one is asked at every call (inbox): whose link or teaching ended reads nothing of it any more.
 type MessageService struct {
 	commv1.UnimplementedMessageServiceServer
 	*Service
