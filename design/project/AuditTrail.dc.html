@@ -75,7 +75,6 @@ a{color:inherit}
             <option value="behalf">Einschreibung im Namen</option>
             <option value="draw">Ziehung</option>
             <option value="coach">Coach-Wechsel</option>
-            <option value="move">Verschiebung</option>
             <option value="theme">Erscheinungsbild</option>
             <option value="role">Rollen</option>
             <option value="halfday">Halbtage</option>
@@ -139,7 +138,7 @@ class Component extends DCLogic {
     const st = this.state;
     const LABEL = {
       override: 'Ausnahme', behalf: 'Einschreibung im Namen', draw: 'Ziehung', coach: 'Coach-Wechsel',
-      move: 'Verschiebung', theme: 'Erscheinungsbild', role: 'Rollen',
+      theme: 'Erscheinungsbild', role: 'Rollen',
       halfday: 'Halbtage', access: 'Zugang und Austritt'
     };
     const en = (iso, hm, actor, role, type, object, change, reason) => ({
@@ -149,7 +148,6 @@ class Component extends DCLogic {
       object: object, change: change, reason: reason || '', hasReason: !!reason, noReason: !reason
     });
     const all = [
-      en('2026-10-27', '10:42', 'Karin Tobler', 'Schulleitung', 'move', 'Noah Stucki, OS 7', 'Geografie: Alpen, Gruppe G1 → G2 (Di 11:00)', 'Ausgleich der Gruppengrössen'),
       en('2026-10-26', '17:20', 'Karin Tobler', 'Schulleitung', 'access', 'Lukas Meier', 'Austritt geplant auf 31.07.2027, Nachfolge: Sarah Kunz', ''),
       en('2026-10-26', '16:02', 'Karin Tobler', 'Schulleitung', 'access', 'Lukas Meier', 'Wiederherstellung bewilligt (eröffnet von Andrea Brunner). Sitzungen und Anmeldearten widerrufen', 'Telefon verloren, im Büro mit Ausweis geprüft'),
       en('2026-10-26', '15:40', 'Andrea Brunner', 'Sekretariat', 'access', 'Lukas Meier', 'Wiederherstellung eröffnet', 'Telefon verloren, im Büro mit Ausweis geprüft'),
@@ -159,7 +157,6 @@ class Component extends DCLogic {
       en('2026-10-19', '09:02', 'Karin Tobler', 'Schulleitung', 'coach', 'Finn Gerber, OS 8', 'Coach: Simon Hunziker → Lukas Meier', 'Wunsch der Familie nach dem Standortgespräch'),
       en('2026-10-06', '14:05', 'Karin Tobler', 'Schulleitung', 'override', 'Leo Keller, 3. Klasse', 'Halbtage 6 → 4 ab 19.10.2026. Regel: Minimum von 5 Halbtagen', 'reduziertes Pensum bis Ostern'),
       en('2026-10-05', '09:15', 'Karin Tobler', 'Schulleitung', 'halfday', 'Einstellungen', 'Mindestzahl Halbtage: 6 → 5', ''),
-      en('2026-10-12', '09:30', 'Karin Tobler', 'Schulleitung', 'override', 'Export Einschreibungen Epoche 2', 'Export erstellt. Regel: fehlende Exportdaten (2 Personen ohne externe ID)', 'Gastschüler, in der Schulverwaltung nicht erfasst'),
       en('2026-10-09', '18:00', 'Karin Tobler', 'Schulleitung', 'draw', 'Epoche 2', 'Seed 20261009. Robotik-Labor: 8 Plätze vergeben, 3 auf der Warteliste', ''),
       en('2026-10-08', '14:31', 'Lukas Meier', 'Coach', 'behalf', 'Leo Keller, 3. Klasse', 'Werken (Do 13:30): nicht eingeschrieben → bestätigt', ''),
       en('2026-10-07', '16:48', 'Lukas Meier', 'Coach', 'override', 'Jonas Flury, OS 9', 'Plan bestätigt mit 15 WS. Regel: Wochenstunden unter dem Minimum (16 WS)', 'Reduziertes Pensum bis zu den Herbstferien, mit den Eltern vereinbart'),

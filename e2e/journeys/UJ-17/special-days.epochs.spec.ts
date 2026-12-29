@@ -14,6 +14,7 @@ import {
   emptyOffering,
   enrolSpecial,
   hut,
+  hutLater,
   mirjamIn,
   releasedWeek,
   silviaIn,
@@ -335,5 +336,60 @@ test.describe('UJ-17 special days', () => {
     await expect(mirjam.getByTestId('plan.grid')).toBeVisible();
     await server.quiesce();
     expect(about(await noticeList(mirjam))).toHaveLength(3);
+  });
+
+  test('a dropped lesson stays dropped when the special week is gone, until the school admin takes it back @UJ-17.S253 @phone', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    const world = await releasedWeek(server, page);
+    await page.goto(`/modules/special/${world.id}`);
+    const clash = page.getByTestId('special.clash').filter({ hasText: USUAL });
+    await clash.getByTestId('special.clash.choice').selectOption({ label: 'Fällt aus' });
+    await expect(clash.getByTestId('special.clash.choice')).toBeEnabled();
+    // The day itself.
+    await server.clock.set('2026-11-09T07:00:00+01:00');
+    await page.goto(`/modules/special/${world.id}`);
+    const [silvia, petra] = [await newPage(), await newPage()];
+    await silviaIn(silvia, server, mail);
+    await signIn(petra, server, mail, PETRA.email);
+    await silvia.goto('/week');
+    await expect(silvia.getByTestId('special.change.title')).toHaveText([USUAL]);
+
+    // The special offering moves to the afternoon: Petra is there on Monday morning, and the children still read that the lesson is dropped.
+    await withRpc(page, server, (admin) => hutLater(admin, world.id));
+    await expect(clash.getByTestId('special.clash.gone')).toHaveText('Der Grund besteht nicht mehr');
+    await expect(clash.getByTestId('special.clash.choice')).toHaveValue('dropped');
+    await expect(clash.getByTestId('special.clash.choice').locator('option')).toHaveText([
+      'Findet doch statt',
+      'Fällt aus',
+    ]);
+    await shot('UJ-17.S253', 'SpecialDays');
+
+    // The whole week is deleted, and the lesson stands on the view Team of the day.
+    await page.getByTestId('special.remove').click();
+    await page.getByTestId('special.remove.yes').click();
+    await expect(page).toHaveURL(/\/modules\/special$/);
+    await page.goto('/modules/daysheet/team');
+    await expect(page.getByTestId('td.date')).toHaveValue('2026-11-09');
+    await expect(page.getByTestId('td.dropped.what')).toHaveText(`${USUAL}, 08:30–09:30`);
+    await expect(page.getByTestId('td.dropped.who')).toHaveText('Petra L.');
+    await expect(silvia.getByTestId('special.change.title')).toHaveText([USUAL]);
+    await expect(silvia.getByTestId('special.change.what')).toHaveText('Fällt aus');
+    await server.quiesce();
+    const about = async () => (await noticeList(petra)).filter((n) => n.includes(`«${USUAL}» am 09.11.2026`));
+    expect(await about()).toHaveLength(1);
+    await shot('UJ-17.S253', 'DaySheet');
+
+    // Taken back: the week of Emma has it again, live, and Petra, her coach, reads it.
+    await page.getByTestId('td.dropped.back').click();
+    await expect(page.getByTestId('td.dropped')).toHaveCount(0);
+    await expect(silvia.getByTestId('special.change')).toHaveCount(0);
+    await server.quiesce();
+    expect(await about()).toHaveLength(2);
+    expect((await about()).filter((n) => n.includes('findet statt'))).toHaveLength(1);
   });
 });

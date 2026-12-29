@@ -245,6 +245,22 @@ message TeamOpen {
   repeated TeamColleague free = 3;
 }
 
+// An offering that is dropped on the day because of a special day, although none of its teachers is at one then any more.
+message TeamDropped {
+  // The offering (UUID), for SpecialDayService.SetOfferingCover.
+  string offering_id = 1;
+  // Its title with the group; empty when unnamed.
+  string title = 2;
+  // The start, "HH:MM".
+  string starts_at = 3;
+  // The end, "HH:MM".
+  string ends_at = 4;
+  // Its teachers by name.
+  repeated string teachers = 5;
+  // It is a personal offering of a child the reader is not close to: the title is empty.
+  bool unnamed = 6;
+}
+
 // A meeting of the day.
 message TeamMeeting {
   // The meeting (UUID).
@@ -307,6 +323,10 @@ message GetTeamDayResponse {
   repeated TeamColleague staff = 16;
   // Everybody of the staff plan, for a substitute; only for the office.
   repeated TeamColleague substitutes = 17;
+  // What is still dropped although the reason is gone, by time.
+  repeated TeamDropped dropped = 18;
+  // The reader takes back that a lesson is dropped (the school admin).
+  bool may_take_back = 19;
 }
 
 // Asks for the PDF.

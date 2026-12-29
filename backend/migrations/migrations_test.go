@@ -2,11 +2,16 @@ package migrations_test
 
 import (
 	"context"
+	"errors"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 	"github.com/helios57/schulkern/backend/migrations"
 )
@@ -460,6 +465,14 @@ func TestMigration0709_whatWasDecidedStands(t *testing.T) {
 		SELECT '2026-11-09', offering_id, a.member_id, b.member_id, '2026-10-06', starts_at, ends_at FROM module_offerings, ` + who + ` JOIN staff_members a USING (user_id),
 		       (SELECT m.member_id FROM ` + who + ` JOIN staff_members m USING (user_id) WHERE n = 4) b WHERE group_label = 'entered' AND n = 1`)
 
+	// A notice that somebody has left goes; one about an entry of today stays, also where the title holds the letters.
+	for _, p := range []notify.Params{{Subject: "Wald", Before: "x", After: "gone"}, {Subject: "Polygone zeichnen", Before: "x", After: "in"}} {
+		if _, err := pool.Exec(ctx, `INSERT INTO notifications (user_id, category, kind, subject_kind, subject_id, payload, created_at)
+			SELECT user_id, 'epochs', 'epochs.substitute', 'ACCOUNT', user_id, $1, '2026-10-06' FROM users LIMIT 1`, p.Marshal()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	sql, err := migrations.FS.ReadFile("0709_epochs_lesson_covers.sql")
 	if err != nil {
 		t.Fatal(err)
@@ -476,8 +489,151 @@ func TestMigration0709_whatWasDecidedStands(t *testing.T) {
 	if want := "covered true 1<3, covered true 2<3, dropped true -<-, entered false 1<4"; got != want {
 		t.Errorf("%s, want %s", got, want)
 	}
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM lesson_covers WHERE special_day_id IS NOT NULL) || ' ' || (SELECT count(*) FROM notifications WHERE kind = 'epochs.substitute')`).Scan(&got); err != nil || got != "1 1" {
+		t.Errorf("the special day of what is dropped, and the notices: %s, %v", got, err)
+	}
 	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM lesson_drops) || ' ' || (SELECT count(*) FROM lesson_substitutes)`).Scan(&got); err != nil || got != "1 3" {
 		t.Errorf("what counts: %s, %v", got, err)
+	}
+}
+
+// old is a clone that a test puts back to the state before a migration, for the rows the previous binary wrote.
+type old struct {
+	t    *testing.T
+	pool *pgxpool.Pool
+}
+
+func (o old) exec(sql string) {
+	o.t.Helper()
+	if _, err := o.pool.Exec(context.Background(), sql); err != nil {
+		o.t.Fatal(err)
+	}
+}
+
+func (o old) get(sql string) (v string) {
+	o.t.Helper()
+	if err := o.pool.QueryRow(context.Background(), sql).Scan(&v); err != nil {
+		o.t.Fatal(err)
+	}
+	return v
+}
+
+// run runs a migration as the runner does, in one transaction.
+func (o old) run(name string) error {
+	o.t.Helper()
+	sql, err := migrations.FS.ReadFile(name)
+	if err != nil {
+		o.t.Fatal(err)
+	}
+	return pgx.BeginFunc(context.Background(), o.pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(context.Background(), string(sql))
+		return err
+	})
+}
+
+// 0701 and 0702: an enrolment that was moved, or left for the replacement of the draw, is a removed one, and a place the draw gave in another offering names no draw. The
+// others stay as they are.
+func TestMigration0701And0702_movedIsRemoved(t *testing.T) {
+	o := old{t, testfx.NewPool(t)}
+	o.exec(`ALTER TABLE enrolments DROP CONSTRAINT enrolments_cancel_reason_check, ADD COLUMN alternative_offering_id uuid;
+		ALTER TABLE enrolments ADD CONSTRAINT enrolments_cancel_reason_check CHECK (cancel_reason IN ('REMOVED', 'WITHDRAWN', 'MOVED', 'PROMOTED', 'OFFERING_CANCELLED'));
+		ALTER TABLE draw_runs ADD COLUMN moved integer, ADD COLUMN moved_to integer;
+		INSERT INTO module_offerings (module_id, epoch_id, status, group_label, released_at, created_at, updated_at)
+			SELECT (SELECT module_id FROM modules LIMIT 1), (SELECT epoch_id FROM epochs ORDER BY number LIMIT 1), 'RELEASED', v, '2026-10-06', '2026-10-06', '2026-10-06'
+			FROM unnest(ARRAY['MOVED', 'PROMOTED', 'WITHDRAWN', 'OFFERING_CANCELLED', 'drawn', 'replacement']) v;
+		INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places) SELECT epoch_id, offering_id, '2026-10-09', 5, 2 FROM module_offerings WHERE group_label = 'drawn';
+		WITH p AS (INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+			SELECT (SELECT student_id FROM students ORDER BY student_id LIMIT 1), epoch_id, 16, 18, '2026-10-06', '2026-10-06' FROM epochs ORDER BY number LIMIT 1 RETURNING plan_id)
+		INSERT INTO enrolments (plan_id, offering_id, status, cancel_reason, cancelled_at, draw_run_id, created_at, updated_at)
+			SELECT plan_id, offering_id, CASE WHEN x THEN 'CANCELLED' ELSE 'CONFIRMED' END, CASE WHEN x THEN group_label END, CASE WHEN x THEN timestamptz '2026-10-09' END,
+			       CASE WHEN NOT x THEN (SELECT draw_run_id FROM draw_runs WHERE run_at = '2026-10-09') END, '2026-10-06', '2026-10-06'
+			FROM p, module_offerings, LATERAL (SELECT group_label NOT IN ('drawn', 'replacement') AS x) c WHERE module_offerings.created_at = '2026-10-06' AND group_label IS NOT NULL`)
+	for _, name := range []string{"0701_plans_no_move.sql", "0702_plans_no_draw_alternative.sql"} {
+		if err := o.run(name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := o.get(`SELECT string_agg(o.group_label || ' ' || coalesce(en.cancel_reason, en.status) || ' ' || (en.draw_run_id IS NOT NULL), ', ' ORDER BY o.group_label COLLATE "C")
+		FROM enrolments en JOIN module_offerings o USING (offering_id) WHERE en.created_at = '2026-10-06' AND o.created_at = '2026-10-06' AND o.group_label IS NOT NULL`)
+	if want := "MOVED REMOVED false, OFFERING_CANCELLED OFFERING_CANCELLED false, PROMOTED REMOVED false, WITHDRAWN WITHDRAWN false, drawn CONFIRMED true, replacement CONFIRMED false"; got != want {
+		t.Errorf("%s, want %s", got, want)
+	}
+}
+
+// 0703 and 0704: the requests and the history of what is gone go with it, the others stay.
+func TestMigration0703And0704_onlyWhatIsGone(t *testing.T) {
+	o := old{t, testfx.NewPool(t)}
+	o.exec(`ALTER TABLE export_runs DROP CONSTRAINT export_runs_kind_check,
+			ADD CONSTRAINT export_runs_kind_check CHECK (kind IN ('PARTICIPANTS_CSV', 'ENROLMENTS_CSV', 'MEAL_LINES_CSV'));
+		DELETE FROM override_requests; DELETE FROM export_runs;
+		INSERT INTO override_requests (kind, payload, requested_by, requested_at) SELECT k, '', (SELECT user_id FROM users LIMIT 1), '2026-10-06'
+			FROM unnest(ARRAY['epochs.withdraw', 'epochs.enrol_over_maximum', 'epochs.cancel_offering', 'absences.past']) k;
+		INSERT INTO export_runs (kind, subject_label, row_count, exported_at) SELECT k, 'x', 1, '2026-10-06' FROM unnest(ARRAY['PARTICIPANTS_CSV', 'ENROLMENTS_CSV', 'MEAL_LINES_CSV']) k`)
+	for _, name := range []string{"0703_plans_no_requests.sql", "0704_epochs_no_exports_page.sql"} {
+		if err := o.run(name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := o.get(`SELECT (SELECT string_agg(kind, ',') FROM override_requests) || ' ' || (SELECT string_agg(kind, ',') FROM export_runs)`); got != "absences.past MEAL_LINES_CSV" {
+		t.Errorf("left: %s", got)
+	}
+}
+
+// before0706 is a school year of its own with epochs of these numbers and days, saved with a reason where they overlap.
+func before0706(t *testing.T, epochs string) old {
+	o := old{t, testfx.NewPool(t)}
+	o.exec(`CREATE TABLE plan_reminders (); CREATE TABLE completion_reminder_settings ();
+		ALTER TABLE epoch_timetable_settings ADD COLUMN families boolean;
+		ALTER TABLE epochs DROP CONSTRAINT epochs_no_overlap, ADD COLUMN override_reason text, ADD COLUMN override_by uuid, ADD COLUMN override_at timestamptz;
+		ALTER TABLE epochs ADD CONSTRAINT epochs_no_overlap EXCLUDE USING gist (academic_year_id WITH =, active_period WITH &&) WHERE (override_at IS NULL);
+		INSERT INTO academic_years (name, period) VALUES ('2035/36', '[2035-08-01,2036-08-01)');
+		INSERT INTO epochs (academic_year_id, number, active_period, closing_week, enrolment_window, draw_seed, override_reason, override_at)
+			SELECT academic_year_id, v.n, daterange(v.first::date, v.last::date, '[]'), daterange(v.closing::date, v.last::date, '[]'), '[2035-08-02,2035-08-03)', 1, 'parallel', '2035-08-01'
+			FROM academic_years, (VALUES ` + epochs + `) v (n, first, closing, last) WHERE name = '2035/36'`)
+	return o
+}
+
+// 0706: an epoch that ran into the next one ends the day before it.
+func TestMigration0706_epochsEndBeforeTheNext(t *testing.T) {
+	o := before0706(t, `(1, '2035-09-03', '2035-10-08', '2035-10-12'), (2, '2035-10-10', '2035-11-05', '2035-11-09'), (3, '2035-11-01', '2035-12-03', '2035-12-07'), (4, '2036-01-07', '2036-02-04', '2036-02-08')`)
+	if err := o.run("0706_epochs_fixed_rules.sql"); err != nil {
+		t.Fatal(err)
+	}
+	got := o.get(`SELECT string_agg(number || ' ' || active_period || ' ' || closing_week, ', ' ORDER BY number) FROM epochs JOIN academic_years USING (academic_year_id) WHERE name = '2035/36'`)
+	if want := "1 [2035-09-03,2035-10-10) [2035-10-08,2035-10-10), 2 [2035-10-10,2035-11-01) [2035-10-31,2035-11-01), 3 [2035-11-01,2035-12-08) [2035-12-03,2035-12-08), 4 [2036-01-07,2036-02-09) [2036-02-04,2036-02-09)"; got != want {
+		t.Errorf("%s, want %s", got, want)
+	}
+}
+
+// 0706: two epochs that begin on the same day stop it; it says which ones and what to do, and nothing is changed.
+func TestMigration0706_theSameFirstDay(t *testing.T) {
+	o := before0706(t, `(1, '2035-09-03', '2035-10-08', '2035-10-12'), (2, '2035-09-03', '2035-11-05', '2035-11-09'), (3, '2035-11-01', '2035-12-03', '2035-12-07')`)
+	err := o.run("0706_epochs_fixed_rules.sql")
+	var pg *pgconn.PgError
+	if !errors.As(err, &pg) || !strings.Contains(pg.Message, "2035/36: epoch 1 (2035-09-03 to 2035-10-12) and epoch 2 (2035-09-03 to 2035-10-31)") || !strings.Contains(pg.Hint, "another first day") {
+		t.Fatalf("it says %v", err)
+	}
+	if got := o.get(`SELECT upper(active_period)::text FROM epochs JOIN academic_years USING (academic_year_id) WHERE name = '2035/36' AND number = 2`); got != "2035-11-10" {
+		t.Errorf("the second one ends before %s", got)
+	}
+}
+
+// 0707: a survey about the coaches with another number of statements than the five goes with its answers, every other one stays.
+func TestMigration0707_theFiveStatements(t *testing.T) {
+	o := old{t, testfx.NewPool(t)}
+	o.exec(`CREATE TABLE survey_settings (); ALTER TABLE surveys ADD COLUMN form bytea;
+		ALTER TABLE survey_answers DROP CONSTRAINT survey_answers_statements;
+		DELETE FROM surveys;
+		INSERT INTO surveys (kind, epoch_id, opens_on, closes_on, opened_at, created_at)
+			SELECT k, epoch_id, '2026-10-06', '2026-10-09', '2026-10-06', '2026-10-06' FROM (SELECT epoch_id, number FROM epochs ORDER BY number, epoch_id LIMIT 2) e, unnest(ARRAY['COACH', 'OFFERING']) k;
+		INSERT INTO survey_answers (survey_id, subject_kind, coach_user_id, ratings)
+			SELECT survey_id, 'COACH', (SELECT user_id FROM users LIMIT 1), CASE n WHEN 1 THEN ARRAY[1, 2, 3, 4, 5] ELSE ARRAY[1, 2, 3] END
+			FROM (SELECT survey_id, row_number() OVER (ORDER BY number, epoch_id) AS n FROM surveys JOIN epochs USING (epoch_id) WHERE kind = 'COACH') s`)
+	if err := o.run("0707_epochs_survey_settings.sql"); err != nil {
+		t.Fatal(err)
+	}
+	if got := o.get(`SELECT string_agg(kind || ' ' || (SELECT count(*) FROM survey_answers a WHERE a.survey_id = s.survey_id), ', ' ORDER BY kind) FROM surveys s`); got != "COACH 1, OFFERING 0, OFFERING 0" {
+		t.Errorf("left: %s", got)
 	}
 }
 

@@ -652,6 +652,24 @@ func between(list []lesson, d day) (out []*epochsv1.DayLesson) {
 
 // ownWeeks are the released special days of an epoch that change the week of a teacher, with everything she has on their days.
 func ownWeeks(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, epoch string, out *epochsv1.GetSpecialWeekResponse) error {
+	// What of her usual week is dropped although no special day of hers says so any more stands beside it.
+	alone, err := all(ctx, tx, pgx.RowTo[time.Time], `SELECT DISTINCT c.day FROM lesson_drops c JOIN module_offerings o ON o.offering_id = c.offering_id AND o.epoch_id = $1::uuid
+		JOIN module_offering_teachers t ON t.offering_id = c.offering_id AND t.user_id = $2::uuid WHERE c.day >= $3::date AND special_day_behind(c.offering_id, c.day) IS NULL ORDER BY 1`,
+		epoch, p.UserID, command.ISO(command.Today(now)))
+	if err != nil {
+		return err
+	}
+	for _, on := range alone {
+		list, err := lessons(ctx, tx, ofTeacher, p.UserID, on, on)
+		if err != nil {
+			return err
+		}
+		for _, x := range list {
+			if x.State == epochsv1.DayLessonState_DAY_LESSON_STATE_DROPPED && x.special == "" {
+				out.Changes = append(out.Changes, x.DayLesson)
+			}
+		}
+	}
 	days, err := all(ctx, tx, scanDay, selectDay+`WHERE d.epoch_id = $1::uuid AND d.released_at IS NOT NULL ORDER BY d.first_day, d.special_day_id`, epoch)
 	if err != nil || len(days) == 0 {
 		return err

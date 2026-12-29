@@ -49,8 +49,10 @@ service SpecialDayService {
   rpc SetSpecialEnrolment(SetSpecialEnrolmentRequest) returns (SetSpecialEnrolmentResponse);
   // Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
   // place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-  // INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash;
-  // FAILED_PRECONDITION "not_released" while the special day is a draft.
+  // A lesson that is dropped stays so
+  // until it is taken back here, also when nobody is at a special day then any more; that needs no special day. INVALID_ARGUMENT "idempotency_key", "date",
+  // "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash; FAILED_PRECONDITION "not_released"
+  // while the special day is a draft, "reason_gone" for a substitute where nobody is away any more.
   rpc SetOfferingCover(SetOfferingCoverRequest) returns (SetOfferingCoverResponse);
   // The released special days of a child in an epoch with their offerings, her enrolments and what she has on each of their days, and what changes in her
   // usual week because of them: whoever reads her plan. Without a child a teacher gets the released special days that change her week: she holds an offering
@@ -217,6 +219,8 @@ message SpecialClash {
   string substitute_id = 9;
   // Her name.
   string substitute_name = 10;
+  // It is dropped, and none of its teachers is at a special day then any more: all that is left is to take it back. teacher_names are its teachers then.
+  bool reason_gone = 13;
 }
 
 // Something at the same time in the room of an offering or with one of its teachers.
@@ -454,7 +458,7 @@ message SetOfferingCoverRequest {
   reserved 7;
   // Repeats the same request without a second effect (UUID).
   string idempotency_key = 1;
-  // The special day the teacher is at (UUID).
+  // The special day the teacher is at (UUID); empty only takes back that a lesson is dropped.
   string special_day_id = 2;
   // The offering of the epoch (UUID).
   string offering_id = 3;
@@ -468,7 +472,7 @@ message SetOfferingCoverRequest {
 
 // The clashes as they are now.
 message SetOfferingCoverResponse {
-  // The clashes of the special day.
+  // The clashes of the special day; empty without one.
   repeated SpecialClash clashes = 1;
 }
 
@@ -558,7 +562,8 @@ enum DayLessonKind {
 message GetSpecialWeekResponse {
   // They by their first day.
   repeated SpecialWeek weeks = 1;
-  // From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else.
+  // From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else; of a teacher what
+  // does not take place and belongs to none of the special days.
   repeated DayLesson changes = 2;
 }
 

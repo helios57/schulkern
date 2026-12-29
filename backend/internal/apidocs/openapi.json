@@ -29144,7 +29144,7 @@
         "description": "The special days.",
         "properties": {
           "changes": {
-            "description": "From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else.",
+            "description": "From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else; of a teacher what does not take place and belongs to none of the special days.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.DayLesson"
             },
@@ -29571,6 +29571,13 @@
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The date shown."
           },
+          "dropped": {
+            "description": "What is still dropped although the reason is gone, by time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TeamDropped"
+            },
+            "type": "array"
+          },
           "epoch": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
             "description": "The epoch of the date; unset while the school has none."
@@ -29595,6 +29602,10 @@
           },
           "mayEnter": {
             "description": "The reader enters *nicht da* of everybody, substitutes and the notes of the day.",
+            "type": "boolean"
+          },
+          "mayTakeBack": {
+            "description": "The reader takes back that a lesson is dropped (the school admin).",
             "type": "boolean"
           },
           "meetings": {
@@ -36341,7 +36352,7 @@
             "type": "string"
           },
           "specialDayId": {
-            "description": "The special day the teacher is at (UUID).",
+            "description": "The special day the teacher is at (UUID); empty only takes back that a lesson is dropped.",
             "type": "string"
           },
           "substituteId": {
@@ -36355,7 +36366,7 @@
         "description": "The clashes as they are now.",
         "properties": {
           "clashes": {
-            "description": "The clashes of the special day.",
+            "description": "The clashes of the special day; empty without one.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.SpecialClash"
             },
@@ -36615,6 +36626,10 @@
           "offeringId": {
             "description": "The offering of the epoch (UUID).",
             "type": "string"
+          },
+          "reasonGone": {
+            "description": "It is dropped, and none of its teachers is at a special day then any more: all that is left is to take it back. teacher_names are its teachers then.",
+            "type": "boolean"
           },
           "startsAt": {
             "description": "Its beginning, \"HH:MM\".",
@@ -38061,6 +38076,39 @@
           "name": {
             "description": "The first name with the beginning of the last name.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TeamDropped": {
+        "description": "An offering that is dropped on the day because of a special day, although none of its teachers is at one then any more.",
+        "properties": {
+          "endsAt": {
+            "description": "The end, \"HH:MM\".",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The offering (UUID), for SpecialDayService.SetOfferingCover.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "The start, \"HH:MM\".",
+            "type": "string"
+          },
+          "teachers": {
+            "description": "Its teachers by name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Its title with the group; empty when unnamed.",
+            "type": "string"
+          },
+          "unnamed": {
+            "description": "It is a personal offering of a child the reader is not close to: the title is empty.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -93598,7 +93646,7 @@
     },
     "/api/v1/schulkern.epochs.v1.SpecialDayService/SetOfferingCover": {
       "post": {
-        "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. INVALID_ARGUMENT \"idempotency_key\", \"date\", \"substitute\" (no teacher, or one of the offering); NOT_FOUND \"special_day\", \"offering\" when there is no such clash; FAILED_PRECONDITION \"not_released\" while the special day is a draft.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day. INVALID_ARGUMENT \"idempotency_key\", \"date\", \"substitute\" (no teacher, or one of the offering); NOT_FOUND \"special_day\", \"offering\" when there is no such clash; FAILED_PRECONDITION \"not_released\" while the special day is a draft, \"reason_gone\" for a substitute where nobody is away any more.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SpecialDayService_SetOfferingCover",
         "parameters": [
           {
@@ -93681,7 +93729,8 @@
           "substitute",
           "special_day",
           "offering",
-          "not_released"
+          "not_released",
+          "reason_gone"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"

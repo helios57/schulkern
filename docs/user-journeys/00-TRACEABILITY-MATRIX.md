@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**362 requirements (328 MUST · 29 SHOULD · 5 COULD) · 18 journeys · 1459 steps · 15 personas**
+**362 requirements (328 MUST · 29 SHOULD · 5 COULD) · 18 journeys · 1460 steps · 15 personas**
 
 ## Journeys
 
@@ -134,7 +134,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-111` | MUST | Offerings of a special day | `UP-04`, `UP-09` | `UJ-17.S231`, `UJ-17.E232`, `UJ-17.E235` |
 | `REQ-CUST-ACAD-112` | MUST | Enrolment in a special day | `UP-01`, `UP-04` | `UJ-17.S232`, `UJ-17.S234`, `UJ-17.E233`, `UJ-17.E238` |
 | `REQ-CUST-ACAD-113` | MUST | What takes place on a day | `UP-01`, `UP-04`, `UP-09` | `UJ-17.S232`, `UJ-17.S234`, `UJ-17.S235`, `UJ-17.E230`, `UJ-17.E231`, `UJ-17.E236`, `UJ-17.E237` |
-| `REQ-CUST-ACAD-114` | MUST | A usual offering whose teacher is away | `UP-09`, `UP-04` | `UJ-17.S233`, `UJ-17.E234`, `UJ-17.E236` |
+| `REQ-CUST-ACAD-114` | MUST | A usual offering whose teacher is away | `UP-09`, `UP-04` | `UJ-17.S233`, `UJ-17.S253`, `UJ-17.E234`, `UJ-17.E236` |
 | `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04`, `UP-11` | `UJ-07.S2`, `UJ-07.E2`, `UJ-07.E4` |
 | `REQ-CUST-OPS-013` | SHOULD | Menu & allergens | `UP-05`, `UP-01` | `UJ-03.S5` |
 | `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08`, `UP-12` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20`, `UJ-03.E11`, `UJ-03.E17`, `UJ-05.S41`, `UJ-03.S40`, `UJ-03.E40`, `UJ-03.S90`, `UJ-03.E87`, `UJ-03.E88` |
@@ -287,7 +287,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-094` | MUST | Ask the parents | `UP-04`, `UP-01`, `UP-12` | `UJ-17.S213`, `UJ-17.E213`, `UJ-17.E214`, `UJ-17.E215` |
 | `REQ-CUST-GOV-100` | MUST | Day sheet of the team | `UP-12`, `UP-04`, `UP-09` | `UJ-17.S245`, `UJ-17.E248`, `UJ-17.E251` |
 | `REQ-CUST-GOV-101` | MUST | Somebody of the team is not there, and what is open | `UP-12`, `UP-04` | `UJ-17.S246`, `UJ-17.E245` |
-| `REQ-CUST-GOV-102` | MUST | A substitute for one lesson of one day | `UP-12`, `UP-04`, `UP-07` | `UJ-17.S247`, `UJ-17.S251`, `UJ-17.E246`, `UJ-17.E250`, `UJ-17.E252` |
+| `REQ-CUST-GOV-102` | MUST | A substitute for one lesson of one day | `UP-12`, `UP-04`, `UP-07` | `UJ-17.S247`, `UJ-17.S251`, `UJ-17.S253`, `UJ-17.E246`, `UJ-17.E250`, `UJ-17.E252` |
 | `REQ-CUST-GOV-103` | MUST | Meetings and notes of the team | `UP-04`, `UP-12` | `UJ-17.S248`, `UJ-17.S249`, `UJ-17.E247`, `UJ-17.E248` |
 | `REQ-CUST-GOV-104` | MUST | The time of an offering is checked against the week of its teachers | `UP-04`, `UP-09` | `UJ-17.S250`, `UJ-17.S252`, `UJ-17.E249` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |

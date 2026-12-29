@@ -185,6 +185,18 @@ describe('the pages of the special days', () => {
     expect((p.all('special.clash.choice')[0] as HTMLSelectElement).value).toBe('');
   });
 
+  it('says of a dropped offering that the reason is gone, and offers only to take it back', async () => {
+    const clash = { ...page(true).clashes[0]!, dropped: true, reasonGone: true };
+    calls.get.mockResolvedValue({ ...page(true), clashes: [clash] });
+    const p = await open(SpecialDayPage);
+    expect(p.text('special.clash.gone')).toHaveLength(1);
+    expect(p.all('special.clash.open')).toHaveLength(0);
+    const options = [...(p.all('special.clash.choice')[0] as HTMLSelectElement).options].map((o) => o.text.trim());
+    expect(options).toEqual(['special.clash.back', 'special.clash.dropped']);
+    await p.fill('special.clash.choice', '');
+    expect(calls.cover).toHaveBeenLastCalledWith('d', expect.objectContaining({ offeringId: 'u' }), {});
+  });
+
   it('deletes only after a second click, and says why it was refused', async () => {
     const go = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     calls.remove.mockRejectedValueOnce(new GrpcError(GrpcStatus.ABORTED, 'stale'));

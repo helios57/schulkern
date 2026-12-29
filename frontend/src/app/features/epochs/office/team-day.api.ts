@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import type { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
+import { SpecialDayServiceDefinition } from '../../../../gen/schulkern/epochs/v1/special_days';
 import {
   GetTeamDayRequest,
   GetTeamDayResponse,
@@ -58,6 +59,14 @@ export class TeamDayApi extends LiveApi {
     const send = (r: typeof request & { idempotencyKey: string }) =>
       this.transport.request(this.service, this.service.methods.saveSubstitute, r);
     return (await this.commands.send('substitute', request, send)).warnings;
+  }
+
+  /** A lesson that is still dropped takes place after all; the special day behind it may be gone. */
+  async takeBack(date: LocalDate, offeringId: string): Promise<void> {
+    const request = { specialDayId: '', offeringId, date, dropped: false, substituteId: '' };
+    await this.commands.send('takeBack', request, (r) =>
+      this.transport.request(SpecialDayServiceDefinition, SpecialDayServiceDefinition.methods.setOfferingCover, r),
+    );
   }
 
   async away(personId: string, date: LocalDate, wholeDay: boolean, times: TeamTime[], seen: string): Promise<void> {

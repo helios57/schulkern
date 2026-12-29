@@ -44552,7 +44552,7 @@
       "name": "changes",
       "json": "changes",
       "type": "DayLesson[]",
-      "description": "From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else."
+      "description": "From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else; of a teacher what does not take place and belongs to none of the special days."
      }
     ]
    },
@@ -45160,7 +45160,7 @@
    "path": "/api/v1/schulkern.epochs.v1.SpecialDayService/SetOfferingCover",
    "feature": "epochs",
    "summary": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.",
-   "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. INVALID_ARGUMENT \"idempotency_key\", \"date\", \"substitute\" (no teacher, or one of the offering); NOT_FOUND \"special_day\", \"offering\" when there is no such clash; FAILED_PRECONDITION \"not_released\" while the special day is a draft.",
+   "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day. INVALID_ARGUMENT \"idempotency_key\", \"date\", \"substitute\" (no teacher, or one of the offering); NOT_FOUND \"special_day\", \"offering\" when there is no such clash; FAILED_PRECONDITION \"not_released\" while the special day is a draft, \"reason_gone\" for a substitute where nobody is away any more.",
    "command": true,
    "template": true,
    "notes": [],
@@ -45187,7 +45187,8 @@
     "substitute",
     "special_day",
     "offering",
-    "not_released"
+    "not_released",
+    "reason_gone"
    ],
    "warningCodes": [],
    "request": {
@@ -45205,7 +45206,7 @@
       "name": "special_day_id",
       "json": "specialDayId",
       "type": "string",
-      "description": "The special day the teacher is at (UUID)."
+      "description": "The special day the teacher is at (UUID); empty only takes back that a lesson is dropped."
      },
      {
       "name": "offering_id",
@@ -45242,7 +45243,7 @@
       "name": "clashes",
       "json": "clashes",
       "type": "SpecialClash[]",
-      "description": "The clashes of the special day."
+      "description": "The clashes of the special day; empty without one."
      }
     ]
    },
@@ -47047,6 +47048,18 @@
       "json": "substitutes",
       "type": "TeamColleague[]",
       "description": "Everybody of the staff plan, for a substitute; only for the office."
+     },
+     {
+      "name": "dropped",
+      "json": "dropped",
+      "type": "TeamDropped[]",
+      "description": "What is still dropped although the reason is gone, by time."
+     },
+     {
+      "name": "may_take_back",
+      "json": "mayTakeBack",
+      "type": "bool",
+      "description": "The reader takes back that a lesson is dropped (the school admin)."
      }
     ]
    },

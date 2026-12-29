@@ -68,7 +68,7 @@ test.describe('UJ-16 a place over the maximum', () => {
     await coach.getByTestId('browse.q').fill('Holzwerkstatt II');
     const holzCard = coach.getByTestId('browse.card').filter({ hasText: 'Holzwerkstatt II' });
     await expect(holzCard.getByTestId('browse.card.talk')).toHaveText(
-      'Das Angebot ist voll. Über das Maximum schreibt nur die Lehrperson ein: Sprich mit Lukas Meier.',
+      'Das Angebot ist voll. Für einen Platz über das Maximum sprich mit Lukas Meier oder der Schuladministration.',
     );
     await expect(holzCard.getByTestId('browse.card.act')).toHaveCount(0);
     await shot('UJ-16.S24', 'Browse', coach);

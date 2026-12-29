@@ -160,6 +160,21 @@ export async function hut(admin: RawRpc, d: SpecialDay, title = 'Hütte bauen', 
   return offering!.id;
 }
 
+/** «Hütte bauen» in the afternoon, on both days. */
+export async function hutLater(admin: RawRpc, specialDayId: string): Promise<void> {
+  const page = await firstValueFrom(admin.transport.request(svc, svc.methods.getSpecialDay, { specialDayId }));
+  const o = page.offerings[0]!;
+  await firstValueFrom(
+    admin.transport.request(svc, svc.methods.saveSpecialOffering, {
+      idempotencyKey: crypto.randomUUID(),
+      specialDayId,
+      offeringId: o.id,
+      rowVersion: o.rowVersion,
+      fields: { ...o.fields!, startsAt: '13:30', endsAt: '15:30' },
+    }),
+  );
+}
+
 export async function releaseDay(admin: RawRpc, d: SpecialDay): Promise<void> {
   await firstValueFrom(
     admin.transport.request(svc, svc.methods.releaseSpecialDay, {

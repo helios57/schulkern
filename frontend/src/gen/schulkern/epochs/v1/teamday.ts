@@ -260,6 +260,22 @@ export interface TeamOpen {
   free: TeamColleague[];
 }
 
+/** An offering that is dropped on the day because of a special day, although none of its teachers is at one then any more. */
+export interface TeamDropped {
+  /** The offering (UUID), for SpecialDayService.SetOfferingCover. */
+  offeringId: string;
+  /** Its title with the group; empty when unnamed. */
+  title: string;
+  /** The start, "HH:MM". */
+  startsAt: string;
+  /** The end, "HH:MM". */
+  endsAt: string;
+  /** Its teachers by name. */
+  teachers: string[];
+  /** It is a personal offering of a child the reader is not close to: the title is empty. */
+  unnamed: boolean;
+}
+
 /** A meeting of the day. */
 export interface TeamMeeting {
   /** The meeting (UUID). */
@@ -326,6 +342,10 @@ export interface GetTeamDayResponse {
   staff: TeamColleague[];
   /** Everybody of the staff plan, for a substitute; only for the office. */
   substitutes: TeamColleague[];
+  /** What is still dropped although the reason is gone, by time. */
+  dropped: TeamDropped[];
+  /** The reader takes back that a lesson is dropped (the school admin). */
+  mayTakeBack: boolean;
 }
 
 /** Asks for the PDF. */
@@ -2226,6 +2246,169 @@ export const TeamOpen: MessageFns<TeamOpen> = {
   },
 };
 
+function createBaseTeamDropped(): TeamDropped {
+  return { offeringId: "", title: "", startsAt: "", endsAt: "", teachers: [], unnamed: false };
+}
+
+export const TeamDropped: MessageFns<TeamDropped> = {
+  encode(message: TeamDropped, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(26).string(message.startsAt);
+    }
+    if (message.endsAt !== "") {
+      writer.uint32(34).string(message.endsAt);
+    }
+    for (const v of message.teachers) {
+      writer.uint32(42).string(v!);
+    }
+    if (message.unnamed !== false) {
+      writer.uint32(48).bool(message.unnamed);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TeamDropped {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTeamDropped();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.endsAt = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.teachers.push(reader.string());
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.unnamed = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TeamDropped {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      endsAt: isSet(object.endsAt)
+        ? globalThis.String(object.endsAt)
+        : isSet(object.ends_at)
+        ? globalThis.String(object.ends_at)
+        : "",
+      teachers: globalThis.Array.isArray(object?.teachers)
+        ? object.teachers.map((e: any) => globalThis.String(e))
+        : [],
+      unnamed: isSet(object.unnamed) ? globalThis.Boolean(object.unnamed) : false,
+    };
+  },
+
+  toJSON(message: TeamDropped): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.endsAt !== "") {
+      obj.endsAt = message.endsAt;
+    }
+    if (message.teachers?.length) {
+      obj.teachers = message.teachers;
+    }
+    if (message.unnamed !== false) {
+      obj.unnamed = message.unnamed;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TeamDropped>): TeamDropped {
+    return TeamDropped.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TeamDropped>): TeamDropped {
+    const message = createBaseTeamDropped();
+    message.offeringId = object.offeringId ?? "";
+    message.title = object.title ?? "";
+    message.startsAt = object.startsAt ?? "";
+    message.endsAt = object.endsAt ?? "";
+    message.teachers = object.teachers?.map((e) => e) || [];
+    message.unnamed = object.unnamed ?? false;
+    return message;
+  },
+};
+
 function createBaseTeamMeeting(): TeamMeeting {
   return { id: "", startsAt: "", endsAt: "", title: "", people: [], mayChange: false, version: 0n };
 }
@@ -2510,6 +2693,8 @@ function createBaseGetTeamDayResponse(): GetTeamDayResponse {
     mayEnter: false,
     staff: [],
     substitutes: [],
+    dropped: [],
+    mayTakeBack: false,
   };
 }
 
@@ -2568,6 +2753,12 @@ export const GetTeamDayResponse: MessageFns<GetTeamDayResponse> = {
     }
     for (const v of message.substitutes) {
       TeamColleague.encode(v!, writer.uint32(138).fork()).join();
+    }
+    for (const v of message.dropped) {
+      TeamDropped.encode(v!, writer.uint32(146).fork()).join();
+    }
+    if (message.mayTakeBack !== false) {
+      writer.uint32(152).bool(message.mayTakeBack);
     }
     return writer;
   },
@@ -2721,6 +2912,22 @@ export const GetTeamDayResponse: MessageFns<GetTeamDayResponse> = {
             message.substitutes.push(TeamColleague.decode(reader, reader.uint32()));
             continue;
           }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.dropped.push(TeamDropped.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.mayTakeBack = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2776,6 +2983,14 @@ export const GetTeamDayResponse: MessageFns<GetTeamDayResponse> = {
       substitutes: globalThis.Array.isArray(object?.substitutes)
         ? object.substitutes.map((e: any) => TeamColleague.fromJSON(e))
         : [],
+      dropped: globalThis.Array.isArray(object?.dropped)
+        ? object.dropped.map((e: any) => TeamDropped.fromJSON(e))
+        : [],
+      mayTakeBack: isSet(object.mayTakeBack)
+        ? globalThis.Boolean(object.mayTakeBack)
+        : isSet(object.may_take_back)
+        ? globalThis.Boolean(object.may_take_back)
+        : false,
     };
   },
 
@@ -2832,6 +3047,12 @@ export const GetTeamDayResponse: MessageFns<GetTeamDayResponse> = {
     if (message.substitutes?.length) {
       obj.substitutes = message.substitutes.map((e) => TeamColleague.toJSON(e));
     }
+    if (message.dropped?.length) {
+      obj.dropped = message.dropped.map((e) => TeamDropped.toJSON(e));
+    }
+    if (message.mayTakeBack !== false) {
+      obj.mayTakeBack = message.mayTakeBack;
+    }
     return obj;
   },
 
@@ -2859,6 +3080,8 @@ export const GetTeamDayResponse: MessageFns<GetTeamDayResponse> = {
     message.mayEnter = object.mayEnter ?? false;
     message.staff = object.staff?.map((e) => TeamColleague.fromPartial(e)) || [];
     message.substitutes = object.substitutes?.map((e) => TeamColleague.fromPartial(e)) || [];
+    message.dropped = object.dropped?.map((e) => TeamDropped.fromPartial(e)) || [];
+    message.mayTakeBack = object.mayTakeBack ?? false;
     return message;
   },
 };

@@ -12,6 +12,19 @@ FROM (SELECT x.epoch_id, min(lower(y.active_period)) AS starts
       FROM epochs x JOIN epochs y ON y.academic_year_id = x.academic_year_id AND y.active_period && x.active_period AND lower(y.active_period) > lower(x.active_period)
       GROUP BY x.epoch_id) n
 WHERE n.epoch_id = e.epoch_id;
+-- Which of two that begin on the same day is the wrong one only the school knows.
+DO $$
+DECLARE pairs text;
+BEGIN
+    SELECT string_agg(format('%s: epoch %s (%s to %s) and epoch %s (%s to %s)', a.name, x.number, lower(x.active_period), upper(x.active_period) - 1, y.number, lower(y.active_period),
+                             upper(y.active_period) - 1), '; ' ORDER BY a.name, x.number, y.number) INTO pairs
+    FROM epochs x JOIN epochs y ON y.academic_year_id = x.academic_year_id AND y.number > x.number AND y.active_period && x.active_period
+    JOIN academic_years a ON a.academic_year_id = x.academic_year_id;
+    IF pairs IS NOT NULL THEN
+        RAISE EXCEPTION 'two epochs of a school year begin on the same day, and epochs do not overlap any more: %', pairs
+            USING HINT = 'Nothing was changed. Start the version before this one, give one of the two epochs another first day or delete it, and start this version again.';
+    END IF;
+END $$;
 ALTER TABLE epochs DROP COLUMN override_reason, DROP COLUMN override_by, DROP COLUMN override_at;
 ALTER TABLE epochs ADD CONSTRAINT epochs_no_overlap EXCLUDE USING gist (academic_year_id WITH =, active_period WITH &&);
 COMMENT ON TABLE epochs IS 'retention: ACADEMIC (the school year''s epochs)';

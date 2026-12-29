@@ -109,6 +109,37 @@
       </section>
     }
 
+    @if (d.dropped.length > 0) {
+      <section class="sk-card sk-vstack" aria-labelledby="td-dropped" data-e2e="td.dropped">
+        <h2 class="sk-h3 sk-m0" id="td-dropped">{{ i18n.t('epochs.td.dropped.title') }}</h2>
+        <p class="sk-help sk-m0">{{ i18n.t('epochs.td.dropped.help') }}</p>
+        <ul class="sk-ds-list">
+          @for (x of d.dropped; track x.offeringId) {
+            <li class="sk-ds-mark sk-vstack sk-vstack--tight" data-e2e="td.dropped.item">
+              <strong data-e2e="td.dropped.what"
+                >{{ x.unnamed ? i18n.t('epochs.td.offering') : x.title }}, {{ x.startsAt }}–{{ x.endsAt }}</strong
+              >
+              <span class="sk-sm" data-e2e="td.dropped.who">{{ x.teachers.join(', ') }}</span>
+              @if (d.mayTakeBack && editable()) {
+                <div class="sk-actions">
+                  <button
+                    skButton
+                    type="button"
+                    [disabled]="busy()"
+                    [attr.aria-label]="i18n.t('epochs.td.dropped.backLabel', { title: x.title })"
+                    (click)="takeBack(x)"
+                    data-e2e="td.dropped.back"
+                  >
+                    {{ i18n.t('epochs.td.dropped.back') }}
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
     @if (checksIn()) {
       <section class="sk-vstack" aria-labelledby="td-checks" data-e2e="td.checks">
         <h2 class="sk-h3 sk-m0" id="td-checks">{{ i18n.t('epochs.td.checks') }}</h2>

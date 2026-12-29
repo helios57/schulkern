@@ -1,5 +1,6 @@
 -- One table for what was decided about a lesson of a day (REQ-CUST-ACAD-114, REQ-CUST-GOV-102; issue 586): it is dropped, or somebody stands in for one person
--- who holds it. Whether a decision still fits is asked at every read, of lesson_drops and lesson_substitutes; one that does not fit counts nowhere.
+-- who holds it. What counts is asked at every read, of lesson_drops and lesson_substitutes: a lesson is dropped until somebody takes it back, a substitute counts
+-- while the decision fits.
 CREATE TABLE lesson_covers (
     cover_id       uuid        PRIMARY KEY DEFAULT uuidv7(),
     day            date        NOT NULL CHECK (extract(isodow FROM day) BETWEEN 1 AND 5),
@@ -10,6 +11,8 @@ CREATE TABLE lesson_covers (
     member_id      uuid        REFERENCES staff_members (member_id) ON DELETE CASCADE,
     -- The school admin decided it because the teacher is at a special day; without it, it is an entry of the view *Team*.
     special        boolean     NOT NULL,
+    -- The special day because of which it was dropped, as long as there is one.
+    special_day_id uuid        REFERENCES special_days (special_day_id) ON DELETE SET NULL,
     -- The time of the lesson at the decision: at another time nobody stands in.
     starts_at      time,
     ends_at        time,
@@ -20,6 +23,7 @@ CREATE TABLE lesson_covers (
     CHECK (member_id <> replaced_id),
     CHECK (special OR member_id IS NOT NULL),
     CHECK (NOT special OR offering_id IS NOT NULL),
+    CHECK (special_day_id IS NULL OR member_id IS NULL),
     UNIQUE NULLS NOT DISTINCT (offering_id, appointment_id, day, replaced_id)
 );
 CREATE INDEX lesson_covers_day_idx ON lesson_covers (day);
@@ -27,6 +31,7 @@ CREATE INDEX lesson_covers_appointment_idx ON lesson_covers (appointment_id);
 CREATE INDEX lesson_covers_member_idx ON lesson_covers (member_id, day);
 CREATE INDEX lesson_covers_replaced_idx ON lesson_covers (replaced_id);
 CREATE INDEX lesson_covers_entered_idx ON lesson_covers (entered_by);
+CREATE INDEX lesson_covers_special_day_idx ON lesson_covers (special_day_id);
 COMMENT ON TABLE lesson_covers IS 'retention: OPERATIONAL (until its school year is over)';
 
 -- Whether somebody works at the school on a day: onsite.WorkersOn for one person (a test keeps the two alike). 508 are the staff roles but the data protection's.
@@ -60,19 +65,19 @@ INSERT INTO lesson_covers (day, offering_id, replaced_id, member_id, special, st
     FROM offering_covers c JOIN module_offering_teachers t ON t.offering_id = c.offering_id AND t.user_id <> c.substitute_id
     JOIN staff_members r ON r.user_id = t.user_id JOIN staff_members m ON m.user_id = c.substitute_id
     WHERE c.decision = 'SUBSTITUTE' AND extract(isodow FROM c.day) BETWEEN 1 AND 5 AND special_day_clash(c.offering_id, t.user_id, c.day) IS NOT NULL;
-INSERT INTO lesson_covers (day, offering_id, special, starts_at, ends_at, entered_by, entered_at)
-    SELECT c.day, c.offering_id, true, c.starts_at, c.ends_at, c.decided_by, c.decided_at
+INSERT INTO lesson_covers (day, offering_id, special, special_day_id, starts_at, ends_at, entered_by, entered_at)
+    SELECT c.day, c.offering_id, true, c.special_day_id, c.starts_at, c.ends_at, c.decided_by, c.decided_at
     FROM offering_covers c WHERE c.decision = 'DROPPED' AND extract(isodow FROM c.day) BETWEEN 1 AND 5;
 INSERT INTO lesson_covers (day, offering_id, appointment_id, replaced_id, member_id, special, starts_at, ends_at, entered_by, entered_at)
     SELECT day, offering_id, appointment_id, replaced_id, member_id, false, starts_at, ends_at, entered_by, entered_at FROM day_substitutions
     ON CONFLICT DO NOTHING;
 
--- The usual offerings that are dropped on a day: as long as one of their teachers is at a special day at that time.
+-- The usual offerings that are dropped on a day: as long as there is the lesson on that day, whatever becomes of the special day, the time or the teacher, because
+-- the children were told so. The school admin takes it back.
 CREATE VIEW lesson_drops AS
     SELECT c.offering_id, c.day
     FROM lesson_covers c JOIN module_offerings o ON o.offering_id = c.offering_id JOIN epochs e ON e.epoch_id = o.epoch_id
-    WHERE c.member_id IS NULL AND o.status = 'RELEASED' AND o.weekday = extract(isodow FROM c.day) AND e.active_period @> c.day
-      AND special_day_clash(c.offering_id, NULL, c.day) IS NOT NULL;
+    WHERE c.member_id IS NULL AND o.status = 'RELEASED' AND o.weekday = extract(isodow FROM c.day) AND e.active_period @> c.day;
 
 -- As in 0650, with lesson_drops.
 CREATE OR REPLACE FUNCTION offering_on(p_offering uuid, p_day date) RETURNS text LANGUAGE sql STABLE AS $$
@@ -117,6 +122,8 @@ CREATE OR REPLACE FUNCTION special_day_behind(p_offering uuid, p_day date) RETUR
     SELECT coalesce(
         (SELECT special_day_clash(p_offering, NULL, p_day) WHERE EXISTS (SELECT 1 FROM lesson_drops c WHERE c.offering_id = p_offering AND c.day = p_day)
             OR EXISTS (SELECT 1 FROM lesson_substitutes c WHERE c.lesson_id = p_offering AND c.day = p_day AND c.special)),
+        (SELECT d.special_day_id FROM lesson_covers c JOIN special_days d ON d.special_day_id = c.special_day_id AND d.released_at IS NOT NULL
+         WHERE c.offering_id = p_offering AND c.day = p_day AND p_day BETWEEN d.first_day AND d.last_day),
         (SELECT x.special FROM (SELECT special_day_of(pl.student_id, p_day) AS special FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
                                 WHERE en.offering_id = p_offering AND en.status = 'CONFIRMED') x WHERE x.special IS NOT NULL ORDER BY 1 LIMIT 1),
         (SELECT d.special_day_id FROM special_days d WHERE d.released_at IS NOT NULL AND p_day BETWEEN d.first_day AND d.last_day
@@ -181,5 +188,5 @@ DROP VIEW offering_substitutes;
 DROP TABLE offering_covers;
 DROP TABLE day_substitutions;
 
--- The notices that somebody who stood in has left are told no more.
-DELETE FROM notifications WHERE kind = 'epochs.special_open' OR kind = 'epochs.substitute' AND position('gone'::bytea IN payload) > 0;
+-- The notices that somebody who stood in has left are told no more: Params.After, field 2 of the payload, is "gone", with its tag and its length before it.
+DELETE FROM notifications WHERE kind = 'epochs.special_open' OR kind = 'epochs.substitute' AND position('\x1204676f6e65'::bytea IN payload) > 0;

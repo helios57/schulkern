@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MyChild } from '../../../../gen/schulkern/core/v1/family';
-import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -13,12 +12,10 @@ import { PlanReader, WhoEnrols, asksWhom } from './who-enrols';
 describe('who enrols', () => {
   let fixture: ComponentFixture<WhoEnrols>;
   let features = ['epochs', 'comm'];
-  let view = Role.ROLE_GUARDIAN;
   const leo = MyChild.fromPartial({ studentId: 'leo', firstName: 'Leo' });
 
   beforeEach(() => {
     features = ['epochs', 'comm'];
-    view = Role.ROLE_GUARDIAN;
     TestBed.configureTestingModule({
       imports: [WhoEnrols],
       providers: [
@@ -27,7 +24,7 @@ describe('who enrols', () => {
           provide: I18n,
           useValue: { t: (k: string, p?: Record<string, string>) => `${k} ${p?.['name'] ?? ''}`.trim() },
         },
-        { provide: SessionStore, useValue: { features: () => features, view: () => view } },
+        { provide: SessionStore, useValue: { features: () => features } },
       ],
     });
   });
@@ -55,7 +52,7 @@ describe('who enrols', () => {
     ]);
   });
 
-  // UJ-02.E6: after the window the family asks the coach, or the office where she has none.
+  // UJ-02.E6: after the window the family asks the coach or the school admin, who decides alone where she has none.
   it('says after the window whom to ask', async () => {
     const closed = async (coach: string) => {
       fixture = TestBed.createComponent(WhoEnrols);
@@ -71,11 +68,7 @@ describe('who enrols', () => {
       ];
     };
     expect(await closed('lukas')).toEqual(['plan.closed.coach', '/post/messages/new?student=leo&to=lukas']);
-    expect(await closed('')).toEqual(['plan.closed.office', '']);
-    // The secretary enrols nobody then either: she is not sent to herself.
-    view = Role.ROLE_SECRETARY;
-    expect((await closed(''))[0]).toBe('plan.closed.admin');
-    expect((await closed('lukas'))[0]).toBe('plan.closed.staff');
+    expect(await closed('')).toEqual(['plan.closed.admin', '']);
   });
 
   // UJ-02.E6: after the window nobody of the family enrols, whoever did until then.

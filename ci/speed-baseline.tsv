@@ -274,10 +274,6 @@ epochs.v1.EpochCopyService/GetTakenAlong	Lukas	4.2	7
 epochs.v1.EpochCopyService/ListEpochCopies	Karin	3.6	6
 epochs.v1.EvaluationService/GetCompletionProgress	Karin	3.3	9
 epochs.v1.EvaluationService/GetCompletionProgress	Lukas	2.7	9
-epochs.v1.EvaluationService/GetCompletionReminders	Karin	0.3	2
-epochs.v1.EvaluationService/GetCompletionReminders	Lukas	0.2	2
-epochs.v1.EvaluationService/GetCompletionReminders	Mirjam	0.4	2
-epochs.v1.EvaluationService/GetCompletionReminders	Nora	0.3	2
 epochs.v1.EvaluationService/GetMyEvaluation	Lukas	0.9	4
 epochs.v1.EvaluationService/GetMyEvaluation	Mirjam	0.8	3
 epochs.v1.EvaluationService/GetMyEvaluation	Nora	0.6	4
@@ -362,7 +358,6 @@ epochs.v1.ReportService/GetYearReportPdf	Mirjam	8.6	38
 epochs.v1.ReportService/GetYearReportPdf	Nora	5.9	37
 epochs.v1.ReportService/ListTeacherYear	Karin	6.9	7
 epochs.v1.ReportService/ListTeacherYear	Lukas	7.7	7
-epochs.v1.SurveyService/GetSurveySettings	Karin	0.3	2
 epochs.v1.SurveyService/ListMySurveys	Mirjam	0.3	1
 epochs.v1.SurveyService/ListMySurveys	Nora	0.3	2
 epochs.v1.SurveyService/ListSurveyResults	Karin	0.3	2

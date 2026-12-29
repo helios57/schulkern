@@ -65,7 +65,8 @@ test.describe('UJ-15 withdrawing a pending enrolment', () => {
     await enrolWithNote(w.nora, server, lesetagebuch, 'Ich lese gern.');
     await server.clock.set('2026-10-09T18:01:00+02:00');
     await server.quiesce();
-    const ask = 'Die Einschreibefrist ist vorbei. Für eine Änderung sprich mit Lukas Meier (Coach).';
+    const ask =
+      'Die Einschreibefrist ist vorbei. Für eine Änderung sprich mit Lukas Meier (Coach) oder der Schuladministration.';
     await w.nora.goto(`/plan/offerings/${gleichungen}`);
     await expect(w.nora.getByTestId('plan.closed')).toHaveText(ask);
     await expect(w.nora.getByTestId('info.remove')).toHaveText('Einschreibung zurückziehen');

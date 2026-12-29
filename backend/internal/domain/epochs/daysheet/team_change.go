@@ -194,16 +194,19 @@ func (s *TeamService) SaveSubstitute(ctx context.Context, req *epochsv1.SaveSubs
 		if l.coaching {
 			column = "appointment_id"
 		}
-		// What does not fit any more goes with it.
-		if _, err := tx.Exec(ctx, `DELETE FROM lesson_covers WHERE `+column+` = $1::uuid AND day = $2::date
-			AND (replaced_id IS NULL OR replaced_id = (SELECT member_id FROM staff_members WHERE coalesce(user_id, member_id) = $3::uuid))`, id, dateText(day), replaced); err != nil {
+		former, err := covers.Replace(ctx, tx, id, day, false, false, []string{replaced})
+		if err != nil {
 			return err
 		}
-		// Whoever stands in is told and whoever does not any more, nobody else: the teacher who is away sees the entry on the page.
+		// Whoever stands in is told and whoever does not any more, also one whose entry did not fit any more, nobody else: the teacher who is away sees the entry on
+		// the page.
 		batch, entry := notify.NewBatch(p.UserID, now), covers.Entry{Title: l.title, Day: day, Starts: l.starts, Ends: l.ends}
 		delete(l.subs, replaced) // whoever stands in for another one here too goes on, and hears nothing new
-		if before != "" && !l.acts(before) {
-			if err := entry.Tell(ctx, tx, batch, covers.EnteredOut, before); err != nil {
+		for _, x := range former {
+			if x.Person == person || l.acts(x.Person) {
+				continue
+			}
+			if err := (covers.Entry{Title: l.title, Day: day, Starts: x.Starts, Ends: x.Ends}).Tell(ctx, tx, batch, covers.EnteredOut, x.Person); err != nil {
 				return err
 			}
 		}

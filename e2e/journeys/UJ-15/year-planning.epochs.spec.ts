@@ -173,7 +173,7 @@ test.describe('UJ-15 Nora plans the later epochs at the start of the school year
     await page.goto('/');
     await openOffering(page, world.schulgarten);
     await expect(page.getByTestId('plan.closed')).toHaveText(
-      'Die Einschreibefrist ist vorbei. Für eine Änderung sprich mit Lukas Meier (Coach).',
+      'Die Einschreibefrist ist vorbei. Für eine Änderung sprich mit Lukas Meier (Coach) oder der Schuladministration.',
     );
     await expect(page.getByTestId('info.act')).toHaveCount(0);
     expect((await planOf(page, server, world.epochs[1]!)).enrolments).toEqual([]);

@@ -383,7 +383,7 @@ test.describe('UJ-15 remove', () => {
     await expect(chorCard.getByTestId('browse.card.state')).toHaveText('Eingeschrieben');
     await expect(chorCard.getByTestId('browse.card.remove')).toHaveCount(0);
     await expect(w.nora.getByTestId('plan.closed')).toHaveText(
-      'Die Einschreibefrist ist vorbei. Für eine Änderung sprich mit Lukas Meier (Coach).',
+      'Die Einschreibefrist ist vorbei. Für eine Änderung sprich mit Lukas Meier (Coach) oder der Schuladministration.',
     );
     await shot('UJ-15.E2', 'Browse', w.nora);
     const held = (await planOf(w.nora, server)).byOffering.get(chor)!;

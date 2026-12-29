@@ -152,8 +152,8 @@ var errKeyReused = errors.New("epochs: the idempotency key belongs to another co
 
 var errNoYear = errors.New("epochs: no school year")
 
-// SaveEpoch creates or changes an epoch once per idempotency key. An overlap without a reason holds
-// the save back and names it; with a reason it is saved, marked and audited.
+// SaveEpoch creates or changes an epoch once per idempotency key. An overlap with another epoch of
+// the year holds the save back and names it; there is no way past it.
 func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest) (*epochsv1.SaveEpochResponse, error) {
 	p, ok := session.PrincipalFrom(ctx)
 	if !ok {

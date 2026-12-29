@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MyChild } from '../../../../gen/schulkern/core/v1/family';
-import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { coachMessage } from '../../../core/coach-message';
@@ -37,8 +36,8 @@ export function asksWhom(epoch: Pick<Epoch, 'state' | 'enrolmentClosed'> | undef
 /**
  * Who enrols, instead of the buttons on a plan the reader only reads (issue 423; REQ-CUST-ACAD-085; UJ-02.S101, S103; boards Planner,
  * Browse, OfferingInfo and SelfModule): *Das Einschreiben macht der Coach* or *… macht Nora selbst*, with *Nachricht an den Coach* while the
- * school has messages. With `closed` it says instead that the window is over and whom to ask: the coach, the office where she has none,
- * and the secretary, who enrols nobody then either, the coach or the school admin (REQ-CUST-ACAD-008; UJ-02.E6).
+ * school has messages. With `closed` it says instead that the window is over and whom to ask: the coach or the school admin, who decides
+ * alone where she has none (REQ-CUST-ACAD-008; UJ-02.E6).
  */
 @Component({
   selector: 'sk-who-enrols',
@@ -79,9 +78,7 @@ export class WhoEnrols {
   protected readonly text = computed(() => {
     if (this.closed()) {
       const coach = this.coachName();
-      if (this.session.view() === Role.ROLE_SECRETARY)
-        return this.i18n.t(coach ? 'plan.closed.staff' : 'plan.closed.admin', { coach });
-      return this.i18n.t(coach ? 'plan.closed.coach' : 'plan.closed.office', { coach });
+      return this.i18n.t(coach ? 'plan.closed.coach' : 'plan.closed.admin', { coach });
     }
     if (this.behalf()) return this.i18n.t('plan.readonly.login', { name: this.behalf() });
     const name = this.child()?.firstName ?? '';

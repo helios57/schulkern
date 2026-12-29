@@ -60,13 +60,14 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Wird die Platzzahl erhöht, rücken Wartende automatisch nach.
 - Die Modulform lässt sich beim Angebot für diese eine Epoche ändern, auch mit Eingeschriebenen; das Modul ist die Vorlage.
 - **Name der Blockzeit:** Die Schulleitung gibt der Modulform «Blockzeit» unter *Epochen* einen eigenen Namen; er steht dann auf allen Seiten, in den PDFs und in den Mitteilungen.
+- **Spezialtage:** Für eine Projektwoche gilt ein eigener Plan mit eigenen Angeboten. Hat eine Lehrperson dann ein übliches Angebot für andere Kinder, bestimmt die Schuladministration, wer es vertritt oder dass es ausfällt. Was ausfällt, fällt aus, bis sie es zurücknimmt, auch wenn der Spezialtag verschoben oder gelöscht wird; die Ansicht *Team* des Tages zeigt es, und die Kinder und ihre Coaches erfahren beides.
 - **Frei:** Die Seite *Angebote nach Zeitfenstern* zeigt Lehrpersonen und Büro in jedem Zeitfenster, wie viele Kinder dann nichts haben, mit Namen, Klasse und Coach, auf Wunsch nur für einen Coach.
 - Die Schulleitung sieht den ganzen Katalog und kann Ausnahmen begründet freigeben.
 
 ### Epochen: Plan zusammenstellen (Schüler:innen, Eltern)
 
 - Epochenplan und Suchliste, gut auch auf dem Handy.
-- Einschreiben, Schnuppern, Wunsch mit Alternative bei begrenzten Plätzen.
+- Einschreiben und Schnuppern. Bei begrenzten Plätzen entscheidet das Los, und wer keinen Platz bekommt, steht auf der Warteliste.
 - Auslosung nach dem Ende der Einschreibung, nachvollziehbar und fair; wer nachrückt, wird informiert.
 - Entfernen, solange die Einschreibung offen ist; wer es zurück will, schreibt sich neu ein.
 - Eigene Module vorschlagen.

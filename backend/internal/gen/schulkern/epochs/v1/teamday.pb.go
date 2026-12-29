@@ -1053,6 +1053,97 @@ func (x *TeamOpen) GetFree() []*TeamColleague {
 	return nil
 }
 
+// An offering that is dropped on the day because of a special day, although none of its teachers is at one then any more.
+type TeamDropped struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The offering (UUID), for SpecialDayService.SetOfferingCover.
+	OfferingId string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	// Its title with the group; empty when unnamed.
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// The start, "HH:MM".
+	StartsAt string `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	// The end, "HH:MM".
+	EndsAt string `protobuf:"bytes,4,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	// Its teachers by name.
+	Teachers []string `protobuf:"bytes,5,rep,name=teachers,proto3" json:"teachers,omitempty"`
+	// It is a personal offering of a child the reader is not close to: the title is empty.
+	Unnamed       bool `protobuf:"varint,6,opt,name=unnamed,proto3" json:"unnamed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TeamDropped) Reset() {
+	*x = TeamDropped{}
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TeamDropped) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TeamDropped) ProtoMessage() {}
+
+func (x *TeamDropped) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TeamDropped.ProtoReflect.Descriptor instead.
+func (*TeamDropped) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *TeamDropped) GetOfferingId() string {
+	if x != nil {
+		return x.OfferingId
+	}
+	return ""
+}
+
+func (x *TeamDropped) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *TeamDropped) GetStartsAt() string {
+	if x != nil {
+		return x.StartsAt
+	}
+	return ""
+}
+
+func (x *TeamDropped) GetEndsAt() string {
+	if x != nil {
+		return x.EndsAt
+	}
+	return ""
+}
+
+func (x *TeamDropped) GetTeachers() []string {
+	if x != nil {
+		return x.Teachers
+	}
+	return nil
+}
+
+func (x *TeamDropped) GetUnnamed() bool {
+	if x != nil {
+		return x.Unnamed
+	}
+	return false
+}
+
 // A meeting of the day.
 type TeamMeeting struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1076,7 +1167,7 @@ type TeamMeeting struct {
 
 func (x *TeamMeeting) Reset() {
 	*x = TeamMeeting{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1088,7 +1179,7 @@ func (x *TeamMeeting) String() string {
 func (*TeamMeeting) ProtoMessage() {}
 
 func (x *TeamMeeting) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1101,7 +1192,7 @@ func (x *TeamMeeting) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TeamMeeting.ProtoReflect.Descriptor instead.
 func (*TeamMeeting) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *TeamMeeting) GetId() string {
@@ -1166,7 +1257,7 @@ type TeamPlace struct {
 
 func (x *TeamPlace) Reset() {
 	*x = TeamPlace{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1178,7 +1269,7 @@ func (x *TeamPlace) String() string {
 func (*TeamPlace) ProtoMessage() {}
 
 func (x *TeamPlace) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1191,7 +1282,7 @@ func (x *TeamPlace) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TeamPlace.ProtoReflect.Descriptor instead.
 func (*TeamPlace) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *TeamPlace) GetId() string {
@@ -1244,14 +1335,18 @@ type GetTeamDayResponse struct {
 	// The members of the staff with an account, to invite to a meeting.
 	Staff []*TeamColleague `protobuf:"bytes,16,rep,name=staff,proto3" json:"staff,omitempty"`
 	// Everybody of the staff plan, for a substitute; only for the office.
-	Substitutes   []*TeamColleague `protobuf:"bytes,17,rep,name=substitutes,proto3" json:"substitutes,omitempty"`
+	Substitutes []*TeamColleague `protobuf:"bytes,17,rep,name=substitutes,proto3" json:"substitutes,omitempty"`
+	// What is still dropped although the reason is gone, by time.
+	Dropped []*TeamDropped `protobuf:"bytes,18,rep,name=dropped,proto3" json:"dropped,omitempty"`
+	// The reader takes back that a lesson is dropped (the school admin).
+	MayTakeBack   bool `protobuf:"varint,19,opt,name=may_take_back,json=mayTakeBack,proto3" json:"may_take_back,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetTeamDayResponse) Reset() {
 	*x = GetTeamDayResponse{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1263,7 +1358,7 @@ func (x *GetTeamDayResponse) String() string {
 func (*GetTeamDayResponse) ProtoMessage() {}
 
 func (x *GetTeamDayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1276,7 +1371,7 @@ func (x *GetTeamDayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTeamDayResponse.ProtoReflect.Descriptor instead.
 func (*GetTeamDayResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetTeamDayResponse) GetEpochs() []*Epoch {
@@ -1398,6 +1493,20 @@ func (x *GetTeamDayResponse) GetSubstitutes() []*TeamColleague {
 	return nil
 }
 
+func (x *GetTeamDayResponse) GetDropped() []*TeamDropped {
+	if x != nil {
+		return x.Dropped
+	}
+	return nil
+}
+
+func (x *GetTeamDayResponse) GetMayTakeBack() bool {
+	if x != nil {
+		return x.MayTakeBack
+	}
+	return false
+}
+
 // Asks for the PDF.
 type GetTeamDayPdfRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1409,7 +1518,7 @@ type GetTeamDayPdfRequest struct {
 
 func (x *GetTeamDayPdfRequest) Reset() {
 	*x = GetTeamDayPdfRequest{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1421,7 +1530,7 @@ func (x *GetTeamDayPdfRequest) String() string {
 func (*GetTeamDayPdfRequest) ProtoMessage() {}
 
 func (x *GetTeamDayPdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1434,7 +1543,7 @@ func (x *GetTeamDayPdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTeamDayPdfRequest.ProtoReflect.Descriptor instead.
 func (*GetTeamDayPdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetTeamDayPdfRequest) GetDay() *GetTeamDayRequest {
@@ -1455,7 +1564,7 @@ type GetTeamDayPdfResponse struct {
 
 func (x *GetTeamDayPdfResponse) Reset() {
 	*x = GetTeamDayPdfResponse{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1467,7 +1576,7 @@ func (x *GetTeamDayPdfResponse) String() string {
 func (*GetTeamDayPdfResponse) ProtoMessage() {}
 
 func (x *GetTeamDayPdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1480,7 +1589,7 @@ func (x *GetTeamDayPdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTeamDayPdfResponse.ProtoReflect.Descriptor instead.
 func (*GetTeamDayPdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetTeamDayPdfResponse) GetFile() *ExportFile {
@@ -1503,7 +1612,7 @@ type TeamTime struct {
 
 func (x *TeamTime) Reset() {
 	*x = TeamTime{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1515,7 +1624,7 @@ func (x *TeamTime) String() string {
 func (*TeamTime) ProtoMessage() {}
 
 func (x *TeamTime) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1528,7 +1637,7 @@ func (x *TeamTime) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TeamTime.ProtoReflect.Descriptor instead.
 func (*TeamTime) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *TeamTime) GetStartsAt() string {
@@ -1566,7 +1675,7 @@ type SetTeamAwayRequest struct {
 
 func (x *SetTeamAwayRequest) Reset() {
 	*x = SetTeamAwayRequest{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1578,7 +1687,7 @@ func (x *SetTeamAwayRequest) String() string {
 func (*SetTeamAwayRequest) ProtoMessage() {}
 
 func (x *SetTeamAwayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1591,7 +1700,7 @@ func (x *SetTeamAwayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTeamAwayRequest.ProtoReflect.Descriptor instead.
 func (*SetTeamAwayRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SetTeamAwayRequest) GetIdempotencyKey() string {
@@ -1645,7 +1754,7 @@ type SetTeamAwayResponse struct {
 
 func (x *SetTeamAwayResponse) Reset() {
 	*x = SetTeamAwayResponse{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1657,7 +1766,7 @@ func (x *SetTeamAwayResponse) String() string {
 func (*SetTeamAwayResponse) ProtoMessage() {}
 
 func (x *SetTeamAwayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1670,7 +1779,7 @@ func (x *SetTeamAwayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTeamAwayResponse.ProtoReflect.Descriptor instead.
 func (*SetTeamAwayResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{18}
 }
 
 // Enters who stands in.
@@ -1696,7 +1805,7 @@ type SaveSubstituteRequest struct {
 
 func (x *SaveSubstituteRequest) Reset() {
 	*x = SaveSubstituteRequest{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1708,7 +1817,7 @@ func (x *SaveSubstituteRequest) String() string {
 func (*SaveSubstituteRequest) ProtoMessage() {}
 
 func (x *SaveSubstituteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1721,7 +1830,7 @@ func (x *SaveSubstituteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSubstituteRequest.ProtoReflect.Descriptor instead.
 func (*SaveSubstituteRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SaveSubstituteRequest) GetIdempotencyKey() string {
@@ -1784,7 +1893,7 @@ type SaveSubstituteResponse struct {
 
 func (x *SaveSubstituteResponse) Reset() {
 	*x = SaveSubstituteResponse{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1796,7 +1905,7 @@ func (x *SaveSubstituteResponse) String() string {
 func (*SaveSubstituteResponse) ProtoMessage() {}
 
 func (x *SaveSubstituteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1809,7 +1918,7 @@ func (x *SaveSubstituteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSubstituteResponse.ProtoReflect.Descriptor instead.
 func (*SaveSubstituteResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SaveSubstituteResponse) GetWarnings() []*TeamWarning {
@@ -1846,7 +1955,7 @@ type SaveTeamMeetingRequest struct {
 
 func (x *SaveTeamMeetingRequest) Reset() {
 	*x = SaveTeamMeetingRequest{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1858,7 +1967,7 @@ func (x *SaveTeamMeetingRequest) String() string {
 func (*SaveTeamMeetingRequest) ProtoMessage() {}
 
 func (x *SaveTeamMeetingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1871,7 +1980,7 @@ func (x *SaveTeamMeetingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTeamMeetingRequest.ProtoReflect.Descriptor instead.
 func (*SaveTeamMeetingRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SaveTeamMeetingRequest) GetIdempotencyKey() string {
@@ -1952,7 +2061,7 @@ type SaveTeamMeetingResponse struct {
 
 func (x *SaveTeamMeetingResponse) Reset() {
 	*x = SaveTeamMeetingResponse{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[21]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1964,7 +2073,7 @@ func (x *SaveTeamMeetingResponse) String() string {
 func (*SaveTeamMeetingResponse) ProtoMessage() {}
 
 func (x *SaveTeamMeetingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[21]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1977,7 +2086,7 @@ func (x *SaveTeamMeetingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTeamMeetingResponse.ProtoReflect.Descriptor instead.
 func (*SaveTeamMeetingResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SaveTeamMeetingResponse) GetId() string {
@@ -2016,7 +2125,7 @@ type RemoveTeamMeetingRequest struct {
 
 func (x *RemoveTeamMeetingRequest) Reset() {
 	*x = RemoveTeamMeetingRequest{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[22]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2028,7 +2137,7 @@ func (x *RemoveTeamMeetingRequest) String() string {
 func (*RemoveTeamMeetingRequest) ProtoMessage() {}
 
 func (x *RemoveTeamMeetingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[22]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2041,7 +2150,7 @@ func (x *RemoveTeamMeetingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveTeamMeetingRequest.ProtoReflect.Descriptor instead.
 func (*RemoveTeamMeetingRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *RemoveTeamMeetingRequest) GetIdempotencyKey() string {
@@ -2074,7 +2183,7 @@ type RemoveTeamMeetingResponse struct {
 
 func (x *RemoveTeamMeetingResponse) Reset() {
 	*x = RemoveTeamMeetingResponse{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[23]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2086,7 +2195,7 @@ func (x *RemoveTeamMeetingResponse) String() string {
 func (*RemoveTeamMeetingResponse) ProtoMessage() {}
 
 func (x *RemoveTeamMeetingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[23]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2099,7 +2208,7 @@ func (x *RemoveTeamMeetingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveTeamMeetingResponse.ProtoReflect.Descriptor instead.
 func (*RemoveTeamMeetingResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{24}
 }
 
 // Saves a note.
@@ -2125,7 +2234,7 @@ type SaveTeamNoteRequest struct {
 
 func (x *SaveTeamNoteRequest) Reset() {
 	*x = SaveTeamNoteRequest{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[24]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2137,7 +2246,7 @@ func (x *SaveTeamNoteRequest) String() string {
 func (*SaveTeamNoteRequest) ProtoMessage() {}
 
 func (x *SaveTeamNoteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[24]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2150,7 +2259,7 @@ func (x *SaveTeamNoteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTeamNoteRequest.ProtoReflect.Descriptor instead.
 func (*SaveTeamNoteRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SaveTeamNoteRequest) GetIdempotencyKey() string {
@@ -2213,7 +2322,7 @@ type SaveTeamNoteResponse struct {
 
 func (x *SaveTeamNoteResponse) Reset() {
 	*x = SaveTeamNoteResponse{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[25]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2225,7 +2334,7 @@ func (x *SaveTeamNoteResponse) String() string {
 func (*SaveTeamNoteResponse) ProtoMessage() {}
 
 func (x *SaveTeamNoteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[25]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2238,7 +2347,7 @@ func (x *SaveTeamNoteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTeamNoteResponse.ProtoReflect.Descriptor instead.
 func (*SaveTeamNoteResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SaveTeamNoteResponse) GetVersion() int64 {
@@ -2257,7 +2366,7 @@ type TeamDayChanged struct {
 
 func (x *TeamDayChanged) Reset() {
 	*x = TeamDayChanged{}
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[26]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2269,7 +2378,7 @@ func (x *TeamDayChanged) String() string {
 func (*TeamDayChanged) ProtoMessage() {}
 
 func (x *TeamDayChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[26]
+	mi := &file_schulkern_epochs_v1_teamday_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2282,7 +2391,7 @@ func (x *TeamDayChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TeamDayChanged.ProtoReflect.Descriptor instead.
 func (*TeamDayChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_epochs_v1_teamday_proto_rawDescGZIP(), []int{27}
 }
 
 var File_schulkern_epochs_v1_teamday_proto protoreflect.FileDescriptor
@@ -2377,7 +2486,15 @@ const file_schulkern_epochs_v1_teamday_proto_rawDesc = "" +
 	"\bTeamOpen\x121\n" +
 	"\x04duty\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.TeamDutyR\x04duty\x12\x12\n" +
 	"\x04away\x18\x02 \x03(\tR\x04away\x126\n" +
-	"\x04free\x18\x03 \x03(\v2\".schulkern.epochs.v1.TeamColleagueR\x04free\"\xde\x01\n" +
+	"\x04free\x18\x03 \x03(\v2\".schulkern.epochs.v1.TeamColleagueR\x04free\"\xb0\x01\n" +
+	"\vTeamDropped\x12\x1f\n" +
+	"\voffering_id\x18\x01 \x01(\tR\n" +
+	"offeringId\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1b\n" +
+	"\tstarts_at\x18\x03 \x01(\tR\bstartsAt\x12\x17\n" +
+	"\aends_at\x18\x04 \x01(\tR\x06endsAt\x12\x1a\n" +
+	"\bteachers\x18\x05 \x03(\tR\bteachers\x12\x18\n" +
+	"\aunnamed\x18\x06 \x01(\bR\aunnamed\"\xde\x01\n" +
 	"\vTeamMeeting\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tstarts_at\x18\x02 \x01(\tR\bstartsAt\x12\x17\n" +
@@ -2389,7 +2506,7 @@ const file_schulkern_epochs_v1_teamday_proto_rawDesc = "" +
 	"\aversion\x18\a \x01(\x03R\aversion\"/\n" +
 	"\tTeamPlace\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\xa7\x06\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x87\a\n" +
 	"\x12GetTeamDayResponse\x122\n" +
 	"\x06epochs\x18\x01 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x120\n" +
 	"\x05epoch\x18\x02 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x122\n" +
@@ -2408,7 +2525,9 @@ const file_schulkern_epochs_v1_teamday_proto_rawDesc = "" +
 	"\fnote_version\x18\x0e \x01(\x03R\vnoteVersion\x12\x1b\n" +
 	"\tmay_enter\x18\x0f \x01(\bR\bmayEnter\x128\n" +
 	"\x05staff\x18\x10 \x03(\v2\".schulkern.epochs.v1.TeamColleagueR\x05staff\x12D\n" +
-	"\vsubstitutes\x18\x11 \x03(\v2\".schulkern.epochs.v1.TeamColleagueR\vsubstitutes\"P\n" +
+	"\vsubstitutes\x18\x11 \x03(\v2\".schulkern.epochs.v1.TeamColleagueR\vsubstitutes\x12:\n" +
+	"\adropped\x18\x12 \x03(\v2 .schulkern.epochs.v1.TeamDroppedR\adropped\x12\"\n" +
+	"\rmay_take_back\x18\x13 \x01(\bR\vmayTakeBack\"P\n" +
 	"\x14GetTeamDayPdfRequest\x128\n" +
 	"\x03day\x18\x01 \x01(\v2&.schulkern.epochs.v1.GetTeamDayRequestR\x03day\"L\n" +
 	"\x15GetTeamDayPdfResponse\x123\n" +
@@ -2497,7 +2616,7 @@ func file_schulkern_epochs_v1_teamday_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_teamday_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_epochs_v1_teamday_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_schulkern_epochs_v1_teamday_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_schulkern_epochs_v1_teamday_proto_goTypes = []any{
 	(TeamBlockState)(0),                     // 0: schulkern.epochs.v1.TeamBlockState
 	(*GetOfferingTimeWarningsRequest)(nil),  // 1: schulkern.epochs.v1.GetOfferingTimeWarningsRequest
@@ -2510,34 +2629,35 @@ var file_schulkern_epochs_v1_teamday_proto_goTypes = []any{
 	(*TeamPerson)(nil),                      // 8: schulkern.epochs.v1.TeamPerson
 	(*TeamColleague)(nil),                   // 9: schulkern.epochs.v1.TeamColleague
 	(*TeamOpen)(nil),                        // 10: schulkern.epochs.v1.TeamOpen
-	(*TeamMeeting)(nil),                     // 11: schulkern.epochs.v1.TeamMeeting
-	(*TeamPlace)(nil),                       // 12: schulkern.epochs.v1.TeamPlace
-	(*GetTeamDayResponse)(nil),              // 13: schulkern.epochs.v1.GetTeamDayResponse
-	(*GetTeamDayPdfRequest)(nil),            // 14: schulkern.epochs.v1.GetTeamDayPdfRequest
-	(*GetTeamDayPdfResponse)(nil),           // 15: schulkern.epochs.v1.GetTeamDayPdfResponse
-	(*TeamTime)(nil),                        // 16: schulkern.epochs.v1.TeamTime
-	(*SetTeamAwayRequest)(nil),              // 17: schulkern.epochs.v1.SetTeamAwayRequest
-	(*SetTeamAwayResponse)(nil),             // 18: schulkern.epochs.v1.SetTeamAwayResponse
-	(*SaveSubstituteRequest)(nil),           // 19: schulkern.epochs.v1.SaveSubstituteRequest
-	(*SaveSubstituteResponse)(nil),          // 20: schulkern.epochs.v1.SaveSubstituteResponse
-	(*SaveTeamMeetingRequest)(nil),          // 21: schulkern.epochs.v1.SaveTeamMeetingRequest
-	(*SaveTeamMeetingResponse)(nil),         // 22: schulkern.epochs.v1.SaveTeamMeetingResponse
-	(*RemoveTeamMeetingRequest)(nil),        // 23: schulkern.epochs.v1.RemoveTeamMeetingRequest
-	(*RemoveTeamMeetingResponse)(nil),       // 24: schulkern.epochs.v1.RemoveTeamMeetingResponse
-	(*SaveTeamNoteRequest)(nil),             // 25: schulkern.epochs.v1.SaveTeamNoteRequest
-	(*SaveTeamNoteResponse)(nil),            // 26: schulkern.epochs.v1.SaveTeamNoteResponse
-	(*TeamDayChanged)(nil),                  // 27: schulkern.epochs.v1.TeamDayChanged
-	(*v1.LocalDate)(nil),                    // 28: schulkern.common.v1.LocalDate
-	(v11.DayPart)(0),                        // 29: schulkern.core.v1.DayPart
-	(*Epoch)(nil),                           // 30: schulkern.epochs.v1.Epoch
-	(*DaySheetWindow)(nil),                  // 31: schulkern.epochs.v1.DaySheetWindow
-	(*ExportFile)(nil),                      // 32: schulkern.epochs.v1.ExportFile
+	(*TeamDropped)(nil),                     // 11: schulkern.epochs.v1.TeamDropped
+	(*TeamMeeting)(nil),                     // 12: schulkern.epochs.v1.TeamMeeting
+	(*TeamPlace)(nil),                       // 13: schulkern.epochs.v1.TeamPlace
+	(*GetTeamDayResponse)(nil),              // 14: schulkern.epochs.v1.GetTeamDayResponse
+	(*GetTeamDayPdfRequest)(nil),            // 15: schulkern.epochs.v1.GetTeamDayPdfRequest
+	(*GetTeamDayPdfResponse)(nil),           // 16: schulkern.epochs.v1.GetTeamDayPdfResponse
+	(*TeamTime)(nil),                        // 17: schulkern.epochs.v1.TeamTime
+	(*SetTeamAwayRequest)(nil),              // 18: schulkern.epochs.v1.SetTeamAwayRequest
+	(*SetTeamAwayResponse)(nil),             // 19: schulkern.epochs.v1.SetTeamAwayResponse
+	(*SaveSubstituteRequest)(nil),           // 20: schulkern.epochs.v1.SaveSubstituteRequest
+	(*SaveSubstituteResponse)(nil),          // 21: schulkern.epochs.v1.SaveSubstituteResponse
+	(*SaveTeamMeetingRequest)(nil),          // 22: schulkern.epochs.v1.SaveTeamMeetingRequest
+	(*SaveTeamMeetingResponse)(nil),         // 23: schulkern.epochs.v1.SaveTeamMeetingResponse
+	(*RemoveTeamMeetingRequest)(nil),        // 24: schulkern.epochs.v1.RemoveTeamMeetingRequest
+	(*RemoveTeamMeetingResponse)(nil),       // 25: schulkern.epochs.v1.RemoveTeamMeetingResponse
+	(*SaveTeamNoteRequest)(nil),             // 26: schulkern.epochs.v1.SaveTeamNoteRequest
+	(*SaveTeamNoteResponse)(nil),            // 27: schulkern.epochs.v1.SaveTeamNoteResponse
+	(*TeamDayChanged)(nil),                  // 28: schulkern.epochs.v1.TeamDayChanged
+	(*v1.LocalDate)(nil),                    // 29: schulkern.common.v1.LocalDate
+	(v11.DayPart)(0),                        // 30: schulkern.core.v1.DayPart
+	(*Epoch)(nil),                           // 31: schulkern.epochs.v1.Epoch
+	(*DaySheetWindow)(nil),                  // 32: schulkern.epochs.v1.DaySheetWindow
+	(*ExportFile)(nil),                      // 33: schulkern.epochs.v1.ExportFile
 }
 var file_schulkern_epochs_v1_teamday_proto_depIdxs = []int32{
 	5,  // 0: schulkern.epochs.v1.GetOfferingTimeWarningsResponse.warnings:type_name -> schulkern.epochs.v1.TeamWarning
-	28, // 1: schulkern.epochs.v1.GetTeamDayRequest.date:type_name -> schulkern.common.v1.LocalDate
+	29, // 1: schulkern.epochs.v1.GetTeamDayRequest.date:type_name -> schulkern.common.v1.LocalDate
 	5,  // 2: schulkern.epochs.v1.TeamDuty.warnings:type_name -> schulkern.epochs.v1.TeamWarning
-	29, // 3: schulkern.epochs.v1.TeamWarning.part:type_name -> schulkern.core.v1.DayPart
+	30, // 3: schulkern.epochs.v1.TeamWarning.part:type_name -> schulkern.core.v1.DayPart
 	0,  // 4: schulkern.epochs.v1.TeamCell.state:type_name -> schulkern.epochs.v1.TeamBlockState
 	4,  // 5: schulkern.epochs.v1.TeamCell.duties:type_name -> schulkern.epochs.v1.TeamDuty
 	4,  // 6: schulkern.epochs.v1.TeamReminder.duty:type_name -> schulkern.epochs.v1.TeamDuty
@@ -2547,47 +2667,48 @@ var file_schulkern_epochs_v1_teamday_proto_depIdxs = []int32{
 	4,  // 10: schulkern.epochs.v1.TeamOpen.duty:type_name -> schulkern.epochs.v1.TeamDuty
 	9,  // 11: schulkern.epochs.v1.TeamOpen.free:type_name -> schulkern.epochs.v1.TeamColleague
 	9,  // 12: schulkern.epochs.v1.TeamMeeting.people:type_name -> schulkern.epochs.v1.TeamColleague
-	30, // 13: schulkern.epochs.v1.GetTeamDayResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	30, // 14: schulkern.epochs.v1.GetTeamDayResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	28, // 15: schulkern.epochs.v1.GetTeamDayResponse.date:type_name -> schulkern.common.v1.LocalDate
-	12, // 16: schulkern.epochs.v1.GetTeamDayResponse.sites:type_name -> schulkern.epochs.v1.TeamPlace
-	12, // 17: schulkern.epochs.v1.GetTeamDayResponse.levels:type_name -> schulkern.epochs.v1.TeamPlace
-	31, // 18: schulkern.epochs.v1.GetTeamDayResponse.windows:type_name -> schulkern.epochs.v1.DaySheetWindow
+	31, // 13: schulkern.epochs.v1.GetTeamDayResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	31, // 14: schulkern.epochs.v1.GetTeamDayResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	29, // 15: schulkern.epochs.v1.GetTeamDayResponse.date:type_name -> schulkern.common.v1.LocalDate
+	13, // 16: schulkern.epochs.v1.GetTeamDayResponse.sites:type_name -> schulkern.epochs.v1.TeamPlace
+	13, // 17: schulkern.epochs.v1.GetTeamDayResponse.levels:type_name -> schulkern.epochs.v1.TeamPlace
+	32, // 18: schulkern.epochs.v1.GetTeamDayResponse.windows:type_name -> schulkern.epochs.v1.DaySheetWindow
 	8,  // 19: schulkern.epochs.v1.GetTeamDayResponse.people:type_name -> schulkern.epochs.v1.TeamPerson
 	10, // 20: schulkern.epochs.v1.GetTeamDayResponse.open:type_name -> schulkern.epochs.v1.TeamOpen
-	11, // 21: schulkern.epochs.v1.GetTeamDayResponse.meetings:type_name -> schulkern.epochs.v1.TeamMeeting
+	12, // 21: schulkern.epochs.v1.GetTeamDayResponse.meetings:type_name -> schulkern.epochs.v1.TeamMeeting
 	9,  // 22: schulkern.epochs.v1.GetTeamDayResponse.staff:type_name -> schulkern.epochs.v1.TeamColleague
 	9,  // 23: schulkern.epochs.v1.GetTeamDayResponse.substitutes:type_name -> schulkern.epochs.v1.TeamColleague
-	3,  // 24: schulkern.epochs.v1.GetTeamDayPdfRequest.day:type_name -> schulkern.epochs.v1.GetTeamDayRequest
-	32, // 25: schulkern.epochs.v1.GetTeamDayPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	28, // 26: schulkern.epochs.v1.SetTeamAwayRequest.date:type_name -> schulkern.common.v1.LocalDate
-	16, // 27: schulkern.epochs.v1.SetTeamAwayRequest.times:type_name -> schulkern.epochs.v1.TeamTime
-	28, // 28: schulkern.epochs.v1.SaveSubstituteRequest.date:type_name -> schulkern.common.v1.LocalDate
-	5,  // 29: schulkern.epochs.v1.SaveSubstituteResponse.warnings:type_name -> schulkern.epochs.v1.TeamWarning
-	28, // 30: schulkern.epochs.v1.SaveTeamMeetingRequest.date:type_name -> schulkern.common.v1.LocalDate
-	5,  // 31: schulkern.epochs.v1.SaveTeamMeetingResponse.warnings:type_name -> schulkern.epochs.v1.TeamWarning
-	28, // 32: schulkern.epochs.v1.SaveTeamNoteRequest.date:type_name -> schulkern.common.v1.LocalDate
-	3,  // 33: schulkern.epochs.v1.TeamDayService.GetTeamDay:input_type -> schulkern.epochs.v1.GetTeamDayRequest
-	14, // 34: schulkern.epochs.v1.TeamDayService.GetTeamDayPdf:input_type -> schulkern.epochs.v1.GetTeamDayPdfRequest
-	17, // 35: schulkern.epochs.v1.TeamDayService.SetTeamAway:input_type -> schulkern.epochs.v1.SetTeamAwayRequest
-	19, // 36: schulkern.epochs.v1.TeamDayService.SaveSubstitute:input_type -> schulkern.epochs.v1.SaveSubstituteRequest
-	21, // 37: schulkern.epochs.v1.TeamDayService.SaveTeamMeeting:input_type -> schulkern.epochs.v1.SaveTeamMeetingRequest
-	23, // 38: schulkern.epochs.v1.TeamDayService.RemoveTeamMeeting:input_type -> schulkern.epochs.v1.RemoveTeamMeetingRequest
-	25, // 39: schulkern.epochs.v1.TeamDayService.SaveTeamNote:input_type -> schulkern.epochs.v1.SaveTeamNoteRequest
-	1,  // 40: schulkern.epochs.v1.TeamDayService.GetOfferingTimeWarnings:input_type -> schulkern.epochs.v1.GetOfferingTimeWarningsRequest
-	13, // 41: schulkern.epochs.v1.TeamDayService.GetTeamDay:output_type -> schulkern.epochs.v1.GetTeamDayResponse
-	15, // 42: schulkern.epochs.v1.TeamDayService.GetTeamDayPdf:output_type -> schulkern.epochs.v1.GetTeamDayPdfResponse
-	18, // 43: schulkern.epochs.v1.TeamDayService.SetTeamAway:output_type -> schulkern.epochs.v1.SetTeamAwayResponse
-	20, // 44: schulkern.epochs.v1.TeamDayService.SaveSubstitute:output_type -> schulkern.epochs.v1.SaveSubstituteResponse
-	22, // 45: schulkern.epochs.v1.TeamDayService.SaveTeamMeeting:output_type -> schulkern.epochs.v1.SaveTeamMeetingResponse
-	24, // 46: schulkern.epochs.v1.TeamDayService.RemoveTeamMeeting:output_type -> schulkern.epochs.v1.RemoveTeamMeetingResponse
-	26, // 47: schulkern.epochs.v1.TeamDayService.SaveTeamNote:output_type -> schulkern.epochs.v1.SaveTeamNoteResponse
-	2,  // 48: schulkern.epochs.v1.TeamDayService.GetOfferingTimeWarnings:output_type -> schulkern.epochs.v1.GetOfferingTimeWarningsResponse
-	41, // [41:49] is the sub-list for method output_type
-	33, // [33:41] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	11, // 24: schulkern.epochs.v1.GetTeamDayResponse.dropped:type_name -> schulkern.epochs.v1.TeamDropped
+	3,  // 25: schulkern.epochs.v1.GetTeamDayPdfRequest.day:type_name -> schulkern.epochs.v1.GetTeamDayRequest
+	33, // 26: schulkern.epochs.v1.GetTeamDayPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	29, // 27: schulkern.epochs.v1.SetTeamAwayRequest.date:type_name -> schulkern.common.v1.LocalDate
+	17, // 28: schulkern.epochs.v1.SetTeamAwayRequest.times:type_name -> schulkern.epochs.v1.TeamTime
+	29, // 29: schulkern.epochs.v1.SaveSubstituteRequest.date:type_name -> schulkern.common.v1.LocalDate
+	5,  // 30: schulkern.epochs.v1.SaveSubstituteResponse.warnings:type_name -> schulkern.epochs.v1.TeamWarning
+	29, // 31: schulkern.epochs.v1.SaveTeamMeetingRequest.date:type_name -> schulkern.common.v1.LocalDate
+	5,  // 32: schulkern.epochs.v1.SaveTeamMeetingResponse.warnings:type_name -> schulkern.epochs.v1.TeamWarning
+	29, // 33: schulkern.epochs.v1.SaveTeamNoteRequest.date:type_name -> schulkern.common.v1.LocalDate
+	3,  // 34: schulkern.epochs.v1.TeamDayService.GetTeamDay:input_type -> schulkern.epochs.v1.GetTeamDayRequest
+	15, // 35: schulkern.epochs.v1.TeamDayService.GetTeamDayPdf:input_type -> schulkern.epochs.v1.GetTeamDayPdfRequest
+	18, // 36: schulkern.epochs.v1.TeamDayService.SetTeamAway:input_type -> schulkern.epochs.v1.SetTeamAwayRequest
+	20, // 37: schulkern.epochs.v1.TeamDayService.SaveSubstitute:input_type -> schulkern.epochs.v1.SaveSubstituteRequest
+	22, // 38: schulkern.epochs.v1.TeamDayService.SaveTeamMeeting:input_type -> schulkern.epochs.v1.SaveTeamMeetingRequest
+	24, // 39: schulkern.epochs.v1.TeamDayService.RemoveTeamMeeting:input_type -> schulkern.epochs.v1.RemoveTeamMeetingRequest
+	26, // 40: schulkern.epochs.v1.TeamDayService.SaveTeamNote:input_type -> schulkern.epochs.v1.SaveTeamNoteRequest
+	1,  // 41: schulkern.epochs.v1.TeamDayService.GetOfferingTimeWarnings:input_type -> schulkern.epochs.v1.GetOfferingTimeWarningsRequest
+	14, // 42: schulkern.epochs.v1.TeamDayService.GetTeamDay:output_type -> schulkern.epochs.v1.GetTeamDayResponse
+	16, // 43: schulkern.epochs.v1.TeamDayService.GetTeamDayPdf:output_type -> schulkern.epochs.v1.GetTeamDayPdfResponse
+	19, // 44: schulkern.epochs.v1.TeamDayService.SetTeamAway:output_type -> schulkern.epochs.v1.SetTeamAwayResponse
+	21, // 45: schulkern.epochs.v1.TeamDayService.SaveSubstitute:output_type -> schulkern.epochs.v1.SaveSubstituteResponse
+	23, // 46: schulkern.epochs.v1.TeamDayService.SaveTeamMeeting:output_type -> schulkern.epochs.v1.SaveTeamMeetingResponse
+	25, // 47: schulkern.epochs.v1.TeamDayService.RemoveTeamMeeting:output_type -> schulkern.epochs.v1.RemoveTeamMeetingResponse
+	27, // 48: schulkern.epochs.v1.TeamDayService.SaveTeamNote:output_type -> schulkern.epochs.v1.SaveTeamNoteResponse
+	2,  // 49: schulkern.epochs.v1.TeamDayService.GetOfferingTimeWarnings:output_type -> schulkern.epochs.v1.GetOfferingTimeWarningsResponse
+	42, // [42:50] is the sub-list for method output_type
+	34, // [34:42] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_teamday_proto_init() }
@@ -2604,7 +2725,7 @@ func file_schulkern_epochs_v1_teamday_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_teamday_proto_rawDesc), len(file_schulkern_epochs_v1_teamday_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   27,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

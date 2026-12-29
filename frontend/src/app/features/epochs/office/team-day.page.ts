@@ -8,6 +8,7 @@ import {
   GetTeamDayResponse,
   TeamBlockState,
   TeamCell,
+  TeamDropped,
   TeamDuty,
   TeamMeeting,
   TeamPerson,
@@ -431,6 +432,10 @@ export class TeamDayPage {
       `${at}-${d.id}`,
       () => this.substitute(at, d, personId, true),
     );
+  }
+
+  protected takeBack(x: TeamDropped): Promise<boolean> {
+    return this.save(() => this.api.takeBack(this.data()!.date!, x.offeringId));
   }
 
   protected newMeeting(): void {

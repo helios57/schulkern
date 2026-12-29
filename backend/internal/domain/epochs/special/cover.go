@@ -2,6 +2,7 @@ package special
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -34,26 +35,35 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 			return command.Invalid("substitute")
 		}
 		id := command.Canonical(req.GetOfferingId())
+		if id == "" {
+			return command.Missing("offering")
+		}
 		if err := covers.Hold(ctx, tx, id, on); err != nil {
 			return err
 		}
-		d, err := lockDay(ctx, tx, req.GetSpecialDayId())
-		if err != nil {
-			return err
+		back := !req.GetDropped() && substitute == ""
+		// A dropped lesson is taken back on the view *Team* too, where there may be no special day any more; there is nothing else to decide without one.
+		d := day{released: true}
+		if req.GetSpecialDayId() != "" || !back {
+			if d, err = lockDay(ctx, tx, req.GetSpecialDayId()); err != nil {
+				return err
+			}
+			if !d.released {
+				return command.Refused("not_released")
+			}
+			if out.Clashes, err = covers.Clashes(ctx, tx, d.covers()); err != nil {
+				return err
+			}
 		}
-		if !d.released {
-			return command.Refused("not_released")
-		}
-		list, err := covers.Clashes(ctx, tx, d.covers())
-		if err != nil {
-			return err
-		}
-		at := slices.IndexFunc(list, func(x *epochsv1.SpecialClash) bool {
+		at := slices.IndexFunc(out.Clashes, func(x *epochsv1.SpecialClash) bool {
 			day, _ := command.Day(x.Date)
 			return x.OfferingId == id && day.Equal(on)
 		})
-		if at < 0 {
+		if at < 0 && !back {
 			return command.Missing("offering")
+		}
+		if substitute != "" && out.Clashes[at].ReasonGone {
+			return command.Refused("reason_gone")
 		}
 		if substitute != "" {
 			free, err := ids(ctx, tx, `SELECT u.user_id::text FROM users u WHERE u.user_id = $1::uuid AND roles_at(u.user_id, u.roles, ($2::date + time '12:00') AT TIME ZONE 'Europe/Zurich') & $4 <> 0
@@ -68,25 +78,34 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 		}
 		// Of two special days on one day both pages show the one decision, and whoever replaces it takes it back for everybody it concerned.
 		lesson, err := covers.Of(ctx, tx, id, on)
+		if errors.Is(err, pgx.ErrNoRows) || err == nil && at < 0 && d.id != "" && !lesson.Dropped {
+			return command.Missing("offering")
+		}
 		if err != nil {
 			return err
 		}
-		if lesson.Dropped == req.GetDropped() && lesson.Substitute == substitute && !lesson.Partly() {
-			out.Clashes = list
+		if lesson.Dropped == req.GetDropped() && lesson.Substitute == substitute && !lesson.Partly() && !(back && lesson.Left) {
 			return nil
 		}
 		b := notify.NewBatch(p.UserID, now)
-		if err := lesson.Decide(ctx, tx, now, b, p.UserID, req.GetDropped(), substitute); err != nil {
+		if err := lesson.Decide(ctx, tx, now, b, p.UserID, req.GetDropped(), d.id, substitute); err != nil {
 			return err
 		}
 		if err := b.Close(ctx, tx); err != nil {
 			return err
+		}
+		if d.id == "" {
+			d.id = id
+			return changed(ctx, tx, now, d)
 		}
 		if out.Clashes, err = covers.Clashes(ctx, tx, d.covers()); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, d)
 	})
+	if req.GetSpecialDayId() == "" {
+		return out, err
+	}
 	return out, s.seen(ctx, err, func(tx pgx.Tx, now time.Time) error {
 		d, err := findDay(ctx, tx, req.GetSpecialDayId(), "")
 		if err != nil {

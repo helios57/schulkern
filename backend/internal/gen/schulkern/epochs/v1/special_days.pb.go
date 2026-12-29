@@ -899,8 +899,10 @@ type SpecialClash struct {
 	SubstituteId string `protobuf:"bytes,9,opt,name=substitute_id,json=substituteId,proto3" json:"substitute_id,omitempty"`
 	// Her name.
 	SubstituteName string `protobuf:"bytes,10,opt,name=substitute_name,json=substituteName,proto3" json:"substitute_name,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// It is dropped, and none of its teachers is at a special day then any more: all that is left is to take it back. teacher_names are its teachers then.
+	ReasonGone    bool `protobuf:"varint,13,opt,name=reason_gone,json=reasonGone,proto3" json:"reason_gone,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SpecialClash) Reset() {
@@ -1001,6 +1003,13 @@ func (x *SpecialClash) GetSubstituteName() string {
 		return x.SubstituteName
 	}
 	return ""
+}
+
+func (x *SpecialClash) GetReasonGone() bool {
+	if x != nil {
+		return x.ReasonGone
+	}
+	return false
 }
 
 // Something at the same time in the room of an offering or with one of its teachers.
@@ -2508,7 +2517,7 @@ type SetOfferingCoverRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Repeats the same request without a second effect (UUID).
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The special day the teacher is at (UUID).
+	// The special day the teacher is at (UUID); empty only takes back that a lesson is dropped.
 	SpecialDayId string `protobuf:"bytes,2,opt,name=special_day_id,json=specialDayId,proto3" json:"special_day_id,omitempty"`
 	// The offering of the epoch (UUID).
 	OfferingId string `protobuf:"bytes,3,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
@@ -2597,7 +2606,7 @@ func (x *SetOfferingCoverRequest) GetSubstituteId() string {
 // The clashes as they are now.
 type SetOfferingCoverResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The clashes of the special day.
+	// The clashes of the special day; empty without one.
 	Clashes       []*SpecialClash `protobuf:"bytes,1,rep,name=clashes,proto3" json:"clashes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2963,7 +2972,8 @@ type GetSpecialWeekResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// They by their first day.
 	Weeks []*SpecialWeek `protobuf:"bytes,1,rep,name=weeks,proto3" json:"weeks,omitempty"`
-	// From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else.
+	// From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else; of a teacher what
+	// does not take place and belongs to none of the special days.
 	Changes       []*DayLesson `protobuf:"bytes,2,rep,name=changes,proto3" json:"changes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3115,7 +3125,7 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\awaiting\x18\t \x01(\x05R\awaiting\x12\x19\n" +
 	"\bcan_edit\x18\n" +
 	" \x01(\bR\acanEdit\x12@\n" +
-	"\x05state\x18\v \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\xe4\x02\n" +
+	"\x05state\x18\v \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\x85\x03\n" +
 	"\fSpecialClash\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x14\n" +
@@ -3128,7 +3138,9 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\adropped\x18\b \x01(\bR\adropped\x12#\n" +
 	"\rsubstitute_id\x18\t \x01(\tR\fsubstituteId\x12'\n" +
 	"\x0fsubstitute_name\x18\n" +
-	" \x01(\tR\x0esubstituteNameJ\x04\b\v\x10\fJ\x04\b\f\x10\r\"k\n" +
+	" \x01(\tR\x0esubstituteName\x12\x1f\n" +
+	"\vreason_gone\x18\r \x01(\bR\n" +
+	"reasonGoneJ\x04\b\v\x10\fJ\x04\b\f\x10\r\"k\n" +
 	"\vSpecialBusy\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x122\n" +
 	"\x04date\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04date\x12\x12\n" +

@@ -115,6 +115,7 @@ type team struct {
 	full          map[string]string // first and last name
 	marks         map[string][]span
 	lessons       []*lesson
+	dropped       []*lesson // of the place shown, and nobody is at a special day then any more
 	dates         []dates.Date
 	personNotes   map[string]noteRow
 	note          noteRow
@@ -347,6 +348,9 @@ func (t *team) load(ctx context.Context, tx pgx.Tx) error {
 	if t.lessons, err = lessonsOf(ctx, tx, t.view, day); err != nil {
 		return err
 	}
+	if t.dropped, err = t.stillDropped(ctx, tx); err != nil {
+		return err
+	}
 	if err := t.unname(ctx, tx); err != nil {
 		return err
 	}
@@ -389,13 +393,32 @@ func (t *team) load(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }
 
+// stillDropped are the offerings of the place that are dropped on the day although none of their teachers is at a special day then any more (REQ-CUST-ACAD-114): the
+// special day may be gone, so this is where the school admin finds them and takes them back.
+func (t *team) stillDropped(ctx context.Context, tx pgx.Tx) ([]*lesson, error) {
+	r := &reader{ctx: ctx, db: tx}
+	return rows(r, `
+		SELECT o.offering_id::text, l.title, coalesce(to_char(l.starts_at, 'HH24:MI'), ''), coalesce(to_char(l.ends_at, 'HH24:MI'), ''), coalesce(o.personal_for_student_id::text, ''),
+		       ARRAY(SELECT t.user_id::text FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id
+		             ORDER BY u.last_name COLLATE "und-x-icu", u.first_name, u.user_id)
+		FROM lesson_drops d JOIN module_offerings o ON o.offering_id = d.offering_id JOIN time_grids g ON g.time_grid_id = o.grid_id
+		JOIN LATERAL lesson_details(ARRAY[o.offering_id]) l ON true LEFT JOIN rooms r ON r.room_id = o.room_id
+		WHERE d.day = $1::date AND o.grid_id = $2::uuid AND coalesce(r.site_id, g.site_id, NULLIF($3, '')::uuid) IS NOT DISTINCT FROM NULLIF($3, '')::uuid
+		  AND special_day_clash(o.offering_id, NULL, d.day) IS NULL
+		ORDER BY l.starts_at, l.title COLLATE "und-x-icu", o.offering_id`,
+		func(row pgx.CollectableRow) (*lesson, error) {
+			l := &lesson{own: true}
+			return l, row.Scan(&l.id, &l.title, &l.starts, &l.ends, &l.personal, &l.holders)
+		}, dateText(t.date), t.grid.ID, t.site), r.err
+}
+
 // unname takes the title of a personal offering from whoever may not know what it is: teachers and the office read every offering, of the rest of the staff only
 // the circle of its student and whoever holds it (AGENTS §5). Its time stays, so the day is complete.
 func (t *team) unname(ctx context.Context, tx pgx.Tx) error {
 	if t.reader.Roles&(authz.RoleTeacher|authz.Office) != 0 {
 		return nil
 	}
-	for _, l := range t.lessons {
+	for _, l := range slices.Concat(t.lessons, t.dropped) {
 		if l.personal == "" || slices.Contains(l.people(), t.reader.UserID) {
 			continue
 		}
@@ -442,7 +465,7 @@ func (t *team) name(ctx context.Context, tx pgx.Tx) error {
 		t.accounts[w.ID] = w.Login()
 	}
 	missing := []string{}
-	for _, l := range t.lessons {
+	for _, l := range slices.Concat(t.lessons, t.dropped) {
 		for _, id := range l.people() {
 			if _, ok := full[id]; !ok && id != "" {
 				missing = append(missing, id)
@@ -847,6 +870,14 @@ func (s *TeamService) GetTeamDay(ctx context.Context, req *epochsv1.GetTeamDayRe
 			}
 		}
 		out.Open, out.Note, out.NoteVersion, out.MayEnter = t.opened(), t.note.text, t.note.version, t.office()
+		for _, l := range t.dropped {
+			x := &epochsv1.TeamDropped{OfferingId: l.id, Title: l.title, Unnamed: l.unnamed, StartsAt: l.starts, EndsAt: l.ends}
+			for _, id := range l.holders {
+				x.Teachers = append(x.Teachers, t.names[id])
+			}
+			out.Dropped = append(out.Dropped, x)
+		}
+		out.MayTakeBack = t.reader.Roles.Has(authz.RoleSchoolAdmin)
 		for _, d := range t.dates {
 			if !d.Meeting || !mayMeet(t.reader, d.Team) {
 				continue

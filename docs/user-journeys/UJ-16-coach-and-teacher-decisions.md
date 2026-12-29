@@ -103,7 +103,7 @@
 
 ### `UJ-16.S24` — A Place over the Maximum
 1. **Action:** After the draw *Holzwerkstatt II* is full (12 / 12). Coach Petra Lang looks for it in the plan of Yara Sommer. `UP-04`, its teacher, opens the page of the offering, chooses Yara under *Schülerinnen und Schüler hinzufügen*, first without a reason, and writes *"Eine Hobelbank ist noch frei"* (screens: `CoachPlans`, `Browse`, `TeacherModule`, `OfferingDetail`).
-2. **Expected:** Petra Lang reads *"Das Angebot ist voll. Über das Maximum schreibt nur die Lehrperson ein: Sprich mit Lukas Meier."* and has no button. `UP-04` reads *"Das Angebot ist voll (12 / 12)."* and must give a reason. Then Yara is `CONFIRMED` (*13 / 12*, live; in the office's participant list of the offering her row, and only hers, carries the *Ausnahme* chip); Yara, her guardians and Petra Lang get the notice of an enrolment made by staff, `UP-04` none; one audit row.
+2. **Expected:** Petra Lang reads *"Das Angebot ist voll. Für einen Platz über das Maximum sprich mit Lukas Meier oder der Schuladministration."* and has no button. `UP-04` reads *"Das Angebot ist voll (12 / 12)."* and must give a reason. Then Yara is `CONFIRMED` (*13 / 12*, live; in the office's participant list of the offering her row, and only hers, carries the *Ausnahme* chip); Yara, her guardians and Petra Lang get the notice of an enrolment made by staff, `UP-04` none; one audit row.
 
 
 ### `UJ-16.S25` — A Decider Who Enrols on Behalf Accepts in the Same Step

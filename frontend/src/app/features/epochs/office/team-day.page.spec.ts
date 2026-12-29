@@ -123,6 +123,7 @@ describe('TeamDayPage', () => {
       meeting: (m: { title: string; startsAt: string; userIds: string[] }) =>
         call(m.title, m.startsAt, m.userIds).then(() => []),
       removeMeeting: (m: { id: string }) => call('remove', m.id),
+      takeBack: (_: unknown, id: string) => call('takeBack', id),
       note: (n: { userId: string; text: string; expectedVersion: bigint }) => {
         versions.push(n.expectedVersion);
         return call('note', n.userId, n.text);
@@ -175,6 +176,26 @@ describe('TeamDayPage', () => {
       },
     };
   }
+
+  it('names what is dropped without a reason any more, and only who may takes it back', async () => {
+    const dropped = [
+      { offeringId: 'werken', title: 'Werken', startsAt: '08:30', endsAt: '09:15', teachers: ['Petra L.'] },
+      { offeringId: 'own', unnamed: true, startsAt: '10:25', endsAt: '11:10', teachers: ['Lukas M.'] },
+    ];
+    const reads = await show(day({ dropped }));
+    expect(reads.text('td.dropped.what')).toEqual(['Werken, 08:30–09:15', 'Angebot, 10:25–11:10']);
+    expect(reads.text('td.dropped.who')).toEqual(['Petra L.', 'Lukas M.']);
+    expect(reads.all('td.dropped.back')).toHaveLength(0);
+    TestBed.resetTestingModule();
+    const over = await show(day({ dropped, mayTakeBack: true }), { year: 2027, month: 1, day: 12 });
+    expect(over.all('td.dropped.back')).toHaveLength(0);
+    TestBed.resetTestingModule();
+    const p = await show(day({ dropped, mayTakeBack: true }));
+    await p.click('td.dropped.back');
+    expect(p.calls).toEqual([['takeBack', 'werken']]);
+    await p.live((d) => (d.dropped = []));
+    expect(p.all('td.dropped')).toHaveLength(0);
+  });
 
   it('says of every block how somebody is in it, in words beside the colour', async () => {
     const p = await show();

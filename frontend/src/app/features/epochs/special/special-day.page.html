@@ -101,6 +101,11 @@
                 ><sk-icon name="alert" />{{ i18n.t('special.clash.open') }}</span
               >
             }
+            @if (c.reasonGone) {
+              <span skChip tone="warn" data-e2e="special.clash.gone"
+                ><sk-icon name="alert" />{{ i18n.t('special.clash.gone') }}</span
+              >
+            }
             @if (page()!.canDecide && d.released) {
               <select
                 class="sk-input sk-sp-choice"
@@ -111,12 +116,14 @@
                 (change)="choice.until(cover(c, value($event)))"
                 data-e2e="special.clash.choice"
               >
-                <option value="">{{ i18n.t('special.clash.none') }}</option>
+                <option value="">{{ i18n.t(c.reasonGone ? 'special.clash.back' : 'special.clash.none') }}</option>
                 <option value="dropped">{{ i18n.t('special.clash.dropped') }}</option>
-                @for (t of page()!.teachers; track t.id) {
-                  <option [value]="t.id">
-                    {{ i18n.t('special.clash.by', { name: t.name }) }}
-                  </option>
+                @if (!c.reasonGone) {
+                  @for (t of page()!.teachers; track t.id) {
+                    <option [value]="t.id">
+                      {{ i18n.t('special.clash.by', { name: t.name }) }}
+                    </option>
+                  }
                 }
               </select>
             } @else if (choiceOf(c)) {

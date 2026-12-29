@@ -335,6 +335,8 @@ export interface SpecialClash {
   substituteId: string;
   /** Her name. */
   substituteName: string;
+  /** It is dropped, and none of its teachers is at a special day then any more: all that is left is to take it back. teacher_names are its teachers then. */
+  reasonGone: boolean;
 }
 
 /** Something at the same time in the room of an offering or with one of its teachers. */
@@ -581,7 +583,7 @@ export interface SetSpecialEnrolmentResponse {
 export interface SetOfferingCoverRequest {
   /** Repeats the same request without a second effect (UUID). */
   idempotencyKey: string;
-  /** The special day the teacher is at (UUID). */
+  /** The special day the teacher is at (UUID); empty only takes back that a lesson is dropped. */
   specialDayId: string;
   /** The offering of the epoch (UUID). */
   offeringId: string;
@@ -597,7 +599,7 @@ export interface SetOfferingCoverRequest {
 
 /** The clashes as they are now. */
 export interface SetOfferingCoverResponse {
-  /** The clashes of the special day. */
+  /** The clashes of the special day; empty without one. */
   clashes: SpecialClash[];
 }
 
@@ -673,7 +675,10 @@ export interface DayLesson {
 export interface GetSpecialWeekResponse {
   /** They by their first day. */
   weeks: SpecialWeek[];
-  /** From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else. */
+  /**
+   * From today on, by day and time: what of the usual week of a child does not take place or is held by somebody else; of a teacher what
+   * does not take place and belongs to none of the special days.
+   */
   changes: DayLesson[];
 }
 
@@ -1958,6 +1963,7 @@ function createBaseSpecialClash(): SpecialClash {
     dropped: false,
     substituteId: "",
     substituteName: "",
+    reasonGone: false,
   };
 }
 
@@ -1992,6 +1998,9 @@ export const SpecialClash: MessageFns<SpecialClash> = {
     }
     if (message.substituteName !== "") {
       writer.uint32(82).string(message.substituteName);
+    }
+    if (message.reasonGone !== false) {
+      writer.uint32(104).bool(message.reasonGone);
     }
     return writer;
   },
@@ -2089,6 +2098,14 @@ export const SpecialClash: MessageFns<SpecialClash> = {
             message.substituteName = reader.string();
             continue;
           }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.reasonGone = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2137,6 +2154,11 @@ export const SpecialClash: MessageFns<SpecialClash> = {
         : isSet(object.substitute_name)
         ? globalThis.String(object.substitute_name)
         : "",
+      reasonGone: isSet(object.reasonGone)
+        ? globalThis.Boolean(object.reasonGone)
+        : isSet(object.reason_gone)
+        ? globalThis.Boolean(object.reason_gone)
+        : false,
     };
   },
 
@@ -2172,6 +2194,9 @@ export const SpecialClash: MessageFns<SpecialClash> = {
     if (message.substituteName !== "") {
       obj.substituteName = message.substituteName;
     }
+    if (message.reasonGone !== false) {
+      obj.reasonGone = message.reasonGone;
+    }
     return obj;
   },
 
@@ -2190,6 +2215,7 @@ export const SpecialClash: MessageFns<SpecialClash> = {
     message.dropped = object.dropped ?? false;
     message.substituteId = object.substituteId ?? "";
     message.substituteName = object.substituteName ?? "";
+    message.reasonGone = object.reasonGone ?? false;
     return message;
   },
 };
@@ -5853,8 +5879,10 @@ export const SpecialDayServiceDefinition = {
     /**
      * Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
      * place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-     * INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash;
-     * FAILED_PRECONDITION "not_released" while the special day is a draft.
+     * A lesson that is dropped stays so
+     * until it is taken back here, also when nobody is at a special day then any more; that needs no special day. INVALID_ARGUMENT "idempotency_key", "date",
+     * "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash; FAILED_PRECONDITION "not_released"
+     * while the special day is a draft, "reason_gone" for a substitute where nobody is away any more.
      */
     setOfferingCover: {
       name: "SetOfferingCover",
