@@ -84,6 +84,14 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 		if err != nil {
 			return err
 		}
+		// The button of the view *Team* only takes back that a lesson is dropped: who stands in by now was decided after the page was read.
+		if d.id == "" && !lesson.Dropped {
+			return nil
+		}
+		// The day is over and the lesson did not take place.
+		if lesson.Dropped && !req.GetDropped() && on.Before(command.Today(now)) {
+			return command.Invalid("date")
+		}
 		if lesson.Dropped == req.GetDropped() && lesson.Substitute == substitute && !lesson.Partly() && !(back && lesson.Left) {
 			return nil
 		}

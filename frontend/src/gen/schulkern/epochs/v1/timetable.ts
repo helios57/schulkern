@@ -2456,7 +2456,7 @@ export const TimetableSettingsChanged: MessageFns<TimetableSettingsChanged> = {
 /**
  * Authorization (PROFILES §3, "Timetable of all offerings of an epoch"): teachers, the secretary and the school admin read
  * it for every grid, with the participants; a student and her guardians read the grids she sees (REQ-CUST-ACAD-042, -043)
- * without any participant, neither number nor names, and only while the school shows it to families. Personal offerings are
+ * without any participant, neither number nor names. Personal offerings are
  * never in it. Every read writes nothing.
  */
 export type TimetableServiceDefinition = typeof TimetableServiceDefinition;

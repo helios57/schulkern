@@ -5879,9 +5879,9 @@ export const SpecialDayServiceDefinition = {
     /**
      * Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
      * place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-     * A lesson that is dropped stays so
-     * until it is taken back here, also when nobody is at a special day then any more; that needs no special day. INVALID_ARGUMENT "idempotency_key", "date",
-     * "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash; FAILED_PRECONDITION "not_released"
+     * A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day, and changes
+     * nothing where the lesson is not dropped (any more). INVALID_ARGUMENT "idempotency_key", "date" (also for a dropped lesson of a day that is over, which
+     * stays dropped), "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash; FAILED_PRECONDITION "not_released"
      * while the special day is a draft, "reason_gone" for a substitute where nobody is away any more.
      */
     setOfferingCover: {

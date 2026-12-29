@@ -197,6 +197,18 @@ describe('the pages of the special days', () => {
     expect(calls.cover).toHaveBeenLastCalledWith('d', expect.objectContaining({ offeringId: 'u' }), {});
   });
 
+  it('offers nothing for a dropped offering of a day that is over', async () => {
+    const [clash] = page(true).clashes;
+    const past = { ...clash!, dropped: true, date: { year: 2026, month: 1, day: 5 } };
+    calls.get.mockResolvedValue({
+      ...page(true),
+      clashes: [past, { ...past, dropped: false }, { ...past, date: day(1) }],
+    });
+    const p = await open(SpecialDayPage);
+    expect(p.all('special.clash.choice')).toHaveLength(2);
+    expect(p.el.textContent).toContain('special.clash.dropped');
+  });
+
   it('deletes only after a second click, and says why it was refused', async () => {
     const go = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     calls.remove.mockRejectedValueOnce(new GrpcError(GrpcStatus.ABORTED, 'stale'));

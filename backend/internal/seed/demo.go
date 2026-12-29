@@ -313,7 +313,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		// The default grid stays, but not what a visitor made of it: its name, its Arten and its coaching settings. The questions of the
 		// reflection a visitor wrote go too (their answers went with the students): without a row the built-in set holds again. So do the
-		// names of the grades, whether families see the timetable and the weekly hours of a level (a level the demo keeps by name keeps
+		// names of the grades, the name of the study time and the weekly hours of a level (a level the demo keeps by name keeps
 		// its row). A coach's deputy a visitor set goes as well: the personas keep their accounts, and the next visitor would see it.
 		if _, err := tx.Exec(ctx, `UPDATE time_grids SET name = $1 WHERE is_default`, DefaultGridName); err != nil {
 			return err

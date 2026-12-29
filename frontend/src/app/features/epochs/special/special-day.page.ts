@@ -12,6 +12,7 @@ import { BackLink } from '../../../core/back-link';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { SingleFlight } from '../../../core/rpc/single-flight';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -60,6 +61,7 @@ import { SpecialOfferingForm } from './special-offering.form';
 export class SpecialDayPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(SpecialDaysApi);
+  private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap);
@@ -104,6 +106,8 @@ export class SpecialDayPage {
         : this.i18n.t('special.offer.enrolled', { n: o.enrolled }),
       ...(o.waiting > 0 ? [this.i18n.t('special.offer.waiting', { n: o.waiting })] : []),
     ].join(' · ');
+  /** A dropped lesson of a day that is over stays dropped. */
+  protected readonly over = (c: SpecialClash) => c.dropped && iso(c.date) < iso(this.session.me()?.today);
   protected readonly choiceOf = (c: SpecialClash) => (c.dropped ? 'dropped' : c.substituteId);
   protected readonly clashKey = (c: SpecialClash) => `${c.offeringId}/${iso(c.date)}`;
   protected readonly clashText = (c: SpecialClash) =>

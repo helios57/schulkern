@@ -1,6 +1,6 @@
 package i18n
 
-// The texts of several students enrolled at once and of the request to cancel an offering (slice 2D.5; UJ-17.S57, S66, UJ-14.E4).
+// The texts of several students enrolled at once (slice 2D.5; UJ-17.S57).
 const (
 	// NoticeStaffBehalfClashOwn and NoticeStaffBehalfClash tell a student enrolled by staff in a module whose time overlaps another
 	// one she holds: {actor}, {student}, {module} and {other}.

@@ -660,6 +660,21 @@ func TestSpecialDay_cover(t *testing.T) {
 	if a, b, n := s.told(stand), s.titles("", stand, 9)+s.titles("", stand, 10), s.id(`SELECT count(*)::text FROM lesson_substitutes`); a != "" || b != "" || n != "0" {
 		t.Errorf("after the usual offering moved who stood in heard %q and has %q, %s stand in", a, b, n)
 	}
+	// Dropped on Tuesday: it can be taken back until the day is over, on both ways.
+	tuesday := func(day string, dropped bool) (*epochsv1.SetOfferingCoverResponse, error) {
+		return s.svc.SetOfferingCover(admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: day, OfferingId: usual, Date: date(11, 10), Dropped: dropped})
+	}
+	must[*epochsv1.SetOfferingCoverResponse](t)(tuesday(d.Id, true))
+	s.clock.Set(time.Date(2026, 11, 10, 23, 0, 0, 0, clock.Zurich))
+	must[*epochsv1.SetOfferingCoverResponse](t)(tuesday(d.Id, false))
+	must[*epochsv1.SetOfferingCoverResponse](t)(tuesday(d.Id, true))
+	s.clock.Set(time.Date(2026, 11, 11, 0, 0, 0, 0, clock.Zurich))
+	s.exec(`DELETE FROM notifications`)
+	refused[*epochsv1.SetOfferingCoverResponse](t, "a day that is over", codes.InvalidArgument, "date")(tuesday(d.Id, false))
+	refused[*epochsv1.SetOfferingCoverResponse](t, "a day that is over, on the view *Team*", codes.InvalidArgument, "date")(tuesday("", false))
+	if a, n := s.told(coach), s.id(`SELECT count(*)::text FROM lesson_drops`); a != "" || n != "1" {
+		t.Errorf("the coach heard %q, %s lessons are dropped", a, n)
+	}
 }
 
 // A change of a released special week is told once: old and new dates to whom it held for, the release to who is new, the end to who is out of it.

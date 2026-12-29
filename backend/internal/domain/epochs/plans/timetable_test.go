@@ -31,7 +31,7 @@ func slotTitles(v *epochsv1.GetTimetableResponse, weekday, position int32) strin
 }
 
 // UJ-16.S67, UJ-15.S58, E57, UJ-17.E96, REQ-CUST-ACAD-059: staff read every grid with the participants, a student and her
-// guardians the grids she sees without any, while the school shows it; drafts and personal offerings are never in it.
+// guardians the grids she sees without any; drafts and personal offerings are never in it.
 func TestTimetable(t *testing.T) {
 	s := newSite(t)
 	svc := plans.NewTimetableService(s.svc)

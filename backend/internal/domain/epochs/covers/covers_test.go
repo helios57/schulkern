@@ -804,6 +804,25 @@ func TestDropped_reasonGone(t *testing.T) {
 	}
 }
 
+// The view *Team* still offers to take a dropped lesson back when its reason came back and somebody else let a substitute hold it: the click changes nothing.
+func TestBack_whileSomebodyStandsIn(t *testing.T) {
+	m := newMonday(t)
+	m.decide(m.day, true, "")
+	m.moved("14:00", "15:00")
+	if got := m.still(m.admin); !strings.HasPrefix(got, "true Mathematik") {
+		t.Fatalf("on the view: %q", got)
+	}
+	m.moved("08:00", "09:00")
+	m.decide(m.day, false, m.stand)
+	m.quiet()
+	if err := m.back(""); err != nil {
+		t.Fatal(err)
+	}
+	if a, b := m.state(), m.heard(); a != "covered stands in Anna" || b != "0" {
+		t.Errorf("%s, %s notices", a, b)
+	}
+}
+
 // Without a special day a lesson is only taken back: nobody drops one or stands in.
 func TestSetOfferingCover_withoutASpecialDay(t *testing.T) {
 	m := newMonday(t)

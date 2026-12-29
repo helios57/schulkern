@@ -106,7 +106,7 @@
                 ><sk-icon name="alert" />{{ i18n.t('special.clash.gone') }}</span
               >
             }
-            @if (page()!.canDecide && d.released) {
+            @if (page()!.canDecide && d.released && !over(c)) {
               <select
                 class="sk-input sk-sp-choice"
                 [attr.aria-label]="i18n.t('special.clash.choose', { title: c.title })"
