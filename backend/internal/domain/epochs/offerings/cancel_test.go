@@ -113,6 +113,14 @@ func TestOfferings_cancelWithEnrolments(t *testing.T) {
 	if _, err := s.svc.CancelOffering(context.Background(), &epochsv1.CancelOfferingRequest{}); code(err) != codes.Unauthenticated {
 		t.Fatal("no session")
 	}
+	for _, preview := range []bool{true, false} {
+		if _, err := cancel(admin, "eins", "", "", preview); code(err) != codes.InvalidArgument || message(err) != "offering_id" {
+			t.Fatalf("no ID: %v", err)
+		}
+		if _, err := cancel(admin, key(), "", "", preview); code(err) != codes.NotFound {
+			t.Fatalf("an unknown offering: %v", err)
+		}
+	}
 
 	// The preview counts the enrolments and writes nothing.
 	pre, err := cancel(admin, toepfern, "", "", true)

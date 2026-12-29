@@ -149,5 +149,16 @@ test.describe('UJ-02 after the enrolment window', () => {
     await server.quiesce();
     for (const page of [w.nora, w.mirjam!])
       expect(await noticeTexts(page)).toContainEqual(expect.stringMatching(/Lukas Meier.*Handarbeit/));
+
+    // Once the epoch is over the page of an offering she did not choose says neither that everybody can enrol nor whom to ask.
+    await server.clock.set('2026-12-28T09:00:00+01:00');
+    await server.quiesce();
+    const later = await newPage();
+    await signIn(later, server, mail, NORA.email);
+    await later.goto(`/plan/offerings/${w.world.offerings['geo2']!}`);
+    await expect(later.getByTestId('info.rules.none')).toHaveText('Für dieses Modul gibt es keine Regeln.');
+    for (const id of ['info.act', 'info.warnings', 'plan.closed', 'plan.readonly'])
+      await expect(later.getByTestId(id)).toHaveCount(0);
+    await shot('UJ-02.E6', 'OfferingInfo', later);
   });
 });

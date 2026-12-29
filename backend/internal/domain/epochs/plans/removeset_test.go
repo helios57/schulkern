@@ -130,12 +130,17 @@ func TestRemoveEnrolments_allOrNone(t *testing.T) {
 		t.Fatal(err)
 	}
 	foreign := s.enrolmentsOf(s.studentOf(people[1]), w4b)[0]
-	before := s.inPlan(student)
+	before, theirs := s.inPlan(student), s.inPlan(s.studentOf(people[1]))
+	many := make([]string, 21)
+	for i := range many {
+		many[i] = key()
+	}
 	for name, c := range map[string]struct {
 		ids    []string
 		reason string
 		code   codes.Code
 	}{
+		"too many":          {many, "enrolment_ids", codes.InvalidArgument},
 		"none":              {nil, "enrolment_ids", codes.InvalidArgument},
 		"no ID":             {[]string{ids[0], "eins"}, "enrolment_ids", codes.InvalidArgument},
 		"another student's": {[]string{ids[0], foreign}, "enrolment", codes.NotFound},
@@ -144,6 +149,16 @@ func TestRemoveEnrolments_allOrNone(t *testing.T) {
 		if _, err := s.removeSet(nora, "", c.ids...); code(err) != c.code || msg(err) != c.reason || s.inPlan(student) != before {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+
+	if _, err := s.removeSet(nora, s.studentOf(people[1]), foreign); code(err) != codes.PermissionDenied || msg(err) != "student" {
+		t.Errorf("another student: %v", err)
+	}
+	if _, err := s.removeSet(t.Context(), "", ids[0]); code(err) != codes.Unauthenticated {
+		t.Errorf("no session: %v", err)
+	}
+	if s.inPlan(student) != before || s.inPlan(s.studentOf(people[1])) != theirs {
+		t.Error("a refused removal took something out")
 	}
 
 	// A confirmed plan is binding. The coach removes at once and is told of the workload; the school admin is held back until she gives a reason.

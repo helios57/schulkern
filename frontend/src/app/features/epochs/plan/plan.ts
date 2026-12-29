@@ -337,6 +337,11 @@ export function windowOver(epoch: Pick<Epoch, 'state' | 'enrolmentClosed'> | und
   );
 }
 
+/** Nobody of the family enrols any more: the window is over, or the epoch itself. */
+export function enrolmentPast(epoch: Pick<Epoch, 'state' | 'enrolmentClosed'> | undefined): boolean {
+  return windowOver(epoch) || epochOver(epoch);
+}
+
 /** The window of the epoch has not opened and the year planning has not either: the epoch waits for its first day. */
 export function waitsToOpen(epoch: Epoch | undefined): boolean {
   return !!epoch && epoch.state === EpochState.EPOCH_STATE_PLANNED && !epoch.enrolmentClosed && !takesEnrolments(epoch);

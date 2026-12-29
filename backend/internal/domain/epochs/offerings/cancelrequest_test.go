@@ -210,6 +210,28 @@ func TestCancelPreviewTakesNoPlanLock(t *testing.T) {
 	}
 }
 
+// Whoever may not change an offering is refused at once, whatever command holds it: she waits for no lock and takes none (lockFor).
+func TestChangeRefusedWithoutWaiting(t *testing.T) {
+	s := newSite(t)
+	admin := s.as(s.only(authz.RoleSchoolAdmin, 0))
+	teacher := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
+	other := s.as(s.id(`SELECT user_id::text FROM users WHERE roles = $1 AND user_id <> $2::uuid ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher), teacher))
+	offering := s.released(admin, "G1", 0)
+	hold, err := s.pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = hold.Rollback(t.Context()) }()
+	if _, err := hold.Exec(t.Context(), `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid FOR UPDATE`, offering); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(other, 3*time.Second)
+	defer cancel()
+	if _, err := s.svc.CancelOffering(ctx, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: offering}); code(err) != codes.PermissionDenied || message(err) != "not_teacher" {
+		t.Fatalf("somebody without the right waited for the offering: %v", err)
+	}
+}
+
 // An open request to cancel an offering closes itself when the school admin cancels it directly; and a teacher who asked and
 // who is also the coach of an enrolled student is told as that coach (slice 2D.27; PROFILES §3).
 // UJ-14.E4

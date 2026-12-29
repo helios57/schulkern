@@ -45,6 +45,7 @@ import {
   rivals,
   takesEnrolments,
   windowOver,
+  enrolmentPast,
   swapOf,
   tenths,
   trialChip,
@@ -222,7 +223,7 @@ export class PlannerPage {
       this.currentYear() &&
       this.canAct() &&
       !this.binding() &&
-      (windowOver(e) || epochOver(e))
+      enrolmentPast(e)
     );
   });
   /** The window is over and the reader does not decide about enrolments (the family, the secretary): the page says whom to ask. */

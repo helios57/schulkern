@@ -9,6 +9,7 @@ import {
   bound,
   choosable,
   confirmedHint,
+  enrolmentPast,
   epochOver,
   epochTag,
   nowTheCoach,
@@ -298,6 +299,16 @@ describe('a confirmed plan', () => {
     expect(epochOver({ state: EpochState.EPOCH_STATE_PLANNED })).toBe(false);
     expect(epochOver({ state: EpochState.EPOCH_STATE_RUNNING })).toBe(false);
     expect(epochOver({ state: EpochState.EPOCH_STATE_DONE })).toBe(true);
+  });
+
+  it('says that enrolling is past after the window and once the epoch is over', () => {
+    const past = (state: EpochState, enrolmentClosed = false) => enrolmentPast({ state, enrolmentClosed });
+    expect(enrolmentPast(undefined)).toBe(false);
+    expect(past(EpochState.EPOCH_STATE_PLANNED)).toBe(false);
+    expect(past(EpochState.EPOCH_STATE_ENROLMENT_OPEN)).toBe(false);
+    expect(past(EpochState.EPOCH_STATE_PLANNED, true)).toBe(true);
+    expect(past(EpochState.EPOCH_STATE_RUNNING, true)).toBe(true);
+    expect(past(EpochState.EPOCH_STATE_DONE, true)).toBe(true);
   });
 
   it('knows the refusal of a change to a confirmed plan', () => {

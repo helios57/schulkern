@@ -251,7 +251,7 @@
       }
 
       <div class="sk-oi-act">
-        @if (asks() || (!canAct() && !api.behalf())) {
+        @if (asks() || (!canAct() && !api.behalf() && !ended())) {
           <sk-who-enrols [closed]="asks()" [by]="i.enrolledBy" [coach]="i.coachUserId" [child]="child()" />
         }
         @if (boundHint()) {
@@ -277,7 +277,7 @@
         @if (status()) {
           <div class="sk-sm" role="status" data-e2e="info.status">{{ status() }}</div>
         }
-        @if (warnings().length > 0 && !(asks() && !i.enrolment)) {
+        @if (warnings().length > 0 && !((asks() || ended()) && !i.enrolment)) {
           <div class="sk-banner" data-e2e="info.warnings">
             <sk-icon name="alert" />
             <div class="sk-vstack sk-vstack--tight">

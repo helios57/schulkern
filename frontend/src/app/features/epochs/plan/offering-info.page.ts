@@ -20,6 +20,7 @@ import { EnrolSheet } from './enrol-sheet';
 import {
   bound,
   confirmedHint,
+  enrolmentPast,
   epochOver,
   nowTheCoach,
   rejectedBy,
@@ -110,8 +111,10 @@ export class OfferingInfoPage {
       child: this.child(),
     }),
   );
-  /** After the window nobody of the family enrols: no text says that everybody can. */
-  protected readonly late = computed(() => windowOver(this.info()?.epoch));
+  /** After the window, and once the epoch is over, nobody of the family enrols: no text says that everybody can. */
+  protected readonly late = computed(() => enrolmentPast(this.info()?.epoch));
+  /** The epoch is over: nobody enrols, and the page names nobody who does. */
+  protected readonly ended = computed(() => epochOver(this.info()?.epoch));
   /** The family takes a trial out until the coach confirms the plan or the epoch is over, also after the window. */
   protected readonly canLeaveTrial = computed(
     () => this.trial() && !this.api.behalf() && (this.canPick() || (this.canAct() && this.asks())),
