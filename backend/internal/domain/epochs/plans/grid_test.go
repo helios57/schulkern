@@ -110,9 +110,6 @@ func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
 	if _, err := plans.NewAdminService(s.svc).EnrolOverMaximum(admin, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: onDefault, StudentId: finn, Reason: "test"}); code(err) != codes.FailedPrecondition || msg(err) != "other_grid" {
 		t.Errorf("over the maximum: %v", err)
 	}
-	if _, err := plans.NewAdminService(s.svc).AddToWaitlist(admin, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: onDefault, StudentId: finn}); code(err) != codes.FailedPrecondition || msg(err) != "other_grid" {
-		t.Errorf("the waitlist: %v", err)
-	}
 	if _, err := s.enrol(finnCtx, onSpielhausen, ""); err != nil {
 		t.Fatalf("enrol on her grid: %v", err)
 	}

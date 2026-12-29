@@ -224,7 +224,7 @@ func TestQuiet_enrolledAnew(t *testing.T) {
 		c.exec(`UPDATE module_offerings SET max_participants = 2 WHERE offering_id = $1::uuid`, theater)
 		c.drawn3()
 		c.exec(`DELETE FROM notifications`)
-		if _, err := plans.NewAdminService(c.site.svc).AddToWaitlist(c.admin, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: theater, StudentId: c.nora}); err != nil {
+		if _, err := c.site.svc.Enrol(c.admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: theater, StudentId: c.nora}); err != nil {
 			t.Fatal(err)
 		}
 		if got := c.state(theater, c.nora); got != "WAITLISTED" || !sees(t, c, theater) || c.notices(c.noraUser, plans.KindStaffEnrolment) != 1 {
@@ -400,7 +400,7 @@ func TestQuiet_everyWayToEnrolAnewSaysSo(t *testing.T) {
 			}
 		}
 	}
-	if found < 6 {
-		t.Errorf("%d statements found, want at least 6", found)
+	if found < 5 {
+		t.Errorf("%d statements found, want at least 5", found)
 	}
 }

@@ -603,7 +603,6 @@ var matrix = map[string]map[string]bool{
 	// The office's enrolments (slice 2B.6): R secretary and ✓ school admin read; the school admin alone changes.
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  moduleReaders,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": office,
-	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents":         moduleWriters,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      moduleWriters,
 	// The requests to the owners of soft rules (slice 2D.4): ◐ own coachees, offerings and events for a teacher, ◐ own events for the

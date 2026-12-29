@@ -77,14 +77,12 @@ const (
 	NoticeDrawMovedOwn      Key = "notice.draw_moved_own"
 	NoticeDrawMoved         Key = "notice.draw_moved"
 	NoticeDrawUnplaced      Key = "notice.draw_unplaced"
-	// The office put a student over the maximum of an offering or on its waitlist (slice 2B.6;
-	// UJ-17.S38, S39): the topic and the notices to the student herself ("Own") and to the others, which
+	// The office put a student over the maximum of an offering (slice 2B.6;
+	// UJ-17.E37, S45): the topic and the notices to the student herself ("Own") and to the others, which
 	// take {student} and {module}.
 	NoticeTopicStaffEnrolment Key = "notice.topic.staff_enrolment"
 	NoticeStaffOverOwn        Key = "notice.staff_over_own"
 	NoticeStaffOver           Key = "notice.staff_over"
-	NoticeStaffWaitlistOwn    Key = "notice.staff_waitlist_own"
-	NoticeStaffWaitlist       Key = "notice.staff_waitlist"
 	NoticeStaffBehalfOwn      Key = "notice.staff_behalf_own"
 	NoticeStaffBehalf         Key = "notice.staff_behalf"
 	NoticeStaffBehalfWaitOwn  Key = "notice.staff_behalf_wait_own"
@@ -223,8 +221,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeTopicStaffEnrolment:          "Einschreibung durch die Schule",
 			NoticeStaffOverOwn:                 "Du bist über das Maximum in «{module}» eingeschrieben worden.",
 			NoticeStaffOver:                    "{student} ist über das Maximum in «{module}» eingeschrieben worden.",
-			NoticeStaffWaitlistOwn:             "Du bist auf die Warteliste von «{module}» gesetzt worden.",
-			NoticeStaffWaitlist:                "{student} ist auf die Warteliste von «{module}» gesetzt worden.",
 			NoticeStaffBehalfOwn:               "{actor} hat dich in «{module}» eingeschrieben.",
 			NoticeStaffBehalf:                  "{actor} hat {student} in «{module}» eingeschrieben.",
 			NoticeStaffBehalfWaitOwn:           "{actor} hat dich in «{module}» eingeschrieben. Die Einschreibung wartet auf Entscheid.",
@@ -332,8 +328,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeTopicStaffEnrolment:          "Inscription par l'école",
 			NoticeStaffOverOwn:                 "Tu as été inscrit à « {module} » au-delà du maximum.",
 			NoticeStaffOver:                    "{student} a été inscrit à « {module} » au-delà du maximum.",
-			NoticeStaffWaitlistOwn:             "Tu as été mis sur la liste d'attente de « {module} ».",
-			NoticeStaffWaitlist:                "{student} a été mis sur la liste d'attente de « {module} ».",
 			NoticeStaffBehalfOwn:               "{actor} t'a inscrit à « {module} ».",
 			NoticeStaffBehalf:                  "{actor} a inscrit {student} à « {module} ».",
 			NoticeStaffBehalfWaitOwn:           "{actor} t'a inscrit à « {module} ». L'inscription attend une décision.",
@@ -441,8 +435,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeTopicStaffEnrolment:          "Iscrizione da parte della scuola",
 			NoticeStaffOverOwn:                 "Sei stato iscritto a «{module}» oltre il massimo.",
 			NoticeStaffOver:                    "{student} è stato iscritto a «{module}» oltre il massimo.",
-			NoticeStaffWaitlistOwn:             "Sei stato messo in lista d'attesa per «{module}».",
-			NoticeStaffWaitlist:                "{student} è stato messo in lista d'attesa per «{module}».",
 			NoticeStaffBehalfOwn:               "{actor} ti ha iscritto a «{module}».",
 			NoticeStaffBehalf:                  "{actor} ha iscritto {student} a «{module}».",
 			NoticeStaffBehalfWaitOwn:           "{actor} ti ha iscritto a «{module}». L'iscrizione attende una decisione.",
@@ -550,8 +542,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeTopicStaffEnrolment:          "Enrolment by the school",
 			NoticeStaffOverOwn:                 "You were enrolled in “{module}” over its maximum.",
 			NoticeStaffOver:                    "{student} was enrolled in “{module}” over its maximum.",
-			NoticeStaffWaitlistOwn:             "You were put on the waitlist of “{module}”.",
-			NoticeStaffWaitlist:                "{student} was put on the waitlist of “{module}”.",
 			NoticeStaffBehalfOwn:               "{actor} enrolled you in “{module}”.",
 			NoticeStaffBehalf:                  "{actor} enrolled {student} in “{module}”.",
 			NoticeStaffBehalfWaitOwn:           "{actor} enrolled you in “{module}”. The enrolment waits for a decision.",

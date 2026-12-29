@@ -25060,34 +25060,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.AddToWaitlistRequest": {
-        "description": "Puts a student at the end of the waitlist of a full offering.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
-            "type": "string"
-          },
-          "offeringId": {
-            "description": "The ID of the offering (UUID).",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "The ID of the student to put on the waitlist (UUID).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.AddToWaitlistResponse": {
-        "description": "The roster of the offering after the change.",
-        "properties": {
-          "offering": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.GetOfferingEnrolmentsResponse",
-            "description": "The offering with its participants and waitlist."
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.Alternative": {
         "description": "An offering that may stand in for a limited one: released, in the same epoch, at an overlapping real time on the same weekday, not the offering itself and not one the plan already holds.",
         "properties": {
@@ -25325,7 +25297,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.Candidate": {
-        "description": "A student the school admin can add (candidates: no confirmed enrolment in the offering), or any student enrolled today with her state here (pool).",
+        "description": "A student enrolled today with her state in the offering.",
         "properties": {
           "className": {
             "description": "The class of the student, for example \"3a\".",
@@ -25336,7 +25308,7 @@
             "type": "string"
           },
           "status": {
-            "description": "UNSPECIFIED: no enrolment; WAITLISTED, PENDING or REQUESTED: the one she holds; CONFIRMED only in pool.",
+            "description": "UNSPECIFIED: no enrolment; else the state of the one she holds.",
             "enum": [
               "ENROLMENT_STATUS_UNSPECIFIED",
               "ENROLMENT_STATUS_PENDING",
@@ -25358,7 +25330,7 @@
             "type": "integer"
           },
           "wholeClass": {
-            "description": "Only in pool: she belongs to a class the caller may enrol as a whole (*Ganze Klasse hinzufügen*): every class for the school admin and a teacher of the offering, her own classes for a class teacher; false for a coachee of a coach in another class.",
+            "description": "She belongs to a class the caller may enrol as a whole (*Ganze Klasse hinzufügen*): every class for the school admin and a teacher of the offering, her own classes for a class teacher; false for a coachee of a coach in another class.",
             "type": "boolean"
           }
         },
@@ -29141,15 +29113,8 @@
         "description": "One offering with its participants, waitlist, draw result and, for the school admin, pickers.",
         "properties": {
           "canAct": {
-            "description": "The caller may add students (the school admin): the picker's students, by name. A personal offering lists only its student.",
+            "description": "The caller may add students (the school admin).",
             "type": "boolean"
-          },
-          "candidates": {
-            "description": "The students the school admin can add, by name.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.Candidate"
-            },
-            "type": "array"
           },
           "drawResult": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.DrawResult",
@@ -88202,101 +88167,9 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist": {
-      "post": {
-        "description": "Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller). FAILED_PRECONDITION \"not_limited\" for an offering without a maximum and \"not_drawn\" before its places are settled (the draw ran, or the window closed with no request left), \"not_full\" while a place is free (a free place goes to the next accepted enrolment) and \"other_grid\" for an offering of a time grid that does not show to her (unlock the grid first); ALREADY_EXISTS \"enrolled\" when she holds an active enrolment (a cancelled or rejected one does not count); NOT_FOUND \"offering\" for an offering that does not exist for her (a draft, a personal offering of another student) and \"student\" for one who is not enrolled at the school today. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID). PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Move, add to the waitlist, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "EnrolmentAdminService_AddToWaitlist",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "offeringId": "\u003cid from a List... answer\u003e",
-                "studentId": "\u003cid from a List... answer\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.AddToWaitlistRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.AddToWaitlistResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller).",
-        "tags": [
-          "EnrolmentAdminService"
-        ],
-        "x-schulkern-action": "epochs.enrolments.write",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "FAILED_PRECONDITION",
-          "ALREADY_EXISTS",
-          "NOT_FOUND",
-          "INVALID_ARGUMENT",
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Move, add to the waitlist, cancel an offering with enrolments",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "not_limited",
-          "not_drawn",
-          "not_full",
-          "other_grid",
-          "enrolled",
-          "offering",
-          "student",
-          "offering_id"
-        ],
-        "x-schulkern-roles": [
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum": {
       "post": {
-        "description": "Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT \"reason\"; at most 500 characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as a request (send_request), anyone else is PERMISSION_DENIED \"override\", and a coach who does not act for the student PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"not_limited\" for an offering without a maximum \"not_full\" while a place is free and \"other_grid\" for an offering of a time grid that does not show to her (unlock the grid first); ALREADY_EXISTS \"enrolled\" when she holds a confirmed enrolment. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID); NOT_FOUND \"offering\" and \"student\" as for AddToWaitlist. A waitlisted student leaves the waitlist.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Override a soft rule\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT \"reason\"; at most 500 characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as a request (send_request), anyone else is PERMISSION_DENIED \"override\", and a coach who does not act for the student PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"not_limited\" for an offering without a maximum \"not_full\" while a place is free and \"other_grid\" for an offering of a time grid that does not show to her (unlock the grid first); ALREADY_EXISTS \"enrolled\" when she holds a confirmed enrolment. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID); NOT_FOUND \"offering\" for an offering that does not exist for her (a draft, a personal offering of another student) and \"student\" for one who is not enrolled at the school today. A waitlisted student leaves the waitlist.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Override a soft rule\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_EnrolOverMaximum",
         "parameters": [
           {
@@ -88637,7 +88510,7 @@
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment": {
       "post": {
-        "description": "Moves a confirmed student into another group of the module or another offering in the same window: the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state. The student, her guardians, her coach and the teachers of both offerings are told once each (portal and neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT \"reason\" without a reason (at most 500 characters) and \"message\" over 200 characters; NOT_FOUND \"enrolment\" when she holds no confirmed enrolment in the offering; NOT_FOUND \"target\" for a target that is none of GetOfferingEnrolmentsResponse.move_targets; FAILED_PRECONDITION \"target_full\" for one without a free place; ALREADY_EXISTS \"enrolled\" when she holds an enrolment in the target. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID) and \"target_offering_id\" (not a UUID, or the offering she leaves), \"idempotency_key\"; PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Move, add to the waitlist, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Moves a confirmed student into another group of the module or another offering in the same window: the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state. The student, her guardians, her coach and the teachers of both offerings are told once each (portal and neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT \"reason\" without a reason (at most 500 characters) and \"message\" over 200 characters; NOT_FOUND \"enrolment\" when she holds no confirmed enrolment in the offering; NOT_FOUND \"target\" for a target that is none of GetOfferingEnrolmentsResponse.move_targets; FAILED_PRECONDITION \"target_full\" for one without a free place; ALREADY_EXISTS \"enrolled\" when she holds an enrolment in the target. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID) and \"target_offering_id\" (not a UUID, or the offering she leaves), \"idempotency_key\"; PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Move, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_MoveEnrolment",
         "parameters": [
           {
@@ -88710,7 +88583,7 @@
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Move, add to the waitlist, cancel an offering with enrolments",
+        "x-schulkern-profiles-row": "Move, cancel an offering with enrolments",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "reason",
@@ -88733,7 +88606,7 @@
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": {
       "post": {
-        "description": "The admin's reminder: every student enrolled today whose plan for the epoch is missing or a draft gets one neutral notice and email, her own account and her guardians with custody or academic view (never an info-only one); for every coach with submitted plans one notice that plans wait for confirmation. Confirmed plans and students without an account (and without a guardian with one) are left out; nothing is assigned or changed. FAILED_PRECONDITION \"nobody\" when nobody is to be reminded, \"recently_sent\" within 10 minutes of the epoch's last reminder, \"epoch_done\" for an epoch that is over and \"window_not_open\" before its enrolment window opens; NOT_FOUND \"epoch\" for an unknown epoch (only an epoch of the school year that holds today is found); INVALID_ARGUMENT \"epoch_id\" (not a UUID) and \"idempotency_key\"; PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Move, add to the waitlist, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The admin's reminder: every student enrolled today whose plan for the epoch is missing or a draft gets one neutral notice and email, her own account and her guardians with custody or academic view (never an info-only one); for every coach with submitted plans one notice that plans wait for confirmation. Confirmed plans and students without an account (and without a guardian with one) are left out; nothing is assigned or changed. FAILED_PRECONDITION \"nobody\" when nobody is to be reminded, \"recently_sent\" within 10 minutes of the epoch's last reminder, \"epoch_done\" for an epoch that is over and \"window_not_open\" before its enrolment window opens; NOT_FOUND \"epoch\" for an unknown epoch (only an epoch of the school year that holds today is found); INVALID_ARGUMENT \"epoch_id\" (not a UUID) and \"idempotency_key\"; PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Move, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_SendPlanReminder",
         "parameters": [
           {
@@ -88801,7 +88674,7 @@
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Move, add to the waitlist, cancel an offering with enrolments",
+        "x-schulkern-profiles-row": "Move, cancel an offering with enrolments",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "nobody",

@@ -460,7 +460,7 @@
     "journeys/UJ-17/dates.comm.spec.ts": 8,
     "journeys/UJ-17/dates.spec.ts": 51,
     "journeys/UJ-17/day-sheet.epochs.spec.ts": 52,
-    "journeys/UJ-17/enrolments.epochs.spec.ts": 24,
+    "journeys/UJ-17/enrolments.epochs.spec.ts": 6,
     "journeys/UJ-17/epochs.epochs.spec.ts": 35,
     "journeys/UJ-17/exports.epochs.spec.ts": 12,
     "journeys/UJ-17/family-form.all.spec.ts": 24,

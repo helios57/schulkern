@@ -1,7 +1,6 @@
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Candidate, MoveTarget, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
-import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { MoveTarget, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n, I18nKey } from '../../../core/i18n/i18n';
 import type { ChipTone } from '../../../ui/chip';
@@ -55,14 +54,6 @@ export function percent(count: number, max: number): number {
 export function rulesText(i18n: I18n, n: number): string {
   if (n <= 0) return '';
   return i18n.t(n === 1 ? 'epochs.catalog.rules' : 'epochs.catalog.rules.many', { n });
-}
-
-/** A student in the picker: the name and class, and the place on the waitlist or the wait for a decision. */
-export function candidateText(i18n: I18n, c: Candidate): string {
-  const params = { name: c.name, class: c.className, n: c.waitlistPosition };
-  if (c.status === EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED) return i18n.t('epochs.od.who.waitlisted', params);
-  if (c.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING) return i18n.t('epochs.od.who.pending', params);
-  return i18n.t('epochs.od.who.plain', params);
 }
 
 /** "Neutrale Erinnerung an 3 Lernende gesendet, 06.10.2026, 14:02. 1 Coach …": the line under the plans. */

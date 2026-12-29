@@ -37343,97 +37343,11 @@
   {
    "service": "EnrolmentAdminService",
    "package": "schulkern.epochs.v1",
-   "name": "AddToWaitlist",
-   "path": "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist",
-   "feature": "epochs",
-   "summary": "Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller).",
-   "description": "Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller). FAILED_PRECONDITION \"not_limited\" for an offering without a maximum and \"not_drawn\" before its places are settled (the draw ran, or the window closed with no request left), \"not_full\" while a place is free (a free place goes to the next accepted enrolment) and \"other_grid\" for an offering of a time grid that does not show to her (unlock the grid first); ALREADY_EXISTS \"enrolled\" when she holds an active enrolment (a cancelled or rejected one does not count); NOT_FOUND \"offering\" for an offering that does not exist for her (a draft, a personal offering of another student) and \"student\" for one who is not enrolled at the school today. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID). PERMISSION_DENIED \"school admin\" for anyone else.",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "epochs.enrolments.write",
-    "row": "Move, add to the waitlist, cancel an offering with enrolments",
-    "roles": [
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "FAILED_PRECONDITION",
-    "ALREADY_EXISTS",
-    "NOT_FOUND",
-    "INVALID_ARGUMENT",
-    "PERMISSION_DENIED"
-   ],
-   "reasons": [
-    "not_limited",
-    "not_drawn",
-    "not_full",
-    "other_grid",
-    "enrolled",
-    "offering",
-    "student",
-    "offering_id"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "AddToWaitlistRequest",
-    "fullName": "schulkern.epochs.v1.AddToWaitlistRequest",
-    "description": "Puts a student at the end of the waitlist of a full offering.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice."
-     },
-     {
-      "name": "offering_id",
-      "json": "offeringId",
-      "type": "string",
-      "description": "The ID of the offering (UUID)."
-     },
-     {
-      "name": "student_id",
-      "json": "studentId",
-      "type": "string",
-      "description": "The ID of the student to put on the waitlist (UUID)."
-     }
-    ]
-   },
-   "response": {
-    "name": "AddToWaitlistResponse",
-    "fullName": "schulkern.epochs.v1.AddToWaitlistResponse",
-    "description": "The roster of the offering after the change.",
-    "fields": [
-     {
-      "name": "offering",
-      "json": "offering",
-      "type": "GetOfferingEnrolmentsResponse",
-      "description": "The offering with its participants and waitlist."
-     }
-    ]
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "offeringId": "\u003cid from a List... answer\u003e",
-    "studentId": "\u003cid from a List... answer\u003e"
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist"
-  },
-  {
-   "service": "EnrolmentAdminService",
-   "package": "schulkern.epochs.v1",
    "name": "EnrolOverMaximum",
    "path": "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum",
    "feature": "epochs",
    "summary": "Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip).",
-   "description": "Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT \"reason\"; at most 500 characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as a request (send_request), anyone else is PERMISSION_DENIED \"override\", and a coach who does not act for the student PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"not_limited\" for an offering without a maximum \"not_full\" while a place is free and \"other_grid\" for an offering of a time grid that does not show to her (unlock the grid first); ALREADY_EXISTS \"enrolled\" when she holds a confirmed enrolment. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID); NOT_FOUND \"offering\" and \"student\" as for AddToWaitlist. A waitlisted student leaves the waitlist.",
+   "description": "Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT \"reason\"; at most 500 characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as a request (send_request), anyone else is PERMISSION_DENIED \"override\", and a coach who does not act for the student PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"not_limited\" for an offering without a maximum \"not_full\" while a place is free and \"other_grid\" for an offering of a time grid that does not show to her (unlock the grid first); ALREADY_EXISTS \"enrolled\" when she holds a confirmed enrolment. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID); NOT_FOUND \"offering\" for an offering that does not exist for her (a draft, a personal offering of another student) and \"student\" for one who is not enrolled at the school today. A waitlisted student leaves the waitlist.",
    "command": true,
    "template": true,
    "notes": [],
@@ -37882,13 +37796,7 @@
       "name": "can_act",
       "json": "canAct",
       "type": "bool",
-      "description": "The caller may add students (the school admin): the picker's students, by name. A personal offering lists only its student."
-     },
-     {
-      "name": "candidates",
-      "json": "candidates",
-      "type": "Candidate[]",
-      "description": "The students the school admin can add, by name."
+      "description": "The caller may add students (the school admin)."
      },
      {
       "name": "draw_result",
@@ -37936,7 +37844,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.enrolments.write",
-    "row": "Move, add to the waitlist, cancel an offering with enrolments",
+    "row": "Move, cancel an offering with enrolments",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -38044,7 +37952,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.enrolments.write",
-    "row": "Move, add to the waitlist, cancel an offering with enrolments",
+    "row": "Move, cancel an offering with enrolments",
     "roles": [
      "SCHOOL_ADMIN"
     ],

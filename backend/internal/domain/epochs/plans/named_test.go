@@ -50,7 +50,6 @@ func TestAnswers_leaveOutTheKeptChild(t *testing.T) {
 
 	const service = "/schulkern.epochs.v1.EnrolmentAdminService/"
 	over := &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: waiting[0], Reason: "Absprache"}
-	wait := &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: s.studentOf(users[3])}
 	several := &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: offering, StudentIds: []string{s.studentOf(users[4])}, OverrideReason: "Absprache"}
 	move := &epochsv1.MoveEnrolmentRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: other, TargetOfferingId: second, Reason: "Absprache"}
 	for _, c := range []struct {
@@ -59,7 +58,6 @@ func TestAnswers_leaveOutTheKeptChild(t *testing.T) {
 		call   func(ctx context.Context) (proto.Message, error)
 	}{
 		{service + "EnrolOverMaximum", over, func(ctx context.Context) (proto.Message, error) { return admin.EnrolOverMaximum(ctx, over) }},
-		{service + "AddToWaitlist", wait, func(ctx context.Context) (proto.Message, error) { return admin.AddToWaitlist(ctx, wait) }},
 		{service + "EnrolStudents", several, func(ctx context.Context) (proto.Message, error) { return admin.EnrolStudents(ctx, several) }},
 		{service + "MoveEnrolment", move, func(ctx context.Context) (proto.Message, error) { return admin.MoveEnrolment(ctx, move) }},
 	} {

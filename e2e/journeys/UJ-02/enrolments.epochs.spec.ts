@@ -108,9 +108,6 @@ test.describe('UJ-02 enough places', () => {
     await expect(page.getByTestId('offeringDetail.participant')).toHaveCount(11);
     await expect(page.getByTestId('offeringDetail.waitlistEmpty')).toHaveText('Die Warteliste ist leer.');
     await expect(page.getByTestId('offeringDetail.drawn')).toHaveCount(0);
-    // The places are settled without a draw, and a free place has no waitlist: no button to waitlist a student.
-    await expect(page.getByTestId('offeringDetail.notFull')).toHaveText('Es sind noch Plätze frei (11 / 12).');
-    await expect(page.getByTestId('offeringDetail.addWaitlist')).toHaveCount(0);
 
     // A student's planner reads Bestätigt for her place.
     const student = loginStudents()[0]!;

@@ -27,11 +27,10 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// EnrolmentAdminService (slice 2B.6; REQ-CUST-ACAD-009, REQ-CUST-GOV-021; UJ-17.S38, S39, UJ-02.S9,
-// UJ-17.S68; DATA-MODEL §4, "Places"): the office sees the enrolments of an epoch and helps where places
-// are short; the school admin moves a participant (slice 2D.3, move.go). The overview and an offering's participants and waitlist are read by the secretary and the
-// school admin; adding a student to a waitlist and enrolling over the maximum (the warning CAPACITY,
-// with the school admin's reason) are the school admin's alone (PROFILES §3). Everyone concerned is
+// EnrolmentAdminService (slice 2B.6; REQ-CUST-ACAD-009, REQ-CUST-GOV-021; UJ-02.S9, UJ-17.S68; DATA-MODEL §4, "Places"): the office sees the enrolments of an epoch and helps where places
+// are short; the school admin moves a participant (slice 2D.3, move.go). The overview and an
+// offering's participants and waitlist are read by the secretary and the school admin; the changes here are the school
+// admin's alone (PROFILES §3). Everyone concerned is
 // told in the same transaction: the student, her guardians, her coach and the offering's teachers.
 
 // WarnCapacity is the warning of a place over the maximum of an offering.
@@ -44,7 +43,6 @@ const MaxReason = 500
 const (
 	KindStaffEnrolment = "epochs.staff_enrolment"
 	outcomeOver        = "over"
-	outcomeWaitlist    = "waitlist"
 	// KindPromoted tells that a freed place went to the first waitlisted student.
 	KindPromoted = "epochs.promoted"
 	// KindMoved tells that the school admin moved a student into another offering (slice 2D.3): subject the
@@ -304,19 +302,13 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		return out, nil
 	}
 	// The students the school admin can add, with the state of each here (a personal offering names only its student).
-	// The pool is everyone enrolled today (the picker of several students and its whole-class panel); the candidates are those
-	// of them without a place here.
+	// The pool is everyone enrolled today (the picker of several students and its whole-class panel).
 	out.Pool, err = poolOf(ctx, db, offeringID, today, o.Fields.GetEpochId(), o.PersonalStudentId, "", nil)
 	if err != nil {
 		return nil, err
 	}
 	for _, x := range out.Pool {
 		x.WaitlistPosition = position[x.StudentId]
-	}
-	for _, x := range out.Pool {
-		if x.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
-			out.Candidates = append(out.Candidates, x)
-		}
 	}
 	// Where a participant can be moved (slice 2D.3): the school admin moves, and only a released offering has participants to move.
 	if out.CanAct && o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
@@ -410,7 +402,7 @@ func lockForOffice(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, st
 	return l, planID, err
 }
 
-// refuseOtherGrid is the one rule of every staff entry on a student's behalf (Enrol, EnrolOverMaximum, AddToWaitlist,
+// refuseOtherGrid is the one rule of every staff entry on a student's behalf (Enrol, EnrolOverMaximum,
 // as the several-at-once panel's *other_grid* skip): an offering of a grid that does not show to the student is
 // FAILED_PRECONDITION "other_grid", which names the way forward (unlock the grid for her first, REQ-CUST-ACAD-042),
 // never NOT_FOUND: staff see every released offering (ADR-23).
@@ -638,85 +630,6 @@ func clashes(ctx context.Context, tx pgx.Tx, planID, offeringID string) (bool, e
 	return slices.ContainsFunc(busy, me.takes) || slices.ContainsFunc(active, func(m choice) bool {
 		return m.offeringID != offeringID && m.takes(me) && (m.status == Pending || m.status == Requested || m.status == Confirmed)
 	}), nil
-}
-
-// AddToWaitlist puts a student at the end of the waitlist of a drawn offering.
-func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWaitlistRequest) (*epochsv1.AddToWaitlistResponse, error) {
-	p, err := principal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if err := forAdmin(p); err != nil {
-		return nil, err
-	}
-	if !isUUID(req.GetOfferingId()) || !isUUID(req.GetStudentId()) {
-		return nil, status.Error(codes.InvalidArgument, "offering_id")
-	}
-	out := &epochsv1.AddToWaitlistResponse{}
-	err = a.s.command(ctx, p, req.GetIdempotencyKey(), "AddToWaitlist", out, func(tx pgx.Tx, now time.Time) error {
-		l, planID, err := lockForOffice(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
-		if err != nil {
-			return err
-		}
-		ran, err := decided(ctx, tx, l.id, now)
-		if err != nil {
-			return err
-		}
-		var last int
-		if err := tx.QueryRow(ctx, `
-			SELECT coalesce((SELECT max(draw_position) FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'), 0)`, l.id).Scan(&last); err != nil {
-			return err
-		}
-		if !ran {
-			return status.Error(codes.FailedPrecondition, "not_drawn")
-		}
-		// A free place goes to the next accepted enrolment; only a full offering has a waitlist.
-		var max, taken int
-		if err := tx.QueryRow(ctx, `
-			SELECT coalesce(o.max_participants, 0),
-			       (SELECT count(*) FROM enrolments c WHERE c.offering_id = o.offering_id AND c.status = 'CONFIRMED' AND NOT c.trial)::integer
-			FROM module_offerings o WHERE o.offering_id = $1::uuid`, l.id).Scan(&max, &taken); err != nil {
-			return err
-		}
-		if taken < max {
-			return status.Error(codes.FailedPrecondition, "not_full")
-		}
-		enrolment, state, err := held(ctx, tx, planID, l.id)
-		if err != nil {
-			return err
-		}
-		if state != "" && state != Cancelled && state != "REJECTED" {
-			return status.Error(codes.AlreadyExists, "enrolled")
-		}
-		if enrolment == "" {
-			_, err = tx.Exec(ctx, `
-				INSERT INTO enrolments (plan_id, offering_id, status, warnings, draw_position, entered_by, created_at, updated_at)
-				VALUES ($1::uuid, $2::uuid, 'WAITLISTED', '{}', $3, $4::uuid, $5, $5)`, planID, l.id, last+1, p.UserID, now)
-		} else {
-			_, err = tx.Exec(ctx, `
-				UPDATE enrolments SET status = 'WAITLISTED', warnings = '{}', trial = false, student_note = NULL, alternative_offering_id = NULL,
-				       draw_position = $2, quiet = `+stillQuiet+`, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
-				       decision_comment = NULL, override_reason = NULL, override_by = NULL, override_at = NULL,
-				       entered_by = $3::uuid, updated_at = $4, draw_run_id = NULL,
-				       row_version = row_version + 1
-				WHERE enrolment_id = $1::uuid`, enrolment, last+1, p.UserID, now)
-		}
-		if err != nil {
-			return err
-		}
-		if err := a.tell(ctx, tx, p, now, req.GetStudentId(), outcomeWaitlist, l); err != nil {
-			return err
-		}
-		out.Offering, err = a.roster(ctx, tx, p, now, l.id)
-		return err
-	})
-	if err != nil {
-		return nil, a.s.done("adding to the waitlist", err)
-	}
-	if out.Offering, err = a.again(ctx, p, req.GetOfferingId(), out.Offering); err != nil {
-		return nil, a.s.done("adding to the waitlist", err)
-	}
-	return out, nil
 }
 
 // tell writes the notice of the office's enrolment to everyone concerned (the student, her guardians

@@ -182,10 +182,12 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
         ),
         codeOf(
           firstValueFrom(
-            rpc.transport.request(admin, admin.methods.addToWaitlist, {
+            rpc.transport.request(admin, admin.methods.enrolStudents, {
               idempotencyKey: crypto.randomUUID(),
               offeringId: holz,
-              studentId: ids.get(JONAS.name)!,
+              studentIds: [ids.get(JONAS.name)!],
+              overrideReason: 'Platz da',
+              preview: false,
             }),
           ),
         ),

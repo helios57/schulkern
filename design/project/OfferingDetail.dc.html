@@ -250,51 +250,6 @@ a{color:inherit}
               </div>
             </sc-if>
 
-            <button type="button" class="sk-row" aria-expanded="{{addOpen}}" onClick="{{toggleAdd}}">
-              <span class="sk-strong" style="flex: 1; min-width: 0">Über das Maximum einschreiben</span>
-              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{addChev}}"/></svg>
-            </button>
-            <sc-if value="{{addOpen}}" hint-placeholder-val="{{ false }}">
-              <div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 2px 8px">
-                <sc-if value="{{hasCandidates}}" hint-placeholder-val="{{ true }}">
-                  <div class="sk-field">
-                    <label class="sk-label" for="od-add-who">Schülerin oder Schüler</label>
-                    <select class="sk-input" id="od-add-who" value="{{addWho}}" onChange="{{setAddWho}}">
-                      <sc-for list="{{addOptions}}" as="a" hint-placeholder-count="4">
-                        <option value="{{a.v}}">{{a.label}}</option>
-                      </sc-for>
-                    </select>
-                  </div>
-                  <sc-if value="{{notFull}}" hint-placeholder-val="{{ false }}">
-                    <div class="sk-sm sk-muted">Es sind noch Plätze frei ({{count}}).</div>
-                  </sc-if>
-                  <sc-if value="{{isFull}}" hint-placeholder-val="{{ true }}">
-                  <div class="sk-banner" role="alert">
-                    <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
-                    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
-                      <div><span class="sk-strong">Das Angebot ist voll ({{count}}).</span> {{addText}}</div>
-                      <div class="sk-field">
-                        <label class="sk-label" for="od-add-reason">Begründung</label>
-                        <input class="sk-input" id="od-add-reason" type="text" autocomplete="off" placeholder="z. B. Absprache mit Simon Hunziker" value="{{addReason}}" aria-invalid="{{addErr}}" onChange="{{setAddReason}}">
-                        <sc-if value="{{addErr}}" hint-placeholder-val="{{ false }}">
-                          <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ohne Begründung wird nicht eingeschrieben.</div>
-                        </sc-if>
-                      </div>
-                      <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schülerin oder der Schüler, die Eltern, der Coach und Simon Hunziker werden informiert.</span></div>
-                      <div class="sk-actions">
-                        <button type="button" class="sk-btn sk-btn--primary" onClick="{{add}}">Trotzdem einschreiben</button>
-                        <sc-if value="{{canQueue}}" hint-placeholder-val="{{ true }}">
-                          <button type="button" class="sk-btn" onClick="{{queue}}">Auf die Warteliste</button>
-                        </sc-if>
-                      </div>
-                    </div>
-                  </div>
-                  </sc-if>
-                </sc-if>
-                <div class="sk-xs sk-muted" role="status">{{addStatus}}</div>
-              </div>
-            </sc-if>
-
             <button type="button" class="sk-row" aria-expanded="{{manyOpen}}" onClick="{{toggleMany}}">
               <span class="sk-strong" style="flex: 1; min-width: 0">Schülerinnen und Schüler hinzufügen</span>
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{manyChev}}"/></svg>
@@ -433,7 +388,6 @@ class Component extends DCLogic {
       ],
       comments: {}, tried: '',
       panel: '', moveWho: 'Olivia Nyffeler', moveTo: 'Robotik-Labor · G2', moveReason: 'Empfehlung des Coachs', moveTried: false, moveStatus: '',
-      addWho: 'Selina Liechti', addReason: '', addTried: false, addStatus: '',
       severalReason: '', severalTried: false,
       cancelOpen: false, cancelled: false, cancelReason: '', cancelTried: false
     };
@@ -455,10 +409,6 @@ class Component extends DCLogic {
       wl: { label: 'Warteliste', chipCls: 'sk-chip', icon: icons.list }
     }[kind]);
     const n = st.confirmed.length;
-    const others = [{ name: 'Kevin Imhof', cls: 'OS 9', coach: 'Simon Hunziker', byCoach: false, ovr: false, hint: '' }].filter((c) => !st.confirmed.some((q) => q.name === c.name) && !st.waitlist.some((q) => q.name === c.name));
-    const candidates = st.requested.concat(st.waitlist, others);
-    const cand = candidates.find((c) => c.name === st.addWho) || candidates[0];
-    const candQueued = !!cand && st.waitlist.some((c) => c.name === cand.name);
     const mover = st.confirmed.find((c) => c.name === st.moveWho) || st.confirmed[0];
     const without = (list, name) => list.filter((c) => c.name !== name);
 
@@ -471,25 +421,6 @@ class Component extends DCLogic {
         confirmed: confirmed, waitlist: st.waitlist.slice(1), moveTried: false,
         moveWho: confirmed.length ? confirmed[0].name : '',
         moveStatus: mover.name + ' ist jetzt in ' + st.moveTo + '. Alle Betroffenen sind informiert.' + (next ? ' ' + next.name + ' rückt von der Warteliste nach.' : '')
-      });
-    };
-    const add = () => {
-      if (!cand) return;
-      if (!st.addReason.trim()) return this.setState({ addTried: true, addStatus: '' });
-      const rest = candidates.filter((c) => c.name !== cand.name);
-      this.setState({
-        confirmed: st.confirmed.concat([Object.assign({}, cand, { ovr: true, hint: 'über dem Maximum · Begründung im Protokoll' })]),
-        requested: without(st.requested, cand.name), waitlist: without(st.waitlist, cand.name),
-        addTried: false, addReason: '', addWho: rest.length ? rest[0].name : '',
-        addStatus: cand.name + ' ist eingeschrieben (' + (n + 1) + ' / ' + max + '). Die Begründung steht im Protokoll.'
-      });
-    };
-    const queue = () => {
-      if (!cand || candQueued) return;
-      this.setState({
-        requested: without(st.requested, cand.name),
-        waitlist: st.waitlist.concat([Object.assign({}, cand, { note: 'nach der Ziehung dazugekommen' })]),
-        addStatus: cand.name + ' steht jetzt auf der Warteliste, Platz ' + (st.waitlist.length + 1) + '.'
       });
     };
     const decide = (w, ok) => () => {
@@ -542,16 +473,6 @@ class Component extends DCLogic {
       moveReason: st.moveReason, setMoveReason: (ev) => this.setState({ moveReason: ev.target.value }),
       moveErr: st.moveTried && !st.moveReason.trim(),
       move: move, moveStatus: st.moveStatus,
-      addOpen: st.panel === 'add', addChev: st.panel === 'add' ? icons.up : icons.down,
-      toggleAdd: () => this.setState({ panel: st.panel === 'add' ? '' : 'add', cancelOpen: false }),
-      hasCandidates: candidates.length > 0,
-      addWho: cand ? cand.name : '', setAddWho: (ev) => this.setState({ addWho: ev.target.value, addStatus: '' }),
-      addOptions: candidates.map((c) => ({ v: c.name, label: c.name + (st.waitlist.some((q) => q.name === c.name) ? ' (Warteliste)' : (st.requested.some((q) => q.name === c.name) ? ' (angefragt)' : ' (ohne Einschreibung)')) })),
-      addText: cand ? cand.name + ' wäre die ' + (n + 1) + '. Person bei höchstens ' + max + ' Plätzen.' + (st.waitlist.length ? ' Auf der Warteliste stehen ' + st.waitlist.length + ' Lernende.' : '') + ' Mit Begründung geht es trotzdem; der Eintrag erhält das Zeichen «Override».' : '',
-      addReason: st.addReason, setAddReason: (ev) => this.setState({ addReason: ev.target.value }),
-      addErr: st.addTried && !st.addReason.trim(),
-      add: add, queue: queue, canQueue: !!cand && !candQueued,
-      addStatus: st.addStatus,
       manyOpen: st.panel === 'many', manyChev: st.panel === 'many' ? icons.up : icons.down,
       classOpen: st.panel === 'class', classChev: st.panel === 'class' ? icons.up : icons.down,
       toggleMany: () => this.setState({ panel: st.panel === 'many' ? '' : 'many', cancelOpen: false }),

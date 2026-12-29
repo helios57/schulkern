@@ -18,7 +18,7 @@ export const protobufFileName = "schulkern/epochs/v1/enrolments.proto";
 /**
  * The messages of EnrolmentAdminService (PROTO-CONTRACTS §3, epochs.v1): the office's view of the
  * enrolments of an epoch and the help where places are short (slice 2B.6; REQ-CUST-ACAD-009,
- * REQ-CUST-GOV-021; UJ-17.S38, S39, UJ-02.S9, UJ-17.S68; DATA-MODEL §4, "Places").
+ * REQ-CUST-GOV-021; UJ-17.S45, UJ-02.S9, UJ-17.S68; DATA-MODEL §4, "Places").
  */
 
 /** Asks for the enrolment state of one epoch. */
@@ -162,10 +162,7 @@ export interface Participant {
   drawn: boolean;
 }
 
-/**
- * A student the school admin can add (candidates: no confirmed enrolment in the offering), or any student
- * enrolled today with her state here (pool).
- */
+/** A student enrolled today with her state in the offering. */
 export interface Candidate {
   /** The ID of the student (UUID). */
   studentId: string;
@@ -173,12 +170,12 @@ export interface Candidate {
   name: string;
   /** The class of the student, for example "3a". */
   className: string;
-  /** UNSPECIFIED: no enrolment; WAITLISTED, PENDING or REQUESTED: the one she holds; CONFIRMED only in pool. */
+  /** UNSPECIFIED: no enrolment; else the state of the one she holds. */
   status: EnrolmentStatus;
   /** The place on the waitlist, 1 for the first; 0 unless WAITLISTED. */
   waitlistPosition: number;
   /**
-   * Only in pool: she belongs to a class the caller may enrol as a whole (*Ganze Klasse hinzufügen*): every class for the school
+   * She belongs to a class the caller may enrol as a whole (*Ganze Klasse hinzufügen*): every class for the school
    * admin and a teacher of the offering, her own classes for a class teacher; false for a coachee of a coach in another class.
    */
   wholeClass: boolean;
@@ -202,13 +199,8 @@ export interface GetOfferingEnrolmentsResponse {
     | undefined;
   /** The time of day the draw ran, "HH:MM" in Europe/Zurich; empty until a draw ran. */
   drawnAt: string;
-  /**
-   * The caller may add students (the school admin): the picker's students, by name. A personal
-   * offering lists only its student.
-   */
+  /** The caller may add students (the school admin). */
   canAct: boolean;
-  /** The students the school admin can add, by name. */
-  candidates: Candidate[];
   /**
    * The result of the draw as it ran (unset until a draw ran): a snapshot kept in draw_runs (the requests, the
    * places, the moves and the titles they went to) that a later promotion, removal, new pick or staff addition
@@ -287,25 +279,6 @@ export interface DrawResult {
   moved: number;
   /** The titles of the alternatives they were moved to. */
   movedTo: string[];
-}
-
-/** Puts a student at the end of the waitlist of a full offering. */
-export interface AddToWaitlistRequest {
-  /**
-   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
-   * does nothing twice.
-   */
-  idempotencyKey: string;
-  /** The ID of the offering (UUID). */
-  offeringId: string;
-  /** The ID of the student to put on the waitlist (UUID). */
-  studentId: string;
-}
-
-/** The roster of the offering after the change. */
-export interface AddToWaitlistResponse {
-  /** The offering with its participants and waitlist. */
-  offering: GetOfferingEnrolmentsResponse | undefined;
 }
 
 /** Enrols a student in a full offering over its maximum, with a reason. */
@@ -1781,7 +1754,6 @@ function createBaseGetOfferingEnrolmentsResponse(): GetOfferingEnrolmentsRespons
     drawnOn: undefined,
     drawnAt: "",
     canAct: false,
-    candidates: [],
     drawResult: undefined,
     moveTargets: [],
     pool: [],
@@ -1811,9 +1783,6 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     }
     if (message.canAct !== false) {
       writer.uint32(56).bool(message.canAct);
-    }
-    for (const v of message.candidates) {
-      Candidate.encode(v!, writer.uint32(66).fork()).join();
     }
     if (message.drawResult !== undefined) {
       DrawResult.encode(message.drawResult, writer.uint32(74).fork()).join();
@@ -1902,14 +1871,6 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
             message.canAct = reader.bool();
             continue;
           }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.candidates.push(Candidate.decode(reader, reader.uint32()));
-            continue;
-          }
           case 9: {
             if (tag !== 74) {
               break;
@@ -1979,9 +1940,6 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
         : isSet(object.can_act)
         ? globalThis.Boolean(object.can_act)
         : false,
-      candidates: globalThis.Array.isArray(object?.candidates)
-        ? object.candidates.map((e: any) => Candidate.fromJSON(e))
-        : [],
       drawResult: isSet(object.drawResult)
         ? DrawResult.fromJSON(object.drawResult)
         : isSet(object.draw_result)
@@ -1992,7 +1950,9 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
         : globalThis.Array.isArray(object?.move_targets)
         ? object.move_targets.map((e: any) => MoveTarget.fromJSON(e))
         : [],
-      pool: globalThis.Array.isArray(object?.pool) ? object.pool.map((e: any) => Candidate.fromJSON(e)) : [],
+      pool: globalThis.Array.isArray(object?.pool)
+        ? object.pool.map((e: any) => Candidate.fromJSON(e))
+        : [],
       drawSeed: isSet(object.drawSeed)
         ? BigInt(object.drawSeed)
         : isSet(object.draw_seed)
@@ -2023,9 +1983,6 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     }
     if (message.canAct !== false) {
       obj.canAct = message.canAct;
-    }
-    if (message.candidates?.length) {
-      obj.candidates = message.candidates.map((e) => Candidate.toJSON(e));
     }
     if (message.drawResult !== undefined) {
       obj.drawResult = DrawResult.toJSON(message.drawResult);
@@ -2058,7 +2015,6 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
       : undefined;
     message.drawnAt = object.drawnAt ?? "";
     message.canAct = object.canAct ?? false;
-    message.candidates = object.candidates?.map((e) => Candidate.fromPartial(e)) || [];
     message.drawResult = (object.drawResult !== undefined && object.drawResult !== null)
       ? DrawResult.fromPartial(object.drawResult)
       : undefined;
@@ -2601,188 +2557,6 @@ export const DrawResult: MessageFns<DrawResult> = {
     message.waitlisted = object.waitlisted ?? 0;
     message.moved = object.moved ?? 0;
     message.movedTo = object.movedTo?.map((e) => e) || [];
-    return message;
-  },
-};
-
-function createBaseAddToWaitlistRequest(): AddToWaitlistRequest {
-  return { idempotencyKey: "", offeringId: "", studentId: "" };
-}
-
-export const AddToWaitlistRequest: MessageFns<AddToWaitlistRequest> = {
-  encode(message: AddToWaitlistRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.offeringId !== "") {
-      writer.uint32(18).string(message.offeringId);
-    }
-    if (message.studentId !== "") {
-      writer.uint32(26).string(message.studentId);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): AddToWaitlistRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseAddToWaitlistRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.offeringId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.studentId = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): AddToWaitlistRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      offeringId: isSet(object.offeringId)
-        ? globalThis.String(object.offeringId)
-        : isSet(object.offering_id)
-        ? globalThis.String(object.offering_id)
-        : "",
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-    };
-  },
-
-  toJSON(message: AddToWaitlistRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.offeringId !== "") {
-      obj.offeringId = message.offeringId;
-    }
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<AddToWaitlistRequest>): AddToWaitlistRequest {
-    return AddToWaitlistRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<AddToWaitlistRequest>): AddToWaitlistRequest {
-    const message = createBaseAddToWaitlistRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.offeringId = object.offeringId ?? "";
-    message.studentId = object.studentId ?? "";
-    return message;
-  },
-};
-
-function createBaseAddToWaitlistResponse(): AddToWaitlistResponse {
-  return { offering: undefined };
-}
-
-export const AddToWaitlistResponse: MessageFns<AddToWaitlistResponse> = {
-  encode(message: AddToWaitlistResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.offering !== undefined) {
-      GetOfferingEnrolmentsResponse.encode(message.offering, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): AddToWaitlistResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseAddToWaitlistResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.offering = GetOfferingEnrolmentsResponse.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): AddToWaitlistResponse {
-    return { offering: isSet(object.offering) ? GetOfferingEnrolmentsResponse.fromJSON(object.offering) : undefined };
-  },
-
-  toJSON(message: AddToWaitlistResponse): unknown {
-    const obj: any = {};
-    if (message.offering !== undefined) {
-      obj.offering = GetOfferingEnrolmentsResponse.toJSON(message.offering);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<AddToWaitlistResponse>): AddToWaitlistResponse {
-    return AddToWaitlistResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<AddToWaitlistResponse>): AddToWaitlistResponse {
-    const message = createBaseAddToWaitlistResponse();
-    message.offering = (object.offering !== undefined && object.offering !== null)
-      ? GetOfferingEnrolmentsResponse.fromPartial(object.offering)
-      : undefined;
     return message;
   },
 };
@@ -3699,25 +3473,6 @@ export const EnrolmentAdminServiceDefinition = {
       options: {},
     },
     /**
-     * Puts a student who holds no active enrolment in the offering at the end of its waitlist
-     * (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
-     * maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request
-     * left), "not_full" while a place is free (a free place goes to the next accepted enrolment) and
-     * "other_grid" for an offering of a time grid that does not show to her (unlock the grid first);
-     * ALREADY_EXISTS "enrolled" when she holds an active enrolment (a cancelled or rejected one does not count);
-     * NOT_FOUND "offering" for an offering that does not exist for her (a draft, a personal offering of another
-     * student) and "student" for one who is not enrolled at the school today. INVALID_ARGUMENT "offering_id"
-     * (offering_id or student_id is not a UUID). PERMISSION_DENIED "school admin" for anyone else.
-     */
-    addToWaitlist: {
-      name: "AddToWaitlist",
-      requestType: AddToWaitlistRequest as typeof AddToWaitlistRequest,
-      requestStream: false,
-      responseType: AddToWaitlistResponse as typeof AddToWaitlistResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
      * Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
      * stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason"; at most 500
      * characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as
@@ -3725,8 +3480,9 @@ export const EnrolmentAdminServiceDefinition = {
      * student PERMISSION_DENIED "student". FAILED_PRECONDITION "not_limited" for an offering without a maximum
      * "not_full" while a place is free and "other_grid" for an offering of a time grid that does not show to her (unlock the
      * grid first); ALREADY_EXISTS "enrolled" when she holds a confirmed enrolment.
-     * INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" and
-     * "student" as for AddToWaitlist. A waitlisted student leaves the waitlist.
+     * INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" for an offering that
+     * does not exist for her (a draft, a personal offering of another student) and "student" for one who is not enrolled at the
+     * school today. A waitlisted student leaves the waitlist.
      */
     enrolOverMaximum: {
       name: "EnrolOverMaximum",

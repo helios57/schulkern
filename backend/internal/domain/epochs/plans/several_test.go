@@ -53,10 +53,10 @@ func TestEnrolStudents(t *testing.T) {
 	}
 	s.confirmPlan(people[2])
 	before := s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid`, rat)
-	// The pool lists everyone enrolled today with her state here, the candidates only those without a place.
+	// The pool lists everyone enrolled today with her state here.
 	page, err := plans.NewAdminService(s.svc).GetOfferingEnrolments(admin, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: rat})
-	if err != nil || len(page.Pool) != len(page.Candidates)+1 {
-		t.Fatalf("the pool: %d, the candidates: %d, %v", len(page.GetPool()), len(page.GetCandidates()), err)
+	if err != nil || len(page.Pool) != s.count(`SELECT count(DISTINCT student_id) FROM student_enrollments WHERE active_period @> $1::date`, s.clock.Now().Format("2006-01-02")) {
+		t.Fatalf("the pool: %d, %v", len(page.GetPool()), err)
 	}
 	for _, c := range page.Pool {
 		if (c.StudentId == ids[0]) != (c.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED) {

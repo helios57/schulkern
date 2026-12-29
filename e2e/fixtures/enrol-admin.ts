@@ -9,7 +9,7 @@ import { seed, type RosterStudent } from './seed';
 import { moveWindow } from './warnings';
 
 /**
- * The world of milestone 2B.6 (UJ-02.S9, UJ-17.S38, S39, S68): Robotik-Labor (Tue W4, max. 8), eleven students
+ * The world of milestone 2B.6 (UJ-02.S9, UJ-17.S68): Robotik-Labor (Tue W4, max. 8), eleven students
  * who ask for a place, and the draw that runs by itself at the close of the window (Fri 09.10., 18:00). The
  * students' pages stay open, so a test reads what each of them is told. Everything goes through the domain
  * services as the school admin or as the student herself (AGENTS.md §6.8).

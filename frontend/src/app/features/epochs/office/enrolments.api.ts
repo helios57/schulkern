@@ -33,24 +33,6 @@ export class EnrolmentsApi {
     );
   }
 
-  async enrolOverMaximum(
-    idempotencyKey: string,
-    offeringId: string,
-    studentId: string,
-    reason: string,
-  ): Promise<GetOfferingEnrolmentsResponse | undefined> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.enrolOverMaximum, {
-        idempotencyKey,
-        offeringId,
-        studentId,
-        reason,
-        sendRequest: false,
-      }),
-    );
-    return answer.offering;
-  }
-
   /** Moves a confirmed student into another group or an offering of the same window (slice 2D.3, UJ-17.S37). */
   async move(
     idempotencyKey: string,
@@ -68,21 +50,6 @@ export class EnrolmentsApi {
         targetOfferingId,
         reason,
         message,
-      }),
-    );
-    return answer.offering;
-  }
-
-  async addToWaitlist(
-    idempotencyKey: string,
-    offeringId: string,
-    studentId: string,
-  ): Promise<GetOfferingEnrolmentsResponse | undefined> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.addToWaitlist, {
-        idempotencyKey,
-        offeringId,
-        studentId,
       }),
     );
     return answer.offering;

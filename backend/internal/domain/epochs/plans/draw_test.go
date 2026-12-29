@@ -441,11 +441,6 @@ func TestDraw_fitsWithoutLottery(t *testing.T) {
 	if got, err := s.svc.GetPlan(s.as(people[0]), &epochsv1.GetPlanRequest{}); err != nil || !got.Plan.Enrolments[0].Drawn || got.Plan.Enrolments[0].MovedByDraw {
 		t.Fatalf("the enrolment after the close: %v %v", got, err)
 	}
-	// Free places go to the next accepted enrolment: the office cannot waitlist a student next to them.
-	studentID := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, people[3])
-	if _, err := plans.NewAdminService(s.svc).AddToWaitlist(s.staff(authz.RoleSchoolAdmin), &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: studentID}); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "not_full") {
-		t.Fatalf("a waitlist entry next to free places: %v", err)
-	}
 	// After the close a pending enrolment that is accepted takes the free place at once; with none left
 	// the next one waitlists at the end.
 	for i, want := range []string{"CONFIRMED", "WAITLISTED"} {

@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-29: what nobody noticed is gone (issue 582)
+
+Functions that a second way already covers, or that nobody could reach, are removed. The page of an offering has no field of its own any more for a place over the maximum or on the waitlist: *Kinder hinzufügen* enrols over the maximum with a reason, and the search enrols a child for the family and puts her on the waitlist when the offering is full.
+
 ## 2026-12-28: fewer special cases in epochs and enrolment (issue 581)
 
 After her answers in issue 576 the undo of a removal is gone: whoever wants a module back enrols again. No grade comes before the others at a limited offering any more, the lot alone decides. Series over several epochs are gone, *Nur für alle Epochen* and their common draw too: an offering belongs to its epoch, and whoever attends all year is enrolled in each epoch, for example by copying the epoch with its enrolments. After the enrolment window a student and her parents enrol and propose nothing any more, the pages say whom to ask; the coach, the school admin and the offering's teacher enrol then, and the coach reads it when it was the teacher. The reminder of a trial nobody decided goes to the school admin for a child without a coach.

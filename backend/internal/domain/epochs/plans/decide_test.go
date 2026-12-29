@@ -399,7 +399,7 @@ func TestTeacherService_epochOfTheWeek(t *testing.T) {
 	}
 }
 
-// A reused row (a rejected enrolment the school admin enrols over the maximum or puts on the waitlist) shows
+// A reused row (a rejected enrolment the school admin enrols again or over the maximum) shows
 // nothing of the old decision.
 func TestDecideEnrolment_reusedRowLosesTheOldDecision(t *testing.T) {
 	t.Parallel()
@@ -424,7 +424,7 @@ func TestDecideEnrolment_reusedRowLosesTheOldDecision(t *testing.T) {
 		}
 		var err error
 		if i == 0 {
-			_, err = admin.AddToWaitlist(adminCtx, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: w.offering, StudentId: studentOf(user)})
+			_, err = w.svc.Enrol(adminCtx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: w.offering, StudentId: studentOf(user)})
 		} else {
 			_, err = admin.EnrolOverMaximum(adminCtx, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: w.offering, StudentId: studentOf(user), Reason: "Platz da"})
 		}
@@ -432,7 +432,7 @@ func TestDecideEnrolment_reusedRowLosesTheOldDecision(t *testing.T) {
 			t.Fatalf("round %d: %v", i, err)
 		}
 		if n := w.count(`SELECT count(*)::integer FROM enrolments WHERE enrolment_id = $1::uuid AND status <> 'REJECTED'
-			AND decided_by IS NULL AND decided_at IS NULL AND decision_comment IS NULL`, id); n != 1 {
+			AND decided_by IS DISTINCT FROM $2::uuid AND decision_comment IS NULL`, id, w.teacher); n != 1 {
 			t.Fatalf("round %d: the old decision stays on the reused row", i)
 		}
 	}

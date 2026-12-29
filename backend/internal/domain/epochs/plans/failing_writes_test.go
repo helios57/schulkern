@@ -140,7 +140,7 @@ func TestDecideEnrolment_writesThatFail(t *testing.T) {
 	}
 }
 
-// UJ-17.S38: a draw that fails in the middle (the places, the notices, the live events) returns the error to the job runner
+// UJ-02.S9: a draw that fails in the middle (the places, the notices, the live events) returns the error to the job runner
 // and keeps every request requested; the retry after the fault draws once, with the same result for the same seed.
 func TestDraw_writesThatFail(t *testing.T) {
 	t.Parallel()
@@ -177,7 +177,7 @@ func TestDraw_writesThatFail(t *testing.T) {
 	}
 }
 
-// UJ-17.S38, UJ-17.S39: a place over the maximum and a move to another group that fail in the middle (the places, the audit
+// UJ-17.E37, UJ-17.S45: a place over the maximum and a move to another group that fail in the middle (the places, the audit
 // row, the notices, the live events) answer INTERNAL and leave the places as they were; both work once the database does.
 func TestAdminEnrolments_writesThatFail(t *testing.T) {
 	t.Parallel()

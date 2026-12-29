@@ -2,6 +2,7 @@ package plans_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -46,7 +47,7 @@ func (s *site) drawn(max, requests int) (string, []string, *plans.AdminService) 
 	return offering, people, plans.NewAdminService(s.svc)
 }
 
-// UJ-17.S38 UJ-17.S39 UJ-02.S9 UJ-17.S68
+// UJ-02.S9 UJ-17.S68
 func TestAdminEnrolments(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
@@ -88,11 +89,11 @@ func TestAdminEnrolments(t *testing.T) {
 	// The page: two participants, one on the waitlist, the time of the draw; the secretary has no picker.
 	page, err := admin.GetOfferingEnrolments(secretary, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering})
 	if err != nil || len(page.Participants) != 2 || len(page.Waitlist) != 1 || page.Waitlist[0].WaitlistPosition != 1 ||
-		page.DrawnOn == nil || page.DrawnAt == "" || page.CanAct || len(page.Candidates) != 0 {
+		page.DrawnOn == nil || page.DrawnAt == "" || page.CanAct || len(page.Pool) != 0 {
 		t.Fatalf("page: %v %v", page, err)
 	}
 	page, err = admin.GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering})
-	if err != nil || !page.CanAct || len(page.Candidates) == 0 {
+	if err != nil || !page.CanAct || len(page.Pool) == 0 {
 		t.Fatalf("admin page: %v %v", page, err)
 	}
 	waiting := page.Waitlist[0].StudentId
@@ -155,33 +156,31 @@ func TestAdminEnrolments(t *testing.T) {
 
 	// The waitlist: a student with no enrolment goes to the end, marked by the staff member.
 	var fresh string
-	for _, c := range got.Offering.Candidates {
+	for _, c := range got.Offering.Pool {
 		if c.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_UNSPECIFIED {
 			fresh = c.StudentId
 			break
 		}
 	}
-	add := func(ctx context.Context, student string) (*epochsv1.AddToWaitlistResponse, error) {
-		return admin.AddToWaitlist(ctx, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: student})
+	add := func(ctx context.Context, student string) (*epochsv1.EnrolResponse, error) {
+		return s.svc.Enrol(ctx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: student})
 	}
-	if _, err := add(secretary, fresh); code(err) != codes.PermissionDenied {
-		t.Fatal("the secretary")
+	if _, err := add(secretary, fresh); code(err) != codes.FailedPrecondition || msg(err) != plans.ReasonEnrolmentClosed {
+		t.Fatalf("the secretary: %v", err)
 	}
-	listed, err := add(adminCtx, fresh)
-	if err != nil || len(listed.Offering.Waitlist) != 1 || !listed.Offering.Waitlist[0].AfterDraw || listed.Offering.Waitlist[0].EnteredByName == "" || listed.Offering.Waitlist[0].WaitlistPosition != 1 {
+	if got, err := add(adminCtx, fresh); err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED {
+		t.Fatalf("waitlist: %v %v", got, err)
+	}
+	listed, err := admin.GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering})
+	if err != nil || len(listed.Waitlist) != 1 || !listed.Waitlist[0].AfterDraw || listed.Waitlist[0].EnteredByName == "" || listed.Waitlist[0].WaitlistPosition != 1 {
 		t.Fatalf("waitlist: %v %v", listed, err)
 	}
 	if s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND entity_id = $2`, corepeople.EventType, fresh) == 0 {
 		t.Fatal("no PeopleChanged for the waitlist entry")
 	}
-	if _, err := add(adminCtx, fresh); code(err) != codes.AlreadyExists {
-		t.Fatalf("twice: %v", err)
-	}
-	if _, err := add(adminCtx, key()); code(err) != codes.NotFound {
-		t.Fatal("an unknown student")
-	}
-	if _, err := admin.AddToWaitlist(adminCtx, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: "x", StudentId: fresh}); code(err) != codes.InvalidArgument {
-		t.Fatal("a bad offering")
+	if got, err := add(adminCtx, fresh); err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED ||
+		s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'`, offering) != 1 {
+		t.Fatalf("twice: %v %v", got, err)
 	}
 
 	// A freed place goes to the first on the waitlist (promotion), once the offering is below its maximum.
@@ -225,6 +224,48 @@ func TestAdminEnrolments(t *testing.T) {
 	}
 }
 
+// UJ-17.E37 (Go side; REQ-CUST-ACAD-027): the school admin takes a student from the waitlist of a full offering over the maximum with *Kinder
+// hinzufügen*: she leaves the list, whoever waits behind her moves up in it, and everybody concerned is told.
+func TestEnrolStudents_fromTheWaitlist(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	offering, _, admin := s.drawn(2, 4)
+	adminCtx := s.staff(authz.RoleSchoolAdmin)
+	page, err := admin.GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering})
+	if err != nil || len(page.Waitlist) != 2 {
+		t.Fatalf("the draw: %v %v", page, err)
+	}
+	first, second := page.Waitlist[0].StudentId, page.Waitlist[1].StudentId
+	run := func(reason string, preview bool) (*epochsv1.EnrolStudentsResponse, error) {
+		return admin.EnrolStudents(adminCtx, &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: offering, StudentIds: []string{first}, OverrideReason: reason, Preview: preview})
+	}
+	if got, err := run("", true); err != nil || got.Results[0].Skipped != "" || !slices.Contains(got.Results[0].Warnings, plans.WarnCapacity) {
+		t.Fatalf("the preview: %v %v", got, err)
+	}
+	if _, err := run(" ", false); code(err) != codes.InvalidArgument || msg(err) != "override_reason" {
+		t.Fatalf("no reason: %v", err)
+	}
+	got, err := run("Absprache mit der Lehrperson", false)
+	if err != nil || len(got.Offering.Participants) != 3 || len(got.Offering.Waitlist) != 1 || got.Offering.Waitlist[0].StudentId != second || got.Offering.Waitlist[0].WaitlistPosition != 1 {
+		t.Fatalf("from the waitlist: %v %v", got, err)
+	}
+	if !slices.ContainsFunc(got.Offering.Participants, func(x *epochsv1.Participant) bool {
+		return x.StudentId == first && x.OverMaximum && x.EnteredByName != ""
+	}) {
+		t.Fatal("the override mark")
+	}
+	if s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'ENROLLED_OVER_MAXIMUM' AND override AND subject_id = $1 AND reason = 'Absprache mit der Lehrperson'`, first) != 1 {
+		t.Fatal("the audit row")
+	}
+	circle, err := catalog.CircleOf(context.Background(), s.pool, catalog.Day(s.clock.Now()), first)
+	if err != nil || len(circle) == 0 {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(DISTINCT user_id) FROM notifications WHERE user_id = ANY($1::uuid[]) AND kind LIKE 'epochs.staff_enrolment%'`, circle); n != len(circle) {
+		t.Fatalf("%d of %d were told", n, len(circle))
+	}
+}
+
 func (s *site) mustExec(sql string, args ...any) {
 	s.t.Helper()
 	if _, err := s.pool.Exec(context.Background(), sql, args...); err != nil {
@@ -232,7 +273,7 @@ func (s *site) mustExec(sql string, args ...any) {
 	}
 }
 
-// UJ-17.S38 UJ-17.S39
+// UJ-15.S31 UJ-17.S45
 func TestAdminEdges(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
@@ -242,13 +283,6 @@ func TestAdminEdges(t *testing.T) {
 	admin := plans.NewAdminService(s.svc)
 	adminCtx := s.staff(authz.RoleSchoolAdmin)
 	student := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, people[0])
-	call := func(offering string) error {
-		_, err := admin.AddToWaitlist(adminCtx, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: student})
-		return err
-	}
-	if code(call(unlimited)) != codes.FailedPrecondition || code(call(limited)) != codes.FailedPrecondition {
-		t.Fatal("no maximum, or not drawn")
-	}
 	if _, err := admin.EnrolOverMaximum(adminCtx, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: limited, StudentId: student, Reason: "r"}); code(err) != codes.FailedPrecondition {
 		t.Fatal("not full")
 	}
@@ -257,12 +291,12 @@ func TestAdminEdges(t *testing.T) {
 	}
 	// A student who is not enrolled today does not exist for the office.
 	s.mustExec(`UPDATE student_enrollments SET active_period = daterange('2020-01-01', '2020-02-01') WHERE student_id = $1::uuid`, student)
-	if code(call(limited)) != codes.NotFound {
+	if _, err := admin.EnrolOverMaximum(adminCtx, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: limited, StudentId: student, Reason: "r"}); code(err) != codes.NotFound {
 		t.Fatal("a student who left")
 	}
 }
 
-// UJ-17.S38 UJ-17.S39
+// UJ-15.S31 UJ-17.S45
 func TestAdminFailuresAndTexts(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
@@ -273,7 +307,7 @@ func TestAdminFailuresAndTexts(t *testing.T) {
 		t.Fatal(err)
 	}
 	var fresh string
-	for _, c := range page.Candidates {
+	for _, c := range page.Pool {
 		if c.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_UNSPECIFIED {
 			fresh = c.StudentId
 			break
@@ -284,7 +318,7 @@ func TestAdminFailuresAndTexts(t *testing.T) {
 		return err
 	}
 	add := func(student string) error {
-		_, err := admin.AddToWaitlist(adminCtx, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: student})
+		_, err := s.svc.Enrol(adminCtx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: student})
 		return err
 	}
 	// Each write that fails rolls the change back and answers INTERNAL.
@@ -299,7 +333,7 @@ func TestAdminFailuresAndTexts(t *testing.T) {
 		undo()
 	}
 	undo := s.plant("enrolments", "UPDATE")
-	if code(over(page.Waitlist[0].StudentId)) != codes.Internal || code(add(page.Waitlist[0].StudentId)) == codes.OK {
+	if code(over(page.Waitlist[0].StudentId)) != codes.Internal {
 		t.Error("a failing update")
 	}
 	undo()
@@ -330,13 +364,13 @@ func TestAdminFailuresAndTexts(t *testing.T) {
 		tv.Offerings[0].Requested != officeView.Offerings[0].Requested || tv.Offerings[0].Enrolled != officeView.Offerings[0].Enrolled {
 		t.Fatalf("a teacher reads the personal offering with the same counts: %v %v", tv, err)
 	}
-	if page, err := admin.GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering}); err != nil || len(page.Candidates) > 1 {
+	if page, err := admin.GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering}); err != nil || len(page.Pool) != 1 {
 		t.Fatalf("a personal offering lists only its student: %v %v", page, err)
 	}
 
 	// The texts of the notices, for the student herself and for the others, in every kind.
 	r := plans.DrawRenderers()
-	for _, c := range []struct{ kind, before string }{{plans.KindStaffEnrolment, "over"}, {plans.KindStaffEnrolment, "waitlist"}, {plans.KindPromoted, ""}} {
+	for _, c := range []struct{ kind, before string }{{plans.KindStaffEnrolment, "over"}, {plans.KindPromoted, ""}} {
 		for _, own := range []bool{true, false} {
 			v := notify.View{Kind: c.kind, Params: notify.Params{Before: c.before, After: "Töpfern"},
 				Student: &notify.Student{FirstName: "Nora", LastName: "Keller", Sight: authz.StudentSight{Own: own, Guardian: !own}}}
@@ -349,7 +383,7 @@ func TestAdminFailuresAndTexts(t *testing.T) {
 
 // A student the draw waitlisted, whose place was cancelled, is re-added by the office: the row is no longer
 // the draw's (AfterDraw, not Drawn).
-func TestAddToWaitlist_readdedAfterDraw(t *testing.T) {
+func TestEnrol_readdedAfterDraw(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	offering, _, admin := s.drawn(1, 2)
@@ -358,12 +392,15 @@ func TestAddToWaitlist_readdedAfterDraw(t *testing.T) {
 		WHERE en.offering_id = $1::uuid AND en.status = 'WAITLISTED' AND en.draw_run_id IS NOT NULL`, offering)
 	s.exec(`UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', draw_position = NULL
 		WHERE offering_id = $1::uuid AND draw_run_id IS NOT NULL AND status = 'WAITLISTED'`, offering, s.clock.Now())
-	again, err := admin.AddToWaitlist(adminCtx, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: lostID})
-	if err != nil {
+	if _, err := s.svc.Enrol(adminCtx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: lostID}); err != nil {
 		t.Fatalf("re-adding: %v", err)
 	}
+	again, err := admin.GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering})
+	if err != nil {
+		t.Fatal(err)
+	}
 	found := false
-	for _, q := range again.Offering.Waitlist {
+	for _, q := range again.Waitlist {
 		if q.StudentId == lostID {
 			found = true
 			if !q.AfterDraw || q.Drawn || q.MovedTo != "" {

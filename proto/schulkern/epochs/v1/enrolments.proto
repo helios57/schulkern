@@ -1,6 +1,6 @@
 // The messages of EnrolmentAdminService (PROTO-CONTRACTS §3, epochs.v1): the office's view of the
 // enrolments of an epoch and the help where places are short (slice 2B.6; REQ-CUST-ACAD-009,
-// REQ-CUST-GOV-021; UJ-17.S38, S39, UJ-02.S9, UJ-17.S68; DATA-MODEL §4, "Places").
+// REQ-CUST-GOV-021; UJ-17.S45, UJ-02.S9, UJ-17.S68; DATA-MODEL §4, "Places").
 syntax = "proto3";
 
 package schulkern.epochs.v1;
@@ -30,16 +30,6 @@ service EnrolmentAdminService {
   // caller may not see; INVALID_ARGUMENT "offering_id" (not a UUID); PERMISSION_DENIED "office" for anyone
   // but the secretary and the school admin.
   rpc GetOfferingEnrolments(GetOfferingEnrolmentsRequest) returns (GetOfferingEnrolmentsResponse);
-  // Puts a student who holds no active enrolment in the offering at the end of its waitlist
-  // (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
-  // maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request
-  // left), "not_full" while a place is free (a free place goes to the next accepted enrolment) and
-  // "other_grid" for an offering of a time grid that does not show to her (unlock the grid first);
-  // ALREADY_EXISTS "enrolled" when she holds an active enrolment (a cancelled or rejected one does not count);
-  // NOT_FOUND "offering" for an offering that does not exist for her (a draft, a personal offering of another
-  // student) and "student" for one who is not enrolled at the school today. INVALID_ARGUMENT "offering_id"
-  // (offering_id or student_id is not a UUID). PERMISSION_DENIED "school admin" for anyone else.
-  rpc AddToWaitlist(AddToWaitlistRequest) returns (AddToWaitlistResponse);
   // Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
   // stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason"; at most 500
   // characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as
@@ -47,8 +37,9 @@ service EnrolmentAdminService {
   // student PERMISSION_DENIED "student". FAILED_PRECONDITION "not_limited" for an offering without a maximum
   // "not_full" while a place is free and "other_grid" for an offering of a time grid that does not show to her (unlock the
   // grid first); ALREADY_EXISTS "enrolled" when she holds a confirmed enrolment.
-  // INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" and
-  // "student" as for AddToWaitlist. A waitlisted student leaves the waitlist.
+  // INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" for an offering that
+  // does not exist for her (a draft, a personal offering of another student) and "student" for one who is not enrolled at the
+  // school today. A waitlisted student leaves the waitlist.
   rpc EnrolOverMaximum(EnrolOverMaximumRequest) returns (EnrolOverMaximumResponse);
   // The school admin, a teacher of the offering, a class teacher and a coach enrol several students in one offering in one transaction,
   // after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes
@@ -212,8 +203,7 @@ message Participant {
   bool drawn = 13;
 }
 
-// A student the school admin can add (candidates: no confirmed enrolment in the offering), or any student
-// enrolled today with her state here (pool).
+// A student enrolled today with her state in the offering.
 message Candidate {
   // The ID of the student (UUID).
   string student_id = 1;
@@ -221,17 +211,18 @@ message Candidate {
   string name = 2;
   // The class of the student, for example "3a".
   string class_name = 3;
-  // UNSPECIFIED: no enrolment; WAITLISTED, PENDING or REQUESTED: the one she holds; CONFIRMED only in pool.
+  // UNSPECIFIED: no enrolment; else the state of the one she holds.
   EnrolmentStatus status = 4;
   // The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
   int32 waitlist_position = 5;
-  // Only in pool: she belongs to a class the caller may enrol as a whole (*Ganze Klasse hinzufügen*): every class for the school
+  // She belongs to a class the caller may enrol as a whole (*Ganze Klasse hinzufügen*): every class for the school
   // admin and a teacher of the offering, her own classes for a class teacher; false for a coachee of a coach in another class.
   bool whole_class = 6;
 }
 
 // One offering with its participants, waitlist, draw result and, for the school admin, pickers.
 message GetOfferingEnrolmentsResponse {
+  reserved 8;
   // With enrolled, requested, waitlisted, rule_count and drawn (the places are settled).
   Offering offering = 1;
   // Confirmed students (a trial one marked), by name.
@@ -244,11 +235,8 @@ message GetOfferingEnrolmentsResponse {
   schulkern.common.v1.LocalDate drawn_on = 5;
   // The time of day the draw ran, "HH:MM" in Europe/Zurich; empty until a draw ran.
   string drawn_at = 6;
-  // The caller may add students (the school admin): the picker's students, by name. A personal
-  // offering lists only its student.
+  // The caller may add students (the school admin).
   bool can_act = 7;
-  // The students the school admin can add, by name.
-  repeated Candidate candidates = 8;
   // The result of the draw as it ran (unset until a draw ran): a snapshot kept in draw_runs (the requests, the
   // places, the moves and the titles they went to) that a later promotion, removal, new pick or staff addition
   // does not change (UJ-02.S16, UJ-17.E17).
@@ -315,23 +303,6 @@ message DrawResult {
   int32 moved = 3;
   // The titles of the alternatives they were moved to.
   repeated string moved_to = 4;
-}
-
-// Puts a student at the end of the waitlist of a full offering.
-message AddToWaitlistRequest {
-  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
-  // does nothing twice.
-  string idempotency_key = 1;
-  // The ID of the offering (UUID).
-  string offering_id = 2;
-  // The ID of the student to put on the waitlist (UUID).
-  string student_id = 3;
-}
-
-// The roster of the offering after the change.
-message AddToWaitlistResponse {
-  // The offering with its participants and waitlist.
-  GetOfferingEnrolmentsResponse offering = 1;
 }
 
 // Enrols a student in a full offering over its maximum, with a reason.

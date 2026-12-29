@@ -235,8 +235,7 @@ func DrawRenderers() map[string]notify.Renderer {
 		outcomeMoved:      pick(i18n.NoticeDrawMovedOwn, i18n.NoticeDrawMoved),
 	}
 	staff := map[string][2]i18n.Key{
-		outcomeOver:     {i18n.NoticeStaffOverOwn, i18n.NoticeStaffOver},
-		outcomeWaitlist: {i18n.NoticeStaffWaitlistOwn, i18n.NoticeStaffWaitlist},
+		outcomeOver: {i18n.NoticeStaffOverOwn, i18n.NoticeStaffOver},
 
 		outcomeBehalf:               {i18n.NoticeStaffBehalfOwn, i18n.NoticeStaffBehalf},
 		outcomeBehalfPending:        {i18n.NoticeStaffBehalfWaitOwn, i18n.NoticeStaffBehalfWait},

@@ -1,12 +1,10 @@
-import { Candidate, MoveTarget, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { MoveTarget, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import {
   cancelConsequences,
-  candidateText,
   canRemind,
   percent,
   placesState,
@@ -53,16 +51,6 @@ describe('the enrolment overview', () => {
     expect(rulesText(i18n, 0)).toBe('');
     expect(rulesText(i18n, 1)).toBe('epochs.catalog.rules(1)');
     expect(rulesText(i18n, 2)).toBe('epochs.catalog.rules.many(2)');
-  });
-
-  it('labels the students of the picker by what they hold', () => {
-    const c = (status: EnrolmentStatus) =>
-      Candidate.fromPartial({ name: 'Selina Liechti', className: 'OS 8', status, waitlistPosition: 2 });
-    expect(candidateText(i18n, c(EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED))).toBe(
-      'epochs.od.who.waitlisted(Selina Liechti,OS 8,2)',
-    );
-    expect(candidateText(i18n, c(EnrolmentStatus.ENROLMENT_STATUS_PENDING))).toContain('epochs.od.who.pending');
-    expect(candidateText(i18n, c(EnrolmentStatus.ENROLMENT_STATUS_UNSPECIFIED))).toContain('epochs.od.who.plain');
   });
 
   it('notes when a reminder went out and how many coaches were told', () => {

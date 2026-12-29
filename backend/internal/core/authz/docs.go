@@ -57,7 +57,7 @@ var actionRows = map[Action]string{
 	ActionExports:               "Roster import/sync, exports, pupil lists",
 	ActionPersonRead:            "A student's person page, read-only",
 	ActionEnrolmentsRead:        "Enrolment overview; reminder",
-	ActionEnrolmentsWrite:       "Move, add to the waitlist, cancel an offering with enrolments",
+	ActionEnrolmentsWrite:       "Move, cancel an offering with enrolments",
 	ActionStudentLevel:          "A student's level by hand from a day of the school year on",
 	ActionDaySheet:              "Day sheet Tagblatt (PDF)",
 	ActionTeamDay:               "Day sheet, view Team",
