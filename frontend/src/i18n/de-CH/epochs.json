@@ -995,7 +995,5 @@
   "taken.reason.clash": "hat dann schon ein anderes Modul",
   "taken.reason.level": "auf ihrer Stufe werden Einschreibungen nicht kopiert",
   "taken.reason.confirmed": "der Plan ist schon bestätigt, der Coach entscheidet",
-  "coach.cell.quiet": "Mitkopiert: Die Familie sieht es, wenn du den Plan bestätigst.",
-  "coach.cell.clashes": "Zur gleichen Zeit wie {titles}. Entscheide vor dem Bestätigen, was bleibt.",
   "specials": "Spezialtage"
 }

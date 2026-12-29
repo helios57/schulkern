@@ -151,8 +151,8 @@ type CatalogServiceClient interface {
 	// the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
 	// (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
 	// one reason covers both. Saving a draft is never held back.
-	// The children a copy takes along (REQ-CUST-ACAD-104) are checked again and enrolled in the same transaction, CONFIRMED and unseen by their
-	// families until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is
+	// The children a copy takes along (REQ-CUST-ACAD-104) are checked again and enrolled in the same transaction, CONFIRMED, and their
+	// families hear nothing of it until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is
 	// closed, a rule, over the maximum) holds the release back as TAKEN_ALONG until there is a reason.
 	ReleaseOffering(ctx context.Context, in *ReleaseOfferingRequest, opts ...grpc.CallOption) (*ReleaseOfferingResponse, error)
 	// Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
@@ -635,8 +635,8 @@ type CatalogServiceServer interface {
 	// the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
 	// (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
 	// one reason covers both. Saving a draft is never held back.
-	// The children a copy takes along (REQ-CUST-ACAD-104) are checked again and enrolled in the same transaction, CONFIRMED and unseen by their
-	// families until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is
+	// The children a copy takes along (REQ-CUST-ACAD-104) are checked again and enrolled in the same transaction, CONFIRMED, and their
+	// families hear nothing of it until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is
 	// closed, a rule, over the maximum) holds the release back as TAKEN_ALONG until there is a reason.
 	ReleaseOffering(context.Context, *ReleaseOfferingRequest) (*ReleaseOfferingResponse, error)
 	// Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,

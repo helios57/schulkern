@@ -885,12 +885,6 @@ type Enrolment struct {
 	// Entered by staff on the student's behalf (slice 2C.3): the name of the person; empty when the student
 	// or a guardian picked it.
 	EnteredByName string `protobuf:"bytes,13,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
-	// It came with a copy of the offering, and the family sees it only once the coach confirms the plan (REQ-CUST-ACAD-104). Never sent to the
-	// family.
-	Quiet bool `protobuf:"varint,15,opt,name=quiet,proto3" json:"quiet,omitempty"`
-	// What else in the plan is at the same time as an enrolment that is `quiet`: the titles, for the coach to decide before she confirms the
-	// plan. The family chose without knowing of the enrolment. Empty for any other enrolment, and never sent to the family.
-	ClashesWith   []string `protobuf:"bytes,16,rep,name=clashes_with,json=clashesWith,proto3" json:"clashes_with,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1000,20 +994,6 @@ func (x *Enrolment) GetEnteredByName() string {
 		return x.EnteredByName
 	}
 	return ""
-}
-
-func (x *Enrolment) GetQuiet() bool {
-	if x != nil {
-		return x.Quiet
-	}
-	return false
-}
-
-func (x *Enrolment) GetClashesWith() []string {
-	if x != nil {
-		return x.ClashesWith
-	}
-	return nil
 }
 
 // The epoch plan of one student: its state, target band, total workload and enrolments.
@@ -4068,7 +4048,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"N\n" +
 	"\x17GetCataloguePdfResponse\x123\n" +
-	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\xc6\x03\n" +
+	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\x8d\x03\n" +
 	"\tEnrolment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
@@ -4082,9 +4062,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	" \x01(\bR\x05trial\x12)\n" +
 	"\x10decision_comment\x18\v \x01(\tR\x0fdecisionComment\x12&\n" +
 	"\x0fdecided_by_name\x18\f \x01(\tR\rdecidedByName\x12&\n" +
-	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\x12\x14\n" +
-	"\x05quiet\x18\x0f \x01(\bR\x05quiet\x12!\n" +
-	"\fclashes_with\x18\x10 \x03(\tR\vclashesWith\"\x98\a\n" +
+	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\"\x98\a\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +

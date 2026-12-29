@@ -220,8 +220,8 @@ func (s *Service) taught(ctx context.Context, tx pgx.Tx, now time.Time, teacher 
 }
 
 // chosen are the groups of the teacher ("" for any teacher) that an audience names, with the name of the audience and the students; ok is false when one of
-// them is not hers. seen are the students but for those who take part in none of them for their family yet: what the program sends by itself goes to them.
-func (s *Service) chosen(ctx context.Context, tx pgx.Tx, now time.Time, teacher string, ids []string) (name string, students, seen []string, ok bool, err error) {
+// them is not hers. told are the students but for those whose families hear nothing of any of them yet: what the program sends by itself goes to them.
+func (s *Service) chosen(ctx context.Context, tx pgx.Tx, now time.Time, teacher string, ids []string) (name string, students, told []string, ok bool, err error) {
 	groups, err := s.taught(ctx, tx, now, teacher)
 	if err != nil {
 		return "", nil, nil, false, err
@@ -229,16 +229,16 @@ func (s *Service) chosen(ctx context.Context, tx pgx.Tx, now time.Time, teacher 
 	var names []string
 	for _, g := range groups {
 		if slices.Contains(ids, g.ID) {
-			names, students, seen = append(names, g.Name), append(students, g.Students...), append(seen, seenIn(g)...)
+			names, students, told = append(names, g.Name), append(students, g.Students...), append(told, toldOf(g)...)
 		}
 	}
 	slices.Sort(students)
-	return strings.Join(names, ", "), slices.Compact(students), seen, len(names) == len(ids), nil
+	return strings.Join(names, ", "), slices.Compact(students), told, len(names) == len(ids), nil
 }
 
-// seenIn are the students of a group whose families know that they take part.
-func seenIn(g people.TaughtGroup) []string {
-	return slices.DeleteFunc(slices.Clone(g.Students), func(id string) bool { return slices.Contains(g.Unseen, id) })
+// toldOf are the students of a group whose families hear that they take part.
+func toldOf(g people.TaughtGroup) []string {
+	return slices.DeleteFunc(slices.Clone(g.Students), func(id string) bool { return slices.Contains(g.Quiet, id) })
 }
 
 // times computes the slots of a series; the last one ends on the same day.

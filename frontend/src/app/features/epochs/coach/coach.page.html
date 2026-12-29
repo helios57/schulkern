@@ -616,20 +616,6 @@
                                   i18n.t('epochs.coach.cell.trial')
                                 }}</span>
                               }
-                              @if (h.enrolment.quiet) {
-                                <span class="sk-xs" data-e2e="coach.cell.quiet">{{
-                                  i18n.t('epochs.coach.cell.quiet')
-                                }}</span>
-                                @if (h.enrolment.clashesWith.length > 0) {
-                                  <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.clashes"
-                                    ><sk-icon name="alert" />{{
-                                      i18n.t('epochs.coach.cell.clashes', {
-                                        titles: h.enrolment.clashesWith.join(', '),
-                                      })
-                                    }}</span
-                                  >
-                                }
-                              }
                               @if (askedOf(h.enrolment.id); as asked) {
                                 <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.asked"
                                   ><sk-icon name="alert" />{{

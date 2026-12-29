@@ -6,6 +6,7 @@ import { openEpochs } from '../../fixtures/epoch-groups';
 import { signIn, useSession } from '../../fixtures/login';
 import { epochOf, moduleId, offer } from '../../fixtures/warnings';
 import { seed } from '../../fixtures/seed';
+import { noticeList } from '../../fixtures/unlock';
 
 // UJ-14.S45, S46 (slice 2F.34, #540 and #541, feature epochs, boards Modules and TakenAlong; REQ-CUST-ACAD-104, REQ-CUST-ACAD-106): the
 // offerings of a module by epoch on *Meine Module*, and one of them taken over with its enrolments.
@@ -68,7 +69,7 @@ test.describe('UJ-14 the offerings of a module by epoch', () => {
     await expect(epoch.first()).toHaveAttribute('open', '');
   });
 
-  test('Lukas takes his offering over with its enrolments; the family sees nothing of it, also after the release @UJ-14.S46 @phone', async ({
+  test('Lukas takes his offering over with its enrolments; the family sees it after the release and hears nothing @UJ-14.S46 @phone', async ({
     page,
     newPage,
     server,
@@ -98,15 +99,18 @@ test.describe('UJ-14 the offerings of a module by epoch', () => {
     await office.goto(`/modules/offerings/${draft}`);
     await expect(office.getByTestId('offeringDetail.state')).toHaveText('Entwurf');
     await expect(lists).toHaveCount(0);
+    const mirjam = await newPage();
+    await signIn(mirjam, server, mail, seed.people.mirjam.email);
+    const before = await noticeList(mirjam);
+    expect(await modulesInPlan(mirjam, server, world.leo, world.epoch3)).toBe(0);
     await (await openEpochs(holz)).getByTestId('modules.card.release').click();
     await expect(holz.getByTestId('modules.card.state').first()).toHaveText('Freigegeben');
     await shot('UJ-14.S46', 'Modules');
 
     await office.reload();
     await expect(lists).toHaveCount(1);
-    const mirjam = await newPage();
-    await signIn(mirjam, server, mail, seed.people.mirjam.email);
-    expect(await modulesInPlan(page, server, world.leo, world.epoch3)).toBe(1);
-    expect(await modulesInPlan(mirjam, server, world.leo, world.epoch3)).toBe(0);
+    await server.quiesce();
+    expect(await modulesInPlan(mirjam, server, world.leo, world.epoch3)).toBe(1);
+    expect(await noticeList(mirjam)).toEqual(before);
   });
 });

@@ -123,17 +123,14 @@ func (c *copySite) release(ctx context.Context, offering, reason string) *epochs
 	return got
 }
 
-// inPlan is how many enrolments of a student's plan of Epoch 3 a reader gets, and whether one is marked as unseen by the family.
-func (c *copySite) inPlan(ctx context.Context, student string) (n int, quiet bool) {
+// inPlan is how many enrolments of a student's plan of Epoch 3 a reader gets.
+func (c *copySite) inPlan(ctx context.Context, student string) int {
 	c.t.Helper()
 	got, err := c.site.svc.GetPlan(ctx, &epochsv1.GetPlanRequest{StudentId: student, EpochId: c.epoch3})
 	if err != nil {
 		c.t.Fatal(err)
 	}
-	for _, en := range got.Plan.Enrolments {
-		quiet = quiet || en.Quiet
-	}
-	return len(got.Plan.Enrolments), quiet
+	return len(got.Plan.Enrolments)
 }
 
 // weeks answers the half-days of the children it knows.
@@ -157,10 +154,8 @@ func TestTakenAlong_everyState(t *testing.T) {
 	c.exec(`DELETE FROM notifications`)
 	family := func(state string, nora, leo int) {
 		t.Helper()
-		gotN, quiet := c.inPlan(c.noraCtx, c.nora)
-		gotL, quietL := c.inPlan(c.mirjam, c.leo)
-		if gotN != nora || gotL != leo || quiet || quietL {
-			t.Errorf("%s: Nora reads %d of hers, Mirjam %d of Leo's, marked %v %v; want %d and %d", state, gotN, gotL, quiet, quietL, nora, leo)
+		if gotN, gotL := c.inPlan(c.noraCtx, c.nora), c.inPlan(c.mirjam, c.leo); gotN != nora || gotL != leo {
+			t.Errorf("%s: Nora reads %d of hers, Mirjam %d of Leo's; want %d and %d", state, gotN, gotL, nora, leo)
 		}
 	}
 	made, err := c.copyEpoch(c.petra, true)
@@ -206,25 +201,22 @@ func TestTakenAlong_everyState(t *testing.T) {
 	if got := c.id(`SELECT state FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, c.nora, c.epoch3); got != "DRAFT" {
 		t.Errorf("her plan is %s", got)
 	}
-	// The coach reads the enrolment with its mark, the family nothing, in no way.
-	if n, quiet := c.inPlan(c.lukas, c.nora); n != 1 || !quiet {
-		t.Errorf("the coach reads %d, marked %v", n, quiet)
+	// The coach and the family read the enrolment in the draft of the plan, and nobody of the family is told.
+	if n := c.inPlan(c.lukas, c.nora); n != 1 {
+		t.Errorf("the coach reads %d", n)
 	}
-	family("released", 0, 0)
+	family("released", 1, 0)
 	if n := told(); n != 0 {
 		t.Errorf("the family got %d notices before the plan was confirmed", n)
 	}
 	if _, err := c.change(c.admin, theater, c.mael, true); code(err) != codes.FailedPrecondition || refusal(err) != "released" {
 		t.Errorf("a change after the release: %v", err)
 	}
-	// Nora sees nothing to submit; her coach submits it on her behalf and confirms it: now it is hers.
-	if _, err := c.site.svc.SubmitPlan(c.noraCtx, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), EpochId: c.epoch3}); refusal(err) != "empty_plan" {
-		t.Errorf("she submits what she does not see: %v", err)
-	}
+	// Her coach submits it on her behalf and confirms it: now her family hears.
 	if _, err := c.site.svc.SubmitPlan(c.lukas, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: c.nora, EpochId: c.epoch3}); err != nil {
 		t.Fatal(err)
 	}
-	family("submitted", 0, 0)
+	family("submitted", 1, 0)
 	if n := told(); n != 0 {
 		t.Errorf("the family got %d notices of the submitted plan", n)
 	}
@@ -240,7 +232,7 @@ func TestTakenAlong_everyState(t *testing.T) {
 	if done = c.release(c.admin, pottery, ""); done.Enrolled != 1 || done.NotTaken != 2 || c.row(pottery, c.nora) != "DROPPED PLAN_CONFIRMED" {
 		t.Errorf("a release after the plan was confirmed: %v, %s", done, c.row(pottery, c.nora))
 	}
-	if n, _ := c.inPlan(c.lukas, c.nora); n != 1 {
+	if n := c.inPlan(c.lukas, c.nora); n != 1 {
 		t.Errorf("the confirmed plan holds %d", n)
 	}
 	// A released offering keeps the copy.
@@ -586,17 +578,11 @@ func TestTakenAlong_singleOffering(t *testing.T) {
 	if done := c.release(owner, id, "besprochen"); done.Enrolled != 3 {
 		t.Errorf("the release with a reason: %v", done)
 	}
-	// A family that picks the offering herself sees it from then on: hers, as it would have been without the copy (an agreement is still to be made).
+	// It stands in her plan: the very offering picked again changes nothing.
 	c.clock.Set(time.Date(2026, 12, 8, 10, 0, 0, 0, clock.Zurich))
 	picked, err := c.enrol(c.noraCtx, id, "")
-	if err != nil || picked.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || !slices.Contains(picked.Enrolment.Warnings, "RULE_AGREEMENT") {
+	if err != nil || picked.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || c.inPlan(c.noraCtx, c.nora) != 1 {
 		t.Fatalf("her own pick: %v %v", picked, err)
-	}
-	if n, quiet := c.inPlan(c.noraCtx, c.nora); n != 1 || quiet {
-		t.Errorf("she sees %d after her own pick, marked %v", n, quiet)
-	}
-	if n := c.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND quiet`, id); n != 2 {
-		t.Errorf("%d of the others are unseen, want 2", n)
 	}
 	// Without the setting of the level nobody comes along, also when a call asks for it.
 	c.copyRule(c.noraLevel, false)
@@ -606,7 +592,8 @@ func TestTakenAlong_singleOffering(t *testing.T) {
 	}
 }
 
-// A plan with nothing but what came with the copy is empty for the family: that the coach sends it back is nothing it hears of. With an entry of her own it is.
+// Of a plan that staff submitted and that holds nothing but what came with the copy the family hears nothing, also when the coach sends it back. With an entry
+// of her own it does.
 func TestTakenAlong_returnedPlan(t *testing.T) {
 	t.Parallel()
 	c := newCopySite(t)
@@ -619,14 +606,14 @@ func TestTakenAlong_returnedPlan(t *testing.T) {
 	told := func() int { return c.notices(mirjam, plans.KindPlanReturned) + c.notices(nora, plans.KindPlanReturned) }
 	back := func() {
 		t.Helper()
-		c.exec(`UPDATE epoch_plans SET state = 'SUBMITTED', submitted_at = '2026-10-06' WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, c.nora, c.epoch3)
+		c.exec(`UPDATE epoch_plans SET state = 'SUBMITTED', submitted_on_behalf = true, submitted_at = '2026-10-06' WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, c.nora, c.epoch3)
 		if _, err := c.coach.ReturnPlan(c.lukas, &epochsv1.ReturnPlanRequest{IdempotencyKey: key(), StudentId: c.nora, EpochId: c.epoch3, Note: "Bitte noch einmal ansehen."}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	back()
 	if n := told(); n != 0 {
-		t.Errorf("the family has %d notices about a plan that is empty for it", n)
+		t.Errorf("the family has %d notices about a plan it did nothing with", n)
 	}
 	c.exec(`UPDATE enrolments SET quiet = false WHERE offering_id = $1::uuid`, c.draft("Töpfern"))
 	back()

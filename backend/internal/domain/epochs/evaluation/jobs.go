@@ -131,7 +131,7 @@ func (s *Service) firstDay(ctx context.Context, tx pgx.Tx, now time.Time, e cata
 			n++
 		}
 		hers := list[:n]
-		seen := seenOf(hers)
+		seen := heardOf(hers)
 		list = list[n:]
 		planID, before, err := s.lockPlan(ctx, tx, now, student, e.ID)
 		if err != nil {

@@ -458,148 +458,43 @@ func TestKeeper_nothingGoesAround(t *testing.T) {
 	}
 }
 
-type inView corev1.Role
-
-func (v inView) GetView() corev1.Role { return corev1.Role(v) }
-
-// What no family sees yet (Hidden.Unseen) is not there for the parents of a child and the child herself, in every read and command they make, and for
-// whoever works at the school too in what she reads; for everybody else it is.
-func TestPrepareConn_unseen(t *testing.T) {
+// Everybody shares one connection, whatever views the one before needed: what each finds is her own school, and nobody waits for a new connection.
+func TestPrepareConn_oneConnection(t *testing.T) {
 	s := newSite(t)
 	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
-	mirjamGuardian, mirjam := s.guardian("mirjam@example.ch")
+	mirjam, mirjamUser := s.guardian("mirjam@example.ch")
 	reto, retoUser := s.guardian("reto@example.ch")
 	_, sandraUser := s.guardian("sandra@example.ch")
-	s.exec(`CREATE TABLE drafts (draft_id int PRIMARY KEY, student_id uuid NOT NULL REFERENCES students (student_id), late boolean NOT NULL)`)
-	s.exec(`INSERT INTO drafts VALUES (1, $1::uuid, true), (2, $1::uuid, false), (3, $2::uuid, true), (4, $2::uuid, false)`, leo, mael)
-	hooks := &people.Hooks{}
-	hooks.AddHidden(people.Hidden{Table: "drafts", Unseen: `{t}.late AND student_family({t}.student_id, {reader}, {day})`})
-	keeper, pool := s.kept(1, hooks)
-	guard := keeper.Guard(pool)
-	const (
-		list    = "/schulkern.core.v1.MasterDataService/ListPeople"
-		invite  = "/schulkern.core.v1.MasterDataService/InvitePeople"
-		mine    = "/schulkern.core.v1.FamilyService/ListMyChildren"
-		teacher = authz.RoleTeacher
-		mother  = authz.RoleGuardian
-	)
-	sees := func(ctx context.Context) (out string) {
-		t.Helper()
-		if err := pool.QueryRow(ctx, `SELECT coalesce(string_agg(draft_id::text, ' ' ORDER BY draft_id), '') FROM drafts`).Scan(&out); err != nil {
-			t.Fatal(err)
-		}
-		return out
-	}
-	call := func(p session.Principal, view corev1.Role, method string) context.Context {
-		t.Helper()
-		ctx, err := session.WithView(session.WithPrincipal(context.Background(), p), inView(view))
-		if err == nil {
-			ctx, err = guard(ctx, method, &corev1.ListPeopleRequest{})
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		return ctx
-	}
-	const none, asTeacher = corev1.Role_ROLE_UNSPECIFIED, corev1.Role_ROLE_TEACHER
-	who := func(user string, roles authz.Role) session.Principal {
-		return session.Principal{UserID: user, SessionID: "s", Roles: roles}
-	}
-	key := who(mirjam, teacher)
-	key.APIKeyID = "k"
-	tablet := who(mirjam, mother)
-	tablet.Device = "d"
-	noID := who("nobody", mother)
-	for _, c := range []struct {
-		what   string
-		p      session.Principal
-		view   corev1.Role
-		method string
-		want   string
-	}{
-		{"the mother reads", who(mirjam, mother), none, mine, "2 3 4"},
-		{"another father, on the same connection", who(retoUser, mother), none, mine, "1 2 4"},
-		{"the mother does something", who(mirjam, mother), none, invite, "2 3 4"},
-		{"a teacher", who(mirjam, teacher), none, list, "1 2 3 4"},
-		{"the mother who teaches", who(mirjam, teacher|mother), none, list, "2 3 4"},
-		{"the same as a teacher", who(mirjam, teacher|mother), asTeacher, list, "2 3 4"},
-		{"her command as a teacher works on everything", who(mirjam, teacher|mother), asTeacher, invite, "1 2 3 4"},
-		{"her key", key, none, list, "2 3 4"},
-		{"a tablet", tablet, none, list, "1 2 3 4"},
-		{"an account that is none", noID, none, mine, "2 4"},
-		{"an account without a role", who(retoUser, 0), none, mine, "2 4"},
-		{"the mother again", who(mirjam, mother), none, mine, "2 3 4"},
-	} {
-		if got := sees(call(c.p, c.view, c.method)); got != c.want {
-			t.Errorf("%s: %s, want %s", c.what, got, c.want)
-		}
-	}
-	if got := sees(context.Background()); got != "1 2 3 4" {
-		t.Errorf("a job: %s", got)
-	}
-	// What is read without an RPC: a file, the calendar link.
-	if ctx, err := keeper.Reading(context.Background(), pool, session.Principal{}); err != nil || sees(ctx) != "2 4" {
-		t.Errorf("an address without an account: %v, want what every family finds", err)
-	}
-	for roles, want := range map[authz.Role]string{mother: "2 3 4", mother | teacher: "2 3 4", teacher: "1 2 3 4", 0: "2 4"} {
-		ctx, err := keeper.Reading(context.Background(), pool, who(mirjam, roles))
-		if err != nil || sees(ctx) != want {
-			t.Errorf("a file with the roles %d: %v, want %s", roles, err, want)
-		}
-	}
-	// Whom a restriction names finds nothing of the child, and of her own children what every family finds.
-	s.exec(`INSERT INTO student_guardians SELECT $1::uuid, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period
-		FROM student_guardians WHERE student_id = $2::uuid AND guardian_id = $3::uuid`, leo, mael, reto)
 	if _, err := s.restricts(1, mael, reto, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.restricts(2, leo, mirjamGuardian, nil); err != nil {
+	if _, err := s.restricts(2, leo, mirjam, nil); err != nil {
 		t.Fatal(err)
 	}
-	// All of them share one connection, whatever views the one before needed: what each finds is her own school.
-	var first int
-	for i, c := range []struct {
-		what   string
-		p      session.Principal
-		method string
-		want   string
-	}{
-		{"a mother before anybody named", who(sandraUser, mother), mine, "1 2 4"},
-		{"somebody named, about his own child too", who(retoUser, teacher|mother), list, "2"},
-		{"a mother after him", who(sandraUser, mother), mine, "1 2 4"},
-		{"he again", who(retoUser, teacher|mother), list, "2"},
-		{"what he reads as a guardian", who(retoUser, mother), mine, "2 4"},
-		{"a colleague", who(sandraUser, teacher), list, "1 2 3 4"},
-		{"another person named", who(mirjam, teacher|mother), list, "3 4"},
-		{"he after her", who(retoUser, teacher|mother), list, "2"},
-		{"a teacher after them", who(sandraUser, teacher), list, "1 2 3 4"},
-		{"a mother at the end", who(sandraUser, mother), mine, "1 2 4"},
+	keeper, pool := s.kept(1, nil)
+	guard := keeper.Guard(pool)
+	first := 0
+	for i, c := range []struct{ what, user, want string }{
+		{"a colleague", sandraUser, "Leo Mael"}, {"somebody named", retoUser, "Leo"}, {"a colleague after him", sandraUser, "Leo Mael"}, {"he again", retoUser, "Leo"},
+		{"another person named", mirjamUser, "Mael"}, {"he after her", retoUser, "Leo"}, {"a colleague at the end", sandraUser, "Leo Mael"},
 	} {
-		ctx := call(c.p, none, c.method)
-		if got := sees(ctx); got != c.want {
-			t.Errorf("%s: %s, want %s", c.what, got, c.want)
-		}
-		var pid int
-		if err := pool.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
+		ctx, err := guard(s.asRoles(c.user, authz.RoleTeacher), "/schulkern.core.v1.MasterDataService/ListPeople", &corev1.ListPeopleRequest{})
+		if err != nil {
 			t.Fatal(err)
+		}
+		var got string
+		var pid int
+		if err := pool.QueryRow(ctx, `SELECT coalesce(string_agg(first_name, ' ' ORDER BY first_name), ''), pg_backend_pid() FROM students WHERE student_id = ANY($1::uuid[])`,
+			[]string{leo, mael}).Scan(&got, &pid); err != nil {
+			t.Fatal(err)
+		}
+		if got != c.want {
+			t.Errorf("%s: %q, want %q", c.what, got, c.want)
 		}
 		if i == 0 {
 			first = pid
 		} else if pid != first {
 			t.Errorf("%s: a new connection", c.what)
 		}
-	}
-	// A command of a family writes through its views, also a column that is masked for whom a restriction names; so it never gets his connection.
-	ctx := call(who(sandraUser, mother), none, invite)
-	if got := sees(ctx); got != "1 2 4" {
-		t.Errorf("a command of a mother after somebody named: %s", got)
-	}
-	if _, err := pool.Exec(ctx, `UPDATE users SET first_name = first_name WHERE user_id = $1::uuid`, sandraUser); err != nil {
-		t.Errorf("she writes: %v", err)
-	}
-	// A table that is not there any more is an error, never the open table.
-	s.exec(`DROP TABLE drafts CASCADE`)
-	if _, err := pool.Exec(call(who(mirjam, mother), none, mine), `SELECT * FROM drafts`); err == nil {
-		t.Error("a missing table is read")
 	}
 }

@@ -67,7 +67,6 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 			return err
 		}
 		if active == 0 {
-			// Also for a family whose plan holds only what it does not see yet, whatever its state.
 			return status.Error(codes.FailedPrecondition, "empty_plan")
 		}
 		if state != "DRAFT" {
@@ -75,8 +74,8 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE epoch_plans SET state = 'SUBMITTED', submitted_at = $2, coach_note = NULL, returned_by = NULL, returned_at = NULL,
-			    updated_at = $2, row_version = row_version + 1
-			WHERE plan_id = $1::uuid`, planID, now); err != nil {
+			    submitted_on_behalf = $3, updated_at = $2, row_version = row_version + 1
+			WHERE plan_id = $1::uuid`, planID, now, staff); err != nil {
 			return err
 		}
 		if staff {

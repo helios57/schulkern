@@ -60,19 +60,7 @@ func WithView(ctx context.Context, req any) (context.Context, error) {
 	if role := authz.ParseRoles([]string{name}); role == 0 || !p.Roles.Has(role) {
 		return ctx, status.Error(codes.PermissionDenied, ErrView)
 	}
-	return WithPrincipal(context.WithValue(ctx, accountRolesKey{}, p.Roles), p.InView(r.GetView())), nil
-}
-
-type accountRolesKey struct{}
-
-// AccountRoles are the roles of the caller whatever view her request names: what a member of the staff does not read about her own child, she does not
-// read in her view as staff either.
-func AccountRoles(ctx context.Context) authz.Role {
-	if roles, ok := ctx.Value(accountRolesKey{}).(authz.Role); ok {
-		return roles
-	}
-	p, _ := PrincipalFrom(ctx)
-	return p.Roles
+	return WithPrincipal(ctx, p.InView(r.GetView())), nil
 }
 
 // ErrView is the reason of a call in a view the caller does not hold.

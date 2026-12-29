@@ -26827,13 +26827,6 @@
       "schulkern.epochs.v1.Enrolment": {
         "description": "An active enrolment of the plan (a cancelled one is not listed).",
         "properties": {
-          "clashesWith": {
-            "description": "What else in the plan is at the same time as an enrolment that is `quiet`: the titles, for the coach to decide before she confirms the plan. The family chose without knowing of the enrolment. Empty for any other enrolment, and never sent to the family.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
           "decidedByName": {
             "description": "The name of the person who accepted the pending enrolment; empty when nobody decided it.",
             "type": "string"
@@ -26857,10 +26850,6 @@
           "offeringId": {
             "description": "The ID of the offering the student is enrolled in.",
             "type": "string"
-          },
-          "quiet": {
-            "description": "It came with a copy of the offering, and the family sees it only once the coach confirms the plan. Never sent to the family.",
-            "type": "boolean"
           },
           "status": {
             "description": "The state of the enrolment.",
@@ -82342,7 +82331,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering": {
       "post": {
-        "description": "Releases a draft: students and guardians see it from now on. A released one stays as it is and is answered unchanged. Teachers of it and the school admin. INVALID_ARGUMENT \"offering_id\" (no UUID), \"idempotency_key\", \"override_reason\" (over 500 characters). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"cancelled\". When a teacher of it already teaches a released offering of the epoch at the same time, the soft rule TEACHER_BUSY: without override_reason nothing is saved and the answer names the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY: another released offering of the epoch is in its room at the same time; one reason covers both. Saving a draft is never held back. The children a copy takes along are checked again and enrolled in the same transaction, CONFIRMED and unseen by their families until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is closed, a rule, over the maximum) holds the release back as TAKEN_ALONG until there is a reason.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Releases a draft: students and guardians see it from now on. A released one stays as it is and is answered unchanged. Teachers of it and the school admin. INVALID_ARGUMENT \"offering_id\" (no UUID), \"idempotency_key\", \"override_reason\" (over 500 characters). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"cancelled\". When a teacher of it already teaches a released offering of the epoch at the same time, the soft rule TEACHER_BUSY: without override_reason nothing is saved and the answer names the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY: another released offering of the epoch is in its room at the same time; one reason covers both. Saving a draft is never held back. The children a copy takes along are checked again and enrolled in the same transaction, CONFIRMED, and their families hear nothing of it until the coach confirms the plan; who does not come along any more is named to her coach. An enrolment with a warning (the window is closed, a rule, over the maximum) holds the release back as TAKEN_ALONG until there is a reason.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_ReleaseOffering",
         "parameters": [
           {

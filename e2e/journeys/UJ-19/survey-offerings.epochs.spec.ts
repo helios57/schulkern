@@ -6,14 +6,7 @@ import { csvRows, bytesOf, downloadOf, pdfLines } from '../../fixtures/exports';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { noraAccepts } from '../../fixtures/planner';
 import { seed } from '../../fixtures/seed';
-import {
-  CLOSED_DAY,
-  REMINDER_DAY,
-  answerAs,
-  everybodyAnswers,
-  openSurvey,
-  surveyWorld,
-} from '../../fixtures/surveys';
+import { CLOSED_DAY, REMINDER_DAY, answerAs, everybodyAnswers, openSurvey, surveyWorld } from '../../fixtures/surveys';
 
 // UJ-19.S14, S15, S16 and S40, S41, E31, E40, E42 (slices 2H.1 and 2H.3, feature epochs, boards SurveyAdmin, SurveyAnswer, SurveyResults, MyWeek;
 // REQ-CUST-ACAD-032): the anonymous survey on the offerings of Epoch 2. The rest of its counts and every refusal are proved in Go

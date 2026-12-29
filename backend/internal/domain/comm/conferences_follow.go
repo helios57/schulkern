@@ -205,7 +205,7 @@ func (s *Service) participants(ctx context.Context, tx pgx.Tx, now time.Time, id
 			if all {
 				come = append(come, g.Students...)
 			} else {
-				come = append(come, seenIn(g)...)
+				come = append(come, toldOf(g)...)
 			}
 		}
 	}

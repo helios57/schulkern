@@ -71,7 +71,7 @@ func doneNotice(student, epoch string, number, open int) notify.Notice {
 }
 
 // tellStudentAndCoach writes the notice to the student and her coach (catalog.CoachFor), marks the plan and returns whom it told. The student
-// hears of the modules she knows (seenOf): how many of those are open, and nothing while she knows none.
+// hears of her modules (heardOf): how many of those are open, and nothing while she hears of none.
 func tellStudentAndCoach(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, planID, student string, e catalog.Epoch, list []module) ([]string, error) {
 	coach, err := catalog.CoachFor(ctx, tx, catalog.Day(now), student)
 	if err != nil {
@@ -82,7 +82,7 @@ func tellStudentAndCoach(ctx context.Context, tx pgx.Tx, batch *notify.Batch, no
 		return nil, err
 	}
 	var to []string
-	seen := seenOf(list)
+	seen := heardOf(list)
 	for _, n := range []struct {
 		user string
 		open int

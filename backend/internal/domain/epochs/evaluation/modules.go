@@ -20,7 +20,7 @@ type module struct {
 	status string
 	// feedback: the student is on a feedback level; written: her personal sentences are there.
 	feedback, written bool
-	// quiet: the enrolment came with a copy and the coach has not confirmed the plan, so the family does not know it (enrolments.quiet).
+	// quiet: the enrolment came with a copy and the coach has not confirmed the plan, so the family hears nothing of it (enrolments.quiet).
 	quiet bool
 }
 
@@ -87,8 +87,8 @@ func completionsOf(ctx context.Context, db catalog.DB, now time.Time, e catalog.
 	return slices.DeleteFunc(all, func(m module) bool { return m.feedback }), err
 }
 
-// seenOf are the modules the family knows.
-func seenOf(list []module) []module {
+// heardOf are the modules the family hears of.
+func heardOf(list []module) []module {
 	return slices.DeleteFunc(slices.Clone(list), func(m module) bool { return m.quiet })
 }
 

@@ -493,7 +493,7 @@ func (s *Service) EnrolTaken(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	return out, copyChanged(ctx, tx, now, epochID)
 }
 
-// isQuiet tells whether the enrolment of the student in the offering came with a copy and her family does not see it yet.
+// isQuiet tells whether the enrolment of the student in the offering came with a copy and her family hears nothing of it yet.
 func isQuiet(ctx context.Context, tx pgx.Tx, student, offering string) (quiet bool, err error) {
 	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid AND en.quiet)`, student, offering).Scan(&quiet)
@@ -501,26 +501,5 @@ func isQuiet(ctx context.Context, tx pgx.Tx, student, offering string) (quiet bo
 }
 
 // stillQuiet is what becomes of quiet when a statement on enrolments enrols a student in an offering she has a row for: a row that is cancelled or was
-// rejected is taken up for a new enrolment, which her family sees; one that still runs stays what it was.
+// rejected is taken up for a new enrolment, of which her family hears; one that still runs stays what it was.
 const stillQuiet = `(enrolments.quiet AND enrolments.status NOT IN ('CANCELLED', 'REJECTED'))`
-
-// acceptClashes keeps what the coach accepts by confirming a plan although something in it is at the time of an enrolment that came with a copy: the
-// warning, as with any clash she accepts, and that it was she.
-func acceptClashes(ctx context.Context, tx pgx.Tx, now time.Time, by, student, planID string, plan *epochsv1.Plan) error {
-	for _, en := range plan.Enrolments {
-		if len(en.ClashesWith) == 0 {
-			continue
-		}
-		accepted, err := acceptedNow(ctx, tx, now, student, planID, en.Id)
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE enrolments SET warnings = CASE WHEN $4 = ANY(warnings) THEN warnings ELSE warnings || $4::text END, accepted_causes = $5,
-			       decided_by = $2::uuid, decided_at = $3, updated_at = $3, row_version = row_version + 1
-			WHERE enrolment_id = $1::uuid AND status <> 'PENDING'`, en.Id, by, now, WarnClash, accepted); err != nil {
-			return err
-		}
-	}
-	return nil
-}

@@ -344,16 +344,6 @@ export interface Enrolment {
    * or a guardian picked it.
    */
   enteredByName: string;
-  /**
-   * It came with a copy of the offering, and the family sees it only once the coach confirms the plan (REQ-CUST-ACAD-104). Never sent to the
-   * family.
-   */
-  quiet: boolean;
-  /**
-   * What else in the plan is at the same time as an enrolment that is `quiet`: the titles, for the coach to decide before she confirms the
-   * plan. The family chose without knowing of the enrolment. Empty for any other enrolment, and never sent to the family.
-   */
-  clashesWith: string[];
 }
 
 /** The epoch plan of one student: its state, target band, total workload and enrolments. */
@@ -2228,8 +2218,6 @@ function createBaseEnrolment(): Enrolment {
     decisionComment: "",
     decidedByName: "",
     enteredByName: "",
-    quiet: false,
-    clashesWith: [],
   };
 }
 
@@ -2267,12 +2255,6 @@ export const Enrolment: MessageFns<Enrolment> = {
     }
     if (message.enteredByName !== "") {
       writer.uint32(106).string(message.enteredByName);
-    }
-    if (message.quiet !== false) {
-      writer.uint32(120).bool(message.quiet);
-    }
-    for (const v of message.clashesWith) {
-      writer.uint32(130).string(v!);
     }
     return writer;
   },
@@ -2378,22 +2360,6 @@ export const Enrolment: MessageFns<Enrolment> = {
             message.enteredByName = reader.string();
             continue;
           }
-          case 15: {
-            if (tag !== 120) {
-              break;
-            }
-
-            message.quiet = reader.bool();
-            continue;
-          }
-          case 16: {
-            if (tag !== 130) {
-              break;
-            }
-
-            message.clashesWith.push(reader.string());
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2443,12 +2409,6 @@ export const Enrolment: MessageFns<Enrolment> = {
         : isSet(object.entered_by_name)
         ? globalThis.String(object.entered_by_name)
         : "",
-      quiet: isSet(object.quiet) ? globalThis.Boolean(object.quiet) : false,
-      clashesWith: globalThis.Array.isArray(object?.clashesWith)
-        ? object.clashesWith.map((e: any) => globalThis.String(e))
-        : globalThis.Array.isArray(object?.clashes_with)
-        ? object.clashes_with.map((e: any) => globalThis.String(e))
-        : [],
     };
   },
 
@@ -2487,12 +2447,6 @@ export const Enrolment: MessageFns<Enrolment> = {
     if (message.enteredByName !== "") {
       obj.enteredByName = message.enteredByName;
     }
-    if (message.quiet !== false) {
-      obj.quiet = message.quiet;
-    }
-    if (message.clashesWith?.length) {
-      obj.clashesWith = message.clashesWith;
-    }
     return obj;
   },
 
@@ -2512,8 +2466,6 @@ export const Enrolment: MessageFns<Enrolment> = {
     message.decisionComment = object.decisionComment ?? "";
     message.decidedByName = object.decidedByName ?? "";
     message.enteredByName = object.enteredByName ?? "";
-    message.quiet = object.quiet ?? false;
-    message.clashesWith = object.clashesWith?.map((e) => e) || [];
     return message;
   },
 };

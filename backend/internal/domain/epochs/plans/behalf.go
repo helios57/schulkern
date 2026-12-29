@@ -175,16 +175,16 @@ func (s *Service) onBehalfSubmitted(ctx context.Context, tx pgx.Tx, p session.Pr
 		SubjectKind: audit.KindStudent, SubjectID: student, Field: "epoch", After: epoch}); err != nil {
 		return err
 	}
-	// A plan with nothing but what came with a copy is empty for the family (REQ-CUST-ACAD-104): they hear of it when it is confirmed.
-	var unseen []string
-	if empty, err := catalog.PlanUnseen(ctx, tx, planID); err != nil {
+	// Of a plan with nothing but what came with a copy the family hears when it is confirmed (REQ-CUST-ACAD-104).
+	var untold []string
+	if quiet, err := catalog.PlanQuiet(ctx, tx, planID); err != nil {
 		return err
-	} else if empty {
-		if unseen, err = s.family(ctx, tx, now, student); err != nil {
+	} else if quiet {
+		if untold, err = s.family(ctx, tx, now, student); err != nil {
 			return err
 		}
 	}
-	return s.tellBehalf(ctx, tx, p, now, student, "", epoch, outcomeBehalfSubmitted, unseen...)
+	return s.tellBehalf(ctx, tx, p, now, student, "", epoch, outcomeBehalfSubmitted, untold...)
 }
 
 // tellBehalf writes the notice to the student's circle (herself, her guardians with custody or academic

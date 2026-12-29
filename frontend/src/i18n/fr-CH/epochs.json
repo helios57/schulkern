@@ -995,7 +995,5 @@
   "taken.reason.clash": "a déjà un autre module à ce moment",
   "taken.reason.level": "les inscriptions de ce niveau ne sont pas copiées",
   "taken.reason.confirmed": "le plan est déjà confirmé, le coach décide",
-  "coach.cell.quiet": "Copié : la famille le voit quand tu confirmes le plan.",
-  "coach.cell.clashes": "En même temps que {titles}. Décide avant de confirmer ce qui reste.",
   "specials": "Journées spéciales"
 }

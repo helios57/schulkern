@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { EnrolmentStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { option, showDay } from '../../fixtures/behalf';
 import { withRpc } from '../../fixtures/catalog';
@@ -15,8 +14,8 @@ import {
 import { LEO, NORA, PRIMARY, UPPER } from '../../fixtures/enrol-rules';
 import { signIn, useSession } from '../../fixtures/login';
 import { noticeList } from '../../fixtures/unlock';
-import { enrolAll, noraAccepts } from '../../fixtures/planner';
-import { moduleId, myPlan, offer } from '../../fixtures/warnings';
+import { noraAccepts } from '../../fixtures/planner';
+import { moduleId, offer } from '../../fixtures/warnings';
 import { PETRA } from '../../fixtures/weekplans';
 
 // UJ-17.S216, S217, S218, S219 (slice 2F.34, #559, feature epochs, boards Epochs and TakenAlong; REQ-CUST-ACAD-104, REQ-CUST-ACAD-105): Petra Lang,
@@ -199,7 +198,7 @@ test.describe('UJ-17 copying an epoch with its enrolments', () => {
     await shot('UJ-17.S218', 'Epochs', petra);
   });
 
-  test('Nora chooses for a time that a copied module she does not see takes: she hears nothing of it, and the coach decides @UJ-17.S219 @phone', async ({
+  test('Nora hears nothing of a copied module before her coach confirms the plan @UJ-17.S219 @phone', async ({
     page,
     newPage,
     server,
@@ -207,50 +206,44 @@ test.describe('UJ-17 copying an epoch with its enrolments', () => {
     shot,
   }) => {
     const world = await copyWorld(server, page, (admin) => allowCopy(admin, UPPER));
-    const pottery = await withRpc(page, server, async (admin) => {
-      await copyEpoch(admin, world.epoch2, world.epoch3);
-      await releaseDrafts(admin, world.epoch3, 'Holzwerkstatt I');
-      return offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
-        epochId: world.epoch3,
-        weekday: 2,
-        firstWindow: 1,
-        lastWindow: 1,
-      });
-    });
     // The enrolment of Epoch 3 is open.
     await server.clock.set('2026-12-08T10:00:00+01:00');
     await server.quiesce();
     const nora = await newPage();
     await noraAccepts(page, nora, server, mail);
-    await enrolAll(nora, server, [pottery]);
+    const before = await noticeList(nora);
+    await server.quiesce();
+    const mails = (await mail.to(NORA.email)).length;
+    await withRpc(page, server, async (admin) => {
+      await copyEpoch(admin, world.epoch2, world.epoch3);
+      await releaseDrafts(admin, world.epoch3, 'Holzwerkstatt I');
+    });
+    await server.quiesce();
+    expect(await noticeList(nora)).toEqual(before);
+
+    // It stands in her plan, and she submits it.
     await nora.goto(`/plan?epoch=${world.epoch3}`);
     await showDay(nora, 2);
-    // Both are offerings she can choose; one is hers.
-    await expect(option(nora, 2, 1, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
-    await expect(option(nora, 2, 1, 'Holzwerkstatt I')).toHaveAttribute('aria-checked', 'false');
-    await withRpc(nora, server, async (rpc) => {
-      const { enrolments } = await myPlan(rpc, world.epoch3);
-      expect(enrolments.map((e) => [e.offeringId, e.status, e.warnings])).toEqual([
-        [pottery, EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED, []],
-      ]);
-    });
+    await expect(option(nora, 2, 1, 'Holzwerkstatt I')).toHaveAttribute('aria-checked', 'true');
     await shot('UJ-17.S219', 'Planner', nora);
+    await nora.getByTestId('plan.submit').click();
+    await expect(nora.getByTestId('plan.state')).toHaveText('Eingereicht');
 
-    // Lukas Meier, her coach, sees both, and which one the family does not know.
+    // Lukas Meier, her coach, confirms it, below the minimum of her level.
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     await lukas.goto(`/coachees?epoch=${world.epoch3}`);
     await lukas.getByTestId('coach.row').filter({ hasText: NORA.name }).click();
-    await expect(lukas.getByTestId('coach.cell.quiet')).toHaveText(
-      'Mitkopiert: Die Familie sieht es, wenn du den Plan bestätigst.',
-    );
-    await expect(lukas.getByTestId('coach.cell.clashes')).toHaveText(
-      'Zur gleichen Zeit wie Töpfern. Entscheide vor dem Bestätigen, was bleibt.',
-    );
-    // Nothing of it is cut off, on the phone either.
-    const cut = (chip: Element) =>
-      chip.scrollWidth > chip.clientWidth || chip.clientWidth > chip.parentElement!.clientWidth;
-    expect(await lukas.getByTestId('coach.cell.clashes').evaluate(cut)).toBe(false);
+    await lukas.getByTestId('coach.reason').fill('So abgemacht.');
     await shot('UJ-17.S219', 'CoachPlans', lukas);
+    await server.quiesce();
+    expect(await noticeList(nora)).toEqual(before);
+    expect(await mail.to(NORA.email)).toHaveLength(mails);
+    await lukas.getByTestId('coach.confirm').click();
+    await expect(lukas.getByTestId('coach.detail.state')).toHaveText('Bestätigt');
+    await server.quiesce();
+    const after = await noticeList(nora);
+    expect(after).toHaveLength(before.length + 1);
+    expect(after).toContain(`Plan bestätigt: ${NORA.firstName}, Epoche 3.`);
   });
 });

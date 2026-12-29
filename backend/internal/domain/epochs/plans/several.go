@@ -113,7 +113,7 @@ type pupil struct {
 	pending bool
 	// owns: the class teacher coaches the student, so the warnings are hers.
 	owns bool
-	// quiet: the family does not see it before the coach confirms the plan (REQ-CUST-ACAD-104).
+	// quiet: the family hears nothing of it before the coach confirms the plan (REQ-CUST-ACAD-104).
 	quiet bool
 	// over: the place is over the maximum, as the (at+1)th.
 	over bool

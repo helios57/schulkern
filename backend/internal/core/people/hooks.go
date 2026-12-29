@@ -142,9 +142,9 @@ type Teaches struct{ Teacher, Student string }
 type TaughtGroup struct {
 	ID, Name string
 	Students []string
-	// Unseen are those of the Students whose family does not see yet that they take part (REQ-CUST-ACAD-104). What the program sends by itself to
-	// everybody taking part leaves them out until the family sees it; what a person sends reaches them too.
-	Unseen []string
+	// Quiet are those of the Students whose family hears nothing of it yet (REQ-CUST-ACAD-104). What the program sends by itself to everybody
+	// taking part leaves them out until then; what a person sends reaches them too.
+	Quiet []string
 }
 
 // Teaching is who teaches whom in the school year of the day, of all enabled features.

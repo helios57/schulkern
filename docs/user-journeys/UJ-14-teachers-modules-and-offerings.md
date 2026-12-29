@@ -164,7 +164,7 @@
 
 ### `UJ-14.S46` — Take One Offering Over With Its Enrolments
 1. **Action:** Leo and Nora are in `UP-04`'s *Holzwerkstatt I* of Epoch 2. On `2026-10-12` he looks at its card; the school admin allows it for Leo's level; he ticks *Einschreibungen mitkopieren*, clicks *Aus Epoche 2 übernehmen* and then *Freigeben* (screens: `Modules`).
-2. **Expected:** While no level allows it there is no checkbox. The draft says *1 Kind kommt mit*: Nora's level does not allow it. The office's page of the offering has no list to download until it is released. After the release Leo is enrolled for `UP-04`, and `UP-01` finds nothing in his plan of Epoch 3.
+2. **Expected:** While no level allows it there is no checkbox. The draft says *1 Kind kommt mit*: Nora's level does not allow it. The office's page of the offering has no list to download until it is released. Before the release `UP-01` finds nothing in Leo's plan of Epoch 3; after it the module stands there, and she has no notice of it.
 
 ## Edge Cases
 

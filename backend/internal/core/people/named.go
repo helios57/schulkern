@@ -30,9 +30,6 @@ import (
 //   - a command of hers that names nobody runs in the whole school, so that everybody concerned is told and nothing is lost; what it answers with a
 //     list of children is read again in the school without the child (Again).
 // Which tables and records are about a child says the schema itself.
-//
-// The same views keep from a family what the school has not shown it yet (Hidden.Unseen), in every read and in every command it makes: for the family
-// it does not exist, so no answer, warning, count or error can speak of it. This is the one place that decides it.
 
 // Hidden says what the schema cannot say: when a row of a table is about children although no column names them. The conditions are SQL on the row
 // {t}; {students} are the children kept from the reader.
@@ -41,9 +38,6 @@ type Hidden struct {
 	// View hides the row from her reads: every child it is about is kept from her. Record is whether a request may not name it: one of them is, or where
 	// the command leaves the child out itself, every one.
 	View, Record string
-	// Unseen hides the row from the family of a child until the school shows it, and from nobody else: SQL on the row {t} with the person {reader} on {day}
-	// (an enrolment that came with a copy, REQ-CUST-ACAD-104).
-	Unseen string
 }
 
 // coreHidden are those of core.
@@ -79,12 +73,7 @@ type (
 	keptOutKey struct{} // the children this very call reads without
 	keptForKey struct{} // the children kept from the caller of a command
 	askedKey   struct{} // the account of a caller from whom nobody was kept when her command began
-	readsKey   struct{} // the call only reads (authz.Reads)
-	familyKey  struct{} // the account of a member of the staff whose call runs as that of a family
 )
-
-// family are the roles of a family.
-const family = authz.RoleGuardian | authz.RoleStudentOS
 
 // readKept reads whom the restrictions keep from the account from today on, also one that begins later.
 func readKept(ctx context.Context, db Querier, now time.Time, userID string) (keptOut, error) {
@@ -144,13 +133,9 @@ func Asking(ctx context.Context, do func(tx pgx.Tx) error) func(tx pgx.Tx) error
 }
 
 // Reading is the Guard of what is read without an RPC: a file of a feature, the calendar link. It returns the context to read in. A guardian and
-// nothing else reads by the rules of the feature, like the RPCs of authz.OpenToNamed. Whoever is not known to be of the team reads as a family, so an
-// address without an account behind it (the calendar the office made for a child, an empty p) says no more than the family may read.
+// nothing else reads by the rules of the feature, like the RPCs of authz.OpenToNamed. An address without an account behind it (the calendar
+// the office made for a child) has an empty p.
 func (x *Keeper) Reading(ctx context.Context, db Querier, p session.Principal) (context.Context, error) {
-	ctx = context.WithValue(ctx, readsKey{}, true)
-	if p.Device == "" && (p.Roles&family != 0 || !p.Roles.Staff()) {
-		ctx = context.WithValue(ctx, familyKey{}, familyID(p))
-	}
 	if p.Device != "" || p.UserID == "" || p.Roles == authz.RoleGuardian {
 		return ctx, nil
 	}
@@ -228,11 +213,6 @@ func (s *schema) question(more map[string]Hidden, command bool) string {
 	return `SELECT ` + strings.Join(parts, " OR ")
 }
 
-// unseen tells whether a feature has rows that no family sees yet.
-func (x *Keeper) unseen() bool {
-	return x.hooks != nil && slices.ContainsFunc(x.hooks.hidden, func(h Hidden) bool { return h.Unseen != "" })
-}
-
 func (x *Keeper) hidden() map[string]Hidden {
 	out := map[string]Hidden{}
 	for _, h := range coreHidden {
@@ -250,83 +230,17 @@ func (x *Keeper) hidden() map[string]Hidden {
 const keptConn = "schulkern.kept"
 
 type keptViews struct {
-	signature string // for whom they were written last: the children kept out, or familyViews
-	reader    string // the person who reads as a family, and the day
+	signature string // the children kept out, for whom they were written last
 	front     bool
-	named     bool // they keep out the children of the signature now
 }
-
-// familyViews is the signature of the views of a family: the same for every person, the setting schulkern.reader says who reads.
-const familyViews = "family"
 
 // The views stand in front of the tables, or behind them, where no name finds them: the schema of the temporary objects is the last one then. The setting
 // tells a query that somebody named reads, although the restriction itself is not there (core notify). The changed path also makes the statements the
 // connection has prepared look for their tables again.
-const viewsBehind = `SELECT set_config('schulkern.named', '', false), set_config('schulkern.reader', '', false), set_config('search_path', 'public, pg_temp', false)`
-
-// viewsInFront puts them in front for a reader (an ID and a day, or nothing for somebody who is no family).
-func viewsInFront(named bool, reader string) string {
-	by, day, _ := strings.Cut(reader, " ")
-	is := ""
-	if named {
-		is = "yes"
-	}
-	return `SELECT set_config('schulkern.named', '` + is + `', false), set_config('schulkern.reader', '` + by + `', false), set_config('schulkern.day', '` + day +
-		`', false), set_config('search_path', 'pg_temp, public', false)`
-}
-
-// isNamed is whether somebody named reads: the views of a named person serve a family too, and then leave out only what no family sees yet. A connection that
-// was never told counts as hers.
-const isNamed = `current_setting('schulkern.named', true) IS DISTINCT FROM ''`
-
-// unseen is the condition of the rows of a table that the reader of the connection does not see as the family of a child.
-func unseen(h Hidden, as string) string {
-	return strings.NewReplacer("{t}", as, "{reader}", `nullif(current_setting('schulkern.reader', true), '')::uuid`,
-		"{day}", `nullif(current_setting('schulkern.day', true), '')::date`).Replace(h.Unseen)
-}
-
-// familyOf is who reads or acts as the family of a child on this connection: a guardian or a student in every call, and whoever works at the school too
-// where the guard says so. It is an ID as the database writes it with the day, "" for the staff, a shared tablet and a job, which has no person at all.
-func (x *Keeper) familyOf(ctx context.Context) string {
-	id, ok := ctx.Value(familyKey{}).(string)
-	if !ok {
-		p, person := session.PrincipalFrom(ctx)
-		if !person || p.Device != "" || p.Roles.Staff() {
-			return ""
-		}
-		id = familyID(p)
-	}
-	return id + " " + x.clock.Now().In(clock.Zurich).Format(time.DateOnly)
-}
-
-// anyFamily is the reader who is the family of every child (the function student_family): what no family sees yet does not exist for it.
-const anyFamily = "00000000-0000-0000-0000-000000000000"
-
-// familyID is as whom somebody reads who is not of the team: a guardian or a student as herself, everybody else as the family of every child.
-func familyID(p session.Principal) string {
-	if p.Roles&family == 0 {
-		return anyFamily
-	}
-	return readerID(p.UserID)
-}
-
-// readerID is an account as the database writes it; one that is none is the family of every child.
-func readerID(user string) string {
-	by, err := uuid.Parse(user)
-	if err != nil {
-		return anyFamily
-	}
-	return by.String()
-}
-
-// asFamily marks a call of a member of the staff who is a family too (accountRoles): what she reads, and what a guardian may do, runs without what no
-// family sees yet, also about her own child in her view as staff. A command of the staff alone works on everything.
-func asFamily(ctx context.Context, p session.Principal, method string) context.Context {
-	if p.Device == "" && (session.AccountRoles(ctx)&family != 0 || p.ViaAPIKey()) && (authz.Reads(method) || authz.OpenToNamed(method)) {
-		return context.WithValue(ctx, familyKey{}, readerID(p.UserID))
-	}
-	return ctx
-}
+const (
+	viewsInFront = `SELECT set_config('schulkern.named', 'yes', false), set_config('search_path', 'pg_temp, public', false)`
+	viewsBehind  = `SELECT set_config('schulkern.named', '', false), set_config('search_path', 'public, pg_temp', false)`
+)
 
 // schema is what the database says about its tables.
 type schema struct {
@@ -522,41 +436,20 @@ func (s *schema) views(k keptOut, more map[string]Hidden) string {
 			at := "t0." + quoted(c.name)
 			switch {
 			case name == "users" && slices.Contains(masked, c.name):
-				at, plain = `CASE WHEN `+isNamed+` AND `+in("t0.user_id", ids.users)+` THEN ''::`+c.typ+` ELSE `+at+` END AS `+quoted(c.name), false
+				at, plain = `CASE WHEN `+in("t0.user_id", ids.users)+` THEN ''::`+c.typ+` ELSE `+at+` END AS `+quoted(c.name), false
 			case c.typ == "uuid[]":
-				at, plain = `CASE WHEN `+isNamed+` AND `+at+` && `+ids.everybody+` THEN ARRAY(SELECT x FROM unnest(`+at+`) x WHERE NOT `+in("x", ids.everybody)+`) ELSE `+at+` END AS `+quoted(c.name), false
+				at, plain = `CASE WHEN `+at+` && `+ids.everybody+` THEN ARRAY(SELECT x FROM unnest(`+at+`) x WHERE NOT `+in("x", ids.everybody)+`) ELSE `+at+` END AS `+quoted(c.name), false
 			}
 			columns = append(columns, at)
 		}
-		late := unseen(more[name], "t0")
-		if cond == "" && late == "" && plain {
+		if cond == "" && plain {
 			continue
 		}
 		out.WriteString(`CREATE OR REPLACE TEMP VIEW ` + quoted(name) + ` AS SELECT ` + strings.Join(columns, ", ") + ` FROM public.` + quoted(name) + ` t0`)
 		if cond != "" {
-			out.WriteString(` WHERE (` + isNamed + ` AND (` + cond + `)) IS NOT TRUE`)
-			if late != "" {
-				out.WriteString(` AND (` + late + `) IS NOT TRUE`)
-			}
-		} else if late != "" {
-			out.WriteString(` WHERE (` + late + `) IS NOT TRUE`)
+			out.WriteString(` WHERE (` + cond + `) IS NOT TRUE`)
 		}
 		out.WriteString("; ")
-	}
-	return out.String()
-}
-
-// familyViews writes the views of a family: the tables with rows no family sees yet, and nothing else.
-func (s *schema) familyViews(more map[string]Hidden) string {
-	var out strings.Builder
-	for _, name := range s.names {
-		if late := unseen(more[name], "t0"); late != "" {
-			columns := make([]string, len(s.tables[name].columns))
-			for i, c := range s.tables[name].columns {
-				columns[i] = "t0." + quoted(c.name)
-			}
-			out.WriteString(`CREATE TEMP VIEW ` + quoted(name) + ` AS SELECT ` + strings.Join(columns, ", ") + ` FROM public.` + quoted(name) + ` t0 WHERE (` + late + `) IS NOT TRUE; `)
-		}
 	}
 	return out.String()
 }

@@ -170,8 +170,8 @@ func TestSpecialDay_secondTeacherKeepsHers(t *testing.T) {
 	}
 }
 
-// An offering that came with a copy is unseen by the family until the plan is confirmed: when it is dropped, the coach hears and the child does not.
-func TestSpecialDay_droppedUnseen(t *testing.T) {
+// Of an offering that came with a copy the family hears nothing until the plan is confirmed: when it is dropped, the coach hears and the child does not.
+func TestSpecialDay_droppedQuiet(t *testing.T) {
 	s := newSite(t)
 	admin := s.staff(authz.RoleSchoolAdmin)
 	anna := s.student("Anna Nussbaum")
@@ -192,7 +192,7 @@ func TestSpecialDay_droppedUnseen(t *testing.T) {
 		s.exec(`DELETE FROM notifications`)
 		must[[]*epochsv1.SpecialClash](t)(s.cover(d, usual, func(r *epochsv1.SetOfferingCoverRequest) { r.Dropped = true }))
 		if a, b := s.told(account), s.told(coach); a != x.child || b != "dropped" {
-			t.Errorf("unseen %v: the child heard %q, her coach %q", x.quiet, a, b)
+			t.Errorf("quiet %v: the child heard %q, her coach %q", x.quiet, a, b)
 		}
 		must[[]*epochsv1.SpecialClash](t)(s.cover(d, usual, func(r *epochsv1.SetOfferingCoverRequest) {}))
 	}

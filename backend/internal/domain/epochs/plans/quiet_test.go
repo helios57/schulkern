@@ -6,24 +6,28 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// Who reads an enrolment that came with a copy, and when it is one no more (REQ-CUST-ACAD-104).
+// Who hears of an enrolment that came with a copy, and when (REQ-CUST-ACAD-104).
 
-// copied releases Theater of Epoch 3 with its three children, unseen by their families, and returns it; then the window of the epoch is open.
+// copied releases Theater of Epoch 3 with its three children, whose families hear nothing of it, and returns it; then the window of the epoch is open.
 func (c *copySite) copied() string {
 	c.t.Helper()
 	if _, err := c.copyEpoch(c.admin, true); err != nil {
@@ -49,7 +53,7 @@ func (c *copySite) takeOut(offering string, students ...string) {
 	}
 	if n := c.count(`SELECT count(*)::integer FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE en.offering_id = $1::uuid AND pl.student_id = ANY($2::uuid[]) AND en.quiet AND en.status = 'CANCELLED'`,
 		offering, students); n != len(students) {
-		c.t.Fatalf("%d taken out and unseen, want %d", n, len(students))
+		c.t.Fatalf("%d taken out and quiet, want %d", n, len(students))
 	}
 }
 
@@ -77,15 +81,15 @@ func TestQuiet_theTeacherTeachesHer(t *testing.T) {
 	}
 	want := slices.Sorted(slices.Values(c.three))
 	inTheater := func(g people.TaughtGroup) bool { return g.ID == theater }
-	if i := slices.IndexFunc(groups, inTheater); i < 0 || !slices.Equal(groups[i].Students, want) || !slices.Equal(groups[i].Unseen, want) {
-		t.Errorf("the groups of the teacher: %v, want %v in Theater, all unseen by their families", groups, want)
+	if i := slices.IndexFunc(groups, inTheater); i < 0 || !slices.Equal(groups[i].Students, want) || !slices.Equal(groups[i].Quiet, want) {
+		t.Errorf("the groups of the teacher: %v, want %v in Theater, all quiet", groups, want)
 	}
 	// Once the coach has confirmed the plan, what the program sends by itself reaches her family too.
 	c.confirm(c.nora)
 	if groups, err = (plans.Facts{}).TaughtGroups(t.Context(), c.pool, day, teacher); err != nil {
 		t.Fatal(err)
 	}
-	if i := slices.IndexFunc(groups, inTheater); i < 0 || !slices.Equal(groups[i].Students, want) || len(groups[i].Unseen) != 2 || slices.Contains(groups[i].Unseen, c.nora) {
+	if i := slices.IndexFunc(groups, inTheater); i < 0 || !slices.Equal(groups[i].Students, want) || len(groups[i].Quiet) != 2 || slices.Contains(groups[i].Quiet, c.nora) {
 		t.Errorf("the groups after the plan was confirmed: %v", groups)
 	}
 	// Epoch 2 has them too: without it only the copied enrolments say so.
@@ -109,67 +113,8 @@ func (c *copySite) confirm(student string) {
 	}
 }
 
-// What came with the copy and was removed before the coach confirms the plan never shows to the family, not even as withdrawn.
-func TestQuiet_removedBeforeThePlanIsConfirmed(t *testing.T) {
-	t.Parallel()
-	c := newCopySite(t)
-	theater := c.copied()
-	pottery := c.draft("Töpfern")
-	c.release(c.admin, pottery, "besprochen")
-	running, err := time.Parse(time.DateOnly, c.id(`SELECT (lower(active_period) + 7)::text FROM epochs WHERE epoch_id = $1::uuid`, c.epoch3))
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.clock.Set(running.Add(9 * time.Hour))
-	c.takeOut(theater, c.nora)
-	if got := c.id(`SELECT cancel_reason FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid`, c.nora, theater); got != "WITHDRAWN" {
-		t.Fatalf("removed in the running epoch: %s", got)
-	}
-	c.confirm(c.nora)
-	// rows are those of hers that the connection of her family has.
-	rows := func() (list string) {
-		t.Helper()
-		if err := c.pool.QueryRow(c.noraCtx, `SELECT coalesce(string_agg(en.status, ', ' ORDER BY en.status), '') FROM enrolments en JOIN epoch_plans pl USING (plan_id)
-			WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid`, c.nora, c.epoch3).Scan(&list); err != nil {
-			t.Fatal(err)
-		}
-		return list
-	}
-	if got := rows(); got != "CONFIRMED" {
-		t.Errorf("the family finds %q, want the one module that is left", got)
-	}
-	// The family knows a confirmed plan, also when all that is left in it is a copied module that was rejected.
-	c.exec(`UPDATE enrolments SET quiet = true, status = 'REJECTED', decision_comment = 'Zu viel' WHERE offering_id = $1::uuid`, pottery)
-	c.exec(`UPDATE enrolments SET status = 'CANCELLED', cancel_reason = 'REMOVED', cancelled_at = $2 WHERE offering_id = $1::uuid`, theater, running)
-	plan, err := c.site.svc.GetPlan(c.noraCtx, &epochsv1.GetPlanRequest{StudentId: c.nora, EpochId: c.epoch3})
-	if err != nil || plan.Plan.State != epochsv1.PlanState_PLAN_STATE_CONFIRMED || len(plan.Plan.Enrolments) != 0 {
-		t.Errorf("the plan of the family: %v %v", plan, err)
-	}
-}
-
-// The team's timetable of the child marks it too; her family's does not.
-func TestQuiet_theTimetable(t *testing.T) {
-	t.Parallel()
-	c := newCopySite(t)
-	theater := c.copied()
-	for who, x := range map[string]struct {
-		ctx  context.Context
-		want bool
-	}{"the coach": {c.lukas, true}, "the mother": {c.mirjam, false}, "Nora": {c.noraCtx, false}} {
-		got, err := plans.NewTimetableService(c.site.svc).GetTimetable(x.ctx, &epochsv1.GetTimetableRequest{EpochId: c.epoch3, StudentId: c.nora})
-		if err != nil {
-			t.Fatal(err)
-		}
-		marked := slices.ContainsFunc(got.Enrolments, func(en *epochsv1.TimetableEnrolment) bool { return en.OfferingId == theater })
-		if shown := slices.ContainsFunc(got.Offerings, func(o *epochsv1.Offering) bool { return o.Id == theater }); !shown || marked != x.want {
-			t.Errorf("%s: the offering is shown %v, marked as hers %v, want %v", who, shown, marked, x.want)
-		}
-	}
-}
-
-// Nobody but the connection of a family leaves a copied enrolment out: a query with a filter of its own hides it from the team as well. The one exception
-// asks whom to invite to a survey, which is the family, in a job without a reader.
-func TestQuiet_noQueryHidesItFromTheTeam(t *testing.T) {
+// No list leaves a copied enrolment out: only who hears of it differs. The one filter in a query asks whom to invite to a survey, which is a notice.
+func TestQuiet_noQueryHidesIt(t *testing.T) {
 	t.Parallel()
 	filter := regexp.MustCompile(`NOT (\w+\.)?quiet\b`)
 	var found []string
@@ -190,18 +135,10 @@ func TestQuiet_noQueryHidesItFromTheTeam(t *testing.T) {
 	}
 }
 
-// A child whose copied enrolment was taken out and who is enrolled anew is enrolled like any other: her family sees it and is told. Each way of the
+// A child whose copied enrolment was taken out and who is enrolled anew is enrolled like any other, and her family is told. Each way of the
 // staff to enrol her takes up the old row; one that is still running stays what it is.
 func TestQuiet_enrolledAnew(t *testing.T) {
 	t.Parallel()
-	sees := func(t *testing.T, c *copySite, offering string) bool {
-		t.Helper()
-		got, err := c.site.svc.GetPlan(c.noraCtx, &epochsv1.GetPlanRequest{StudentId: c.nora, EpochId: c.epoch3})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return slices.ContainsFunc(got.Plan.Enrolments, func(en *epochsv1.Enrolment) bool { return en.OfferingId == offering })
-	}
 	t.Run("over the maximum", func(t *testing.T) {
 		t.Parallel()
 		c := newCopySite(t)
@@ -212,8 +149,8 @@ func TestQuiet_enrolledAnew(t *testing.T) {
 		if _, err := plans.NewAdminService(c.site.svc).EnrolOverMaximum(c.admin, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: theater, StudentId: c.nora, Reason: "besprochen"}); err != nil {
 			t.Fatal(err)
 		}
-		if got := c.state(theater, c.nora); got != "CONFIRMED" || !sees(t, c, theater) || c.notices(c.noraUser, plans.KindStaffEnrolment) != 1 {
-			t.Errorf("%s, she sees it %v, %d notices", got, sees(t, c, theater), c.notices(c.noraUser, plans.KindStaffEnrolment))
+		if got := c.state(theater, c.nora); got != "CONFIRMED" || c.notices(c.noraUser, plans.KindStaffEnrolment) != 1 {
+			t.Errorf("%s, %d notices", got, c.notices(c.noraUser, plans.KindStaffEnrolment))
 		}
 	})
 	t.Run("on the waitlist", func(t *testing.T) {
@@ -227,8 +164,8 @@ func TestQuiet_enrolledAnew(t *testing.T) {
 		if _, err := c.site.svc.Enrol(c.admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: theater, StudentId: c.nora}); err != nil {
 			t.Fatal(err)
 		}
-		if got := c.state(theater, c.nora); got != "WAITLISTED" || !sees(t, c, theater) || c.notices(c.noraUser, plans.KindStaffEnrolment) != 1 {
-			t.Errorf("%s, she sees it %v, %d notices", got, sees(t, c, theater), c.notices(c.noraUser, plans.KindStaffEnrolment))
+		if got := c.state(theater, c.nora); got != "WAITLISTED" || c.notices(c.noraUser, plans.KindStaffEnrolment) != 1 {
+			t.Errorf("%s, %d notices", got, c.notices(c.noraUser, plans.KindStaffEnrolment))
 		}
 	})
 	t.Run("a place over the maximum for one who waits", func(t *testing.T) {
@@ -240,53 +177,237 @@ func TestQuiet_enrolledAnew(t *testing.T) {
 		if _, err := plans.NewAdminService(c.site.svc).EnrolOverMaximum(c.admin, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: theater, StudentId: c.nora, Reason: "besprochen"}); err != nil {
 			t.Fatal(err)
 		}
-		if got := c.state(theater, c.nora); got != "CONFIRMED quiet" || sees(t, c, theater) {
-			t.Errorf("%s, she sees it %v", got, sees(t, c, theater))
+		if got := c.state(theater, c.nora); got != "CONFIRMED quiet" {
+			t.Errorf("the enrolment is %s", got)
 		}
 	})
 }
 
-// A plan that holds a choice or a self module of the student beside the copied enrolments is hers: the family hears that it was submitted for her and that it
-// came back, and her planner says so. With nothing of hers it does neither.
+// windowSite is a school in the enrolment window of Epoch 3 whose Theater (Monday) and Töpfern (Tuesday) came from Epoch 2 with the three children;
+// drawing is at the time of neither.
+type windowSite struct {
+	*copySite
+	self                       *plans.SelfModuleService
+	theater3, pottery, drawing string
+}
+
+func newWindowSite(t *testing.T) *windowSite {
+	t.Helper()
+	c := newCopySite(t)
+	w := &windowSite{copySite: c, self: plans.NewSelfModuleService(c.site.svc)}
+	if _, err := c.copyEpoch(c.admin, true); err != nil {
+		t.Fatal(err)
+	}
+	w.theater3, w.pottery = c.draft("Theater"), c.draft("Töpfern")
+	c.release(c.admin, w.theater3, "")
+	c.release(c.admin, w.pottery, "")
+	w.drawing = c.offerInEpoch(3, "Zeichnen", 4, 1, 1, 0)
+	c.clock.Set(time.Date(2026, 12, 8, 10, 0, 0, 0, clock.Zurich))
+	return w
+}
+
+// The family hears that a plan was submitted for it and that it came back once it did something with it: a choice, a self module, or the submission
+// itself. Of a plan with nothing but what came with the copy it hears neither.
 func TestQuiet_theFamilyHearsOfAPlanOfItsOwn(t *testing.T) {
 	t.Parallel()
-	for _, x := range []struct{ name, own string }{{"nothing of hers", ""}, {"an offering she chose", "offering"}, {"a self module", "self"}} {
+	for _, x := range []struct {
+		name, own       string
+		submitted, back int
+	}{{"nothing of hers", "", 0, 0}, {"an offering she chose", "offering", 1, 1}, {"a self module", "self", 1, 1}, {"she submits it herself", "submits", 0, 1}} {
 		t.Run(x.name, func(t *testing.T) {
 			t.Parallel()
-			u := newUnseenSite(t, true)
-			c := u.copySite
+			c := newWindowSite(t)
+			by := c.lukas
+			var err error
 			switch x.own {
 			case "offering":
-				if _, err := c.enrol(c.noraCtx, u.drawing, ""); err != nil {
-					t.Fatal(err)
-				}
+				_, err = c.enrol(c.noraCtx, c.drawing, "")
 			case "self":
-				if _, err := u.self.ProposeSelfModule(c.noraCtx, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), EpochId: c.epoch3, Fields: fields("Podcast", 10, 3, 1)}); err != nil {
-					t.Fatal(err)
-				}
+				_, err = c.self.ProposeSelfModule(c.noraCtx, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), EpochId: c.epoch3, Fields: fields("Podcast", 10, 3, 1)})
+			case "submits":
+				by = c.noraCtx
 			}
-			want := 0
-			if x.own != "" {
-				want = 1
-			}
-			c.exec(`DELETE FROM notifications`)
-			if _, err := c.site.svc.SubmitPlan(c.lukas, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), EpochId: c.epoch3, StudentId: c.nora}); err != nil {
+			if err != nil {
 				t.Fatal(err)
 			}
-			if n := c.notices(c.noraUser, plans.KindStaffEnrolment); n != want {
-				t.Errorf("%d notices that it was submitted for her, want %d", n, want)
+			c.exec(`DELETE FROM notifications`)
+			req := &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), EpochId: c.epoch3}
+			if x.own != "submits" {
+				req.StudentId = c.nora
+			}
+			if _, err := c.site.svc.SubmitPlan(by, req); err != nil {
+				t.Fatal(err)
+			}
+			if n := c.notices(c.noraUser, plans.KindStaffEnrolment); n != x.submitted {
+				t.Errorf("%d notices that it was submitted for her, want %d", n, x.submitted)
 			}
 			if _, err := c.coach.ReturnPlan(c.lukas, &epochsv1.ReturnPlanRequest{IdempotencyKey: key(), StudentId: c.nora, EpochId: c.epoch3, Note: "Bitte noch einmal ansehen."}); err != nil {
 				t.Fatal(err)
 			}
-			got, err := c.site.svc.GetPlan(c.noraCtx, &epochsv1.GetPlanRequest{StudentId: c.nora, EpochId: c.epoch3})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if n, note := c.notices(c.noraUser, plans.KindPlanReturned), got.Plan.Returned; n != want || note != (want == 1) {
-				t.Errorf("%d notices that it came back, want %d; her planner says so: %v", n, want, note)
+			if n := c.notices(c.noraUser, plans.KindPlanReturned); n != x.back {
+				t.Errorf("%d notices that it came back, want %d", n, x.back)
 			}
 		})
+	}
+}
+
+// @UJ-17.E222
+// Every way a change reaches an enrolment that came with a copy, one after the other: on a level where she enrols herself and on one where only the coach
+// does, her family hears of none before the coach confirms the plan, and of each after it. Nora and her brother Leo came with the copy; their mother is one.
+func TestQuiet_everyNoticeWithAndWithoutTheConfirmation(t *testing.T) {
+	t.Parallel()
+	for _, x := range []struct {
+		name            string
+		coach, confirms bool
+	}{{"she enrols herself", false, false}, {"only the coach enrols", true, false}, {"the plan is confirmed", false, true}, {"only the coach enrols, the plan is confirmed", true, true}} {
+		t.Run(x.name, func(t *testing.T) {
+			t.Parallel()
+			c := newWindowSite(t)
+			ctx := t.Context()
+			family := []string{c.noraUser, c.user("mirjam@example.ch")}
+			heard := func() []string {
+				t.Helper()
+				rows, err := c.pool.Query(ctx, `SELECT DISTINCT kind FROM notifications WHERE user_id = ANY($1::uuid[]) ORDER BY 1`, family)
+				if err != nil {
+					t.Fatal(err)
+				}
+				list, err := pgx.CollectRows(rows, pgx.RowTo[string])
+				if err != nil {
+					t.Fatal(err)
+				}
+				return list
+			}
+			if n := c.count(`SELECT count(*)::integer FROM notifications WHERE user_id = ANY($1::uuid[]) AND related_id = ANY($2::uuid[])`, family, []string{c.theater3, c.pottery}); n != 0 {
+				t.Errorf("the family heard of the release %d times", n)
+			}
+			if x.coach {
+				c.set(c.noraLevel, false, false)
+				c.set(c.leoLevel, false, false)
+			}
+			if x.confirms {
+				c.confirm(c.nora)
+				c.confirm(c.leo)
+			}
+			// The same children take part in Epoch 2, which says nothing here.
+			c.exec(`DELETE FROM enrolments en USING module_offerings o WHERE o.offering_id = en.offering_id AND o.epoch_id = $1::uuid`, c.epoch2)
+			// is puts the enrolment of a child into a state the way needs, as the coach left it.
+			is := func(offering, student, state string) {
+				t.Helper()
+				c.exec(`UPDATE enrolments SET status = $3, warnings = CASE WHEN $3 = 'PENDING' THEN '{RULE_AGREEMENT}'::text[] ELSE '{}' END,
+					draw_position = CASE WHEN $3 = 'WAITLISTED' THEN 1 END, cancelled_at = CASE WHEN $3 = 'CANCELLED' THEN $4::timestamptz END, cancel_reason = CASE WHEN $3 = 'CANCELLED' THEN 'REMOVED' END
+					WHERE offering_id = $1::uuid AND plan_id IN (SELECT plan_id FROM epoch_plans WHERE student_id = $2::uuid)`, offering, student, state, c.clock.Now())
+			}
+			enrolment := func(offering, student string) string {
+				return c.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE en.offering_id = $1::uuid AND pl.student_id = $2::uuid`, offering, student)
+			}
+			for _, way := range []struct {
+				name string
+				do   func() error
+			}{
+				{"another time of the offering", func() error {
+					f := c.fieldsOf(c.admin, c.theater3)
+					f.Weekday, f.FirstWindow, f.LastWindow = 5, 1, 1
+					return second(c.off.UpdateOffering(c.admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: c.theater3, Fields: f, OverrideReason: "besprochen"}))
+				}},
+				{"another time of the block", func() error {
+					return pgx.BeginFunc(ctx, c.pool, func(tx pgx.Tx) error {
+						return offerings.Effects{}.Changed(ctx, tx, []settings.WindowChange{{GridID: c.grid, Weekday: 2, Position: 1, OldStart: "08:15", OldEnd: "09:45", Start: "08:30", End: "10:00"}}, "", "", c.clock.Now())
+					})
+				}},
+				{"an agreement", func() error {
+					is(c.pottery, c.nora, "PENDING")
+					return second(c.site.svc.DecideEnrolment(c.lukas, &epochsv1.DecideEnrolmentRequest{IdempotencyKey: key(), EnrolmentId: enrolment(c.pottery, c.nora), Accept: true}))
+				}},
+				{"the draw", func() error {
+					c.exec(`UPDATE module_offerings SET max_participants = 1 WHERE offering_id = $1::uuid`, c.pottery)
+					for _, st := range c.three {
+						is(c.pottery, st, "REQUESTED")
+					}
+					c.drawn3()
+					return nil
+				}},
+				{"a place that became free", func() error {
+					is(c.pottery, c.mael, "CONFIRMED")
+					is(c.pottery, c.leo, "CANCELLED")
+					is(c.pottery, c.nora, "WAITLISTED")
+					return second(c.site.svc.Withdraw(c.admin, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: enrolment(c.pottery, c.mael), StudentId: c.mael, OverrideReason: "besprochen"}))
+				}},
+				{"a place over the maximum", func() error {
+					is(c.pottery, c.mael, "CONFIRMED")
+					is(c.pottery, c.nora, "WAITLISTED")
+					return second(plans.NewAdminService(c.site.svc).EnrolOverMaximum(c.admin, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: c.pottery, StudentId: c.nora, Reason: "besprochen"}))
+				}},
+				{"a removal by the coach", func() error {
+					return second(c.site.svc.Withdraw(c.lukas, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: enrolment(c.theater3, c.nora), StudentId: c.nora, OverrideReason: "besprochen"}))
+				}},
+				{"the offering is cancelled", func() error {
+					return second(c.off.CancelOffering(c.admin, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: c.pottery, OverrideReason: "besprochen"}))
+				}},
+			} {
+				c.exec(`DELETE FROM notifications`)
+				if err := way.do(); err != nil {
+					t.Fatalf("%s: %v", way.name, err)
+				}
+				if got := heard(); (len(got) > 0) != x.confirms {
+					t.Errorf("%s: the family heard %q", way.name, got)
+				}
+			}
+		})
+	}
+}
+
+// Whoever tells the circle or the family of a child something asks whether the enrolment is quiet: a notice about an enrolment goes through
+// catalog.EnrolledCircle, quietFamily or hearing. What else asks for a circle is listed here with its reason, so a new way to tell cannot forget it.
+func TestQuiet_whoeverTellsTheFamilyAsks(t *testing.T) {
+	t.Parallel()
+	asks := regexp.MustCompile(`\b(?:CircleOf\(ctx|(?:s|a\.s|c\.s)\.family\(ctx)`)
+	want := map[string]string{
+		"../catalog/scopes.go":         "4 the rule itself, a personal offering, and live events",
+		"../completions/notes.go":      "1 a live event",
+		"../completions/selfmodule.go": "1 a live event of a self module, which no copy brings",
+		"../daysheet/team.go":          "1 a right, nobody is told",
+		"../evaluation/levels.go":      "1 a right, nobody is told",
+		"../modules/hours.go":          "1 a loss in confirmed plans",
+		"../offerings/windows.go":      "1 those with an enrolment that is not quiet, or a self module",
+		"../plans/admin.go":            "1 without quietFamily",
+		"../plans/behalf.go":           "3 a swap in a confirmed plan, a plan that is quiet (PlanQuiet), and tellCircle without quietFamily",
+		"../plans/coach.go":            "2 a plan that is quiet (PlanQuiet), and the plan itself",
+		"../plans/coaching_move.go":    "1 a live event",
+		"../plans/coaching_save.go":    "1 a live event",
+		"../plans/decide.go":           "1 through hearing",
+		"../plans/draw.go":             "1 hearsResult, not while it is quiet",
+		"../plans/enrolrules.go":       "1 quietFamily itself",
+		"../plans/plantexts.go":        "1 a live event",
+		"../plans/promote.go":          "1 through hearing",
+		"../plans/remark.go":           "1 the remark of the report",
+		"../plans/rules.go":            "2 which grids a grade sees",
+		"../plans/selfmodule.go":       "1 a self module, through hearing",
+		"../plans/several.go":          "1 through hearing, and a copy tells nobody",
+		"../plans/submit.go":           "1 a live event",
+		"../plans/unlock.go":           "1 which grid she sees",
+		"../plans/unlock_many.go":      "1 which grid she sees",
+	}
+	if err := filepath.WalkDir("..", func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		name := filepath.ToSlash(path)
+		if n := len(asks.FindAll(src, -1)); n > 0 || want[name] != "" {
+			if said, _, _ := strings.Cut(want[name], " "); said != strconv.Itoa(n) {
+				t.Errorf("%s asks %d times for the circle of a child, listed are %q: does the family hear of a quiet enrolment there?", name, n, said)
+			}
+			delete(want, name)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for name := range want {
+		t.Errorf("%s is listed and not there", name)
 	}
 }
 

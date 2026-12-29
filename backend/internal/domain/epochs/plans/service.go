@@ -510,10 +510,8 @@ func plansOf(ctx context.Context, db querier, now time.Time, students []string, 
 	rows, err := db.Query(ctx, `
 		SELECT student_id::text, plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, target_individual, submitted_at, coalesce(coach_note, ''), returned_at IS NOT NULL, override_reason IS NOT NULL,
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = returned_by), ''),
-		       CASE WHEN state = 'CONFIRMED' THEN coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = confirmed_by), '') ELSE '' END,
-		       plan_unseen(plan_id) AND student_family(student_id, nullif(current_setting('schulkern.reader', true), '')::uuid, $3::date),
-		       EXISTS (SELECT 1 FROM enrolments en WHERE en.plan_id = epoch_plans.plan_id)
-		FROM epoch_plans WHERE student_id = ANY($1::uuid[]) AND epoch_id = $2::uuid`, students, epochID, catalog.Day(now).Format(time.DateOnly))
+		       CASE WHEN state = 'CONFIRMED' THEN coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = confirmed_by), '') ELSE '' END
+		FROM epoch_plans WHERE student_id = ANY($1::uuid[]) AND epoch_id = $2::uuid`, students, epochID)
 	if err != nil {
 		return nil, err
 	}
@@ -522,21 +520,10 @@ func plansOf(ctx context.Context, db querier, now time.Time, students []string, 
 	if _, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (struct{}, error) {
 		var state string
 		var submitted *time.Time
-		var unseen, begun bool
 		p := &epochsv1.Plan{EpochId: epochID}
 		if err := r.Scan(&p.StudentId, &p.Id, &state, &p.TargetMinTenths, &p.TargetMaxTenths, &p.TargetIndividual, &submitted, &p.CoachNote, &p.Returned, &p.Override,
-			&p.ReturnedByName, &p.ConfirmedByName, &unseen, &begun); err != nil {
+			&p.ReturnedByName, &p.ConfirmedByName); err != nil {
 			return struct{}{}, err
-		}
-		if unseen {
-			// Nothing in it is there for her family yet: an empty plan, and one nobody has begun when the family never picked anything.
-			empty := &epochsv1.Plan{StudentId: p.StudentId, EpochId: epochID, State: epochsv1.PlanState_PLAN_STATE_DRAFT,
-				TargetMinTenths: p.TargetMinTenths, TargetMaxTenths: p.TargetMaxTenths, TargetIndividual: p.TargetIndividual}
-			if begun {
-				empty.Id = p.Id
-			}
-			out[p.StudentId] = empty
-			return struct{}{}, nil
 		}
 		p.State = planStates[state]
 		if submitted != nil {
@@ -571,22 +558,21 @@ func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string
 		       `+rankSQL+`,
 		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
-		       `+modules.LivedKind+` = 'STUDY_TIME' OR m.excluded_from_evaluation, m.excluded_from_evaluation, en.quiet
+		       `+modules.LivedKind+` = 'STUDY_TIME' OR m.excluded_from_evaluation, m.excluded_from_evaluation
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		WHERE en.plan_id = ANY($1::uuid[]) AND en.status <> 'CANCELLED'
 		ORDER BY en.created_at, en.enrolment_id`, ids, now)
 	if err != nil {
 		return err
 	}
-	copied := map[string][]*epochsv1.Enrolment{}
-	if _, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (struct{}, error) {
+	_, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (struct{}, error) {
 		var en epochsv1.Enrolment
 		var id, st string
 		var ws int32
 		// uncounted: study time and a module that does not count in the evaluation are no module of the meter; the latter is in no sum.
 		var uncounted, excluded bool
 		if err := r.Scan(&id, &en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.Drawn,
-			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &uncounted, &excluded, &en.Quiet); err != nil {
+			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &uncounted, &excluded); err != nil {
 			return struct{}{}, err
 		}
 		plan := of[id]
@@ -609,47 +595,9 @@ func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string
 			plan.TrialTenths += ws
 		}
 		plan.Enrolments = append(plan.Enrolments, &en)
-		if en.Quiet {
-			copied[id] = append(copied[id], &en)
-		}
 		return struct{}{}, nil
-	}); err != nil {
-		return err
-	}
-	for id, list := range copied {
-		if err := hintClashes(ctx, db, id, list); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// hintClashes says of the enrolments that came with a copy what else in the plan is at the same time. The family has chosen without knowing of them, so
-// nobody has asked about such a clash: the coach decides it before she confirms the plan (REQ-CUST-ACAD-104).
-func hintClashes(ctx context.Context, db querier, planID string, copied []*epochsv1.Enrolment) error {
-	plan, err := planChoices(ctx, db, planID)
-	if err != nil {
-		return err
-	}
-	for _, en := range copied {
-		i := slices.IndexFunc(plan, func(c choice) bool { return c.id == en.Id })
-		if i < 0 {
-			continue
-		}
-		for _, c := range plan {
-			if c.id == en.Id || c.firmness() == 0 || !c.takes(plan[i]) {
-				continue
-			}
-			title := c.title
-			if title == "" {
-				if title, err = titleOf(ctx, db, c.offeringID); err != nil {
-					return err
-				}
-			}
-			en.ClashesWith = append(en.ClashesWith, title)
-		}
-	}
-	return nil
+	})
+	return err
 }
 
 // command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
@@ -1086,12 +1034,6 @@ func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	position := 0
 	if state == Requested {
 		if state, position, err = afterDraw(ctx, tx, req.GetOfferingId(), student, max, now); err != nil {
-			return err
-		}
-	}
-	// What came with a copy is not in `active` for the family: her own pick of the offering takes its row, and is hers from now on.
-	if !staff {
-		if _, err := tx.Exec(ctx, `SELECT enrolment_picked($1::uuid, $2::uuid)`, planID, req.GetOfferingId()); err != nil {
 			return err
 		}
 	}

@@ -10,17 +10,6 @@ import (
 	"github.com/helios57/schulkern/backend/cmd/schulkern-e2e/server"
 )
 
-// @UJ-17.E223
-func TestQuiet_theFamilyGetsTheSameAnswersToEveryCall(t *testing.T) {
-	t.Parallel()
-	server.QuietAnswers(t)
-}
-
-func TestQuiet_everyCalendarAddress(t *testing.T) {
-	t.Parallel()
-	server.QuietCalendars(t)
-}
-
 // @UJ-07.E21
 func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 	t.Parallel()

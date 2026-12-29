@@ -113,7 +113,7 @@ func TestAnnouncements_toAnOffering(t *testing.T) {
 	}
 }
 
-// What the program sends by itself leaves out a child whose family does not see yet that she takes part (REQ-CUST-ACAD-104): the event, the consent form
+// What the program sends by itself leaves out a child whose family hears nothing yet of her taking part (REQ-CUST-ACAD-104): the event, the consent form
 // and the conferences reach it on the first morning after the coach confirmed the plan. What the teacher sends to everybody taking part reaches it.
 func TestOffering_whatTheProgramSendsByItself(t *testing.T) {
 	s := newSite(t)
@@ -121,8 +121,8 @@ func TestOffering_whatTheProgramSendsByItself(t *testing.T) {
 	leo, mael, anna := s.student("Leo", "Keller"), s.student("Mael", "Wyss"), s.student("Anna", "Nussbaum")
 	s.exec(`UPDATE classes SET class_teacher_user_id = NULL WHERE class_teacher_user_id = $1::uuid`, s.user(daniel))
 	holz, chor := key(), key()
-	teaches := func(wood, choir, unseen []string) {
-		s.groups = map[string][]people.TaughtGroup{s.user(daniel): {{ID: holz, Name: "Holzwerkstatt, E1", Students: wood, Unseen: unseen}, {ID: chor, Name: "Chor, E1", Students: choir}}}
+	teaches := func(wood, choir, quiet []string) {
+		s.groups = map[string][]people.TaughtGroup{s.user(daniel): {{ID: holz, Name: "Holzwerkstatt, E1", Students: wood, Quiet: quiet}, {ID: chor, Name: "Chor, E1", Students: choir}}}
 	}
 	teaches([]string{leo}, []string{anna}, nil)
 	to := &commv1.Audience{Kind: offering, Ids: []string{holz, chor}}

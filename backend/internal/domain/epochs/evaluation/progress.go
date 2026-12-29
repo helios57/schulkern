@@ -144,7 +144,7 @@ func (s *Service) NotifyParents(ctx context.Context, req *epochsv1.NotifyParents
 		if len(list) == 0 || openOf(list) > 0 {
 			return status.Error(codes.FailedPrecondition, "completions_open")
 		}
-		if len(seenOf(list)) == 0 {
+		if len(heardOf(list)) == 0 {
 			return status.Error(codes.FailedPrecondition, "plan_not_confirmed")
 		}
 		b := notify.NewBatch(p.UserID, now)

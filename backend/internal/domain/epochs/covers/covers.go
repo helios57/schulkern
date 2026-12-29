@@ -179,7 +179,7 @@ func (c Cover) toChildren(ctx context.Context, db catalog.DB, now time.Time, b *
 		if err != nil {
 			return err
 		}
-		// An enrolment that came with a copy is unseen by the family until her plan is confirmed.
+		// Of an enrolment that came with a copy the family hears nothing until her plan is confirmed.
 		circle, err := catalog.EnrolledCircle(ctx, db, command.Today(now), id, c.offering)
 		if err != nil {
 			return err
