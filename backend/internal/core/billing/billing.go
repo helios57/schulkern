@@ -13,24 +13,11 @@ import (
 	"errors"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
-
-// ErrInvoiced is the refusal of a CSV export while the feature finance turns the lines into invoices.
-var ErrInvoiced = errors.New("billing: the lines go into the invoices of finance")
-
-// Sink says who takes the lines. The zero value is ready: the CSV of the feature that wrote them.
-type Sink struct{ invoiced atomic.Bool }
-
-// Invoice is called at start by the feature that turns the lines into invoices; from then on no CSV takes a line.
-func (s *Sink) Invoice() { s.invoiced.Store(true) }
-
-// Invoiced reports whether a feature turns the lines into invoices. A nil Sink has none.
-func (s *Sink) Invoiced() bool { return s != nil && s.invoiced.Load() }
 
 // Querier is a transaction or a pool.
 type Querier interface {

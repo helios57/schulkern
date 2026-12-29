@@ -34,9 +34,6 @@ func lockRows(ctx context.Context, db Querier, sql string, args ...any) error {
 	return rows.Err()
 }
 
-// FamilyChanges returns the FamilyChangeService of the same installation.
-func (s *Service) FamilyChanges() *FamilyChanges { return &FamilyChanges{people: s} }
-
 // AddLifecycle registers a feature's Lifecycle.
 func (h *Hooks) AddLifecycle(x Lifecycle) { h.lifecycles = append(h.lifecycles, x) }
 
@@ -240,13 +237,6 @@ func (s *Service) WithHandovers(f func(ctx context.Context, db Querier) ([]*core
 	return s
 }
 
-// WithInvoices sets what tells whether a feature turns the billable lines into invoices (billing.Sink, ADR-24): only then finance has
-// something to check when a family changes (slice 9B.2).
-func (s *Service) WithInvoices(f func() bool) *Service {
-	s.invoiced = f
-	return s
-}
-
 // WithHalfDays sets the hooks of the half-days, for the person who collects a child (slice 9B.2); they are filled while the features start.
 func (s *Service) WithHalfDays(h WeekAttendance) *Service {
 	s.halfDays = h
@@ -284,7 +274,7 @@ func (s *Service) OnFactsChanged(fn func(userIDs []string)) *Service {
 // NewService returns the service. domain is the public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN;
 // "" allows every address).
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain) *Service {
-	return &Service{pool: pool, clock: c, log: log, domain: domain, wake: func() {}, endSessions: func([]string) {}, factsChanged: func([]string) {}, invoiced: func() bool { return false }}
+	return &Service{pool: pool, clock: c, log: log, domain: domain, wake: func() {}, endSessions: func([]string) {}, factsChanged: func([]string) {}}
 }
 
 // Attach gives the service what account locks need: the mailer and the job runner of the neutral

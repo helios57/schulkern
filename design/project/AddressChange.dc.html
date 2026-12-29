@@ -109,8 +109,7 @@ a{color:inherit}
       </header>
       <div class="sk-split" style="row-gap: 20px">
         <ul class="sk-list" aria-label="Aufgaben" style="margin-bottom: 16px">
-          <a href="#adresse" aria-current="{{cur1}}" onClick="{{go_f1}}"><span class="sk-list-main"><span class="sk-list-title">Sandra Wyss</span><span class="sk-list-meta sk-num">Neue Adresse ab 01.03.2027</span></span><sc-if value="{{f1}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if><sc-if value="{{f2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></sc-if><sc-if value="{{f3}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if></a>
-          <a href="#vertrag" aria-current="{{cur2}}" onClick="{{go_f3}}"><span class="sk-list-main"><span class="sk-list-title">Vertrag Mael Wyss</span><span class="sk-list-meta sk-num">Vertrag prüfen · seit 11.01.2027</span></span><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></a>
+          <a href="#adresse" aria-current="true" onClick="{{go_f1}}"><span class="sk-list-main"><span class="sk-list-title">Sandra Wyss</span><span class="sk-list-meta sk-num">Neue Adresse ab 01.03.2027</span></span><sc-if value="{{f1}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if><sc-if value="{{f2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></sc-if></a>
         </ul>
         <sc-if value="{{addr}}" hint-placeholder-val="{{ false }}">
           <section class="sk-sheet" aria-labelledby="ac-det" style="display: flex; flex-direction: column; gap: 16px; padding: clamp(12px, 4cqw, 20px); min-width: 0">
@@ -134,22 +133,13 @@ a{color:inherit}
             <sc-if value="{{f2}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Bestätigt von Thomas Frei. Sandra Wyss wurde informiert.</span></div></sc-if>
           </section>
         </sc-if>
-        <sc-if value="{{f3}}" hint-placeholder-val="{{ false }}">
-          <section class="sk-sheet" aria-labelledby="ac-con" style="display: flex; flex-direction: column; gap: 16px; padding: clamp(12px, 4cqw, 20px); min-width: 0">
-            <div class="sk-cluster"><h2 class="sk-h2" id="ac-con" style="flex: 1 1 200px">Vertrag Mael Wyss prüfen</h2><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></div>
-            <p style="margin: 0">Die Rechte von Reto Wyss haben am 11.01.2027 geändert. Die Abrechnung ist unverändert.</p>
-            <dl class="sk-kv"><dt>Schuldner heute</dt><dd>Reto Wyss 50 %, Sandra Wyss 50 %</dd><dt>Nächste Rechnung</dt><dd class="sk-num">01.02.2027 für März 2027</dd></dl>
-            <p class="sk-sm sk-muted" style="margin: 0">Den Grund der Änderung sieht nur die Schulleitung.</p>
-            <div class="sk-actions" style="justify-content: flex-end"><a class="sk-btn" href="Tariffs.dc.html">Vertrag öffnen</a><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_f1}}">Geprüft</button></div>
-          </section>
-        </sc-if>
       </div>
     </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Eltern: erfassen","options":["Eltern: erfassen","Eltern: Hausnummer im Strassenfeld","Eltern: zu bestätigen","Eltern: bestätigt","Finanzen: Adresse bestätigen","Finanzen: Adresse bestätigt","Finanzen: Vertrag prüfen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Eltern: erfassen","options":["Eltern: erfassen","Eltern: Hausnummer im Strassenfeld","Eltern: zu bestätigen","Eltern: bestätigt","Finanzen: Adresse bestätigen","Finanzen: Adresse bestätigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -158,7 +148,7 @@ class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
-    const V = {"Eltern: erfassen": "e1", "Eltern: Hausnummer im Strassenfeld": "e2", "Eltern: zu bestätigen": "e3", "Eltern: bestätigt": "e4", "Finanzen: Adresse bestätigen": "f1", "Finanzen: Adresse bestätigt": "f2", "Finanzen: Vertrag prüfen": "f3"};
+    const V = {"Eltern: erfassen": "e1", "Eltern: Hausnummer im Strassenfeld": "e2", "Eltern: zu bestätigen": "e3", "Eltern: bestätigt": "e4", "Finanzen: Adresse bestätigen": "f1", "Finanzen: Adresse bestätigt": "f2"};
     const P = this.props.ansicht ?? 'Eltern: erfassen';
     if (this._p !== P) { this._p = P; this.state.view = P; }
     const now = V[this.state.view] || 'e1';
@@ -170,14 +160,12 @@ class Component extends DCLogic {
     };
     Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
     out.fam = ["e1", "e2", "e3", "e4"].includes(now);
-    out.fin = ["f1", "f2", "f3"].includes(now);
+    out.fin = ["f1", "f2"].includes(now);
     out.form = ["e1", "e2"].includes(now);
     out.status = ["e3", "e4"].includes(now);
     out.addr = ["f1", "f2"].includes(now);
     out.street = ({"e2": "Seestrasse 3", "*": "Seestrasse"})[now] ?? "Seestrasse";
     out.house = ({"e2": "", "*": "3"})[now] ?? "3";
-    out.cur1 = ({"f3": "false", "*": "true"})[now] ?? "true";
-    out.cur2 = ({"f3": "true", "*": "false"})[now] ?? "false";
     return out;
   }
 }

@@ -33,8 +33,8 @@ func (s *Service) say(ctx context.Context, tx pgx.Tx, b inbox, t thread, text st
 	var id string
 	asFamily := b.asFamily(t)
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO messages (thread_id, author_user_id, from_family, body, urgent, sent_at, for_user_id) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, NULLIF($7, '')::uuid)
-		RETURNING message_id::text`, t.id, b.p.UserID, asFamily, text, asFamily && t.kind == withDuty, b.now, t.cover).Scan(&id); err != nil {
+		INSERT INTO messages (thread_id, author_user_id, from_family, body, sent_at, for_user_id) VALUES ($1::uuid, $2::uuid, $3, $4, $5, NULLIF($6, '')::uuid)
+		RETURNING message_id::text`, t.id, b.p.UserID, asFamily, text, b.now, t.cover).Scan(&id); err != nil {
 		return "", err
 	}
 	if err := messageFiles.give(ctx, tx, b.p, id, files); err != nil {
@@ -140,12 +140,12 @@ func (s *Service) deliver(ctx context.Context, tx pgx.Tx, now time.Time, id stri
 	}
 	var t thread
 	var author string
-	var urgent, fromFamily, automatic bool
+	var fromFamily, automatic bool
 	if err := tx.QueryRow(ctx, `
 		SELECT t.thread_id::text, t.student_id::text, t.kind, t.family_user_id::text, coalesce(l.user_id::text, ''), coalesce(lu.first_name || ' ' || lu.last_name, ''),
-		       coalesce(m.author_user_id::text, ''), m.urgent, m.from_family, m.automatic
+		       coalesce(m.author_user_id::text, ''), m.from_family, m.automatic
 		FROM messages m JOIN threads t USING (thread_id) LEFT JOIN thread_participants l ON l.thread_id = t.thread_id AND l.leads LEFT JOIN users lu ON lu.user_id = l.user_id
-		WHERE m.message_id = $1::uuid`, id).Scan(&t.id, &t.student, &t.kind, &t.familyUser, &t.lead, &t.leadName, &author, &urgent, &fromFamily, &automatic); err != nil {
+		WHERE m.message_id = $1::uuid`, id).Scan(&t.id, &t.student, &t.kind, &t.familyUser, &t.lead, &t.leadName, &author, &fromFamily, &automatic); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // the child or the guardian was deleted, and the conversation with her
 		}
@@ -223,7 +223,7 @@ func (s *Service) deliver(ctx context.Context, tx pgx.Tx, now time.Time, id stri
 	for _, user := range before {
 		delete(told, user)
 	}
-	if err := s.tell(ctx, tx, now, t, author, urgent, told); err != nil {
+	if err := s.tell(ctx, tx, now, t, author, told); err != nil {
 		return err
 	}
 	if fromFamily && missed {
@@ -260,19 +260,16 @@ func (s *Service) deliver(ctx context.Context, tx pgx.Tx, now time.Time, id stri
 }
 
 // tell writes the notices of a message that has arrived; told says for whom a person reads it, "" for herself.
-func (s *Service) tell(ctx context.Context, tx pgx.Tx, now time.Time, t thread, author string, urgent bool, told map[string]string) error {
+func (s *Service) tell(ctx context.Context, tx pgx.Tx, now time.Time, t thread, author string, told map[string]string) error {
 	batch := notify.NewBatch(author, now)
 	for _, user := range keys(told) {
 		n := notify.Notice{Kind: KindMessage, SubjectKind: notify.SubjectStudent, SubjectID: t.student, RelatedID: t.id}
-		switch {
-		case urgent:
-			n.Kind = KindUrgent
-		case told[user] != "":
+		if told[user] != "" {
 			// Her right ends with the absence, so this one leads to her messages and not to the conversation.
 			n.Kind, n.Params.Subject = KindMessageFor, told[user]
 		}
-		if user != t.familyUser && (t.kind == withFinance || t.kind == withDuty) {
-			// Finance and whoever is on duty see no student in their notices (authz.SeesStudent), so theirs name none.
+		if user != t.familyUser && t.kind == withFinance {
+			// Finance sees no student in its notices (authz.SeesStudent), so these name none.
 			n.SubjectKind, n.SubjectID = notify.SubjectAccount, user
 		}
 		if _, err := batch.Add(ctx, tx, n, user); err != nil {

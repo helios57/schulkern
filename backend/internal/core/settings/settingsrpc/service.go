@@ -963,9 +963,6 @@ func (s *Service) section(p session.Principal, req *corev1.SaveSchoolSettingsReq
 			}
 			return append(changes, more...), nil
 		}, nil
-	case *corev1.SaveSchoolSettingsRequest_WorkloadBands:
-		// The bands are set per level (epochs.v1 SaveLevelWorkloadBands, slice 2D.25); this section would change nothing.
-		return nil, status.Error(codes.InvalidArgument, "workload_bands")
 	}
 	return nil, status.Error(codes.InvalidArgument, "section")
 }
@@ -1127,9 +1124,6 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 		out.GradeLabels = append(out.GradeLabels, &corev1.GradeLabel{Grade: int32(l.Grade), Label: l.Label})
 	}
 	out.RoleNames = RoleNamesProto(a.RoleNames)
-	for _, b := range a.Bands {
-		out.WorkloadBands = append(out.WorkloadBands, &corev1.WorkloadBand{FromTenths: int32(b.From), ToTenths: int32(b.To)})
-	}
 	return out
 }
 

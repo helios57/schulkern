@@ -14,7 +14,6 @@ var actionRows = map[Action]string{
 	ActionPickupRead:            "Pickup restriction (court or KESB): record, change, end",
 	ActionPickupRestrict:        "Pickup restriction (court or KESB): record, change, end",
 	ActionPickupList:            "Pickup verification & restrictions",
-	ActionFamilyChanges:         "Changes in a family: check the contract",
 	ActionStaffRecovery:         "Roles, staff lifecycle, guardian links and flags, account locks",
 	ActionRosterSync:            "Roster import/sync, exports, pupil lists",
 	ActionOthersCalendars:       "Calendar links of other people",

@@ -3,7 +3,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GetThreadFormResponse, Recipient, RecipientKind } from '../../../gen/schulkern/comm/v1/messages';
 import { Role } from '../../../gen/schulkern/core/v1/session';
-import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
 import { checked, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -16,7 +15,7 @@ import { arrivalNote, recipientName, refused } from './message-labels';
 import { MessageChoice, MessagesApi, NO_CHOICE } from './messages.api';
 
 /** Who a recipient is, as the value of the select. */
-const keyOf = (r: Recipient) => `${r.kind}:${r.userId || r.duty}`;
+const keyOf = (r: Recipient) => `${r.kind}:${r.userId}`;
 
 const isTeacher = (r: Recipient) => r.kind === RecipientKind.RECIPIENT_KIND_TEACHER;
 
@@ -79,14 +78,8 @@ export class NewMessagePage {
       : [],
   );
   protected readonly adminToo = this.withTeacher;
-  protected readonly urgent = computed(() => this.to()?.kind === RecipientKind.RECIPIENT_KIND_DUTY);
   protected readonly note = computed(() => {
     const to = this.to();
-    if (to?.dutyUntil)
-      return this.i18n.t('comm.msg.duty.goes', {
-        names: to.onDuty.join(', '),
-        time: zurichTime(to.dutyUntil.toISOString()),
-      });
     if (!to) return '';
     const co = this.colleagues().find((r) => r.userId === this.co());
     const today = this.session.me()?.today;
@@ -166,7 +159,7 @@ export class NewMessagePage {
       const id = await this.api.start(draft, {
         view,
         studentId: this.student(),
-        recipient: Recipient.fromPartial({ kind: to.kind, userId: to.userId, duty: to.duty }),
+        recipient: Recipient.fromPartial({ kind: to.kind, userId: to.userId }),
         coTeacherId: this.colleagues().some((r) => r.userId === this.co()) ? this.co() : '',
         withAdmin: this.adminToo() && this.withAdmin(),
         topic: draft.topic().trim(),

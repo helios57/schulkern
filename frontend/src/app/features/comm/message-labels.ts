@@ -27,7 +27,6 @@ const PLACES: Readonly<Record<number, I18nKey>> = {
 /** Why nobody would read another message, with the way forward. */
 export const CLOSED: Readonly<Record<number, I18nKey>> = {
   [ThreadClosed.THREAD_CLOSED_TEACHER]: 'comm.msg.closed.teacher',
-  [ThreadClosed.THREAD_CLOSED_DUTY]: 'comm.msg.closed.duty',
   [ThreadClosed.THREAD_CLOSED_FAMILY]: 'comm.msg.closed.family',
 };
 
@@ -63,11 +62,9 @@ export function sideName(i18n: I18n, kind: RecipientKind, name: string): string 
 
 export const withName = (i18n: I18n, r: ThreadRow) => sideName(i18n, r.withKind, r.with);
 
-/** "Lukas Meier (Klassenlehrperson, Coach)", "Hort (im Dienst bis 18:30)". */
+/** "Lukas Meier (Klassenlehrperson, Coach)". */
 export function recipientName(i18n: I18n, r: Recipient): string {
   const name = sideName(i18n, r.kind, r.name);
-  if (r.kind === RecipientKind.RECIPIENT_KIND_DUTY)
-    return i18n.t('comm.msg.duty', { name, time: r.dutyUntil ? zurichTime(r.dutyUntil.toISOString()) : '' });
   if (r.parts.length === 0) return name;
   return `${name} (${r.parts.map((p) => i18n.t(PARTS[p] ?? 'comm.msg.part.subject')).join(', ')})`;
 }
@@ -128,7 +125,6 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
   student: 'comm.msg.error.recipient',
   co_teacher_id: 'comm.msg.error.recipient',
   teacher_gone: 'comm.msg.closed.teacher',
-  duty_over: 'comm.msg.closed.duty',
   family_gone: 'comm.msg.closed.family',
 };
 

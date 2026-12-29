@@ -335,6 +335,7 @@ message GradeCount {
 // The settings of the school as a whole. The usage counts of rooms, subjects, windows and grids are filled
 // only for the school admin.
 message SchoolSettings {
+  reserved 9;
   // The name, short name and privacy notice of the school.
   SchoolIdentity school = 1;
   // The school year that holds today (else the next one) with its holidays.
@@ -351,10 +352,6 @@ message SchoolSettings {
   repeated Subject subjects = 7;
   // By weekday and position.
   repeated TimeWindow time_windows = 8;
-  // Deprecated since slice 2D.25: the bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands,
-  // ListLevelWorkloadBands). Still returned from the column school_settings.workload_bands for the previous binary, but no longer
-  // written, shown or used for a plan; it goes with the column in a later change.
-  repeated WorkloadBand workload_bands = 9 [deprecated = true];
   // The levels in the order of their grades (slice 1D.16).
   repeated Level levels = 10;
   // The own grade labels, by grade; a grade without an entry uses the built-in label.
@@ -408,22 +405,6 @@ message RoleName {
 message RoleNameList {
   // A role that is missing or has an empty name gets its built-in name back.
   repeated RoleName names = 1;
-}
-
-// A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
-// are tenths of a WS (155 is 15.5 WS); a fixed value has both the same. The lowest value of all bands is
-// the minimum of a plan.
-message WorkloadBand {
-  // The lowest weekly hours of the band in tenths of a WS (155 is 15.5 WS); above 0.
-  int32 from_tenths = 1;
-  // The highest weekly hours of the band in tenths of a WS; not below from_tenths, at most 999.
-  int32 to_tenths = 2;
-}
-
-// The three bands, saved whole.
-message WorkloadBandList {
-  // The three bands in order; exactly three are required.
-  repeated WorkloadBand bands = 1;
 }
 
 // The whole list of rooms to save.
@@ -507,9 +488,6 @@ message SaveSchoolSettingsRequest {
     SubjectList subjects = 7;
     // The sites, with the classes and rooms that move to another saved site.
     SiteList sites = 8;
-    // Refused since slice 2D.25: INVALID_ARGUMENT "workload_bands". The bands are set per level (epochs.v1
-    // CatalogService SaveLevelWorkloadBands).
-    WorkloadBandList workload_bands = 9;
     // The levels and the own grade labels, both lists whole (slice 1D.16; REQ-CUST-GOV-028; one audit
     // row for each list that changed; live; nobody gets a notice). INVALID_ARGUMENT, with the index of
     // the entry in the request: level_name:<i>, level_range:<i>, level_duplicate:<i>,

@@ -788,7 +788,7 @@ export const MealBillingServiceDefinition = {
   methods: {
     /**
      * The months with lines, the number of new lines of one of them, and the history of these exports.
-     * INVALID_ARGUMENT: month. FAILED_PRECONDITION: invoiced (finance turns the lines into invoices).
+     * INVALID_ARGUMENT: month.
      */
     getMealExport: {
       name: "GetMealExport",
@@ -800,8 +800,7 @@ export const MealBillingServiceDefinition = {
     },
     /**
      * Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once. Without a new line the file
-     * holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason),
-     * invoiced (finance turns the lines into invoices).
+     * holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason).
      */
     exportMealLines: {
       name: "ExportMealLines",

@@ -333,10 +333,6 @@ export class Shell {
   );
   /** The care staff's view starts on who may collect whom (slice 9B.2). */
   protected readonly care = computed(() => this.session.view() === Role.ROLE_CARE_STAFF);
-  /** *Familienänderungen* of finance (slice 9B.2): while a feature sends invoices. */
-  protected readonly familyChanges = computed(
-    () => this.session.view() === Role.ROLE_FINANCE_ADMIN && this.session.features().includes('finance'),
-  );
   /** The DPO's view has the audit trail in its menu (slice 1B.3); the school admin's reaches it from the settings. */
   protected readonly dpo = computed(() => this.session.view() === Role.ROLE_DPO_AUDITOR);
   /** *Zugangsdaten* while the logins feature is on (issue 398): the families, teachers and the office; the DPO reads the log. */
@@ -440,12 +436,6 @@ export class Shell {
       this.weekTasks() && { id: 'weekTasks', link: '/week-plans', icon: 'check', label: 'shell.nav.weekTasks' },
       this.documents() && { id: 'documents', link: '/documents', icon: 'file', label: 'shell.nav.documents' },
       this.post() && { id: 'post', link: '/post', icon: 'mail', label: 'shell.nav.post' },
-      this.familyChanges() && {
-        id: 'familyChanges',
-        link: '/family-changes',
-        icon: 'people',
-        label: 'shell.nav.familyChanges',
-      },
       // The dates of the school year: everybody has some.
       { id: 'dates', link: '/dates', icon: 'calendar', label: 'shell.nav.dates' },
       this.logins() && {

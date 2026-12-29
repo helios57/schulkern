@@ -32,7 +32,7 @@ func Feature() feature.Feature {
 			// The lunch list of a week or a day (slice 7B.7).
 			r.Service(&mealsv1.LunchListService_ServiceDesc, LunchListService{Service: s, Onsite: r.Onsite, Duty: r.Duty})
 			// The lines for the school's own accounting (slice 3A.6).
-			r.Service(&mealsv1.MealBillingService_ServiceDesc, MealBillingService{Service: s, Sink: r.Billing})
+			r.Service(&mealsv1.MealBillingService_ServiceDesc, MealBillingService{Service: s})
 			// The one-time import of the subscriptions (slice 3A.7).
 			r.Service(&mealsv1.MealImportService_ServiceDesc, MealImportService{Service: s})
 			r.Job(JobSettle, s.settleJob)

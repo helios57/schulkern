@@ -287,7 +287,6 @@
   "export.unpaid.many": "{n} positions sans payeur restent en attente: {names}. Elles seront exportées dès qu’un parent aura le droit «Factures».",
   "export.part": "{file} téléchargé: {rows}. Le mois est trop grand pour un fichier: encore {rest}, exporte une nouvelle fois.",
   "export.failed": "L’exportation n’a pas fonctionné. Réessaie.",
-  "export.invoiced": "Les positions des repas de midi figurent sur les factures ; il n’y a rien à exporter.",
   "export.history": "Dernières exportations",
   "export.history.none": "Aucune exportation.",
   "export.what": "Repas de midi {month} (CSV)",

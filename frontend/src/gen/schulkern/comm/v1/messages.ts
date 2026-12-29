@@ -31,8 +31,6 @@ export enum RecipientKind {
   RECIPIENT_KIND_OFFICE = 2,
   /** RECIPIENT_KIND_FINANCE - Finance, for invoices. */
   RECIPIENT_KIND_FINANCE = 3,
-  /** RECIPIENT_KIND_DUTY - Whoever is on a duty that is running; the message is urgent and reaches them at once. */
-  RECIPIENT_KIND_DUTY = 4,
   /** RECIPIENT_KIND_FAMILY - A guardian, or the student herself: the staff write to her. */
   RECIPIENT_KIND_FAMILY = 5,
   UNRECOGNIZED = -1,
@@ -52,9 +50,6 @@ export function recipientKindFromJSON(object: any): RecipientKind {
     case 3:
     case "RECIPIENT_KIND_FINANCE":
       return RecipientKind.RECIPIENT_KIND_FINANCE;
-    case 4:
-    case "RECIPIENT_KIND_DUTY":
-      return RecipientKind.RECIPIENT_KIND_DUTY;
     case 5:
     case "RECIPIENT_KIND_FAMILY":
       return RecipientKind.RECIPIENT_KIND_FAMILY;
@@ -75,8 +70,6 @@ export function recipientKindToJSON(object: RecipientKind): string {
       return "RECIPIENT_KIND_OFFICE";
     case RecipientKind.RECIPIENT_KIND_FINANCE:
       return "RECIPIENT_KIND_FINANCE";
-    case RecipientKind.RECIPIENT_KIND_DUTY:
-      return "RECIPIENT_KIND_DUTY";
     case RecipientKind.RECIPIENT_KIND_FAMILY:
       return "RECIPIENT_KIND_FAMILY";
     case RecipientKind.UNRECOGNIZED:
@@ -141,8 +134,6 @@ export enum ThreadClosed {
   THREAD_CLOSED_UNSPECIFIED = 0,
   /** THREAD_CLOSED_TEACHER - The teacher does not teach the child any more, or has left. */
   THREAD_CLOSED_TEACHER = 1,
-  /** THREAD_CLOSED_DUTY - The duty is over. */
-  THREAD_CLOSED_DUTY = 2,
   /** THREAD_CLOSED_FAMILY - The guardian may not write about the child any more, or the account is locked. */
   THREAD_CLOSED_FAMILY = 3,
   UNRECOGNIZED = -1,
@@ -156,9 +147,6 @@ export function threadClosedFromJSON(object: any): ThreadClosed {
     case 1:
     case "THREAD_CLOSED_TEACHER":
       return ThreadClosed.THREAD_CLOSED_TEACHER;
-    case 2:
-    case "THREAD_CLOSED_DUTY":
-      return ThreadClosed.THREAD_CLOSED_DUTY;
     case 3:
     case "THREAD_CLOSED_FAMILY":
       return ThreadClosed.THREAD_CLOSED_FAMILY;
@@ -175,8 +163,6 @@ export function threadClosedToJSON(object: ThreadClosed): string {
       return "THREAD_CLOSED_UNSPECIFIED";
     case ThreadClosed.THREAD_CLOSED_TEACHER:
       return "THREAD_CLOSED_TEACHER";
-    case ThreadClosed.THREAD_CLOSED_DUTY:
-      return "THREAD_CLOSED_DUTY";
     case ThreadClosed.THREAD_CLOSED_FAMILY:
       return "THREAD_CLOSED_FAMILY";
     case ThreadClosed.UNRECOGNIZED:
@@ -201,9 +187,7 @@ export interface Recipient {
   kind: RecipientKind;
   /** Her account, for a teacher and a family. */
   userId: string;
-  /** The duty, as its feature names it. */
-  duty: string;
-  /** Her name, or that of the duty; empty for the office and finance. */
+  /** Her name; empty for the office and finance. */
   name: string;
   /** What the teacher is to the child. */
   parts: TeacherPart[];
@@ -211,12 +195,6 @@ export interface Recipient {
   quietUntil:
     | Date
     | undefined;
-  /** When the duty ends. */
-  dutyUntil:
-    | Date
-    | undefined;
-  /** Who is on the duty. */
-  onDuty: string[];
   /** She is away until this day, included; unset otherwise. */
   awayUntil:
     | LocalDate
@@ -241,8 +219,6 @@ export interface Message {
   text: string;
   /** Its files. */
   attachments: Attachment[];
-  /** It went to whoever was on duty at once. */
-  urgent: boolean;
   /** When it was sent; for whoever got it later, when it arrived. */
   at:
     | Date
@@ -275,7 +251,7 @@ export interface ThreadRow {
   topic: string;
   /** The child's first name for the family, the whole name for the staff. */
   child: string;
-  /** The other side: the teacher, the family's name, or that of the duty; empty for the office and finance. */
+  /** The other side: the teacher, or the family's name; empty for the office and finance. */
   with: string;
   /** What the other side of a family is; RECIPIENT_KIND_FAMILY for the staff. */
   withKind: RecipientKind;
@@ -291,8 +267,6 @@ export interface ThreadRow {
     | undefined;
   /** There is a message she has not read. */
   unread: boolean;
-  /** The newest message is urgent. */
-  urgent: boolean;
   /** The teacher the caller stands in for here; empty for her own conversations. */
   standsInFor: string;
 }
@@ -311,8 +285,6 @@ export interface ListThreadsResponse {
   threads: ThreadRow[];
   /** There are more. */
   more: boolean;
-  /** The duties the caller is on now. */
-  duties: Recipient[];
   /** The colleagues the caller stands in for today: their name, and until when they are away. */
   standsInFor: Recipient[];
 }
@@ -389,7 +361,7 @@ export interface StartThreadRequest {
   view: Role;
   /** The child it is about. */
   studentId: string;
-  /** Whom it goes to; the kind, with the account or the duty. */
+  /** Whom it goes to; the kind, with the account. */
   recipient:
     | Recipient
     | undefined;
@@ -661,12 +633,9 @@ function createBaseRecipient(): Recipient {
   return {
     kind: 0,
     userId: "",
-    duty: "",
     name: "",
     parts: [],
     quietUntil: undefined,
-    dutyUntil: undefined,
-    onDuty: [],
     awayUntil: undefined,
     deputy: "",
     waits: false,
@@ -681,9 +650,6 @@ export const Recipient: MessageFns<Recipient> = {
     if (message.userId !== "") {
       writer.uint32(18).string(message.userId);
     }
-    if (message.duty !== "") {
-      writer.uint32(26).string(message.duty);
-    }
     if (message.name !== "") {
       writer.uint32(34).string(message.name);
     }
@@ -696,12 +662,6 @@ export const Recipient: MessageFns<Recipient> = {
     }
     if (message.quietUntil !== undefined) {
       Timestamp.encode(toTimestamp(message.quietUntil), writer.uint32(50).fork()).join();
-    }
-    if (message.dutyUntil !== undefined) {
-      Timestamp.encode(toTimestamp(message.dutyUntil), writer.uint32(58).fork()).join();
-    }
-    for (const v of message.onDuty) {
-      writer.uint32(66).string(v!);
     }
     if (message.awayUntil !== undefined) {
       LocalDate.encode(message.awayUntil, writer.uint32(74).fork()).join();
@@ -744,14 +704,6 @@ export const Recipient: MessageFns<Recipient> = {
             message.userId = reader.string();
             continue;
           }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.duty = reader.string();
-            continue;
-          }
           case 4: {
             if (tag !== 34) {
               break;
@@ -784,22 +736,6 @@ export const Recipient: MessageFns<Recipient> = {
             }
 
             message.quietUntil = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.dutyUntil = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.onDuty.push(reader.string());
             continue;
           }
           case 9: {
@@ -846,7 +782,6 @@ export const Recipient: MessageFns<Recipient> = {
         : isSet(object.user_id)
         ? globalThis.String(object.user_id)
         : "",
-      duty: isSet(object.duty) ? globalThis.String(object.duty) : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       parts: globalThis.Array.isArray(object?.parts) ? object.parts.map((e: any) => teacherPartFromJSON(e)) : [],
       quietUntil: isSet(object.quietUntil)
@@ -854,16 +789,6 @@ export const Recipient: MessageFns<Recipient> = {
         : isSet(object.quiet_until)
         ? fromJsonTimestamp(object.quiet_until)
         : undefined,
-      dutyUntil: isSet(object.dutyUntil)
-        ? fromJsonTimestamp(object.dutyUntil)
-        : isSet(object.duty_until)
-        ? fromJsonTimestamp(object.duty_until)
-        : undefined,
-      onDuty: globalThis.Array.isArray(object?.onDuty)
-        ? object.onDuty.map((e: any) => globalThis.String(e))
-        : globalThis.Array.isArray(object?.on_duty)
-        ? object.on_duty.map((e: any) => globalThis.String(e))
-        : [],
       awayUntil: isSet(object.awayUntil)
         ? LocalDate.fromJSON(object.awayUntil)
         : isSet(object.away_until)
@@ -882,9 +807,6 @@ export const Recipient: MessageFns<Recipient> = {
     if (message.userId !== "") {
       obj.userId = message.userId;
     }
-    if (message.duty !== "") {
-      obj.duty = message.duty;
-    }
     if (message.name !== "") {
       obj.name = message.name;
     }
@@ -893,12 +815,6 @@ export const Recipient: MessageFns<Recipient> = {
     }
     if (message.quietUntil !== undefined) {
       obj.quietUntil = message.quietUntil.toISOString();
-    }
-    if (message.dutyUntil !== undefined) {
-      obj.dutyUntil = message.dutyUntil.toISOString();
-    }
-    if (message.onDuty?.length) {
-      obj.onDuty = message.onDuty;
     }
     if (message.awayUntil !== undefined) {
       obj.awayUntil = LocalDate.toJSON(message.awayUntil);
@@ -919,12 +835,9 @@ export const Recipient: MessageFns<Recipient> = {
     const message = createBaseRecipient();
     message.kind = object.kind ?? 0;
     message.userId = object.userId ?? "";
-    message.duty = object.duty ?? "";
     message.name = object.name ?? "";
     message.parts = object.parts?.map((e) => e) || [];
     message.quietUntil = object.quietUntil ?? undefined;
-    message.dutyUntil = object.dutyUntil ?? undefined;
-    message.onDuty = object.onDuty?.map((e) => e) || [];
     message.awayUntil = (object.awayUntil !== undefined && object.awayUntil !== null)
       ? LocalDate.fromPartial(object.awayUntil)
       : undefined;
@@ -942,7 +855,6 @@ function createBaseMessage(): Message {
     fromFamily: false,
     text: "",
     attachments: [],
-    urgent: false,
     at: undefined,
     waiting: [],
     automatic: false,
@@ -969,9 +881,6 @@ export const Message: MessageFns<Message> = {
     }
     for (const v of message.attachments) {
       Attachment.encode(v!, writer.uint32(50).fork()).join();
-    }
-    if (message.urgent !== false) {
-      writer.uint32(56).bool(message.urgent);
     }
     if (message.at !== undefined) {
       Timestamp.encode(toTimestamp(message.at), writer.uint32(66).fork()).join();
@@ -1049,14 +958,6 @@ export const Message: MessageFns<Message> = {
             message.attachments.push(Attachment.decode(reader, reader.uint32()));
             continue;
           }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.urgent = reader.bool();
-            continue;
-          }
           case 8: {
             if (tag !== 66) {
               break;
@@ -1119,7 +1020,6 @@ export const Message: MessageFns<Message> = {
       attachments: globalThis.Array.isArray(object?.attachments)
         ? object.attachments.map((e: any) => Attachment.fromJSON(e))
         : [],
-      urgent: isSet(object.urgent) ? globalThis.Boolean(object.urgent) : false,
       at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
       waiting: globalThis.Array.isArray(object?.waiting) ? object.waiting.map((e: any) => Waiting.fromJSON(e)) : [],
       automatic: isSet(object.automatic) ? globalThis.Boolean(object.automatic) : false,
@@ -1151,9 +1051,6 @@ export const Message: MessageFns<Message> = {
     if (message.attachments?.length) {
       obj.attachments = message.attachments.map((e) => Attachment.toJSON(e));
     }
-    if (message.urgent !== false) {
-      obj.urgent = message.urgent;
-    }
     if (message.at !== undefined) {
       obj.at = message.at.toISOString();
     }
@@ -1180,7 +1077,6 @@ export const Message: MessageFns<Message> = {
     message.fromFamily = object.fromFamily ?? false;
     message.text = object.text ?? "";
     message.attachments = object.attachments?.map((e) => Attachment.fromPartial(e)) || [];
-    message.urgent = object.urgent ?? false;
     message.at = object.at ?? undefined;
     message.waiting = object.waiting?.map((e) => Waiting.fromPartial(e)) || [];
     message.automatic = object.automatic ?? false;
@@ -1302,7 +1198,6 @@ function createBaseThreadRow(): ThreadRow {
     lastOwn: false,
     at: undefined,
     unread: false,
-    urgent: false,
     standsInFor: "",
   };
 }
@@ -1338,9 +1233,6 @@ export const ThreadRow: MessageFns<ThreadRow> = {
     }
     if (message.unread !== false) {
       writer.uint32(80).bool(message.unread);
-    }
-    if (message.urgent !== false) {
-      writer.uint32(88).bool(message.urgent);
     }
     if (message.standsInFor !== "") {
       writer.uint32(98).string(message.standsInFor);
@@ -1441,14 +1333,6 @@ export const ThreadRow: MessageFns<ThreadRow> = {
             message.unread = reader.bool();
             continue;
           }
-          case 11: {
-            if (tag !== 88) {
-              break;
-            }
-
-            message.urgent = reader.bool();
-            continue;
-          }
           case 12: {
             if (tag !== 98) {
               break;
@@ -1493,7 +1377,6 @@ export const ThreadRow: MessageFns<ThreadRow> = {
         : false,
       at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
       unread: isSet(object.unread) ? globalThis.Boolean(object.unread) : false,
-      urgent: isSet(object.urgent) ? globalThis.Boolean(object.urgent) : false,
       standsInFor: isSet(object.standsInFor)
         ? globalThis.String(object.standsInFor)
         : isSet(object.stands_in_for)
@@ -1534,9 +1417,6 @@ export const ThreadRow: MessageFns<ThreadRow> = {
     if (message.unread !== false) {
       obj.unread = message.unread;
     }
-    if (message.urgent !== false) {
-      obj.urgent = message.urgent;
-    }
     if (message.standsInFor !== "") {
       obj.standsInFor = message.standsInFor;
     }
@@ -1558,7 +1438,6 @@ export const ThreadRow: MessageFns<ThreadRow> = {
     message.lastOwn = object.lastOwn ?? false;
     message.at = object.at ?? undefined;
     message.unread = object.unread ?? false;
-    message.urgent = object.urgent ?? false;
     message.standsInFor = object.standsInFor ?? "";
     return message;
   },
@@ -1650,7 +1529,7 @@ export const ListThreadsRequest: MessageFns<ListThreadsRequest> = {
 };
 
 function createBaseListThreadsResponse(): ListThreadsResponse {
-  return { threads: [], more: false, duties: [], standsInFor: [] };
+  return { threads: [], more: false, standsInFor: [] };
 }
 
 export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
@@ -1660,9 +1539,6 @@ export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
     }
     if (message.more !== false) {
       writer.uint32(16).bool(message.more);
-    }
-    for (const v of message.duties) {
-      Recipient.encode(v!, writer.uint32(26).fork()).join();
     }
     for (const v of message.standsInFor) {
       Recipient.encode(v!, writer.uint32(34).fork()).join();
@@ -1699,14 +1575,6 @@ export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
             message.more = reader.bool();
             continue;
           }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.duties.push(Recipient.decode(reader, reader.uint32()));
-            continue;
-          }
           case 4: {
             if (tag !== 34) {
               break;
@@ -1731,7 +1599,6 @@ export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
     return {
       threads: globalThis.Array.isArray(object?.threads) ? object.threads.map((e: any) => ThreadRow.fromJSON(e)) : [],
       more: isSet(object.more) ? globalThis.Boolean(object.more) : false,
-      duties: globalThis.Array.isArray(object?.duties) ? object.duties.map((e: any) => Recipient.fromJSON(e)) : [],
       standsInFor: globalThis.Array.isArray(object?.standsInFor)
         ? object.standsInFor.map((e: any) => Recipient.fromJSON(e))
         : globalThis.Array.isArray(object?.stands_in_for)
@@ -1748,9 +1615,6 @@ export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
     if (message.more !== false) {
       obj.more = message.more;
     }
-    if (message.duties?.length) {
-      obj.duties = message.duties.map((e) => Recipient.toJSON(e));
-    }
     if (message.standsInFor?.length) {
       obj.standsInFor = message.standsInFor.map((e) => Recipient.toJSON(e));
     }
@@ -1764,7 +1628,6 @@ export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
     const message = createBaseListThreadsResponse();
     message.threads = object.threads?.map((e) => ThreadRow.fromPartial(e)) || [];
     message.more = object.more ?? false;
-    message.duties = object.duties?.map((e) => Recipient.fromPartial(e)) || [];
     message.standsInFor = object.standsInFor?.map((e) => Recipient.fromPartial(e)) || [];
     return message;
   },
@@ -4141,8 +4004,8 @@ export const MessagesChanged: MessageFns<MessagesChanged> = {
 
 /**
  * Authorization (PROFILES §3, row "1:1 threads"): a guardian who looks after the child (never an information-only one) and a student for
- * herself; the teachers it was written to while they teach the child; the school admin where the writer lets her read along; the office,
- * finance and whoever is on duty the conversations addressed to them. It is asked at every call: whose right ended reads nothing any more.
+ * herself; the teachers it was written to while they teach the child; the school admin where the writer lets her read along; the office
+ * and finance the conversations addressed to them. It is asked at every call: whose right ended reads nothing any more.
  */
 export type MessageServiceDefinition = typeof MessageServiceDefinition;
 export const MessageServiceDefinition = {
@@ -4181,7 +4044,7 @@ export const MessageServiceDefinition = {
     },
     /**
      * Begins a conversation with its first message. INVALID_ARGUMENT names the field ("topic", "text", "attachments", "recipient",
-     * "co_teacher_id"); PERMISSION_DENIED "student" or "recipient"; FAILED_PRECONDITION "duty_over" when the duty has ended meanwhile.
+     * "co_teacher_id"); PERMISSION_DENIED "student" or "recipient".
      */
     startThread: {
       name: "StartThread",
@@ -4193,7 +4056,7 @@ export const MessageServiceDefinition = {
     },
     /**
      * Writes in a conversation. PERMISSION_DENIED "thread"; INVALID_ARGUMENT "text", "attachments"; FAILED_PRECONDITION with the reason
-     * nobody would read it: "teacher_gone", "duty_over", "family_gone".
+     * nobody would read it: "teacher_gone", "family_gone".
      */
     sendMessage: {
       name: "SendMessage",

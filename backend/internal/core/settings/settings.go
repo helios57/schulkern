@@ -159,8 +159,6 @@ type All struct {
 	Travel []Travel
 	// Grids are the time grids, the default grid first (slice 2D.10).
 	Grids []Grid
-	// Bands are the workload bands (slice 2A.1), in order.
-	Bands []Band
 	// Levels and GradeLabels are the school's levels in the order of their grades and the own labels of
 	// the grades by grade (slice 1D.16).
 	Levels      []Level
@@ -217,9 +215,6 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 		return All{}, err
 	}
 	if err := readLists(ctx, db, &a); err != nil {
-		return All{}, err
-	}
-	if a.Bands, err = readBands(ctx, db); err != nil {
 		return All{}, err
 	}
 	if a.Levels, err = ReadLevels(ctx, db); err != nil {

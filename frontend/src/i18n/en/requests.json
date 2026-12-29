@@ -56,7 +56,6 @@
   "dashboard.one": "1 open request",
   "dashboard.other": "{n} open requests",
   "dashboard.oldest": "the oldest waits with {owner}",
-  "nav": "Requests",
   "what.withdrawSelf": "{student} would like to be removed from “{module}”.",
   "kind.cancel": "Cancel an offering",
   "kind.absence": "Absence for days that are over",

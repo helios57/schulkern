@@ -106,8 +106,4 @@ export class MessagesPage {
   protected deputy(a: Recipient): string {
     return this.i18n.t('comm.msg.deputy', { name: a.name, day: numericDate(a.awayUntil) });
   }
-
-  protected duty(d: Recipient): string {
-    return this.i18n.t('comm.msg.onDuty', { name: d.name, time: zurichTime(d.dutyUntil!.toISOString()) });
-  }
 }

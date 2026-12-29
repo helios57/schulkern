@@ -40,8 +40,6 @@ const (
 	RecipientKind_RECIPIENT_KIND_OFFICE RecipientKind = 2
 	// Finance, for invoices.
 	RecipientKind_RECIPIENT_KIND_FINANCE RecipientKind = 3
-	// Whoever is on a duty that is running; the message is urgent and reaches them at once.
-	RecipientKind_RECIPIENT_KIND_DUTY RecipientKind = 4
 	// A guardian, or the student herself: the staff write to her.
 	RecipientKind_RECIPIENT_KIND_FAMILY RecipientKind = 5
 )
@@ -53,7 +51,6 @@ var (
 		1: "RECIPIENT_KIND_TEACHER",
 		2: "RECIPIENT_KIND_OFFICE",
 		3: "RECIPIENT_KIND_FINANCE",
-		4: "RECIPIENT_KIND_DUTY",
 		5: "RECIPIENT_KIND_FAMILY",
 	}
 	RecipientKind_value = map[string]int32{
@@ -61,7 +58,6 @@ var (
 		"RECIPIENT_KIND_TEACHER":     1,
 		"RECIPIENT_KIND_OFFICE":      2,
 		"RECIPIENT_KIND_FINANCE":     3,
-		"RECIPIENT_KIND_DUTY":        4,
 		"RECIPIENT_KIND_FAMILY":      5,
 	}
 )
@@ -158,8 +154,6 @@ const (
 	ThreadClosed_THREAD_CLOSED_UNSPECIFIED ThreadClosed = 0
 	// The teacher does not teach the child any more, or has left.
 	ThreadClosed_THREAD_CLOSED_TEACHER ThreadClosed = 1
-	// The duty is over.
-	ThreadClosed_THREAD_CLOSED_DUTY ThreadClosed = 2
 	// The guardian may not write about the child any more, or the account is locked.
 	ThreadClosed_THREAD_CLOSED_FAMILY ThreadClosed = 3
 )
@@ -169,13 +163,11 @@ var (
 	ThreadClosed_name = map[int32]string{
 		0: "THREAD_CLOSED_UNSPECIFIED",
 		1: "THREAD_CLOSED_TEACHER",
-		2: "THREAD_CLOSED_DUTY",
 		3: "THREAD_CLOSED_FAMILY",
 	}
 	ThreadClosed_value = map[string]int32{
 		"THREAD_CLOSED_UNSPECIFIED": 0,
 		"THREAD_CLOSED_TEACHER":     1,
-		"THREAD_CLOSED_DUTY":        2,
 		"THREAD_CLOSED_FAMILY":      3,
 	}
 )
@@ -278,18 +270,12 @@ type Recipient struct {
 	Kind RecipientKind `protobuf:"varint,1,opt,name=kind,proto3,enum=schulkern.comm.v1.RecipientKind" json:"kind,omitempty"`
 	// Her account, for a teacher and a family.
 	UserId string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// The duty, as its feature names it.
-	Duty string `protobuf:"bytes,3,opt,name=duty,proto3" json:"duty,omitempty"`
-	// Her name, or that of the duty; empty for the office and finance.
+	// Her name; empty for the office and finance.
 	Name string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
 	// What the teacher is to the child.
 	Parts []TeacherPart `protobuf:"varint,5,rep,packed,name=parts,proto3,enum=schulkern.comm.v1.TeacherPart" json:"parts,omitempty"`
 	// Her quiet hours last until then; unset when a message arrives at once.
 	QuietUntil *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=quiet_until,json=quietUntil,proto3" json:"quiet_until,omitempty"`
-	// When the duty ends.
-	DutyUntil *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=duty_until,json=dutyUntil,proto3" json:"duty_until,omitempty"`
-	// Who is on the duty.
-	OnDuty []string `protobuf:"bytes,8,rep,name=on_duty,json=onDuty,proto3" json:"on_duty,omitempty"`
 	// She is away until this day, included; unset otherwise.
 	AwayUntil *v1.LocalDate `protobuf:"bytes,9,opt,name=away_until,json=awayUntil,proto3" json:"away_until,omitempty"`
 	// Who reads and answers for her when a message arrives; quiet_until then is the end of this colleague's quiet hours.
@@ -344,13 +330,6 @@ func (x *Recipient) GetUserId() string {
 	return ""
 }
 
-func (x *Recipient) GetDuty() string {
-	if x != nil {
-		return x.Duty
-	}
-	return ""
-}
-
 func (x *Recipient) GetName() string {
 	if x != nil {
 		return x.Name
@@ -368,20 +347,6 @@ func (x *Recipient) GetParts() []TeacherPart {
 func (x *Recipient) GetQuietUntil() *timestamppb.Timestamp {
 	if x != nil {
 		return x.QuietUntil
-	}
-	return nil
-}
-
-func (x *Recipient) GetDutyUntil() *timestamppb.Timestamp {
-	if x != nil {
-		return x.DutyUntil
-	}
-	return nil
-}
-
-func (x *Recipient) GetOnDuty() []string {
-	if x != nil {
-		return x.OnDuty
 	}
 	return nil
 }
@@ -422,8 +387,6 @@ type Message struct {
 	Text string `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
 	// Its files.
 	Attachments []*Attachment `protobuf:"bytes,6,rep,name=attachments,proto3" json:"attachments,omitempty"`
-	// It went to whoever was on duty at once.
-	Urgent bool `protobuf:"varint,7,opt,name=urgent,proto3" json:"urgent,omitempty"`
 	// When it was sent; for whoever got it later, when it arrived.
 	At *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=at,proto3" json:"at,omitempty"`
 	// To its author: whom it has not reached yet, because of their quiet hours.
@@ -506,13 +469,6 @@ func (x *Message) GetAttachments() []*Attachment {
 		return x.Attachments
 	}
 	return nil
-}
-
-func (x *Message) GetUrgent() bool {
-	if x != nil {
-		return x.Urgent
-	}
-	return false
 }
 
 func (x *Message) GetAt() *timestamppb.Timestamp {
@@ -616,7 +572,7 @@ type ThreadRow struct {
 	Topic string `protobuf:"bytes,2,opt,name=topic,proto3" json:"topic,omitempty"`
 	// The child's first name for the family, the whole name for the staff.
 	Child string `protobuf:"bytes,3,opt,name=child,proto3" json:"child,omitempty"`
-	// The other side: the teacher, the family's name, or that of the duty; empty for the office and finance.
+	// The other side: the teacher, or the family's name; empty for the office and finance.
 	With string `protobuf:"bytes,4,opt,name=with,proto3" json:"with,omitempty"`
 	// What the other side of a family is; RECIPIENT_KIND_FAMILY for the staff.
 	WithKind RecipientKind `protobuf:"varint,5,opt,name=with_kind,json=withKind,proto3,enum=schulkern.comm.v1.RecipientKind" json:"with_kind,omitempty"`
@@ -630,8 +586,6 @@ type ThreadRow struct {
 	At *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=at,proto3" json:"at,omitempty"`
 	// There is a message she has not read.
 	Unread bool `protobuf:"varint,10,opt,name=unread,proto3" json:"unread,omitempty"`
-	// The newest message is urgent.
-	Urgent bool `protobuf:"varint,11,opt,name=urgent,proto3" json:"urgent,omitempty"`
 	// The teacher the caller stands in for here; empty for her own conversations.
 	StandsInFor   string `protobuf:"bytes,12,opt,name=stands_in_for,json=standsInFor,proto3" json:"stands_in_for,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -738,13 +692,6 @@ func (x *ThreadRow) GetUnread() bool {
 	return false
 }
 
-func (x *ThreadRow) GetUrgent() bool {
-	if x != nil {
-		return x.Urgent
-	}
-	return false
-}
-
 func (x *ThreadRow) GetStandsInFor() string {
 	if x != nil {
 		return x.StandsInFor
@@ -814,8 +761,6 @@ type ListThreadsResponse struct {
 	Threads []*ThreadRow `protobuf:"bytes,1,rep,name=threads,proto3" json:"threads,omitempty"`
 	// There are more.
 	More bool `protobuf:"varint,2,opt,name=more,proto3" json:"more,omitempty"`
-	// The duties the caller is on now.
-	Duties []*Recipient `protobuf:"bytes,3,rep,name=duties,proto3" json:"duties,omitempty"`
 	// The colleagues the caller stands in for today: their name, and until when they are away.
 	StandsInFor   []*Recipient `protobuf:"bytes,4,rep,name=stands_in_for,json=standsInFor,proto3" json:"stands_in_for,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -864,13 +809,6 @@ func (x *ListThreadsResponse) GetMore() bool {
 		return x.More
 	}
 	return false
-}
-
-func (x *ListThreadsResponse) GetDuties() []*Recipient {
-	if x != nil {
-		return x.Duties
-	}
-	return nil
 }
 
 func (x *ListThreadsResponse) GetStandsInFor() []*Recipient {
@@ -1235,7 +1173,7 @@ type StartThreadRequest struct {
 	View v11.Role `protobuf:"varint,2,opt,name=view,proto3,enum=schulkern.core.v1.Role" json:"view,omitempty"`
 	// The child it is about.
 	StudentId string `protobuf:"bytes,3,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// Whom it goes to; the kind, with the account or the duty.
+	// Whom it goes to; the kind, with the account.
 	Recipient *Recipient `protobuf:"bytes,4,opt,name=recipient,proto3" json:"recipient,omitempty"`
 	// A second teacher of the child who reads along; only with a teacher.
 	CoTeacherId string `protobuf:"bytes,5,opt,name=co_teacher_id,json=coTeacherId,proto3" json:"co_teacher_id,omitempty"`
@@ -2242,23 +2180,19 @@ const file_schulkern_comm_v1_messages_proto_rawDesc = "" +
 	"QuietHours\x12\x12\n" +
 	"\x04from\x18\x01 \x01(\tR\x04from\x12\x14\n" +
 	"\x05until\x18\x02 \x01(\tR\x05until\x12\x18\n" +
-	"\aweekend\x18\x03 \x01(\bR\aweekend\"\xb6\x03\n" +
+	"\aweekend\x18\x03 \x01(\bR\aweekend\"\xe0\x02\n" +
 	"\tRecipient\x124\n" +
 	"\x04kind\x18\x01 \x01(\x0e2 .schulkern.comm.v1.RecipientKindR\x04kind\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04duty\x18\x03 \x01(\tR\x04duty\x12\x12\n" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x124\n" +
 	"\x05parts\x18\x05 \x03(\x0e2\x1e.schulkern.comm.v1.TeacherPartR\x05parts\x12;\n" +
 	"\vquiet_until\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"quietUntil\x129\n" +
-	"\n" +
-	"duty_until\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tdutyUntil\x12\x17\n" +
-	"\aon_duty\x18\b \x03(\tR\x06onDuty\x12=\n" +
+	"quietUntil\x12=\n" +
 	"\n" +
 	"away_until\x18\t \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tawayUntil\x12\x16\n" +
 	"\x06deputy\x18\n" +
 	" \x01(\tR\x06deputy\x12\x14\n" +
-	"\x05waits\x18\v \x01(\bR\x05waits\"\xfe\x02\n" +
+	"\x05waits\x18\v \x01(\bR\x05waitsJ\x04\b\x03\x10\x04J\x04\b\a\x10\bJ\x04\b\b\x10\t\"\xec\x02\n" +
 	"\aMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vauthor_name\x18\x02 \x01(\tR\n" +
@@ -2267,17 +2201,16 @@ const file_schulkern_comm_v1_messages_proto_rawDesc = "" +
 	"\vfrom_family\x18\x04 \x01(\bR\n" +
 	"fromFamily\x12\x12\n" +
 	"\x04text\x18\x05 \x01(\tR\x04text\x12?\n" +
-	"\vattachments\x18\x06 \x03(\v2\x1d.schulkern.comm.v1.AttachmentR\vattachments\x12\x16\n" +
-	"\x06urgent\x18\a \x01(\bR\x06urgent\x12*\n" +
+	"\vattachments\x18\x06 \x03(\v2\x1d.schulkern.comm.v1.AttachmentR\vattachments\x12*\n" +
 	"\x02at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x124\n" +
 	"\awaiting\x18\t \x03(\v2\x1a.schulkern.comm.v1.WaitingR\awaiting\x12\x1c\n" +
 	"\tautomatic\x18\n" +
 	" \x01(\bR\tautomatic\x12\"\n" +
-	"\rstands_in_for\x18\v \x01(\tR\vstandsInFor\"c\n" +
+	"\rstands_in_for\x18\v \x01(\tR\vstandsInForJ\x04\b\a\x10\b\"c\n" +
 	"\aWaiting\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x120\n" +
 	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\x12\x12\n" +
-	"\x04away\x18\x03 \x01(\bR\x04away\"\xea\x02\n" +
+	"\x04away\x18\x03 \x01(\bR\x04away\"\xd8\x02\n" +
 	"\tThreadRow\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05topic\x18\x02 \x01(\tR\x05topic\x12\x14\n" +
@@ -2290,17 +2223,15 @@ const file_schulkern_comm_v1_messages_proto_rawDesc = "" +
 	"\blast_own\x18\b \x01(\bR\alastOwn\x12*\n" +
 	"\x02at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x16\n" +
 	"\x06unread\x18\n" +
-	" \x01(\bR\x06unread\x12\x16\n" +
-	"\x06urgent\x18\v \x01(\bR\x06urgent\x12\"\n" +
-	"\rstands_in_for\x18\f \x01(\tR\vstandsInFor\"W\n" +
+	" \x01(\bR\x06unread\x12\"\n" +
+	"\rstands_in_for\x18\f \x01(\tR\vstandsInForJ\x04\b\v\x10\f\"W\n" +
 	"\x12ListThreadsRequest\x12+\n" +
 	"\x04view\x18\x01 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\"\xd9\x01\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\"\xa9\x01\n" +
 	"\x13ListThreadsResponse\x126\n" +
 	"\athreads\x18\x01 \x03(\v2\x1c.schulkern.comm.v1.ThreadRowR\athreads\x12\x12\n" +
-	"\x04more\x18\x02 \x01(\bR\x04more\x124\n" +
-	"\x06duties\x18\x03 \x03(\v2\x1c.schulkern.comm.v1.RecipientR\x06duties\x12@\n" +
-	"\rstands_in_for\x18\x04 \x03(\v2\x1c.schulkern.comm.v1.RecipientR\vstandsInFor\"r\n" +
+	"\x04more\x18\x02 \x01(\bR\x04more\x12@\n" +
+	"\rstands_in_for\x18\x04 \x03(\v2\x1c.schulkern.comm.v1.RecipientR\vstandsInForJ\x04\b\x03\x10\x04\"r\n" +
 	"\x10GetThreadRequest\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12+\n" +
 	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\x12\x14\n" +
@@ -2402,24 +2333,22 @@ const file_schulkern_comm_v1_messages_proto_rawDesc = "" +
 	"\rout_of_office\x18\x01 \x01(\v2).schulkern.comm.v1.GetOutOfOfficeResponseR\voutOfOffice\x12?\n" +
 	"\rdelegate_away\x18\x02 \x01(\v2\x1a.schulkern.comm.v1.AbsenceR\fdelegateAway\".\n" +
 	"\x0fMessagesChanged\x12\x1b\n" +
-	"\tthread_id\x18\x01 \x01(\tR\bthreadId*\xb6\x01\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId*\xa3\x01\n" +
 	"\rRecipientKind\x12\x1e\n" +
 	"\x1aRECIPIENT_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16RECIPIENT_KIND_TEACHER\x10\x01\x12\x19\n" +
 	"\x15RECIPIENT_KIND_OFFICE\x10\x02\x12\x1a\n" +
-	"\x16RECIPIENT_KIND_FINANCE\x10\x03\x12\x17\n" +
-	"\x13RECIPIENT_KIND_DUTY\x10\x04\x12\x19\n" +
-	"\x15RECIPIENT_KIND_FAMILY\x10\x05*u\n" +
+	"\x16RECIPIENT_KIND_FINANCE\x10\x03\x12\x19\n" +
+	"\x15RECIPIENT_KIND_FAMILY\x10\x05\"\x04\b\x04\x10\x04*u\n" +
 	"\vTeacherPart\x12\x1c\n" +
 	"\x18TEACHER_PART_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12TEACHER_PART_CLASS\x10\x01\x12\x16\n" +
 	"\x12TEACHER_PART_COACH\x10\x02\x12\x18\n" +
-	"\x14TEACHER_PART_SUBJECT\x10\x03*z\n" +
+	"\x14TEACHER_PART_SUBJECT\x10\x03*h\n" +
 	"\fThreadClosed\x12\x1d\n" +
 	"\x19THREAD_CLOSED_UNSPECIFIED\x10\x00\x12\x19\n" +
-	"\x15THREAD_CLOSED_TEACHER\x10\x01\x12\x16\n" +
-	"\x12THREAD_CLOSED_DUTY\x10\x02\x12\x18\n" +
-	"\x14THREAD_CLOSED_FAMILY\x10\x032\xe3\a\n" +
+	"\x15THREAD_CLOSED_TEACHER\x10\x01\x12\x18\n" +
+	"\x14THREAD_CLOSED_FAMILY\x10\x03\"\x04\b\x02\x10\x022\xe3\a\n" +
 	"\x0eMessageService\x12\\\n" +
 	"\vListThreads\x12%.schulkern.comm.v1.ListThreadsRequest\x1a&.schulkern.comm.v1.ListThreadsResponse\x12V\n" +
 	"\tGetThread\x12#.schulkern.comm.v1.GetThreadRequest\x1a$.schulkern.comm.v1.GetThreadResponse\x12b\n" +
@@ -2488,69 +2417,67 @@ var file_schulkern_comm_v1_messages_proto_depIdxs = []int32{
 	0,  // 0: schulkern.comm.v1.Recipient.kind:type_name -> schulkern.comm.v1.RecipientKind
 	1,  // 1: schulkern.comm.v1.Recipient.parts:type_name -> schulkern.comm.v1.TeacherPart
 	30, // 2: schulkern.comm.v1.Recipient.quiet_until:type_name -> google.protobuf.Timestamp
-	30, // 3: schulkern.comm.v1.Recipient.duty_until:type_name -> google.protobuf.Timestamp
-	31, // 4: schulkern.comm.v1.Recipient.away_until:type_name -> schulkern.common.v1.LocalDate
-	32, // 5: schulkern.comm.v1.Message.attachments:type_name -> schulkern.comm.v1.Attachment
-	30, // 6: schulkern.comm.v1.Message.at:type_name -> google.protobuf.Timestamp
-	6,  // 7: schulkern.comm.v1.Message.waiting:type_name -> schulkern.comm.v1.Waiting
-	30, // 8: schulkern.comm.v1.Waiting.until:type_name -> google.protobuf.Timestamp
-	0,  // 9: schulkern.comm.v1.ThreadRow.with_kind:type_name -> schulkern.comm.v1.RecipientKind
-	30, // 10: schulkern.comm.v1.ThreadRow.at:type_name -> google.protobuf.Timestamp
-	33, // 11: schulkern.comm.v1.ListThreadsRequest.view:type_name -> schulkern.core.v1.Role
-	7,  // 12: schulkern.comm.v1.ListThreadsResponse.threads:type_name -> schulkern.comm.v1.ThreadRow
-	4,  // 13: schulkern.comm.v1.ListThreadsResponse.duties:type_name -> schulkern.comm.v1.Recipient
-	4,  // 14: schulkern.comm.v1.ListThreadsResponse.stands_in_for:type_name -> schulkern.comm.v1.Recipient
-	33, // 15: schulkern.comm.v1.GetThreadRequest.view:type_name -> schulkern.core.v1.Role
-	7,  // 16: schulkern.comm.v1.GetThreadResponse.thread:type_name -> schulkern.comm.v1.ThreadRow
-	5,  // 17: schulkern.comm.v1.GetThreadResponse.messages:type_name -> schulkern.comm.v1.Message
-	4,  // 18: schulkern.comm.v1.GetThreadResponse.reads_along:type_name -> schulkern.comm.v1.Recipient
-	2,  // 19: schulkern.comm.v1.GetThreadResponse.closed:type_name -> schulkern.comm.v1.ThreadClosed
-	4,  // 20: schulkern.comm.v1.GetThreadResponse.recipient:type_name -> schulkern.comm.v1.Recipient
-	33, // 21: schulkern.comm.v1.GetThreadFormRequest.view:type_name -> schulkern.core.v1.Role
-	34, // 22: schulkern.comm.v1.GetThreadFormResponse.students:type_name -> schulkern.comm.v1.AudienceStudent
-	4,  // 23: schulkern.comm.v1.GetThreadFormResponse.recipients:type_name -> schulkern.comm.v1.Recipient
-	33, // 24: schulkern.comm.v1.StartThreadRequest.view:type_name -> schulkern.core.v1.Role
-	4,  // 25: schulkern.comm.v1.StartThreadRequest.recipient:type_name -> schulkern.comm.v1.Recipient
-	33, // 26: schulkern.comm.v1.SendMessageRequest.view:type_name -> schulkern.core.v1.Role
-	33, // 27: schulkern.comm.v1.MarkThreadReadRequest.view:type_name -> schulkern.core.v1.Role
-	3,  // 28: schulkern.comm.v1.GetQuietHoursResponse.school:type_name -> schulkern.comm.v1.QuietHours
-	3,  // 29: schulkern.comm.v1.GetQuietHoursResponse.own:type_name -> schulkern.comm.v1.QuietHours
-	3,  // 30: schulkern.comm.v1.SetQuietHoursRequest.own:type_name -> schulkern.comm.v1.QuietHours
-	21, // 31: schulkern.comm.v1.SetQuietHoursResponse.quiet_hours:type_name -> schulkern.comm.v1.GetQuietHoursResponse
-	31, // 32: schulkern.comm.v1.Absence.first_day:type_name -> schulkern.common.v1.LocalDate
-	31, // 33: schulkern.comm.v1.Absence.last_day:type_name -> schulkern.common.v1.LocalDate
-	31, // 34: schulkern.comm.v1.Absence.delegate_away_from:type_name -> schulkern.common.v1.LocalDate
-	31, // 35: schulkern.comm.v1.Absence.delegate_away_until:type_name -> schulkern.common.v1.LocalDate
-	24, // 36: schulkern.comm.v1.GetOutOfOfficeResponse.absences:type_name -> schulkern.comm.v1.Absence
-	35, // 37: schulkern.comm.v1.GetOutOfOfficeResponse.teachers:type_name -> schulkern.comm.v1.AudienceOption
-	24, // 38: schulkern.comm.v1.SetOutOfOfficeRequest.absence:type_name -> schulkern.comm.v1.Absence
-	26, // 39: schulkern.comm.v1.SetOutOfOfficeResponse.out_of_office:type_name -> schulkern.comm.v1.GetOutOfOfficeResponse
-	24, // 40: schulkern.comm.v1.SetOutOfOfficeResponse.delegate_away:type_name -> schulkern.comm.v1.Absence
-	8,  // 41: schulkern.comm.v1.MessageService.ListThreads:input_type -> schulkern.comm.v1.ListThreadsRequest
-	10, // 42: schulkern.comm.v1.MessageService.GetThread:input_type -> schulkern.comm.v1.GetThreadRequest
-	12, // 43: schulkern.comm.v1.MessageService.GetThreadForm:input_type -> schulkern.comm.v1.GetThreadFormRequest
-	14, // 44: schulkern.comm.v1.MessageService.StartThread:input_type -> schulkern.comm.v1.StartThreadRequest
-	16, // 45: schulkern.comm.v1.MessageService.SendMessage:input_type -> schulkern.comm.v1.SendMessageRequest
-	18, // 46: schulkern.comm.v1.MessageService.MarkThreadRead:input_type -> schulkern.comm.v1.MarkThreadReadRequest
-	20, // 47: schulkern.comm.v1.MessageService.GetQuietHours:input_type -> schulkern.comm.v1.GetQuietHoursRequest
-	22, // 48: schulkern.comm.v1.MessageService.SetQuietHours:input_type -> schulkern.comm.v1.SetQuietHoursRequest
-	25, // 49: schulkern.comm.v1.MessageService.GetOutOfOffice:input_type -> schulkern.comm.v1.GetOutOfOfficeRequest
-	27, // 50: schulkern.comm.v1.MessageService.SetOutOfOffice:input_type -> schulkern.comm.v1.SetOutOfOfficeRequest
-	9,  // 51: schulkern.comm.v1.MessageService.ListThreads:output_type -> schulkern.comm.v1.ListThreadsResponse
-	11, // 52: schulkern.comm.v1.MessageService.GetThread:output_type -> schulkern.comm.v1.GetThreadResponse
-	13, // 53: schulkern.comm.v1.MessageService.GetThreadForm:output_type -> schulkern.comm.v1.GetThreadFormResponse
-	15, // 54: schulkern.comm.v1.MessageService.StartThread:output_type -> schulkern.comm.v1.StartThreadResponse
-	17, // 55: schulkern.comm.v1.MessageService.SendMessage:output_type -> schulkern.comm.v1.SendMessageResponse
-	19, // 56: schulkern.comm.v1.MessageService.MarkThreadRead:output_type -> schulkern.comm.v1.MarkThreadReadResponse
-	21, // 57: schulkern.comm.v1.MessageService.GetQuietHours:output_type -> schulkern.comm.v1.GetQuietHoursResponse
-	23, // 58: schulkern.comm.v1.MessageService.SetQuietHours:output_type -> schulkern.comm.v1.SetQuietHoursResponse
-	26, // 59: schulkern.comm.v1.MessageService.GetOutOfOffice:output_type -> schulkern.comm.v1.GetOutOfOfficeResponse
-	28, // 60: schulkern.comm.v1.MessageService.SetOutOfOffice:output_type -> schulkern.comm.v1.SetOutOfOfficeResponse
-	51, // [51:61] is the sub-list for method output_type
-	41, // [41:51] is the sub-list for method input_type
-	41, // [41:41] is the sub-list for extension type_name
-	41, // [41:41] is the sub-list for extension extendee
-	0,  // [0:41] is the sub-list for field type_name
+	31, // 3: schulkern.comm.v1.Recipient.away_until:type_name -> schulkern.common.v1.LocalDate
+	32, // 4: schulkern.comm.v1.Message.attachments:type_name -> schulkern.comm.v1.Attachment
+	30, // 5: schulkern.comm.v1.Message.at:type_name -> google.protobuf.Timestamp
+	6,  // 6: schulkern.comm.v1.Message.waiting:type_name -> schulkern.comm.v1.Waiting
+	30, // 7: schulkern.comm.v1.Waiting.until:type_name -> google.protobuf.Timestamp
+	0,  // 8: schulkern.comm.v1.ThreadRow.with_kind:type_name -> schulkern.comm.v1.RecipientKind
+	30, // 9: schulkern.comm.v1.ThreadRow.at:type_name -> google.protobuf.Timestamp
+	33, // 10: schulkern.comm.v1.ListThreadsRequest.view:type_name -> schulkern.core.v1.Role
+	7,  // 11: schulkern.comm.v1.ListThreadsResponse.threads:type_name -> schulkern.comm.v1.ThreadRow
+	4,  // 12: schulkern.comm.v1.ListThreadsResponse.stands_in_for:type_name -> schulkern.comm.v1.Recipient
+	33, // 13: schulkern.comm.v1.GetThreadRequest.view:type_name -> schulkern.core.v1.Role
+	7,  // 14: schulkern.comm.v1.GetThreadResponse.thread:type_name -> schulkern.comm.v1.ThreadRow
+	5,  // 15: schulkern.comm.v1.GetThreadResponse.messages:type_name -> schulkern.comm.v1.Message
+	4,  // 16: schulkern.comm.v1.GetThreadResponse.reads_along:type_name -> schulkern.comm.v1.Recipient
+	2,  // 17: schulkern.comm.v1.GetThreadResponse.closed:type_name -> schulkern.comm.v1.ThreadClosed
+	4,  // 18: schulkern.comm.v1.GetThreadResponse.recipient:type_name -> schulkern.comm.v1.Recipient
+	33, // 19: schulkern.comm.v1.GetThreadFormRequest.view:type_name -> schulkern.core.v1.Role
+	34, // 20: schulkern.comm.v1.GetThreadFormResponse.students:type_name -> schulkern.comm.v1.AudienceStudent
+	4,  // 21: schulkern.comm.v1.GetThreadFormResponse.recipients:type_name -> schulkern.comm.v1.Recipient
+	33, // 22: schulkern.comm.v1.StartThreadRequest.view:type_name -> schulkern.core.v1.Role
+	4,  // 23: schulkern.comm.v1.StartThreadRequest.recipient:type_name -> schulkern.comm.v1.Recipient
+	33, // 24: schulkern.comm.v1.SendMessageRequest.view:type_name -> schulkern.core.v1.Role
+	33, // 25: schulkern.comm.v1.MarkThreadReadRequest.view:type_name -> schulkern.core.v1.Role
+	3,  // 26: schulkern.comm.v1.GetQuietHoursResponse.school:type_name -> schulkern.comm.v1.QuietHours
+	3,  // 27: schulkern.comm.v1.GetQuietHoursResponse.own:type_name -> schulkern.comm.v1.QuietHours
+	3,  // 28: schulkern.comm.v1.SetQuietHoursRequest.own:type_name -> schulkern.comm.v1.QuietHours
+	21, // 29: schulkern.comm.v1.SetQuietHoursResponse.quiet_hours:type_name -> schulkern.comm.v1.GetQuietHoursResponse
+	31, // 30: schulkern.comm.v1.Absence.first_day:type_name -> schulkern.common.v1.LocalDate
+	31, // 31: schulkern.comm.v1.Absence.last_day:type_name -> schulkern.common.v1.LocalDate
+	31, // 32: schulkern.comm.v1.Absence.delegate_away_from:type_name -> schulkern.common.v1.LocalDate
+	31, // 33: schulkern.comm.v1.Absence.delegate_away_until:type_name -> schulkern.common.v1.LocalDate
+	24, // 34: schulkern.comm.v1.GetOutOfOfficeResponse.absences:type_name -> schulkern.comm.v1.Absence
+	35, // 35: schulkern.comm.v1.GetOutOfOfficeResponse.teachers:type_name -> schulkern.comm.v1.AudienceOption
+	24, // 36: schulkern.comm.v1.SetOutOfOfficeRequest.absence:type_name -> schulkern.comm.v1.Absence
+	26, // 37: schulkern.comm.v1.SetOutOfOfficeResponse.out_of_office:type_name -> schulkern.comm.v1.GetOutOfOfficeResponse
+	24, // 38: schulkern.comm.v1.SetOutOfOfficeResponse.delegate_away:type_name -> schulkern.comm.v1.Absence
+	8,  // 39: schulkern.comm.v1.MessageService.ListThreads:input_type -> schulkern.comm.v1.ListThreadsRequest
+	10, // 40: schulkern.comm.v1.MessageService.GetThread:input_type -> schulkern.comm.v1.GetThreadRequest
+	12, // 41: schulkern.comm.v1.MessageService.GetThreadForm:input_type -> schulkern.comm.v1.GetThreadFormRequest
+	14, // 42: schulkern.comm.v1.MessageService.StartThread:input_type -> schulkern.comm.v1.StartThreadRequest
+	16, // 43: schulkern.comm.v1.MessageService.SendMessage:input_type -> schulkern.comm.v1.SendMessageRequest
+	18, // 44: schulkern.comm.v1.MessageService.MarkThreadRead:input_type -> schulkern.comm.v1.MarkThreadReadRequest
+	20, // 45: schulkern.comm.v1.MessageService.GetQuietHours:input_type -> schulkern.comm.v1.GetQuietHoursRequest
+	22, // 46: schulkern.comm.v1.MessageService.SetQuietHours:input_type -> schulkern.comm.v1.SetQuietHoursRequest
+	25, // 47: schulkern.comm.v1.MessageService.GetOutOfOffice:input_type -> schulkern.comm.v1.GetOutOfOfficeRequest
+	27, // 48: schulkern.comm.v1.MessageService.SetOutOfOffice:input_type -> schulkern.comm.v1.SetOutOfOfficeRequest
+	9,  // 49: schulkern.comm.v1.MessageService.ListThreads:output_type -> schulkern.comm.v1.ListThreadsResponse
+	11, // 50: schulkern.comm.v1.MessageService.GetThread:output_type -> schulkern.comm.v1.GetThreadResponse
+	13, // 51: schulkern.comm.v1.MessageService.GetThreadForm:output_type -> schulkern.comm.v1.GetThreadFormResponse
+	15, // 52: schulkern.comm.v1.MessageService.StartThread:output_type -> schulkern.comm.v1.StartThreadResponse
+	17, // 53: schulkern.comm.v1.MessageService.SendMessage:output_type -> schulkern.comm.v1.SendMessageResponse
+	19, // 54: schulkern.comm.v1.MessageService.MarkThreadRead:output_type -> schulkern.comm.v1.MarkThreadReadResponse
+	21, // 55: schulkern.comm.v1.MessageService.GetQuietHours:output_type -> schulkern.comm.v1.GetQuietHoursResponse
+	23, // 56: schulkern.comm.v1.MessageService.SetQuietHours:output_type -> schulkern.comm.v1.SetQuietHoursResponse
+	26, // 57: schulkern.comm.v1.MessageService.GetOutOfOffice:output_type -> schulkern.comm.v1.GetOutOfOfficeResponse
+	28, // 58: schulkern.comm.v1.MessageService.SetOutOfOffice:output_type -> schulkern.comm.v1.SetOutOfOfficeResponse
+	49, // [49:59] is the sub-list for method output_type
+	39, // [39:49] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_messages_proto_init() }

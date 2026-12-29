@@ -59,13 +59,6 @@
                 <span class="sk-xs sk-muted sk-num">{{ fileMeta(f) }}</span>
               </button>
             }
-            @if (m.urgent) {
-              <span
-                ><span skChip tone="danger" data-e2e="thread.message.urgent"
-                  ><sk-icon name="alert" />{{ i18n.t('comm.msg.urgent') }}</span
-                ></span
-              >
-            }
             @if (m.automatic) {
               <span
                 ><span skChip data-e2e="thread.message.automatic">{{ i18n.t('comm.msg.automatic') }}</span></span
@@ -101,11 +94,6 @@
       @if (former(); as text) {
         <div class="sk-row sk-row--info" role="note" data-e2e="thread.former">
           <sk-icon name="info" /><span class="sk-grow">{{ text }}</span>
-        </div>
-      }
-      @if (duty() && !closed()) {
-        <div class="sk-notice-line" role="note" data-e2e="thread.duty">
-          <sk-icon name="alert" /><span>{{ i18n.t('comm.msg.duty.note') }}</span>
         </div>
       }
       @if (quiet(); as text) {

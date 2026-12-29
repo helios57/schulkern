@@ -177,7 +177,6 @@
   "card.loggedCard": "{at} · Notfallkarte gelesen",
   "card.loggedNote": "{at} · Notiz gelesen",
   "card.loggedWho": "Das Protokoll liest nur der Datenschutz.",
-  "card.changed": "Die Angaben haben sich geändert.",
   "quote": "«{text}»",
   "stepup.action": "Gesundheitsangaben lesen",
   "emergency.over": "Notfall · ohne zweiten Faktor",

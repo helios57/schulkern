@@ -15,7 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -266,32 +265,6 @@ func SaveRooms(ctx context.Context, tx Querier, rooms []Room, uses Uses) ([]Chan
 	}
 	return changes, nil
 }
-
-// ProposePrefix is the prefix the form proposes for a subject's name: its first three letters,
-// without accents, in capitals ("Robotik" → "ROB", "Ölbild" → "OLB"); shorter when the name has fewer.
-func ProposePrefix(name string) string {
-	var b strings.Builder
-	for _, r := range accents.Replace(name) {
-		r = unicode.ToUpper(r)
-		if r >= 'A' && r <= 'Z' {
-			b.WriteRune(r)
-			if b.Len() == 3 {
-				break
-			}
-		}
-	}
-	return b.String()
-}
-
-// accents maps the accented letters of the four languages to their base letter.
-var accents = strings.NewReplacer(
-	"ä", "a", "à", "a", "â", "a", "á", "a", "Ä", "A", "À", "A", "Â", "A", "Á", "A",
-	"é", "e", "è", "e", "ê", "e", "ë", "e", "É", "E", "È", "E", "Ê", "E", "Ë", "E",
-	"ï", "i", "î", "i", "ì", "i", "í", "i", "Ï", "I", "Î", "I", "Ì", "I", "Í", "I",
-	"ö", "o", "ô", "o", "ò", "o", "ó", "o", "Ö", "O", "Ô", "O", "Ò", "O", "Ó", "O",
-	"ü", "u", "û", "u", "ù", "u", "ú", "u", "Ü", "U", "Û", "U", "Ù", "U", "Ú", "U",
-	"ç", "c", "Ç", "C", "ñ", "n", "Ñ", "N",
-)
 
 func validPrefix(p string) bool {
 	if len(p) != 3 {

@@ -156,7 +156,6 @@
   "there.tells": "Chi è aggiunto o tolto riceve un avviso. I genitori non lo vedono.",
   "there.left": "Non inserito, perché non fa più parte del team: {names}.",
   "there.quiet": "Chi non vede ancora la data lo saprà appena c’è. I genitori non lo vedono.",
-  "early.title": "Date {year} per il team",
   "early.lead": "Questo anno scolastico è ancora in preparazione. Genitori e ragazzi non ne vedono nulla.",
   "early.changed": "Dalla tua conferma è cambiato:",
   "early.deadline": "Conferma entro il {day}.",

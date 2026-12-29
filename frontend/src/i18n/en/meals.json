@@ -287,7 +287,6 @@
   "export.unpaid.many": "{n} items without a payer stay behind: {names}. They are exported once a guardian has the right “Invoices”.",
   "export.part": "{file} downloaded: {rows}. The month is too large for one file: {rest} are left, please export again.",
   "export.failed": "The export did not work. Please try again.",
-  "export.invoiced": "The lunch lines are on the invoices; there is nothing to export.",
   "export.history": "Latest exports",
   "export.history.none": "No export yet.",
   "export.what": "Lunch {month} (CSV)",

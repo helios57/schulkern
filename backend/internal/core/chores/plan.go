@@ -285,7 +285,7 @@ func (p *plan) active() []chore {
 }
 
 // here reports whether somebody is there on a day in one of the parts of a chore; a chore without parts asks for any time of the day. Whoever is there
-// for one half-day is there at midday: the school does not know better (presence.PartsOn).
+// for one half-day is there at midday: the school does not know better (presence.Hooks.On).
 func here(d presence.Day, parts settingsParts) bool {
 	am, pm := d.Morning.Expected(), d.Afternoon.Expected()
 	switch {

@@ -9897,7 +9897,6 @@
       "values": [
        "THREAD_CLOSED_UNSPECIFIED",
        "THREAD_CLOSED_TEACHER",
-       "THREAD_CLOSED_DUTY",
        "THREAD_CLOSED_FAMILY"
       ]
      },
@@ -10142,12 +10141,6 @@
       "description": "There are more."
      },
      {
-      "name": "duties",
-      "json": "duties",
-      "type": "Recipient[]",
-      "description": "The duties the caller is on now."
-     },
-     {
       "name": "stands_in_for",
       "json": "standsInFor",
       "type": "Recipient[]",
@@ -10255,7 +10248,7 @@
    "path": "/api/v1/schulkern.comm.v1.MessageService/SendMessage",
    "feature": "comm",
    "summary": "Writes in a conversation.",
-   "description": "Writes in a conversation. PERMISSION_DENIED \"thread\"; INVALID_ARGUMENT \"text\", \"attachments\"; FAILED_PRECONDITION with the reason nobody would read it: \"teacher_gone\", \"duty_over\", \"family_gone\".",
+   "description": "Writes in a conversation. PERMISSION_DENIED \"thread\"; INVALID_ARGUMENT \"text\", \"attachments\"; FAILED_PRECONDITION with the reason nobody would read it: \"teacher_gone\", \"family_gone\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -10288,7 +10281,6 @@
     "text",
     "attachments",
     "teacher_gone",
-    "duty_over",
     "family_gone"
    ],
    "warningCodes": [],
@@ -10577,7 +10569,7 @@
    "path": "/api/v1/schulkern.comm.v1.MessageService/StartThread",
    "feature": "comm",
    "summary": "Begins a conversation with its first message.",
-   "description": "Begins a conversation with its first message. INVALID_ARGUMENT names the field (\"topic\", \"text\", \"attachments\", \"recipient\", \"co_teacher_id\"); PERMISSION_DENIED \"student\" or \"recipient\"; FAILED_PRECONDITION \"duty_over\" when the duty has ended meanwhile.",
+   "description": "Begins a conversation with its first message. INVALID_ARGUMENT names the field (\"topic\", \"text\", \"attachments\", \"recipient\", \"co_teacher_id\"); PERMISSION_DENIED \"student\" or \"recipient\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -10602,8 +10594,7 @@
    },
    "codes": [
     "INVALID_ARGUMENT",
-    "PERMISSION_DENIED",
-    "FAILED_PRECONDITION"
+    "PERMISSION_DENIED"
    ],
    "reasons": [
     "topic",
@@ -10611,8 +10602,7 @@
     "attachments",
     "recipient",
     "co_teacher_id",
-    "student",
-    "duty_over"
+    "student"
    ],
    "warningCodes": [],
    "request": {
@@ -10655,7 +10645,7 @@
       "name": "recipient",
       "json": "recipient",
       "type": "Recipient",
-      "description": "Whom it goes to; the kind, with the account or the duty."
+      "description": "Whom it goes to; the kind, with the account."
      },
      {
       "name": "co_teacher_id",
@@ -10707,18 +10697,13 @@
     "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
     "recipient": {
-     "kind": "\u003cone of: RECIPIENT_KIND_TEACHER, RECIPIENT_KIND_OFFICE, RECIPIENT_KIND_FINANCE, RECIPIENT_KIND_DUTY, RECIPIENT_KIND_FAMILY\u003e",
+     "kind": "\u003cone of: RECIPIENT_KIND_TEACHER, RECIPIENT_KIND_OFFICE, RECIPIENT_KIND_FINANCE, RECIPIENT_KIND_FAMILY\u003e",
      "userId": "\u003cid from a List... answer\u003e",
-     "duty": "\u003cduty\u003e",
      "name": "\u003cname\u003e",
      "parts": [
       "\u003cone of: TEACHER_PART_CLASS, TEACHER_PART_COACH, TEACHER_PART_SUBJECT\u003e"
      ],
      "quietUntil": "\u003ctime, RFC 3339\u003e",
-     "dutyUntil": "\u003ctime, RFC 3339\u003e",
-     "onDuty": [
-      "\u003con duty\u003e"
-     ],
      "awayUntil": {
       "year": "\u003cnumber\u003e",
       "month": "\u003cnumber\u003e",
@@ -10735,7 +10720,7 @@
      "\u003cid from a List... answer\u003e"
     ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"recipient\":{\"kind\":\"\u003cone of: RECIPIENT_KIND_TEACHER, RECIPIENT_KIND_OFFICE, RECIPIENT_KIND_FINANCE, RECIPIENT_KIND_DUTY, RECIPIENT_KIND_FAMILY\u003e\",\"userId\":\"\u003cid from a List... answer\u003e\",\"duty\":\"\u003cduty\u003e\",\"name\":\"\u003cname\u003e\",\"parts\":[\"\u003cone of: TEACHER_PART_CLASS, TEACHER_PART_COACH, TEACHER_PART_SUBJECT\u003e\"],\"quietUntil\":\"\u003ctime, RFC 3339\u003e\",\"dutyUntil\":\"\u003ctime, RFC 3339\u003e\",\"onDuty\":[\"\u003con duty\u003e\"],\"awayUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"deputy\":\"\u003cdeputy\u003e\",\"waits\":\"\u003ctrue or false: ask the person\u003e\"},\"coTeacherId\":\"\u003cid from a List... answer\u003e\",\"withAdmin\":\"\u003ctrue or false: ask the person\u003e\",\"topic\":\"\u003ctopic\u003e\",\"text\":\"\u003ctext\u003e\",\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.MessageService/StartThread"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"recipient\":{\"kind\":\"\u003cone of: RECIPIENT_KIND_TEACHER, RECIPIENT_KIND_OFFICE, RECIPIENT_KIND_FINANCE, RECIPIENT_KIND_FAMILY\u003e\",\"userId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"parts\":[\"\u003cone of: TEACHER_PART_CLASS, TEACHER_PART_COACH, TEACHER_PART_SUBJECT\u003e\"],\"quietUntil\":\"\u003ctime, RFC 3339\u003e\",\"awayUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"deputy\":\"\u003cdeputy\u003e\",\"waits\":\"\u003ctrue or false: ask the person\u003e\"},\"coTeacherId\":\"\u003cid from a List... answer\u003e\",\"withAdmin\":\"\u003ctrue or false: ask the person\u003e\",\"topic\":\"\u003ctopic\u003e\",\"text\":\"\u003ctext\u003e\",\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.MessageService/StartThread"
   },
   {
    "service": "PhoneListService",
@@ -16698,118 +16683,6 @@
     "email": "\u003cemail address\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"contactId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"relationship\":\"\u003crelationship\u003e\",\"phones\":[\"\u003cphones\u003e\"],\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"place\":\"\u003cnumber\u003e\",\"roleId\":\"\u003cid from a List... answer\u003e\",\"phoneKinds\":[\"\u003cone of: PHONE_KIND_MOBILE, PHONE_KIND_PRIVATE, PHONE_KIND_WORK\u003e\"],\"email\":\"\u003cemail address\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact"
-  },
-  {
-   "service": "FamilyChangeService",
-   "package": "schulkern.core.v1",
-   "name": "CompleteContractCheck",
-   "path": "/api/v1/schulkern.core.v1.FamilyChangeService/CompleteContractCheck",
-   "summary": "Marks a contract as checked; one audit row, nobody is told.",
-   "description": "Marks a contract as checked; one audit row, nobody is told. INVALID_ARGUMENT \"idempotency_key\"; NOT_FOUND \"not found\"; a second person who marks the same one changes nothing.",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "family.changes",
-    "row": "Changes in a family: check the contract",
-    "roles": [
-     "FINANCE_ADMIN",
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "INVALID_ARGUMENT",
-    "NOT_FOUND"
-   ],
-   "reasons": [
-    "idempotency_key"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "CompleteContractCheckRequest",
-    "fullName": "schulkern.core.v1.CompleteContractCheckRequest",
-    "description": "Marks a contract as checked.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
-     },
-     {
-      "name": "check_id",
-      "json": "checkId",
-      "type": "string",
-      "description": "The entry."
-     }
-    ]
-   },
-   "response": {
-    "name": "CompleteContractCheckResponse",
-    "fullName": "schulkern.core.v1.CompleteContractCheckResponse",
-    "description": "Empty answer: the contract is checked.",
-    "fields": []
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "checkId": "\u003cid from a List... answer\u003e"
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"checkId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyChangeService/CompleteContractCheck"
-  },
-  {
-   "service": "FamilyChangeService",
-   "package": "schulkern.core.v1",
-   "name": "ListFamilyChanges",
-   "path": "/api/v1/schulkern.core.v1.FamilyChangeService/ListFamilyChanges",
-   "summary": "The contracts to check, the oldest first, and those checked in the last 30 days.",
-   "description": "The contracts to check, the oldest first, and those checked in the last 30 days. It has no error of its own beyond authorization (PERMISSION_DENIED).",
-   "command": false,
-   "template": false,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "family.changes",
-    "row": "Changes in a family: check the contract",
-    "roles": [
-     "FINANCE_ADMIN",
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": true,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "PERMISSION_DENIED"
-   ],
-   "reasons": [],
-   "warningCodes": [],
-   "request": {
-    "name": "ListFamilyChangesRequest",
-    "fullName": "schulkern.core.v1.ListFamilyChangesRequest",
-    "description": "Asks for the changes; carries no fields.",
-    "fields": []
-   },
-   "response": {
-    "name": "ListFamilyChangesResponse",
-    "fullName": "schulkern.core.v1.ListFamilyChangesResponse",
-    "description": "The changes in the families.",
-    "fields": [
-     {
-      "name": "contracts",
-      "json": "contracts",
-      "type": "ContractCheck[]",
-      "description": "The contracts to check, the open ones first."
-     }
-    ]
-   },
-   "example": {},
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyChangeService/ListFamilyChanges"
   },
   {
    "service": "FamilyFormService",
@@ -27888,13 +27761,6 @@
       "json": "sites",
       "type": "SiteList",
       "description": "The sites, with the classes and rooms that move to another saved site.",
-      "oneof": "section"
-     },
-     {
-      "name": "workload_bands",
-      "json": "workloadBands",
-      "type": "WorkloadBandList",
-      "description": "Refused since slice 2D.25: INVALID_ARGUMENT \"workload_bands\". The bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands).",
       "oneof": "section"
      },
      {
@@ -58005,7 +57871,7 @@
    "path": "/api/v1/schulkern.meals.v1.MealBillingService/ExportMealLines",
    "feature": "meals",
    "summary": "Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once.",
-   "description": "Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once. Without a new line the file holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason), invoiced (finance turns the lines into invoices).",
+   "description": "Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once. Without a new line the file holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason).",
    "command": true,
    "template": true,
    "notes": [],
@@ -58114,7 +57980,7 @@
    "path": "/api/v1/schulkern.meals.v1.MealBillingService/GetMealExport",
    "feature": "meals",
    "summary": "The months with lines, the number of new lines of one of them, and the history of these exports.",
-   "description": "The months with lines, the number of new lines of one of them, and the history of these exports. INVALID_ARGUMENT: month. FAILED_PRECONDITION: invoiced (finance turns the lines into invoices).",
+   "description": "The months with lines, the number of new lines of one of them, and the history of these exports. INVALID_ARGUMENT: month.",
    "command": false,
    "template": false,
    "notes": [],
@@ -58133,8 +57999,7 @@
     "stepUp": false
    },
    "codes": [
-    "INVALID_ARGUMENT",
-    "FAILED_PRECONDITION"
+    "INVALID_ARGUMENT"
    ],
    "reasons": [],
    "warningCodes": [],

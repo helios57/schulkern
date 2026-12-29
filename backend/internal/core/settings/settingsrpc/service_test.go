@@ -546,20 +546,6 @@ func TestSaveCalendar_aLastSchoolDayBeforeTodayIsRefused(t *testing.T) {
 	}
 }
 
-// The school-wide workload bands are set per level since slice 2D.25: saving the section is refused and changes nothing.
-func TestSaveSchoolSettings_workloadBandsRefused(t *testing.T) {
-	s := newSite(t, "")
-	admin := s.as(seed.Karin.Persona)
-	list := &corev1.WorkloadBandList{Bands: []*corev1.WorkloadBand{{FromTenths: 150, ToTenths: 180}, {FromTenths: 220, ToTenths: 240}, {FromTenths: 280, ToTenths: 280}}}
-	_, err := s.save(admin, &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_WorkloadBands{WorkloadBands: list}})
-	if status.Code(err) != codes.InvalidArgument || status.Convert(err).Message() != "workload_bands" {
-		t.Fatalf("the section: %v", err)
-	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'workload_bands'`); n != 0 {
-		t.Errorf("%d audit rows", n)
-	}
-}
-
 // UJ-17.S84, UJ-17.E65: on 2027-01-11 the school admin creates the next school year while 2026/27
 // runs, changes it, and is refused a second one or one that begins before the current year ends.
 func TestSaveCalendar_theNextYearWhileTheCurrentOneRuns(t *testing.T) {

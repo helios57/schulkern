@@ -113,8 +113,6 @@ type site struct {
 	people    *people.Service
 	// groups are whom a teacher teaches beyond her class, as a feature with lessons would tell it, by teacher.
 	groups map[string][]people.TaughtGroup
-	// onDuty are the duties, as the care or a camp would tell them.
-	onDuty []people.Duty
 	// person is who the HTTP requests come from.
 	person session.Principal
 	woken  atomic.Int32
@@ -139,7 +137,6 @@ func wire(t *testing.T, pool *pgxpool.Pool, c *clocktest.FakeClock) *site {
 	registry := override.NewRegistry()
 	hooks := &people.Hooks{}
 	hooks.AddTaught(s)
-	hooks.AddDuties(s)
 	s.hooks = hooks
 	s.people = people.NewService(pool, c, log, "").WithHooks(hooks)
 	topics := notify.NewTopics()
@@ -180,11 +177,6 @@ func (s *site) Teaching(_ context.Context, _ people.Querier, _ time.Time, teache
 		}
 	}
 	return out, nil
-}
-
-// Duties makes the site the feature with duties: those of the test that run at the moment, for every child.
-func (s *site) Duties(_ context.Context, _ people.Querier, now time.Time, _ string) ([]people.Duty, error) {
-	return slices.DeleteFunc(slices.Clone(s.onDuty), func(d people.Duty) bool { return !now.Before(d.Until) }), nil
 }
 
 // TaughtGroups makes the site the feature with lessons.

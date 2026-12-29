@@ -73,7 +73,6 @@ func messageRenderers() map[string]notify.Renderer {
 	}
 	return map[string]notify.Renderer{
 		KindMessage: {Render: about(i18n.NoticeMessageAbout, i18n.NoticeMessage)},
-		KindUrgent:  {Render: about(i18n.NoticeMessageUrgent, i18n.NoticeMessageUrgent)},
 		KindMessageFor: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			text := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicMessage, nil), Link: "/post/messages"}
 			if v.Student != nil {
@@ -99,9 +98,6 @@ func registerMessageTopics() {
 		notify.RegisterTopic(kind, i18n.NoticeTopicAbsence)
 		notify.RegisterCategory(kind, CategoryMessages)
 	}
-	// Whoever is on duty is told at once, whatever she chose.
-	notify.RegisterTopic(KindUrgent, i18n.NoticeTopicUrgent)
-	notify.RegisterCategory(KindUrgent, notify.CategoryPeople)
 }
 
 // Renderers are the texts of the notices in the notification list.

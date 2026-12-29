@@ -284,7 +284,6 @@ func TestSetGuardianFlags_toldAgain(t *testing.T) {
 	s := newSite(t)
 	mael := s.student("Mael", "Wyss")
 	reto, retoUser := s.guardian("reto@example.ch")
-	s.svc.WithInvoices(func() bool { return true })
 	now := &corev1.GuardianFlags{Custody: true, AcademicView: true, Billing: true}
 	version := int64(1)
 	for i, c := range []struct {
@@ -293,17 +292,15 @@ func TestSetGuardianFlags_toldAgain(t *testing.T) {
 		before      string
 		after       string
 		from, until string
-		check       string
 	}{
-		{"a last day", func(r *corev1.SetGuardianFlagsRequest) { r.ValidUntil = ymd(2027, 7, 31) }, "custody,academic_view,billing", "custody,academic_view,billing", "", "31.07.2027", "2027-08-01"},
-		{"the last day goes", func(*corev1.SetGuardianFlagsRequest) {}, "custody,academic_view,billing", "custody,academic_view,billing", "", "", "2027-01-11"},
+		{"a last day", func(r *corev1.SetGuardianFlagsRequest) { r.ValidUntil = ymd(2027, 7, 31) }, "custody,academic_view,billing", "custody,academic_view,billing", "", "31.07.2027"},
+		{"the last day goes", func(*corev1.SetGuardianFlagsRequest) {}, "custody,academic_view,billing", "custody,academic_view,billing", "", ""},
 		{"rights from a later day on", func(r *corev1.SetGuardianFlagsRequest) {
 			r.Flags, r.ValidFrom = &corev1.GuardianFlags{InfoOnly: true}, ymd(2027, 3, 1)
-		}, "custody,academic_view,billing", "info_only", "01.03.2027", "", "2027-03-01"},
-		{"they do not come", func(*corev1.SetGuardianFlagsRequest) {}, "info_only", "custody,academic_view,billing", "", "", "2027-01-11"},
+		}, "custody,academic_view,billing", "info_only", "01.03.2027", ""},
+		{"they do not come", func(*corev1.SetGuardianFlagsRequest) {}, "info_only", "custody,academic_view,billing", "", ""},
 	} {
 		s.exec(`DELETE FROM notifications`)
-		s.exec(`DELETE FROM family_checks`)
 		req := &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(i + 1), StudentId: mael, GuardianId: reto, RowVersion: version, Flags: now, Reason: "KESB"}
 		c.change(req)
 		if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), req); err != nil {
@@ -313,9 +310,6 @@ func TestSetGuardianFlags_toldAgain(t *testing.T) {
 		payload := s.noticeOf(retoUser)
 		if payload.Before != c.before || payload.After != c.after || payload.From != c.from || payload.Until != c.until {
 			t.Errorf("%s: he reads %+v", c.what, payload)
-		}
-		if got := s.id(`SELECT changed_on::text FROM family_checks`); got != c.check {
-			t.Errorf("%s: finance reads %s, want %s", c.what, got, c.check)
 		}
 	}
 }

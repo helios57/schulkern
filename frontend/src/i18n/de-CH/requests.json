@@ -56,7 +56,6 @@
   "dashboard.one": "1 offene Anfrage",
   "dashboard.other": "{n} offene Anfragen",
   "dashboard.oldest": "die älteste wartet bei {owner}",
-  "nav": "Anfragen",
   "what.withdrawSelf": "{student} möchte aus «{module}» abgemeldet werden.",
   "kind.cancel": "Angebot absagen",
   "kind.absence": "Absenz für vergangene Tage",

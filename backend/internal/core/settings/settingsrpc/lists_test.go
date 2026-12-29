@@ -224,12 +224,6 @@ func TestSaveSubjects_prefixUniqueAndFixed(t *testing.T) {
 	if _, err := s.save(ctx, subjects(removed)); code(err) != codes.Aborted {
 		t.Fatalf("removed id: %v", err)
 	}
-	if got := settings.ProposePrefix("Ölbild"); got != "OLB" {
-		t.Fatalf("proposal %q", got)
-	}
-	if got := settings.ProposePrefix("Natur und Technik"); got != "NAT" {
-		t.Fatalf("proposal %q", got)
-	}
 }
 
 // UJ-17.S62: two sites; every class and room starts at the first; a class and a room move; the

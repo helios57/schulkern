@@ -56,7 +56,6 @@
   "dashboard.one": "1 demande ouverte",
   "dashboard.other": "{n} demandes ouvertes",
   "dashboard.oldest": "la plus ancienne attend chez {owner}",
-  "nav": "Demandes",
   "what.withdrawSelf": "{student} souhaite être désinscrit·e de « {module} ».",
   "kind.cancel": "Annuler une offre",
   "kind.absence": "Absence pour des jours passés",

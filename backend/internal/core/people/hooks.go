@@ -50,7 +50,6 @@ type Hooks struct {
 	contacts   []ContactObserver
 	families   []FamilyObserver
 	reports    []ReportFollower
-	duties     []Duties
 	texts      OfferingTexts
 	fields     YearReportFields
 	weekPlans  WeekPlans
@@ -153,21 +152,6 @@ func TeachingChanged(ctx context.Context, tx outbox.DB, now time.Time, scopes []
 // Teaches says that a teacher teaches a student.
 type Teaches struct{ Teacher, Student string }
 
-// Duty is a duty that is running: whoever is on it is reached at once, whatever her quiet hours are (REQ-CUST-COMM-004).
-type Duty struct {
-	// Key names the duty for its feature and stays the same from day to day; Name is what the families read ("Hort").
-	Key, Name string
-	Until     time.Time
-	// People are the accounts on duty now.
-	People []string
-}
-
-// Duties is what a feature with duties (the care, a camp) tells: ADR-24, core declares the need. Without such a feature nobody is on duty.
-type Duties interface {
-	// Duties are the duties running at now that have the student in their care; "" for every running duty.
-	Duties(ctx context.Context, db Querier, now time.Time, student string) ([]Duty, error)
-}
-
 // TaughtGroup is one group a teacher teaches, for example the participants of an offering.
 type TaughtGroup struct {
 	ID, Name string
@@ -175,25 +159,6 @@ type TaughtGroup struct {
 	// Unseen are those of the Students whose family does not see yet that they take part (REQ-CUST-ACAD-104). What the program sends by itself to
 	// everybody taking part leaves them out until the family sees it; what a person sends reaches them too.
 	Unseen []string
-}
-
-// AddDuties registers a feature's Duties.
-func (h *Hooks) AddDuties(x Duties) { h.duties = append(h.duties, x) }
-
-// Duties are the running duties of all enabled features.
-func (h *Hooks) Duties(ctx context.Context, db Querier, now time.Time, student string) ([]Duty, error) {
-	if h == nil {
-		return nil, nil
-	}
-	var out []Duty
-	for _, x := range h.duties {
-		got, err := x.Duties(ctx, db, now, student)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, got...)
-	}
-	return out, nil
 }
 
 // Teaching is who teaches whom in the school year of the day, of all enabled features.

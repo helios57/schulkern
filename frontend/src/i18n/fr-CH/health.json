@@ -177,7 +177,6 @@
   "card.loggedCard": "{at} · fiche d'urgence lue",
   "card.loggedNote": "{at} · note lue",
   "card.loggedWho": "Seule la protection des données lit le journal.",
-  "card.changed": "Les données ont changé.",
   "quote": "« {text} »",
   "stepup.action": "Lire des données de santé",
   "emergency.over": "Urgence · sans deuxième facteur",

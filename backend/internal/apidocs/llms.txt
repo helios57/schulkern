@@ -282,11 +282,6 @@
 - /api/v1/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact  [roles GUARDIAN]: Takes a person off the list.
 - /api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact  [roles GUARDIAN]: Adds a person to the list or changes one that is on it.
 
-### FamilyChangeService
-
-- /api/v1/schulkern.core.v1.FamilyChangeService/CompleteContractCheck  [roles FINANCE_ADMIN,SCHOOL_ADMIN]: Marks a contract as checked; one audit row, nobody is told.
-- /api/v1/schulkern.core.v1.FamilyChangeService/ListFamilyChanges  [read only; roles FINANCE_ADMIN,SCHOOL_ADMIN]: The contracts to check, the oldest first, and those checked in the last 30 days.
-
 ### FamilyFormService
 
 - /api/v1/schulkern.core.v1.FamilyFormService/ConfirmFamilyForm  [browser only]: Confirms that everything is right: her answers go to the office, the other guardians with custody are told that something changes.

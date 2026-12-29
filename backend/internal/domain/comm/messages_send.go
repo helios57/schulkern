@@ -14,9 +14,8 @@ import (
 )
 
 const (
-	// KindMessage: a message arrived (the related record is the conversation); KindUrgent: one for a duty, which nobody mutes.
+	// KindMessage: a message arrived (the related record is the conversation).
 	KindMessage = "comm.message"
-	KindUrgent  = "comm.message_urgent"
 	// KindUndelivered is told to the family's author: when the teacher's quiet hours ended, she did not teach the child any more (Subject the
 	// teacher's name, After the names of the colleagues who still read the conversation).
 	KindUndelivered = "comm.message_undelivered"
@@ -58,9 +57,9 @@ func (s MessageService) StartThread(ctx context.Context, req *commv1.StartThread
 			return err
 		}
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO threads (student_id, family_user_id, kind, duty, duty_name, with_admin, topic, created_at)
-			VALUES ($1::uuid, $2::uuid, $3, NULLIF($4, ''), NULLIF($5, ''), $6, $7, $8) RETURNING thread_id::text`,
-			t.student, t.familyUser, t.kind, t.duty, t.dutyName, t.withAdmin, topic, now).Scan(&t.id); err != nil {
+			INSERT INTO threads (student_id, family_user_id, kind, with_admin, topic, created_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6) RETURNING thread_id::text`,
+			t.student, t.familyUser, t.kind, t.withAdmin, topic, now).Scan(&t.id); err != nil {
 			return err
 		}
 		if t.kind == withTeacher {
@@ -85,22 +84,17 @@ func (s *Service) addressed(ctx context.Context, tx pgx.Tx, b inbox, req *commv1
 	}
 	to, asFamily := req.GetRecipient(), slices.Contains(b.kids, t.student) || slices.Contains(b.pays, t.student)
 	i := slices.IndexFunc(list, func(x *commv1.Recipient) bool {
-		return x.GetKind() == to.GetKind() && x.GetUserId() == to.GetUserId() && x.GetDuty() == to.GetDuty()
+		return x.GetKind() == to.GetKind() && x.GetUserId() == to.GetUserId()
 	})
 	switch {
-	case i < 0 && asFamily && to.GetKind() == commv1.RecipientKind_RECIPIENT_KIND_DUTY:
-		return t, refused("duty_over")
 	case i < 0, !asFamily && to.GetKind() != commv1.RecipientKind_RECIPIENT_KIND_FAMILY:
 		return t, denied("recipient")
 	case asFamily:
-		t.familyUser, t.lead, t.duty = b.p.UserID, to.GetUserId(), to.GetDuty()
+		t.familyUser, t.lead = b.p.UserID, to.GetUserId()
 		for kind, wire := range recipientKinds {
 			if wire == to.GetKind() {
 				t.kind = kind
 			}
-		}
-		if t.kind == withDuty {
-			t.dutyName = list[i].GetName()
 		}
 	default:
 		t.familyUser, t.kind = to.GetUserId(), b.as(t.student)
@@ -138,7 +132,7 @@ func (s MessageService) SendMessage(ctx context.Context, req *commv1.SendMessage
 }
 
 var closedReasons = map[commv1.ThreadClosed]string{
-	commv1.ThreadClosed_THREAD_CLOSED_TEACHER: "teacher_gone", commv1.ThreadClosed_THREAD_CLOSED_DUTY: "duty_over", commv1.ThreadClosed_THREAD_CLOSED_FAMILY: "family_gone",
+	commv1.ThreadClosed_THREAD_CLOSED_TEACHER: "teacher_gone", commv1.ThreadClosed_THREAD_CLOSED_FAMILY: "family_gone",
 }
 
 // MarkThreadRead notes how far the caller has read.
@@ -160,14 +154,14 @@ func (s MessageService) MarkThreadRead(ctx context.Context, req *commv1.MarkThre
 		tag, err := tx.Exec(ctx, `
 			INSERT INTO thread_reads (thread_id, user_id, read_to, message)
 			SELECT t.thread_id, $1::uuid, x.at, x.message_id FROM threads t CROSS JOIN LATERAL `+arrived+` x
-			WHERE t.thread_id = $13::uuid AND x.message_id = $14::uuid AND `+readable+`
+			WHERE t.thread_id = $12::uuid AND x.message_id = $13::uuid AND `+readable+`
 			ON CONFLICT (thread_id, user_id) DO UPDATE SET read_to = EXCLUDED.read_to, message = EXCLUDED.message
 			WHERE (thread_reads.read_to, thread_reads.message) < (EXCLUDED.read_to, EXCLUDED.message)`, append(b.args(), t.id, req.GetMessageId())...)
 		if err != nil {
 			return err
 		}
 		// Whoever opens it has seen its notices, also one about a message that is read already.
-		if err := notify.MarkSeen(ctx, tx, now, p.UserID, t.id, KindMessage, KindMessageFor, KindUrgent, KindUndelivered); err != nil || tag.RowsAffected() == 0 {
+		if err := notify.MarkSeen(ctx, tx, now, p.UserID, t.id, KindMessage, KindMessageFor, KindUndelivered); err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
 		return announce(ctx, tx, now, t.id, &commv1.MessagesChanged{ThreadId: t.id}, []string{p.UserID})

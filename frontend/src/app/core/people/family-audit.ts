@@ -36,8 +36,6 @@ export function familyChange(
       return i18n.t('people.trail.change.restrictionChanged', { person, before: before.text, after: after.text });
     case 'PICKUP_RESTRICTION_ENDED':
       return i18n.t('people.trail.change.restrictionEnded', { person, before: before.text });
-    case 'FAMILY_CHECK_DONE':
-      return i18n.t('people.trail.change.familyCheckDone', { child: entry.relatedName, day: day(entry.before) });
   }
   return undefined;
 }

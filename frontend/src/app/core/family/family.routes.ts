@@ -23,12 +23,3 @@ export const pickupRoutes: Routes = [
     loadComponent: () => import('./pickup-list.page').then((m) => m.PickupListPage),
   },
 ];
-
-/** *Familienänderungen* (slice 9B.2, board AddressChange): what finance looks at after a change in a family. */
-export const familyChangeRoutes: Routes = [
-  {
-    path: '',
-    resolve: texts,
-    loadComponent: () => import('./family-changes.page').then((m) => m.FamilyChangesPage),
-  },
-];

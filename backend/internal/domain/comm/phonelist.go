@@ -364,26 +364,19 @@ func phonesLater(ctx context.Context, tx pgx.Tx, now time.Time) error {
 }
 
 // phonesJob deletes the entries of the children whose last day has passed and of the guardians whose right has ended, and forgets who released what a
-// year after the entry has gone. What is left of the list of a class (0233) ends: the readers of this list are others, so nobody agreed to it.
+// year after the entry has gone.
 func (s *Service) phonesJob(ctx context.Context, _ jobs.Job) error {
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		now := s.Clock.Now()
 		if err := endPhonesOfNobody(ctx, tx, now); err != nil {
 			return err
 		}
-		today := dayOf(now)
 		if _, err := tx.Exec(ctx, `DELETE FROM phone_entry_log l WHERE NOT EXISTS (SELECT 1 FROM phone_entries e WHERE e.entry_id = l.entry_id)
 			AND NOT EXISTS (SELECT 1 FROM phone_entry_log x WHERE x.entry_id = l.entry_id AND x.done_at >= $1)`, now.AddDate(-1, 0, 0)); err != nil {
 			return err
 		}
-		for _, sql := range []string{`UPDATE phone_list_consents SET ended_on = greatest(granted_on, $1::date), number = NULL WHERE ended_on IS NULL`,
-			`DELETE FROM phone_list_consents WHERE ended_on < ($1::date - interval '1 year')::date`} {
-			if _, err := tx.Exec(ctx, sql, iso(today)); err != nil {
-				return err
-			}
-		}
 		var left bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM phone_entries) OR EXISTS (SELECT 1 FROM phone_entry_log) OR EXISTS (SELECT 1 FROM phone_list_consents)`).
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM phone_entries) OR EXISTS (SELECT 1 FROM phone_entry_log)`).
 			Scan(&left); err != nil || !left {
 			return err
 		}

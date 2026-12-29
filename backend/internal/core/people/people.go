@@ -28,11 +28,10 @@ import (
 const LoginGrade = 9
 
 // The grades a student may have (owner, 2026-12-08): 0 the playgroup year, 1–11 HarmoS, 12 a
-// voluntary 10th school year. NoGrade is what a read shows for a student without a current enrolment.
+// voluntary 10th school year.
 const (
 	MinGrade = 0
 	MaxGrade = 12
-	NoGrade  = -1
 )
 
 // SourceRoster is the external source of records from the roster files (DATA-MODEL §1.9).

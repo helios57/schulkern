@@ -9,11 +9,6 @@
     </a>
   }
 </header>
-@for (d of data()?.duties; track d.duty) {
-  <div class="sk-row sk-row--info" role="note" data-e2e="messages.duty">
-    <sk-icon name="info" /><span class="sk-grow">{{ duty(d) }}</span>
-  </div>
-}
 @for (a of data()?.standsInFor; track a.userId) {
   <div class="sk-row sk-row--info" role="note" data-e2e="messages.deputy">
     <sk-icon name="info" /><span class="sk-grow">{{ deputy(a) }}</span>
@@ -59,13 +54,6 @@
                     <span
                       ><span skChip data-e2e="messages.row.deputy"
                         ><sk-icon name="people" />{{ i18n.t('comm.msg.standsIn', { name: r.standsInFor }) }}</span
-                      ></span
-                    >
-                  }
-                  @if (r.urgent) {
-                    <span
-                      ><span skChip tone="danger" data-e2e="messages.row.urgent"
-                        ><sk-icon name="alert" />{{ i18n.t('comm.msg.urgent') }}</span
                       ></span
                     >
                   }

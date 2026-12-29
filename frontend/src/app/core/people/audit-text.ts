@@ -51,7 +51,6 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   new_guardian_flags: 'people.audit.settings.new_guardian_flags',
   time_windows: 'people.audit.settings.time_windows',
   // Slice 2A.1: the workload bands, and an epoch of the year (feature epochs).
-  workload_bands: 'people.audit.settings.workload_bands',
   // Slice 2D.25: the workload bands of one level.
   level_workload_bands: 'people.audit.settings.level_workload_bands',
   // Slice 1D.16: the levels and the own grade labels.
@@ -140,7 +139,6 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   PICKUP_RESTRICTION_RECORDED: 'people.trail.action.PICKUP_RESTRICTION',
   PICKUP_RESTRICTION_CHANGED: 'people.trail.action.PICKUP_RESTRICTION',
   PICKUP_RESTRICTION_ENDED: 'people.trail.action.PICKUP_RESTRICTION',
-  FAMILY_CHECK_DONE: 'people.trail.action.FAMILY_CHECK_DONE',
   ACCOUNT_LOCKED: 'people.trail.action.ACCOUNT_LOCKED',
   ACCOUNT_UNLOCKED: 'people.trail.action.ACCOUNT_UNLOCKED',
   ADMIN_RECOVERED: 'people.trail.action.ADMIN_RECOVERED',
@@ -282,7 +280,6 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'PICKUP_RESTRICTION_RECORDED',
       'PICKUP_RESTRICTION_CHANGED',
       'PICKUP_RESTRICTION_ENDED',
-      'FAMILY_CHECK_DONE',
     ],
     overrides: false,
   },

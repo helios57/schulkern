@@ -632,10 +632,6 @@ func TestChanges_brokenTransaction(t *testing.T) {
 			_, err := people.SetRights(bg, tx, now, day, actor, elin, stefan, people.Rights{Flags: people.Flags{InfoOnly: true}})
 			return err
 		},
-		"Unlink": func(tx pgx.Tx) error {
-			_, err := people.Unlink(bg, tx, now, day, actor, elin, stefan)
-			return err
-		},
 		"Lock": func(tx pgx.Tx) error {
 			_, _, err := people.Lock(bg, tx, now, actor, elin)
 			return err

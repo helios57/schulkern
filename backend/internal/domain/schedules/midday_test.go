@@ -2,6 +2,7 @@ package schedules_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/schedules"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	schedulesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
@@ -129,19 +131,25 @@ func TestMidday_ofASchoolWithoutOne(t *testing.T) {
 	hooks.SetMiddays(presence.MiddaysByWeek(on))
 	there := func(d int) bool {
 		t.Helper()
-		parts, err := hooks.PartsOn(ctx, s.pool, time.Date(2026, 11, d, 0, 0, 0, 0, time.UTC), []string{leo})
+		day, err := settings.ReadDay(ctx, s.pool)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return parts[leo].Midday.Expected()
+		stays, err := hooks.Stays(ctx, s.pool, time.Date(2026, 11, d, 0, 0, 0, 0, time.UTC), day, []string{leo})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(stays[leo], func(x presence.Stay) bool {
+			return x.Why == presence.Expected && x.From <= "12:30" && x.Until > "12:30"
+		})
 	}
 	// 2 November 2026 is a Monday: added; Tuesday: both half-days; Wednesday: the morning alone; Friday: free.
 	if !there(2) || !there(3) || there(4) || there(6) {
 		t.Errorf("at midday: %v %v %v %v", there(2), there(3), there(4), there(6))
 	}
 	s.exec(`UPDATE school_settings SET midday_from = NULL, midday_until = NULL`)
-	if there(2) || there(3) {
-		t.Error("somebody is expected at the midday of a school that has none")
+	if there(2) {
+		t.Error("the added midday counts in a school that has none")
 	}
 	if s.get(mirjam, leo).HasMidday {
 		t.Error("the page offers a midday")

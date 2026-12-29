@@ -156,7 +156,6 @@
   "there.tells": "Whoever is added or taken off gets a notice. Parents do not see this.",
   "there.left": "Not entered, because no longer on the team: {names}.",
   "there.quiet": "Whoever does not see the date yet hears of it once it is there. Parents do not see this.",
-  "early.title": "Dates {year} for the team",
   "early.lead": "This school year is still being prepared. Parents and students see nothing of it.",
   "early.changed": "Changed since you confirmed:",
   "early.deadline": "Please confirm by {day}.",

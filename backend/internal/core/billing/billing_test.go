@@ -228,17 +228,6 @@ func TestTake_atTheSameTime(t *testing.T) {
 	}
 }
 
-func TestSink(t *testing.T) {
-	var none *billing.Sink
-	s := new(billing.Sink)
-	if none.Invoiced() || s.Invoiced() {
-		t.Error("nobody invoices yet")
-	}
-	if s.Invoice(); !s.Invoiced() {
-		t.Error("finance invoices")
-	}
-}
-
 func TestDatabaseGone(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	pool := testfx.NewPool(t)

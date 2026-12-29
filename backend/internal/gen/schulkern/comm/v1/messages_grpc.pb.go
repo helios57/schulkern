@@ -40,8 +40,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization (PROFILES §3, row "1:1 threads"): a guardian who looks after the child (never an information-only one) and a student for
-// herself; the teachers it was written to while they teach the child; the school admin where the writer lets her read along; the office,
-// finance and whoever is on duty the conversations addressed to them. It is asked at every call: whose right ended reads nothing any more.
+// herself; the teachers it was written to while they teach the child; the school admin where the writer lets her read along; the office
+// and finance the conversations addressed to them. It is asked at every call: whose right ended reads nothing any more.
 type MessageServiceClient interface {
 	// The caller's conversations, those with the newest message first. PERMISSION_DENIED for a role without messages.
 	ListThreads(ctx context.Context, in *ListThreadsRequest, opts ...grpc.CallOption) (*ListThreadsResponse, error)
@@ -51,10 +51,10 @@ type MessageServiceClient interface {
 	// Whom the caller can write to about a child, with when a message would arrive. PERMISSION_DENIED "student".
 	GetThreadForm(ctx context.Context, in *GetThreadFormRequest, opts ...grpc.CallOption) (*GetThreadFormResponse, error)
 	// Begins a conversation with its first message. INVALID_ARGUMENT names the field ("topic", "text", "attachments", "recipient",
-	// "co_teacher_id"); PERMISSION_DENIED "student" or "recipient"; FAILED_PRECONDITION "duty_over" when the duty has ended meanwhile.
+	// "co_teacher_id"); PERMISSION_DENIED "student" or "recipient".
 	StartThread(ctx context.Context, in *StartThreadRequest, opts ...grpc.CallOption) (*StartThreadResponse, error)
 	// Writes in a conversation. PERMISSION_DENIED "thread"; INVALID_ARGUMENT "text", "attachments"; FAILED_PRECONDITION with the reason
-	// nobody would read it: "teacher_gone", "duty_over", "family_gone".
+	// nobody would read it: "teacher_gone", "family_gone".
 	SendMessage(ctx context.Context, in *SendMessageRequest, opts ...grpc.CallOption) (*SendMessageResponse, error)
 	// Notes that the caller has read a conversation up to a message; an earlier one changes nothing. PERMISSION_DENIED "thread".
 	MarkThreadRead(ctx context.Context, in *MarkThreadReadRequest, opts ...grpc.CallOption) (*MarkThreadReadResponse, error)
@@ -184,8 +184,8 @@ func (c *messageServiceClient) SetOutOfOffice(ctx context.Context, in *SetOutOfO
 // for forward compatibility.
 //
 // Authorization (PROFILES §3, row "1:1 threads"): a guardian who looks after the child (never an information-only one) and a student for
-// herself; the teachers it was written to while they teach the child; the school admin where the writer lets her read along; the office,
-// finance and whoever is on duty the conversations addressed to them. It is asked at every call: whose right ended reads nothing any more.
+// herself; the teachers it was written to while they teach the child; the school admin where the writer lets her read along; the office
+// and finance the conversations addressed to them. It is asked at every call: whose right ended reads nothing any more.
 type MessageServiceServer interface {
 	// The caller's conversations, those with the newest message first. PERMISSION_DENIED for a role without messages.
 	ListThreads(context.Context, *ListThreadsRequest) (*ListThreadsResponse, error)
@@ -195,10 +195,10 @@ type MessageServiceServer interface {
 	// Whom the caller can write to about a child, with when a message would arrive. PERMISSION_DENIED "student".
 	GetThreadForm(context.Context, *GetThreadFormRequest) (*GetThreadFormResponse, error)
 	// Begins a conversation with its first message. INVALID_ARGUMENT names the field ("topic", "text", "attachments", "recipient",
-	// "co_teacher_id"); PERMISSION_DENIED "student" or "recipient"; FAILED_PRECONDITION "duty_over" when the duty has ended meanwhile.
+	// "co_teacher_id"); PERMISSION_DENIED "student" or "recipient".
 	StartThread(context.Context, *StartThreadRequest) (*StartThreadResponse, error)
 	// Writes in a conversation. PERMISSION_DENIED "thread"; INVALID_ARGUMENT "text", "attachments"; FAILED_PRECONDITION with the reason
-	// nobody would read it: "teacher_gone", "duty_over", "family_gone".
+	// nobody would read it: "teacher_gone", "family_gone".
 	SendMessage(context.Context, *SendMessageRequest) (*SendMessageResponse, error)
 	// Notes that the caller has read a conversation up to a message; an earlier one changes nothing. PERMISSION_DENIED "thread".
 	MarkThreadRead(context.Context, *MarkThreadReadRequest) (*MarkThreadReadResponse, error)

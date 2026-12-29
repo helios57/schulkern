@@ -4,9 +4,6 @@
       <sk-icon name="alert" />{{ i18n.t('meals.error.load') }}
     </p>
   }
-  @case ('invoiced') {
-    <p class="sk-sm sk-muted" data-e2e="mealExport.invoiced">{{ i18n.t('meals.export.invoiced') }}</p>
-  }
   @case ('ready') {
     <section class="sk-card sk-vstack" aria-labelledby="ml-export" data-e2e="mealExport">
       <div class="sk-ex-head">

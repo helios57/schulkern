@@ -7,7 +7,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
@@ -164,14 +163,6 @@ func TestExport_refusals(t *testing.T) {
 	want(t, "a long reason", err, codes.InvalidArgument, "override_reason")
 	_, err = svc.ExportMealLines(t.Context(), &mealsv1.ExportMealLinesRequest{})
 	want(t, "nobody", err, codes.Unauthenticated, "no session")
-
-	// With finance the lines go into its invoices.
-	svc.Sink = new(billing.Sink)
-	svc.Sink.Invoice()
-	_, err = svc.GetMealExport(ctx, &mealsv1.GetMealExportRequest{})
-	want(t, "the card with finance", err, codes.FailedPrecondition, "invoiced")
-	_, err = svc.ExportMealLines(ctx, &mealsv1.ExportMealLinesRequest{IdempotencyKey: key(), Month: day(2026, 11, 1)})
-	want(t, "the file with finance", err, codes.FailedPrecondition, "invoiced")
 }
 
 func TestExport_atTheSameTime(t *testing.T) {

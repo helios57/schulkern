@@ -1414,7 +1414,6 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.core.v1.EmergencyContactService/MoveEmergencyContact":               aboutOne,
 	"/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact":             aboutOne,
 	"/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact":               aboutOne,
-	"/schulkern.core.v1.FamilyChangeService/CompleteContractCheck":                  aState,
 	"/schulkern.core.v1.FamilyFormService/ConfirmFamilyForm":                        aboutOne,
 	"/schulkern.core.v1.FamilyFormService/DecideFamilyFormChange":                   aboutOne,
 	"/schulkern.core.v1.FamilyFormService/PrintFamilyForm":                          aboutOne,

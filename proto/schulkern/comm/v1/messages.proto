@@ -13,8 +13,8 @@ import "schulkern/core/v1/session.proto";
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
 
 // Authorization (PROFILES §3, row "1:1 threads"): a guardian who looks after the child (never an information-only one) and a student for
-// herself; the teachers it was written to while they teach the child; the school admin where the writer lets her read along; the office,
-// finance and whoever is on duty the conversations addressed to them. It is asked at every call: whose right ended reads nothing any more.
+// herself; the teachers it was written to while they teach the child; the school admin where the writer lets her read along; the office
+// and finance the conversations addressed to them. It is asked at every call: whose right ended reads nothing any more.
 service MessageService {
   // The caller's conversations, those with the newest message first. PERMISSION_DENIED for a role without messages.
   rpc ListThreads(ListThreadsRequest) returns (ListThreadsResponse);
@@ -24,10 +24,10 @@ service MessageService {
   // Whom the caller can write to about a child, with when a message would arrive. PERMISSION_DENIED "student".
   rpc GetThreadForm(GetThreadFormRequest) returns (GetThreadFormResponse);
   // Begins a conversation with its first message. INVALID_ARGUMENT names the field ("topic", "text", "attachments", "recipient",
-  // "co_teacher_id"); PERMISSION_DENIED "student" or "recipient"; FAILED_PRECONDITION "duty_over" when the duty has ended meanwhile.
+  // "co_teacher_id"); PERMISSION_DENIED "student" or "recipient".
   rpc StartThread(StartThreadRequest) returns (StartThreadResponse);
   // Writes in a conversation. PERMISSION_DENIED "thread"; INVALID_ARGUMENT "text", "attachments"; FAILED_PRECONDITION with the reason
-  // nobody would read it: "teacher_gone", "duty_over", "family_gone".
+  // nobody would read it: "teacher_gone", "family_gone".
   rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
   // Notes that the caller has read a conversation up to a message; an earlier one changes nothing. PERMISSION_DENIED "thread".
   rpc MarkThreadRead(MarkThreadReadRequest) returns (MarkThreadReadResponse);
@@ -56,6 +56,7 @@ message QuietHours {
 
 // Whom a family writes to.
 enum RecipientKind {
+  reserved 4;
   // Not said.
   RECIPIENT_KIND_UNSPECIFIED = 0;
   // A teacher of the child.
@@ -64,8 +65,6 @@ enum RecipientKind {
   RECIPIENT_KIND_OFFICE = 2;
   // Finance, for invoices.
   RECIPIENT_KIND_FINANCE = 3;
-  // Whoever is on a duty that is running; the message is urgent and reaches them at once.
-  RECIPIENT_KIND_DUTY = 4;
   // A guardian, or the student herself: the staff write to her.
   RECIPIENT_KIND_FAMILY = 5;
 }
@@ -84,22 +83,17 @@ enum TeacherPart {
 
 // Someone the caller can write to.
 message Recipient {
+  reserved 3, 7, 8;
   // What she is.
   RecipientKind kind = 1;
   // Her account, for a teacher and a family.
   string user_id = 2;
-  // The duty, as its feature names it.
-  string duty = 3;
-  // Her name, or that of the duty; empty for the office and finance.
+  // Her name; empty for the office and finance.
   string name = 4;
   // What the teacher is to the child.
   repeated TeacherPart parts = 5;
   // Her quiet hours last until then; unset when a message arrives at once.
   google.protobuf.Timestamp quiet_until = 6;
-  // When the duty ends.
-  google.protobuf.Timestamp duty_until = 7;
-  // Who is on the duty.
-  repeated string on_duty = 8;
   // She is away until this day, included; unset otherwise.
   schulkern.common.v1.LocalDate away_until = 9;
   // Who reads and answers for her when a message arrives; quiet_until then is the end of this colleague's quiet hours.
@@ -110,6 +104,7 @@ message Recipient {
 
 // A message as the caller reads it.
 message Message {
+  reserved 7;
   // The message.
   string id = 1;
   // Who wrote it; empty when the account is gone.
@@ -122,8 +117,6 @@ message Message {
   string text = 5;
   // Its files.
   repeated Attachment attachments = 6;
-  // It went to whoever was on duty at once.
-  bool urgent = 7;
   // When it was sent; for whoever got it later, when it arrived.
   google.protobuf.Timestamp at = 8;
   // To its author: whom it has not reached yet, because of their quiet hours.
@@ -146,13 +139,14 @@ message Waiting {
 
 // A conversation in the list.
 message ThreadRow {
+  reserved 11;
   // The conversation.
   string id = 1;
   // What it is about.
   string topic = 2;
   // The child's first name for the family, the whole name for the staff.
   string child = 3;
-  // The other side: the teacher, the family's name, or that of the duty; empty for the office and finance.
+  // The other side: the teacher, or the family's name; empty for the office and finance.
   string with = 4;
   // What the other side of a family is; RECIPIENT_KIND_FAMILY for the staff.
   RecipientKind with_kind = 5;
@@ -166,8 +160,6 @@ message ThreadRow {
   google.protobuf.Timestamp at = 9;
   // There is a message she has not read.
   bool unread = 10;
-  // The newest message is urgent.
-  bool urgent = 11;
   // The teacher the caller stands in for here; empty for her own conversations.
   string stands_in_for = 12;
 }
@@ -182,12 +174,11 @@ message ListThreadsRequest {
 
 // The conversations.
 message ListThreadsResponse {
+  reserved 3;
   // The newest first.
   repeated ThreadRow threads = 1;
   // There are more.
   bool more = 2;
-  // The duties the caller is on now.
-  repeated Recipient duties = 3;
   // The colleagues the caller stands in for today: their name, and until when they are away.
   repeated Recipient stands_in_for = 4;
 }
@@ -204,12 +195,11 @@ message GetThreadRequest {
 
 // Why nobody would read another message.
 enum ThreadClosed {
+  reserved 2;
   // It is open.
   THREAD_CLOSED_UNSPECIFIED = 0;
   // The teacher does not teach the child any more, or has left.
   THREAD_CLOSED_TEACHER = 1;
-  // The duty is over.
-  THREAD_CLOSED_DUTY = 2;
   // The guardian may not write about the child any more, or the account is locked.
   THREAD_CLOSED_FAMILY = 3;
 }
@@ -272,7 +262,7 @@ message StartThreadRequest {
   schulkern.core.v1.Role view = 2;
   // The child it is about.
   string student_id = 3;
-  // Whom it goes to; the kind, with the account or the duty.
+  // Whom it goes to; the kind, with the account.
   Recipient recipient = 4;
   // A second teacher of the child who reads along; only with a teacher.
   string co_teacher_id = 5;

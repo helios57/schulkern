@@ -139,11 +139,6 @@ func TestSubjects_writeAndRefuse(t *testing.T) {
 	if !errors.Is(err, settings.ErrStale) {
 		t.Fatalf("unknown id: %v", err)
 	}
-	for name, want := range map[string]string{"Robotik": "ROB", "Ökologie": "OKO", "Ça va": "CAV", "3D": "D", "": ""} {
-		if got := settings.ProposePrefix(name); got != want {
-			t.Errorf("ProposePrefix(%q) = %q, want %q", name, got, want)
-		}
-	}
 }
 
 func TestSites_placeMoveAndRemove(t *testing.T) {

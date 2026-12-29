@@ -437,9 +437,6 @@ const (
 	PickupRestrictionRecorded Action = "PICKUP_RESTRICTION_RECORDED"
 	PickupRestrictionChanged  Action = "PICKUP_RESTRICTION_CHANGED"
 	PickupRestrictionEnded    Action = "PICKUP_RESTRICTION_ENDED"
-	// FamilyCheckDone: finance has checked the contract after a change of a debtor's rights (subject the guardian, related the student, field
-	// "contract", before the day of the change).
-	FamilyCheckDone Action = "FAMILY_CHECK_DONE"
 
 	// APICall: a command made with a personal API key whose service wrote no row of its own (slice 1D.20,
 	// REQ-TECH-SEC-014; subject the school, field the method, after the result code such as "OK" or

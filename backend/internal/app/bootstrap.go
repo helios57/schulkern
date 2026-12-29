@@ -45,9 +45,6 @@ var bootstrapSteps = []bootstrapStep{
 	func(ctx context.Context, tx pgx.Tx, _ bootstrapTarget) error { return accesslog.Install(ctx, tx) },
 }
 
-// BootstrapVersion is the version a run brings the database to.
-var BootstrapVersion = len(bootstrapSteps)
-
 // BootstrapCommand is `schulkern bootstrap` (REQ-TECH-OPS-001, OPERATIONS-AND-DEPLOYMENT §4.4): the
 // bootstrap Job runs it before every start of a new image. It connects with the superuser DSN
 // SCHULKERN_BOOTSTRAP_DB_URL and takes the app's role, password and database from SCHULKERN_DB_URL,
@@ -101,7 +98,7 @@ func BootstrapCommand(ctx context.Context, getenv func(string) string, c clock.C
 	return err
 }
 
-// bootstrap brings the database to BootstrapVersion and returns the versions before and after.
+// bootstrap brings the database to the version of the last bootstrap step and returns the versions before and after.
 func bootstrap(ctx context.Context, conn *pgx.Conn, now time.Time, target bootstrapTarget) (from, to int, err error) {
 	var super bool
 	if err := conn.QueryRow(ctx, `SELECT rolsuper FROM pg_roles WHERE rolname = current_user`).Scan(&super); err != nil {

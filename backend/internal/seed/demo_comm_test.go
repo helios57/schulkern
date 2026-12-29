@@ -34,7 +34,6 @@ func visitCommunication(t *testing.T, pool *pgxpool.Pool, blobs *blob.Store) (go
 		`UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false, phone_list_per = 'CLASS', phone_list_entries = 5, care_notes = true`,
 		`UPDATE photo_audiences SET name = 'x ' || reach, description = '', offered = false`,
 		`INSERT INTO photo_tags (attachment_id, student_id) SELECT attachment_id, (SELECT student_id FROM students LIMIT 1) FROM announcement_attachments`,
-		`INSERT INTO phone_list_consents (guardian_id, student_id, kind, number, text_version, granted_on) SELECT guardian_id, student_id, 'MOBILE', '+41790001122', 1, '2026-10-05' FROM student_guardians LIMIT 1`,
 		`INSERT INTO photo_consents (student_id, reach, user_id, granted, text_version, decided_at) SELECT student_id, 'CLASS', (SELECT user_id FROM demo_personas LIMIT 1), true, 1, now() FROM students LIMIT 1`,
 		`INSERT INTO photo_takedowns (student_id, asked_at) SELECT student_id, now() FROM students LIMIT 1`,
 		`INSERT INTO threads (student_id, family_user_id, kind, topic, created_at) SELECT (SELECT student_id FROM students LIMIT 1), user_id, 'TEACHER', 'Lesen', now() FROM demo_personas LIMIT 1`,
@@ -53,7 +52,7 @@ func visitCommunication(t *testing.T, pool *pgxpool.Pool, blobs *blob.Store) (go
 		}
 	}
 	gone = func(t *testing.T) {
-		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "photo_consents", "photo_takedowns", "consent_answers", "phone_list_consents",
+		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "photo_consents", "photo_takedowns", "consent_answers",
 			"threads", "messages", "message_attachments", "message_deliveries", "thread_reads", "out_of_office"} {
 			if n := scalar[int](t, pool, `SELECT count(*)::int FROM `+table); n != 0 {
 				t.Errorf("%s: %d rows after the reset", table, n)

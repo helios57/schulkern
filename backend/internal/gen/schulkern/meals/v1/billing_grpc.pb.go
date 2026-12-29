@@ -32,11 +32,10 @@ const (
 // ◐ finance (the billing export), ✓ secretary and school admin.
 type MealBillingServiceClient interface {
 	// The months with lines, the number of new lines of one of them, and the history of these exports.
-	// INVALID_ARGUMENT: month. FAILED_PRECONDITION: invoiced (finance turns the lines into invoices).
+	// INVALID_ARGUMENT: month.
 	GetMealExport(ctx context.Context, in *GetMealExportRequest, opts ...grpc.CallOption) (*GetMealExportResponse, error)
 	// Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once. Without a new line the file
-	// holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason),
-	// invoiced (finance turns the lines into invoices).
+	// holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason).
 	ExportMealLines(ctx context.Context, in *ExportMealLinesRequest, opts ...grpc.CallOption) (*ExportMealLinesResponse, error)
 }
 
@@ -77,11 +76,10 @@ func (c *mealBillingServiceClient) ExportMealLines(ctx context.Context, in *Expo
 // ◐ finance (the billing export), ✓ secretary and school admin.
 type MealBillingServiceServer interface {
 	// The months with lines, the number of new lines of one of them, and the history of these exports.
-	// INVALID_ARGUMENT: month. FAILED_PRECONDITION: invoiced (finance turns the lines into invoices).
+	// INVALID_ARGUMENT: month.
 	GetMealExport(context.Context, *GetMealExportRequest) (*GetMealExportResponse, error)
 	// Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once. Without a new line the file
-	// holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason),
-	// invoiced (finance turns the lines into invoices).
+	// holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason).
 	ExportMealLines(context.Context, *ExportMealLinesRequest) (*ExportMealLinesResponse, error)
 	mustEmbedUnimplementedMealBillingServiceServer()
 }

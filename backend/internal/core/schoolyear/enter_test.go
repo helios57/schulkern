@@ -231,23 +231,6 @@ func TestEnter_twoAtOnce(t *testing.T) {
 	}
 }
 
-// Who waits and who is enrolled already count together, by level; a child who was at the school before does not enter.
-func TestEntering(t *testing.T) {
-	s := newSuite(t)
-	_, class := s.year("2027/28", "2027-08-16", "2028-07-08", true)
-	s.mustEnter(schoolyear.Enrolled, schoolyear.Entry{StudentID: s.child("Noa"), FirstDay: date(2027, 8, 16), Grade: 1, ClassID: class})
-	s.mustEnter(schoolyear.Waiting, schoolyear.Entry{StudentID: s.child("Lio"), FirstDay: date(2027, 8, 16), Grade: 2})
-	s.mustEnter(schoolyear.Waiting, schoolyear.Entry{StudentID: s.child("Ava"), FirstDay: date(2027, 9, 1), Grade: 3})
-	s.mustEnter(schoolyear.Waiting, schoolyear.Entry{StudentID: s.child("Ilan"), FirstDay: date(2028, 8, 14), Grade: 1})
-	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT student_id, '[2027-08-16,2028-07-08)', 6, $1::uuid FROM students WHERE first_name = 'Leo'`, class)
-	s.exec(`DELETE FROM school_levels WHERE name = 'Primarschule'`)
-	got, err := schoolyear.Entering(context.Background(), s.pool, date(2027, 8, 16), date(2028, 7, 8))
-	kinder := s.text(`SELECT level_id::text FROM school_levels WHERE name = 'Kindergarten'`)
-	if err != nil || len(got) != 2 || got[kinder] != 2 || got[""] != 1 {
-		t.Errorf("%v, %v: want 2 in the Kindergarten and 1 without a level", got, err)
-	}
-}
-
 // The first year of an installation is released from the start and has nothing to prepare; a next year the previous binary creates is in preparation, and
 // so is one that a school had before the migration, with its holidays and its classes made then. A year with children in it is none.
 //
@@ -312,9 +295,6 @@ func TestEnter_databaseGone(t *testing.T) {
 	})
 	if err == nil {
 		t.Error("no error with a cancelled context")
-	}
-	if _, err := schoolyear.Entering(ctx, s.pool, s.now, s.now); err == nil {
-		t.Error("Entering: no error with a cancelled context")
 	}
 }
 

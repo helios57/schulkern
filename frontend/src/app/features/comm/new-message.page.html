@@ -88,17 +88,9 @@
         />
       </sk-field>
       @if (note(); as text) {
-        @if (urgent()) {
-          <div class="sk-notice-line" role="note" data-e2e="messages.form.urgent">
-            <sk-icon name="alert" /><span
-              ><strong>{{ i18n.t('comm.msg.urgent') }}.</strong> {{ text }}</span
-            >
-          </div>
-        } @else {
-          <div class="sk-row sk-row--info" role="note" data-e2e="messages.form.quiet">
-            <sk-icon name="clock" /><span class="sk-grow">{{ text }}</span>
-          </div>
-        }
+        <div class="sk-row sk-row--info" role="note" data-e2e="messages.form.quiet">
+          <sk-icon name="clock" /><span class="sk-grow">{{ text }}</span>
+        </div>
       }
       <sk-message-box
         [draft]="draft()"

@@ -34,8 +34,6 @@ var exportHeader = []string{"line_id", "kind", adapters.IDColumn, "debtor_email"
 type MealBillingService struct {
 	mealsv1.UnimplementedMealBillingServiceServer
 	*Service
-	// Sink says whether finance turns the lines into invoices; then no file takes them.
-	Sink *billing.Sink
 }
 
 func missingID(l billing.Line) bool { return l.ExternalID == "" && l.CostCentre == "" }
@@ -51,9 +49,6 @@ func countMissing(lines []billing.Line) (n int) {
 
 // GetMealExport returns the months, the new lines of one and the history.
 func (s MealBillingService) GetMealExport(ctx context.Context, req *mealsv1.GetMealExportRequest) (*mealsv1.GetMealExportResponse, error) {
-	if s.Sink.Invoiced() {
-		return nil, refused("invoiced")
-	}
 	var month time.Time
 	if req.GetMonth() != nil {
 		var ok bool
@@ -121,9 +116,6 @@ func (s MealBillingService) ExportMealLines(ctx context.Context, req *mealsv1.Ex
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
-	}
-	if s.Sink.Invoiced() {
-		return nil, refused("invoiced")
 	}
 	month, ok := parseDay(req.GetMonth())
 	if !ok {

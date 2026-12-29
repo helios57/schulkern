@@ -34,7 +34,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/childlists"
@@ -385,7 +384,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// their sockets with 1008; a change of roles or of a guardian's link or rights revises the
 	// person's live streams (AuthzFactsChanged).
 	// Which half-days the children attend and who takes the billable lines: filled while the enabled features start.
-	halfDays, invoices := &halfdays.Hooks{}, new(billing.Sink)
+	halfDays := &halfdays.Hooks{}
 	// The requests to the owners of soft rules (slice 2D.4): the enabled features register the kinds they own.
 	overrides := override.NewRegistry()
 	corev1.RegisterOverrideServiceServer(rpc, override.NewService(a.pool, a.clock, a.log, overrides, a.jobs.Wake))
@@ -398,7 +397,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
 	}).WithFieldKeys(cfg.FieldKeys).WithHooks(peopleHooks).WithRequests(func(ctx context.Context, db people.Querier, now time.Time, owner string) (int, *corev1.OldestRequest, error) {
 		return overrides.Summary(ctx, db, now, owner)
-	}).WithRecoveries(staff.OpenRecoveries).WithHalfDays(halfDays).WithInvoices(invoices.Invoiced)
+	}).WithRecoveries(staff.OpenRecoveries).WithHalfDays(halfDays)
 	corev1.RegisterPickupServiceServer(rpc, peopleService.Pickup())
 	// A staff member's recovery with two people (slice 5C.2): its approval ends her sessions with 1008.
 	staffService := staff.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain, a.jobs.Wake, endSessions).WithPeople(peopleService).Register(a.jobs)
@@ -409,7 +408,6 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	sessions.OnInvitationUndeliverable(people.InvitationUndeliverable)
 	peopleService.OnInvitationPreview(sessions.InvitationPreview)
 	corev1.RegisterFamilyServiceServer(rpc, peopleService.Family())
-	corev1.RegisterFamilyChangeServiceServer(rpc, peopleService.FamilyChanges())
 	// The school settings (slice 1B.1); the enabled features count what uses the lists (slice 2A.8).
 	usages := &settings.Usages{}
 	// A change of the time grids, the levels or the sites moves students to another grid: the streams of the
@@ -560,7 +558,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
 	who.SetAttends(presence.ByWeek(halfDays))
 	who.SetMiddays(presence.MiddaysByWeek(halfDays))
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Onsite: there, Billing: invoices,
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Onsite: there,
 		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake, ChildData: childData, Letters: letterService, ChildLists: childLists}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}

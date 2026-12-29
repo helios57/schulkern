@@ -91,8 +91,6 @@ export class ThreadPage {
       .join(' ');
   });
   protected readonly teacher = computed(() => this.session.view() === Role.ROLE_TEACHER);
-  /** A message to a duty is urgent. */
-  protected readonly duty = computed(() => this.data()?.recipient?.kind === RecipientKind.RECIPIENT_KIND_DUTY);
   /** "Mit Lukas Meier. Es lesen mit: Ruth Ammann, Schulleitung." */
   protected readonly with = computed(() => {
     const d = this.data();

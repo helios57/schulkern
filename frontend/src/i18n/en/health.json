@@ -177,7 +177,6 @@
   "card.loggedCard": "{at} · emergency card read",
   "card.loggedNote": "{at} · note read",
   "card.loggedWho": "Only data protection reads the log.",
-  "card.changed": "The data has changed.",
   "quote": "\"{text}\"",
   "stepup.action": "Read health data",
   "emergency.over": "Emergency · without the second factor",

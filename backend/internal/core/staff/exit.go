@@ -55,9 +55,8 @@ const WarningIsSuccessor = "IS_SUCCESSOR"
 const (
 	Planned = "PLANNED"
 	// Ended: the access is over, and the handover is still open.
-	Ended  = "ENDED"
-	Done   = "DONE"
-	Lifted = "LIFTED"
+	Ended = "ENDED"
+	Done  = "DONE"
 )
 
 // Exit is a staff member's planned or carried-out exit, with the names as they are now.

@@ -267,10 +267,6 @@ const ActionPickupRestrict Action = "pickup.restrictions.write"
 // restrictions", ✓ care staff, secretary and school admin.
 const ActionPickupList Action = "pickup.list"
 
-// ActionFamilyChanges is checking a contract after a change in a family (FamilyChangeService): the PROFILES §3 row "Changes in a family:
-// check the contract", finance and the school admin.
-const ActionFamilyChanges Action = "family.changes"
-
 // ActionRosterSync is the roster import and sync (AdapterService): the PROFILES §3 row "Roster
 // import/sync, exports, pupil lists", secretary and school admin.
 const ActionRosterSync Action = "adapters.roster"
@@ -945,8 +941,6 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&Office != 0
 	case ActionPickupList:
 		return s.Roles&(Office|RoleCareStaff) != 0
-	case ActionFamilyChanges:
-		return s.Roles&(RoleFinanceAdmin|RoleSchoolAdmin) != 0
 	case ActionMissingCase:
 		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionAnswerMissing:

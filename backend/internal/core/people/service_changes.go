@@ -642,16 +642,9 @@ func lastDayOf(until time.Time) string {
 	return until.AddDate(0, 0, -1).Format("02.01.2006")
 }
 
-// followRights lets the features follow a change of a guardian's rights and gives finance the contract to check, when she pays for the child
-// and a feature turns the billable lines into invoices (PROFILES §3; UJ-10.S3). Finance reads whom and since when, never why.
+// followRights lets the features follow a change of a guardian's rights (UJ-10.S3).
 func (s *Service) followRights(ctx context.Context, tx pgx.Tx, now time.Time, c RightsChange) error {
-	if err := s.hooks.rightsChanged(ctx, tx, now, c); err != nil {
-		return err
-	}
-	if !s.invoiced() || !c.Before.Billing && !c.After.Billing {
-		return nil
-	}
-	return openFamilyCheck(ctx, tx, now, c)
+	return s.hooks.rightsChanged(ctx, tx, now, c)
 }
 
 // facts tells the live streams of the accounts that their authorization facts changed (after a

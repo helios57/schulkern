@@ -179,7 +179,7 @@ func TestMigration0138_levelBands(t *testing.T) {
 	}
 	exec(`ALTER TABLE epoch_plans DROP COLUMN target_individual, DROP COLUMN target_level_id`)
 	exec(`DROP TABLE level_workload_bands`)
-	exec(`UPDATE school_settings SET workload_bands = '{15,18,22,24,28,28}'`)
+	exec(`ALTER TABLE school_settings ADD COLUMN workload_bands numeric(3,1)[] NOT NULL DEFAULT '{15,18,22,24,28,28}'`)
 	sql, err := migrations.FS.ReadFile("0138_epochs_level_bands.sql")
 	if err != nil {
 		t.Fatal(err)
@@ -193,10 +193,6 @@ func TestMigration0138_levelBands(t *testing.T) {
 	}
 	if levels == 0 || rows != 3*levels || own != levels {
 		t.Errorf("%d levels, %d band rows, %d with the school's band 1", levels, rows, own)
-	}
-	var column string
-	if err := pool.QueryRow(ctx, `SELECT workload_bands::text FROM school_settings`).Scan(&column); err != nil || column != "{15.0,18.0,22.0,24.0,28.0,28.0}" {
-		t.Errorf("the school's column stays for the previous binary: %q %v", column, err)
 	}
 	// The previous binary inserts a plan without the new columns.
 	var individual bool

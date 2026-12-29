@@ -5882,7 +5882,6 @@
             "enum": [
               "THREAD_CLOSED_UNSPECIFIED",
               "THREAD_CLOSED_TEACHER",
-              "THREAD_CLOSED_DUTY",
               "THREAD_CLOSED_FAMILY"
             ],
             "type": "string"
@@ -6610,13 +6609,6 @@
       "schulkern.comm.v1.ListThreadsResponse": {
         "description": "The conversations.",
         "properties": {
-          "duties": {
-            "description": "The duties the caller is on now.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.comm.v1.Recipient"
-            },
-            "type": "array"
-          },
           "more": {
             "description": "There are more.",
             "type": "boolean"
@@ -6730,10 +6722,6 @@
           "text": {
             "description": "The text.",
             "type": "string"
-          },
-          "urgent": {
-            "description": "It went to whoever was on duty at once.",
-            "type": "boolean"
           },
           "waiting": {
             "description": "To its author: whom it has not reached yet, because of their quiet hours.",
@@ -7318,14 +7306,6 @@
             "description": "Who reads and answers for her when a message arrives; quiet_until then is the end of this colleague's quiet hours.",
             "type": "string"
           },
-          "duty": {
-            "description": "The duty, as its feature names it.",
-            "type": "string"
-          },
-          "dutyUntil": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When the duty ends."
-          },
           "kind": {
             "description": "What she is.",
             "enum": [
@@ -7333,21 +7313,13 @@
               "RECIPIENT_KIND_TEACHER",
               "RECIPIENT_KIND_OFFICE",
               "RECIPIENT_KIND_FINANCE",
-              "RECIPIENT_KIND_DUTY",
               "RECIPIENT_KIND_FAMILY"
             ],
             "type": "string"
           },
           "name": {
-            "description": "Her name, or that of the duty; empty for the office and finance.",
+            "description": "Her name; empty for the office and finance.",
             "type": "string"
-          },
-          "onDuty": {
-            "description": "Who is on the duty.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
           },
           "parts": {
             "description": "What the teacher is to the child.",
@@ -8484,7 +8456,7 @@
           },
           "recipient": {
             "$ref": "#/components/schemas/schulkern.comm.v1.Recipient",
-            "description": "Whom it goes to; the kind, with the account or the duty."
+            "description": "Whom it goes to; the kind, with the account."
           },
           "studentId": {
             "description": "The child it is about.",
@@ -8673,12 +8645,8 @@
             "description": "There is a message she has not read.",
             "type": "boolean"
           },
-          "urgent": {
-            "description": "The newest message is urgent.",
-            "type": "boolean"
-          },
           "with": {
-            "description": "The other side: the teacher, the family's name, or that of the duty; empty for the office and finance.",
+            "description": "The other side: the teacher, or the family's name; empty for the office and finance.",
             "type": "string"
           },
           "withKind": {
@@ -8688,7 +8656,6 @@
               "RECIPIENT_KIND_TEACHER",
               "RECIPIENT_KIND_OFFICE",
               "RECIPIENT_KIND_FINANCE",
-              "RECIPIENT_KIND_DUTY",
               "RECIPIENT_KIND_FAMILY"
             ],
             "type": "string"
@@ -11335,25 +11302,6 @@
         },
         "type": "object"
       },
-      "schulkern.core.v1.CompleteContractCheckRequest": {
-        "description": "Marks a contract as checked.",
-        "properties": {
-          "checkId": {
-            "description": "The entry.",
-            "type": "string"
-          },
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.CompleteContractCheckResponse": {
-        "description": "Empty answer: the contract is checked.",
-        "properties": {},
-        "type": "object"
-      },
       "schulkern.core.v1.CompleteStaffHandoverRequest": {
         "description": "Asks to hand over what is still open.",
         "properties": {
@@ -11637,40 +11585,6 @@
           },
           "name": {
             "description": "Its name.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.ContractCheck": {
-        "description": "A contract to check because the rights of a guardian who pays changed.",
-        "properties": {
-          "changedOn": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The first day of the change."
-          },
-          "doneAt": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When it was checked; unset while it is open."
-          },
-          "doneByName": {
-            "description": "Who checked it.",
-            "type": "string"
-          },
-          "guardianName": {
-            "description": "The guardian whose rights changed.",
-            "type": "string"
-          },
-          "id": {
-            "description": "The ID of the entry.",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "The child.",
-            "type": "string"
-          },
-          "studentName": {
-            "description": "The child's name.",
             "type": "string"
           }
         },
@@ -16578,24 +16492,6 @@
         },
         "type": "object"
       },
-      "schulkern.core.v1.ListFamilyChangesRequest": {
-        "description": "Asks for the changes; carries no fields.",
-        "properties": {},
-        "type": "object"
-      },
-      "schulkern.core.v1.ListFamilyChangesResponse": {
-        "description": "The changes in the families.",
-        "properties": {
-          "contracts": {
-            "description": "The contracts to check, the open ones first.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.ContractCheck"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.core.v1.ListFamilyChoresRequest": {
         "description": "Asks for the caller's own chores and those of her children; carries no fields.",
         "properties": {},
@@ -20783,11 +20679,6 @@
             "$ref": "#/components/schemas/schulkern.core.v1.SubjectList",
             "description": "The whole list of subjects. Part of the oneof group section: set at most one field of the group.",
             "x-schulkern-oneof": "section"
-          },
-          "workloadBands": {
-            "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBandList",
-            "description": "Refused since slice 2D.25: INVALID_ARGUMENT \"workload_bands\". The bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands). Part of the oneof group section: set at most one field of the group.",
-            "x-schulkern-oneof": "section"
           }
         },
         "type": "object"
@@ -21884,13 +21775,6 @@
               "string",
               "integer"
             ]
-          },
-          "workloadBands": {
-            "description": "Deprecated since slice 2D.25: the bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands, ListLevelWorkloadBands). Still returned from the column school_settings.workload_bands for the previous binary, but no longer written, shown or used for a plan; it goes with the column in a later change.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBand"
-            },
-            "type": "array"
           }
         },
         "type": "object"
@@ -24289,35 +24173,6 @@
             "description": "How many people got a notice.",
             "format": "int32",
             "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.WorkloadBand": {
-        "description": "A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values are tenths of a WS (155 is 15.5 WS); a fixed value has both the same. The lowest value of all bands is the minimum of a plan.",
-        "properties": {
-          "fromTenths": {
-            "description": "The lowest weekly hours of the band in tenths of a WS (155 is 15.5 WS); above 0.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "toTenths": {
-            "description": "The highest weekly hours of the band in tenths of a WS; not below from_tenths, at most 999.",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.WorkloadBandList": {
-        "description": "The three bands, saved whole.",
-        "properties": {
-          "bands": {
-            "description": "The three bands in order; exactly three are required.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBand"
-            },
-            "type": "array"
           }
         },
         "type": "object"
@@ -63405,7 +63260,7 @@
     },
     "/api/v1/schulkern.comm.v1.MessageService/SendMessage": {
       "post": {
-        "description": "Writes in a conversation. PERMISSION_DENIED \"thread\"; INVALID_ARGUMENT \"text\", \"attachments\"; FAILED_PRECONDITION with the reason nobody would read it: \"teacher_gone\", \"duty_over\", \"family_gone\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"1:1 threads\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Writes in a conversation. PERMISSION_DENIED \"thread\"; INVALID_ARGUMENT \"text\", \"attachments\"; FAILED_PRECONDITION with the reason nobody would read it: \"teacher_gone\", \"family_gone\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"1:1 threads\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "MessageService_SendMessage",
         "parameters": [
           {
@@ -63484,7 +63339,6 @@
           "text",
           "attachments",
           "teacher_gone",
-          "duty_over",
           "family_gone"
         ],
         "x-schulkern-roles": [
@@ -63708,7 +63562,7 @@
     },
     "/api/v1/schulkern.comm.v1.MessageService/StartThread": {
       "post": {
-        "description": "Begins a conversation with its first message. INVALID_ARGUMENT names the field (\"topic\", \"text\", \"attachments\", \"recipient\", \"co_teacher_id\"); PERMISSION_DENIED \"student\" or \"recipient\"; FAILED_PRECONDITION \"duty_over\" when the duty has ended meanwhile.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"1:1 threads\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Begins a conversation with its first message. INVALID_ARGUMENT names the field (\"topic\", \"text\", \"attachments\", \"recipient\", \"co_teacher_id\"); PERMISSION_DENIED \"student\" or \"recipient\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"1:1 threads\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "MessageService_StartThread",
         "parameters": [
           {
@@ -63729,18 +63583,13 @@
                 "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
                 "studentId": "\u003cid from a List... answer\u003e",
                 "recipient": {
-                  "kind": "\u003cone of: RECIPIENT_KIND_TEACHER, RECIPIENT_KIND_OFFICE, RECIPIENT_KIND_FINANCE, RECIPIENT_KIND_DUTY, RECIPIENT_KIND_FAMILY\u003e",
+                  "kind": "\u003cone of: RECIPIENT_KIND_TEACHER, RECIPIENT_KIND_OFFICE, RECIPIENT_KIND_FINANCE, RECIPIENT_KIND_FAMILY\u003e",
                   "userId": "\u003cid from a List... answer\u003e",
-                  "duty": "\u003cduty\u003e",
                   "name": "\u003cname\u003e",
                   "parts": [
                     "\u003cone of: TEACHER_PART_CLASS, TEACHER_PART_COACH, TEACHER_PART_SUBJECT\u003e"
                   ],
                   "quietUntil": "\u003ctime, RFC 3339\u003e",
-                  "dutyUntil": "\u003ctime, RFC 3339\u003e",
-                  "onDuty": [
-                    "\u003con duty\u003e"
-                  ],
                   "awayUntil": {
                     "year": "\u003cnumber\u003e",
                     "month": "\u003cnumber\u003e",
@@ -63799,8 +63648,7 @@
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "INVALID_ARGUMENT",
-          "PERMISSION_DENIED",
-          "FAILED_PRECONDITION"
+          "PERMISSION_DENIED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "comm",
@@ -63812,8 +63660,7 @@
           "attachments",
           "recipient",
           "co_teacher_id",
-          "student",
-          "duty_over"
+          "student"
         ],
         "x-schulkern-roles": [
           "GUARDIAN",
@@ -69424,151 +69271,6 @@
         ],
         "x-schulkern-roles": [
           "GUARDIAN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.core.v1.FamilyChangeService/CompleteContractCheck": {
-      "post": {
-        "description": "Marks a contract as checked; one audit row, nobody is told. INVALID_ARGUMENT \"idempotency_key\"; NOT_FOUND \"not found\"; a second person who marks the same one changes nothing.\n\nRights: roles FINANCE_ADMIN, SCHOOL_ADMIN (row \"Changes in a family: check the contract\" of PROFILES §3).",
-        "operationId": "FamilyChangeService_CompleteContractCheck",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "checkId": "\u003cid from a List... answer\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.CompleteContractCheckRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.CompleteContractCheckResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Marks a contract as checked; one audit row, nobody is told.",
-        "tags": [
-          "FamilyChangeService"
-        ],
-        "x-schulkern-action": "family.changes",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "Changes in a family: check the contract",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "idempotency_key"
-        ],
-        "x-schulkern-roles": [
-          "FINANCE_ADMIN",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.core.v1.FamilyChangeService/ListFamilyChanges": {
-      "post": {
-        "description": "The contracts to check, the oldest first, and those checked in the last 30 days. It has no error of its own beyond authorization (PERMISSION_DENIED).\n\nRights: roles FINANCE_ADMIN, SCHOOL_ADMIN (row \"Changes in a family: check the contract\" of PROFILES §3); a read-only key may call it.",
-        "operationId": "FamilyChangeService_ListFamilyChanges",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {},
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.ListFamilyChangesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.ListFamilyChangesResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The contracts to check, the oldest first, and those checked in the last 30 days.",
-        "tags": [
-          "FamilyChangeService"
-        ],
-        "x-schulkern-action": "family.changes",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "Changes in a family: check the contract",
-        "x-schulkern-read-only": true,
-        "x-schulkern-reasons": [],
-        "x-schulkern-roles": [
-          "FINANCE_ADMIN",
-          "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
@@ -106044,7 +105746,7 @@
     },
     "/api/v1/schulkern.meals.v1.MealBillingService/ExportMealLines": {
       "post": {
-        "description": "Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once. Without a new line the file holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason), invoiced (finance turns the lines into invoices).\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "description": "Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once. Without a new line the file holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason).\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
         "operationId": "MealBillingService_ExportMealLines",
         "parameters": [
           {
@@ -106129,7 +105831,7 @@
     },
     "/api/v1/schulkern.meals.v1.MealBillingService/GetMealExport": {
       "post": {
-        "description": "The months with lines, the number of new lines of one of them, and the history of these exports. INVALID_ARGUMENT: month. FAILED_PRECONDITION: invoiced (finance turns the lines into invoices).\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "description": "The months with lines, the number of new lines of one of them, and the history of these exports. INVALID_ARGUMENT: month.\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
         "operationId": "MealBillingService_GetMealExport",
         "requestBody": {
           "content": {
@@ -106182,8 +105884,7 @@
         "x-schulkern-action": "billing.export",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "FAILED_PRECONDITION"
+          "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": false,
         "x-schulkern-feature": "meals",
@@ -113808,10 +113509,6 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.ExportService.",
       "name": "ExportService"
-    },
-    {
-      "description": "The RPCs of schulkern.core.v1.FamilyChangeService.",
-      "name": "FamilyChangeService"
     },
     {
       "description": "The RPCs of schulkern.core.v1.FamilyFormService.",

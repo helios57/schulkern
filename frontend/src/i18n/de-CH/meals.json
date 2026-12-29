@@ -287,7 +287,6 @@
   "export.unpaid.many": "{n} Positionen ohne Zahler bleiben liegen: {names}. Sie werden exportiert, sobald ein Elternteil das Recht «Rechnungen» hat.",
   "export.part": "{file} heruntergeladen: {rows}. Der Monat ist zu gross für eine Datei: noch {rest}, bitte nochmals exportieren.",
   "export.failed": "Der Export hat nicht geklappt. Bitte versuche es noch einmal.",
-  "export.invoiced": "Die Positionen des Mittagstischs stehen auf den Rechnungen; es gibt nichts zu exportieren.",
   "export.history": "Letzte Exporte",
   "export.history.none": "Noch kein Export.",
   "export.what": "Mittagstisch {month} (CSV)",

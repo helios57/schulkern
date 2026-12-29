@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { GrpcError, GrpcStatus } from 'nggorpc';
 import { ExportMealLinesResponse, GetMealExportResponse } from '../../../gen/schulkern/meals/v1/billing';
 import { I18n } from '../../core/i18n/i18n';
 import { MealExportCard } from './export-card';
@@ -111,10 +110,7 @@ describe('MealExportCard', () => {
     expect(calls[0]!.reason).toBe('geprüft');
   });
 
-  it('says that the lines are invoiced, and that the page did not load', async () => {
-    const invoiced = await render(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'invoiced'));
-    expect(invoiced.at('mealExport.invoiced')).not.toBeNull();
-    TestBed.resetTestingModule();
+  it('says that the page did not load', async () => {
     const failed = await render(new Error('connection closed'));
     expect(failed.at('mealExport.failed')).not.toBeNull();
   });

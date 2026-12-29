@@ -35,10 +35,7 @@ describe('the changes in a family in the audit trail', () => {
     expect(familyChange(i18n, entry('PICKUP_RESTRICTION_ENDED', open, ''))).toContain('people.audit.gone');
   });
 
-  it('names the child whose contract finance checked, and leaves every other entry alone', () => {
-    expect(familyChange(i18n, entry('FAMILY_CHECK_DONE', '2027-01-11', '', 'Mael Wyss'))).toBe(
-      'change.familyCheckDone{"child":"Mael Wyss","day":"11.01.2027"}',
-    );
+  it('leaves every other entry alone', () => {
     expect(familyChange(i18n, entry('ROLES_CHANGED', '', ''))).toBeUndefined();
   });
 });

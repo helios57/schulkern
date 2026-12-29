@@ -7,7 +7,6 @@ import { accountDictionary } from '../account/account.i18n';
 import {
   careStart,
   auditOnly,
-  familyChangesOnly,
   familyOnly,
   listReaders,
   officeOnly,
@@ -115,12 +114,6 @@ export const shellRoutes: Routes = [
         path: 'pickup',
         canMatch: [pickupOnly],
         loadChildren: () => import('../family/family.routes').then((m) => m.pickupRoutes),
-      },
-      // The contracts to check after a change in a family (slice 9B.2): finance and the school admin.
-      {
-        path: 'family-changes',
-        canMatch: [familyChangesOnly],
-        loadChildren: () => import('../family/family.routes').then((m) => m.familyChangeRoutes),
       },
       // The next school year in preparation (slice 11A.2a): only for the office's view.
       {

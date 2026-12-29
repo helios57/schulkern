@@ -285,27 +285,3 @@ func orDate(from string, day time.Time) time.Time {
 	}
 	return day
 }
-
-// Entering counts the children who enter the school in the span of days [from, to), those who wait and those who are enrolled already, by the
-// level of their grade ("" for a grade that no level holds): what the places per level and entry year are compared with. A child who was at the
-// school before does not enter.
-func Entering(ctx context.Context, db Querier, from, to time.Time) (map[string]int, error) {
-	rows, err := db.Query(ctx, `
-		SELECT coalesce(l.level_id::text, ''), count(*)::int FROM (
-		    SELECT grade FROM student_entries WHERE first_day >= $1::date AND first_day < $2::date
-		    UNION ALL
-		    SELECT e.grade FROM student_enrollments e WHERE lower(e.active_period) >= $1::date AND lower(e.active_period) < $2::date
-		      AND NOT EXISTS (SELECT 1 FROM student_enrollments b WHERE b.student_id = e.student_id AND lower(b.active_period) < lower(e.active_period))) x
-		LEFT JOIN school_levels l ON x.grade BETWEEN l.grade_from AND l.grade_to
-		GROUP BY l.level_id`, from.Format(time.DateOnly), to.Format(time.DateOnly))
-	if err != nil {
-		return nil, fmt.Errorf("schoolyear: counting who enters: %w", err)
-	}
-	out := map[string]int{}
-	var level string
-	var n int
-	if _, err := pgx.ForEachRow(rows, []any{&level, &n}, func() error { out[level] = n; return nil }); err != nil {
-		return nil, fmt.Errorf("schoolyear: counting who enters: %w", err)
-	}
-	return out, nil
-}

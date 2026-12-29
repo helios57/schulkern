@@ -36,22 +36,10 @@ func MiddaysByWeek(h *halfdays.Hooks) Middays {
 	}
 }
 
-// PartsOn tells for each student in which parts of the day she is expected. Every student asked for is in the answer. At midday she is expected when
-// her week holds it (REQ-CUST-ACAD-003) and she is not away for every half-day she attends: whoever misses the morning comes for the lunch or after
-// it, and the school does not know which. From and Until narrow it like a half-day. In a school without a midday nobody is.
-func (h *Hooks) PartsOn(ctx context.Context, db Querier, day time.Time, students []string) (map[string]Parts, error) {
-	r, err := h.read(ctx, db, day, students)
-	if err != nil || len(r.days) == 0 {
-		return nil, err
-	}
-	parts, err := settings.ReadDay(ctx, db)
-	if err != nil {
-		return nil, err
-	}
-	return h.partsOf(ctx, db, day, parts, students, r, nil)
-}
-
-// partsOf is PartsOn over a reading; at midday whoever is registered for lunch (eats) is expected too.
+// partsOf tells for each student of a reading in which parts of the day she is expected. At midday she is expected when her week holds it
+// (REQ-CUST-ACAD-003) and she is not away for every half-day she attends: whoever misses the morning comes for the lunch or after it, and the
+// school does not know which. From and Until narrow it like a half-day. Whoever is registered for lunch (eats) is expected at midday too. In a
+// school without a midday nobody is.
 func (h *Hooks) partsOf(ctx context.Context, db Querier, day time.Time, parts settings.SchoolDay, students []string, r reading, eats map[string]bool) (map[string]Parts, error) {
 	there := func(string) (bool, bool) { return true, false }
 	if h != nil && h.middays != nil && parts.HasMidday() {

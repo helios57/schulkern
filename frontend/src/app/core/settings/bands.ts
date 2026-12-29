@@ -1,4 +1,8 @@
-import type { WorkloadBand } from '../../../gen/schulkern/core/v1/settings';
+/** The weekly hours a plan should reach, in tenths. */
+interface WorkloadBand {
+  readonly fromTenths: number;
+  readonly toTenths: number;
+}
 
 /** A workload band as the form edits it: both values as typed ("15,5"). */
 export interface BandDraft {

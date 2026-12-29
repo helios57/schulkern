@@ -716,8 +716,7 @@ func (f *familyFollower) PickupRestricted(_ context.Context, _ pgx.Tx, _ time.Ti
 	return f.err
 }
 
-// UJ-10.S3 (Go): finance gets the contract to check when the rights of somebody who pays change, only while invoices are sent; the features hear
-// of it and of a restriction, and an error of theirs takes the change back.
+// UJ-10.S3 (Go): the features hear of a change of the rights and of a restriction, and an error of theirs takes the change back.
 func TestFollowRights(t *testing.T) {
 	s := newSite(t)
 	mael := s.student("Mael", "Wyss")
@@ -725,54 +724,18 @@ func TestFollowRights(t *testing.T) {
 	f := &familyFollower{}
 	hooks := &people.Hooks{}
 	hooks.AddFamilies(f)
-	invoiced := false
-	s.svc.WithHooks(hooks).WithInvoices(func() bool { return invoiced })
+	s.svc.WithHooks(hooks)
 	set := func(n int, version int64, flags *corev1.GuardianFlags) {
 		t.Helper()
 		if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(n), StudentId: mael, GuardianId: reto, Flags: flags, RowVersion: version, Reason: "KESB"}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	checks := func() []*corev1.ContractCheck {
-		t.Helper()
-		got, err := s.svc.FamilyChanges().ListFamilyChanges(s.as("UP-08"), &corev1.ListFamilyChangesRequest{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return got.GetContracts()
-	}
 	set(1, 1, &corev1.GuardianFlags{Custody: true, Billing: true})
-	if got := checks(); len(got) != 0 {
-		t.Errorf("without invoices: %v", got)
-	}
-	invoiced = true
 	set(2, 2, &corev1.GuardianFlags{InfoOnly: true, Billing: true})
 	set(3, 3, &corev1.GuardianFlags{InfoOnly: true})
-	got := checks()
-	if len(got) != 1 || got[0].GetStudentName() != "Mael Wyss" || got[0].GetGuardianName() != "Reto Wyss" || lastDay(got[0].GetChangedOn()) != "2027-01-11" || got[0].GetDoneAt() != nil {
-		t.Fatalf("to check: %v", got)
-	}
-	// Somebody who does not pay is no matter of finance.
 	set(4, 4, &corev1.GuardianFlags{Custody: true})
-	for i := range 2 {
-		if _, err := s.svc.FamilyChanges().CompleteContractCheck(s.as("UP-08"), &corev1.CompleteContractCheckRequest{IdempotencyKey: key(10 + i), CheckId: got[0].GetId()}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if done := checks(); len(done) != 1 || done[0].GetDoneAt() == nil || done[0].GetDoneByName() != "Thomas Frei" {
-		t.Errorf("checked: %v", done)
-	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'FAMILY_CHECK_DONE'`); n != 1 {
-		t.Errorf("%d audit rows", n)
-	}
-	for _, id := range []string{"x", key(99)} {
-		_, err := s.svc.FamilyChanges().CompleteContractCheck(s.as("UP-08"), &corev1.CompleteContractCheckRequest{IdempotencyKey: key(20), CheckId: id})
-		s.want("an unknown entry", err, codes.NotFound, "not found")
-	}
 	s.clock.Advance(31 * 24 * time.Hour)
-	if got := checks(); len(got) != 0 {
-		t.Errorf("after a month: %v", got)
-	}
 	if len(f.rights) != 4 || f.rights[1].UserID != retoUser || !f.rights[1].Before.Billing || !f.rights[1].After.InfoOnly {
 		t.Errorf("the features heard %+v", f.rights)
 	}
@@ -951,14 +914,6 @@ func TestPickup_failures(t *testing.T) {
 		},
 		"GetPickupList": func(ctx context.Context) error {
 			_, err := s.svc.Pickup().GetPickupList(ctx, &corev1.GetPickupListRequest{})
-			return err
-		},
-		"ListFamilyChanges": func(ctx context.Context) error {
-			_, err := s.svc.FamilyChanges().ListFamilyChanges(ctx, &corev1.ListFamilyChangesRequest{})
-			return err
-		},
-		"CompleteContractCheck": func(ctx context.Context) error {
-			_, err := s.svc.FamilyChanges().CompleteContractCheck(ctx, &corev1.CompleteContractCheckRequest{IdempotencyKey: key(1), CheckId: key(2)})
 			return err
 		},
 		"GetGuardianDefaults": func(ctx context.Context) error {

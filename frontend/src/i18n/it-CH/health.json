@@ -177,7 +177,6 @@
   "card.loggedCard": "{at} · scheda d'emergenza letta",
   "card.loggedNote": "{at} · nota letta",
   "card.loggedWho": "Il registro lo legge solo la protezione dei dati.",
-  "card.changed": "I dati sono cambiati.",
   "quote": "«{text}»",
   "stepup.action": "Leggere dati sulla salute",
   "emergency.over": "Emergenza · senza secondo fattore",

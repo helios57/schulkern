@@ -508,18 +508,6 @@ func TestPhoneNumbers_importedInTheHolidays(t *testing.T) {
 	s.eq("a month after school began", get[string](s, `SELECT string_agg(s.first_name, ' ') FROM phone_entries JOIN students s USING (student_id)`), "Leo")
 }
 
-// Who agreed to the list of a class agreed to other readers: nothing of it is shown, and the look in the morning ends it.
-func TestPhoneNumbers_theOldList(t *testing.T) {
-	s := newSite(t)
-	leo := s.student("Leo", "Keller")
-	s.exec(`INSERT INTO phone_list_consents (guardian_id, student_id, kind, number, text_version, granted_on) VALUES ($1::uuid, $2::uuid, 'MOBILE', $3, 1, '2026-09-01')`, s.guardian(mirjam), leo, mirjamCell)
-	s.eq("her list", s.phoneList(mirjam), "")
-	if err := comm.PhonesJob(s.pool, s.clock); err != nil {
-		t.Fatal(err)
-	}
-	s.eq("what is kept", get[string](s, `SELECT string_agg(granted_on || '/' || coalesce(ended_on::text, '-') || '/' || (number IS NULL), ' ') FROM phone_list_consents`), "2026-09-01/2026-09-21/true")
-}
-
 // UJ-04.S64 (Go): the page with the day, for a guardian her list, for the staff what they chose, one audit row without a name.
 func TestPhoneNumbers_pdf(t *testing.T) {
 	s := newSite(t)

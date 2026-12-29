@@ -321,13 +321,6 @@ describe('messages', () => {
             name: 'Ruth Ammann',
             parts: [TeacherPart.TEACHER_PART_SUBJECT],
           },
-          {
-            kind: RecipientKind.RECIPIENT_KIND_DUTY,
-            duty: 'care:1',
-            name: 'Hort',
-            dutyUntil: new Date('2026-09-22T16:30:00Z'),
-            onDuty: ['Claudia Schmid'],
-          },
           { kind: RecipientKind.RECIPIENT_KIND_OFFICE },
         ],
         attachmentTypes: ['application/pdf'],
@@ -346,11 +339,6 @@ describe('messages', () => {
     el(f, 'messages.send')!.click();
     await settle(f);
     expect((f.nativeElement as HTMLElement).textContent).toContain('Bitte wähle, wer die Nachricht bekommt.');
-    await choose('messages.form.to', 'Hort');
-    expect(words(f, 'messages.form.urgent')).toBe(
-      'Dringend. Die Nachricht geht sofort an Claudia Schmid, im Dienst bis 18:30. Im Notfall ruf an.',
-    );
-    expect(el(f, 'messages.form.co')).toBeNull();
     await choose('messages.form.to', 'Lukas Meier');
     expect(words(f, 'messages.form.quiet')).toBe('Lukas Meier hat Ruhezeit und erhält die Nachricht morgen um 07:30.');
     await choose('messages.form.co', 'Ruth Ammann');
@@ -427,11 +415,9 @@ describe('messages', () => {
             lastAuthor: 'Andrea Brunner',
             at: new Date('2026-09-02T08:00:00Z'),
             unread: true,
-            urgent: true,
           },
         ],
         more: true,
-        duties: [{ name: 'Hort', dutyUntil: new Date('2026-09-22T16:30:00Z') }],
       });
     reply(last('ListThreads'), rows('Lukas Meier'));
     await settle(f);
@@ -444,10 +430,8 @@ describe('messages', () => {
       'Andrea Brunner: Ist geändert',
       '02.09.2026',
       'Neu',
-      'Dringend',
     ])
       expect(text).toContain(part);
-    expect(words(f, 'messages.duty')).toContain('Du bist im Dienst: Hort, bis 18:30.');
     el(f, 'messages.more')!.click();
     await settle(f);
     expect(last('ListThreads').request['limit']).toBe(100);

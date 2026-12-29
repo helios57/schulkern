@@ -24,7 +24,6 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
-	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/childlists"
@@ -129,9 +128,6 @@ type Deps struct {
 	Around func(h http.Handler) http.Handler
 	// Wake makes the job runner look at once; a feature calls it after a commit that queued a job. Nil: the next look finds it.
 	Wake func()
-	// Billing says who takes the billable lines (slice 3A.6; BillingSink, ADR-24): the feature that turns them into invoices calls
-	// Invoice, and no CSV takes a line any more; nil means nobody does.
-	Billing *billing.Sink
 	// FieldKeys seal the fields of a feature that stores the health tier or bank data (ADR-07).
 	FieldKeys *crypto.Keys
 	// Duty answers who is on duty and who is at school today (slice 6A.1; REQ-CUST-GOV-004): the feature that knows the absences, the

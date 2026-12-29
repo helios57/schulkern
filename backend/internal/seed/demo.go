@@ -113,7 +113,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE school_settings SET theme = NULL, logo = NULL, theme_version = theme_version + 1, privacy_url = NULL, phone = NULL, noon = '12:00', midday_from = DEFAULT, midday_until = DEFAULT, day_from = DEFAULT, day_until = DEFAULT, overlap_minutes = DEFAULT, languages = DEFAULT, default_language = DEFAULT, sign_in_microsoft = false, sign_in_google = false,
-			       login_grade = $1, workload_bands = DEFAULT, co_decide_grade = DEFAULT, start_cutoff_month = DEFAULT, start_cutoff_day = DEFAULT, start_age = DEFAULT, device_days = DEFAULT, device_person_minutes = DEFAULT, version = version + 1`, settings.DefaultLoginGrade); err != nil {
+			       login_grade = $1, co_decide_grade = DEFAULT, start_cutoff_month = DEFAULT, start_cutoff_day = DEFAULT, start_age = DEFAULT, device_days = DEFAULT, device_person_minutes = DEFAULT, version = version + 1`, settings.DefaultLoginGrade); err != nil {
 			return err
 		}
 		// A persona keeps its account (and so its sender's feedback): found in demo_personas, else,
@@ -167,7 +167,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := blob.MarkUnused(ctx, tx, now, files); err != nil {
 			return err
 		}
-		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_talks", "conference_series", "conference_rounds", "conference_plans", "conference_list_views", "conference_busy", "phone_list_consents", "photo_consents", "photo_takedowns",
+		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_talks", "conference_series", "conference_rounds", "conference_plans", "conference_list_views", "conference_busy", "photo_consents", "photo_takedowns",
 			"threads", "message_attachments", "out_of_office"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
@@ -231,7 +231,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// A tablet paired by a visitor is paired no more.
 		for _, sql := range []string{`DELETE FROM device_codes`, `DELETE FROM device_pairings`, `UPDATE school_settings SET device_days = 90, device_person_minutes = 15, new_guardian_flags = 0`,
 			// The rules of the next school year (slice 11A.2a); its preparation goes with the classes and the students, and writeNextYear makes it anew.
-			`UPDATE school_settings SET last_grade = DEFAULT, coach_on_level_change = DEFAULT, preparation_readers = DEFAULT, check_weeks = DEFAULT, release_wait_minutes = DEFAULT`} {
+			`UPDATE school_settings SET last_grade = DEFAULT, coach_on_level_change = DEFAULT, check_weeks = DEFAULT, release_wait_minutes = DEFAULT`} {
 			if _, err := tx.Exec(ctx, sql); err != nil {
 				return err
 			}

@@ -66,8 +66,6 @@ type Service struct {
 	requests func(ctx context.Context, db Querier, now time.Time, owner string) (int, *corev1.OldestRequest, error)
 	// recoveries reads the open recoveries of staff members the school admin can approve (WithRecoveries).
 	recoveries func(ctx context.Context, db Querier, adminID string) ([]*corev1.StaffRecovery, error)
-	// invoiced reports whether a feature turns the billable lines into invoices (WithInvoices).
-	invoiced func() bool
 	// halfDays knows on which half-days a child is at school (WithHalfDays); nil: every one.
 	halfDays WeekAttendance
 	// handovers reads the handovers of staff members who left that are still open (WithHandovers).

@@ -38,7 +38,6 @@ const (
 	toTeacher = commv1.RecipientKind_RECIPIENT_KIND_TEACHER
 	toOffice  = commv1.RecipientKind_RECIPIENT_KIND_OFFICE
 	toFinance = commv1.RecipientKind_RECIPIENT_KIND_FINANCE
-	toDuty    = commv1.RecipientKind_RECIPIENT_KIND_DUTY
 	toFamily  = commv1.RecipientKind_RECIPIENT_KIND_FAMILY
 )
 
@@ -353,60 +352,6 @@ func TestQuietHours_ofTheSchoolAndOfATeacher(t *testing.T) {
 	}
 	if got := get[string](s, `SELECT after_value FROM admin_audit_log WHERE field = 'comm' ORDER BY entry_id LIMIT 1`); !strings.HasSuffix(got, "quiet=18:00-07:15") {
 		t.Errorf("the audit row of the school: %s", got)
-	}
-}
-
-// UJ-04.S2: a message to a duty that is running passes the quiet hours, only whoever is on duty reads it, and nobody mutes it.
-func TestMessages_aDutyIsReachedAtOnce(t *testing.T) {
-	s := newSite(t)
-	leo := s.student("Leo", "Keller")
-	s.clock.Set(zurich(2026, 9, 23, 17, 45))
-	hort := func(who string, until time.Time) {
-		s.onDuty = []people.Duty{{Key: "care:1", Name: "Hort", Until: until, People: []string{s.user(who)}}}
-	}
-	to := &commv1.Recipient{Kind: toDuty, Duty: "care:1"}
-	start := func() error {
-		_, err := s.messages.StartThread(s.as(mirjam), &commv1.StartThreadRequest{IdempotencyKey: key(), StudentId: leo, Recipient: to, Topic: "Abholung", Text: "Ich komme erst um 18:15."})
-		return err
-	}
-	s.want("no duty is running", start(), codes.FailedPrecondition, "duty_over")
-	hort(claudia, zurich(2026, 9, 23, 18, 30))
-	s.exec(`INSERT INTO notification_preferences (user_id, category, choice, updated_at) SELECT $1::uuid, c, 'PORTAL', $2 FROM unnest(ARRAY['comm', 'comm.messages']) c`, s.user(claudia), s.clock.Now())
-	form, err := s.messages.GetThreadForm(s.as(mirjam), &commv1.GetThreadFormRequest{StudentId: leo})
-	if err != nil {
-		t.Fatal(err)
-	}
-	i := slices.IndexFunc(form.Recipients, func(r *commv1.Recipient) bool { return r.Kind == toDuty })
-	if i < 0 || form.Recipients[i].Name != "Hort" || !form.Recipients[i].DutyUntil.AsTime().Equal(zurich(2026, 9, 23, 18, 30)) || !slices.Equal(form.Recipients[i].OnDuty, []string{"Claudia Schmid"}) {
-		t.Fatalf("the form offers the duty: %v", form.Recipients)
-	}
-	if err := start(); err != nil {
-		t.Fatal(err)
-	}
-	id := get[string](s, `SELECT thread_id::text FROM threads`)
-	s.wantReads("on duty", claudia, id, "Mirjam Keller: Ich komme erst um 18:15.")
-	s.wantTold(claudia, "Eine dringende Nachricht an deinen Dienst.")
-	if state := get[string](s, `SELECT mail_state FROM notifications WHERE user_id = $1::uuid`, s.user(claudia)); state != "IMMEDIATE" {
-		t.Errorf("her email: %s", state)
-	}
-	list, err := s.messages.ListThreads(s.as(claudia), &commv1.ListThreadsRequest{})
-	if err != nil || len(list.Duties) != 1 || list.Duties[0].Name != "Hort" || !list.Threads[0].Urgent || !list.Threads[0].Unread {
-		t.Errorf("her inbox: %v %v", list, err)
-	}
-	if row := func() *commv1.ThreadRow { got, _ := s.thread(mirjam, id); return got.Thread }(); row.With != "Hort" || row.WithKind != toDuty {
-		t.Errorf("for the family: %v", row)
-	}
-	if err := s.reply(claudia, id, "Alles gut."); err != nil {
-		t.Fatal(err)
-	}
-	// Somebody else takes over: Claudia reads nothing more. When the duty is over nobody would read another message.
-	hort(ruth, zurich(2026, 9, 23, 18, 30))
-	s.wantReads("after her duty", claudia, id, noThread)
-	s.wantReads("who takes over", ruth, id, "Mirjam Keller: Ich komme erst um 18:15.\nClaudia Schmid: Alles gut.")
-	s.clock.Set(zurich(2026, 9, 23, 18, 30))
-	s.want("after the duty", s.reply(mirjam, id, "Danke"), codes.FailedPrecondition, "duty_over")
-	if got, _ := s.thread(mirjam, id); got.Closed != commv1.ThreadClosed_THREAD_CLOSED_DUTY || len(got.Messages) != 2 {
-		t.Errorf("the family still reads it: %v", got)
 	}
 }
 
@@ -956,40 +901,5 @@ func TestMessages_aPushWaitsForTheMorning(t *testing.T) {
 		if n := s.count(`background_jobs WHERE kind = 'notify.push'`); n != c.want {
 			t.Errorf("at %s: %d pushes, want %d", c.at.In(clock.Zurich).Format("15:04"), n, c.want)
 		}
-	}
-}
-
-// REQ-CUST-SAFE-012: a running duty says where the child is. Whom a pickup restriction names is offered none and finds none, also in a conversation
-// from before: for her it reads like a duty that is over. The other guardian writes to it as before.
-func TestMessages_aRestrictionHidesTheDuty(t *testing.T) {
-	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
-	s.clock.Set(zurich(2026, 9, 23, 17, 45))
-	s.onDuty = []people.Duty{{Key: "care:1", Name: "Hort", Until: zurich(2026, 9, 23, 18, 30), People: []string{s.user(claudia)}}}
-	to := &commv1.Recipient{Kind: toDuty, Duty: "care:1"}
-	start := func(who string) (string, error) {
-		out, err := s.messages.StartThread(s.as(who), &commv1.StartThreadRequest{IdempotencyKey: key(), StudentId: mael, Recipient: to, Topic: "Abholung", Text: "Bis gleich."})
-		return out.GetThreadId(), err
-	}
-	before, err := start(reto)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at) SELECT $1::uuid, guardian_id, 'KESB 1', '[2026-09-23,)', $3 FROM guardians WHERE user_id = $2::uuid`,
-		mael, s.user(reto), s.clock.Now())
-	for who, want := range map[string]bool{reto: false, sandra: true} {
-		form, err := s.messages.GetThreadForm(s.as(who), &commv1.GetThreadFormRequest{StudentId: mael})
-		if err != nil || slices.ContainsFunc(form.Recipients, func(r *commv1.Recipient) bool { return r.Kind == toDuty }) != want {
-			t.Errorf("%s is offered %v, %v", who, form.GetRecipients(), err)
-		}
-	}
-	_, err = start(reto)
-	s.want("a new conversation", err, codes.FailedPrecondition, "duty_over")
-	s.want("another message", s.reply(reto, before, "Wo ist er?"), codes.FailedPrecondition, "duty_over")
-	if got, err := s.thread(reto, before); err != nil || got.Closed != commv1.ThreadClosed_THREAD_CLOSED_DUTY || got.Recipient.GetDutyUntil() != nil || len(got.Recipient.GetOnDuty()) != 0 {
-		t.Errorf("the page of the conversation: %v %v", got, err)
-	}
-	if _, err := start(sandra); err != nil {
-		t.Errorf("the other guardian: %v", err)
 	}
 }

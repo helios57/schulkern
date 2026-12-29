@@ -287,7 +287,6 @@
   "export.unpaid.many": "{n} posizioni senza pagante restano in sospeso: {names}. Verranno esportate quando un genitore avrà il diritto «Fatture».",
   "export.part": "{file} scaricato: {rows}. Il mese è troppo grande per un file: ancora {rest}, esporta di nuovo.",
   "export.failed": "L’esportazione non è riuscita. Riprova.",
-  "export.invoiced": "Le posizioni della mensa sono sulle fatture; non c’è nulla da esportare.",
   "export.history": "Ultime esportazioni",
   "export.history.none": "Ancora nessuna esportazione.",
   "export.what": "Mensa {month} (CSV)",

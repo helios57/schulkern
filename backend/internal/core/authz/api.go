@@ -184,7 +184,6 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.PickupService/FindPickupPersons":                        true,
 	"/schulkern.core.v1.PickupService/ListPickupRestrictions":                   true,
 	"/schulkern.core.v1.PickupService/GetPickupList":                            true,
-	"/schulkern.core.v1.FamilyChangeService/ListFamilyChanges":                  true,
 	"/schulkern.core.v1.AdapterService/GetSyncRun":                              true,
 	"/schulkern.core.v1.AdapterService/DryRunRoster":                            true,
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":                      true,

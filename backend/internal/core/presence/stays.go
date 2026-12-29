@@ -35,7 +35,7 @@ func (h *Hooks) eating(ctx context.Context, db Querier, day time.Time, students 
 
 // Stays turns the parts of a day into times, for the lists that ask who is there at an instant: each part she is expected for or away for, cut where
 // an absence of a part of it begins and ends. A half-day reported as a whole takes the morning or the afternoon away, never the midday between them:
-// PartsOn has decided that already.
+// partsOf has decided that already.
 func (h *Hooks) Stays(ctx context.Context, db Querier, day time.Time, p settings.SchoolDay, students []string) (map[string][]Stay, error) {
 	r, err := h.read(ctx, db, day, students)
 	if err != nil || len(r.days) == 0 {

@@ -38,7 +38,7 @@ export class MealExportCard {
   readonly exported = output<void>();
 
   protected readonly data = signal<GetMealExportResponse | undefined>(undefined);
-  protected readonly state = signal<'loading' | 'ready' | 'failed' | 'invoiced'>('loading');
+  protected readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
   protected readonly reason = signal('');
   protected readonly reasonMissing = signal(false);
   protected readonly busy = signal(false);
@@ -69,8 +69,8 @@ export class MealExportCard {
     try {
       this.data.set(await this.api.get(month));
       this.state.set('ready');
-    } catch (e) {
-      this.state.set(e instanceof GrpcError && e.message === 'invoiced' ? 'invoiced' : 'failed');
+    } catch {
+      this.state.set('failed');
     }
   }
 

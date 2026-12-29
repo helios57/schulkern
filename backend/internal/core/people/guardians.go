@@ -300,15 +300,9 @@ func cleanReason(text string) (string, error) {
 	return text, nil
 }
 
-// Unlink ends a guardian's link to a student from today on: a link that began before today keeps
+// unlink ends a guardian's link to a student from today on: a link that began before today keeps
 // its row, closed; one made today goes (its history row remains), and so does what was planned. It returns the guardian's
-// account. ErrNotFound without a current or coming link.
-func Unlink(ctx context.Context, db TxDB, now, today time.Time, actor Actor, studentID, guardianID string) (string, error) {
-	userID, _, err := unlink(ctx, db, now, today, actor, studentID, guardianID)
-	return userID, err
-}
-
-// unlink is Unlink that also returns the rights the link had.
+// account and the rights the link had. ErrNotFound without a current or coming link.
 func unlink(ctx context.Context, db TxDB, now, today time.Time, actor Actor, studentID, guardianID string) (string, Flags, error) {
 	h, err := holdLink(ctx, db, today, studentID, guardianID)
 	if err != nil {
