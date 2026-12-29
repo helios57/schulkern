@@ -70,7 +70,7 @@ var actionRows = map[Action]string{
 	ActionChildCalendar:         "View child schedule & calendar",
 	ActionScheduleRequest:       "Request a schedule change",
 	ActionScheduleDecide:        "Request a schedule change",
-	ActionSurveys:               "Surveys: open, remind, set the questions, read who has not answered",
+	ActionSurveys:               "Surveys: open, remind, read who has not answered",
 	ActionSurveyAnswer:          "Surveys: answer an offering or coach survey",
 	ActionSurveyResults:         "Survey results after closing",
 	ActionRuleOwner:             "Override a soft rule",

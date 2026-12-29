@@ -22,7 +22,6 @@ import { Chip } from '../../../ui/chip';
 import { DateDots } from '../../../ui/date-input';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
-import { SurveySettingsCard } from './settings-card';
 import { KIND_KEY, STATE_KEY } from './surveys';
 import { SurveysApi } from './surveys.api';
 
@@ -63,19 +62,7 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-survey-admin-page',
-  imports: [
-    BackLink,
-    Button,
-    Chip,
-    DateDots,
-    Field,
-    Icon,
-    Input,
-    PeopleSearch,
-    RouterLink,
-    SaveNote,
-    SurveySettingsCard,
-  ],
+  imports: [BackLink, Button, Chip, DateDots, Field, Icon, Input, PeopleSearch, RouterLink, SaveNote],
   templateUrl: './admin.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -192,7 +179,7 @@ export class SurveyAdminPage {
   }
 
   protected namesShown(s: Survey): boolean {
-    return s.showsMissing && s.state === SurveyState.SURVEY_STATE_OPEN && s.answered < s.asked;
+    return s.state === SurveyState.SURVEY_STATE_OPEN && s.answered < s.asked;
   }
 
   protected name(s: Survey): string {
@@ -204,10 +191,6 @@ export class SurveyAdminPage {
   }
 
   protected count(s: Survey): string {
-    if (s.state === SurveyState.SURVEY_STATE_OPEN && !s.showsMissing)
-      return s.answered === 1
-        ? this.i18n.t('survey.admin.answered.open.one')
-        : this.i18n.t('survey.admin.answered.open', { n: s.answered });
     return s.state === SurveyState.SURVEY_STATE_PLANNED
       ? this.i18n.t('survey.admin.asked', { m: s.asked })
       : this.i18n.t('survey.admin.answered', { n: s.answered, m: s.asked });

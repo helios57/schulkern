@@ -780,8 +780,6 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.SurveyService/WithdrawSurvey":      schoolAdmin,
 	"/schulkern.epochs.v1.SurveyService/ListSurveyMissing":   schoolAdmin,
 	"/schulkern.epochs.v1.SurveyService/ListSurveyComments":  moduleWriters,
-	"/schulkern.epochs.v1.SurveyService/GetSurveySettings":   schoolAdmin,
-	"/schulkern.epochs.v1.SurveyService/SaveSurveySettings":  schoolAdmin,
 	"/schulkern.epochs.v1.SurveyService/ListMySurveys":       surveyAnswerers,
 	"/schulkern.epochs.v1.SurveyService/GetSurveyForm":       surveyAnswerers,
 	"/schulkern.epochs.v1.SurveyService/AnswerSurvey":        surveyAnswerers,

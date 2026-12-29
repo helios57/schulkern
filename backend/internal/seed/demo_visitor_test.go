@@ -112,7 +112,6 @@ var visitorSettings = [][2]string{
 	{"level_evaluations", `UPDATE level_evaluations SET mode = 'COMPLETION_SHEET'`},
 	{"coach_deputies", `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) SELECT min(user_id::text)::uuid, max(user_id::text)::uuid, '[2026-10-01,2026-11-01)', now()
 		FROM demo_personas`},
-	{"survey_settings", `INSERT INTO survey_settings (payload, row_version, updated_at) VALUES ('\x00', 1, now())`},
 	{"surveys", `INSERT INTO surveys (kind, epoch_id, opens_on, closes_on, created_at) SELECT 'OFFERING', epoch_id, '2026-12-14', '2026-12-18', now() FROM epochs WHERE year_released(academic_year_id) AND number = 2`},
 	{"survey_offerings", `INSERT INTO survey_offerings (survey_id, offering_id) SELECT s.survey_id, o.offering_id FROM surveys s JOIN module_offerings o ON o.epoch_id = s.epoch_id LIMIT 1`},
 	{"absence_categories", `INSERT INTO absence_categories (label, position) VALUES ('Zahnarzt', 9)`},

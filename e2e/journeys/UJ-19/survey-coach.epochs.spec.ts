@@ -16,7 +16,6 @@ import {
   epoch2,
   everybodyAnswers,
   openSurvey,
-  showLanguage,
   studentId,
 } from '../../fixtures/surveys';
 
@@ -25,14 +24,14 @@ import {
 // (backend/internal/domain/epochs/surveys).
 
 const PETRA = seed.roster.staff.find((s) => s.name === 'Petra Lang')!;
-const SECOND = 'Mein Coach nimmt sich Zeit für mich.';
+const SECOND = 'Mein Coach hat Zeit für mich, wenn ich Fragen habe.';
 
 const statement = (page: Page, n: number) => page.getByTestId('survey.statement').nth(n - 1);
 const agree = (page: Page, n: number, rating: number) =>
   statement(page, n).getByRole('button', { name: `${rating} von 5`, exact: true });
 
 test.describe('UJ-19 the survey on the coaching', () => {
-  test('Karin rewords the second statement in four languages and opens the survey; Nora rates her coach once @UJ-19.S17 @phone', async ({
+  test('Karin opens the survey; Nora rates her coach once @UJ-19.S17 @phone', async ({
     page,
     newPage,
     server,
@@ -46,39 +45,13 @@ test.describe('UJ-19 the survey on the coaching', () => {
     await noraAccepts(page, nora, server, mail);
 
     await page.goto('/surveys');
-    const card = page.getByTestId('survey.settings');
-    await expect(card.getByTestId('survey.settings.shown.statement')).toHaveCount(5);
-    await card.getByTestId('survey.settings.edit').click();
-    const texts = card.getByTestId('survey.settings.statement');
-    for (const [language, text] of [
-      ['Deutsch', SECOND],
-      ['Französisch', 'Mon coach prend du temps pour moi.'],
-      ['Italienisch', 'Il mio coach si prende tempo per me.'],
-      ['Englisch', 'My coach takes time for me.'],
-    ] as const) {
-      await showLanguage(card, language);
-      await texts.nth(1).fill(text);
-    }
-    // Eight statements are the most; the form offers no ninth, and an empty one is refused next to it.
-    const add = card.getByTestId('survey.settings.statement.add');
-    for (let n = 6; n <= 8; n++) await add.click();
-    await expect(add).toHaveCount(0);
-    await expect(card.getByTestId('survey.settings.statement.most')).toHaveText('Höchstens 8 Aussagen.');
-    await card.getByTestId('survey.settings.save').click();
-    await expect(card).toContainText(
-      'Bitte in mindestens einer Sprache einen Text eingeben oder die Aussage entfernen.',
-    );
-    await shot('UJ-19.S17', 'SurveyAdmin');
-    for (let n = 8; n >= 6; n--) await card.getByRole('button', { name: `Aussage ${n} entfernen` }).click();
-    await card.getByTestId('survey.settings.save').click();
-    await expect(card.getByTestId('survey.settings.shown.statement').nth(1)).toHaveText(SECOND);
-
     const form = page.getByTestId('survey.new');
     await form.getByRole('button', { name: 'Umfrage zum Coaching' }).click();
     await form.getByTestId('survey.new.save').click();
     const item = page.getByTestId('survey.item');
     await expect(item.getByTestId('survey.item.name')).toHaveText('Umfrage zum Coaching · Epoche 2');
     await expect(item.getByTestId('survey.item.count')).toHaveText('0 von 55 haben geantwortet');
+    await shot('UJ-19.S17', 'SurveyAdmin');
 
     await nora.goto('/');
     await nora.getByTestId('survey.todo').getByTestId('survey.mine.answer').click();

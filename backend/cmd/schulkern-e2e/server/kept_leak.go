@@ -1473,7 +1473,6 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog":           aSetting,
 	"/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule":                     aboutOne,
 	"/schulkern.epochs.v1.SurveyService/AnswerSurvey":                               aState,
-	"/schulkern.epochs.v1.SurveyService/SaveSurveySettings":                         aSetting,
 	"/schulkern.epochs.v1.SurveyService/SendSurveyReminder":                         aState,
 	"/schulkern.health.v1.DiagnosisService/CheckDiagnosisDocument":                  aboutOne,
 	"/schulkern.health.v1.DiagnosisService/DeleteDiagnosisDocument":                 aboutOne,

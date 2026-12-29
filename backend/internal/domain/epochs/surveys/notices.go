@@ -33,7 +33,7 @@ func send(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind string, v s
 
 // tell writes a notice to every account that still has to answer for a student, once per account.
 func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind string, v survey, today time.Time) error {
-	list, err := asked(ctx, tx, v, v.form, today)
+	list, err := asked(ctx, tx, v, today)
 	if err != nil {
 		return err
 	}
@@ -43,7 +43,7 @@ func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind string, v s
 			open = append(open, x)
 		}
 	}
-	accounts, err := accountsOf(ctx, tx, v.form, today, open)
+	accounts, err := accountsOf(ctx, tx, today, open)
 	if err != nil {
 		return err
 	}

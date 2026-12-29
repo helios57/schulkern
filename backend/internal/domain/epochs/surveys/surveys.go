@@ -34,28 +34,20 @@ type survey struct {
 	number                  int
 	epochLast               time.Time
 	opens, closes           time.Time
-	form                    *epochsv1.SurveySettings
 	opened, closed          bool
 	reminded                *time.Time
 	version                 int64
 }
 
 const selectSurvey = `
-	SELECT s.survey_id::text, s.kind, s.epoch_id::text, y.name, e.number, upper(e.active_period) - 1, s.opens_on, s.closes_on, s.form,
+	SELECT s.survey_id::text, s.kind, s.epoch_id::text, y.name, e.number, upper(e.active_period) - 1, s.opens_on, s.closes_on,
 	       s.opened_at IS NOT NULL, s.closed_at IS NOT NULL, s.reminded_on, s.row_version
 	FROM surveys s JOIN epochs e ON e.epoch_id = s.epoch_id JOIN academic_years y ON y.academic_year_id = e.academic_year_id`
 
 func scanSurvey(r pgx.CollectableRow) (survey, error) {
 	var v survey
-	var form []byte
-	if err := r.Scan(&v.id, &v.kind, &v.epochID, &v.year, &v.number, &v.epochLast, &v.opens, &v.closes, &form, &v.opened, &v.closed, &v.reminded, &v.version); err != nil {
-		return v, err
-	}
-	if form == nil {
-		return v, nil
-	}
-	v.form = &epochsv1.SurveySettings{}
-	return v, proto.Unmarshal(form, v.form)
+	err := r.Scan(&v.id, &v.kind, &v.epochID, &v.year, &v.number, &v.epochLast, &v.opens, &v.closes, &v.opened, &v.closed, &v.reminded, &v.version)
+	return v, err
 }
 
 func querySurveys(ctx context.Context, db catalog.DB, where string, args ...any) ([]survey, error) {
@@ -117,45 +109,25 @@ func kindOf(k epochsv1.SurveyKind) string {
 	return ""
 }
 
-// settingsOf are the settings the survey opened with, before that those that hold.
-func settingsOf(ctx context.Context, db catalog.DB, v survey) (*epochsv1.SurveySettings, error) {
-	if v.form != nil {
-		return v.form, nil
-	}
-	set, _, err := readSettings(ctx, db)
-	return set, err
-}
-
 // surveyProto is a survey as the school admin reads it.
 func surveyProto(ctx context.Context, db catalog.DB, v survey, today time.Time) (*epochsv1.Survey, error) {
-	set, err := settingsOf(ctx, db, v)
-	if err != nil {
-		return nil, err
-	}
-	n, err := countsOf(ctx, db, v, set, today)
+	n, err := countsOf(ctx, db, v, today)
 	if err != nil {
 		return nil, err
 	}
 	out := &epochsv1.Survey{Id: v.id, Kind: v.kindProto(), EpochId: v.epochID, EpochNumber: int32(v.number), YearName: v.year, State: v.state(),
 		OpensOn: localDate(v.opens), ClosesOn: localDate(v.closes), Asked: n.asked, Answered: n.answered, RowVersion: v.version,
-		ShowsMissing: v.form.GetShowMissing(), Missed: !v.opened && today.After(v.closes)}
-	if v.opened && !v.closed && !out.ShowsMissing {
-		// Beside the number of answers, a total that sinks when a student leaves would say that she had not answered.
-		out.Asked = 0
-	}
+		Missed: !v.opened && today.After(v.closes)}
 	if v.reminded != nil {
 		out.RemindedOn = localDate(*v.reminded)
 	}
 	return out, nil
 }
 
-// proposal is the period proposed for a new survey of an epoch: the last weeks up to the end of its closing week, never before today;
-// once that is over, from today on for as long.
-func proposal(e catalog.Epoch, weeks int32, today time.Time) (opens, closes time.Time) {
-	opens, closes = e.ClosingFirst.AddDate(0, 0, -7*(int(weeks)-1)), e.ClosingLast
-	if opens.Before(e.First) {
-		opens = e.First
-	}
+// proposal is the period proposed for a new survey of an epoch: its closing week, never before today; once that is over, from today on for as
+// long.
+func proposal(e catalog.Epoch, today time.Time) (opens, closes time.Time) {
+	opens, closes = e.ClosingFirst, e.ClosingLast
 	if today.After(closes) {
 		return today, today.Add(closes.Sub(opens))
 	}
@@ -192,10 +164,6 @@ func (s *Service) list(ctx context.Context) (*epochsv1.ListSurveysResponse, erro
 		}
 		out.Surveys = append(out.Surveys, x)
 	}
-	set, _, err := readSettings(ctx, s.pool)
-	if err != nil {
-		return nil, err
-	}
 	years, err := catalog.Years(ctx, s.pool)
 	if err != nil {
 		return nil, err
@@ -212,7 +180,7 @@ func (s *Service) list(ctx context.Context) (*epochsv1.ListSurveysResponse, erro
 			if e.Last.AddDate(0, 0, epochsShown).Before(today) {
 				continue
 			}
-			opens, closes := proposal(e, set.Weeks, today)
+			opens, closes := proposal(e, today)
 			out.Epochs = append(out.Epochs, &epochsv1.SurveyEpoch{Epoch: catalog.EpochProto(e, now), OpensOn: localDate(opens), ClosesOn: localDate(closes)})
 		}
 	}
@@ -287,7 +255,7 @@ func (s *Service) SaveSurvey(ctx context.Context, req *epochsv1.SaveSurveyReques
 			}
 			switch {
 			case v.opened && moved:
-				if err := s.schedule(ctx, tx, now, v); err != nil {
+				if err := enqueue(ctx, tx, now, JobClose, v.id, v.closeAt()); err != nil {
 					return err
 				}
 				if err := tell(ctx, tx, now, p.UserID, KindMoved, v, today); err != nil {
@@ -335,7 +303,7 @@ func (s *Service) SendSurveyReminder(ctx context.Context, req *epochsv1.SendSurv
 		case v.reminded != nil && v.reminded.Equal(today):
 			return failed("reminded_today")
 		}
-		n, err := countsOf(ctx, tx, v, v.form, today)
+		n, err := countsOf(ctx, tx, v, today)
 		if err != nil {
 			return err
 		}
@@ -401,13 +369,10 @@ func (s *Service) missing(ctx context.Context, id string) (*epochsv1.ListSurveyM
 		return nil, err
 	}
 	today := catalog.Day(s.clock.Now())
-	switch {
-	case !v.open(today):
+	if !v.open(today) {
 		return nil, failed("not_open")
-	case !v.form.GetShowMissing():
-		return nil, failed("count_only")
 	}
-	list, err := asked(ctx, s.pool, v, v.form, today)
+	list, err := asked(ctx, s.pool, v, today)
 	if err != nil {
 		return nil, err
 	}

@@ -377,8 +377,6 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.SurveyService/WithdrawSurvey":      ActionSurveys,
 	"/schulkern.epochs.v1.SurveyService/ListSurveyMissing":   ActionSurveys,
 	"/schulkern.epochs.v1.SurveyService/ListSurveyComments":  ActionSurveyResults,
-	"/schulkern.epochs.v1.SurveyService/GetSurveySettings":   ActionSurveys,
-	"/schulkern.epochs.v1.SurveyService/SaveSurveySettings":  ActionSurveys,
 	"/schulkern.epochs.v1.SurveyService/ListMySurveys":       ActionSurveyAnswer,
 	"/schulkern.epochs.v1.SurveyService/GetSurveyForm":       ActionSurveyAnswer,
 	"/schulkern.epochs.v1.SurveyService/AnswerSurvey":        ActionSurveyAnswer,

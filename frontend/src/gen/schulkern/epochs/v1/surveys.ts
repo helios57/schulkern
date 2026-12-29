@@ -15,8 +15,8 @@ export const protobufPackage = "schulkern.epochs.v1";
 export const protobufFileName = "schulkern/epochs/v1/surveys.proto";
 
 /**
- * The messages of SurveyService (PROTO-CONTRACTS §3, epochs.v1): the anonymous surveys of the school (slices 2H.1, 2H.2; REQ-CUST-ACAD-032, -033, -068;
- * UJ-19.S14–S18, S40; boards SurveyAdmin, SurveyAnswer, SurveyResults; DATA-MODEL §4). An answer is stored without the person who gave
+ * The messages of SurveyService (PROTO-CONTRACTS §3, epochs.v1): the anonymous surveys of the school (slices 2H.1, 2H.2; REQ-CUST-ACAD-032, -033;
+ * UJ-19.S14–S18; boards SurveyAdmin, SurveyAnswer, SurveyResults; DATA-MODEL §4). An answer is stored without the person who gave
  * it, without a time and without an order; that somebody answered is stored apart from it. No message of this file connects the two.
  */
 
@@ -26,7 +26,7 @@ export enum SurveyKind {
   SURVEY_KIND_UNSPECIFIED = 0,
   /** SURVEY_KIND_OFFERING - The offerings of the epoch a student is confirmed in, and the surroundings (*Befragung Angebote*). */
   SURVEY_KIND_OFFERING = 1,
-  /** SURVEY_KIND_COACH - The statements of the school about the student's coach (*Umfrage zum Coaching*). */
+  /** SURVEY_KIND_COACH - The five statements about the student's coach (*Umfrage zum Coaching*). */
   SURVEY_KIND_COACH = 2,
   UNRECOGNIZED = -1,
 }
@@ -156,7 +156,7 @@ export function surveyFileFormatToJSON(object: SurveyFileFormat): string {
   }
 }
 
-/** A text of the school in the four languages. A language without a text shows the first one that has one (de, fr, it, en). */
+/** A text in the four languages. */
 export interface SurveyText {
   /** German. */
   de: string;
@@ -174,7 +174,7 @@ export interface SurveyQuestions {
   offering:
     | SurveyText
     | undefined;
-  /** The question about the surroundings of the epoch (*Umgebung*); empty in every language: it is not asked. */
+  /** The question about the surroundings of the epoch (*Umgebung*). */
   surroundings:
     | SurveyText
     | undefined;
@@ -186,7 +186,7 @@ export interface SurveyQuestions {
   scaleHigh:
     | SurveyText
     | undefined;
-  /** The statements about the coach, 1 to 8, in their order. */
+  /** The five statements about the coach, in their order. */
   statements: SurveyText[];
   /** What 1 means for a statement. */
   agreeLow:
@@ -194,27 +194,6 @@ export interface SurveyQuestions {
     | undefined;
   /** What 5 means for a statement. */
   agreeHigh: SurveyText | undefined;
-}
-
-/** The settings of the surveys; an open survey keeps the ones it opened with. */
-export interface SurveySettings {
-  /** The questions. */
-  questions:
-    | SurveyQuestions
-    | undefined;
-  /** A student with a login answers herself. */
-  students: boolean;
-  /** A guardian with custody or the academic view answers for a child without a login; with `students` off, for every child. */
-  guardians: boolean;
-  /** A new survey is proposed for the last weeks of the epoch, up to the end of its closing week: 1 is the closing week. */
-  weeks: number;
-  /** The automatic reminder this many days before the last day; 0 for none. */
-  reminderDays: number;
-  /**
-   * The school admin sees by name who has not answered yet; off: only how many have, and of how many
-   * after the end. The form tells the family which of the two holds.
-   */
-  showMissing: boolean;
 }
 
 /** A survey as the school admin sees it. It names nobody (ListSurveyMissing does). */
@@ -239,10 +218,7 @@ export interface Survey {
   closesOn:
     | LocalDate
     | undefined;
-  /**
-   * How many students are asked; before it opens, how many would be today. Fixed once it is closed. 0 while a survey is
-   * open that names nobody (shows_missing is false): next to the answers it would tell who of those who leave had answered.
-   */
+  /** How many students are asked; before it opens, how many would be today. Fixed once it is closed. */
   asked: number;
   /** How many of them have answered. */
   answered: number;
@@ -252,8 +228,6 @@ export interface Survey {
     | undefined;
   /** The version, for SaveSurvey and WithdrawSurvey. */
   rowVersion: bigint;
-  /** ListSurveyMissing names who has not answered this survey. */
-  showsMissing: boolean;
   /** PLANNED: its days are over and it never opened, because the server was off; it needs new days or is withdrawn. */
   missed: boolean;
 }
@@ -362,46 +336,6 @@ export interface ListSurveyMissingResponse {
   students: SurveyMissing[];
 }
 
-/** Asks for the settings of the surveys. */
-export interface GetSurveySettingsRequest {
-}
-
-/** The settings of the surveys. */
-export interface GetSurveySettingsResponse {
-  /** The settings that hold. */
-  settings:
-    | SurveySettings
-    | undefined;
-  /** The built-in ones (*Vorgabe*). */
-  defaults:
-    | SurveySettings
-    | undefined;
-  /** The version, for SaveSurveySettings; 0 for a school that has never changed them. */
-  rowVersion: bigint;
-}
-
-/** Saves the settings of the surveys. */
-export interface SaveSurveySettingsRequest {
-  /** A UUID that makes the command run once. */
-  idempotencyKey: string;
-  /** The whole settings. */
-  settings:
-    | SurveySettings
-    | undefined;
-  /** The version that was opened in the form. */
-  rowVersion: bigint;
-}
-
-/** The settings as saved. */
-export interface SaveSurveySettingsResponse {
-  /** The settings. */
-  settings:
-    | SurveySettings
-    | undefined;
-  /** Their version. */
-  rowVersion: bigint;
-}
-
 /** Asks for the open surveys of the caller. */
 export interface ListMySurveysRequest {
 }
@@ -461,7 +395,7 @@ export interface GetSurveyFormResponse {
   survey:
     | MySurvey
     | undefined;
-  /** The questions it opened with. */
+  /** The questions. */
   questions:
     | SurveyQuestions
     | undefined;
@@ -473,8 +407,6 @@ export interface GetSurveyFormResponse {
   coachName: string;
   /** COACH: how many students can answer about this coach, when that is fewer than five; 0 for five and more. */
   smallGroup: number;
-  /** The school admin sees by name who has not answered yet (never what somebody answered); false: only how many have. */
-  schoolSeesWho: boolean;
 }
 
 /** The rating of one offering. */
@@ -597,7 +529,7 @@ export interface GetSurveyResultsResponse {
   survey:
     | SurveyResultsEntry
     | undefined;
-  /** The questions it was answered with. */
+  /** The questions. */
   questions:
     | SurveyQuestions
     | undefined;
@@ -986,165 +918,6 @@ export const SurveyQuestions: MessageFns<SurveyQuestions> = {
   },
 };
 
-function createBaseSurveySettings(): SurveySettings {
-  return { questions: undefined, students: false, guardians: false, weeks: 0, reminderDays: 0, showMissing: false };
-}
-
-export const SurveySettings: MessageFns<SurveySettings> = {
-  encode(message: SurveySettings, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.questions !== undefined) {
-      SurveyQuestions.encode(message.questions, writer.uint32(10).fork()).join();
-    }
-    if (message.students !== false) {
-      writer.uint32(16).bool(message.students);
-    }
-    if (message.guardians !== false) {
-      writer.uint32(24).bool(message.guardians);
-    }
-    if (message.weeks !== 0) {
-      writer.uint32(32).int32(message.weeks);
-    }
-    if (message.reminderDays !== 0) {
-      writer.uint32(40).int32(message.reminderDays);
-    }
-    if (message.showMissing !== false) {
-      writer.uint32(48).bool(message.showMissing);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SurveySettings {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSurveySettings();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.questions = SurveyQuestions.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.students = reader.bool();
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.guardians = reader.bool();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.weeks = reader.int32();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.reminderDays = reader.int32();
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.showMissing = reader.bool();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SurveySettings {
-    return {
-      questions: isSet(object.questions) ? SurveyQuestions.fromJSON(object.questions) : undefined,
-      students: isSet(object.students) ? globalThis.Boolean(object.students) : false,
-      guardians: isSet(object.guardians) ? globalThis.Boolean(object.guardians) : false,
-      weeks: isSet(object.weeks) ? globalThis.Number(object.weeks) : 0,
-      reminderDays: isSet(object.reminderDays)
-        ? globalThis.Number(object.reminderDays)
-        : isSet(object.reminder_days)
-        ? globalThis.Number(object.reminder_days)
-        : 0,
-      showMissing: isSet(object.showMissing)
-        ? globalThis.Boolean(object.showMissing)
-        : isSet(object.show_missing)
-        ? globalThis.Boolean(object.show_missing)
-        : false,
-    };
-  },
-
-  toJSON(message: SurveySettings): unknown {
-    const obj: any = {};
-    if (message.questions !== undefined) {
-      obj.questions = SurveyQuestions.toJSON(message.questions);
-    }
-    if (message.students !== false) {
-      obj.students = message.students;
-    }
-    if (message.guardians !== false) {
-      obj.guardians = message.guardians;
-    }
-    if (message.weeks !== 0) {
-      obj.weeks = Math.round(message.weeks);
-    }
-    if (message.reminderDays !== 0) {
-      obj.reminderDays = Math.round(message.reminderDays);
-    }
-    if (message.showMissing !== false) {
-      obj.showMissing = message.showMissing;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SurveySettings>): SurveySettings {
-    return SurveySettings.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SurveySettings>): SurveySettings {
-    const message = createBaseSurveySettings();
-    message.questions = (object.questions !== undefined && object.questions !== null)
-      ? SurveyQuestions.fromPartial(object.questions)
-      : undefined;
-    message.students = object.students ?? false;
-    message.guardians = object.guardians ?? false;
-    message.weeks = object.weeks ?? 0;
-    message.reminderDays = object.reminderDays ?? 0;
-    message.showMissing = object.showMissing ?? false;
-    return message;
-  },
-};
-
 function createBaseSurvey(): Survey {
   return {
     id: "",
@@ -1159,7 +932,6 @@ function createBaseSurvey(): Survey {
     answered: 0,
     remindedOn: undefined,
     rowVersion: 0n,
-    showsMissing: false,
     missed: false,
   };
 }
@@ -1205,11 +977,8 @@ export const Survey: MessageFns<Survey> = {
       }
       writer.uint32(96).int64(message.rowVersion);
     }
-    if (message.showsMissing !== false) {
-      writer.uint32(104).bool(message.showsMissing);
-    }
     if (message.missed !== false) {
-      writer.uint32(112).bool(message.missed);
+      writer.uint32(104).bool(message.missed);
     }
     return writer;
   },
@@ -1328,14 +1097,6 @@ export const Survey: MessageFns<Survey> = {
               break;
             }
 
-            message.showsMissing = reader.bool();
-            continue;
-          }
-          case 14: {
-            if (tag !== 112) {
-              break;
-            }
-
             message.missed = reader.bool();
             continue;
           }
@@ -1393,11 +1154,6 @@ export const Survey: MessageFns<Survey> = {
         : isSet(object.row_version)
         ? BigInt(object.row_version)
         : 0n,
-      showsMissing: isSet(object.showsMissing)
-        ? globalThis.Boolean(object.showsMissing)
-        : isSet(object.shows_missing)
-        ? globalThis.Boolean(object.shows_missing)
-        : false,
       missed: isSet(object.missed) ? globalThis.Boolean(object.missed) : false,
     };
   },
@@ -1440,9 +1196,6 @@ export const Survey: MessageFns<Survey> = {
     if (message.rowVersion !== 0n) {
       obj.rowVersion = message.rowVersion.toString();
     }
-    if (message.showsMissing !== false) {
-      obj.showsMissing = message.showsMissing;
-    }
     if (message.missed !== false) {
       obj.missed = message.missed;
     }
@@ -1474,7 +1227,6 @@ export const Survey: MessageFns<Survey> = {
     message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
       ? BigInt(object.rowVersion)
       : 0n;
-    message.showsMissing = object.showsMissing ?? false;
     message.missed = object.missed ?? false;
     return message;
   },
@@ -2590,384 +2342,6 @@ export const ListSurveyMissingResponse: MessageFns<ListSurveyMissingResponse> = 
   },
 };
 
-function createBaseGetSurveySettingsRequest(): GetSurveySettingsRequest {
-  return {};
-}
-
-export const GetSurveySettingsRequest: MessageFns<GetSurveySettingsRequest> = {
-  encode(_: GetSurveySettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetSurveySettingsRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetSurveySettingsRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(_: any): GetSurveySettingsRequest {
-    return {};
-  },
-
-  toJSON(_: GetSurveySettingsRequest): unknown {
-    const obj: any = {};
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetSurveySettingsRequest>): GetSurveySettingsRequest {
-    return GetSurveySettingsRequest.fromPartial(base ?? {});
-  },
-  fromPartial(_: DeepPartial<GetSurveySettingsRequest>): GetSurveySettingsRequest {
-    const message = createBaseGetSurveySettingsRequest();
-    return message;
-  },
-};
-
-function createBaseGetSurveySettingsResponse(): GetSurveySettingsResponse {
-  return { settings: undefined, defaults: undefined, rowVersion: 0n };
-}
-
-export const GetSurveySettingsResponse: MessageFns<GetSurveySettingsResponse> = {
-  encode(message: GetSurveySettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.settings !== undefined) {
-      SurveySettings.encode(message.settings, writer.uint32(10).fork()).join();
-    }
-    if (message.defaults !== undefined) {
-      SurveySettings.encode(message.defaults, writer.uint32(18).fork()).join();
-    }
-    if (message.rowVersion !== 0n) {
-      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
-        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
-      }
-      writer.uint32(24).int64(message.rowVersion);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetSurveySettingsResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetSurveySettingsResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.settings = SurveySettings.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.defaults = SurveySettings.decode(reader, reader.uint32());
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.rowVersion = reader.int64() as bigint;
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): GetSurveySettingsResponse {
-    return {
-      settings: isSet(object.settings) ? SurveySettings.fromJSON(object.settings) : undefined,
-      defaults: isSet(object.defaults) ? SurveySettings.fromJSON(object.defaults) : undefined,
-      rowVersion: isSet(object.rowVersion)
-        ? BigInt(object.rowVersion)
-        : isSet(object.row_version)
-        ? BigInt(object.row_version)
-        : 0n,
-    };
-  },
-
-  toJSON(message: GetSurveySettingsResponse): unknown {
-    const obj: any = {};
-    if (message.settings !== undefined) {
-      obj.settings = SurveySettings.toJSON(message.settings);
-    }
-    if (message.defaults !== undefined) {
-      obj.defaults = SurveySettings.toJSON(message.defaults);
-    }
-    if (message.rowVersion !== 0n) {
-      obj.rowVersion = message.rowVersion.toString();
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetSurveySettingsResponse>): GetSurveySettingsResponse {
-    return GetSurveySettingsResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<GetSurveySettingsResponse>): GetSurveySettingsResponse {
-    const message = createBaseGetSurveySettingsResponse();
-    message.settings = (object.settings !== undefined && object.settings !== null)
-      ? SurveySettings.fromPartial(object.settings)
-      : undefined;
-    message.defaults = (object.defaults !== undefined && object.defaults !== null)
-      ? SurveySettings.fromPartial(object.defaults)
-      : undefined;
-    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
-      ? BigInt(object.rowVersion)
-      : 0n;
-    return message;
-  },
-};
-
-function createBaseSaveSurveySettingsRequest(): SaveSurveySettingsRequest {
-  return { idempotencyKey: "", settings: undefined, rowVersion: 0n };
-}
-
-export const SaveSurveySettingsRequest: MessageFns<SaveSurveySettingsRequest> = {
-  encode(message: SaveSurveySettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.settings !== undefined) {
-      SurveySettings.encode(message.settings, writer.uint32(18).fork()).join();
-    }
-    if (message.rowVersion !== 0n) {
-      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
-        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
-      }
-      writer.uint32(24).int64(message.rowVersion);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SaveSurveySettingsRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSaveSurveySettingsRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.settings = SurveySettings.decode(reader, reader.uint32());
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.rowVersion = reader.int64() as bigint;
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SaveSurveySettingsRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      settings: isSet(object.settings) ? SurveySettings.fromJSON(object.settings) : undefined,
-      rowVersion: isSet(object.rowVersion)
-        ? BigInt(object.rowVersion)
-        : isSet(object.row_version)
-        ? BigInt(object.row_version)
-        : 0n,
-    };
-  },
-
-  toJSON(message: SaveSurveySettingsRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.settings !== undefined) {
-      obj.settings = SurveySettings.toJSON(message.settings);
-    }
-    if (message.rowVersion !== 0n) {
-      obj.rowVersion = message.rowVersion.toString();
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SaveSurveySettingsRequest>): SaveSurveySettingsRequest {
-    return SaveSurveySettingsRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SaveSurveySettingsRequest>): SaveSurveySettingsRequest {
-    const message = createBaseSaveSurveySettingsRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.settings = (object.settings !== undefined && object.settings !== null)
-      ? SurveySettings.fromPartial(object.settings)
-      : undefined;
-    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
-      ? BigInt(object.rowVersion)
-      : 0n;
-    return message;
-  },
-};
-
-function createBaseSaveSurveySettingsResponse(): SaveSurveySettingsResponse {
-  return { settings: undefined, rowVersion: 0n };
-}
-
-export const SaveSurveySettingsResponse: MessageFns<SaveSurveySettingsResponse> = {
-  encode(message: SaveSurveySettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.settings !== undefined) {
-      SurveySettings.encode(message.settings, writer.uint32(10).fork()).join();
-    }
-    if (message.rowVersion !== 0n) {
-      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
-        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
-      }
-      writer.uint32(16).int64(message.rowVersion);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SaveSurveySettingsResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSaveSurveySettingsResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.settings = SurveySettings.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.rowVersion = reader.int64() as bigint;
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SaveSurveySettingsResponse {
-    return {
-      settings: isSet(object.settings) ? SurveySettings.fromJSON(object.settings) : undefined,
-      rowVersion: isSet(object.rowVersion)
-        ? BigInt(object.rowVersion)
-        : isSet(object.row_version)
-        ? BigInt(object.row_version)
-        : 0n,
-    };
-  },
-
-  toJSON(message: SaveSurveySettingsResponse): unknown {
-    const obj: any = {};
-    if (message.settings !== undefined) {
-      obj.settings = SurveySettings.toJSON(message.settings);
-    }
-    if (message.rowVersion !== 0n) {
-      obj.rowVersion = message.rowVersion.toString();
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SaveSurveySettingsResponse>): SaveSurveySettingsResponse {
-    return SaveSurveySettingsResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SaveSurveySettingsResponse>): SaveSurveySettingsResponse {
-    const message = createBaseSaveSurveySettingsResponse();
-    message.settings = (object.settings !== undefined && object.settings !== null)
-      ? SurveySettings.fromPartial(object.settings)
-      : undefined;
-    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
-      ? BigInt(object.rowVersion)
-      : 0n;
-    return message;
-  },
-};
-
 function createBaseListMySurveysRequest(): ListMySurveysRequest {
   return {};
 }
@@ -3507,15 +2881,7 @@ export const SurveyFormOffering: MessageFns<SurveyFormOffering> = {
 };
 
 function createBaseGetSurveyFormResponse(): GetSurveyFormResponse {
-  return {
-    survey: undefined,
-    questions: undefined,
-    offerings: [],
-    coachUserId: "",
-    coachName: "",
-    smallGroup: 0,
-    schoolSeesWho: false,
-  };
+  return { survey: undefined, questions: undefined, offerings: [], coachUserId: "", coachName: "", smallGroup: 0 };
 }
 
 export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
@@ -3537,9 +2903,6 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
     }
     if (message.smallGroup !== 0) {
       writer.uint32(48).int32(message.smallGroup);
-    }
-    if (message.schoolSeesWho !== false) {
-      writer.uint32(56).bool(message.schoolSeesWho);
     }
     return writer;
   },
@@ -3605,14 +2968,6 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
             message.smallGroup = reader.int32();
             continue;
           }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.schoolSeesWho = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3647,11 +3002,6 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
         : isSet(object.small_group)
         ? globalThis.Number(object.small_group)
         : 0,
-      schoolSeesWho: isSet(object.schoolSeesWho)
-        ? globalThis.Boolean(object.schoolSeesWho)
-        : isSet(object.school_sees_who)
-        ? globalThis.Boolean(object.school_sees_who)
-        : false,
     };
   },
 
@@ -3675,9 +3025,6 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
     if (message.smallGroup !== 0) {
       obj.smallGroup = Math.round(message.smallGroup);
     }
-    if (message.schoolSeesWho !== false) {
-      obj.schoolSeesWho = message.schoolSeesWho;
-    }
     return obj;
   },
 
@@ -3696,7 +3043,6 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
     message.coachUserId = object.coachUserId ?? "";
     message.coachName = object.coachName ?? "";
     message.smallGroup = object.smallGroup ?? 0;
-    message.schoolSeesWho = object.schoolSeesWho ?? false;
     return message;
   },
 };
@@ -5641,8 +4987,8 @@ export const SurveyAnswered: MessageFns<SurveyAnswered> = {
 };
 
 /**
- * The surveys of the epochs. Authorization rows (PROFILES §3): "Surveys: open, remind, set the questions, read who has not answered" for ListSurveys,
- * SaveSurvey, WithdrawSurvey, SendSurveyReminder, ListSurveyMissing, GetSurveySettings and SaveSurveySettings (✓ school admin); "Surveys: answer" for ListMySurveys,
+ * The surveys of the epochs. Authorization rows (PROFILES §3): "Surveys: open, remind, read who has not answered" for ListSurveys,
+ * SaveSurvey, WithdrawSurvey, SendSurveyReminder and ListSurveyMissing (✓ school admin); "Surveys: answer" for ListMySurveys,
  * GetSurveyForm and AnswerSurvey (◐ the student with a login herself, ◐ a guardian for a child without one); "Survey results after
  * closing" for ListSurveyResults and GetSurveyResults (◐ own for a teacher, ✓ school admin) and ExportSurveyResults (✓ school admin).
  */
@@ -5665,7 +5011,7 @@ export const SurveyServiceDefinition = {
     },
     /**
      * Creates a survey of an epoch or changes the days of one that has not closed (once per idempotency key). A survey opens at the start
-     * of its first day (at once, when that is today) with the questions the settings hold then, and everybody who may answer gets one
+     * of its first day (at once, when that is today), and everybody who may answer gets one
      * notice; it closes after its last day, for good: a closed survey never opens again, because a single later answer could be told from
      * the results read before. A new last day of an open survey is told to those who have not answered. Errors: PERMISSION_DENIED for
      * everyone but the school admin; NOT_FOUND "survey" or "epoch"; ALREADY_EXISTS "survey" when the epoch has one of this kind;
@@ -5708,39 +5054,14 @@ export const SurveyServiceDefinition = {
       options: {},
     },
     /**
-     * Who has not answered an open survey yet, by name: only while it is open, and only when the settings it opened with show it
-     * (SurveySettings.show_missing). No other answer, event, notice or file of the surveys names them. Errors: PERMISSION_DENIED for everyone
-     * but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_open" or "count_only"; INVALID_ARGUMENT "survey_id".
+     * Who has not answered an open survey yet, by name: only while it is open. No other answer, event, notice or file of the surveys names them. Errors: PERMISSION_DENIED for everyone
+     * but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_open"; INVALID_ARGUMENT "survey_id".
      */
     listSurveyMissing: {
       name: "ListSurveyMissing",
       requestType: ListSurveyMissingRequest as typeof ListSurveyMissingRequest,
       requestStream: false,
       responseType: ListSurveyMissingResponse as typeof ListSurveyMissingResponse,
-      responseStream: false,
-      options: {},
-    },
-    /** The questions, who answers and the proposals of the school. Errors: PERMISSION_DENIED for everyone but the school admin. */
-    getSurveySettings: {
-      name: "GetSurveySettings",
-      requestType: GetSurveySettingsRequest as typeof GetSurveySettingsRequest,
-      requestStream: false,
-      responseType: GetSurveySettingsResponse as typeof GetSurveySettingsResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * Saves the settings (once per idempotency key). They hold for every survey that opens from now on; an open one keeps the questions it
-     * opened with. One audit row, nobody is told. Errors: PERMISSION_DENIED for everyone but the school admin; ABORTED "stale" when
-     * somebody else saved since they were read (row_version); INVALID_ARGUMENT "idempotency_key", "offering" (no text of the question about
-     * an offering), "scale" (no text of an end of a scale), "statements" (not 1 to 8), "statement_empty" (one without a text in any
-     * language), "text_long" (a question or a statement over 200 or an end of a scale over 40 characters), "audience" (neither students nor guardians), "weeks" (not 1 to 8), "reminder_days" (not 0 to 14).
-     */
-    saveSurveySettings: {
-      name: "SaveSurveySettings",
-      requestType: SaveSurveySettingsRequest as typeof SaveSurveySettingsRequest,
-      requestStream: false,
-      responseType: SaveSurveySettingsResponse as typeof SaveSurveySettingsResponse,
       responseStream: false,
       options: {},
     },

@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/surveys"
@@ -18,7 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
-// The survey about the coaches (slice 2H.2; REQ-CUST-ACAD-033; UJ-19.S17, S18, E18, E35).
+// The survey about the coaches (slice 2H.2; REQ-CUST-ACAD-033; UJ-19.S17, S18, E35).
 
 func (s *site) openCoach() *epochsv1.Survey {
 	s.t.Helper()
@@ -197,42 +196,6 @@ func TestCoachResults(t *testing.T) {
 				t.Errorf("%s lacks %q", f.file.FileName, text)
 			}
 		}
-	}
-}
-
-// UJ-19.E18: one to eight statements, each with a text.
-//
-// @UJ-19.E18
-func TestStatements(t *testing.T) {
-	w := newSite(t)
-	got, err := w.svc.GetSurveySettings(w.admin(), &epochsv1.GetSurveySettingsRequest{})
-	ok(t, err)
-	version := int64(0)
-	save := func(texts ...string) error {
-		set := proto.CloneOf(got.Settings)
-		set.Questions.Statements = nil
-		for _, x := range texts {
-			set.Questions.Statements = append(set.Questions.Statements, &epochsv1.SurveyText{De: x})
-		}
-		r, err := w.svc.SaveSurveySettings(w.admin(), &epochsv1.SaveSurveySettingsRequest{IdempotencyKey: key(), Settings: set, RowVersion: version})
-		if err == nil {
-			version = r.RowVersion
-		}
-		return err
-	}
-	eight := []string{"A", "B", "C", "D", "E", "F", "G", "H"}
-	ok(t, save(eight...))
-	want(t, save(append(eight, "I")...), codes.InvalidArgument, "statements")
-	want(t, save(), codes.InvalidArgument, "statements")
-	want(t, save("A", " "), codes.InvalidArgument, "statement_empty")
-	want(t, save(strings.Repeat("x", 201)), codes.InvalidArgument, "text_long")
-	got, err = w.svc.GetSurveySettings(w.admin(), &epochsv1.GetSurveySettingsRequest{})
-	ok(t, err)
-	if len(got.Settings.Questions.Statements) != 8 || got.Settings.Questions.Statements[7].De != "H" {
-		t.Fatalf("the statements: %v", got.Settings.Questions.Statements)
-	}
-	if after := w.id(`SELECT l::text FROM admin_audit_log l WHERE field = $1`, surveys.SettingsAuditField); !strings.Contains(after, "H") {
-		t.Fatalf("the audit row: %s", after)
 	}
 }
 

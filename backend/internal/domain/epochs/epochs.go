@@ -140,7 +140,6 @@ func Feature() feature.Feature {
 			surveySvc := surveys.NewService(r.Pool, r.Clock, r.Log)
 			r.Service(&epochsv1.SurveyService_ServiceDesc, surveySvc)
 			r.Job(surveys.JobOpen, surveySvc.OpenJob)
-			r.Job(surveys.JobRemind, surveySvc.RemindJob)
 			r.Job(surveys.JobClose, surveySvc.CloseJob)
 			surveys.RegisterTopics()
 			// The notice that an enrolment window opened, queued when an epoch is saved (slice 2B.1).

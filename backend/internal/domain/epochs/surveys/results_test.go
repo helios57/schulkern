@@ -244,121 +244,7 @@ func TestResults(t *testing.T) {
 	}
 }
 
-// UJ-19.S40, E40: the settings of the school.
-func TestSettings(t *testing.T) {
-	w := newWorld(t)
-	admin := w.admin()
-	got, err := w.svc.GetSurveySettings(admin, &epochsv1.GetSurveySettingsRequest{})
-	ok(t, err)
-	if got.RowVersion != 0 || !proto.Equal(got.Settings, got.Defaults) || !got.Settings.Students || !got.Settings.Guardians || got.Settings.Weeks != 1 {
-		t.Fatalf("the built-in settings: %v", got)
-	}
-	save := func(ctx context.Context, set *epochsv1.SurveySettings, version int64) (*epochsv1.SaveSurveySettingsResponse, error) {
-		return w.svc.SaveSurveySettings(ctx, &epochsv1.SaveSurveySettingsRequest{IdempotencyKey: key(), Settings: set, RowVersion: version})
-	}
-	running := w.open()
-	next := proto.CloneOf(got.Settings)
-	next.Questions.Offering = &epochsv1.SurveyText{De: "  Was  hast du gelernt? "}
-	next.Questions.Surroundings = nil
-	next.Students, next.Weeks, next.ReminderDays = false, 2, 2
-	saved, err := save(admin, next, 0)
-	ok(t, err)
-	if saved.RowVersion != 1 || saved.Settings.Questions.Offering.De != "Was hast du gelernt?" {
-		t.Fatalf("saved: %v", saved)
-	}
-	// Another admin, or another tab, still has version 0.
-	_, err = save(admin, got.Settings, 0)
-	want(t, err, codes.Aborted, "stale")
-	// Saving the same again writes nothing, whatever the version.
-	saved, err = save(admin, next, 0)
-	ok(t, err)
-	if n := w.id(`SELECT count(*)::text FROM admin_audit_log WHERE field = $1`, surveys.SettingsAuditField); n != "1" || saved.RowVersion != 1 {
-		t.Fatalf("%s audit rows, version %d", n, saved.RowVersion)
-	}
-	for message, change := range map[string]func(*epochsv1.SurveySettings){
-		"offering":      func(s *epochsv1.SurveySettings) { s.Questions.Offering = nil },
-		"scale":         func(s *epochsv1.SurveySettings) { s.Questions.ScaleHigh = &epochsv1.SurveyText{De: " "} },
-		"text_long":     func(s *epochsv1.SurveySettings) { s.Questions.ScaleLow.It = strings.Repeat("x", 41) },
-		"audience":      func(s *epochsv1.SurveySettings) { s.Guardians = false },
-		"weeks":         func(s *epochsv1.SurveySettings) { s.Weeks = 9 },
-		"reminder_days": func(s *epochsv1.SurveySettings) { s.ReminderDays = -1 },
-	} {
-		bad := proto.CloneOf(next)
-		change(bad)
-		_, err := save(admin, bad, 1)
-		want(t, err, codes.InvalidArgument, message)
-	}
-	for _, name := range []string{"Lukas Meier", "Andrea Brunner", "Nora Keller"} {
-		_, err := save(w.user(name), next, 1)
-		want(t, err, codes.PermissionDenied, "permission denied")
-		_, err = w.svc.GetSurveySettings(w.user(name), &epochsv1.GetSurveySettingsRequest{})
-		want(t, err, codes.PermissionDenied, "permission denied")
-	}
-
-	// The open survey keeps the questions and the answerers it opened with.
-	f, err := w.svc.GetSurveyForm(w.user("Nora Keller"), &epochsv1.GetSurveyFormRequest{SurveyId: running.Id})
-	ok(t, err)
-	if f.Questions.Offering.De != "Wie hat dir dieses Angebot gefallen?" {
-		t.Fatalf("the open form: %v", f.Questions)
-	}
-	// The next one opens with the new ones: guardians answer for every child, the surroundings are not asked, the reminder comes by itself
-	// two days before the last day.
-	w.exec(`DELETE FROM surveys`)
-	w.exec(`DELETE FROM notifications`)
-	v := w.open()
-	if v.Asked != 52 {
-		t.Fatalf("asked: %v", v)
-	}
-	if told := w.told(surveys.KindOpen); strings.Contains(told, "Tim Aebi") || !strings.Contains(told, "Mirjam Keller") {
-		t.Fatalf("told: %s", told)
-	}
-	want(t, w.answer(w.user("Nora Keller"), v.Id, "", "", rate(w.holz, 5, "")), codes.PermissionDenied, "student")
-	mirjam := w.user("Mirjam Keller")
-	want(t, w.answer(mirjam, v.Id, w.nora, "Kalt", rate(w.holz, 5, "")), codes.FailedPrecondition, "surroundings")
-	ok(t, w.answer(mirjam, v.Id, w.nora, "", rate(w.holz, 5, "")))
-	w.day(2026, 12, 15)
-	if told := w.told(surveys.KindReminder); told != "" {
-		t.Fatalf("reminded on the 15th: %s", told)
-	}
-	w.day(2026, 12, 16)
-	if told := w.told(surveys.KindReminder); !strings.Contains(told, "Reto Wyss") {
-		t.Fatalf("reminded on the 16th: %s", told)
-	}
-	_, err = w.svc.SendSurveyReminder(admin, &epochsv1.SendSurveyReminderRequest{IdempotencyKey: key(), SurveyId: v.Id})
-	want(t, err, codes.FailedPrecondition, "reminded_today")
-	// Two weeks: the proposal begins one week before the closing week.
-	list, err := w.svc.ListSurveys(admin, &epochsv1.ListSurveysRequest{})
-	ok(t, err)
-	for _, e := range list.Epochs {
-		c := e.Epoch.Dates.ClosingFirstDay
-		if e.Epoch.Number == 3 && !proto.Equal(e.OpensOn, date(c.Year, c.Month, c.Day-7)) {
-			t.Fatalf("Epoch 3 is proposed from %v", e.OpensOn)
-		}
-	}
-}
-
-// Only students with a login answer: a child without one is not asked, and her guardians are not told.
-func TestStudentsOnly(t *testing.T) {
-	w := newWorld(t)
-	got, err := w.svc.GetSurveySettings(w.admin(), &epochsv1.GetSurveySettingsRequest{})
-	ok(t, err)
-	got.Settings.Guardians = false
-	_, err = w.svc.SaveSurveySettings(w.admin(), &epochsv1.SaveSurveySettingsRequest{IdempotencyKey: key(), Settings: got.Settings})
-	ok(t, err)
-	v := w.open()
-	if v.Asked != 26 || w.id(`SELECT count(*)::text FROM notifications WHERE kind = $1`, surveys.KindOpen) != "26" {
-		t.Fatalf("asked: %v", v)
-	}
-	want(t, w.answer(w.user("Reto Wyss"), v.Id, w.mael, "", rate(w.geo, 5, "")), codes.PermissionDenied, "student")
-	mine, err := w.svc.ListMySurveys(w.user("Reto Wyss"), &epochsv1.ListMySurveysRequest{})
-	ok(t, err)
-	if len(mine.Surveys) != 0 {
-		t.Fatalf("Reto's surveys: %v", mine)
-	}
-}
-
-// UJ-19.S14, S40: the school admin sees by name who has not answered an open survey, nobody else does, and only while the survey is open and
-// opened with the setting; the form says which of the two holds. The names stand in no event, stored command or job.
+// UJ-19.S14: the school admin sees by name who has not answered an open survey, nobody else does, and only while the survey is open. The names stand in no event, stored command or job.
 func TestMissing(t *testing.T) {
 	w := newWorld(t)
 	v := w.open()
@@ -372,15 +258,10 @@ func TestMissing(t *testing.T) {
 	}
 	names, err := missing(w.admin(), v.Id)
 	ok(t, err)
-	if len(names) != 52 || !v.ShowsMissing || !slices.Contains(names, "OS 7/8: Norah Keller") {
+	if len(names) != 52 || !slices.Contains(names, "OS 7/8: Norah Keller") {
 		t.Fatalf("missing: %v", names)
 	}
 	nora := w.user("Nora Keller")
-	f, err := w.svc.GetSurveyForm(nora, &epochsv1.GetSurveyFormRequest{SurveyId: v.Id})
-	ok(t, err)
-	if !f.SchoolSeesWho {
-		t.Fatal("the form hides that the school sees who has not answered")
-	}
 	ok(t, w.answer(nora, v.Id, "", "", rate(w.holz, 5, "")))
 	names, err = missing(w.admin(), v.Id)
 	ok(t, err)
@@ -402,43 +283,6 @@ func TestMissing(t *testing.T) {
 	w.day(2026, 12, 19)
 	_, err = missing(w.admin(), v.Id)
 	want(t, err, codes.FailedPrecondition, "not_open")
-
-	// Off: only the count, and the form says so. The open survey keeps what it opened with.
-	w.exec(`DELETE FROM surveys`)
-	w.clock.Set(at(2026, 12, 14))
-	got, err := w.svc.GetSurveySettings(w.admin(), &epochsv1.GetSurveySettingsRequest{})
-	ok(t, err)
-	save := func(show bool, version int64) {
-		t.Helper()
-		got.Settings.ShowMissing = show
-		_, err := w.svc.SaveSurveySettings(w.admin(), &epochsv1.SaveSurveySettingsRequest{IdempotencyKey: key(), Settings: got.Settings, RowVersion: version})
-		ok(t, err)
-	}
-	save(false, 0)
-	v = w.open()
-	save(true, 1)
-	_, err = missing(w.admin(), v.Id)
-	want(t, err, codes.FailedPrecondition, "count_only")
-	f, err = w.svc.GetSurveyForm(nora, &epochsv1.GetSurveyFormRequest{SurveyId: v.Id})
-	ok(t, err)
-	if f.SchoolSeesWho || w.survey(v.Id).ShowsMissing {
-		t.Fatal("a survey that opened with the count alone shows names")
-	}
-	// Neither a child who has answered nor one who has not moves the count when she leaves; the total comes after the end. A reminder still goes.
-	ok(t, w.answer(nora, v.Id, "", "", rate(w.holz, 5, "")))
-	for _, leaver := range []string{"", w.nora, w.student("Tim Aebi")} {
-		if leaver != "" {
-			w.exec(`DELETE FROM student_enrollments WHERE student_id = $1::uuid`, leaver)
-		}
-		if got := w.survey(v.Id); got.Answered != 1 || got.Asked != 0 {
-			t.Fatalf("while it is open: %d of %d", got.Answered, got.Asked)
-		}
-	}
-	ok(t, w.remind(w.admin(), v.Id))
-	w.day(2026, 12, 19)
-	if got := w.survey(v.Id); got.Answered != 1 || got.Asked != 51 {
-		t.Fatalf("after the end: %d of %d", got.Answered, got.Asked)
-	}
 }
 
 // UJ-19.E17: nothing that is stored or sent connects a person with an answer.

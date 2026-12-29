@@ -47,14 +47,14 @@ func (s *Service) mine(ctx context.Context, p session.Principal) (*epochsv1.List
 	}
 	out := &epochsv1.ListMySurveysResponse{}
 	for _, v := range found {
-		who, err := answersFor(ctx, s.pool, p, v.form, today)
+		who, err := answersFor(ctx, s.pool, p, today)
 		if err != nil {
 			return nil, err
 		}
 		if len(who) == 0 {
 			continue
 		}
-		list, err := asked(ctx, s.pool, v, v.form, today)
+		list, err := asked(ctx, s.pool, v, today)
 		if err != nil {
 			return nil, err
 		}
@@ -77,7 +77,7 @@ func opened(ctx context.Context, db catalog.DB, p session.Principal, v survey, s
 	if !v.opened {
 		return person{}, failed(map[bool]string{true: "closed", false: "not_open"}[v.closed])
 	}
-	x, err := answerer(ctx, db, p, v.form, today, student)
+	x, err := answerer(ctx, db, p, today, student)
 	if err == nil && !v.open(today) {
 		err = failed("closed")
 	}
@@ -152,15 +152,15 @@ func (s *Service) form(ctx context.Context, p session.Principal, req *epochsv1.G
 	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM survey_participation WHERE survey_id = $1::uuid AND student_id = $2::uuid)`, v.id, x.id).Scan(&answered); err != nil {
 		return nil, err
 	}
-	out := &epochsv1.GetSurveyFormResponse{Survey: mySurvey(v, x, answered), Questions: v.form.GetQuestions(), SchoolSeesWho: v.form.GetShowMissing()}
+	out := &epochsv1.GetSurveyFormResponse{Survey: mySurvey(v, x, answered), Questions: questions()}
 	if answered {
 		return out, nil // there is nothing more to show: the answers cannot be read back
 	}
-	list, err := asked(ctx, s.pool, v, v.form, today)
+	list, err := asked(ctx, s.pool, v, today)
 	if err != nil {
 		return nil, err
 	}
-	can, err := able(ctx, s.pool, v.form, today, list)
+	can, err := able(ctx, s.pool, today, list)
 	if err != nil {
 		return nil, err
 	}
@@ -303,7 +303,7 @@ func (s *Service) coachOf(ctx context.Context, tx pgx.Tx, v survey, x person, to
 	if v.kind != kindCoach {
 		return "", nil
 	}
-	list, err := asked(ctx, tx, v, v.form, today)
+	list, err := asked(ctx, tx, v, today)
 	if err != nil {
 		return "", err
 	}
@@ -329,9 +329,6 @@ func checkGiven(ctx context.Context, tx pgx.Tx, v survey, student, coach string,
 		return failed("not_asked")
 	}
 	for _, a := range given {
-		if a.subject == "ENVIRONMENT" && !asksSurroundings(v.form.GetQuestions()) {
-			return failed("surroundings")
-		}
 		if a.subject == kindCoach {
 			return failed("coach")
 		}
@@ -379,7 +376,7 @@ func (s *Service) answered(ctx context.Context, tx pgx.Tx, now time.Time, v surv
 	if err := tx.QueryRow(ctx, `SELECT coalesce(max(u.user_id::text), '') FROM students st JOIN users u ON u.user_id = st.user_id AND u.status = 'ACTIVE' WHERE st.student_id = $1::uuid`, x.id).Scan(&login); err != nil {
 		return err
 	}
-	family, err := accountsOf(ctx, tx, v.form, today, []askedStudent{{id: x.id, login: login}})
+	family, err := accountsOf(ctx, tx, today, []askedStudent{{id: x.id, login: login}})
 	if err != nil || len(family) == 0 {
 		return err
 	}

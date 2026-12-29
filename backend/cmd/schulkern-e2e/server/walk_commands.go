@@ -235,7 +235,6 @@ var notCarriedOut = map[string]string{
 	"/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule":                      aboutOne,
 	"/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule":                     aboutOne,
 	"/schulkern.epochs.v1.SurveyService/AnswerSurvey":                               aboutOne,
-	"/schulkern.epochs.v1.SurveyService/SaveSurveySettings":                         aSetting,
 	"/schulkern.epochs.v1.SurveyService/WithdrawSurvey":                             aSetting,
 	"/schulkern.health.v1.EmergencyListService/ReportImportantInfo":                 aboutOne,
 	"/schulkern.health.v1.HealthService/SaveHealthData":                             aboutOne,

@@ -26,7 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// The surveys of slices 2H.1 to 2H.3 against a clone of the fixtures (REQ-CUST-ACAD-032, -033, -068; UJ-19.S14–S18, S40, E13–E18, E31, E35,
+// The surveys of slices 2H.1 to 2H.3 against a clone of the fixtures (REQ-CUST-ACAD-032, -033; UJ-19.S14–S18, E13–E15, E17, E31, E35,
 // E40, E41). Epoch 2 runs 2026-10-26 to 2026-12-18 with the closing week 2026-12-14 to 2026-12-18.
 
 type site struct {
@@ -45,7 +45,6 @@ func newSite(t *testing.T) *site {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	s := &site{t: t, pool: pool, clock: clk, svc: surveys.NewService(pool, clk, log), runner: jobs.NewRunner(pool, clk, log)}
 	s.runner.Register(surveys.JobOpen, s.svc.OpenJob)
-	s.runner.Register(surveys.JobRemind, s.svc.RemindJob)
 	s.runner.Register(surveys.JobClose, s.svc.CloseJob)
 	s.epoch = s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
 	return s

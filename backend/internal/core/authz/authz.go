@@ -498,8 +498,8 @@ const ActionScheduleRequest Action = "schedules.request"
 // ActionScheduleDecide is listing and deciding the requests (slices 5B.1, 5B.2): the same row, the school admin alone.
 const ActionScheduleDecide Action = "schedules.decide"
 
-// ActionSurveys is planning, opening, moving and reminding the anonymous surveys of an epoch, their questions and the files of their
-// results (SurveyService, slice 2H.1): the PROFILES §3 row "Surveys: open, remind, set the questions, read who has not answered", the
+// ActionSurveys is planning, opening, moving and reminding the anonymous surveys of an epoch and the files of their
+// results (SurveyService, slice 2H.1): the PROFILES §3 row "Surveys: open, remind, read who has not answered", the
 // school admin alone.
 const ActionSurveys Action = "epochs.surveys"
 

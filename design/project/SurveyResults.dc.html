@@ -109,7 +109,7 @@ class Component extends DCLogic {
     const topf = card('Töpfern', 'Ruth Ammann', [score('', '2 Antworten · Durchschnitt 4,0', [1, 0, 1, 0, 0])], ['Die Glasur war toll.']);
     const chor = card('Chor', 'Miriam Hofer', [{ ...score('', '0 Antworten', []), rows: [] }], []);
     const st = (text, sum, counts) => score(text, sum, counts);
-    const lukas = card('Lukas Meier', '8 von 10 haben geantwortet', [st('Mein Coach hört mir zu.', '8 Antworten · Durchschnitt 4,63', [5, 3, 0, 0, 0]), st('Mein Coach nimmt sich Zeit für mich.', '8 Antworten · Durchschnitt 4,25', [3, 4, 1, 0, 0])], ['Gute Gespräche.']);
+    const lukas = card('Lukas Meier', '8 von 10 haben geantwortet', [st('Mein Coach hört mir zu.', '8 Antworten · Durchschnitt 4,63', [5, 3, 0, 0, 0]), st('Mein Coach hat Zeit für mich, wenn ich Fragen habe.', '8 Antworten · Durchschnitt 4,25', [3, 4, 1, 0, 0])], ['Gute Gespräche.']);
     const petra = card('Petra Lang', '4 von 11 haben geantwortet', [st('Mein Coach hört mir zu.', '4 Antworten · Durchschnitt 4,25', [1, 3, 0, 0, 0])], []);
     const all = coach ? (admin ? [lukas, petra] : person === 'Lukas Meier' ? [lukas] : []) : admin ? [chor, holz, topf] : person === 'Lukas Meier' ? [holz] : [];
     return {

@@ -103,7 +103,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 ### Epochen: Befragungen
 
 - **Befragung Angebote:** Die Schulleitung öffnet sie am Ende einer Epoche; Kinder mit eigenem Zugang, sonst ihre Eltern, bewerten und kommentieren. Nach dem Schluss lesen Lehrpersonen die Ergebnisse ihrer Angebote, die Schulleitung alle.
-- **Umfrage zum Coaching** mit eigenen Aussagen der Schule; der Coach und die Schulleitung lesen das Ergebnis.
+- **Umfrage zum Coaching** mit fünf Aussagen; der Coach und die Schulleitung lesen das Ergebnis.
 - Eine Antwort ist ohne Namen und ohne Zeit gespeichert. Das Formular sagt vorher, wer was liest und wann eine Antwort erkennbar sein kann.
 
 ### Epochen: Listen, Kalender und Ausdrucke

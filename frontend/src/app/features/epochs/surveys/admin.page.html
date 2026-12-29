@@ -123,12 +123,7 @@
         <p class="sk-sm sk-muted sk-m0 sk-num" data-e2e="survey.item.days">
           {{ s.yearName }} · {{ i18n.t('survey.period', { from: date(s.opensOn), to: date(s.closesOn) }) }}
         </p>
-        <div>
-          <p class="sk-m0 sk-strong sk-num" role="status" data-e2e="survey.item.count">{{ count(s) }}</p>
-          @if (!s.showsMissing && s.state === states.SURVEY_STATE_OPEN) {
-            <p class="sk-xs sk-muted sk-m0" data-e2e="survey.item.countOnly">{{ i18n.t('survey.admin.counts') }}</p>
-          }
-        </div>
+        <p class="sk-m0 sk-strong sk-num" role="status" data-e2e="survey.item.count">{{ count(s) }}</p>
         @if (s.remindedOn && s.state === states.SURVEY_STATE_OPEN) {
           <p class="sk-xs sk-muted sk-m0 sk-num" data-e2e="survey.item.reminded">
             {{ i18n.t('survey.admin.reminded', { date: date(s.remindedOn) }) }}
@@ -244,7 +239,7 @@
                 @if (s.state === states.SURVEY_STATE_OPEN) {
                   <button
                     skButton
-                    [disabled]="busy() || remindedToday(s) || (s.showsMissing && s.answered >= s.asked)"
+                    [disabled]="busy() || remindedToday(s) || s.answered >= s.asked"
                     (click)="remind(s)"
                     data-e2e="survey.item.remind"
                   >
@@ -278,5 +273,3 @@
     }
   </section>
 }
-
-<sk-survey-settings-card />

@@ -1,5 +1,4 @@
-import { SurveyFormOffering, SurveyQuestions, SurveyText } from '../../../../gen/schulkern/epochs/v1/surveys';
-import { TEXTS, draftOf, missingLanguages, textProblem } from './settings-draft';
+import { SurveyFormOffering, SurveyText } from '../../../../gen/schulkern/epochs/v1/surveys';
 import { answersOf, averageText, commentError, length, starRows, textIn } from './surveys';
 
 const text = (t: Partial<SurveyText>) => SurveyText.fromPartial(t);
@@ -46,19 +45,5 @@ describe('the surveys', () => {
     expect(commentError({ rating: 1, comment: 'Gut' })).toBeUndefined();
     // Characters, not UTF-16 units, as the server counts.
     expect(length(' 👍👍 ')).toBe(2);
-  });
-
-  it('checks the texts of the settings over all languages', () => {
-    const [offering, surroundings, low] = TEXTS;
-    expect(textProblem(offering!, text({ fr: 'Oui ?' }))).toBeUndefined();
-    expect(textProblem(offering!, text({ de: '  ' }))).toEqual({ kind: 'missing' });
-    expect(textProblem(surroundings!, undefined)).toBeUndefined();
-    expect(textProblem(low!, text({ de: 'gut', it: 'x'.repeat(41) }))).toEqual({ kind: 'long', language: 'it' });
-    const q = SurveyQuestions.fromPartial({
-      offering: { de: 'a', fr: 'b', it: 'c', en: 'd' },
-      scaleLow: { de: 'a', fr: 'b' },
-    });
-    expect(missingLanguages(q)).toEqual(['it', 'en']);
-    expect(draftOf(undefined).questions?.offering).toEqual({ de: '', fr: '', it: '', en: '' });
   });
 });

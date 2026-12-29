@@ -257,7 +257,7 @@ func TestMissedDays(t *testing.T) {
 	// Jobs that cannot be read, belong to a survey that is gone, or come twice or too early do nothing.
 	ok(t, w.svc.CloseJob(context.Background(), jobs.Job{Payload: []byte{0xff}}))
 	ok(t, w.svc.CloseJob(context.Background(), jobs.Job{Payload: []byte("\x0a\x24" + key() + "\x10\x01")}))
-	for _, job := range []func(context.Context, jobs.Job) error{w.svc.OpenJob, w.svc.RemindJob, w.svc.CloseJob} {
+	for _, job := range []func(context.Context, jobs.Job) error{w.svc.OpenJob, w.svc.CloseJob} {
 		ok(t, job(context.Background(), jobs.Job{Payload: []byte("\x0a\x24" + v.Id + "\x10\x01")}))
 	}
 	if got := w.survey(v.Id); got.State != epochsv1.SurveyState_SURVEY_STATE_OPEN || strings.Count(w.told(surveys.KindOpen), ",") != 64 {
@@ -293,11 +293,7 @@ func TestDatabaseGone(t *testing.T) {
 	admin, nora, lukas := w.admin(), w.user("Nora Keller"), w.user("Lukas Meier")
 	w.pool.Close()
 	for name, call := range map[string]func() error{
-		"ListSurveys": func() error { _, err := w.svc.ListSurveys(admin, &epochsv1.ListSurveysRequest{}); return err },
-		"GetSurveySettings": func() error {
-			_, err := w.svc.GetSurveySettings(admin, &epochsv1.GetSurveySettingsRequest{})
-			return err
-		},
+		"ListSurveys":   func() error { _, err := w.svc.ListSurveys(admin, &epochsv1.ListSurveysRequest{}); return err },
 		"ListMySurveys": func() error { _, err := w.svc.ListMySurveys(nora, &epochsv1.ListMySurveysRequest{}); return err },
 		"GetSurveyForm": func() error {
 			_, err := w.svc.GetSurveyForm(nora, &epochsv1.GetSurveyFormRequest{SurveyId: v.Id})
@@ -334,12 +330,9 @@ func TestFailingWrites(t *testing.T) {
 	w := newWorld(t)
 	v := w.open()
 	nora := w.user("Nora Keller")
-	settings, err := w.svc.GetSurveySettings(w.admin(), &epochsv1.GetSurveySettingsRequest{})
-	ok(t, err)
-	settings.Settings.Weeks = 2
 	other := w.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
 	state := func() string {
-		return w.id(`SELECT (SELECT count(*) FROM survey_participation) || ' ' || (SELECT count(*) FROM survey_answers) || ' ' || (SELECT count(*) FROM survey_settings) || ' ' ||
+		return w.id(`SELECT (SELECT count(*) FROM survey_participation) || ' ' || (SELECT count(*) FROM survey_answers) || ' ' ||
 			(SELECT string_agg(to_jsonb(s)::text, ',' ORDER BY survey_id) FROM surveys s) || ' ' ||
 			(SELECT count(*) FROM notifications) || ' ' || (SELECT count(*) FROM domain_events)`)
 	}
@@ -351,10 +344,6 @@ func TestFailingWrites(t *testing.T) {
 			OpensOn: date(2026, 12, 14), ClosesOn: date(2026, 12, 18)})
 		return err
 	}
-	save := func() error {
-		_, err := w.svc.SaveSurveySettings(w.admin(), &epochsv1.SaveSurveySettingsRequest{IdempotencyKey: key(), Settings: settings.Settings})
-		return err
-	}
 	for _, c := range []struct {
 		name, table string
 		call        func() error
@@ -363,8 +352,7 @@ func TestFailingWrites(t *testing.T) {
 		{"answer", "student_guardians", answer}, {"answer", "epoch_plans", answer},
 		{"remind", "notifications", remind}, {"remind", "background_jobs", remind}, {"remind", "domain_events", remind}, {"remind", "survey_participation", remind},
 		{"move", "background_jobs", move}, {"move", "notifications", move}, {"move", "domain_events", move},
-		{"create", "survey_settings", create}, {"create", "background_jobs", create}, {"create", "epochs", create},
-		{"settings", "survey_settings", save}, {"settings", "admin_audit_log", save},
+		{"create", "background_jobs", create}, {"create", "epochs", create},
 	} {
 		before := state()
 		w.exec(`ALTER TABLE ` + c.table + ` RENAME TO gone`)

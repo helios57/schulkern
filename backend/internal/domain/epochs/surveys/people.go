@@ -14,7 +14,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
-	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
 // Who is asked and who answers for whom (UJ-19.S14, S15, E13).
@@ -39,9 +38,8 @@ type askedStudent struct {
 // still asked about the epoch she was in.
 func (v survey) day(today time.Time) time.Time { return earliest(today, v.closes, v.epochLast) }
 
-// asked are the students of a survey, by ID: those it asks today and those who have answered. A student without a login is asked only
-// when guardians answer, one with a login when students or guardians do.
-func asked(ctx context.Context, db catalog.DB, v survey, set *epochsv1.SurveySettings, today time.Time) ([]askedStudent, error) {
+// asked are the students of a survey, by ID: those it asks today and those who have answered.
+func asked(ctx context.Context, db catalog.DB, v survey, today time.Time) ([]askedStudent, error) {
 	who := `
 		    SELECT DISTINCT pl.student_id, NULL::uuid AS coach FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		    JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
@@ -58,8 +56,8 @@ func asked(ctx context.Context, db catalog.DB, v survey, set *epochsv1.SurveySet
 		FROM students st LEFT JOIN users u ON u.user_id = st.user_id AND u.status = 'ACTIVE'
 		LEFT JOIN who ON who.student_id = st.student_id
 		LEFT JOIN survey_participation p ON p.survey_id = $1::uuid AND p.student_id = st.student_id
-		WHERE p.student_id IS NOT NULL OR (who.student_id IS NOT NULL AND ($4::boolean OR ($5::boolean AND u.user_id IS NOT NULL)))
-		ORDER BY st.student_id`, v.id, v.epochID, dateText(v.day(today)), set.GetGuardians(), set.GetStudents())
+		WHERE p.student_id IS NOT NULL OR who.student_id IS NOT NULL
+		ORDER BY st.student_id`, v.id, v.epochID, dateText(v.day(today)))
 	if err != nil {
 		return nil, err
 	}
@@ -83,12 +81,12 @@ func countOf(list []askedStudent) (n counts) {
 }
 
 // countsOf are the counts of a survey: today's, or once it is closed those stored at closing.
-func countsOf(ctx context.Context, db catalog.DB, v survey, set *epochsv1.SurveySettings, today time.Time) (n counts, err error) {
+func countsOf(ctx context.Context, db catalog.DB, v survey, today time.Time) (n counts, err error) {
 	if v.closed {
 		err = db.QueryRow(ctx, `SELECT asked, answered FROM survey_counts WHERE survey_id = $1::uuid AND coach_user_id IS NULL`, v.id).Scan(&n.asked, &n.answered)
 		return n, err
 	}
-	list, err := asked(ctx, db, v, set, today)
+	list, err := asked(ctx, db, v, today)
 	kept := people.KeptBack(ctx) // a command answers without a child kept from the caller (REQ-CUST-SAFE-012)
 	return countOf(slices.DeleteFunc(list, func(x askedStudent) bool { return slices.Contains(kept, x.id) })), err
 }
@@ -96,7 +94,7 @@ func countsOf(ctx context.Context, db catalog.DB, v survey, set *epochsv1.Survey
 // storeCounts counts a survey that closes, in total and per coach, or keeps the offerings it has results for. From then on nothing counts its students again: a number that
 // moves with a student who changes her coach, leaves an offering or leaves the school would tell whether she had answered.
 func storeCounts(ctx context.Context, tx pgx.Tx, v survey) error {
-	list, err := asked(ctx, tx, v, v.form, v.closes)
+	list, err := asked(ctx, tx, v, v.closes)
 	if err != nil {
 		return err
 	}
@@ -145,10 +143,10 @@ func guardiansOf(ctx context.Context, db catalog.DB, today time.Time, students [
 }
 
 // accountsOf are the accounts that answer for the students, each once, in a fixed order: a student who answers herself, else her guardians.
-func accountsOf(ctx context.Context, db catalog.DB, set *epochsv1.SurveySettings, today time.Time, list []askedStudent) ([]string, error) {
+func accountsOf(ctx context.Context, db catalog.DB, today time.Time, list []askedStudent) ([]string, error) {
 	var out, children []string
 	for _, x := range list {
-		if set.GetStudents() && x.login != "" {
+		if x.login != "" {
 			out = append(out, x.login)
 		} else {
 			children = append(children, x.id)
@@ -167,7 +165,7 @@ func accountsOf(ctx context.Context, db catalog.DB, set *epochsv1.SurveySettings
 
 // able are those of the asked students for whom somebody can answer: the student herself, or a guardian with an active account. How many they are
 // is what says whether an answer can be recognised.
-func able(ctx context.Context, db catalog.DB, set *epochsv1.SurveySettings, today time.Time, list []askedStudent) ([]askedStudent, error) {
+func able(ctx context.Context, db catalog.DB, today time.Time, list []askedStudent) ([]askedStudent, error) {
 	accounts, err := db.Query(ctx, `
 		SELECT DISTINCT sg.student_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id JOIN users u ON u.user_id = g.user_id
 		WHERE sg.valid_period @> $1::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only AND u.status = 'ACTIVE'`, dateText(today))
@@ -180,7 +178,7 @@ func able(ctx context.Context, db catalog.DB, set *epochsv1.SurveySettings, toda
 	}
 	var out []askedStudent
 	for _, x := range list {
-		if x.answered || set.GetStudents() && x.login != "" || slices.Contains(guarded, x.id) {
+		if x.answered || x.login != "" || slices.Contains(guarded, x.id) {
 			out = append(out, x)
 		}
 	}
@@ -196,19 +194,14 @@ type person struct {
 
 // answersFor are the students the caller answers for: herself with a login of her own, and as a guardian the children who do not answer
 // themselves.
-func answersFor(ctx context.Context, db catalog.DB, p session.Principal, set *epochsv1.SurveySettings, today time.Time) ([]person, error) {
+func answersFor(ctx context.Context, db catalog.DB, p session.Principal, today time.Time) ([]person, error) {
 	var out []person
-	if set.GetStudents() {
-		var own string
-		err := db.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id = $1::uuid`, p.UserID).Scan(&own)
-		if err == nil {
-			out = append(out, person{id: own})
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, err
-		}
-	}
-	if !set.GetGuardians() {
-		return out, nil
+	var own string
+	err := db.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id = $1::uuid`, p.UserID).Scan(&own)
+	if err == nil {
+		out = append(out, person{id: own})
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
 	}
 	rel, err := people.GuardianRelations(ctx, db, today, p.UserID)
 	if err != nil {
@@ -222,8 +215,8 @@ func answersFor(ctx context.Context, db catalog.DB, p session.Principal, set *ep
 	}
 	rows, err := db.Query(ctx, `
 		SELECT st.student_id::text, st.first_name FROM students st LEFT JOIN users u ON u.user_id = st.user_id AND u.status = 'ACTIVE'
-		WHERE st.student_id = ANY($1::uuid[]) AND NOT ($2::boolean AND u.user_id IS NOT NULL)
-		ORDER BY st.first_name COLLATE "und-x-icu", st.student_id`, children, set.GetStudents())
+		WHERE st.student_id = ANY($1::uuid[]) AND u.user_id IS NULL
+		ORDER BY st.first_name COLLATE "und-x-icu", st.student_id`, children)
 	if err != nil {
 		return nil, err
 	}
@@ -232,8 +225,8 @@ func answersFor(ctx context.Context, db catalog.DB, p session.Principal, set *ep
 }
 
 // answerer is the student of a request when the caller answers for her: the named one, or the caller herself for "".
-func answerer(ctx context.Context, db catalog.DB, p session.Principal, set *epochsv1.SurveySettings, today time.Time, student string) (person, error) {
-	list, err := answersFor(ctx, db, p, set, today)
+func answerer(ctx context.Context, db catalog.DB, p session.Principal, today time.Time, student string) (person, error) {
+	list, err := answersFor(ctx, db, p, today)
 	if err != nil {
 		return person{}, err
 	}

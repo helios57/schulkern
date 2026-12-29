@@ -79,7 +79,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"befragung":{"editor":"enum","default":"Angebote","options":["Angebote","Coaching"],"section":"Board state"},"zustand":{"editor":"enum","default":"ausfüllen","options":["ausfüllen","Liste","abgeschickt","schon abgeschickt","schon geantwortet","keine Antwort","Kommentar zu lang","Angabe fehlt","neuer Coach"],"section":"Board state"},"person":{"editor":"enum","default":"Nora","options":["Nora","Sandra für Mael"],"section":"Board state"},"namen":{"editor":"enum","default":"zeigen","options":["zeigen","nur Anzahl"],"section":"Board state"},"$preview":{"width":1280,"height":1840}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"befragung":{"editor":"enum","default":"Angebote","options":["Angebote","Coaching"],"section":"Board state"},"zustand":{"editor":"enum","default":"ausfüllen","options":["ausfüllen","Liste","abgeschickt","schon abgeschickt","schon geantwortet","keine Antwort","Kommentar zu lang","Angabe fehlt","neuer Coach"],"section":"Board state"},"person":{"editor":"enum","default":"Nora","options":["Nora","Sandra für Mael"],"section":"Board state"},"$preview":{"width":1280,"height":1840}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -107,7 +107,7 @@ class Component extends DCLogic {
       stars: stars(st.r[id] ?? 0, (n) => this.setState({ r: { ...st.r, [id]: n } })), rated: (st.r[id] ?? 0) > 0,
       comment: id === 'holz' ? 'Mehr Zeit an der Drechselbank wäre gut.' : '', long: long && id === 'holz'
     });
-    const texts = ['Mein Coach hört mir zu.', 'Mein Coach nimmt sich Zeit für mich.', 'Mein Coach hilft mir, meine Ziele zu erreichen.', 'Ich kann meinem Coach sagen, wenn mich etwas stört.', 'Die Gespräche mit meinem Coach bringen mich weiter.'];
+    const texts = ['Mein Coach hört mir zu.', 'Mein Coach hat Zeit für mich, wenn ich Fragen habe.', 'Mein Coach hilft mir, meine Ziele zu erreichen.', 'Ich kann meinem Coach sagen, wenn mich etwas stört.', 'Die Gespräche mit meinem Coach bringen mich weiter.'];
     const items = coach
       ? texts.map((title, n) => ({ title, sub: '', group: 'Bewertung von ' + title, small: false, smallText: '', cid: 'sv-s-' + n, rated: false, comment: '', long: false,
           missing: state === 'Angabe fehlt' && n === 4, stars: stars(state === 'Angabe fehlt' && n === 4 ? 0 : st.coach[n], (v) => this.setState({ coach: st.coach.map((x, m) => (m === n ? v : x)) })) }))
@@ -125,7 +125,7 @@ class Component extends DCLogic {
       openHint: coach ? 'Bitte jede Aussage bewerten.' : 'Du kannst Angebote offen lassen. Nochmals tippen nimmt eine Bewertung zurück.',
       few: coach && child && !moved, items, moved, asks: !moved,
       reads: coach ? 'Nach dem letzten Tag lesen ' + (child ? 'der Coach von Mael' : 'dein Coach') + ' und die Schulleitung die Bewertungen und Kommentare, ohne Namen, und wie viele geantwortet haben.' : 'Nach dem letzten Tag lesen die Lehrpersonen eines Angebots seine Bewertungen und Kommentare, ohne Namen. Die Schulleitung liest alle, auch die Kommentare zur Umgebung.',
-      sees: (this.props.namen ?? 'zeigen') === 'zeigen' ? 'Bis zum letzten Tag sieht die Schulleitung, wer geantwortet hat und wer noch nicht.' : 'Die Schulleitung sieht nur, wie viele geantwortet haben. Haben alle oder niemand geantwortet, weiss sie auch, wer.',
+      sees: 'Bis zum letzten Tag sieht die Schulleitung, wer geantwortet hat und wer noch nicht.',
       done: state === 'schon abgeschickt' ? (child ? 'Für Mael wurde schon geantwortet.' : 'Deine Antworten sind gespeichert.') : 'Abgeschickt: Deine Antworten sind gespeichert. Danke!',
       last: coach ? 'Kommentar (freiwillig)' : 'Was möchtest du zur Umgebung sagen (Räume, Organisation)?', lastText: coach ? 'Gute Gespräche.' : 'Die Zimmer sind im Winter zu kalt.',
       count: coach ? (state === 'Angabe fehlt' ? '4 von 5 bewertet' : '5 von 5 bewertet') : Object.values(st.r).filter(Boolean).length + ' von 13 bewertet',

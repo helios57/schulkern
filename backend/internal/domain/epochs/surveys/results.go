@@ -77,9 +77,9 @@ func (s *Service) results(ctx context.Context, p session.Principal, req *epochsv
 		return nil, status.Error(codes.NotFound, "coach")
 	}
 	admin := p.Roles.Has(authz.RoleSchoolAdmin)
-	out := &epochsv1.GetSurveyResultsResponse{Survey: entryOf(v), Questions: v.form.GetQuestions()}
+	out := &epochsv1.GetSurveyResultsResponse{Survey: entryOf(v), Questions: questions()}
 	if admin && req.GetOfferingId() == "" {
-		n, err := countsOf(ctx, s.pool, v, v.form, v.closes)
+		n, err := countsOf(ctx, s.pool, v, v.closes)
 		if err != nil {
 			return nil, err
 		}

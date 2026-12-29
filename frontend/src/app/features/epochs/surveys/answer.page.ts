@@ -141,7 +141,7 @@ export class SurveyAnswerPage {
       : this.child()
         ? this.i18n.t('survey.answer.reads.child', { child: this.child() })
         : this.i18n.t('survey.answer.reads.coach'),
-    this.i18n.t(this.form()?.schoolSeesWho ? 'survey.answer.who' : 'survey.answer.count.only'),
+    this.i18n.t('survey.answer.who'),
   ]);
   protected readonly doneText = computed(() => {
     const name = this.child();

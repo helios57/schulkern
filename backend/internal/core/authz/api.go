@@ -252,7 +252,6 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.SurveyService/ListSurveys":                            true,
 	"/schulkern.epochs.v1.SurveyService/ListSurveyMissing":                      true,
 	"/schulkern.epochs.v1.SurveyService/ListSurveyComments":                     true,
-	"/schulkern.epochs.v1.SurveyService/GetSurveySettings":                      true,
 	"/schulkern.epochs.v1.SurveyService/ListMySurveys":                          true,
 	"/schulkern.epochs.v1.SurveyService/GetSurveyForm":                          true,
 	"/schulkern.epochs.v1.SurveyService/ListSurveyResults":                      true,

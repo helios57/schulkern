@@ -10,29 +10,6 @@
   flex: 1 1 0;
   min-width: 44px;
 }
-/* the four languages: side by side, two by two where their names do not fit */
-.sk-sv-langs {
-  display: flex;
-  flex-wrap: wrap;
-}
-.sk-sv-langs button {
-  flex: 1 1 auto;
-  min-width: max-content;
-}
-/* a statement and the button that removes it, at the height of the field */
-.sk-sv-statement {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-.sk-sv-statement .sk-btn {
-  flex: none;
-  margin-top: 24px;
-}
-.sk-sv-statements {
-  margin: 0;
-  padding-left: 20px;
-}
 .sk-sv-small {
   display: flex;
   align-items: flex-start;
@@ -78,10 +55,4 @@
   border-left: 3px solid var(--sk-border-strong);
   background: var(--sk-sunken);
   white-space: pre-line;
-}
-.sk-sv-set {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }

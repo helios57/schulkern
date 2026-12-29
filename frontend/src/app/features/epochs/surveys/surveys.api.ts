@@ -6,11 +6,9 @@ import {
   AnswerSurveyRequest,
   GetSurveyFormResponse,
   GetSurveyResultsResponse,
-  GetSurveySettingsResponse,
   ListSurveysResponse,
   MySurvey,
   SaveSurveyRequest,
-  SaveSurveySettingsResponse,
   Survey,
   ListSurveyCommentsRequest,
   ListSurveyCommentsResponse,
@@ -18,7 +16,6 @@ import {
   SurveyMissing,
   SurveyResultsEntry,
   SurveyServiceDefinition,
-  SurveySettings,
 } from '../../../../gen/schulkern/epochs/v1/surveys';
 import { EventStream } from '../../../core/rpc/events';
 
@@ -60,7 +57,7 @@ export class SurveysApi {
     );
   }
 
-  /** Who has not answered an open survey, by name (only the school admin, only with the setting on). */
+  /** Who has not answered an open survey, by name (only the school admin). */
   async missing(surveyId: string): Promise<SurveyMissing[]> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.listSurveyMissing, { surveyId }),
@@ -73,24 +70,6 @@ export class SurveysApi {
       this.transport.request(this.service, this.service.methods.sendSurveyReminder, { idempotencyKey, surveyId }),
     );
     return answer.survey!;
-  }
-
-  settings(): Promise<GetSurveySettingsResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.getSurveySettings, {}));
-  }
-
-  saveSettings(
-    idempotencyKey: string,
-    settings: SurveySettings,
-    rowVersion: bigint,
-  ): Promise<SaveSurveySettingsResponse> {
-    return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.saveSurveySettings, {
-        idempotencyKey,
-        settings,
-        rowVersion,
-      }),
-    );
   }
 
   async mine(): Promise<MySurvey[]> {

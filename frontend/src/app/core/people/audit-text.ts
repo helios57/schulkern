@@ -522,33 +522,6 @@ function coached(value: string): CoachingAudit {
   }
 }
 
-/** The settings of the anonymous surveys in an audit row (slice 2H.1). */
-interface SurveysAudit {
-  students: boolean;
-  guardians: boolean;
-  weeks: number;
-  reminder: number;
-  /** Who has not answered is shown by name. */
-  names: boolean;
-  texts: string[];
-}
-
-function surveyed(raw: string): SurveysAudit {
-  try {
-    const v = JSON.parse(raw) as Record<string, unknown>;
-    return {
-      students: v['students'] === true,
-      guardians: v['guardians'] === true,
-      weeks: Number(v['weeks']) || 0,
-      reminder: Number(v['reminder_days']) || 0,
-      names: v['show_missing'] === true,
-      texts: Array.isArray(v['texts']) ? v['texts'].map(String) : [],
-    };
-  } catch {
-    return { students: false, guardians: false, weeks: 0, reminder: 0, names: false, texts: [] };
-  }
-}
-
 /** The questions of the reflection as the audit trail stores them (slice 2F.11). */
 interface ReflectionAudit {
   scale: number;
@@ -1086,25 +1059,6 @@ export class AuditText {
       const text = this.i18n.t('people.audit.reflection', { before: size(reflected(entry.before)), after: size(is) });
       return is.added.length > 0
         ? text + this.i18n.t('people.audit.reflection.new', { texts: is.added.map((t) => `«${t}»`).join(', ') })
-        : text;
-    }
-    // Slice 2H.1: who answers the surveys, the proposed weeks, the automatic reminder, and the texts that are new.
-    if (entry.field === 'surveys') {
-      const [was, is] = [surveyed(entry.before), surveyed(entry.after)];
-      const state = (s: SurveysAudit) =>
-        this.i18n.t('people.audit.surveys.state', {
-          who: [
-            ...(s.students ? [this.i18n.t('people.audit.surveys.students')] : []),
-            ...(s.guardians ? [this.i18n.t('people.audit.surveys.guardians')] : []),
-          ].join(', '),
-          weeks: s.weeks,
-          days: s.reminder,
-          missing: this.i18n.t(s.names ? 'people.audit.surveys.names' : 'people.audit.surveys.counts'),
-        });
-      const added = is.texts.filter((t) => !was.texts.includes(t));
-      const text = this.i18n.t('people.audit.surveys', { before: state(was), after: state(is) });
-      return added.length > 0
-        ? text + this.i18n.t('people.audit.reflection.new', { texts: added.map((t) => `«${t}»`).join(', ') })
         : text;
     }
     // Slice 2F.9c: the coaching settings of a time grid.

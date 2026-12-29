@@ -12,12 +12,11 @@ import {
   answerAs,
   everybodyAnswers,
   openSurvey,
-  showLanguage,
   surveyWorld,
 } from '../../fixtures/surveys';
 
 // UJ-19.S14, S15, S16 and S40, S41, E31, E40, E42 (slices 2H.1 and 2H.3, feature epochs, boards SurveyAdmin, SurveyAnswer, SurveyResults, MyWeek;
-// REQ-CUST-ACAD-032, -068): the anonymous survey on the offerings of Epoch 2. The rest of its counts and every refusal are proved in Go
+// REQ-CUST-ACAD-032): the anonymous survey on the offerings of Epoch 2. The rest of its counts and every refusal are proved in Go
 // (backend/internal/domain/epochs/surveys).
 
 const RUTH = seed.roster.staff.find((s) => s.name === 'Ruth Ammann')!;
@@ -301,63 +300,6 @@ test.describe('UJ-19 the survey on the offerings', () => {
       for (const name of ['Nora', w.holz[0]!, w.toepfern[0]!]) expect(text).not.toContain(name);
   });
 
-  test('Karin changes the question in two languages and the reminder; the open survey keeps its question, the next one asks the new one @UJ-19.S40 @phone', async ({
-    page,
-    newPage,
-    server,
-    mail,
-    shot,
-  }) => {
-    const w = await surveyWorld(server, page);
-    const nora = await newPage();
-    await noraAccepts(page, nora, server, mail);
-    await page.goto('/surveys');
-    const card = page.getByTestId('survey.settings');
-    await expect(card.getByTestId('survey.settings.shown.offering')).toHaveText('Wie hat dir dieses Angebot gefallen?');
-    await expect(card.getByTestId('survey.settings.shown.audience')).toHaveText(
-      'Schülerinnen und Schüler mit Login selbst · Eltern für Kinder ohne Login',
-    );
-    await card.getByTestId('survey.settings.edit').click();
-    await card.getByTestId('survey.settings.offering').fill('Was hast du hier gelernt?');
-    await showLanguage(card, 'Französisch');
-    await card.getByTestId('survey.settings.offering').fill('');
-    await expect(card.getByTestId('survey.settings.missing')).toHaveText('Es fehlen Texte in: Französisch');
-    await card.getByTestId('survey.settings.offering').fill("Qu'as-tu appris ici ?");
-    await expect(card.getByTestId('survey.settings.missing')).toHaveCount(0);
-    await card.getByTestId('survey.settings.reminder').selectOption({ label: '2 Tage vor dem letzten Tag' });
-    await card.getByTestId('survey.settings.showMissing').uncheck();
-    await shot('UJ-19.S40', 'SurveyAdmin');
-    await card.getByTestId('survey.settings.save').click();
-    await expect(card.getByTestId('survey.settings.saved')).toHaveText(
-      'Gespeichert. Gilt für jede Befragung, die ab jetzt öffnet.',
-    );
-    await expect(card.getByTestId('survey.settings.shown.offering')).toHaveText('Was hast du hier gelernt?');
-
-    // The survey that opens now asks the new question; a later change does not reach it.
-    await openSurvey(page, server, w.epoch);
-    await nora.goto('/surveys');
-    await nora.getByTestId('survey.mine.answer').click();
-    await expect(nora.getByTestId('survey.question')).toHaveText('Was hast du hier gelernt?');
-    await expect(nora.getByTestId('survey.promise').last()).toHaveText(
-      'Die Schulleitung sieht nur, wie viele geantwortet haben. Haben alle oder niemand geantwortet, weiss sie auch, wer.',
-    );
-    await expect(page.getByTestId('survey.item.count')).toHaveText('0 haben geantwortet');
-    await expect(page.getByTestId('survey.item.countOnly')).toHaveText(
-      'Gezählt sind die Antworten, ohne Namen. Von wie vielen, steht hier nach dem Ende.',
-    );
-    await expect(page.getByTestId('survey.item.missing')).toHaveCount(0);
-    await card.getByTestId('survey.settings.edit').click();
-    await card.getByTestId('survey.settings.restore').click();
-    await card.getByTestId('survey.settings.save').click();
-    await expect(card.getByTestId('survey.settings.shown.offering')).toHaveText('Wie hat dir dieses Angebot gefallen?');
-    await nora.reload();
-    await expect(nora.getByTestId('survey.question')).toHaveText('Was hast du hier gelernt?');
-    // Two days before the last one the reminder goes out by itself.
-    await server.clock.set(REMINDER_DAY);
-    await server.quiesce();
-    await expect(page.getByTestId('survey.item.reminded')).toHaveText('Erinnert am 16.12.2026');
-  });
-
   test('Karin plans the survey, moves its days and it opens by itself; once open only the last day moves, and who has not answered is told @UJ-19.S41', async ({
     page,
     newPage,
@@ -414,7 +356,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     );
   });
 
-  test('two windows change the same settings and the same days: the second saves nothing, says so and keeps what is typed; wrong entries stand next to their field @UJ-19.E40', async ({
+  test('two windows change the same days: the second saves nothing, says so and keeps what is typed; a wrong day stands next to its field @UJ-19.E40', async ({
     page,
     newTab,
     server,
@@ -426,35 +368,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     const other = await newTab();
     await other.goto('/surveys');
 
-    const card = page.getByTestId('survey.settings');
-    await card.getByTestId('survey.settings.edit').click();
-    await card.getByTestId('survey.settings.scaleHigh').fill('super');
-    const theirs = other.getByTestId('survey.settings');
-    await theirs.getByTestId('survey.settings.edit').click();
-    await theirs.getByTestId('survey.settings.scaleHigh').fill('prima');
-    await theirs.getByTestId('survey.settings.save').click();
-    await expect(theirs.getByTestId('survey.settings.shown.scaleHigh')).toHaveText('prima');
-    await card.getByTestId('survey.settings.save').click();
     const stale = 'Nicht gespeichert: Jemand anderes hat inzwischen gespeichert. Deine Eingaben stehen noch da.';
-    await expect(card.getByTestId('survey.settings.failed')).toHaveText(stale);
-    await expect(card.getByTestId('survey.settings.scaleHigh')).toHaveValue('super');
-    await shot('UJ-19.E40', 'SurveyAdmin');
-    await card.getByTestId('survey.settings.failed.reload').click();
-    await expect(card.getByTestId('survey.settings.scaleHigh')).toHaveValue('prima');
-
-    // Nobody would answer, and the question is empty in every language.
-    await card.getByTestId('survey.settings.students').uncheck();
-    await card.getByTestId('survey.settings.guardians').uncheck();
-    for (const language of ['Deutsch', 'Französisch', 'Italienisch', 'Englisch']) {
-      await showLanguage(card, language);
-      await card.getByTestId('survey.settings.offering').fill('');
-    }
-    await card.getByTestId('survey.settings.save').click();
-    await expect(card.getByTestId('survey.settings.audience.error')).toHaveText('Bitte mindestens eine Gruppe wählen.');
-    await expect(card).toContainText('Bitte in mindestens einer Sprache eine Frage eingeben.');
-    await card.getByTestId('survey.settings.cancel').click();
-    await expect(card.getByTestId('survey.settings.shown.offering')).toHaveText('Wie hat dir dieses Angebot gefallen?');
-
     // The days: the live event of the other window's save leaves the typed day alone, and the save is refused.
     const [mine, their] = [page.getByTestId('survey.item'), other.getByTestId('survey.item')];
     await mine.getByTestId('survey.item.change').click();
@@ -466,6 +380,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await expect(mine.getByTestId('survey.days.closes')).toHaveValue('20.12.2026');
     await mine.getByTestId('survey.days.save').click();
     await expect(mine.getByTestId('survey.item.failed')).toHaveText(stale);
+    await shot('UJ-19.E40', 'SurveyAdmin');
     await expect(mine.getByTestId('survey.days.closes')).toHaveValue('20.12.2026');
     await mine.getByTestId('survey.item.failed.reload').click();
     await expect(mine.getByTestId('survey.days.closes')).toHaveValue('21.12.2026');

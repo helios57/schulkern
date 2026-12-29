@@ -48,7 +48,7 @@ func checkStatements(v survey, coach string, given []answer) error {
 	if len(given) != 1 || given[0].coach != coach {
 		return failed("coach")
 	}
-	if len(given[0].ratings) != len(v.form.GetQuestions().GetStatements()) {
+	if len(given[0].ratings) != statements {
 		return invalid("rating")
 	}
 	return nil
@@ -86,7 +86,7 @@ func coachResults(ctx context.Context, db catalog.DB, v survey, user string, adm
 	// The ratings of a statement are summed; which of them came from one form is not told.
 	counts := map[string][][]int32{}
 	for _, r := range out {
-		counts[r.CoachUserId] = make([][]int32, len(v.form.GetQuestions().GetStatements()))
+		counts[r.CoachUserId] = make([][]int32, statements)
 		for i := range counts[r.CoachUserId] {
 			counts[r.CoachUserId][i] = make([]int32, 5)
 		}

@@ -88,7 +88,7 @@ a{color:inherit}
             <article class="sk-card" aria-label="{{s.name}}" style="display: flex; flex-direction: column; gap: 10px">
               <div style="display: flex; align-items: center; gap: 8px"><h3 class="sk-strong" style="flex: 1; margin: 0; font-size: inherit">{{s.name}}</h3><span class="{{s.chip}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{s.state}}</span></div>
               <p class="sk-sm sk-muted sk-num" style="margin: 0">2026/27 · {{s.days}}</p>
-              <div><p class="sk-strong sk-num" role="status" style="margin: 0">{{s.count}}</p><sc-if value="{{s.countOnly}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" style="margin: 0">Gezählt sind die Antworten, ohne Namen. Von wie vielen, steht hier nach dem Ende.</p></sc-if></div>
+              <p class="sk-strong sk-num" role="status" style="margin: 0">{{s.count}}</p>
               <sc-if value="{{s.missed}}" hint-placeholder-val="{{ false }}"><p class="sk-notice-line" role="note" style="margin: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Die Befragung ist nicht aufgegangen, weil der Server in dieser Zeit aus war. Bitte neue Daten wählen oder zurückziehen.</span></p></sc-if>
               <sc-if value="{{s.names}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" style="align-self: flex-start" aria-expanded="{{s.shown}}" onClick="{{s.show}}">Wer fehlt noch? ({{s.missing}})</button></sc-if>
               <sc-if value="{{s.shown}}" hint-placeholder-val="{{ false }}"><div><p class="sk-xs sk-muted" style="margin: 0">Das sieht nur die Schulleitung, und nur solange die Befragung offen ist.</p><ul style="list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 16px"><li class="sk-sm">Mara Egli <span class="sk-muted">Basisstufe</span></li><li class="sk-sm">Leo Keller <span class="sk-muted">3./4. Klasse</span></li><li class="sk-sm">Mael Wyss <span class="sk-muted">3./4. Klasse</span></li><li class="sk-sm">Tim Aebi <span class="sk-muted">OS 7/8</span></li></ul></div></sc-if>
@@ -124,78 +124,16 @@ a{color:inherit}
           </sc-for>
         </section>
       </div>
-
-      <section class="sk-card" aria-labelledby="sv-set" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
-        <div style="display: flex; align-items: center; gap: 8px"><h2 class="sk-h3" id="sv-set" style="flex: 1; margin: 0">Fragen und Einstellungen</h2><sc-if value="{{reading}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--ghost" onClick="{{edit}}">Bearbeiten</button></sc-if></div>
-        <p class="sk-sm sk-muted" style="margin: 0">Gelten für jede Befragung, die ab jetzt öffnet. Eine offene Befragung behält ihre Fragen.</p>
-        <sc-if value="{{reading}}" hint-placeholder-val="{{ false }}">
-          <dl class="sk-kv" style="margin: 0">
-            <dt>Frage zu jedem Angebot</dt><dd>Wie hat dir dieses Angebot gefallen?</dd>
-            <dt>Frage zur Umgebung</dt><dd>Was möchtest du zur Umgebung sagen (Räume, Organisation)?</dd>
-            <dt>Was 1 und 5 bedeuten</dt><dd>gar nicht · sehr gut</dd>
-            <dt>Aussagen zum Coaching</dt><dd><ol style="margin: 0; padding-left: 20px"><sc-for list="{{statements}}" as="t" hint-placeholder-count="5"><li>{{t.text}}</li></sc-for></ol></dd>
-            <dt>Wer antwortet</dt><dd>Schülerinnen und Schüler mit Login selbst · Eltern für Kinder ohne Login</dd>
-            <dt>Vorgeschlagener Zeitraum</dt><dd>Abschlusswoche</dd>
-            <dt>Automatisch erinnern</dt><dd>Nein, nur von Hand</dd>
-            <dt>Zeigen, wer noch nicht geantwortet hat</dt><dd>Ja, nur für die Schulleitung</dd>
-          </dl>
-        </sc-if>
-        <sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
-          <div class="sk-seg" role="group" aria-label="Sprache der Texte" style="display: flex; flex-wrap: wrap"><button type="button" aria-pressed="true">Deutsch</button><button type="button" aria-pressed="false">Französisch</button><button type="button" aria-pressed="false">Italienisch</button><button type="button" aria-pressed="false">Englisch</button></div>
-          <div class="sk-help" style="margin: 0">Eine Sprache ohne Text zeigt die erste, die einen hat (Deutsch, Französisch, Italienisch, Englisch).</div>
-          <p class="sk-notice-line" role="note" style="margin: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span>Es fehlen Texte in: Italienisch, Englisch</span></p>
-          <div class="sk-field" style="min-width: 0">
-              <label class="sk-label" for="sv-q1">Frage zu jedem Angebot</label>
-              <input class="sk-input" id="sv-q1" type="text" autocomplete="off" value="Wie hat dir dieses Angebot gefallen?">
-            </div>
-          <div class="sk-field" style="min-width: 0">
-              <label class="sk-label" for="sv-q2">Frage zur Umgebung</label>
-              <input class="sk-input" id="sv-q2" type="text" autocomplete="off" value="Was möchtest du zur Umgebung sagen (Räume, Organisation)?"><div class="sk-help">Leer in allen Sprachen: Die Frage wird nicht gestellt.</div>
-            </div>
-          <div class="sk-fieldrow">
-          <div class="sk-field" style="min-width: 0">
-              <label class="sk-label" for="sv-low">Was 1 bedeutet</label>
-              <input class="sk-input" id="sv-low" type="text" autocomplete="off" value="gar nicht">
-            </div>
-          <div class="sk-field" style="min-width: 0">
-              <label class="sk-label" for="sv-high">Was 5 bedeutet</label>
-              <input class="sk-input" id="sv-high" type="text" autocomplete="off" value="sehr gut">
-            </div>
-          </div>
-          <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-            <legend class="sk-label">Aussagen zum Coaching</legend>
-            <sc-for list="{{statements}}" as="t" hint-placeholder-count="5">
-              <div class="sk-field"><label class="sk-label" for="{{t.id}}">{{t.label}}</label><div style="display: flex; gap: 6px"><input class="sk-input" id="{{t.id}}" type="text" value="{{t.text}}" style="flex: 1; min-width: 0"><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{t.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button></div></div>
-            </sc-for>
-            <sc-if value="{{full}}" hint-placeholder-val="{{ false }}"><p class="sk-help" style="margin: 0">Höchstens 8 Aussagen.</p></sc-if>
-            <sc-if value="{{notFull}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{add}}">Aussage hinzufügen</button></sc-if>
-          </fieldset>
-          <fieldset style="border: 0; margin: 0; padding: 0">
-            <legend class="sk-label">Wer antwortet</legend>
-            <label class="sk-check"><input type="checkbox" checked>Schülerinnen und Schüler mit Login selbst</label>
-            <label class="sk-check"><input type="checkbox" checked>Eltern für Kinder ohne Login</label>
-            <div class="sk-help" style="margin: 0">Antwortet ein Kind mit Login selbst, sehen die Eltern die Befragung nicht.</div>
-          </fieldset>
-          <div class="sk-fieldrow">
-            <div class="sk-field"><label class="sk-label" for="sv-weeks">Vorgeschlagener Zeitraum</label><select class="sk-input" id="sv-weeks"><option selected>Abschlusswoche</option><option>Letzte 2 Wochen</option></select></div>
-            <div class="sk-field"><label class="sk-label" for="sv-rem">Automatisch erinnern</label><select class="sk-input" id="sv-rem"><option selected>Nein, nur von Hand</option><option>2 Tage vor dem letzten Tag</option></select></div>
-          </div>
-          <div><label class="sk-check"><input type="checkbox" checked>Zeigen, wer noch nicht geantwortet hat</label><div class="sk-help" style="margin: 0">Nur für die Schulleitung und nur solange die Befragung offen ist. Aus: Bis zum Ende steht hier nur, wie viele geantwortet haben, danach auch, von wie vielen. Haben bei einem Coach alle oder niemand geantwortet, ist auch dann klar, wer. Das Formular sagt, was gilt.</div></div>
-          <button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start">Vorgabe wiederherstellen</button>
-          <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{read}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Speichern</button></div>
-        </sc-if>
-        <sc-if value="{{saved}}" hint-placeholder-val="{{ false }}"><div class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>Gespeichert. Gilt für jede Befragung, die ab jetzt öffnet.</span></div></sc-if>
-      </section>
     </div>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"zustand":{"editor":"enum","default":"offen","options":["offen","noch keine","geplant","verpasst","Daten ändern","abgeschlossen"],"section":"Board state"},"einstellungen":{"editor":"enum","default":"ansehen","options":["ansehen","bearbeiten"],"section":"Board state"},"namen":{"editor":"enum","default":"zeigen","options":["zeigen","nur Anzahl"],"section":"Board state"},"$preview":{"width":1280,"height":1600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"zustand":{"editor":"enum","default":"offen","options":["offen","noch keine","geplant","verpasst","Daten ändern","abgeschlossen"],"section":"Board state"},"$preview":{"width":1280,"height":1600}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { kind: 'Angebote', mode: null, done: false, saved: false, reminded: false, names: '', texts: ['Mein Coach hört mir zu.', 'Mein Coach nimmt sich Zeit für mich.', 'Mein Coach hilft mir, meine Ziele zu erreichen.', 'Ich kann meinem Coach sagen, wenn mich etwas stört.', 'Die Gespräche mit meinem Coach bringen mich weiter.'] };
+    this.state = { kind: 'Angebote', done: false, reminded: false, names: '' };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -208,28 +146,22 @@ class Component extends DCLogic {
     };
     const st = this.state;
     const state = this.props.zustand ?? 'offen';
-    const card = st.mode ?? (this.props.einstellungen ?? 'ansehen');
     const none = state === 'noch keine';
-    const only = (this.props.namen ?? 'zeigen') === 'nur Anzahl';
     const row = (name, n, m) => ({
       name: name + ' · Epoche 2', days: '14.12.2026–' + (state === 'Daten ändern' ? '21.12.2026' : '18.12.2026'),
       state: { 'geplant': 'Geplant', 'verpasst': 'Geplant', 'abgeschlossen': 'Abgeschlossen' }[state] ?? 'Offen',
       chip: { 'geplant': 'sk-chip', 'verpasst': 'sk-chip', 'abgeschlossen': 'sk-chip sk-chip--ok' }[state] ?? 'sk-chip sk-chip--primary',
-      count: state === 'geplant' || state === 'verpasst' ? m + ' würden heute gefragt' : only && state !== 'abgeschlossen' ? '1 hat geantwortet' : (state === 'abgeschlossen' ? n : 1) + ' von ' + m + ' haben geantwortet',
+      count: state === 'geplant' || state === 'verpasst' ? m + ' würden heute gefragt' : (state === 'abgeschlossen' ? n : 1) + ' von ' + m + ' haben geantwortet',
       open: state === 'offen', planned: state === 'geplant' || state === 'verpasst', closed: state === 'abgeschlossen', moving: state === 'Daten ändern',
       reminded: state === 'offen' && st.reminded, missed: state === 'verpasst',
-      names: state === 'offen' && !only, countOnly: state === 'offen' && only, missing: m - 1, shown: state === 'offen' && !only && st.names === name, show: () => this.setState({ names: st.names === name ? '' : name }), remind: () => this.setState({ reminded: true })
+      names: state === 'offen', missing: m - 1, shown: state === 'offen' && st.names === name, show: () => this.setState({ names: st.names === name ? '' : name }), remind: () => this.setState({ reminded: true })
     });
     return {
       ...base,
       kinds: ['Angebote', 'Coaching'].map((k) => ({ label: k === 'Angebote' ? 'Befragung Angebote' : 'Umfrage zum Coaching', on: st.kind === k, pick: () => this.setState({ kind: k }) })),
       exists: !none, canCreate: none, createLabel: 'Befragung öffnen', create: () => this.setState({ done: true }),
       hasNote: none && st.done, note: 'Geöffnet: Wer antworten kann, hat eine Mitteilung erhalten.',
-      surveys: none ? [] : [row('Befragung Angebote', 44, 52), row('Umfrage zum Coaching', 47, 55)],
-      reading: card !== 'bearbeiten', editing: card === 'bearbeiten', saved: st.saved && card !== 'bearbeiten',
-      edit: () => this.setState({ mode: 'bearbeiten', saved: false }), read: () => this.setState({ mode: 'ansehen' }), save: () => this.setState({ mode: 'ansehen', saved: true }),
-      statements: st.texts.map((text, n) => ({ id: 'sv-st' + n, label: 'Aussage ' + (n + 1), remove: 'Aussage ' + (n + 1) + ' entfernen', text })),
-      full: st.texts.length >= 8, notFull: st.texts.length < 8, add: () => this.setState({ texts: [...st.texts, ''] })
+      surveys: none ? [] : [row('Befragung Angebote', 44, 52), row('Umfrage zum Coaching', 47, 55)]
     };
   }
 }

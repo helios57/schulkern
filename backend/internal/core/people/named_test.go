@@ -361,7 +361,7 @@ func TestKeeper_columnsWithoutAType(t *testing.T) {
 		"notifications.payload":           "every notice is judged when it is read (notify)",
 		"override_requests.payload":       row,
 		"module_completions.goal_ratings": row, "module_completions.upgrades": row, "self_reflections.payload": row, "plan_reflections.payload": row,
-		"reflection_catalogs.payload": "questions of the school", "survey_settings.payload": "questions of the school", "surveys.form": "questions of the school",
+		"reflection_catalogs.payload":  "questions of the school",
 		"year_student_choices.seen":    row,
 		"year_part_told.state":         "a date of the school as the team was told of it, or a child: " + row,
 		"announcement_changes.payload": "what changed in an announcement; one for the child alone is left out", "comm_sendings.params": event,
