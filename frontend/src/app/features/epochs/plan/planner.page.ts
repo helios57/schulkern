@@ -2,7 +2,7 @@ import { SpecialChoice, SpecialSlot } from '../special/special-slot';
 import { OwnText } from './own-text';
 import { PlanTexts } from './plan-texts';
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
-import { WhoEnrols } from './who-enrols';
+import { WhoEnrols, asksWhom } from './who-enrols';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { CoachingCard } from '../coaching/coaching-card';
 import { coachingFeed, overlappedOfferings, placedIn } from '../coaching/coaching';
@@ -226,8 +226,14 @@ export class PlannerPage {
     );
   });
   /** The window is over and the reader does not decide about enrolments (the family, the secretary): the page says whom to ask. */
-  protected readonly asks = computed(
-    () => this.canAct() && !this.binding() && windowOver(this.epoch()) && !(this.behalfName() && this.decides()),
+  protected readonly asks = computed(() =>
+    asksWhom(this.epoch(), {
+      canAct: this.canAct(),
+      bound: this.binding(),
+      staff: !!this.behalfName(),
+      decides: this.decides(),
+      child: this.selected(),
+    }),
   );
   /** The coach confirmed the plan: the student and her guardians only read it (slice 2D.6; UJ-15.S37). */
   protected readonly binding = computed(() => bound(this.model()?.plan, this.behalfName()));
@@ -241,6 +247,16 @@ export class PlannerPage {
   protected readonly whose = computed(() => this.behalfName() || (this.selected()?.firstName ?? ''));
   /** The plan is read-only for the caller: another person's plan (a guardian of a child with a login, an info-only link). */
   protected readonly readOnly = computed(() => !this.canAct());
+  /**
+   * The line that says who changes the plan instead of the reader. After the window `asks` says it to the family, and for an epoch that is
+   * over that nobody enrols any more; only staff and an information-only link read then too that the plan is not theirs.
+   */
+  protected readonly readerLine = computed(
+    () =>
+      this.readOnly() &&
+      !this.asks() &&
+      (!!this.behalfName() || !!this.selected()?.infoOnly || !epochOver(this.epoch())),
+  );
   /** *Plan einreichen* is offered: a draft with an enrolment, while choosing is possible. */
   protected readonly canSubmit = computed(() => {
     const m = this.model();

@@ -28,6 +28,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -628,6 +629,29 @@ func (w *keptWorld) notice(row string) string {
 	}))
 }
 
+// noIDAsMessage looks through every notice of the walk, to anybody: the message is what a person wrote and is shown as it is
+// (notify.Registry.Message), so an ID never stands in it.
+func (w *keptWorld) noIDAsMessage(k *keptWalk) {
+	if err := w.onClone(func(ctx context.Context, conn *pgx.Conn) error {
+		rows, err := conn.Query(ctx, `SELECT kind, payload FROM notifications ORDER BY kind`)
+		if err != nil {
+			return err
+		}
+		var kind string
+		var data []byte
+		_, err = pgx.ForEachRow(rows, []any{&kind, &data}, func() error {
+			p, err := notify.ParseParams(data)
+			if _, bad := uuid.Parse(p.Message); err == nil && p.Message != "" && bad == nil {
+				k.find("the notice %s has an ID as its message", kind)
+			}
+			return err
+		})
+		return err
+	}); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
 // mails are the subjects and texts of the mails to him since the walk began.
 func (w *keptWorld) mails() []string {
 	local, domain, _ := strings.Cut(reto.Email, "@")
@@ -1163,6 +1187,9 @@ func (k *keptWalk) all() {
 	})
 	if mails[0] != mails[1] {
 		k.find("his mails\n%s", apart(mails[0], mails[1]))
+	}
+	for _, w := range k.schools {
+		w.noIDAsMessage(k)
 	}
 	k.t.Logf("%d calls in each school, %d findings", k.calls, len(k.findings))
 }

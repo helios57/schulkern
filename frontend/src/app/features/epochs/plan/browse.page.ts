@@ -1,4 +1,4 @@
-import { WhoEnrols } from './who-enrols';
+import { WhoEnrols, asksWhom } from './who-enrols';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -194,6 +194,16 @@ export class BrowsePage {
    */
   protected readonly afterWindow = computed(() => this.canAct() && !this.binding() && windowOver(this.epoch()));
   protected readonly canRemove = computed(() => this.canPick() || this.afterWindow());
+  /** The window is over and the reader does not decide about enrolments: the page says whom to ask. */
+  protected readonly asks = computed(() =>
+    asksWhom(this.epoch(), {
+      canAct: this.canAct(),
+      bound: this.binding(),
+      staff: !!this.api.behalf(),
+      decides: this.staffOwns(),
+      child: this.child(),
+    }),
+  );
   /** The card whose removal after the window waits for the request, and the coach's request for a full offering. */
   protected readonly closing = signal<Card | undefined>(undefined);
   protected readonly overFull = signal<Card | undefined>(undefined);

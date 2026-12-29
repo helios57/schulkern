@@ -2,11 +2,37 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { MyChild } from '../../../../gen/schulkern/core/v1/family';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { coachMessage } from '../../../core/coach-message';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Icon } from '../../../ui/icon';
+import { windowOver } from './plan';
+
+/** What a page knows of its reader. */
+export interface PlanReader {
+  /** She changes the plan as far as the rule of the level goes; false for whoever only reads it. */
+  canAct: boolean;
+  /** The coach confirmed the plan (`bound`). */
+  bound: boolean;
+  /** Staff act for the student. */
+  staff: boolean;
+  /** Staff who enrol after the window too (the coach, her deputy, the school admin). */
+  decides?: boolean;
+  /** The child a guardian looks at. */
+  child?: MyChild | undefined;
+}
+
+/**
+ * The window is over and the page says whom to ask, for all four pages: the whole family, whoever of it enrolled until then (nobody of
+ * it does now, REQ-CUST-ACAD-008), and staff who do not decide. Not for an information-only link, and not for whoever is told
+ * already that the coach confirmed the plan.
+ */
+export function asksWhom(epoch: Pick<Epoch, 'state' | 'enrolmentClosed'> | undefined, reader: PlanReader): boolean {
+  if (!windowOver(epoch) || reader.child?.infoOnly) return false;
+  return reader.staff ? reader.canAct && !reader.decides : !(reader.canAct && reader.bound);
+}
 
 /**
  * Who enrols, instead of the buttons on a plan the reader only reads (issue 423; REQ-CUST-ACAD-085; UJ-02.S101, S103; boards Planner,
@@ -45,7 +71,7 @@ export class WhoEnrols {
   /** The name of the student staff look at who may not act for her; empty for the family. */
   readonly behalf = input('');
 
-  /** The window is over, and the reader, who changed the plan until then, asks somebody else now. */
+  /** The window is over, and the reader asks somebody else now (`asksWhom`). */
   readonly closed = input(false);
 
   protected readonly text = computed(() => {

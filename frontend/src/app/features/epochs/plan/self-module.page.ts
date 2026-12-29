@@ -15,8 +15,8 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
-import { PlanModel, bound, confirmedHint, epochOver, nowTheCoach, tenths, windowOver } from './plan';
-import { WhoEnrols } from './who-enrols';
+import { PlanModel, bound, confirmedHint, epochOver, nowTheCoach, tenths } from './plan';
+import { WhoEnrols, asksWhom } from './who-enrols';
 import { PlanApi } from './plan.api';
 import { TimeLogCard } from './time-log';
 import { NO_WINDOW, SELF_WORKLOADS, WindowChoice, selfWindows, windowKey, windowOf } from './self-module';
@@ -102,7 +102,15 @@ export class SelfModulePage {
   protected readonly binding = computed(() => bound(this.model()?.plan, this.plan.behalf()));
   /** After the window the family proposes nothing any more: the page says whom to ask (UJ-02.E6). */
   protected readonly asks = computed(
-    () => this.isNew() && this.canAct() && !this.binding() && !this.records() && windowOver(this.epoch()),
+    () =>
+      this.isNew() &&
+      asksWhom(this.epoch(), {
+        canAct: this.canAct(),
+        bound: this.binding(),
+        staff: this.records(),
+        decides: true,
+        child: this.child(),
+      }),
   );
   /** The way forward on a confirmed plan: ask the coach. */
   protected readonly boundHint = computed(() => {

@@ -15,8 +15,8 @@ import { enrolAllFor, showEpoch2, studentIds, weekCell } from '../../fixtures/we
 import { outcome } from '../../fixtures/year-planning';
 
 // UJ-02.E6: after the enrolment window (REQ-CUST-ACAD-008, feature epochs, boards OfferingInfo, Planner, Browse, SelfModule and
-// MyWeek). Handarbeit (Tue W3, max. 10) has 8 confirmed students after the draw at 2026-10-09 18:00; one minute later Nora and the
-// mother of Mael, who has no login, are told whom to ask, their calls are refused, and Nora's coach enrols her.
+// MyWeek). Handarbeit (Tue W3, max. 10) has 8 confirmed students after the draw at 2026-10-09 18:00; one minute later Nora, her
+// mother, who only reads, and the mother of Mael, who has no login, are told whom to ask, their calls are refused, and Nora's coach enrols her.
 
 const plans = PlanServiceDefinition;
 const selfModules = SelfModuleServiceDefinition;
@@ -25,7 +25,7 @@ const sandra = seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!;
 const ASK = 'Die Einschreibefrist ist vorbei. Für eine Änderung wende dich an den Coach.';
 
 test.describe('UJ-02 after the enrolment window', () => {
-  test('Nora and the mother of Mael read whom to ask and their calls are refused, nothing waits; Lukas enrols Nora in Handarbeit, 9 of 10 @UJ-02.E6 @phone', async ({
+  test('Nora, her mother and the mother of Mael read whom to ask, their calls are refused, nothing waits; Lukas enrols Nora in Handarbeit, 9 of 10 @UJ-02.E6 @phone', async ({
     server,
     mail,
     newPage,
@@ -61,6 +61,7 @@ test.describe('UJ-02 after the enrolment window', () => {
     await w.nora.goto(`/plan/offerings/${handarbeit}`);
     await expect(w.nora.getByTestId('plan.closed')).toHaveText(ASK);
     for (const id of ['info.act', 'info.trial', 'info.warnings']) await expect(w.nora.getByTestId(id)).toHaveCount(0);
+    await expect(w.nora.getByTestId('info.rules.none')).toHaveText('Für dieses Modul gibt es keine Regeln.');
     await shot('UJ-02.E6', 'OfferingInfo', w.nora);
     // Her trial is no longer hers to make definitive: the page names the coach, and she only takes it out.
     await w.nora.goto(`/plan/offerings/${sport}`);
@@ -80,6 +81,19 @@ test.describe('UJ-02 after the enrolment window', () => {
     await expect(w.nora.getByTestId('plan.closed')).toHaveText(ASK);
     await expect(w.nora.getByTestId('self.form')).toHaveCount(0);
     await shot('UJ-02.E6', 'SelfModule', w.nora);
+    // Nora's mother only reads, because Nora enrols herself: after the window that is not so any more, and all four pages say whom to ask.
+    const mirjam = w.mirjam!;
+    for (const [path, board] of [
+      ['', 'Planner'],
+      ['/search', 'Browse'],
+      [`/offerings/${handarbeit}`, 'OfferingInfo'],
+      ['/self-module', 'SelfModule'],
+    ] as const) {
+      await mirjam.goto(`/plan${path}?student=${w.studentIds.nora}`);
+      await expect(mirjam.getByTestId('plan.closed'), board).toHaveText(ASK);
+      await expect(mirjam.getByTestId('plan.readonly'), board).toHaveCount(0);
+      await shot('UJ-02.E6', board, mirjam);
+    }
     // Mael's mother reads the same.
     await mother.goto('/plan');
     await expect(mother.getByTestId('plan.closed')).toHaveText(ASK);

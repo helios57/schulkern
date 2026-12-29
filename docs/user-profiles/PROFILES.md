@@ -232,7 +232,7 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Soft rule (warning) | Owner |
 | :--- | :--- |
 | On an enrolment: module rule not met (grade range, prerequisite, agreement), clash in a time window | Decided by the offering's teacher or the student's coach (own coachees) |
-| Enrolling after the enrolment window | The student's coach (own coachees), the school admin, and the offering's teacher into her own offering; nobody else, and nothing waits (`enrolment_closed`) |
+| Enrolling after the enrolment window | The student's coach (own coachees), the school admin, and the offering's teacher into her own offering; nobody else (`enrolment_closed`), and nothing waits but a coach's entry over the maximum, for the offering's teacher |
 | Removing an enrolment after the enrolment window | The student's coach (own coachees), decided in the coachee's plan |
 | Workload below the minimum (confirming a plan, or a removal from a confirmed plan) | The student's coach (own coachees); her removal from a confirmed plan needs no reason and shows only a hint, the school admin's needs a reason (owner, 2026-12-18) |
 | Offering over its maximum (add a student with a reason; a maximum below the confirmed count) | The offering's teacher, decided in the participant list |
@@ -349,8 +349,8 @@ Every change, decision, cancellation or override that affects other people write
 | The own text of a student in her week plan (`REQ-CUST-ACAD-086`) | Nobody; open pages follow live |
 | Who enrols the students of a level (*Wer schreibt ein*, `REQ-CUST-ACAD-085`) | Nobody: an audit row; open pages follow live |
 | The student's or guardian's own changes while the window is open (enrol, start a trial, remove, withdraw a pending enrolment, enrol a trial definitively or remove it) | Live only (the coach's and the teachers' lists follow) |
-| A trial still undecided at the end of the epoch's first week (`REQ-CUST-ACAD-021`; a job, once per epoch) | The student's coach, and her deputy during her period: one notice listing her coachees and their offerings; for a child without a coach the school admins; nobody else |
-| Seven days before an epoch starts, coachees without a confirmed plan for it (`REQ-CUST-ACAD-012`; a job, once per epoch) | The coach, and her deputy during her period: one notice naming the coachees; nobody else |
+| A trial still undecided at the end of the epoch's first week (`REQ-CUST-ACAD-021`; a job, once per epoch) | The student's coach, and her deputy during her period: one notice listing her coachees and their offerings; for a child without a coach the school admins, one notice per trial that leads to its offering; nobody else |
+| Seven days before an epoch starts, coachees without a confirmed plan for it (`REQ-CUST-ACAD-012`; a job, once per epoch) | The coach, and her deputy during her period: one notice naming the coachees; for a child without a coach whom only a coach enrols the secretary and the school admins; nobody else |
 | A student's or guardian's change returns a submitted plan to a draft (a confirmed plan refuses the change and nobody is told) | The coach |
 | Draw at window close (requests that all fit are confirmed without a lottery, with the plain confirmation notice of an accepted enrolment); promotion from the waitlist (a freed place, or a maximum raised or removed) | Family (result); the coach for a student left without a place and for a promotion; for a promotion also the teachers of the offerings concerned (`UJ-17.S41`), never the person whose change freed the place |
 | Plan confirmed or sent back; target band or individual target changed (one notice, from which epoch on) | Family; the coach when the school admin or the coach's deputy did it |

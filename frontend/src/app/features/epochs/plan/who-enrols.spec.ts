@@ -6,7 +6,8 @@ import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
-import { WhoEnrols } from './who-enrols';
+import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { PlanReader, WhoEnrols, asksWhom } from './who-enrols';
 
 // REQ-CUST-ACAD-085 (UJ-02.S101, S103): who enrols, said to whoever only reads, and the way to the coach.
 describe('who enrols', () => {
@@ -74,6 +75,28 @@ describe('who enrols', () => {
     view = Role.ROLE_SECRETARY;
     expect((await closed(''))[0]).toBe('plan.closed.staff');
     expect((await closed('lukas'))[0]).toBe('plan.closed.staff');
+  });
+
+  // UJ-02.E6: after the window nobody of the family enrols, whoever did until then.
+  it('sends the whole family to the coach after the window, and nobody who decides or reads only for information', () => {
+    const family: PlanReader = { canAct: true, bound: false, staff: false };
+    const over = { state: EpochState.EPOCH_STATE_PLANNED, enrolmentClosed: true };
+    const open = { state: EpochState.EPOCH_STATE_ENROLMENT_OPEN, enrolmentClosed: false };
+    const infoOnly = MyChild.fromPartial({ studentId: 'leo', firstName: 'Leo', infoOnly: true });
+    for (const [who, reader, asks] of [
+      ['the one who enrolled', family, true],
+      ['the mother of a child with a login', { ...family, canAct: false, child: leo }, true],
+      ['a child whose parents enrol', { ...family, canAct: false }, true],
+      ['she reads a confirmed plan', { ...family, canAct: false, bound: true, child: leo }, true],
+      ['the one who is told of the confirmation', { ...family, bound: true }, false],
+      ['information only', { ...family, canAct: false, child: infoOnly }, false],
+      ['the secretary', { ...family, staff: true }, true],
+      ['the coach', { ...family, staff: true, decides: true }, false],
+      ['staff who only read', { ...family, canAct: false, staff: true }, false],
+    ] as [string, PlanReader, boolean][]) {
+      expect(asksWhom(over, reader), who).toBe(asks);
+      expect(asksWhom(open, reader), who).toBe(false);
+    }
   });
 
   it('offers no message for information only, to staff, or in a school without messages', async () => {

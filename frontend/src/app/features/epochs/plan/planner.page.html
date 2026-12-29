@@ -156,7 +156,7 @@
       }}</span>
     </div>
   }
-  @if (readOnly()) {
+  @if (readerLine()) {
     <sk-who-enrols [by]="enrolledBy()" [coach]="coachId()" [child]="selected()" [behalf]="behalfName()" />
   }
   <sk-half-days-hint
@@ -175,7 +175,7 @@
     </div>
   } @else if (asks()) {
     <sk-who-enrols [closed]="true" [coach]="coachId()" [child]="selected()" />
-  } @else if (!windowOpen()) {
+  } @else if (!windowOpen() && !readerLine()) {
     <div class="sk-notice-line" role="status" data-e2e="plan.closed">
       <sk-icon name="clock" /><span>{{ i18n.t('plan.closed') }}</span>
     </div>

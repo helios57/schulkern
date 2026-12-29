@@ -173,11 +173,16 @@
               </li>
             }
           </ul>
-          @if (!asks()) {
+          @if (!late()) {
             <p class="sk-xs sk-muted sk-m0" data-e2e="info.rules.hint">{{ i18n.t('plan.info.rules.hint') }}</p>
           }
         } @else {
-          <p class="sk-sm sk-muted sk-m0" data-e2e="info.rules.none">{{ i18n.t('plan.info.rules.none') }}</p>
+          <p class="sk-sm sk-muted sk-m0" data-e2e="info.rules.none">
+            {{ i18n.t('plan.info.rules.none') }}
+            @if (!late()) {
+              {{ i18n.t('plan.info.rules.open') }}
+            }
+          </p>
         }
       </section>
     </div>
@@ -246,11 +251,8 @@
       }
 
       <div class="sk-oi-act">
-        @if (!canAct() && !api.behalf()) {
-          <sk-who-enrols [by]="i.enrolledBy" [coach]="i.coachUserId" [child]="child()" />
-        }
-        @if (asks()) {
-          <sk-who-enrols [closed]="true" [coach]="i.coachUserId" [child]="child()" />
+        @if (asks() || (!canAct() && !api.behalf())) {
+          <sk-who-enrols [closed]="asks()" [by]="i.enrolledBy" [coach]="i.coachUserId" [child]="child()" />
         }
         @if (boundHint()) {
           <div class="sk-notice-line" role="status" data-e2e="info.confirmed.hint">

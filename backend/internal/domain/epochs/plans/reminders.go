@@ -26,6 +26,8 @@ import (
 const (
 	KindTrialUndecided   = "epochs.trial_undecided"
 	KindPlansUnconfirmed = "epochs.plans_unconfirmed"
+	// KindTrialAlone is KindTrialUndecided of one child without a coach, to the school admins (Params.Subject the offering, where they decide).
+	KindTrialAlone = "epochs.trial_alone"
 )
 
 // The kinds of epoch_reminders.
@@ -86,6 +88,9 @@ type coachee struct {
 	id, name, detail string
 	offering         string // of an undecided trial
 }
+
+// trial is an undecided trial in a text: "Jonas Flury (Handarbeit)".
+func (c coachee) trial() string { return c.name + " (" + c.detail + ")" }
 
 // byCoach groups coachees by their coach of the day (the coach of the enrolment, else the class teacher), coaches in a fixed order.
 type byCoach struct {
@@ -175,8 +180,8 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, now time.Time, kind str
 	return nil
 }
 
-// trialReminder tells each coach of the active trials of her coachees in the epoch (CONFIRMED with the trial flag), and the school admin of those
-// of a child without a coach: the window is over, so her family cannot enrol her definitively any more.
+// trialReminder tells each coach of the active trials of her coachees in the epoch (CONFIRMED with the trial flag), and the school admins of each
+// one of a child without a coach: the window is over, so her family cannot enrol her definitively any more.
 func (s *Service) trialReminder(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.Epoch) error {
 	rows, err := tx.Query(ctx, `
 		SELECT coalesce(coalesce(se.coach_user_id, c.class_teacher_user_id)::text, ''), st.student_id::text, st.first_name || ' ' || st.last_name,
@@ -204,20 +209,35 @@ func (s *Service) trialReminder(ctx context.Context, tx pgx.Tx, now time.Time, e
 	}); err != nil {
 		return err
 	}
-	if err := groups.addFor(ctx, tx, now, authz.RoleSchoolAdmin, alone); err != nil {
+	if err := s.trialsAlone(ctx, tx, now, e, alone); err != nil {
 		return err
 	}
 	return s.remind(ctx, tx, now, KindTrialUndecided, groups, func(list []coachee) notify.Params {
 		parts := make([]string, len(list))
 		for i, x := range list {
-			parts[i] = x.name + " (" + x.detail + ")"
+			parts[i] = x.trial()
 		}
-		p := notify.Params{Before: fmt.Sprint(e.Number), After: strings.Join(parts, ", "), Subject: e.ID}
-		if len(list) == 1 {
-			p.Message = list[0].offering
-		}
-		return p
+		return notify.Params{Before: fmt.Sprint(e.Number), After: strings.Join(parts, ", "), Subject: e.ID}
 	})
+}
+
+// trialsAlone tells the school admins of the undecided trials of children without a coach, one notice each: it leads to its offering.
+func (s *Service) trialsAlone(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.Epoch, alone []coachee) error {
+	if len(alone) == 0 {
+		return nil
+	}
+	admins, err := withRole(ctx, tx, now, authz.RoleSchoolAdmin)
+	if err != nil {
+		return err
+	}
+	b := notify.NewBatch("", now)
+	for _, c := range alone {
+		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindTrialAlone, SubjectKind: notify.SubjectAccount, RelatedID: c.id,
+			Params: notify.Params{Before: fmt.Sprint(e.Number), After: c.trial(), Subject: c.offering}}, admins...); err != nil {
+			return err
+		}
+	}
+	return b.Close(ctx, tx)
 }
 
 // planReminder tells each coach of her coachees enrolled today who have no confirmed plan for the epoch (missing, draft or submitted), and

@@ -1,6 +1,6 @@
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { BackLink } from '../../../core/back-link';
-import { WhoEnrols } from './who-enrols';
+import { WhoEnrols, asksWhom } from './who-enrols';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -101,16 +101,20 @@ export class OfferingInfoPage {
     return !!e && this.canAct() && !this.binding() && (takesEnrolments(e) || (windowOver(e) && !this.asks()));
   });
   /** The window is over and the reader does not decide about enrolments (the family, the secretary): the page says whom to ask. */
-  protected readonly asks = computed(
-    () =>
-      this.canAct() &&
-      !this.binding() &&
-      windowOver(this.info()?.epoch) &&
-      (!this.api.behalf() || this.session.view() === Role.ROLE_SECRETARY),
+  protected readonly asks = computed(() =>
+    asksWhom(this.info()?.epoch, {
+      canAct: this.canAct(),
+      bound: this.binding(),
+      staff: !!this.api.behalf(),
+      decides: this.session.view() !== Role.ROLE_SECRETARY,
+      child: this.child(),
+    }),
   );
+  /** After the window nobody of the family enrols: no text says that everybody can. */
+  protected readonly late = computed(() => windowOver(this.info()?.epoch));
   /** The family takes a trial out until the coach confirms the plan or the epoch is over, also after the window. */
   protected readonly canLeaveTrial = computed(
-    () => this.trial() && !this.api.behalf() && (this.canPick() || this.asks()),
+    () => this.trial() && !this.api.behalf() && (this.canPick() || (this.canAct() && this.asks())),
   );
   protected readonly title = computed(() => {
     const o = this.offering();

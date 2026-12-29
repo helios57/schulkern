@@ -93,11 +93,8 @@
   }
 }
 
-@if (isNew() && !canAct()) {
-  <sk-who-enrols [by]="enrolledBy()" [coach]="coachId()" [child]="child()" />
-}
-@if (asks()) {
-  <sk-who-enrols [closed]="true" [coach]="coachId()" [child]="child()" />
+@if (asks() || (isNew() && !canAct())) {
+  <sk-who-enrols [closed]="asks()" [by]="enrolledBy()" [coach]="coachId()" [child]="child()" />
 }
 @if (boundHint()) {
   <div class="sk-notice-line" role="status" data-e2e="self.confirmed.hint">

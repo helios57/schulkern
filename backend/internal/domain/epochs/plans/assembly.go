@@ -478,13 +478,14 @@ func (s *Service) RemindersBackfillJob(ctx context.Context, _ jobs.Job) error {
 	return nil
 }
 
-// registerReminderTopics names the topic of the neutral email of the two notices.
+// registerReminderTopics names the topic of the neutral email of the notices.
 func registerReminderTopics() {
 	notify.RegisterTopic(KindTrialUndecided, i18n.NoticeTopicPlanReminder)
+	notify.RegisterTopic(KindTrialAlone, i18n.NoticeTopicPlanReminder)
 	notify.RegisterTopic(KindPlansUnconfirmed, i18n.NoticeTopicPlanReminder)
 }
 
-// CoachReminderRenderers are the texts of the two notices of the coach reminders in the notification list.
+// CoachReminderRenderers are the texts of the notices of the coach reminders in the notification list.
 func CoachReminderRenderers() map[string]notify.Renderer {
 	link := func(v notify.View) string {
 		if v.Reader.Roles&authz.Office != 0 && !v.Reader.Roles.Has(authz.RoleTeacher) {
@@ -499,17 +500,14 @@ func CoachReminderRenderers() map[string]notify.Renderer {
 		}
 		return l
 	}
-	// The school admin decides a trial in the list of the offering's participants (Params.Message, the offering, when it is one trial).
-	trial := func(v notify.View) string {
-		if v.Params.Message != "" && v.Reader.Roles.Has(authz.RoleSchoolAdmin) && !v.Reader.Roles.Has(authz.RoleTeacher) {
-			return "/modules/offering/" + v.Params.Message
-		}
-		return link(v)
+	trial := func(l i18n.Locale, v notify.View, link string) notify.Text {
+		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanReminder, nil), Link: link,
+			What: i18n.T(l, i18n.NoticeTrialUndecided, map[string]string{"epoch": v.Params.Before, "list": v.Params.After})}
 	}
 	return map[string]notify.Renderer{
-		KindTrialUndecided: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanReminder, nil), Link: trial(v),
-				What: i18n.T(l, i18n.NoticeTrialUndecided, map[string]string{"epoch": v.Params.Before, "list": v.Params.After})}
+		KindTrialUndecided: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text { return trial(l, v, link(v)) }},
+		KindTrialAlone: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return trial(l, v, "/modules/offering/"+v.Params.Subject)
 		}},
 		KindPlansUnconfirmed: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			number, date, _ := strings.Cut(v.Params.Before, "|")

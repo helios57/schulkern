@@ -4,6 +4,8 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -27,10 +29,6 @@ func TestCoachReminderRenderers(t *testing.T) {
 		trial := r[plans.KindTrialUndecided].Render(l, notify.View{Params: notify.Params{Before: "2", After: "Jonas Flury (Handarbeit)", Subject: "e1"}, RelatedID: "s1"})
 		if !strings.Contains(trial.What, "Jonas Flury (Handarbeit)") || trial.Link != "/coachees?epoch=e1&student=s1" {
 			t.Fatalf("%s: %+v", l, trial)
-		}
-		admin := notify.View{Params: notify.Params{Before: "2", After: "Jonas Flury (Handarbeit)", Message: "o1", Subject: "e1"}, RelatedID: "s1", Reader: authz.Subject{Roles: authz.RoleSchoolAdmin}}
-		if got := r[plans.KindTrialUndecided].Render(l, admin).Link; got != "/modules/offering/o1" {
-			t.Fatalf("the school admin decides the trial at %q", got)
 		}
 		many := r[plans.KindPlansUnconfirmed].Render(l, notify.View{Params: notify.Params{Before: "2|26.10.2026", After: "A, B, C", Message: "3", Subject: "e1"}})
 		one := r[plans.KindPlansUnconfirmed].Render(l, notify.View{Params: notify.Params{Before: "2|26.10.2026", After: "A", Message: "1", Subject: "e1"}})
@@ -412,32 +410,91 @@ func TestCoachReminders_onlyWhereSomethingIsOpen(t *testing.T) {
 }
 
 // A child without a coach: her family cannot enrol her definitively after the window (REQ-CUST-ACAD-008), so the school admins, who can, hear of
-// her undecided trial; the secretary, who cannot, does not.
+// each of her undecided trials with the way to its offering, also one who is a teacher; the secretary, who cannot, does not. No notice of the
+// reminders shows an ID.
 func TestCoachReminders_aTrialWithoutACoach(t *testing.T) {
 	t.Parallel()
 	w := decideSite(t, 0)
 	ctx := context.Background()
 	epoch, _ := w.closes()
-	if _, err := w.trial(w.as(w.studentUser), w.offering, ""); err != nil {
-		t.Fatal(err)
+	free := w.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
+	for _, o := range []string{w.offering, free} {
+		if _, err := w.trial(w.as(w.studentUser), o, ""); err != nil {
+			t.Fatal(err)
+		}
 	}
-	w.mustExec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE student_id = $1::uuid`, w.student)
-	w.mustExec(`UPDATE classes SET class_teacher_user_id = NULL WHERE class_id IN (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid)`, w.student)
 	e, err := catalog.Get(ctx, w.pool, epoch)
 	if err != nil {
 		t.Fatal(err)
 	}
 	at := catalog.TrialReminderAt(e.Dates)
 	w.clock.Set(at.Add(time.Hour))
-	if err := w.svc.TrialReminderJob(ctx, jobs.Job{Payload: jobPayload(t, w.site, epoch, at)}); err != nil {
-		t.Fatal(err)
+	registry := notify.NewRegistry()
+	for kind, r := range plans.CoachReminderRenderers() {
+		registry.Register(kind, r)
+	}
+	remind := func() {
+		t.Helper()
+		if err := w.svc.TrialReminderJob(ctx, jobs.Job{Payload: jobPayload(t, w.site, epoch, at)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list := func(user string, roles authz.Role) (links []string) {
+		t.Helper()
+		entries, _, err := notify.NewReader(registry).List(ctx, w.pool, authz.Subject{UserID: user, Roles: roles}, catalog.Day(w.clock.Now()), i18n.DeCH, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, n := range entries {
+			if n.Message != "" || anID.MatchString(n.What) {
+				t.Errorf("%s shows an ID or a message nobody wrote: %q %q", n.Kind, n.What, n.Message)
+			}
+			links = append(links, n.Link)
+		}
+		slices.Sort(links)
+		return links
+	}
+
+	// With a coach: her one notice, also with a single trial, and nothing to the school admins.
+	undo := `UPDATE enrolments SET trial = $2 WHERE offering_id = $1::uuid`
+	w.mustExec(undo, free, false)
+	remind()
+	if got := list(w.coach, authz.RoleTeacher); !slices.Equal(got, []string{"/coachees?epoch=" + epoch + "&student=" + w.student}) {
+		t.Fatalf("the coach is led to %q", got)
+	}
+	if n := w.count(`SELECT count(*) FROM notifications WHERE kind = $1`, plans.KindTrialAlone); n != 0 {
+		t.Fatalf("%d notices to the school admins of a child with a coach", n)
+	}
+
+	// Without one: each school admin gets one notice per trial, also one who is a teacher.
+	w.mustExec(undo, free, true)
+	w.mustExec(`DELETE FROM epoch_reminders`)
+	w.mustExec(`DELETE FROM notifications WHERE kind = $1`, plans.KindTrialUndecided)
+	w.mustExec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE student_id = $1::uuid`, w.student)
+	w.mustExec(`UPDATE classes SET class_teacher_user_id = NULL WHERE class_id IN (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid)`, w.student)
+	remind()
+	want := []string{"/modules/offering/" + w.offering, "/modules/offering/" + free}
+	slices.Sort(want)
+	for _, roles := range []authz.Role{authz.RoleSchoolAdmin, authz.RoleSchoolAdmin | authz.RoleTeacher} {
+		if got := list(w.admin, roles); !slices.Equal(got, want) {
+			t.Fatalf("the school admin (%v) is led to %q, want %q", roles, got, want)
+		}
 	}
 	admins := w.count(`SELECT count(*) FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE'`, int32(authz.RoleSchoolAdmin))
-	told := w.count(`SELECT count(*) FROM notifications n JOIN users u USING (user_id) WHERE n.kind = $1 AND u.roles & $2 <> 0`, plans.KindTrialUndecided, int32(authz.RoleSchoolAdmin))
-	if all := w.count(`SELECT count(*) FROM notifications WHERE kind = $1`, plans.KindTrialUndecided); admins == 0 || told != admins || all != admins {
+	told := w.count(`SELECT count(*) FROM notifications n JOIN users u USING (user_id) WHERE n.kind = $1 AND u.roles & $2 <> 0`, plans.KindTrialAlone, int32(authz.RoleSchoolAdmin))
+	if all := w.count(`SELECT count(*) FROM notifications WHERE kind IN ($1, $2)`, plans.KindTrialAlone, plans.KindTrialUndecided); admins == 0 || told != 2*admins || all != told {
 		t.Fatalf("%d notices, %d to the %d school admins", all, told, admins)
 	}
+	// A notice that cannot be written is an error for the runner to retry.
+	w.mustExec(`DELETE FROM epoch_reminders`)
+	defer w.plant("notifications", "INSERT")()
+	if err := w.svc.TrialReminderJob(ctx, jobs.Job{Payload: jobPayload(t, w.site, epoch, at)}); err == nil {
+		t.Fatal("a reminder with failing notices was fine")
+	}
 }
+
+// anID is a UUID in a text.
+var anID = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-`)
 
 // After the window the coach removes from a confirmed plan at once and without a reason (owner, 2026-12-18): the change is recorded as any
 // removal on behalf, it is no override, and the hint WORKLOAD_LOW comes only when the total falls below the minimum.
