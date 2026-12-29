@@ -136,9 +136,6 @@ const (
 	// The admin's reminder of a missing or draft plan, told to the student and her guardians, and to a coach
 	// that submitted plans wait for (slice 2C.5; UJ-02.S5): {student}, {epoch}; {n}.
 	NoticeTopicPlanReminder Key = "notice.topic.plan_reminder"
-	NoticePlanReminderOwn   Key = "notice.plan_reminder_own"
-	NoticePlanReminder      Key = "notice.plan_reminder"
-	NoticePlansWaiting      Key = "notice.plans_waiting"
 	// The two reminders of the coach (slice 2F.8; UJ-16.S47, S49): the trials nobody decided after the first week ({epoch},
 	// {list}), and the plans not confirmed a week before the epoch ({epoch}, {date}, {n}, {list}; the One text for one plan);
 	// the notices of a trial that staff enrolled definitively or removed ({actor}, {module}, {student}).
@@ -254,9 +251,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticePlanBandOwn:                  "Ziel von {student}: {before} → {after} WS (eigene Vorgabe).",
 			NoticePlanBandFrom:                 "{student} ab Epoche {epoch}",
 			NoticeTopicPlanReminder:            "Erinnerung zum Epochenplan",
-			NoticePlanReminderOwn:              "Dein Plan für Epoche {epoch} fehlt noch oder ist ein Entwurf. Bitte reiche ihn ein, damit der Coach ihn bestätigen kann.",
-			NoticePlanReminder:                 "Der Plan von {student} für Epoche {epoch} fehlt noch oder ist ein Entwurf. Bitte reicht ihn ein, damit der Coach ihn bestätigen kann.",
-			NoticePlansWaiting:                 "Pläne für Epoche {epoch} warten auf dich, zum Einschreiben oder Bestätigen: {n}.",
 			NoticeTrialUndecided:               "Schnuppern ohne Entscheid nach der ersten Woche von Epoche {epoch}: {list}",
 			NoticePlansUnconfirmed:             "Epoche {epoch} beginnt am {date}. Noch nicht bestätigt: {n} Pläne ({list}).",
 			NoticePlansUnconfirmedOne:          "Epoche {epoch} beginnt am {date}. Noch nicht bestätigt: 1 Plan ({list}).",
@@ -363,9 +357,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticePlanBandOwn:                  "Objectif de {student} : {before} → {after} HS (cible individuelle).",
 			NoticePlanBandFrom:                 "{student} dès l'époque {epoch}",
 			NoticeTopicPlanReminder:            "Rappel du plan d'époque",
-			NoticePlanReminderOwn:              "Ton plan pour l'époque {epoch} manque encore ou n'est qu'un brouillon. Merci de le soumettre, afin que le coach puisse le confirmer.",
-			NoticePlanReminder:                 "Le plan de {student} pour l'époque {epoch} manque encore ou n'est qu'un brouillon. Merci de le soumettre, afin que le coach puisse le confirmer.",
-			NoticePlansWaiting:                 "Des plans pour l'époque {epoch} t'attendent, à remplir ou à confirmer : {n}.",
 			NoticeTrialUndecided:               "Essai sans décision après la première semaine de l'époque {epoch} : {list}",
 			NoticePlansUnconfirmed:             "L'époque {epoch} commence le {date}. Pas encore confirmés : {n} plans ({list}).",
 			NoticePlansUnconfirmedOne:          "L'époque {epoch} commence le {date}. Pas encore confirmé : 1 plan ({list}).",
@@ -472,9 +463,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticePlanBandOwn:                  "Obiettivo di {student}: {before} → {after} OS (obiettivo individuale).",
 			NoticePlanBandFrom:                 "{student} dall’epoca {epoch}",
 			NoticeTopicPlanReminder:            "Promemoria del piano dell'epoca",
-			NoticePlanReminderOwn:              "Il tuo piano per l'epoca {epoch} manca ancora o è solo una bozza. Invialo perché il coach possa confermarlo.",
-			NoticePlanReminder:                 "Il piano di {student} per l'epoca {epoch} manca ancora o è solo una bozza. Inviatelo perché il coach possa confermarlo.",
-			NoticePlansWaiting:                 "Dei piani per l'epoca {epoch} ti aspettano, da compilare o confermare: {n}.",
 			NoticeTrialUndecided:               "Prova senza decisione dopo la prima settimana dell'epoca {epoch}: {list}",
 			NoticePlansUnconfirmed:             "L'epoca {epoch} inizia il {date}. Non ancora confermati: {n} piani ({list}).",
 			NoticePlansUnconfirmedOne:          "L'epoca {epoch} inizia il {date}. Non ancora confermato: 1 piano ({list}).",
@@ -581,9 +569,6 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticePlanBandOwn:                  "Target of {student}: {before} → {after} WS (individual target).",
 			NoticePlanBandFrom:                 "{student} from epoch {epoch}",
 			NoticeTopicPlanReminder:            "Epoch plan reminder",
-			NoticePlanReminderOwn:              "Your plan for epoch {epoch} is still missing or a draft. Please submit it so that the coach can confirm it.",
-			NoticePlanReminder:                 "The plan of {student} for epoch {epoch} is still missing or a draft. Please submit it so that the coach can confirm it.",
-			NoticePlansWaiting:                 "Plans for epoch {epoch} are waiting for you to enrol or confirm: {n}.",
 			NoticeTrialUndecided:               "Trial without a decision after the first week of epoch {epoch}: {list}",
 			NoticePlansUnconfirmed:             "Epoch {epoch} starts on {date}. Not confirmed yet: {n} plans ({list}).",
 			NoticePlansUnconfirmedOne:          "Epoch {epoch} starts on {date}. Not confirmed yet: 1 plan ({list}).",

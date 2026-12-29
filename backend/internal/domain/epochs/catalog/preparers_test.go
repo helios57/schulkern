@@ -40,7 +40,7 @@ func TestSaveEpoch_namedPerson(t *testing.T) {
 	if _, err := save("", short(26, 30)); code(err) != codes.AlreadyExists || msg(err) != "epoch" {
 		t.Errorf("the same days a second time: %v", err)
 	}
-	if _, err := save(made.Epoch.Id, short(20, 29)); code(err) != codes.PermissionDenied || msg(err) != "overlap" {
+	if _, err := save(made.Epoch.Id, short(20, 29)); code(err) != codes.FailedPrecondition || msg(err) != "overlap" {
 		t.Errorf("an overlap: %v", err)
 	}
 	s.exec(`INSERT INTO module_offerings (module_id, epoch_id, grid_id, kind, status, released_at, created_at, updated_at)

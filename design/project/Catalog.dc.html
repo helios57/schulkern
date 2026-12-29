@@ -76,15 +76,8 @@ a{color:inherit}
           <span class="{{epChipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{epIcon}}"/></svg>{{epState}}</span>
         </div>
         <div class="sk-sm sk-muted sk-num">{{epInfo}}</div>
-        <sc-if value="{{hasRemindStatus}}" hint-placeholder-val="{{ false }}">
-          <div class="sk-xs sk-muted" role="status">{{remindStatus}}</div>
-        </sc-if>
       </div>
       <div class="sk-actions">
-        <sc-if value="{{epOpen}}" hint-placeholder-val="{{ true }}">
-          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Erinnerung geht an die 3 Lernenden und ihre Eltern (Portal und neutrale E-Mail); ihre Coaches sehen sie auf der Liste.</span></div>
-          <button type="button" class="sk-btn" onClick="{{remind}}">Erinnerung an 3 ohne Plan</button>
-        </sc-if>
         <sc-if value="{{epHasEnrol}}" hint-placeholder-val="{{ true }}">
           <a href="Enrolments.dc.html" class="sk-btn">Zu den Einschreibungen</a>
         </sc-if>
@@ -225,7 +218,7 @@ a{color:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { ep: 2, day: 'Di', subject: '', kind: '', q: '', reminded: false };
+    this.state = { ep: 2, day: 'Di', subject: '', kind: '', q: '' };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -326,10 +319,7 @@ class Component extends DCLogic {
       })),
       epName: ep.name, epRange: ep.range,
       epState: ep.state || 'Geplant', epChipCls: ep.chipCls || 'sk-chip', epIcon: ep.icon || icons.cal,
-      epInfo: ep.info, epOpen: !!ep.open, epHasEnrol: !!ep.enrol,
-      remind: () => this.setState({ reminded: true }),
-      hasRemindStatus: !!ep.open && st.reminded,
-      remindStatus: 'Neutrale Erinnerung an 3 Lernende gesendet, 06.10.2026, 14:02. Sie stehen auf der Liste ihres Coachs.',
+      epInfo: ep.info, epHasEnrol: !!ep.enrol,
       listOn: !st.plan, planOn: !!st.plan, showList: () => this.setState({ plan: false }), showPlan: () => this.setState({ plan: true }),
       hasOffers: ep.total > 0 && !st.plan, noOffers: ep.total === 0 && !st.plan,
       days: dayNames.map((d) => ({ name: d === 'all' ? 'Alle' : d, on: st.day === d, pick: () => this.setState({ day: d }) })),

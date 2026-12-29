@@ -1,6 +1,5 @@
 // The messages of EvaluationService (PROTO-CONTRACTS §3, epochs.v1): what the school sets and what the coach does around the
-// completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018; UJ-16.S52, S55, E45, UJ-15.S46, E32, UJ-17.S91, E91; boards SettingsSchool
-// and CoachPlans): the reminders of open completions as a setting of the school, how far the completions of a coachee's epoch are, and
+// completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018; UJ-16.S52, S55, E45, UJ-15.S46, E32; board CoachPlans): how far the completions of a coachee's epoch are, and
 // *Eltern benachrichtigen*. Slice 2F.12 adds the evaluation of each level and the feedback of an offering (REQ-CUST-ACAD-051;
 // UJ-17.S89, E73, UJ-16.S53, E42, E43; boards SettingsSchool, TeacherModule and CoachPlans), slice 2F.13 the year summary of a module
 // that the *Jahresbericht* prints (REQ-CUST-ACAD-052; UJ-16.S54, E44).
@@ -17,15 +16,6 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // The evaluation of an epoch beside the completion sheets of CompletionService. A call without a session is UNAUTHENTICATED
 // "no session"; every other role than the ones a method names is PERMISSION_DENIED "permission denied".
 service EvaluationService {
-  // The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the
-  // first, 7 days before the next epoch). Every signed-in role reads them. Errors: UNAUTHENTICATED "no session".
-  rpc GetCompletionReminders(GetCompletionRemindersRequest) returns (GetCompletionRemindersResponse);
-  // Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are
-  // queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit
-  // row and a live event; nobody is told. Errors: INVALID_ARGUMENT "idempotency_key", "count" (outside 0 to 3), "first_days",
-  // "second_days" or "third_days" (outside 1 to 99, for a reminder the count holds); ABORTED "stale" when row_version is not the saved
-  // one and the reminders differ from the saved ones.
-  rpc SaveCompletionReminders(SaveCompletionRemindersRequest) returns (SaveCompletionRemindersResponse);
   // How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her
   // period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch";
   // PERMISSION_DENIED "coachee" for another teacher.
@@ -80,48 +70,6 @@ service EvaluationService {
   // text since the caller read it.
   rpc SaveYearSummary(SaveYearSummaryRequest) returns (SaveYearSummaryResponse);
 }
-
-// The reminders a teacher with open completions gets after an epoch.
-message CompletionReminders {
-  // How many reminders there are, 0 to 3; the first ones count.
-  int32 count = 1;
-  // The first reminder: days after the last day of the closing week, 1 to 99.
-  int32 first_days = 2;
-  // The second reminder: days after the first, 1 to 99.
-  int32 second_days = 3;
-  // The third reminder: days before the first day of the next epoch, 1 to 99.
-  int32 third_days = 4;
-  // The version of the saved setting, 0 while none is saved; a save sends the one it read.
-  int64 row_version = 5;
-}
-
-// Asks for the reminders of the school.
-message GetCompletionRemindersRequest {}
-
-// The reminders of the school.
-message GetCompletionRemindersResponse {
-  // The reminders that hold.
-  CompletionReminders reminders = 1;
-}
-
-// Asks to save the reminders of the school.
-message SaveCompletionRemindersRequest {
-  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
-  string idempotency_key = 1;
-  // The reminders; the days of a reminder beyond the count are kept as they are saved and not checked.
-  CompletionReminders reminders = 2;
-}
-
-// The reminders after the call.
-message SaveCompletionRemindersResponse {
-  // The reminders that hold.
-  CompletionReminders reminders = 1;
-  // When they were saved.
-  google.protobuf.Timestamp saved_at = 2;
-}
-
-// The live event of a change of the reminders (scope school); no content.
-message CompletionRemindersChanged {}
 
 // How far the completions of one student's epoch are.
 message CompletionProgress {

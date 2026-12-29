@@ -13,10 +13,10 @@ import { PeopleSearch } from '../../../core/lists/people-search';
 import { ListSearch } from '../../../core/lists/search';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { PlanReminder, StudentWithoutPlan } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { StudentWithoutPlan } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { FeedbackRoute } from '../../../core/feedback/feedback-route';
-import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { BackLink } from '../../../core/back-link';
@@ -27,16 +27,7 @@ import { ModulesApi } from '../teacher/modules.api';
 import { slotText } from '../teacher/offering-labels';
 import { EnrolmentsApi } from './enrolments.api';
 import { CancelPanel } from './cancel-panel';
-import {
-  canRemind,
-  percent,
-  placesState,
-  remindFigures,
-  remindLabel,
-  remindRefusal,
-  reminderText,
-  underFilled,
-} from './enrolments';
+import { percent, placesState, underFilled } from './enrolments';
 import { STATE_LOOK, rangeText } from './epochs';
 
 /**
@@ -79,36 +70,12 @@ export class EnrolmentsPage {
   protected readonly without = signal<readonly StudentWithoutPlan[]>([]);
   protected readonly found = computed(() => this.search.find(this.without(), (w) => [w.name, this.whoText(w)]));
   protected readonly overbooked = signal(0);
-  /** The newest reminder of the epoch (UJ-02.S5) and the state of the button. */
-  protected readonly reminder = signal<PlanReminder | undefined>(undefined);
-  protected readonly reminding = signal(false);
-  protected readonly remindError = signal<I18nKey | ''>('');
-  /** The students and the coaches a reminder would reach today (the server's count). */
-  protected readonly toRemind = signal(0);
-  private readonly coachesToTell = signal(0);
-  protected readonly remindLabel = computed(() => remindLabel(this.i18n, this.toRemind(), this.coachesToTell()));
-  /** A key per intent: a repeated click or a retry after a lost answer sends once. */
-  private remindKey = crypto.randomUUID();
-  /** The figures the last reminder went out for; the button stays off until they change. */
-  private readonly sentFor = signal('');
-  /** The epoch the key belongs to: a reminder of another epoch is another command. */
-  private remindEpoch = '';
-  /** Only the school admin sends the reminder; the secretary reads the overview (PROFILES §3). */
+  /** Only the school admin cancels an offering here; the secretary reads the overview (PROFILES §3). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN && !this.readOnly());
   /** A teacher or the secretary reads the overview (slice 2D.12, ADR-27): the server says so, the page shows no action. */
   protected readonly readOnly = signal(true);
   /** A teacher has no office catalog: her way back is her own modules, and an offering opens as hers. */
   protected readonly teacher = computed(() => this.session.view() === Role.ROLE_TEACHER);
-  /** The reminder goes to an epoch whose window has opened and that is not over (the server refuses any other). */
-  protected readonly canRemind = computed(
-    () =>
-      canRemind(this.epoch(), this.toRemind(), this.coachesToTell()) &&
-      this.sentFor() !== remindFigures(this.epoch()?.id ?? '', this.toRemind(), this.coachesToTell()),
-  );
-  protected readonly reminderLine = computed(() => {
-    const r = this.reminder();
-    return r ? reminderText(this.i18n, r) : this.i18n.t('epochs.enrol.remind.note');
-  });
   protected readonly loaded = signal(false);
   protected readonly search = new ListSearch();
   protected readonly failed = signal(false);
@@ -147,47 +114,12 @@ export class EnrolmentsPage {
       this.submitted.set(answer.plansSubmitted);
       this.without.set(answer.withoutPlan);
       this.overbooked.set(answer.overbooked);
-      this.reminder.set(answer.reminder);
-      this.toRemind.set(answer.remindableStudents);
-      this.coachesToTell.set(answer.remindableCoaches);
-      if (
-        this.sentFor() &&
-        this.sentFor() !== remindFigures(answer.epoch?.id ?? '', answer.remindableStudents, answer.remindableCoaches)
-      ) {
-        this.sentFor.set('');
-        this.remindKey = crypto.randomUUID();
-      }
       this.failed.set(false);
     } catch (error) {
       console.warn('the enrolments did not load', error);
       this.failed.set(true);
     } finally {
       this.loaded.set(true);
-    }
-  }
-
-  /** *Erinnerung an … ohne Plan*: sends the neutral reminder once; the overview notes when. */
-  protected async remind(): Promise<void> {
-    const epoch = this.epoch();
-    if (!epoch || this.reminding()) return;
-    this.reminding.set(true);
-    this.remindError.set('');
-    if (this.remindEpoch !== epoch.id) {
-      this.remindKey = crypto.randomUUID();
-      this.remindEpoch = epoch.id;
-    }
-    try {
-      const figures = remindFigures(epoch.id, this.toRemind(), this.coachesToTell());
-      this.reminder.set(await this.api.remind(this.remindKey, epoch.id));
-      // The key stays: a second send of the same intent is answered, not repeated. Once the figures change the
-      // button is on again with a new key.
-      this.sentFor.set(figures);
-      await this.load();
-    } catch (error) {
-      console.warn('the reminder was not sent', error);
-      this.remindError.set(remindRefusal(error));
-    } finally {
-      this.reminding.set(false);
     }
   }
 

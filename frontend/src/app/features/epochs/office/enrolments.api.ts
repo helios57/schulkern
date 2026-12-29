@@ -6,7 +6,6 @@ import {
   GetEnrolmentOverviewResponse,
   EnrolStudentsResponse,
   GetOfferingEnrolmentsResponse,
-  PlanReminder,
 } from '../../../../gen/schulkern/epochs/v1/enrolments';
 
 /** The office's view of the enrolments (EnrolmentAdminService, slice 2B.6; boards Enrolments, OfferingDetail). */
@@ -17,14 +16,6 @@ export class EnrolmentsApi {
 
   overview(epochId: string): Promise<GetEnrolmentOverviewResponse> {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.getEnrolmentOverview, { epochId }));
-  }
-
-  /** Erinnerung: the students without a plan or with a draft, their guardians and the coaches with submitted plans. */
-  async remind(idempotencyKey: string, epochId: string): Promise<PlanReminder | undefined> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.sendPlanReminder, { idempotencyKey, epochId }),
-    );
-    return answer.reminder;
   }
 
   roster(offeringId: string): Promise<GetOfferingEnrolmentsResponse> {

@@ -1,8 +1,8 @@
 package plans
 
 // The timetable of all offerings of an epoch on one time grid (wish #356; REQ-CUST-ACAD-059, REQ-CUST-ACAD-023; UJ-16.S67,
-// UJ-15.S58, E57, UJ-17.S98, E96): staff read every grid with the participants; a student and her guardians read the grids she sees
-// without any participant, while the school shows it to families. Personal offerings are never in it: it hangs on the wall.
+// UJ-15.S58, E57, UJ-17.E96): staff read every grid with the participants; a student and her guardians read the grids she sees
+// without any participant. Personal offerings are never in it: it hangs on the wall.
 
 import (
 	"cmp"
@@ -17,7 +17,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -28,25 +27,13 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// TimetableEventType is the live event of a changed setting (scope school).
+// TimetableEventType is the live event of a changed name (scope school).
 const TimetableEventType = "schulkern.epochs.v1.TimetableSettingsChanged"
-
-// TimetableAuditField is the field of the audit row of the setting (action SETTINGS_CHANGED, subject the school): "true"/"false".
-const TimetableAuditField = "epoch_timetable_families"
 
 // TimetableService implements TimetableService on the feature's plans.
 type TimetableService struct {
 	epochsv1.UnimplementedTimetableServiceServer
 	s *Service
-}
-
-// familiesSeeTimetable reads the setting; without a row they see it.
-func familiesSeeTimetable(ctx context.Context, db interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}) (bool, error) {
-	var on bool
-	err := db.QueryRow(ctx, `SELECT coalesce((SELECT families FROM epoch_timetable_settings), true)`).Scan(&on)
-	return on, err
 }
 
 // timetable builds the answer of GetTimetable, the basis of the PDF too.
@@ -59,13 +46,6 @@ func (t *TimetableService) timetable(ctx context.Context, p session.Principal, r
 		var err error
 		if student, err = s.printable(ctx, p, req.GetStudentId()); err != nil {
 			return nil, catalog.Epoch{}, err
-		}
-		on, err := familiesSeeTimetable(ctx, s.pool)
-		if err != nil {
-			return nil, catalog.Epoch{}, err
-		}
-		if !on {
-			return nil, catalog.Epoch{}, status.Error(codes.FailedPrecondition, "timetable_off")
 		}
 	}
 	if g := req.GetGridId(); g != "" && !isUUID(g) {
@@ -321,28 +301,24 @@ const StudyTimeAuditField = "epoch_study_time_name"
 // maxStudyTimeName is how long the own name is at most, as a label of an Art.
 const maxStudyTimeName = 30
 
-// GetTimetableSettings tells whether students and guardians see the timetable, and the school's own name of the Modulform Blockzeit.
+// GetTimetableSettings tells the school's own name of the Modulform Blockzeit.
 func (t *TimetableService) GetTimetableSettings(ctx context.Context, _ *epochsv1.GetTimetableSettingsRequest) (*epochsv1.GetTimetableSettingsResponse, error) {
-	on, err := familiesSeeTimetable(ctx, t.s.pool)
-	if err != nil {
-		return nil, t.s.done("reading the timetable setting", err)
-	}
 	own, err := printouts.StudyTimeName(ctx, t.s.pool)
 	if err != nil {
 		return nil, t.s.done("reading the name of the study time", err)
 	}
-	return &epochsv1.GetTimetableSettingsResponse{Families: on, StudyTimeName: own}, nil
+	return &epochsv1.GetTimetableSettingsResponse{StudyTimeName: own}, nil
 }
 
-// SaveTimetableSettings changes one of the two settings (the school admin, authz), once per idempotency key: the own name when the request names
-// it, else whether the families see the timetable. INVALID_ARGUMENT study_time_name for a name over 30 characters or with a control character.
+// SaveTimetableSettings changes that name (the school admin, authz), once per idempotency key. INVALID_ARGUMENT study_time_name for a name over
+// 30 characters, with a control character or with an angle bracket (the placeholder of an API example is no name).
 func (t *TimetableService) SaveTimetableSettings(ctx context.Context, req *epochsv1.SaveTimetableSettingsRequest) (*epochsv1.SaveTimetableSettingsResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
 	}
 	name := strings.Join(strings.Fields(req.GetStudyTimeName()), " ")
-	if utf8.RuneCountInString(name) > maxStudyTimeName || strings.ContainsFunc(name, unicode.IsControl) {
+	if utf8.RuneCountInString(name) > maxStudyTimeName || strings.ContainsFunc(name, unicode.IsControl) || strings.ContainsAny(name, "<>") {
 		return nil, status.Error(codes.InvalidArgument, "study_time_name")
 	}
 	out := &epochsv1.SaveTimetableSettingsResponse{}
@@ -351,35 +327,24 @@ func (t *TimetableService) SaveTimetableSettings(ctx context.Context, req *epoch
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('epoch_timetable_settings'))`); err != nil {
 			return err
 		}
-		var err error
-		if out.Families, err = familiesSeeTimetable(ctx, tx); err != nil {
+		before, err := printouts.StudyTimeName(ctx, tx)
+		if err != nil {
 			return err
 		}
-		if out.StudyTimeName, err = printouts.StudyTimeName(ctx, tx); err != nil {
-			return err
-		}
-		entry := audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID}
-		if req.StudyTimeName != nil {
-			entry.Field, entry.Before, entry.After = StudyTimeAuditField, out.StudyTimeName, name
-			out.StudyTimeName = name
-		} else {
-			entry.Field, entry.Before, entry.After = TimetableAuditField, strconv.FormatBool(out.Families), strconv.FormatBool(req.GetFamilies())
-			out.Families = req.GetFamilies()
-		}
-		if entry.Before == entry.After {
+		out.StudyTimeName = name
+		if before == name {
 			return nil
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO epoch_timetable_settings (families, study_time_name) VALUES ($1, $2)
-			ON CONFLICT (only_row) DO UPDATE SET families = excluded.families, study_time_name = excluded.study_time_name`, out.Families, out.StudyTimeName); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO epoch_timetable_settings (study_time_name) VALUES ($1)
+			ON CONFLICT (only_row) DO UPDATE SET study_time_name = excluded.study_time_name`, name); err != nil {
 			return err
 		}
-		if err := audit.Append(ctx, tx, now, entry); err != nil {
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
+			SubjectID: audit.SchoolID, Field: StudyTimeAuditField, Before: before, After: name}); err != nil {
 			return err
 		}
-		// A message of one bool always marshals.
-		payload, _ := proto.Marshal(&epochsv1.TimetableSettingsChanged{Families: out.Families})
 		return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeSchool}, Type: TimetableEventType,
-			EntityID: audit.SchoolID, RowVersion: now.UnixMicro(), Payload: payload})
+			EntityID: audit.SchoolID, RowVersion: now.UnixMicro()})
 	})
 	if err != nil {
 		return nil, t.s.done("saving the timetable setting", err)

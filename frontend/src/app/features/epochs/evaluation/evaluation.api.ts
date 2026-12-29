@@ -3,7 +3,6 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import {
   CompletionProgress,
-  CompletionReminders,
   EvaluationServiceDefinition,
   FeedbackEntry,
   GetStudentFeedbackResponse,
@@ -32,14 +31,12 @@ const EVENTS = [
   'schulkern.epochs.v1.CompletionsChanged',
   'schulkern.epochs.v1.PlanChanged',
   'schulkern.epochs.v1.CompletionProgressChanged',
-  'schulkern.epochs.v1.CompletionRemindersChanged',
   'schulkern.epochs.v1.LevelEvaluationsChanged',
   SETTINGS_CHANGED,
 ];
 
 /**
- * What follows the completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018): the reminders of open completions as a setting of the
- * school, how far the completions of a coachee's epoch are and *Eltern benachrichtigen*; the evaluation of each level and the feedback of
+ * What follows the completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018): how far the completions of a coachee's epoch are and *Eltern benachrichtigen*; the evaluation of each level and the feedback of
  * an offering (slice 2F.12; REQ-CUST-ACAD-051). `changes` moves with every event that may
  * change an answer and every reload the stream asks for, so the screens load again ("live"). A feedback and a year summary are saved with
  * every letter typed anywhere in the school, so a screen that shows some names them (`follow`) and loads only for those.
@@ -68,24 +65,6 @@ export class EvaluationApi {
     const subs = [on(FEEDBACK, shown.offering), on(SUMMARY, shown.student)];
     destroyed.onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
     return texts;
-  }
-
-  /** The reminders that hold. */
-  reminders(): Promise<CompletionReminders> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.getCompletionReminders, {})).then(
-      (r) => r.reminders!,
-    );
-  }
-
-  /** Saves the reminders; the ones that hold after the save and when the server saved them. */
-  async saveReminders(
-    idempotencyKey: string,
-    reminders: CompletionReminders,
-  ): Promise<{ reminders: CompletionReminders; savedAt: Date | undefined }> {
-    const r = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.saveCompletionReminders, { idempotencyKey, reminders }),
-    );
-    return { reminders: r.reminders!, savedAt: r.savedAt };
   }
 
   /** How far the completions of a coachee's epoch are. */

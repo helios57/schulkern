@@ -1,7 +1,7 @@
 // Package evaluation serves schulkern.epochs.v1.EvaluationService (slice 2F.10; REQ-CUST-ACAD-018; UJ-16.S52, S55, E45, UJ-15.S46,
-// E32, UJ-17.S91, E91): what happens after the completions of an epoch are entered. It knows which modules of a student's epoch take
+// E32): what happens after the completions of an epoch are entered. It knows which modules of a student's epoch take
 // a completion and which are open, tells the student and her coach once when nothing is open, the guardians when the coach asks for
-// it, whoever was not told on the first day of the next epoch, and reminds the teachers of what is open on the days the school sets.
+// it, whoever was not told on the first day of the next epoch, and reminds the teachers of what is open on three fixed days.
 package evaluation
 
 import (

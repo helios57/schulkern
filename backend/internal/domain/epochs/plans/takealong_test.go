@@ -447,7 +447,7 @@ func TestEpochPreparers(t *testing.T) {
 	if _, err := save(c.petra, made.Epoch.Id, dates(d(2027, 4, 26), d(2027, 4, 29)), ""); err != nil {
 		t.Errorf("she moves its days: %v", err)
 	}
-	if _, err := save(c.petra, made.Epoch.Id, dates(d(2027, 4, 19), d(2027, 4, 29)), "Absicht"); code(err) != codes.PermissionDenied || refusal(err) != "overlap" {
+	if _, err := save(c.petra, made.Epoch.Id, dates(d(2027, 4, 19), d(2027, 4, 29)), "Absicht"); code(err) != codes.FailedPrecondition || refusal(err) != "overlap" {
 		t.Errorf("she saves an overlap: %v", err)
 	}
 	// Epoch 2 has released offerings: its days are the school admin's.

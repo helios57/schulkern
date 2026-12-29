@@ -76,14 +76,6 @@ a{color:inherit}
 
     <section aria-label="Epochen des Schuljahres 2026/27">
       <div class="sk-sm sk-strong">Jahresplanung ab 17.08.2026</div>
-    <!-- Einstellung der Schule: Angebote nach Zeitfenstern für Kinder und Eltern (Standard: ein). Speichert beim Umschalten. -->
-    <section class="sk-card" aria-labelledby="ep-tt" style="display: flex; flex-direction: column; gap: 8px">
-      <h2 class="sk-h3" id="ep-tt">Angebote nach Zeitfenstern</h2>
-      <label class="sk-check"><input type="checkbox" checked>Für Kinder und Eltern zeigen</label>
-      <div class="sk-help">Unter «Module suchen» sehen sie alle Angebote ihrer Zeitraster nach Tag und Zeitfenster. Teilnehmende sehen sie nie.</div>
-      <div class="sk-xs sk-muted" role="status">Gespeichert.</div>
-    </section>
-
       <div style="overflow-x: auto">
         <table class="sk-table sk-table--cards">
           <thead>
@@ -101,7 +93,6 @@ a{color:inherit}
                   <span class="sk-stack">
                     <span class="{{e.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{e.icon}}"/></svg>{{e.state}}</span>
                     <sc-if value="{{e.closing}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>Abschlusswoche</span></sc-if>
-                    <sc-if value="{{e.ovr}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span></sc-if>
                   </span>
                 </td>
                 <td><button type="button" class="sk-btn" aria-pressed="{{e.on}}" aria-label="{{e.editLabel}}" style="flex: none; {{e.btnStyle}}" onClick="{{e.edit}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></td>
@@ -179,14 +170,7 @@ a{color:inherit}
             <div class="sk-banner" role="alert">
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
               <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
-                <div><span class="sk-strong">{{warnTitle}}</span> {{warnText}} Datum anpassen oder mit Begründung speichern.</div>
-                <div class="sk-field">
-                  <label class="sk-label" for="ep-reason">Begründung</label>
-                  <input class="sk-input" id="ep-reason" type="text" autocomplete="off" placeholder="z. B. Beschluss der Teamsitzung" value="{{reason}}" aria-invalid="{{errReason}}" onChange="{{setReason}}">
-                  <sc-if value="{{errReason}}" hint-placeholder-val="{{ false }}">
-                    <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ohne Begründung wird nicht gespeichert.</div>
-                  </sc-if>
-                </div>
+                <div><span class="sk-strong">{{warnTitle}}</span> {{warnText}} Datum anpassen.</div>
               </div>
             </div>
           </sc-if>
@@ -249,7 +233,7 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     const ep = (n, start, end, enFrom, enTo, clFrom, clTo, offers) => ({
-      n: n, start: start, end: end, enFrom: enFrom, enTo: enTo, enTime: '18:00', clFrom: clFrom, clTo: clTo, offers: offers, ovr: false
+      n: n, start: start, end: end, enFrom: enFrom, enTo: enTo, enTime: '18:00', clFrom: clFrom, clTo: clTo, offers: offers
     });
     const eps = [
       ep(1, '2026-08-17', '2026-10-09', '2026-06-15', '2026-06-26', '2026-10-05', '2026-10-09', 64),
@@ -260,7 +244,7 @@ class Component extends DCLogic {
     ];
     this.state = {
       eps: eps, sel: 3, form: Object.assign({}, eps[2]), touched: false,
-      reason: '', tried: false, status: '',
+      tried: false, status: '',
       copySrc: '2', copyStatus: ''
     };
   }
@@ -294,7 +278,7 @@ class Component extends DCLogic {
       if (today >= e.enFrom && today <= e.enTo) return 'open';
       return 'planned';
     };
-    const pick = (e) => () => up({ sel: e.n, form: Object.assign({}, e), reason: '', tried: false, status: '' });
+    const pick = (e) => () => up({ sel: e.n, form: Object.assign({}, e), tried: false, status: '' });
     const set = (k) => (ev) => up({ form: Object.assign({}, f, { [k]: ev.target.value }), tried: false, status: '' });
 
     const exists = st.eps.some((e) => e.n === f.n);
@@ -304,19 +288,17 @@ class Component extends DCLogic {
     const warn = !!hit;
     const from = hit ? (f.start > hit.start ? f.start : hit.start) : '';
     const to = hit ? (f.end < hit.end ? f.end : hit.end) : '';
-    const errReason = warn && st.tried && !st.reason.trim();
     const sources = st.eps.filter((o) => o.n !== f.n && o.offers > 0).reverse();
     const src = sources.find((o) => String(o.n) === st.copySrc) || sources[0];
 
     const save = () => {
       if (!f.start || !f.end) return up({ tried: true, status: 'Nicht gespeichert: Bitte Beginn und Ende angeben.' });
       if (errEnd || errClosing) return up({ tried: true, status: 'Nicht gespeichert: Bitte die markierten Daten korrigieren.' });
-      if (warn && !st.reason.trim()) return up({ tried: true, status: '' });
-      const saved = Object.assign({}, f, { ovr: warn });
+      if (warn) return up({ tried: true, status: 'Nicht gespeichert: Die Tage überschneiden sich mit einer anderen Epoche. Bitte das Datum anpassen.' });
+      const saved = Object.assign({}, f);
       const eps = exists ? st.eps.map((e) => (e.n === f.n ? saved : e)) : st.eps.concat([saved]);
       up({
-        eps: eps, form: saved, tried: false, reason: '',
-        status: warn ? 'Mit Begründung gespeichert um 14:02. Im Protokoll festgehalten.' : 'Gespeichert um 14:02.'
+        eps: eps, form: saved, tried: false, status: 'Gespeichert um 14:02.'
       });
     };
     const copy = () => {
@@ -346,7 +328,7 @@ class Component extends DCLogic {
           enrol: range(e.enFrom, e.enTo),
           closingRange: range(e.clFrom, e.clTo), closing: closingNow,
           offers: e.offers ? String(e.offers) : 'noch keine',
-          state: labels[s], chipCls: chips[s], icon: icons[s], ovr: e.ovr,
+          state: labels[s], chipCls: chips[s], icon: icons[s],
           on: on, editLabel: 'Epoche ' + e.n + ' bearbeiten', edit: pick(e),
           btnStyle: on ? 'border-color: var(--sk-primary); background: var(--sk-primary-soft); color: var(--sk-primary-text)' : ''
         };
@@ -354,8 +336,8 @@ class Component extends DCLogic {
       add: () => {
         const n = st.eps.length + 1;
         up({
-          sel: n, reason: '', tried: false, status: '',
-          form: { n: n, start: '', end: '', enFrom: '', enTo: '', enTime: '18:00', clFrom: '', clTo: '', offers: 0, ovr: false }
+          sel: n, tried: false, status: '',
+          form: { n: n, start: '', end: '', enFrom: '', enTo: '', enTime: '18:00', clFrom: '', clTo: '', offers: 0 }
         });
       },
       formTitle: exists ? 'Epoche ' + f.n + ' bearbeiten' : 'Epoche ' + f.n + ' hinzufügen',
@@ -367,13 +349,11 @@ class Component extends DCLogic {
       warn: warn,
       warnTitle: hit ? 'Überschneidung mit Epoche ' + hit.n + '.' : '',
       warnText: hit ? 'Epoche ' + f.n + ' (' + range(f.start, f.end) + ') und Epoche ' + hit.n + ' (' + range(hit.start, hit.end) + ') würden vom ' + dm(from) + ' bis ' + d(to) + ' gleichzeitig laufen.' : '',
-      reason: st.reason, errReason: errReason,
-      setReason: (ev) => up({ reason: ev.target.value }),
-      saveLabel: warn ? 'Trotzdem speichern' : 'Speichern',
+      saveLabel: 'Speichern',
       save: save,
       reset: () => {
         const e = st.eps.find((x) => x.n === f.n);
-        up({ form: e ? Object.assign({}, e) : Object.assign({}, st.eps[st.eps.length - 1]), sel: e ? e.n : st.eps.length, reason: '', tried: false, status: 'Änderungen verworfen.' });
+        up({ form: e ? Object.assign({}, e) : Object.assign({}, st.eps[st.eps.length - 1]), sel: e ? e.n : st.eps.length, tried: false, status: 'Änderungen verworfen.' });
       },
       status: st.status,
       sources: sources.map((o) => ({ n: String(o.n), label: 'Epoche ' + o.n + ' · ' + o.offers + ' Angebote' })),

@@ -1,6 +1,3 @@
-import { GrpcError, GrpcStatus } from 'nggorpc';
-import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n, I18nKey } from '../../../core/i18n/i18n';
 import type { ChipTone } from '../../../ui/chip';
@@ -53,60 +50,6 @@ export function percent(count: number, max: number): number {
 export function rulesText(i18n: I18n, n: number): string {
   if (n <= 0) return '';
   return i18n.t(n === 1 ? 'epochs.catalog.rules' : 'epochs.catalog.rules.many', { n });
-}
-
-/** "Neutrale Erinnerung an 3 Lernende gesendet, 06.10.2026, 14:02. 1 Coach …": the line under the plans. */
-export function reminderText(i18n: I18n, r: PlanReminder): string {
-  const d = r.sentOn;
-  const two = (n: number) => String(n).padStart(2, '0');
-  const params = {
-    n: r.students,
-    date: d ? `${two(d.day)}.${two(d.month)}.${d.year}` : '',
-    time: r.sentAt,
-    c: r.coaches,
-  };
-  if (r.students === 0) return i18n.t('epochs.enrol.reminded.only', params);
-  const first = i18n.t('epochs.enrol.reminded', params);
-  return r.coaches > 0 ? `${first} ${i18n.t('epochs.enrol.reminded.coaches', params)}` : first;
-}
-
-/**
- * Whether the reminder can go out: the epoch's window has opened and the epoch is not over (the server refuses any
- * other), and the server's count says somebody is reached.
- */
-export function canRemind(epoch: Epoch | undefined, students: number, coaches: number): boolean {
-  if (!epoch || epoch.state === EpochState.EPOCH_STATE_DONE) return false;
-  if (epoch.state === EpochState.EPOCH_STATE_PLANNED && !epoch.enrolmentClosed) return false;
-  return students + coaches > 0;
-}
-
-/** The figures a reminder was sent for: the same epoch and the same counts say there is nothing new to remind. */
-export function remindFigures(epochId: string, students: number, coaches: number): string {
-  return `${epochId}:${students}:${coaches}`;
-}
-
-/** The button names what is sent: the students, or (with none to reach) only the coaches. */
-export function remindLabel(i18n: I18n, students: number, coaches: number): string {
-  return students > 0
-    ? i18n.t('epochs.enrol.remind', { n: students })
-    : i18n.t('epochs.enrol.remind.coaches', { c: coaches });
-}
-
-/** The refusals of the reminder have their own message; anything else is the general one. */
-export function remindRefusal(error: unknown): I18nKey {
-  if (error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION) {
-    switch (error.message) {
-      case 'epoch_done':
-        return 'epochs.enrol.remind.epochDone';
-      case 'window_not_open':
-        return 'epochs.enrol.remind.windowNotOpen';
-      case 'recently_sent':
-        return 'epochs.enrol.remind.recentlySent';
-      case 'nobody':
-        return 'epochs.enrol.remind.nobody';
-    }
-  }
-  return 'epochs.enrol.remind.failed';
 }
 
 /** An offering below its minimum (*Unter Mindestgrösse*): the overview offers to cancel it (UJ-17.S40). */

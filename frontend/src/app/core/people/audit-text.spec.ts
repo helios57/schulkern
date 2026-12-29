@@ -105,22 +105,6 @@ describe('the texts of the audit trail', () => {
     expect(bare).toContain('people.audit.coaching.told');
   });
 
-  it('names the reminders of open completions before and after (slice 2F.10)', () => {
-    const change = entry({
-      action: 'SETTINGS_CHANGED',
-      override: false,
-      field: 'completion_reminders',
-      before: '{"count":2,"first":7,"second":14,"third":7}',
-      after: '{"count":0,"first":7,"second":14,"third":7}',
-    });
-    const t = text.change(change);
-    expect(t).toContain('people.audit.reminders.1{');
-    expect(t).toContain('people.audit.reminders.2{');
-    expect(t).not.toContain('people.audit.reminders.3');
-    expect(t).toContain('"after":"people.audit.reminders.none"');
-    expect(text.change({ ...change, before: 'x' })).toContain('"before":"people.audit.reminders.none"');
-  });
-
   it('shows the explanation of the module overview and what a report encloses (slice 9B.52)', () => {
     const change = entry({
       action: 'SETTINGS_CHANGED',

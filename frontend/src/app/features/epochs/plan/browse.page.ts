@@ -27,7 +27,6 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
 import { DAYS, artLabel, colourOf, date, epochLabel, slotText, windowText } from '../teacher/offering-labels';
-import { TimetableApi } from '../timetable/timetable.api';
 import { TimetableView } from '../timetable/timetable-view';
 import { PlanApi } from './plan.api';
 import {
@@ -116,7 +115,7 @@ interface Card {
  * state with *Entfernen*. The text and the filters live in the address, so a reload and the way back
  * from the planner (which keeps them in PlanApi) show the same list. The list loads again with every
  * live change of the offerings. *Nach Zeitfenstern* (?view=timetable; wish 356, UJ-15.S58) shows every offering of a time grid the
- * student sees by weekday and window, without participants, while the school shows it to families (UJ-17.S98).
+ * student sees by weekday and window, without participants.
  */
 @Component({
   selector: 'sk-browse-page',
@@ -132,7 +131,6 @@ interface Card {
     RemovedToast,
     WhoEnrols,
   ],
-  providers: [TimetableApi],
   templateUrl: './browse.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -165,10 +163,7 @@ export class BrowsePage {
   private asked = 0;
 
   protected readonly epoch = computed(() => this.answer()?.epoch);
-  private readonly timetables = inject(TimetableApi);
-  /** The school shows the timetable to families; without it there is only the list. */
-  protected readonly families = signal(false);
-  protected readonly timetable = computed(() => this.families() && this.params().get('view') === 'timetable');
+  protected readonly timetable = computed(() => this.params().get('view') === 'timetable');
   /** The timetable while it is on the screen: its PDF button stands in the head, where the one of the list does. */
   protected readonly table = viewChild(TimetableView);
   /** The time grid picked in the timetable; it starts over with another child. */
@@ -328,13 +323,6 @@ export class BrowsePage {
 
   constructor() {
     inject(WayBack).call(() => (this.timetable() ? this.i18n.t('plan.timetable.view.timetable') : ''));
-    effect(() => {
-      this.timetables.changes();
-      void this.timetables.families().then(
-        (on) => this.families.set(on),
-        (error: unknown) => console.warn('the timetable setting did not load', error),
-      );
-    });
     // The toast of a removal goes for good once the plan is bound: a plan sent back later shows no old removal (slice 2D.8).
     effect(() => {
       if (!this.canRemove()) untracked(() => this.removed.set([]));

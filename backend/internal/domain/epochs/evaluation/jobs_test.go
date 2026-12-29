@@ -7,11 +7,9 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
-	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
 // UJ-16.S52: 7 days after the closing week, 14 days after that and 7 days before the next epoch each teacher with an open completion gets
@@ -71,14 +69,12 @@ func TestThreeReminders(t *testing.T) {
 	check("later", 3, 3, "")
 }
 
-// The days follow the epoch and the setting: a next epoch that moves takes the third reminder and the notice with it, an earlier job
-// does nothing, and the setting says how many there are and when.
-func TestTheDaysFollowTheEpochAndTheSetting(t *testing.T) {
+// The days follow the epoch: a next epoch that moves takes the third reminder and the notice with it, and an earlier job does nothing.
+func TestTheDaysFollowTheEpoch(t *testing.T) {
 	s := newSite(t)
 	olivia := s.student("Olivia", "Nyffeler")
 	wood := s.offering("Holzwerkstatt III", 4, 1, 2, olivia)
 	wt, kid := s.teacherOf(wood), s.accountOf(olivia)
-	admin := s.staff(authz.RoleSchoolAdmin)
 	s.saveEpoch(2, 0)
 	// Epoch 3 starts two days later: the third reminder is on the 30th, the notice on the 6th.
 	s.saveEpoch(3, 2)
@@ -89,46 +85,15 @@ func TestTheDaysFollowTheEpochAndTheSetting(t *testing.T) {
 	if n := s.told(evaluation.KindCompletionsOpen, wt); n != 1 {
 		t.Fatalf("a job for a day that moved: %d reminders", n)
 	}
-	// Two reminders, the second 10 days after the first (4 January): the third is gone, the second not yet due.
-	if _, err := s.svc.SaveCompletionReminders(admin, &epochsv1.SaveCompletionRemindersRequest{IdempotencyKey: key(),
-		Reminders: &epochsv1.CompletionReminders{Count: 2, FirstDays: 7, SecondDays: 10, ThirdDays: 0}}); err != nil {
-		t.Fatal(err)
-	}
 	s.at(2026, 12, 30, 6)
 	s.run()
-	if n := s.told(evaluation.KindCompletionsOpen, wt); n != 1 {
-		t.Fatalf("the third reminder of two: %d", n)
-	}
-	s.at(2027, 1, 4, 6)
-	s.run()
 	if s.told(evaluation.KindCompletionsOpen, wt) != 2 || s.told(evaluation.KindCompletionsDone, kid) != 0 {
-		t.Fatalf("4 January: %d reminders, %d notices", s.told(evaluation.KindCompletionsOpen, wt), s.told(evaluation.KindCompletionsDone, kid))
+		t.Fatalf("30 December: %d reminders, %d notices", s.told(evaluation.KindCompletionsOpen, wt), s.told(evaluation.KindCompletionsDone, kid))
 	}
 	s.at(2027, 1, 6, 6)
 	s.run()
 	if s.told(evaluation.KindCompletionsDone, kid) != 1 {
 		t.Fatal("no notice on the first day of the next epoch")
-	}
-}
-
-// UJ-17.S91: the setting moves the first reminder. An earlier day sends once and the job of the old day nothing more; a later day sends nothing on
-// the old one.
-func TestTheFirstReminderMoves(t *testing.T) {
-	for days, want := range map[int32][]int{5: {1, 1, 1}, 9: {0, 0, 1}} {
-		s := newSite(t)
-		teacher := s.teacherOf(s.offering("Holzwerkstatt III", 4, 1, 2, s.student("Olivia", "Nyffeler")))
-		s.saveEpoch(2, 0) // queues the job of 25 December, 7 days after the closing week
-		if _, err := s.svc.SaveCompletionReminders(s.staff(authz.RoleSchoolAdmin), &epochsv1.SaveCompletionRemindersRequest{IdempotencyKey: key(),
-			Reminders: &epochsv1.CompletionReminders{Count: 1, FirstDays: days}}); err != nil {
-			t.Fatal(err)
-		}
-		for i, on := range []int{23, 25, 27} {
-			s.at(2026, 12, on, 6)
-			s.run()
-			if got := s.told(evaluation.KindCompletionsOpen, teacher); got != want[i] {
-				t.Errorf("%d days after the closing week, on %d December: %d reminders, want %d", days, on, got, want[i])
-			}
-		}
 	}
 }
 
@@ -159,14 +124,12 @@ func TestTheNextEpochSavedLate(t *testing.T) {
 	}
 }
 
-// Two reminders whose days fall together are one: the setting puts the third on the day of the first.
+// Two reminders whose days fall together are one: the next epoch begins on 1 January, so the third is due on the day of the first.
 func TestTwoRemindersOnOneDay(t *testing.T) {
 	s := newSite(t)
 	wood := s.offering("Holzwerkstatt III", 4, 1, 2, s.student("Olivia", "Nyffeler"))
-	if _, err := s.svc.SaveCompletionReminders(s.staff(authz.RoleSchoolAdmin), &epochsv1.SaveCompletionRemindersRequest{IdempotencyKey: key(),
-		Reminders: &epochsv1.CompletionReminders{Count: 3, FirstDays: 7, SecondDays: 14, ThirdDays: 10}}); err != nil {
-		t.Fatal(err)
-	}
+	s.saveEpoch(2, 0)
+	s.saveEpoch(3, -3)
 	s.at(2026, 12, 25, 6)
 	s.run()
 	if n := s.told(evaluation.KindCompletionsOpen, s.teacherOf(wood)); n != 1 {
@@ -339,97 +302,6 @@ func TestJobsThatDoNothingOrFail(t *testing.T) {
 	s.exec(`DELETE FROM epochs WHERE epoch_id = $1::uuid`, s.epoch(2))
 	if err := handlers[catalog.JobCompletionReminder1](ctx, jobs.Job{Payload: first}); err != nil {
 		t.Errorf("an epoch that is gone: %v", err)
-	}
-}
-
-// UJ-17.S91, E91: the defaults hold until the school admin saves others; a save is checked, audited once and seen live, a repeat and an
-// unchanged save write nothing, and nobody else saves.
-func TestCompletionReminderSettings(t *testing.T) {
-	s := newSite(t)
-	admin, teacher := s.staff(authz.RoleSchoolAdmin), s.staff(authz.RoleTeacher)
-	read := func() *epochsv1.CompletionReminders {
-		t.Helper()
-		r, err := s.svc.GetCompletionReminders(teacher, &epochsv1.GetCompletionRemindersRequest{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return r.Reminders
-	}
-	if r := read(); r.Count != 3 || r.FirstDays != 7 || r.SecondDays != 14 || r.ThirdDays != 7 {
-		t.Fatalf("the defaults: %v", r)
-	}
-	save := func(ctx context.Context, k string, count, first, second, third int32) error {
-		_, err := s.svc.SaveCompletionReminders(ctx, &epochsv1.SaveCompletionRemindersRequest{IdempotencyKey: k,
-			Reminders: &epochsv1.CompletionReminders{Count: count, FirstDays: first, SecondDays: second, ThirdDays: third, RowVersion: read().RowVersion}})
-		return err
-	}
-	for _, c := range []struct {
-		count, first, second, third int32
-		says                        string
-	}{{4, 7, 7, 7, "count"}, {-1, 7, 7, 7, "count"}, {1, 0, 7, 7, "first_days"}, {2, 7, 100, 7, "second_days"}, {3, 7, 7, 0, "third_days"}} {
-		if err := save(admin, key(), c.count, c.first, c.second, c.third); code(err) != codes.InvalidArgument || says(err) != c.says {
-			t.Errorf("%+v: %v", c, err)
-		}
-	}
-	for _, role := range []authz.Role{authz.RoleTeacher, authz.RoleSecretary, authz.RoleGuardian} {
-		if err := save(s.staff(role), key(), 1, 7, 7, 7); code(err) != codes.PermissionDenied {
-			t.Errorf("%v saves: %v", role, err)
-		}
-	}
-	if err := save(context.Background(), key(), 1, 7, 7, 7); code(err) != codes.Unauthenticated {
-		t.Errorf("no session: %v", err)
-	}
-	if _, err := s.svc.GetCompletionReminders(context.Background(), nil); code(err) != codes.Unauthenticated {
-		t.Errorf("reading without a session: %v", err)
-	}
-	quiet := s.n(`SELECT count(*) FROM notifications`)
-	k := key()
-	for range 2 {
-		if err := save(admin, k, 2, 5, 10, 0); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := save(admin, key(), 2, 5, 10, 0); err != nil {
-		t.Fatal(err)
-	}
-	// The days of the third reminder stay as they were for the day it is wanted again.
-	if r := read(); r.Count != 2 || r.FirstDays != 5 || r.SecondDays != 10 || r.ThirdDays != 7 {
-		t.Errorf("saved: %v", r)
-	}
-	if n := s.n(`SELECT count(*) FROM admin_audit_log WHERE field = $1`, evaluation.RemindersAuditField); n != 1 {
-		t.Errorf("%d audit rows", n)
-	}
-	if s.n(`SELECT count(*) FROM domain_events WHERE type = $1`, evaluation.RemindersEventType) != 1 || s.n(`SELECT count(*) FROM notifications`) != quiet {
-		t.Error("one live event and no notice")
-	}
-	for _, table := range []string{"background_jobs", "domain_events", "processed_commands"} {
-		unplant := s.plant(table, "INSERT")
-		if err := save(admin, key(), 3, 9, 9, 9); code(err) != codes.Internal {
-			t.Errorf("%s failing: %v", table, err)
-		}
-		unplant()
-	}
-	if err := save(admin, key(), 0, 0, 0, 0); err != nil {
-		t.Fatal(err)
-	}
-	if r := read(); r.Count != 0 {
-		t.Errorf("no reminders: %v", r)
-	}
-	// Two people changed the setting: the older form is refused and nothing is lost; what holds already is never refused.
-	seen := read()
-	if err := save(admin, key(), 1, 5, 0, 0); err != nil {
-		t.Fatal(err)
-	}
-	late := func(count int32) error {
-		_, err := s.svc.SaveCompletionReminders(admin, &epochsv1.SaveCompletionRemindersRequest{IdempotencyKey: key(),
-			Reminders: &epochsv1.CompletionReminders{Count: count, FirstDays: 5, SecondDays: 9, RowVersion: seen.RowVersion}})
-		return err
-	}
-	if err := late(2); code(err) != codes.Aborted || says(err) != "stale" || read().Count != 1 {
-		t.Errorf("an older form: %v, %v", err, read())
-	}
-	if err := late(1); err != nil {
-		t.Errorf("an older form with what holds: %v", err)
 	}
 }
 

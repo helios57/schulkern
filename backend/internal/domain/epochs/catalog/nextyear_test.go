@@ -126,8 +126,8 @@ func TestEpochsOfTheNextYear(t *testing.T) {
 	if out, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: second}); err != nil || out.Epoch.Number != 2 {
 		t.Errorf("a second epoch: %v %v", out, err)
 	}
-	// An epoch that overlaps another one of the same year warns as ever.
-	if out, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYearDates(20, 30)}); err != nil || len(out.Warnings) != 1 || out.Epoch != nil {
+	// An epoch that overlaps another one of the same year is refused there too.
+	if out, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYearDates(20, 30)}); code(err) != codes.FailedPrecondition || msg(err) != "overlap" {
 		t.Errorf("an overlap in the next year: %v %v", out, err)
 	}
 

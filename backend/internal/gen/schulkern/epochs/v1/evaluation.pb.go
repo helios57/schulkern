@@ -1,6 +1,5 @@
 // The messages of EvaluationService (PROTO-CONTRACTS §3, epochs.v1): what the school sets and what the coach does around the
-// completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018; UJ-16.S52, S55, E45, UJ-15.S46, E32, UJ-17.S91, E91; boards SettingsSchool
-// and CoachPlans): the reminders of open completions as a setting of the school, how far the completions of a coachee's epoch are, and
+// completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018; UJ-16.S52, S55, E45, UJ-15.S46, E32; board CoachPlans): how far the completions of a coachee's epoch are, and
 // *Eltern benachrichtigen*. Slice 2F.12 adds the evaluation of each level and the feedback of an offering (REQ-CUST-ACAD-051;
 // UJ-17.S89, E73, UJ-16.S53, E42, E43; boards SettingsSchool, TeacherModule and CoachPlans), slice 2F.13 the year summary of a module
 // that the *Jahresbericht* prints (REQ-CUST-ACAD-052; UJ-16.S54, E44).
@@ -87,318 +86,6 @@ func (LevelEvaluationMode) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{0}
 }
 
-// The reminders a teacher with open completions gets after an epoch.
-type CompletionReminders struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// How many reminders there are, 0 to 3; the first ones count.
-	Count int32 `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
-	// The first reminder: days after the last day of the closing week, 1 to 99.
-	FirstDays int32 `protobuf:"varint,2,opt,name=first_days,json=firstDays,proto3" json:"first_days,omitempty"`
-	// The second reminder: days after the first, 1 to 99.
-	SecondDays int32 `protobuf:"varint,3,opt,name=second_days,json=secondDays,proto3" json:"second_days,omitempty"`
-	// The third reminder: days before the first day of the next epoch, 1 to 99.
-	ThirdDays int32 `protobuf:"varint,4,opt,name=third_days,json=thirdDays,proto3" json:"third_days,omitempty"`
-	// The version of the saved setting, 0 while none is saved; a save sends the one it read.
-	RowVersion    int64 `protobuf:"varint,5,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CompletionReminders) Reset() {
-	*x = CompletionReminders{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CompletionReminders) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CompletionReminders) ProtoMessage() {}
-
-func (x *CompletionReminders) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CompletionReminders.ProtoReflect.Descriptor instead.
-func (*CompletionReminders) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *CompletionReminders) GetCount() int32 {
-	if x != nil {
-		return x.Count
-	}
-	return 0
-}
-
-func (x *CompletionReminders) GetFirstDays() int32 {
-	if x != nil {
-		return x.FirstDays
-	}
-	return 0
-}
-
-func (x *CompletionReminders) GetSecondDays() int32 {
-	if x != nil {
-		return x.SecondDays
-	}
-	return 0
-}
-
-func (x *CompletionReminders) GetThirdDays() int32 {
-	if x != nil {
-		return x.ThirdDays
-	}
-	return 0
-}
-
-func (x *CompletionReminders) GetRowVersion() int64 {
-	if x != nil {
-		return x.RowVersion
-	}
-	return 0
-}
-
-// Asks for the reminders of the school.
-type GetCompletionRemindersRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetCompletionRemindersRequest) Reset() {
-	*x = GetCompletionRemindersRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetCompletionRemindersRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetCompletionRemindersRequest) ProtoMessage() {}
-
-func (x *GetCompletionRemindersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetCompletionRemindersRequest.ProtoReflect.Descriptor instead.
-func (*GetCompletionRemindersRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{1}
-}
-
-// The reminders of the school.
-type GetCompletionRemindersResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The reminders that hold.
-	Reminders     *CompletionReminders `protobuf:"bytes,1,opt,name=reminders,proto3" json:"reminders,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetCompletionRemindersResponse) Reset() {
-	*x = GetCompletionRemindersResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetCompletionRemindersResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetCompletionRemindersResponse) ProtoMessage() {}
-
-func (x *GetCompletionRemindersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetCompletionRemindersResponse.ProtoReflect.Descriptor instead.
-func (*GetCompletionRemindersResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *GetCompletionRemindersResponse) GetReminders() *CompletionReminders {
-	if x != nil {
-		return x.Reminders
-	}
-	return nil
-}
-
-// Asks to save the reminders of the school.
-type SaveCompletionRemindersRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
-	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The reminders; the days of a reminder beyond the count are kept as they are saved and not checked.
-	Reminders     *CompletionReminders `protobuf:"bytes,2,opt,name=reminders,proto3" json:"reminders,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SaveCompletionRemindersRequest) Reset() {
-	*x = SaveCompletionRemindersRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SaveCompletionRemindersRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SaveCompletionRemindersRequest) ProtoMessage() {}
-
-func (x *SaveCompletionRemindersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SaveCompletionRemindersRequest.ProtoReflect.Descriptor instead.
-func (*SaveCompletionRemindersRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *SaveCompletionRemindersRequest) GetIdempotencyKey() string {
-	if x != nil {
-		return x.IdempotencyKey
-	}
-	return ""
-}
-
-func (x *SaveCompletionRemindersRequest) GetReminders() *CompletionReminders {
-	if x != nil {
-		return x.Reminders
-	}
-	return nil
-}
-
-// The reminders after the call.
-type SaveCompletionRemindersResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The reminders that hold.
-	Reminders *CompletionReminders `protobuf:"bytes,1,opt,name=reminders,proto3" json:"reminders,omitempty"`
-	// When they were saved.
-	SavedAt       *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=saved_at,json=savedAt,proto3" json:"saved_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SaveCompletionRemindersResponse) Reset() {
-	*x = SaveCompletionRemindersResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SaveCompletionRemindersResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SaveCompletionRemindersResponse) ProtoMessage() {}
-
-func (x *SaveCompletionRemindersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SaveCompletionRemindersResponse.ProtoReflect.Descriptor instead.
-func (*SaveCompletionRemindersResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *SaveCompletionRemindersResponse) GetReminders() *CompletionReminders {
-	if x != nil {
-		return x.Reminders
-	}
-	return nil
-}
-
-func (x *SaveCompletionRemindersResponse) GetSavedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.SavedAt
-	}
-	return nil
-}
-
-// The live event of a change of the reminders (scope school); no content.
-type CompletionRemindersChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CompletionRemindersChanged) Reset() {
-	*x = CompletionRemindersChanged{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CompletionRemindersChanged) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CompletionRemindersChanged) ProtoMessage() {}
-
-func (x *CompletionRemindersChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CompletionRemindersChanged.ProtoReflect.Descriptor instead.
-func (*CompletionRemindersChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{5}
-}
-
 // How far the completions of one student's epoch are.
 type CompletionProgress struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -433,7 +120,7 @@ type CompletionProgress struct {
 
 func (x *CompletionProgress) Reset() {
 	*x = CompletionProgress{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -445,7 +132,7 @@ func (x *CompletionProgress) String() string {
 func (*CompletionProgress) ProtoMessage() {}
 
 func (x *CompletionProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -458,7 +145,7 @@ func (x *CompletionProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompletionProgress.ProtoReflect.Descriptor instead.
 func (*CompletionProgress) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *CompletionProgress) GetStudentId() string {
@@ -558,7 +245,7 @@ type GetCompletionProgressRequest struct {
 
 func (x *GetCompletionProgressRequest) Reset() {
 	*x = GetCompletionProgressRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -570,7 +257,7 @@ func (x *GetCompletionProgressRequest) String() string {
 func (*GetCompletionProgressRequest) ProtoMessage() {}
 
 func (x *GetCompletionProgressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -583,7 +270,7 @@ func (x *GetCompletionProgressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCompletionProgressRequest.ProtoReflect.Descriptor instead.
 func (*GetCompletionProgressRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *GetCompletionProgressRequest) GetStudentId() string {
@@ -611,7 +298,7 @@ type GetCompletionProgressResponse struct {
 
 func (x *GetCompletionProgressResponse) Reset() {
 	*x = GetCompletionProgressResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -623,7 +310,7 @@ func (x *GetCompletionProgressResponse) String() string {
 func (*GetCompletionProgressResponse) ProtoMessage() {}
 
 func (x *GetCompletionProgressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -636,7 +323,7 @@ func (x *GetCompletionProgressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCompletionProgressResponse.ProtoReflect.Descriptor instead.
 func (*GetCompletionProgressResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetCompletionProgressResponse) GetProgress() *CompletionProgress {
@@ -661,7 +348,7 @@ type NotifyParentsRequest struct {
 
 func (x *NotifyParentsRequest) Reset() {
 	*x = NotifyParentsRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -673,7 +360,7 @@ func (x *NotifyParentsRequest) String() string {
 func (*NotifyParentsRequest) ProtoMessage() {}
 
 func (x *NotifyParentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -686,7 +373,7 @@ func (x *NotifyParentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotifyParentsRequest.ProtoReflect.Descriptor instead.
 func (*NotifyParentsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *NotifyParentsRequest) GetIdempotencyKey() string {
@@ -721,7 +408,7 @@ type NotifyParentsResponse struct {
 
 func (x *NotifyParentsResponse) Reset() {
 	*x = NotifyParentsResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -733,7 +420,7 @@ func (x *NotifyParentsResponse) String() string {
 func (*NotifyParentsResponse) ProtoMessage() {}
 
 func (x *NotifyParentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -746,7 +433,7 @@ func (x *NotifyParentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotifyParentsResponse.ProtoReflect.Descriptor instead.
 func (*NotifyParentsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *NotifyParentsResponse) GetProgress() *CompletionProgress {
@@ -769,7 +456,7 @@ type CompletionProgressChanged struct {
 
 func (x *CompletionProgressChanged) Reset() {
 	*x = CompletionProgressChanged{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -781,7 +468,7 @@ func (x *CompletionProgressChanged) String() string {
 func (*CompletionProgressChanged) ProtoMessage() {}
 
 func (x *CompletionProgressChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -794,7 +481,7 @@ func (x *CompletionProgressChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompletionProgressChanged.ProtoReflect.Descriptor instead.
 func (*CompletionProgressChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CompletionProgressChanged) GetStudentId() string {
@@ -828,7 +515,7 @@ type LevelEvaluation struct {
 
 func (x *LevelEvaluation) Reset() {
 	*x = LevelEvaluation{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -840,7 +527,7 @@ func (x *LevelEvaluation) String() string {
 func (*LevelEvaluation) ProtoMessage() {}
 
 func (x *LevelEvaluation) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -853,7 +540,7 @@ func (x *LevelEvaluation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LevelEvaluation.ProtoReflect.Descriptor instead.
 func (*LevelEvaluation) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *LevelEvaluation) GetLevelId() string {
@@ -893,7 +580,7 @@ type ListLevelEvaluationsRequest struct {
 
 func (x *ListLevelEvaluationsRequest) Reset() {
 	*x = ListLevelEvaluationsRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -905,7 +592,7 @@ func (x *ListLevelEvaluationsRequest) String() string {
 func (*ListLevelEvaluationsRequest) ProtoMessage() {}
 
 func (x *ListLevelEvaluationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -918,7 +605,7 @@ func (x *ListLevelEvaluationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLevelEvaluationsRequest.ProtoReflect.Descriptor instead.
 func (*ListLevelEvaluationsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{7}
 }
 
 // The evaluation of every level.
@@ -932,7 +619,7 @@ type ListLevelEvaluationsResponse struct {
 
 func (x *ListLevelEvaluationsResponse) Reset() {
 	*x = ListLevelEvaluationsResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -944,7 +631,7 @@ func (x *ListLevelEvaluationsResponse) String() string {
 func (*ListLevelEvaluationsResponse) ProtoMessage() {}
 
 func (x *ListLevelEvaluationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -957,7 +644,7 @@ func (x *ListLevelEvaluationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLevelEvaluationsResponse.ProtoReflect.Descriptor instead.
 func (*ListLevelEvaluationsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListLevelEvaluationsResponse) GetLevels() []*LevelEvaluation {
@@ -984,7 +671,7 @@ type SaveLevelEvaluationRequest struct {
 
 func (x *SaveLevelEvaluationRequest) Reset() {
 	*x = SaveLevelEvaluationRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -996,7 +683,7 @@ func (x *SaveLevelEvaluationRequest) String() string {
 func (*SaveLevelEvaluationRequest) ProtoMessage() {}
 
 func (x *SaveLevelEvaluationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1009,7 +696,7 @@ func (x *SaveLevelEvaluationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveLevelEvaluationRequest.ProtoReflect.Descriptor instead.
 func (*SaveLevelEvaluationRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SaveLevelEvaluationRequest) GetIdempotencyKey() string {
@@ -1046,7 +733,7 @@ type SaveLevelEvaluationResponse struct {
 
 func (x *SaveLevelEvaluationResponse) Reset() {
 	*x = SaveLevelEvaluationResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1058,7 +745,7 @@ func (x *SaveLevelEvaluationResponse) String() string {
 func (*SaveLevelEvaluationResponse) ProtoMessage() {}
 
 func (x *SaveLevelEvaluationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1071,7 +758,7 @@ func (x *SaveLevelEvaluationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveLevelEvaluationResponse.ProtoReflect.Descriptor instead.
 func (*SaveLevelEvaluationResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SaveLevelEvaluationResponse) GetLevels() []*LevelEvaluation {
@@ -1097,7 +784,7 @@ type LevelEvaluationsChanged struct {
 
 func (x *LevelEvaluationsChanged) Reset() {
 	*x = LevelEvaluationsChanged{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1109,7 +796,7 @@ func (x *LevelEvaluationsChanged) String() string {
 func (*LevelEvaluationsChanged) ProtoMessage() {}
 
 func (x *LevelEvaluationsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1122,7 +809,7 @@ func (x *LevelEvaluationsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LevelEvaluationsChanged.ProtoReflect.Descriptor instead.
 func (*LevelEvaluationsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{11}
 }
 
 // Asks whether a student has completions.
@@ -1136,7 +823,7 @@ type GetMyEvaluationRequest struct {
 
 func (x *GetMyEvaluationRequest) Reset() {
 	*x = GetMyEvaluationRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1148,7 +835,7 @@ func (x *GetMyEvaluationRequest) String() string {
 func (*GetMyEvaluationRequest) ProtoMessage() {}
 
 func (x *GetMyEvaluationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1161,7 +848,7 @@ func (x *GetMyEvaluationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyEvaluationRequest.ProtoReflect.Descriptor instead.
 func (*GetMyEvaluationRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetMyEvaluationRequest) GetStudentId() string {
@@ -1182,7 +869,7 @@ type GetMyEvaluationResponse struct {
 
 func (x *GetMyEvaluationResponse) Reset() {
 	*x = GetMyEvaluationResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1194,7 +881,7 @@ func (x *GetMyEvaluationResponse) String() string {
 func (*GetMyEvaluationResponse) ProtoMessage() {}
 
 func (x *GetMyEvaluationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1207,7 +894,7 @@ func (x *GetMyEvaluationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyEvaluationResponse.ProtoReflect.Descriptor instead.
 func (*GetMyEvaluationResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetMyEvaluationResponse) GetCompletions() bool {
@@ -1244,7 +931,7 @@ type FeedbackRow struct {
 
 func (x *FeedbackRow) Reset() {
 	*x = FeedbackRow{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1256,7 +943,7 @@ func (x *FeedbackRow) String() string {
 func (*FeedbackRow) ProtoMessage() {}
 
 func (x *FeedbackRow) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1269,7 +956,7 @@ func (x *FeedbackRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedbackRow.ProtoReflect.Descriptor instead.
 func (*FeedbackRow) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *FeedbackRow) GetStudentId() string {
@@ -1364,7 +1051,7 @@ type OfferingFeedback struct {
 
 func (x *OfferingFeedback) Reset() {
 	*x = OfferingFeedback{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[21]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1376,7 +1063,7 @@ func (x *OfferingFeedback) String() string {
 func (*OfferingFeedback) ProtoMessage() {}
 
 func (x *OfferingFeedback) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[21]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1389,7 +1076,7 @@ func (x *OfferingFeedback) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OfferingFeedback.ProtoReflect.Descriptor instead.
 func (*OfferingFeedback) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *OfferingFeedback) GetOfferingId() string {
@@ -1473,7 +1160,7 @@ type GetOfferingFeedbackRequest struct {
 
 func (x *GetOfferingFeedbackRequest) Reset() {
 	*x = GetOfferingFeedbackRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[22]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1485,7 +1172,7 @@ func (x *GetOfferingFeedbackRequest) String() string {
 func (*GetOfferingFeedbackRequest) ProtoMessage() {}
 
 func (x *GetOfferingFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[22]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1498,7 +1185,7 @@ func (x *GetOfferingFeedbackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOfferingFeedbackRequest.ProtoReflect.Descriptor instead.
 func (*GetOfferingFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetOfferingFeedbackRequest) GetOfferingId() string {
@@ -1519,7 +1206,7 @@ type GetOfferingFeedbackResponse struct {
 
 func (x *GetOfferingFeedbackResponse) Reset() {
 	*x = GetOfferingFeedbackResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[23]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1531,7 +1218,7 @@ func (x *GetOfferingFeedbackResponse) String() string {
 func (*GetOfferingFeedbackResponse) ProtoMessage() {}
 
 func (x *GetOfferingFeedbackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[23]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1544,7 +1231,7 @@ func (x *GetOfferingFeedbackResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOfferingFeedbackResponse.ProtoReflect.Descriptor instead.
 func (*GetOfferingFeedbackResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetOfferingFeedbackResponse) GetFeedback() *OfferingFeedback {
@@ -1569,7 +1256,7 @@ type FeedbackEntry struct {
 
 func (x *FeedbackEntry) Reset() {
 	*x = FeedbackEntry{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[24]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1581,7 +1268,7 @@ func (x *FeedbackEntry) String() string {
 func (*FeedbackEntry) ProtoMessage() {}
 
 func (x *FeedbackEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[24]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1594,7 +1281,7 @@ func (x *FeedbackEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedbackEntry.ProtoReflect.Descriptor instead.
 func (*FeedbackEntry) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *FeedbackEntry) GetStudentId() string {
@@ -1637,7 +1324,7 @@ type SaveOfferingFeedbackRequest struct {
 
 func (x *SaveOfferingFeedbackRequest) Reset() {
 	*x = SaveOfferingFeedbackRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[25]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1649,7 +1336,7 @@ func (x *SaveOfferingFeedbackRequest) String() string {
 func (*SaveOfferingFeedbackRequest) ProtoMessage() {}
 
 func (x *SaveOfferingFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[25]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1662,7 +1349,7 @@ func (x *SaveOfferingFeedbackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveOfferingFeedbackRequest.ProtoReflect.Descriptor instead.
 func (*SaveOfferingFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SaveOfferingFeedbackRequest) GetIdempotencyKey() string {
@@ -1711,7 +1398,7 @@ type SaveOfferingFeedbackResponse struct {
 
 func (x *SaveOfferingFeedbackResponse) Reset() {
 	*x = SaveOfferingFeedbackResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[26]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1723,7 +1410,7 @@ func (x *SaveOfferingFeedbackResponse) String() string {
 func (*SaveOfferingFeedbackResponse) ProtoMessage() {}
 
 func (x *SaveOfferingFeedbackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[26]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1736,7 +1423,7 @@ func (x *SaveOfferingFeedbackResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveOfferingFeedbackResponse.ProtoReflect.Descriptor instead.
 func (*SaveOfferingFeedbackResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SaveOfferingFeedbackResponse) GetFeedback() *OfferingFeedback {
@@ -1757,7 +1444,7 @@ type OfferingFeedbackChanged struct {
 
 func (x *OfferingFeedbackChanged) Reset() {
 	*x = OfferingFeedbackChanged{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[27]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1769,7 +1456,7 @@ func (x *OfferingFeedbackChanged) String() string {
 func (*OfferingFeedbackChanged) ProtoMessage() {}
 
 func (x *OfferingFeedbackChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[27]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1782,7 +1469,7 @@ func (x *OfferingFeedbackChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OfferingFeedbackChanged.ProtoReflect.Descriptor instead.
 func (*OfferingFeedbackChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *OfferingFeedbackChanged) GetOfferingId() string {
@@ -1805,7 +1492,7 @@ type GetStudentFeedbackRequest struct {
 
 func (x *GetStudentFeedbackRequest) Reset() {
 	*x = GetStudentFeedbackRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[28]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1817,7 +1504,7 @@ func (x *GetStudentFeedbackRequest) String() string {
 func (*GetStudentFeedbackRequest) ProtoMessage() {}
 
 func (x *GetStudentFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[28]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1830,7 +1517,7 @@ func (x *GetStudentFeedbackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStudentFeedbackRequest.ProtoReflect.Descriptor instead.
 func (*GetStudentFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetStudentFeedbackRequest) GetStudentId() string {
@@ -1866,7 +1553,7 @@ type StudentFeedback struct {
 
 func (x *StudentFeedback) Reset() {
 	*x = StudentFeedback{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[29]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1878,7 +1565,7 @@ func (x *StudentFeedback) String() string {
 func (*StudentFeedback) ProtoMessage() {}
 
 func (x *StudentFeedback) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[29]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1891,7 +1578,7 @@ func (x *StudentFeedback) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentFeedback.ProtoReflect.Descriptor instead.
 func (*StudentFeedback) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *StudentFeedback) GetOfferingId() string {
@@ -1944,7 +1631,7 @@ type GetStudentFeedbackResponse struct {
 
 func (x *GetStudentFeedbackResponse) Reset() {
 	*x = GetStudentFeedbackResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[30]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1956,7 +1643,7 @@ func (x *GetStudentFeedbackResponse) String() string {
 func (*GetStudentFeedbackResponse) ProtoMessage() {}
 
 func (x *GetStudentFeedbackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[30]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1969,7 +1656,7 @@ func (x *GetStudentFeedbackResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStudentFeedbackResponse.ProtoReflect.Descriptor instead.
 func (*GetStudentFeedbackResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GetStudentFeedbackResponse) GetMode() LevelEvaluationMode {
@@ -2012,7 +1699,7 @@ type EpochFeedback struct {
 
 func (x *EpochFeedback) Reset() {
 	*x = EpochFeedback{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[31]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2024,7 +1711,7 @@ func (x *EpochFeedback) String() string {
 func (*EpochFeedback) ProtoMessage() {}
 
 func (x *EpochFeedback) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[31]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2037,7 +1724,7 @@ func (x *EpochFeedback) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EpochFeedback.ProtoReflect.Descriptor instead.
 func (*EpochFeedback) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *EpochFeedback) GetEpochNumber() int32 {
@@ -2115,7 +1802,7 @@ type YearSummary struct {
 
 func (x *YearSummary) Reset() {
 	*x = YearSummary{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[32]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2127,7 +1814,7 @@ func (x *YearSummary) String() string {
 func (*YearSummary) ProtoMessage() {}
 
 func (x *YearSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[32]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2140,7 +1827,7 @@ func (x *YearSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearSummary.ProtoReflect.Descriptor instead.
 func (*YearSummary) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *YearSummary) GetStudentId() string {
@@ -2261,7 +1948,7 @@ type GetYearSummaryRequest struct {
 
 func (x *GetYearSummaryRequest) Reset() {
 	*x = GetYearSummaryRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[33]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2273,7 +1960,7 @@ func (x *GetYearSummaryRequest) String() string {
 func (*GetYearSummaryRequest) ProtoMessage() {}
 
 func (x *GetYearSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[33]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2286,7 +1973,7 @@ func (x *GetYearSummaryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearSummaryRequest.ProtoReflect.Descriptor instead.
 func (*GetYearSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{33}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetYearSummaryRequest) GetStudentId() string {
@@ -2314,7 +2001,7 @@ type GetYearSummaryResponse struct {
 
 func (x *GetYearSummaryResponse) Reset() {
 	*x = GetYearSummaryResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[34]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2326,7 +2013,7 @@ func (x *GetYearSummaryResponse) String() string {
 func (*GetYearSummaryResponse) ProtoMessage() {}
 
 func (x *GetYearSummaryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[34]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2339,7 +2026,7 @@ func (x *GetYearSummaryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearSummaryResponse.ProtoReflect.Descriptor instead.
 func (*GetYearSummaryResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{34}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetYearSummaryResponse) GetSummary() *YearSummary {
@@ -2370,7 +2057,7 @@ type SaveYearSummaryRequest struct {
 
 func (x *SaveYearSummaryRequest) Reset() {
 	*x = SaveYearSummaryRequest{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[35]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2382,7 +2069,7 @@ func (x *SaveYearSummaryRequest) String() string {
 func (*SaveYearSummaryRequest) ProtoMessage() {}
 
 func (x *SaveYearSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[35]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2395,7 +2082,7 @@ func (x *SaveYearSummaryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveYearSummaryRequest.ProtoReflect.Descriptor instead.
 func (*SaveYearSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{35}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SaveYearSummaryRequest) GetIdempotencyKey() string {
@@ -2451,7 +2138,7 @@ type SaveYearSummaryResponse struct {
 
 func (x *SaveYearSummaryResponse) Reset() {
 	*x = SaveYearSummaryResponse{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[36]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2463,7 +2150,7 @@ func (x *SaveYearSummaryResponse) String() string {
 func (*SaveYearSummaryResponse) ProtoMessage() {}
 
 func (x *SaveYearSummaryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[36]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2476,7 +2163,7 @@ func (x *SaveYearSummaryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveYearSummaryResponse.ProtoReflect.Descriptor instead.
 func (*SaveYearSummaryResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{36}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SaveYearSummaryResponse) GetSummary() *YearSummary {
@@ -2497,7 +2184,7 @@ type YearSummaryChanged struct {
 
 func (x *YearSummaryChanged) Reset() {
 	*x = YearSummaryChanged{}
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[37]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2509,7 +2196,7 @@ func (x *YearSummaryChanged) String() string {
 func (*YearSummaryChanged) ProtoMessage() {}
 
 func (x *YearSummaryChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[37]
+	mi := &file_schulkern_epochs_v1_evaluation_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2522,7 +2209,7 @@ func (x *YearSummaryChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearSummaryChanged.ProtoReflect.Descriptor instead.
 func (*YearSummaryChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{37}
+	return file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *YearSummaryChanged) GetStudentId() string {
@@ -2536,27 +2223,7 @@ var File_schulkern_epochs_v1_evaluation_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\n" +
-	"$schulkern/epochs/v1/evaluation.proto\x12\x13schulkern.epochs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a!schulkern/epochs/v1/catalog.proto\"\xab\x01\n" +
-	"\x13CompletionReminders\x12\x14\n" +
-	"\x05count\x18\x01 \x01(\x05R\x05count\x12\x1d\n" +
-	"\n" +
-	"first_days\x18\x02 \x01(\x05R\tfirstDays\x12\x1f\n" +
-	"\vsecond_days\x18\x03 \x01(\x05R\n" +
-	"secondDays\x12\x1d\n" +
-	"\n" +
-	"third_days\x18\x04 \x01(\x05R\tthirdDays\x12\x1f\n" +
-	"\vrow_version\x18\x05 \x01(\x03R\n" +
-	"rowVersion\"\x1f\n" +
-	"\x1dGetCompletionRemindersRequest\"h\n" +
-	"\x1eGetCompletionRemindersResponse\x12F\n" +
-	"\treminders\x18\x01 \x01(\v2(.schulkern.epochs.v1.CompletionRemindersR\treminders\"\x91\x01\n" +
-	"\x1eSaveCompletionRemindersRequest\x12'\n" +
-	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12F\n" +
-	"\treminders\x18\x02 \x01(\v2(.schulkern.epochs.v1.CompletionRemindersR\treminders\"\xa0\x01\n" +
-	"\x1fSaveCompletionRemindersResponse\x12F\n" +
-	"\treminders\x18\x01 \x01(\v2(.schulkern.epochs.v1.CompletionRemindersR\treminders\x125\n" +
-	"\bsaved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\"\x1c\n" +
-	"\x1aCompletionRemindersChanged\"\x84\x04\n" +
+	"$schulkern/epochs/v1/evaluation.proto\x12\x13schulkern.epochs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a!schulkern/epochs/v1/catalog.proto\"\x84\x04\n" +
 	"\x12CompletionProgress\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
@@ -2729,10 +2396,8 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"!LEVEL_EVALUATION_MODE_UNSPECIFIED\x10\x00\x12*\n" +
 	"&LEVEL_EVALUATION_MODE_COMPLETION_SHEET\x10\x01\x12\"\n" +
 	"\x1eLEVEL_EVALUATION_MODE_FEEDBACK\x10\x02\x12.\n" +
-	"*LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\x10\x032\xb2\v\n" +
-	"\x11EvaluationService\x12\x81\x01\n" +
-	"\x16GetCompletionReminders\x122.schulkern.epochs.v1.GetCompletionRemindersRequest\x1a3.schulkern.epochs.v1.GetCompletionRemindersResponse\x12\x84\x01\n" +
-	"\x17SaveCompletionReminders\x123.schulkern.epochs.v1.SaveCompletionRemindersRequest\x1a4.schulkern.epochs.v1.SaveCompletionRemindersResponse\x12~\n" +
+	"*LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\x10\x032\xa7\t\n" +
+	"\x11EvaluationService\x12~\n" +
 	"\x15GetCompletionProgress\x121.schulkern.epochs.v1.GetCompletionProgressRequest\x1a2.schulkern.epochs.v1.GetCompletionProgressResponse\x12f\n" +
 	"\rNotifyParents\x12).schulkern.epochs.v1.NotifyParentsRequest\x1a*.schulkern.epochs.v1.NotifyParentsResponse\x12{\n" +
 	"\x14ListLevelEvaluations\x120.schulkern.epochs.v1.ListLevelEvaluationsRequest\x1a1.schulkern.epochs.v1.ListLevelEvaluationsResponse\x12x\n" +
@@ -2757,109 +2422,95 @@ func file_schulkern_epochs_v1_evaluation_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_evaluation_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_epochs_v1_evaluation_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
+var file_schulkern_epochs_v1_evaluation_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_schulkern_epochs_v1_evaluation_proto_goTypes = []any{
-	(LevelEvaluationMode)(0),                // 0: schulkern.epochs.v1.LevelEvaluationMode
-	(*CompletionReminders)(nil),             // 1: schulkern.epochs.v1.CompletionReminders
-	(*GetCompletionRemindersRequest)(nil),   // 2: schulkern.epochs.v1.GetCompletionRemindersRequest
-	(*GetCompletionRemindersResponse)(nil),  // 3: schulkern.epochs.v1.GetCompletionRemindersResponse
-	(*SaveCompletionRemindersRequest)(nil),  // 4: schulkern.epochs.v1.SaveCompletionRemindersRequest
-	(*SaveCompletionRemindersResponse)(nil), // 5: schulkern.epochs.v1.SaveCompletionRemindersResponse
-	(*CompletionRemindersChanged)(nil),      // 6: schulkern.epochs.v1.CompletionRemindersChanged
-	(*CompletionProgress)(nil),              // 7: schulkern.epochs.v1.CompletionProgress
-	(*GetCompletionProgressRequest)(nil),    // 8: schulkern.epochs.v1.GetCompletionProgressRequest
-	(*GetCompletionProgressResponse)(nil),   // 9: schulkern.epochs.v1.GetCompletionProgressResponse
-	(*NotifyParentsRequest)(nil),            // 10: schulkern.epochs.v1.NotifyParentsRequest
-	(*NotifyParentsResponse)(nil),           // 11: schulkern.epochs.v1.NotifyParentsResponse
-	(*CompletionProgressChanged)(nil),       // 12: schulkern.epochs.v1.CompletionProgressChanged
-	(*LevelEvaluation)(nil),                 // 13: schulkern.epochs.v1.LevelEvaluation
-	(*ListLevelEvaluationsRequest)(nil),     // 14: schulkern.epochs.v1.ListLevelEvaluationsRequest
-	(*ListLevelEvaluationsResponse)(nil),    // 15: schulkern.epochs.v1.ListLevelEvaluationsResponse
-	(*SaveLevelEvaluationRequest)(nil),      // 16: schulkern.epochs.v1.SaveLevelEvaluationRequest
-	(*SaveLevelEvaluationResponse)(nil),     // 17: schulkern.epochs.v1.SaveLevelEvaluationResponse
-	(*LevelEvaluationsChanged)(nil),         // 18: schulkern.epochs.v1.LevelEvaluationsChanged
-	(*GetMyEvaluationRequest)(nil),          // 19: schulkern.epochs.v1.GetMyEvaluationRequest
-	(*GetMyEvaluationResponse)(nil),         // 20: schulkern.epochs.v1.GetMyEvaluationResponse
-	(*FeedbackRow)(nil),                     // 21: schulkern.epochs.v1.FeedbackRow
-	(*OfferingFeedback)(nil),                // 22: schulkern.epochs.v1.OfferingFeedback
-	(*GetOfferingFeedbackRequest)(nil),      // 23: schulkern.epochs.v1.GetOfferingFeedbackRequest
-	(*GetOfferingFeedbackResponse)(nil),     // 24: schulkern.epochs.v1.GetOfferingFeedbackResponse
-	(*FeedbackEntry)(nil),                   // 25: schulkern.epochs.v1.FeedbackEntry
-	(*SaveOfferingFeedbackRequest)(nil),     // 26: schulkern.epochs.v1.SaveOfferingFeedbackRequest
-	(*SaveOfferingFeedbackResponse)(nil),    // 27: schulkern.epochs.v1.SaveOfferingFeedbackResponse
-	(*OfferingFeedbackChanged)(nil),         // 28: schulkern.epochs.v1.OfferingFeedbackChanged
-	(*GetStudentFeedbackRequest)(nil),       // 29: schulkern.epochs.v1.GetStudentFeedbackRequest
-	(*StudentFeedback)(nil),                 // 30: schulkern.epochs.v1.StudentFeedback
-	(*GetStudentFeedbackResponse)(nil),      // 31: schulkern.epochs.v1.GetStudentFeedbackResponse
-	(*EpochFeedback)(nil),                   // 32: schulkern.epochs.v1.EpochFeedback
-	(*YearSummary)(nil),                     // 33: schulkern.epochs.v1.YearSummary
-	(*GetYearSummaryRequest)(nil),           // 34: schulkern.epochs.v1.GetYearSummaryRequest
-	(*GetYearSummaryResponse)(nil),          // 35: schulkern.epochs.v1.GetYearSummaryResponse
-	(*SaveYearSummaryRequest)(nil),          // 36: schulkern.epochs.v1.SaveYearSummaryRequest
-	(*SaveYearSummaryResponse)(nil),         // 37: schulkern.epochs.v1.SaveYearSummaryResponse
-	(*YearSummaryChanged)(nil),              // 38: schulkern.epochs.v1.YearSummaryChanged
-	(*timestamppb.Timestamp)(nil),           // 39: google.protobuf.Timestamp
-	(*v1.LocalDate)(nil),                    // 40: schulkern.common.v1.LocalDate
-	(*Epoch)(nil),                           // 41: schulkern.epochs.v1.Epoch
+	(LevelEvaluationMode)(0),              // 0: schulkern.epochs.v1.LevelEvaluationMode
+	(*CompletionProgress)(nil),            // 1: schulkern.epochs.v1.CompletionProgress
+	(*GetCompletionProgressRequest)(nil),  // 2: schulkern.epochs.v1.GetCompletionProgressRequest
+	(*GetCompletionProgressResponse)(nil), // 3: schulkern.epochs.v1.GetCompletionProgressResponse
+	(*NotifyParentsRequest)(nil),          // 4: schulkern.epochs.v1.NotifyParentsRequest
+	(*NotifyParentsResponse)(nil),         // 5: schulkern.epochs.v1.NotifyParentsResponse
+	(*CompletionProgressChanged)(nil),     // 6: schulkern.epochs.v1.CompletionProgressChanged
+	(*LevelEvaluation)(nil),               // 7: schulkern.epochs.v1.LevelEvaluation
+	(*ListLevelEvaluationsRequest)(nil),   // 8: schulkern.epochs.v1.ListLevelEvaluationsRequest
+	(*ListLevelEvaluationsResponse)(nil),  // 9: schulkern.epochs.v1.ListLevelEvaluationsResponse
+	(*SaveLevelEvaluationRequest)(nil),    // 10: schulkern.epochs.v1.SaveLevelEvaluationRequest
+	(*SaveLevelEvaluationResponse)(nil),   // 11: schulkern.epochs.v1.SaveLevelEvaluationResponse
+	(*LevelEvaluationsChanged)(nil),       // 12: schulkern.epochs.v1.LevelEvaluationsChanged
+	(*GetMyEvaluationRequest)(nil),        // 13: schulkern.epochs.v1.GetMyEvaluationRequest
+	(*GetMyEvaluationResponse)(nil),       // 14: schulkern.epochs.v1.GetMyEvaluationResponse
+	(*FeedbackRow)(nil),                   // 15: schulkern.epochs.v1.FeedbackRow
+	(*OfferingFeedback)(nil),              // 16: schulkern.epochs.v1.OfferingFeedback
+	(*GetOfferingFeedbackRequest)(nil),    // 17: schulkern.epochs.v1.GetOfferingFeedbackRequest
+	(*GetOfferingFeedbackResponse)(nil),   // 18: schulkern.epochs.v1.GetOfferingFeedbackResponse
+	(*FeedbackEntry)(nil),                 // 19: schulkern.epochs.v1.FeedbackEntry
+	(*SaveOfferingFeedbackRequest)(nil),   // 20: schulkern.epochs.v1.SaveOfferingFeedbackRequest
+	(*SaveOfferingFeedbackResponse)(nil),  // 21: schulkern.epochs.v1.SaveOfferingFeedbackResponse
+	(*OfferingFeedbackChanged)(nil),       // 22: schulkern.epochs.v1.OfferingFeedbackChanged
+	(*GetStudentFeedbackRequest)(nil),     // 23: schulkern.epochs.v1.GetStudentFeedbackRequest
+	(*StudentFeedback)(nil),               // 24: schulkern.epochs.v1.StudentFeedback
+	(*GetStudentFeedbackResponse)(nil),    // 25: schulkern.epochs.v1.GetStudentFeedbackResponse
+	(*EpochFeedback)(nil),                 // 26: schulkern.epochs.v1.EpochFeedback
+	(*YearSummary)(nil),                   // 27: schulkern.epochs.v1.YearSummary
+	(*GetYearSummaryRequest)(nil),         // 28: schulkern.epochs.v1.GetYearSummaryRequest
+	(*GetYearSummaryResponse)(nil),        // 29: schulkern.epochs.v1.GetYearSummaryResponse
+	(*SaveYearSummaryRequest)(nil),        // 30: schulkern.epochs.v1.SaveYearSummaryRequest
+	(*SaveYearSummaryResponse)(nil),       // 31: schulkern.epochs.v1.SaveYearSummaryResponse
+	(*YearSummaryChanged)(nil),            // 32: schulkern.epochs.v1.YearSummaryChanged
+	(*v1.LocalDate)(nil),                  // 33: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),         // 34: google.protobuf.Timestamp
+	(*Epoch)(nil),                         // 35: schulkern.epochs.v1.Epoch
 }
 var file_schulkern_epochs_v1_evaluation_proto_depIdxs = []int32{
-	1,  // 0: schulkern.epochs.v1.GetCompletionRemindersResponse.reminders:type_name -> schulkern.epochs.v1.CompletionReminders
-	1,  // 1: schulkern.epochs.v1.SaveCompletionRemindersRequest.reminders:type_name -> schulkern.epochs.v1.CompletionReminders
-	1,  // 2: schulkern.epochs.v1.SaveCompletionRemindersResponse.reminders:type_name -> schulkern.epochs.v1.CompletionReminders
-	39, // 3: schulkern.epochs.v1.SaveCompletionRemindersResponse.saved_at:type_name -> google.protobuf.Timestamp
-	40, // 4: schulkern.epochs.v1.CompletionProgress.parents_notified_on:type_name -> schulkern.common.v1.LocalDate
-	40, // 5: schulkern.epochs.v1.CompletionProgress.next_epoch_first_day:type_name -> schulkern.common.v1.LocalDate
-	7,  // 6: schulkern.epochs.v1.GetCompletionProgressResponse.progress:type_name -> schulkern.epochs.v1.CompletionProgress
-	7,  // 7: schulkern.epochs.v1.NotifyParentsResponse.progress:type_name -> schulkern.epochs.v1.CompletionProgress
-	0,  // 8: schulkern.epochs.v1.LevelEvaluation.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
-	13, // 9: schulkern.epochs.v1.ListLevelEvaluationsResponse.levels:type_name -> schulkern.epochs.v1.LevelEvaluation
-	13, // 10: schulkern.epochs.v1.SaveLevelEvaluationRequest.levels:type_name -> schulkern.epochs.v1.LevelEvaluation
-	13, // 11: schulkern.epochs.v1.SaveLevelEvaluationRequest.opened:type_name -> schulkern.epochs.v1.LevelEvaluation
-	13, // 12: schulkern.epochs.v1.SaveLevelEvaluationResponse.levels:type_name -> schulkern.epochs.v1.LevelEvaluation
-	39, // 13: schulkern.epochs.v1.SaveLevelEvaluationResponse.saved_at:type_name -> google.protobuf.Timestamp
-	0,  // 14: schulkern.epochs.v1.FeedbackRow.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
-	41, // 15: schulkern.epochs.v1.OfferingFeedback.epoch:type_name -> schulkern.epochs.v1.Epoch
-	21, // 16: schulkern.epochs.v1.OfferingFeedback.rows:type_name -> schulkern.epochs.v1.FeedbackRow
-	22, // 17: schulkern.epochs.v1.GetOfferingFeedbackResponse.feedback:type_name -> schulkern.epochs.v1.OfferingFeedback
-	25, // 18: schulkern.epochs.v1.SaveOfferingFeedbackRequest.entries:type_name -> schulkern.epochs.v1.FeedbackEntry
-	22, // 19: schulkern.epochs.v1.SaveOfferingFeedbackResponse.feedback:type_name -> schulkern.epochs.v1.OfferingFeedback
-	0,  // 20: schulkern.epochs.v1.GetStudentFeedbackResponse.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
-	30, // 21: schulkern.epochs.v1.GetStudentFeedbackResponse.offerings:type_name -> schulkern.epochs.v1.StudentFeedback
-	33, // 22: schulkern.epochs.v1.GetStudentFeedbackResponse.summaries:type_name -> schulkern.epochs.v1.YearSummary
-	40, // 23: schulkern.epochs.v1.YearSummary.first_day:type_name -> schulkern.common.v1.LocalDate
-	40, // 24: schulkern.epochs.v1.YearSummary.last_day:type_name -> schulkern.common.v1.LocalDate
-	32, // 25: schulkern.epochs.v1.YearSummary.epochs:type_name -> schulkern.epochs.v1.EpochFeedback
-	33, // 26: schulkern.epochs.v1.GetYearSummaryResponse.summary:type_name -> schulkern.epochs.v1.YearSummary
-	33, // 27: schulkern.epochs.v1.SaveYearSummaryResponse.summary:type_name -> schulkern.epochs.v1.YearSummary
-	2,  // 28: schulkern.epochs.v1.EvaluationService.GetCompletionReminders:input_type -> schulkern.epochs.v1.GetCompletionRemindersRequest
-	4,  // 29: schulkern.epochs.v1.EvaluationService.SaveCompletionReminders:input_type -> schulkern.epochs.v1.SaveCompletionRemindersRequest
-	8,  // 30: schulkern.epochs.v1.EvaluationService.GetCompletionProgress:input_type -> schulkern.epochs.v1.GetCompletionProgressRequest
-	10, // 31: schulkern.epochs.v1.EvaluationService.NotifyParents:input_type -> schulkern.epochs.v1.NotifyParentsRequest
-	14, // 32: schulkern.epochs.v1.EvaluationService.ListLevelEvaluations:input_type -> schulkern.epochs.v1.ListLevelEvaluationsRequest
-	16, // 33: schulkern.epochs.v1.EvaluationService.SaveLevelEvaluation:input_type -> schulkern.epochs.v1.SaveLevelEvaluationRequest
-	19, // 34: schulkern.epochs.v1.EvaluationService.GetMyEvaluation:input_type -> schulkern.epochs.v1.GetMyEvaluationRequest
-	23, // 35: schulkern.epochs.v1.EvaluationService.GetOfferingFeedback:input_type -> schulkern.epochs.v1.GetOfferingFeedbackRequest
-	26, // 36: schulkern.epochs.v1.EvaluationService.SaveOfferingFeedback:input_type -> schulkern.epochs.v1.SaveOfferingFeedbackRequest
-	29, // 37: schulkern.epochs.v1.EvaluationService.GetStudentFeedback:input_type -> schulkern.epochs.v1.GetStudentFeedbackRequest
-	34, // 38: schulkern.epochs.v1.EvaluationService.GetYearSummary:input_type -> schulkern.epochs.v1.GetYearSummaryRequest
-	36, // 39: schulkern.epochs.v1.EvaluationService.SaveYearSummary:input_type -> schulkern.epochs.v1.SaveYearSummaryRequest
-	3,  // 40: schulkern.epochs.v1.EvaluationService.GetCompletionReminders:output_type -> schulkern.epochs.v1.GetCompletionRemindersResponse
-	5,  // 41: schulkern.epochs.v1.EvaluationService.SaveCompletionReminders:output_type -> schulkern.epochs.v1.SaveCompletionRemindersResponse
-	9,  // 42: schulkern.epochs.v1.EvaluationService.GetCompletionProgress:output_type -> schulkern.epochs.v1.GetCompletionProgressResponse
-	11, // 43: schulkern.epochs.v1.EvaluationService.NotifyParents:output_type -> schulkern.epochs.v1.NotifyParentsResponse
-	15, // 44: schulkern.epochs.v1.EvaluationService.ListLevelEvaluations:output_type -> schulkern.epochs.v1.ListLevelEvaluationsResponse
-	17, // 45: schulkern.epochs.v1.EvaluationService.SaveLevelEvaluation:output_type -> schulkern.epochs.v1.SaveLevelEvaluationResponse
-	20, // 46: schulkern.epochs.v1.EvaluationService.GetMyEvaluation:output_type -> schulkern.epochs.v1.GetMyEvaluationResponse
-	24, // 47: schulkern.epochs.v1.EvaluationService.GetOfferingFeedback:output_type -> schulkern.epochs.v1.GetOfferingFeedbackResponse
-	27, // 48: schulkern.epochs.v1.EvaluationService.SaveOfferingFeedback:output_type -> schulkern.epochs.v1.SaveOfferingFeedbackResponse
-	31, // 49: schulkern.epochs.v1.EvaluationService.GetStudentFeedback:output_type -> schulkern.epochs.v1.GetStudentFeedbackResponse
-	35, // 50: schulkern.epochs.v1.EvaluationService.GetYearSummary:output_type -> schulkern.epochs.v1.GetYearSummaryResponse
-	37, // 51: schulkern.epochs.v1.EvaluationService.SaveYearSummary:output_type -> schulkern.epochs.v1.SaveYearSummaryResponse
-	40, // [40:52] is the sub-list for method output_type
-	28, // [28:40] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	33, // 0: schulkern.epochs.v1.CompletionProgress.parents_notified_on:type_name -> schulkern.common.v1.LocalDate
+	33, // 1: schulkern.epochs.v1.CompletionProgress.next_epoch_first_day:type_name -> schulkern.common.v1.LocalDate
+	1,  // 2: schulkern.epochs.v1.GetCompletionProgressResponse.progress:type_name -> schulkern.epochs.v1.CompletionProgress
+	1,  // 3: schulkern.epochs.v1.NotifyParentsResponse.progress:type_name -> schulkern.epochs.v1.CompletionProgress
+	0,  // 4: schulkern.epochs.v1.LevelEvaluation.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
+	7,  // 5: schulkern.epochs.v1.ListLevelEvaluationsResponse.levels:type_name -> schulkern.epochs.v1.LevelEvaluation
+	7,  // 6: schulkern.epochs.v1.SaveLevelEvaluationRequest.levels:type_name -> schulkern.epochs.v1.LevelEvaluation
+	7,  // 7: schulkern.epochs.v1.SaveLevelEvaluationRequest.opened:type_name -> schulkern.epochs.v1.LevelEvaluation
+	7,  // 8: schulkern.epochs.v1.SaveLevelEvaluationResponse.levels:type_name -> schulkern.epochs.v1.LevelEvaluation
+	34, // 9: schulkern.epochs.v1.SaveLevelEvaluationResponse.saved_at:type_name -> google.protobuf.Timestamp
+	0,  // 10: schulkern.epochs.v1.FeedbackRow.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
+	35, // 11: schulkern.epochs.v1.OfferingFeedback.epoch:type_name -> schulkern.epochs.v1.Epoch
+	15, // 12: schulkern.epochs.v1.OfferingFeedback.rows:type_name -> schulkern.epochs.v1.FeedbackRow
+	16, // 13: schulkern.epochs.v1.GetOfferingFeedbackResponse.feedback:type_name -> schulkern.epochs.v1.OfferingFeedback
+	19, // 14: schulkern.epochs.v1.SaveOfferingFeedbackRequest.entries:type_name -> schulkern.epochs.v1.FeedbackEntry
+	16, // 15: schulkern.epochs.v1.SaveOfferingFeedbackResponse.feedback:type_name -> schulkern.epochs.v1.OfferingFeedback
+	0,  // 16: schulkern.epochs.v1.GetStudentFeedbackResponse.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
+	24, // 17: schulkern.epochs.v1.GetStudentFeedbackResponse.offerings:type_name -> schulkern.epochs.v1.StudentFeedback
+	27, // 18: schulkern.epochs.v1.GetStudentFeedbackResponse.summaries:type_name -> schulkern.epochs.v1.YearSummary
+	33, // 19: schulkern.epochs.v1.YearSummary.first_day:type_name -> schulkern.common.v1.LocalDate
+	33, // 20: schulkern.epochs.v1.YearSummary.last_day:type_name -> schulkern.common.v1.LocalDate
+	26, // 21: schulkern.epochs.v1.YearSummary.epochs:type_name -> schulkern.epochs.v1.EpochFeedback
+	27, // 22: schulkern.epochs.v1.GetYearSummaryResponse.summary:type_name -> schulkern.epochs.v1.YearSummary
+	27, // 23: schulkern.epochs.v1.SaveYearSummaryResponse.summary:type_name -> schulkern.epochs.v1.YearSummary
+	2,  // 24: schulkern.epochs.v1.EvaluationService.GetCompletionProgress:input_type -> schulkern.epochs.v1.GetCompletionProgressRequest
+	4,  // 25: schulkern.epochs.v1.EvaluationService.NotifyParents:input_type -> schulkern.epochs.v1.NotifyParentsRequest
+	8,  // 26: schulkern.epochs.v1.EvaluationService.ListLevelEvaluations:input_type -> schulkern.epochs.v1.ListLevelEvaluationsRequest
+	10, // 27: schulkern.epochs.v1.EvaluationService.SaveLevelEvaluation:input_type -> schulkern.epochs.v1.SaveLevelEvaluationRequest
+	13, // 28: schulkern.epochs.v1.EvaluationService.GetMyEvaluation:input_type -> schulkern.epochs.v1.GetMyEvaluationRequest
+	17, // 29: schulkern.epochs.v1.EvaluationService.GetOfferingFeedback:input_type -> schulkern.epochs.v1.GetOfferingFeedbackRequest
+	20, // 30: schulkern.epochs.v1.EvaluationService.SaveOfferingFeedback:input_type -> schulkern.epochs.v1.SaveOfferingFeedbackRequest
+	23, // 31: schulkern.epochs.v1.EvaluationService.GetStudentFeedback:input_type -> schulkern.epochs.v1.GetStudentFeedbackRequest
+	28, // 32: schulkern.epochs.v1.EvaluationService.GetYearSummary:input_type -> schulkern.epochs.v1.GetYearSummaryRequest
+	30, // 33: schulkern.epochs.v1.EvaluationService.SaveYearSummary:input_type -> schulkern.epochs.v1.SaveYearSummaryRequest
+	3,  // 34: schulkern.epochs.v1.EvaluationService.GetCompletionProgress:output_type -> schulkern.epochs.v1.GetCompletionProgressResponse
+	5,  // 35: schulkern.epochs.v1.EvaluationService.NotifyParents:output_type -> schulkern.epochs.v1.NotifyParentsResponse
+	9,  // 36: schulkern.epochs.v1.EvaluationService.ListLevelEvaluations:output_type -> schulkern.epochs.v1.ListLevelEvaluationsResponse
+	11, // 37: schulkern.epochs.v1.EvaluationService.SaveLevelEvaluation:output_type -> schulkern.epochs.v1.SaveLevelEvaluationResponse
+	14, // 38: schulkern.epochs.v1.EvaluationService.GetMyEvaluation:output_type -> schulkern.epochs.v1.GetMyEvaluationResponse
+	18, // 39: schulkern.epochs.v1.EvaluationService.GetOfferingFeedback:output_type -> schulkern.epochs.v1.GetOfferingFeedbackResponse
+	21, // 40: schulkern.epochs.v1.EvaluationService.SaveOfferingFeedback:output_type -> schulkern.epochs.v1.SaveOfferingFeedbackResponse
+	25, // 41: schulkern.epochs.v1.EvaluationService.GetStudentFeedback:output_type -> schulkern.epochs.v1.GetStudentFeedbackResponse
+	29, // 42: schulkern.epochs.v1.EvaluationService.GetYearSummary:output_type -> schulkern.epochs.v1.GetYearSummaryResponse
+	31, // 43: schulkern.epochs.v1.EvaluationService.SaveYearSummary:output_type -> schulkern.epochs.v1.SaveYearSummaryResponse
+	34, // [34:44] is the sub-list for method output_type
+	24, // [24:34] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_evaluation_proto_init() }
@@ -2868,15 +2519,15 @@ func file_schulkern_epochs_v1_evaluation_proto_init() {
 		return
 	}
 	file_schulkern_epochs_v1_catalog_proto_init()
-	file_schulkern_epochs_v1_evaluation_proto_msgTypes[12].OneofWrappers = []any{}
-	file_schulkern_epochs_v1_evaluation_proto_msgTypes[25].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_evaluation_proto_msgTypes[6].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_evaluation_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_evaluation_proto_rawDesc), len(file_schulkern_epochs_v1_evaluation_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   38,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -44,7 +44,7 @@ func writeNextYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 		return fmt.Errorf("no school year is in preparation")
 	}
 	for _, e := range Epochs(from, to) {
-		if _, err := catalog.Insert(ctx, tx, y.ID, e.Dates, e.DrawSeed, catalog.Override{}); err != nil {
+		if _, err := catalog.Insert(ctx, tx, y.ID, e.Dates, e.DrawSeed); err != nil {
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
 	}

@@ -44,7 +44,6 @@ import {
   windowTooEarly,
 } from './epochs';
 import { StudyTimeName } from '../timetable/study-time-name';
-import { TimetableSetting } from '../timetable/timetable-setting';
 
 /** The live event of a change of the date of the year planning (scope school; slice 2D.21). */
 const YEAR_EVENT = 'schulkern.epochs.v1.YearPlanningChanged';
@@ -58,9 +57,8 @@ interface StatusLine {
 /**
  * The epochs of the school year (board Epochs, slice 2A.1; UJ-17.S29, E14, E15): the list with the
  * state that follows from the dates on the server's clock, and the form of the chosen epoch. An end
- * before the start and a closing week outside the epoch are refused; an overlap with another epoch
- * warns, and the school admin saves it only with a reason (EPOCHS_OVERLAP, ADR-23), which marks the
- * epoch and goes to the audit trail. *Verwerfen* drops unsaved input. A person the school admin named (issue 559) has the list, the form and
+ * before the start and a closing week outside the epoch are refused; so is an overlap with
+ * another epoch, which the banner names with the days both would run. *Verwerfen* drops unsaved input. A person the school admin named (issue 559) has the list, the form and
  * the copy, without the settings: the days until an offering is released, one copy of an epoch into another, and the undo of her own.
  */
 @Component({
@@ -77,7 +75,6 @@ interface StatusLine {
     EpochPreparers,
     PlanOverviewSetting,
     StudyTimeName,
-    TimetableSetting,
     BackLink,
   ],
   templateUrl: './epochs.page.html',
@@ -167,7 +164,7 @@ export class EpochsPage {
   protected readonly copying = signal(false);
   /** Who copied into which epoch, and who prepares epochs (issue 559); null until it is loaded. */
   protected readonly copies = signal<ListEpochCopiesResponse | null>(null);
-  /** The school admin has the settings and saves an overlap with a reason; who only prepares epochs does not. */
+  /** The school admin has the settings; who only prepares epochs does not. */
   protected readonly admin = computed(() => this.copies()?.admin ?? false);
   /** The copy that filled the epoch in the form. */
   protected readonly copied = computed(() => this.copies()?.copies.find((c) => c.epochId === this.selected()));
@@ -205,7 +202,7 @@ export class EpochsPage {
   protected readonly isNew = computed(() => !this.epochs().some((e) => e.id === this.selected()));
   /** The released special days that the server found outside the new dates; empty until a save was held back. */
   protected readonly specialOutside = signal<readonly string[]>([]);
-  protected readonly needsReason = computed(() => !!this.check().overlap || this.specialOutside().length > 0);
+  protected readonly needsReason = computed(() => this.specialOutside().length > 0);
   protected readonly errReason = computed(() => this.tried() && this.needsReason() && !this.reason().trim());
   /** The banner's sentence about the overlap. */
   protected readonly overlapText = computed(() => {
@@ -480,8 +477,8 @@ export class EpochsPage {
       this.status.set({ key: 'epochs.status.fix' });
       return;
     }
-    if (c.overlap && !this.admin()) {
-      this.status.set({ key: 'epochs.prepare.overlap' });
+    if (c.overlap) {
+      this.status.set({ key: 'epochs.status.overlap' });
       return;
     }
     if (this.needsReason() && !this.reason().trim()) {
@@ -499,7 +496,7 @@ export class EpochsPage {
         message: this.tells() ? this.message().trim() : '',
       });
       if (!answer.epoch) {
-        // The server found an overlap the list did not show yet, or a special day outside the dates: the banner asks for the reason.
+        // A released special day would lie outside the dates: the banner asks for the reason.
         this.specialOutside.set(answer.specialDays);
         await this.load(false);
         this.status.set(null);
@@ -509,7 +506,7 @@ export class EpochsPage {
       await this.load(false);
       this.pick(answer.epoch);
       this.status.set({
-        key: answer.epoch.overridden ? 'epochs.status.savedOverride' : 'epochs.status.saved',
+        key: 'epochs.status.saved',
         params: { time },
       });
     } catch (error) {
@@ -519,13 +516,15 @@ export class EpochsPage {
         invalid && (error.message === 'outside_year' || error.message === 'window_before_year') ? error.message : null,
       );
       const refused = error instanceof GrpcError ? error.message : '';
+      // Somebody saved another epoch meanwhile: the list brings it, and the banner names it.
+      if (refused === 'overlap') await this.load(false);
       this.status.set({
         key: invalid
           ? 'epochs.status.fix'
           : refused === 'epoch'
             ? 'epochs.status.same'
             : refused === 'overlap'
-              ? 'epochs.prepare.overlap'
+              ? 'epochs.status.overlap'
               : refused === 'released'
                 ? 'epochs.prepare.locked'
                 : 'epochs.status.failed',

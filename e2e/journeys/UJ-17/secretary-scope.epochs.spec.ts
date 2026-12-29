@@ -13,7 +13,7 @@ import { codeOf, noticeCount } from '../../fixtures/weekplans';
 
 // UJ-17.E25: the secretary reads the catalog and the enrolment overview and changes neither (slice 2E.7, feature epochs,
 // boards Catalog and OfferingDetail; REQ-CUST-GOV-025, REQ-TECH-SEC-009; PROFILES §3, ADR-27): her menu, no action on the
-// catalog, the overview and an offering, and PERMISSION_DENIED for the four calls of a school admin. She keeps the
+// catalog, the overview and an offering, and PERMISSION_DENIED for the two calls of a school admin. She keeps the
 // control sheets and the enrolment on a student's behalf.
 
 const catalog = CatalogServiceDefinition;
@@ -21,7 +21,7 @@ const admin = EnrolmentAdminServiceDefinition;
 const plans = PlanServiceDefinition;
 
 test.describe('UJ-17 the secretary reads the catalog', () => {
-  test('Andrea Brunner has the menu and the catalog without an action, the four admin calls are PERMISSION_DENIED and change nothing, and the control sheet and the enrolment for a student stay @UJ-17.E25', async ({
+  test('Andrea Brunner has the menu and the catalog without an action, the two admin calls are PERMISSION_DENIED and change nothing, and the control sheet and the enrolment for a student stay @UJ-17.E25', async ({
     server,
     page,
     newPage,
@@ -68,11 +68,10 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
       await expect(andrea.getByTestId(id), id).toHaveCount(0);
     await shot('UJ-17.E25', 'Catalog', andrea);
 
-    // The enrolment overview is read-only: a note instead of the reminder.
+    // The enrolment overview is read-only: a note says so.
     await andrea.goto('/modules/enrolments');
     await expect(andrea.getByTestId('enrolments.readonly')).toBeVisible();
-    for (const id of ['enrolments.remind', 'enrolments.offering.cancelHint'])
-      await expect(andrea.getByTestId(id), id).toHaveCount(0);
+    await expect(andrea.getByTestId('enrolments.offering.cancelHint')).toHaveCount(0);
 
     // The offering: its participants, and no edit and no cancel.
     await andrea.goto(`/modules/offerings/${w.offering}`);
@@ -81,12 +80,11 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
     for (const id of ['offeringDetail.edit', 'offeringDetail.actions', 'cancel.open'])
       await expect(andrea.getByTestId(id), id).toHaveCount(0);
 
-    // The three calls of the school admin are refused; the roster and the offering stay as they were.
+    // The two calls of the school admin are refused; the roster and the offering stay as they were.
     const rpc = await rawRpc(andrea.request, server.url);
     const office = await rawRpc(w.office.request, server.url);
     try {
-      // What the calls would change, read before: the offerings of Geometrie: Dreiecke in the catalog, the newest reminder of
-      // the epoch and the notices of the coach.
+      // What the calls would change, read before: the offerings of Geometrie: Dreiecke in the catalog and the notices of the coach.
       const offeringsOfModule = async () => {
         await andrea.goto('/modules/catalog');
         const rows = andrea
@@ -95,16 +93,11 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
         await expect(rows.first()).toBeVisible();
         return rows.count();
       };
-      const overview = () =>
-        firstValueFrom(office.transport.request(admin, admin.methods.getEnrolmentOverview, { epochId: w.epoch }));
       const offeringsBefore = await offeringsOfModule();
       expect(offeringsBefore).toBe(1);
-      const reminderBefore = await overview();
-      expect(reminderBefore.reminder).toBeUndefined();
-      expect(reminderBefore.remindableStudents).toBeGreaterThan(0);
       const noticesBefore = await noticeCount(w.lukas, server);
 
-      // The three calls of the school admin are refused, one after the other.
+      // The two calls of the school admin are refused, one after the other.
       const calls: (() => Observable<unknown>)[] = [
         () =>
           rpc.transport.request(catalog, catalog.methods.cancelOffering, {
@@ -122,17 +115,11 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
             teacherId: '',
             fields: OfferingFields.fromPartial({ epochId: w.epoch, weekday: 4, firstWindow: 2, lastWindow: 2 }),
           }),
-        () =>
-          rpc.transport.request(admin, admin.methods.sendPlanReminder, {
-            idempotencyKey: crypto.randomUUID(),
-            epochId: w.epoch,
-          }),
       ];
       const refused: number[] = [];
       for (const call of calls) refused.push(await codeOf(firstValueFrom(call())));
-      expect(refused).toEqual(Array(3).fill(GrpcStatus.PERMISSION_DENIED));
+      expect(refused).toEqual(Array(2).fill(GrpcStatus.PERMISSION_DENIED));
       await server.quiesce();
-      expect((await overview()).reminder).toBeUndefined();
       expect(await noticeCount(w.lukas, server)).toBe(noticesBefore);
       expect(await offeringsOfModule()).toBe(offeringsBefore);
       const read = await firstValueFrom(

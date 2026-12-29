@@ -17,8 +17,8 @@ import { clickIfNarrow } from '../../fixtures/viewport';
 import { createModule, offer } from '../../fixtures/warnings';
 import { enrolFor, studentIds } from '../../fixtures/week';
 
-// UJ-15.S58, E57: the timetable of all offerings for a student, from Module suchen: the grids she sees, never a participant, and
-// only while the school shows it (wish #356, feature epochs, board Browse; REQ-CUST-ACAD-059, REQ-CUST-GOV-024). Nora signs in for
+// UJ-15.S58, E57: the timetable of all offerings for a student, from Module suchen: the grids she sees and never a participant
+// (wish #356, feature epochs, board Browse; REQ-CUST-ACAD-059). Nora signs in for
 // real through her invitation; the school admin Karin uses the stored session.
 
 const timetable = TimetableServiceDefinition;
@@ -102,7 +102,7 @@ test.describe('UJ-15 the timetable of all offerings', () => {
     await expect(page.getByTestId('browse.card.title')).toHaveText(['Handarbeit']);
   });
 
-  test('a grid she does not see, the names, and the timetable switched off @UJ-15.E57', async ({
+  test('a grid she does not see and the names are refused, and her timetable counts nobody @UJ-15.E57', async ({
     page,
     server,
     mail,
@@ -118,7 +118,7 @@ test.describe('UJ-15 the timetable of all offerings', () => {
         () => ['answered'],
         (error: { code?: GrpcStatus; message?: string }) => [error.code, error.message],
       );
-    const { getTimetable, getTimetablePdf, listTimetableParticipants, saveTimetableSettings } = timetable.methods;
+    const { getTimetable, getTimetablePdf, listTimetableParticipants } = timetable.methods;
     try {
       const unseen = [GrpcStatus.NOT_FOUND, 'grid'];
       expect(await refused(firstValueFrom(nora.transport.request(timetable, getTimetable, ask(w.far))))).toEqual(
@@ -140,29 +140,13 @@ test.describe('UJ-15 the timetable of all offerings', () => {
       expect(own.offerings.length).toBeGreaterThan(10);
       expect(own.offerings.filter((o) => o.enrolled + o.requested > 0)).toEqual([]);
 
-      // The school switches it off while she has it open: the list is back, live, and the choice is gone.
+      // On her page the same: her own grid, and at no offering a number.
       await page.goto('/plan/search?view=timetable&free=0');
       await expect(page.getByTestId('timetable.week')).toBeVisible();
-      const save = async (families: boolean) => {
-        const admin = await rawRpc(w.office.request, server.url);
-        await firstValueFrom(
-          admin.transport.request(timetable, saveTimetableSettings, { idempotencyKey: crypto.randomUUID(), families }),
-        ).finally(() => admin.close());
-        await server.quiesce();
-      };
-      await save(false);
-      await expect(page.getByTestId('timetable.week')).toHaveCount(0);
-      await expect(page.getByTestId('browse.view.timetable')).toHaveCount(0);
-      await expect(page.getByTestId('browse.card').first()).toBeVisible();
+      await expect(page.getByTestId('timetable.grid')).toHaveCount(0);
       await shot('UJ-15.E57', 'Browse');
-      expect(await refused(firstValueFrom(nora.transport.request(timetable, getTimetable, ask(''))))).toEqual([
-        GrpcStatus.FAILED_PRECONDITION,
-        'timetable_off',
-      ]);
     } finally {
       nora.close();
     }
-    await w.office.goto('/modules/catalog?view=timetable');
-    await expect(w.office.getByTestId('timetable.week')).toBeVisible();
   });
 });

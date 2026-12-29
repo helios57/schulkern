@@ -60,16 +60,14 @@
 
 @if (answer()) {
   <sk-epoch-choice [epochs]="epochs()" [current]="epoch()?.id ?? ''" (chosen)="chooseEpoch($event)" />
-  @if (families()) {
-    <div class="sk-seg sk-md-views" role="group" [attr.aria-label]="i18n.t('plan.timetable.views')">
-      <button type="button" [attr.aria-pressed]="!timetable()" (click)="view(false)" data-e2e="browse.view.list">
-        {{ i18n.t('plan.timetable.view.list') }}
-      </button>
-      <button type="button" [attr.aria-pressed]="timetable()" (click)="view(true)" data-e2e="browse.view.timetable">
-        {{ i18n.t('plan.timetable.view.timetable') }}
-      </button>
-    </div>
-  }
+  <div class="sk-seg sk-md-views" role="group" [attr.aria-label]="i18n.t('plan.timetable.views')">
+    <button type="button" [attr.aria-pressed]="!timetable()" (click)="view(false)" data-e2e="browse.view.list">
+      {{ i18n.t('plan.timetable.view.list') }}
+    </button>
+    <button type="button" [attr.aria-pressed]="timetable()" (click)="view(true)" data-e2e="browse.view.timetable">
+      {{ i18n.t('plan.timetable.view.timetable') }}
+    </button>
+  </div>
   @if (timetable()) {
     <sk-timetable
       [epochId]="epoch()?.id ?? ''"

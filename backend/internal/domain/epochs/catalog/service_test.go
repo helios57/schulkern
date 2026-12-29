@@ -138,60 +138,36 @@ func TestListEpochs_stateFollowsTheDates(t *testing.T) {
 	}
 }
 
-// UJ-17.E14 (Go side): an overlap holds the save back until the school admin gives a reason; then it
-// is saved, marked and audited.
-func TestSaveEpoch_overlapNeedsAReason(t *testing.T) {
+// UJ-17.E14 (Go side): two epochs of a year never overlap, also with a reason; the same key saves other dates afterwards. A save is audited
+// once, and one that changes nothing not at all.
+func TestSaveEpoch_refusesAnOverlap(t *testing.T) {
 	s := newSite(t)
 	id := s.list()[2].GetId()
-	req := &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: id, Dates: epoch3(time.March, 5)}
-	out, err := s.svc.SaveEpoch(s.admin, req)
-	if err != nil {
+	req := &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: id, Dates: epoch3(time.March, 5), OverrideReason: "Beschluss der Teamsitzung"}
+	if _, err := s.svc.SaveEpoch(s.admin, req); code(err) != codes.FailedPrecondition || msg(err) != "overlap" {
+		t.Fatalf("into Epoch 4: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM epochs WHERE upper(active_period) = '2027-03-06'`) + s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'epoch'`); n != 0 {
+		t.Error("the refused save left something")
+	}
+	if _, err := s.pool.Exec(t.Context(), `UPDATE epochs SET active_period = '[2027-01-04,2027-03-06)' WHERE epoch_id = $1::uuid`, id); err == nil {
+		t.Error("the database takes an overlap")
+	}
+	req.Dates, req.OverrideReason = epoch3(time.February, 26), ""
+	for range 2 {
+		if out, err := s.svc.SaveEpoch(s.admin, req); err != nil || out.GetEpoch().GetId() != id || out.GetSavedAt() == nil {
+			t.Fatalf("up to the last free day: %v %v", out, err)
+		}
+	}
+	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: id, Dates: epoch3(time.February, 26)}); err != nil {
 		t.Fatal(err)
-	}
-	if len(out.GetWarnings()) != 1 || out.GetWarnings()[0] != catalog.WarningOverlap || out.GetEpoch() != nil {
-		t.Fatalf("without a reason: %v", out)
-	}
-	o := out.GetOverlap()
-	if o.GetNumber() != 4 || o.GetFirstDay().GetDay() != 1 || o.GetFirstDay().GetMonth() != 3 || o.GetLastDay().GetDay() != 5 {
-		t.Errorf("the overlap: %v", o)
-	}
-	if n := s.count(`SELECT count(*) FROM epochs WHERE upper(active_period) = '2027-03-06'`); n != 0 {
-		t.Errorf("saved without a reason")
-	}
-	if n := s.count(`SELECT count(*) FROM processed_commands WHERE idempotency_key = $1::uuid`, req.IdempotencyKey); n != 0 {
-		t.Errorf("a held-back save stored its key")
-	}
-	// The retry with the same key and a reason saves.
-	req.OverrideReason = "  Beschluss der Teamsitzung "
-	out, err = s.svc.SaveEpoch(s.admin, req)
-	if err != nil || len(out.GetWarnings()) != 0 || !out.GetEpoch().GetOverridden() || out.GetSavedAt() == nil {
-		t.Fatalf("with a reason: %v %v", out, err)
-	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'epoch' AND related_id = $1::uuid AND override AND reason = 'Beschluss der Teamsitzung'`, id); n != 1 {
-		t.Errorf("%d audit rows with the override", n)
-	}
-	// A repeated click answers the same, once.
-	again, err := s.svc.SaveEpoch(s.admin, req)
-	if err != nil || again.GetEpoch().GetId() != id {
-		t.Fatalf("repeated: %v %v", again, err)
 	}
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'epoch'`); n != 1 {
-		t.Errorf("%d audit rows after a repeat", n)
-	}
-	// Moving the end back clears the mark; saving the same again writes no audit row.
-	back := &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: id, Dates: epoch3(time.February, 19)}
-	if out, err := s.svc.SaveEpoch(s.admin, back); err != nil || out.GetEpoch().GetOverridden() {
-		t.Fatalf("back: %v %v", out, err)
-	}
-	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: id, Dates: epoch3(time.February, 19)}); err != nil {
-		t.Fatal(err)
-	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'epoch'`); n != 2 {
-		t.Errorf("%d audit rows, want 2 (the unchanged save adds none)", n)
+		t.Errorf("%d audit rows, want 1 (the repeat and the unchanged save add none)", n)
 	}
 	// The key belongs to SaveEpoch of this admin: another person's use of it is refused.
 	other := session.WithPrincipal(context.Background(), session.Principal{UserID: "00000000-0000-4000-8000-ffffffffffff", SessionID: "s2", Roles: authz.RoleSchoolAdmin})
-	if _, err := s.svc.SaveEpoch(other, back); code(err) != codes.InvalidArgument || msg(err) != "idempotency_key" {
+	if _, err := s.svc.SaveEpoch(other, req); code(err) != codes.InvalidArgument || msg(err) != "idempotency_key" {
 		t.Errorf("a reused key: %v", err)
 	}
 }
@@ -217,7 +193,7 @@ func TestSaveEpoch_namesTheSpecialDaysOutside(t *testing.T) {
 		t.Error("saved without a reason")
 	}
 	req.OverrideReason = "Beschluss der Teamsitzung"
-	if out, err = s.svc.SaveEpoch(s.admin, req); err != nil || len(out.Warnings) != 0 || out.Epoch == nil || out.Epoch.Overridden {
+	if out, err = s.svc.SaveEpoch(s.admin, req); err != nil || len(out.Warnings) != 0 || out.Epoch == nil {
 		t.Fatalf("with a reason: %v %v", out, err)
 	}
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'epoch' AND related_id = $1::uuid AND override AND reason = 'Beschluss der Teamsitzung'`, id); n != 1 {
@@ -305,26 +281,23 @@ func TestSaveEpoch_concurrentSavesSeeEachOther(t *testing.T) {
 			EnrolmentClosesAt: "18:00", ClosingFirstDay: d(2027, 2, day), ClosingLastDay: d(2027, 2, day+2),
 		}
 	}
-	results := make(chan *epochsv1.SaveEpochResponse, 2)
+	results := make(chan error, 2)
 	for _, day := range []int{22, 23} {
 		go func() {
-			out, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Dates: dates(day)})
-			if err != nil {
-				t.Error(err)
-			}
-			results <- out
+			_, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Dates: dates(day)})
+			results <- err
 		}()
 	}
-	saved, held := 0, 0
+	saved, refused := 0, 0
 	for range 2 {
-		if out := <-results; out.GetEpoch() != nil {
+		if err := <-results; err == nil {
 			saved++
-		} else if len(out.GetWarnings()) == 1 {
-			held++
+		} else if msg(err) == "overlap" {
+			refused++
 		}
 	}
-	if saved != 1 || held != 1 {
-		t.Errorf("saved %d, held back %d; want one each", saved, held)
+	if saved != 1 || refused != 1 {
+		t.Errorf("saved %d, refused %d; want one each", saved, refused)
 	}
 }
 
@@ -405,7 +378,7 @@ func TestService_databaseFailures(t *testing.T) {
 	if err := s.pool.QueryRow(context.Background(), `SELECT academic_year_id::text FROM epochs LIMIT 1`).Scan(&yearID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := catalog.Insert(context.Background(), s.pool, yearID, catalog.Dates{}, 1, catalog.Override{}); !errors.Is(err, catalog.ErrInvalid) {
+	if _, err := catalog.Insert(context.Background(), s.pool, yearID, catalog.Dates{}, 1); !errors.Is(err, catalog.ErrInvalid) {
 		t.Errorf("Insert without dates: %v", err)
 	}
 	s.pool.Close()

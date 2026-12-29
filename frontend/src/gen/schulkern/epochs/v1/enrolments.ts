@@ -54,58 +54,11 @@ export interface GetEnrolmentOverviewResponse {
    * limited offerings listed.
    */
   overbooked: number;
-  /** The newest reminder of the epoch (UJ-02.S5); unset until one went out. */
-  reminder:
-    | PlanReminder
-    | undefined;
-  /** The plans that hold enrolments and are still a draft: with without_plan the students a reminder reaches. */
-  plansDraft: number;
   /**
-   * What a reminder would reach today: the students with a missing or draft plan of whose family at least one has
-   * an account, and the coaches whose coachees submitted plans (0 and 0: the reminder is refused as `nobody`).
-   */
-  remindableStudents: number;
-  /** The number of coaches a plan reminder would reach today. */
-  remindableCoaches: number;
-  /**
-   * True unless the caller is the school admin: the reminder and the cancel are hers. Every teacher and the
+   * True unless the caller is the school admin: the cancel is hers. Every teacher and the
    * secretary read only (slice 2D.12); the server refuses their writes as well.
    */
   readOnly: boolean;
-}
-
-/** A reminder of the plans that are missing: when it went out and how many it reached. */
-export interface PlanReminder {
-  /** The day and "HH:MM" in Europe/Zurich. */
-  sentOn:
-    | LocalDate
-    | undefined;
-  /** The time of day the reminder went out, "HH:MM" in Europe/Zurich. */
-  sentAt: string;
-  /** The name of the person who sent the reminder. */
-  sentByName: string;
-  /** Students without a plan or with a draft, told through their own account and their guardians. */
-  students: number;
-  /** Coaches told that submitted plans wait. */
-  coaches: number;
-}
-
-/** Sends the reminder for missing and unconfirmed plans of an epoch. */
-export interface SendPlanReminderRequest {
-  /** A UUID per click: a repeated click or a retry sends once. */
-  idempotencyKey: string;
-  /**
-   * Empty: the epoch being planned. FAILED_PRECONDITION `epoch_done` or `window_not_open` for an epoch that
-   * cannot be planned any more or yet, `nobody` when no one can be told, `recently_sent` within 10 minutes of
-   * the epoch's last reminder.
-   */
-  epochId: string;
-}
-
-/** The reminder that went out. */
-export interface SendPlanReminderResponse {
-  /** The reminder with the number of people it reached. */
-  reminder: PlanReminder | undefined;
 }
 
 /** A student without a plan, with class and coach. */
@@ -401,10 +354,6 @@ function createBaseGetEnrolmentOverviewResponse(): GetEnrolmentOverviewResponse 
     plansSubmitted: 0,
     withoutPlan: [],
     overbooked: 0,
-    reminder: undefined,
-    plansDraft: 0,
-    remindableStudents: 0,
-    remindableCoaches: 0,
     readOnly: false,
   };
 }
@@ -432,20 +381,8 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     if (message.overbooked !== 0) {
       writer.uint32(56).int32(message.overbooked);
     }
-    if (message.reminder !== undefined) {
-      PlanReminder.encode(message.reminder, writer.uint32(66).fork()).join();
-    }
-    if (message.plansDraft !== 0) {
-      writer.uint32(72).int32(message.plansDraft);
-    }
-    if (message.remindableStudents !== 0) {
-      writer.uint32(80).int32(message.remindableStudents);
-    }
-    if (message.remindableCoaches !== 0) {
-      writer.uint32(88).int32(message.remindableCoaches);
-    }
     if (message.readOnly !== false) {
-      writer.uint32(96).bool(message.readOnly);
+      writer.uint32(64).bool(message.readOnly);
     }
     return writer;
   },
@@ -520,39 +457,7 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
             continue;
           }
           case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.reminder = PlanReminder.decode(reader, reader.uint32());
-            continue;
-          }
-          case 9: {
-            if (tag !== 72) {
-              break;
-            }
-
-            message.plansDraft = reader.int32();
-            continue;
-          }
-          case 10: {
-            if (tag !== 80) {
-              break;
-            }
-
-            message.remindableStudents = reader.int32();
-            continue;
-          }
-          case 11: {
-            if (tag !== 88) {
-              break;
-            }
-
-            message.remindableCoaches = reader.int32();
-            continue;
-          }
-          case 12: {
-            if (tag !== 96) {
+            if (tag !== 64) {
               break;
             }
 
@@ -598,22 +503,6 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
         ? object.without_plan.map((e: any) => StudentWithoutPlan.fromJSON(e))
         : [],
       overbooked: isSet(object.overbooked) ? globalThis.Number(object.overbooked) : 0,
-      reminder: isSet(object.reminder) ? PlanReminder.fromJSON(object.reminder) : undefined,
-      plansDraft: isSet(object.plansDraft)
-        ? globalThis.Number(object.plansDraft)
-        : isSet(object.plans_draft)
-        ? globalThis.Number(object.plans_draft)
-        : 0,
-      remindableStudents: isSet(object.remindableStudents)
-        ? globalThis.Number(object.remindableStudents)
-        : isSet(object.remindable_students)
-        ? globalThis.Number(object.remindable_students)
-        : 0,
-      remindableCoaches: isSet(object.remindableCoaches)
-        ? globalThis.Number(object.remindableCoaches)
-        : isSet(object.remindable_coaches)
-        ? globalThis.Number(object.remindable_coaches)
-        : 0,
       readOnly: isSet(object.readOnly)
         ? globalThis.Boolean(object.readOnly)
         : isSet(object.read_only)
@@ -645,18 +534,6 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     if (message.overbooked !== 0) {
       obj.overbooked = Math.round(message.overbooked);
     }
-    if (message.reminder !== undefined) {
-      obj.reminder = PlanReminder.toJSON(message.reminder);
-    }
-    if (message.plansDraft !== 0) {
-      obj.plansDraft = Math.round(message.plansDraft);
-    }
-    if (message.remindableStudents !== 0) {
-      obj.remindableStudents = Math.round(message.remindableStudents);
-    }
-    if (message.remindableCoaches !== 0) {
-      obj.remindableCoaches = Math.round(message.remindableCoaches);
-    }
     if (message.readOnly !== false) {
       obj.readOnly = message.readOnly;
     }
@@ -675,322 +552,7 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     message.plansSubmitted = object.plansSubmitted ?? 0;
     message.withoutPlan = object.withoutPlan?.map((e) => StudentWithoutPlan.fromPartial(e)) || [];
     message.overbooked = object.overbooked ?? 0;
-    message.reminder = (object.reminder !== undefined && object.reminder !== null)
-      ? PlanReminder.fromPartial(object.reminder)
-      : undefined;
-    message.plansDraft = object.plansDraft ?? 0;
-    message.remindableStudents = object.remindableStudents ?? 0;
-    message.remindableCoaches = object.remindableCoaches ?? 0;
     message.readOnly = object.readOnly ?? false;
-    return message;
-  },
-};
-
-function createBasePlanReminder(): PlanReminder {
-  return { sentOn: undefined, sentAt: "", sentByName: "", students: 0, coaches: 0 };
-}
-
-export const PlanReminder: MessageFns<PlanReminder> = {
-  encode(message: PlanReminder, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.sentOn !== undefined) {
-      LocalDate.encode(message.sentOn, writer.uint32(10).fork()).join();
-    }
-    if (message.sentAt !== "") {
-      writer.uint32(18).string(message.sentAt);
-    }
-    if (message.sentByName !== "") {
-      writer.uint32(26).string(message.sentByName);
-    }
-    if (message.students !== 0) {
-      writer.uint32(32).int32(message.students);
-    }
-    if (message.coaches !== 0) {
-      writer.uint32(40).int32(message.coaches);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): PlanReminder {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePlanReminder();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.sentOn = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.sentAt = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.sentByName = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.students = reader.int32();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.coaches = reader.int32();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): PlanReminder {
-    return {
-      sentOn: isSet(object.sentOn)
-        ? LocalDate.fromJSON(object.sentOn)
-        : isSet(object.sent_on)
-        ? LocalDate.fromJSON(object.sent_on)
-        : undefined,
-      sentAt: isSet(object.sentAt)
-        ? globalThis.String(object.sentAt)
-        : isSet(object.sent_at)
-        ? globalThis.String(object.sent_at)
-        : "",
-      sentByName: isSet(object.sentByName)
-        ? globalThis.String(object.sentByName)
-        : isSet(object.sent_by_name)
-        ? globalThis.String(object.sent_by_name)
-        : "",
-      students: isSet(object.students) ? globalThis.Number(object.students) : 0,
-      coaches: isSet(object.coaches) ? globalThis.Number(object.coaches) : 0,
-    };
-  },
-
-  toJSON(message: PlanReminder): unknown {
-    const obj: any = {};
-    if (message.sentOn !== undefined) {
-      obj.sentOn = LocalDate.toJSON(message.sentOn);
-    }
-    if (message.sentAt !== "") {
-      obj.sentAt = message.sentAt;
-    }
-    if (message.sentByName !== "") {
-      obj.sentByName = message.sentByName;
-    }
-    if (message.students !== 0) {
-      obj.students = Math.round(message.students);
-    }
-    if (message.coaches !== 0) {
-      obj.coaches = Math.round(message.coaches);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<PlanReminder>): PlanReminder {
-    return PlanReminder.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<PlanReminder>): PlanReminder {
-    const message = createBasePlanReminder();
-    message.sentOn = (object.sentOn !== undefined && object.sentOn !== null)
-      ? LocalDate.fromPartial(object.sentOn)
-      : undefined;
-    message.sentAt = object.sentAt ?? "";
-    message.sentByName = object.sentByName ?? "";
-    message.students = object.students ?? 0;
-    message.coaches = object.coaches ?? 0;
-    return message;
-  },
-};
-
-function createBaseSendPlanReminderRequest(): SendPlanReminderRequest {
-  return { idempotencyKey: "", epochId: "" };
-}
-
-export const SendPlanReminderRequest: MessageFns<SendPlanReminderRequest> = {
-  encode(message: SendPlanReminderRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.epochId !== "") {
-      writer.uint32(18).string(message.epochId);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SendPlanReminderRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSendPlanReminderRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.epochId = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SendPlanReminderRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      epochId: isSet(object.epochId)
-        ? globalThis.String(object.epochId)
-        : isSet(object.epoch_id)
-        ? globalThis.String(object.epoch_id)
-        : "",
-    };
-  },
-
-  toJSON(message: SendPlanReminderRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.epochId !== "") {
-      obj.epochId = message.epochId;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SendPlanReminderRequest>): SendPlanReminderRequest {
-    return SendPlanReminderRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SendPlanReminderRequest>): SendPlanReminderRequest {
-    const message = createBaseSendPlanReminderRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.epochId = object.epochId ?? "";
-    return message;
-  },
-};
-
-function createBaseSendPlanReminderResponse(): SendPlanReminderResponse {
-  return { reminder: undefined };
-}
-
-export const SendPlanReminderResponse: MessageFns<SendPlanReminderResponse> = {
-  encode(message: SendPlanReminderResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.reminder !== undefined) {
-      PlanReminder.encode(message.reminder, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SendPlanReminderResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSendPlanReminderResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.reminder = PlanReminder.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SendPlanReminderResponse {
-    return { reminder: isSet(object.reminder) ? PlanReminder.fromJSON(object.reminder) : undefined };
-  },
-
-  toJSON(message: SendPlanReminderResponse): unknown {
-    const obj: any = {};
-    if (message.reminder !== undefined) {
-      obj.reminder = PlanReminder.toJSON(message.reminder);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SendPlanReminderResponse>): SendPlanReminderResponse {
-    return SendPlanReminderResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SendPlanReminderResponse>): SendPlanReminderResponse {
-    const message = createBaseSendPlanReminderResponse();
-    message.reminder = (object.reminder !== undefined && object.reminder !== null)
-      ? PlanReminder.fromPartial(object.reminder)
-      : undefined;
     return message;
   },
 };
@@ -2893,25 +2455,6 @@ export const EnrolmentAdminServiceDefinition = {
       requestType: EnrolStudentsRequest as typeof EnrolStudentsRequest,
       requestStream: false,
       responseType: EnrolStudentsResponse as typeof EnrolStudentsResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
-     * missing or a draft gets one neutral notice and email, her own account and her guardians with custody
-     * or academic view (never an info-only one); for every coach with submitted plans one notice that plans
-     * wait for confirmation. Confirmed plans and students without an account (and without a guardian with one)
-     * are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
-     * be reminded, "recently_sent" within 10 minutes of the epoch's last reminder, "epoch_done" for an epoch that
-     * is over and "window_not_open" before its enrolment window opens; NOT_FOUND "epoch" for an unknown epoch
-     * (only an epoch of the school year that holds today is found); INVALID_ARGUMENT "epoch_id" (not a UUID)
-     * and "idempotency_key"; PERMISSION_DENIED "school admin" for anyone else.
-     */
-    sendPlanReminder: {
-      name: "SendPlanReminder",
-      requestType: SendPlanReminderRequest as typeof SendPlanReminderRequest,
-      requestStream: false,
-      responseType: SendPlanReminderResponse as typeof SendPlanReminderResponse,
       responseStream: false,
       options: {},
     },

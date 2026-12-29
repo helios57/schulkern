@@ -1,10 +1,8 @@
-import type { Page } from '@playwright/test';
 import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { TimetableServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/timetable';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
-import type { Server } from '../../fixtures/harness';
 import { useSession } from '../../fixtures/login';
 import { bytesOf, downloadOf, pdfLines } from '../../fixtures/exports';
 import { JOURNEY_DAY, noraAccepts, plannerWorld } from '../../fixtures/planner';
@@ -12,58 +10,13 @@ import { clickIfNarrow } from '../../fixtures/viewport';
 import { enrolFor, studentIds } from '../../fixtures/week';
 
 // UJ-17.S182: the school's own name of the Modulform Blockzeit (issue #517, boards Epochs and OfferingInfo; REQ-CUST-ACAD-039).
-// UJ-17.S98, E96: whether families see the timetable of all offerings (wish #356, feature epochs, boards Epochs and Catalog;
-// REQ-CUST-ACAD-059, REQ-CUST-GOV-024). Karin (UP-09), Andrea (UP-12) and Lukas (UP-04) use the sessions the setup project signed
+// UJ-17.E96: only the school admin changes that name; the secretary reads the timetable of all offerings (wish #356, feature epochs,
+// board Catalog; REQ-CUST-ACAD-059). Karin (UP-09), Andrea (UP-12) and Lukas (UP-04) use the sessions the setup project signed
 // in for real.
 
 const timetable = TimetableServiceDefinition;
 
-const families = (page: Page, server: Server): Promise<boolean> =>
-  withRpc(
-    page,
-    server,
-    async (rpc) =>
-      (await firstValueFrom(rpc.transport.request(timetable, timetable.methods.getTimetableSettings, {}))).families,
-  );
-
 test.describe('UJ-17 the timetable of all offerings', () => {
-  test('on by default, switched off and on again: saved at once, audited, nobody told @UJ-17.S98 @phone', async ({
-    page,
-    server,
-    mail,
-    shot,
-  }) => {
-    await server.clock.set(JOURNEY_DAY);
-    await server.quiesce();
-    await useSession(page, 'karin');
-    const before = await mail.recipients();
-    await page.goto('/modules/epochs');
-    const box = page.getByLabel('Für Kinder und Eltern zeigen', { exact: true });
-    await expect(box).toBeChecked();
-    await expect(box).toBeEnabled();
-    await box.click();
-    await expect(page.getByTestId('timetable.setting.status')).toHaveText('Gespeichert.');
-    await expect(box).not.toBeChecked();
-    await shot('UJ-17.S98', 'Epochs');
-    expect(await families(page, server)).toBe(false);
-    await page.reload();
-    await expect(box).not.toBeChecked();
-    await expect(box).toBeEnabled();
-    await box.click();
-    await expect(page.getByTestId('timetable.setting.status')).toHaveText('Gespeichert.');
-    expect(await families(page, server)).toBe(true);
-
-    await page.goto('/overview');
-    await expect(
-      page.getByTestId('people.dashboard.audit.what').filter({ hasText: 'Angebote nach Zeitfenstern' }),
-    ).toHaveText([
-      'Angebote nach Zeitfenstern: für Kinder und Eltern eingeschaltet',
-      'Angebote nach Zeitfenstern: für Kinder und Eltern ausgeschaltet',
-    ]);
-    await server.quiesce();
-    expect(await mail.recipients()).toEqual(before);
-  });
-
   test('the own name of the Blockzeit reaches a student live and her PDF; a teacher cannot change it @UJ-17.S182 @phone', async ({
     page,
     server,
@@ -106,7 +59,6 @@ test.describe('UJ-17 the timetable of all offerings', () => {
       firstValueFrom(
         rpc.transport.request(timetable, timetable.methods.saveTimetableSettings, {
           idempotencyKey: crypto.randomUUID(),
-          families: true,
           studyTimeName: 'Lukas-Zeit',
         }),
       ).then(
@@ -152,7 +104,7 @@ test.describe('UJ-17 the timetable of all offerings', () => {
         firstValueFrom(
           rpc.transport.request(timetable, timetable.methods.saveTimetableSettings, {
             idempotencyKey: crypto.randomUUID(),
-            families: false,
+            studyTimeName: 'Atelier',
           }),
         ).then(
           () => GrpcStatus.OK,
@@ -161,7 +113,6 @@ test.describe('UJ-17 the timetable of all offerings', () => {
       );
       expect(refused).toBe(GrpcStatus.PERMISSION_DENIED);
     }
-    expect(await families(page, server)).toBe(true);
 
     await page.goto('/modules/catalog');
     await page.getByTestId('catalog.view.timetable').click();

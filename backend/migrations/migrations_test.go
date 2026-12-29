@@ -433,7 +433,6 @@ func TestMigration0155_plansWithCompletionsCountAsTold(t *testing.T) {
 		}
 		return v
 	}
-	exec(`DROP TABLE completion_reminder_settings`)
 	exec(`ALTER TABLE epoch_plans DROP COLUMN completions_notified_at, DROP COLUMN parents_notified_at, DROP COLUMN parents_notified_by`)
 	exec(`ALTER TABLE epoch_reminders DROP CONSTRAINT epoch_reminders_kind_check`)
 	exec(`ALTER TABLE epoch_reminders ADD CONSTRAINT epoch_reminders_kind_check CHECK (kind IN ('TRIAL', 'PLANS'))`)

@@ -741,8 +741,6 @@ export interface Epoch {
   closingWeekNow: boolean;
   /** Planned, after the enrolment window closed. */
   enrolmentClosed: boolean;
-  /** Saved over an overlap with a reason (the *Ausnahme* chip). */
-  overridden: boolean;
   /** Its offerings that are not cancelled (slice 2A.7; *noch keine* for 0). */
   offeringCount: number;
   /** Its released offerings (slice 2D.2): a change of its dates tells students, guardians and teachers. */
@@ -818,7 +816,7 @@ export interface SaveEpochRequest {
   dates:
     | EpochDates
     | undefined;
-  /** The school admin's reason to save over an overlap, at most 500 characters; empty without one. */
+  /** The reason to leave a released special day outside the epoch, at most 500 characters; empty without one. */
   overrideReason: string;
   /**
    * The optional message of the notice when dates of an epoch with released offerings change (slice 2D.2,
@@ -925,30 +923,10 @@ export interface LevelBandsChanged {
   levelId: string;
 }
 
-/** The other epoch the dates overlap and the days both would run. */
-export interface EpochOverlap {
-  /** The number of the other epoch. */
-  number: number;
-  /** The dates of the other epoch. */
-  dates:
-    | EpochDates
-    | undefined;
-  /** The first day both epochs would run. */
-  firstDay:
-    | LocalDate
-    | undefined;
-  /** The last day both epochs would run. */
-  lastDay: LocalDate | undefined;
-}
-
 /** The saved epoch, or the soft-rule warnings that held the save back. */
 export interface SaveEpochResponse {
-  /** Soft rules that held the save back ("EPOCHS_OVERLAP", "SPECIAL_DAYS_OUTSIDE"); empty when it was saved. */
+  /** Soft rules that held the save back ("SPECIAL_DAYS_OUTSIDE"); empty when it was saved. */
   warnings: string[];
-  /** With EPOCHS_OVERLAP: the overlap. */
-  overlap:
-    | EpochOverlap
-    | undefined;
   /** The epoch as saved; unset when a warning held the save back. */
   epoch:
     | Epoch
@@ -6615,7 +6593,6 @@ function createBaseEpoch(): Epoch {
     state: 0,
     closingWeekNow: false,
     enrolmentClosed: false,
-    overridden: false,
     offeringCount: 0,
     releasedCount: 0,
     yearPlanningOpen: false,
@@ -6643,9 +6620,6 @@ export const Epoch: MessageFns<Epoch> = {
     }
     if (message.enrolmentClosed !== false) {
       writer.uint32(48).bool(message.enrolmentClosed);
-    }
-    if (message.overridden !== false) {
-      writer.uint32(56).bool(message.overridden);
     }
     if (message.offeringCount !== 0) {
       writer.uint32(64).int32(message.offeringCount);
@@ -6726,14 +6700,6 @@ export const Epoch: MessageFns<Epoch> = {
             message.enrolmentClosed = reader.bool();
             continue;
           }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.overridden = reader.bool();
-            continue;
-          }
           case 8: {
             if (tag !== 64) {
               break;
@@ -6802,7 +6768,6 @@ export const Epoch: MessageFns<Epoch> = {
         : isSet(object.enrolment_closed)
         ? globalThis.Boolean(object.enrolment_closed)
         : false,
-      overridden: isSet(object.overridden) ? globalThis.Boolean(object.overridden) : false,
       offeringCount: isSet(object.offeringCount)
         ? globalThis.Number(object.offeringCount)
         : isSet(object.offering_count)
@@ -6851,9 +6816,6 @@ export const Epoch: MessageFns<Epoch> = {
     if (message.enrolmentClosed !== false) {
       obj.enrolmentClosed = message.enrolmentClosed;
     }
-    if (message.overridden !== false) {
-      obj.overridden = message.overridden;
-    }
     if (message.offeringCount !== 0) {
       obj.offeringCount = Math.round(message.offeringCount);
     }
@@ -6885,7 +6847,6 @@ export const Epoch: MessageFns<Epoch> = {
     message.state = object.state ?? 0;
     message.closingWeekNow = object.closingWeekNow ?? false;
     message.enrolmentClosed = object.enrolmentClosed ?? false;
-    message.overridden = object.overridden ?? false;
     message.offeringCount = object.offeringCount ?? 0;
     message.releasedCount = object.releasedCount ?? 0;
     message.yearPlanningOpen = object.yearPlanningOpen ?? false;
@@ -8363,148 +8324,14 @@ export const LevelBandsChanged: MessageFns<LevelBandsChanged> = {
   },
 };
 
-function createBaseEpochOverlap(): EpochOverlap {
-  return { number: 0, dates: undefined, firstDay: undefined, lastDay: undefined };
-}
-
-export const EpochOverlap: MessageFns<EpochOverlap> = {
-  encode(message: EpochOverlap, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.number !== 0) {
-      writer.uint32(8).int32(message.number);
-    }
-    if (message.dates !== undefined) {
-      EpochDates.encode(message.dates, writer.uint32(18).fork()).join();
-    }
-    if (message.firstDay !== undefined) {
-      LocalDate.encode(message.firstDay, writer.uint32(26).fork()).join();
-    }
-    if (message.lastDay !== undefined) {
-      LocalDate.encode(message.lastDay, writer.uint32(34).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): EpochOverlap {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseEpochOverlap();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.number = reader.int32();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.dates = EpochDates.decode(reader, reader.uint32());
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.firstDay = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.lastDay = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): EpochOverlap {
-    return {
-      number: isSet(object.number) ? globalThis.Number(object.number) : 0,
-      dates: isSet(object.dates) ? EpochDates.fromJSON(object.dates) : undefined,
-      firstDay: isSet(object.firstDay)
-        ? LocalDate.fromJSON(object.firstDay)
-        : isSet(object.first_day)
-        ? LocalDate.fromJSON(object.first_day)
-        : undefined,
-      lastDay: isSet(object.lastDay)
-        ? LocalDate.fromJSON(object.lastDay)
-        : isSet(object.last_day)
-        ? LocalDate.fromJSON(object.last_day)
-        : undefined,
-    };
-  },
-
-  toJSON(message: EpochOverlap): unknown {
-    const obj: any = {};
-    if (message.number !== 0) {
-      obj.number = Math.round(message.number);
-    }
-    if (message.dates !== undefined) {
-      obj.dates = EpochDates.toJSON(message.dates);
-    }
-    if (message.firstDay !== undefined) {
-      obj.firstDay = LocalDate.toJSON(message.firstDay);
-    }
-    if (message.lastDay !== undefined) {
-      obj.lastDay = LocalDate.toJSON(message.lastDay);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<EpochOverlap>): EpochOverlap {
-    return EpochOverlap.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<EpochOverlap>): EpochOverlap {
-    const message = createBaseEpochOverlap();
-    message.number = object.number ?? 0;
-    message.dates = (object.dates !== undefined && object.dates !== null)
-      ? EpochDates.fromPartial(object.dates)
-      : undefined;
-    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
-      ? LocalDate.fromPartial(object.firstDay)
-      : undefined;
-    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
-      ? LocalDate.fromPartial(object.lastDay)
-      : undefined;
-    return message;
-  },
-};
-
 function createBaseSaveEpochResponse(): SaveEpochResponse {
-  return { warnings: [], overlap: undefined, epoch: undefined, savedAt: undefined, specialDays: [] };
+  return { warnings: [], epoch: undefined, savedAt: undefined, specialDays: [] };
 }
 
 export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
   encode(message: SaveEpochResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.warnings) {
       writer.uint32(10).string(v!);
-    }
-    if (message.overlap !== undefined) {
-      EpochOverlap.encode(message.overlap, writer.uint32(18).fork()).join();
     }
     if (message.epoch !== undefined) {
       Epoch.encode(message.epoch, writer.uint32(26).fork()).join();
@@ -8537,14 +8364,6 @@ export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
             }
 
             message.warnings.push(reader.string());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.overlap = EpochOverlap.decode(reader, reader.uint32());
             continue;
           }
           case 3: {
@@ -8586,7 +8405,6 @@ export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
   fromJSON(object: any): SaveEpochResponse {
     return {
       warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
-      overlap: isSet(object.overlap) ? EpochOverlap.fromJSON(object.overlap) : undefined,
       epoch: isSet(object.epoch) ? Epoch.fromJSON(object.epoch) : undefined,
       savedAt: isSet(object.savedAt)
         ? fromJsonTimestamp(object.savedAt)
@@ -8606,9 +8424,6 @@ export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
     if (message.warnings?.length) {
       obj.warnings = message.warnings;
     }
-    if (message.overlap !== undefined) {
-      obj.overlap = EpochOverlap.toJSON(message.overlap);
-    }
     if (message.epoch !== undefined) {
       obj.epoch = Epoch.toJSON(message.epoch);
     }
@@ -8627,9 +8442,6 @@ export const SaveEpochResponse: MessageFns<SaveEpochResponse> = {
   fromPartial(object: DeepPartial<SaveEpochResponse>): SaveEpochResponse {
     const message = createBaseSaveEpochResponse();
     message.warnings = object.warnings?.map((e) => e) || [];
-    message.overlap = (object.overlap !== undefined && object.overlap !== null)
-      ? EpochOverlap.fromPartial(object.overlap)
-      : undefined;
     message.epoch = (object.epoch !== undefined && object.epoch !== null) ? Epoch.fromPartial(object.epoch) : undefined;
     message.savedAt = object.savedAt ?? undefined;
     message.specialDays = object.specialDays?.map((e) => e) || [];
@@ -8672,13 +8484,11 @@ export const CatalogServiceDefinition = {
      * its end before its start), "enrolment_window" (it closes before it opens), "outside_year" (a day
      * outside the school year), "window_before_year" (the enrolment window of a year that is not the year of
      * today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
-     * FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
-     * epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-     * answer names the overlap; with one the epoch is saved, marked as an override and audited. Dates that leave a released
+     * FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. Epochs of a year never overlap:
+     * FAILED_PRECONDITION "overlap". Dates that leave a released
      * special day outside the epoch are the soft rule SPECIAL_DAYS_OUTSIDE: the answer names them, and whoever saves gives a reason (audited). Two epochs with the same days are never made:
      * ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
-     * (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
-     * overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".
+     * (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released"); everyone else is PERMISSION_DENIED "preparer".
      * The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
      * the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
      */

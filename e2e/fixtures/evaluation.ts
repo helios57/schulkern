@@ -119,21 +119,6 @@ export const notifyParents = (page: Page, server: Server, studentId: string, epo
     ),
   );
 
-/** SaveCompletionReminders as the person of the page, for a school that set none (version 0). */
-export const saveReminders = (
-  page: Page,
-  server: Server,
-  reminders: { count: number; firstDays: number; secondDays: number; thirdDays: number },
-) =>
-  answerOf(page, server, (rpc) =>
-    firstValueFrom(
-      rpc.transport.request(evaluation, evaluation.methods.saveCompletionReminders, {
-        idempotencyKey: crypto.randomUUID(),
-        reminders: { ...reminders, rowVersion: 0n },
-      }),
-    ),
-  );
-
 /** The evaluations of UJ-17.S89, by the name of the level (slice 2F.12). */
 export const EVALUATIONS = {
   Spielgruppe: LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK,

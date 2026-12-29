@@ -61,20 +61,15 @@ describe('the enrolments page (slice 2D.12)', () => {
   it('shows the overview of a reader without any action, with the read-only line', async () => {
     const at = await render(Role.ROLE_TEACHER, true);
     expect(at('enrolments.tiles')).not.toBeNull();
-    expect(at('enrolments.remind')).toBeNull();
     expect(at('enrolments.readonly')).not.toBeNull();
   });
 
-  it('keeps the reminder off for the school admin as well while the server says read only', async () => {
-    const at = await render(Role.ROLE_SCHOOL_ADMIN, true);
-    expect(at('enrolments.remind')).toBeNull();
-  });
-
-  it('offers the reminder to the school admin', async () => {
+  it('says to the school admin nothing about reading only', async () => {
     const at = await render(Role.ROLE_SCHOOL_ADMIN, false);
-    expect(at('enrolments.remind')).not.toBeNull();
+    expect(at('enrolments.tiles')).not.toBeNull();
     expect(at('enrolments.readonly')).toBeNull();
   });
+
   it('names no feedback route when the answer arrives after the page is gone', async () => {
     let answer!: (r: GetEnrolmentOverviewResponse) => void;
     const late = new Promise<GetEnrolmentOverviewResponse>((resolve) => (answer = resolve));

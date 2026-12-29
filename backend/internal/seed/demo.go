@@ -286,8 +286,8 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := resetDates(ctx, tx); err != nil {
 			return err
 		}
-		// What a visitor set for the time after an epoch: the reminders and the evaluation of the levels (slices 2F.10, 2F.12).
-		for _, table := range []string{"completion_reminder_settings", "level_evaluations", "overview_settings"} {
+		// What a visitor set for the time after an epoch: the evaluation of the levels and the explanation of the overview (slices 2F.12, 9B.52).
+		for _, table := range []string{"level_evaluations", "overview_settings"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}

@@ -326,7 +326,7 @@ func TestDrawAfterEarlyClose(t *testing.T) {
 	}
 	// The window now ends yesterday: the old job no longer matches, a new one is due at once.
 	d.EnrolLast = s.clock.Now().AddDate(0, 0, -1)
-	if _, err := catalog.Update(context.Background(), s.pool, epoch, d, catalog.Override{}); err != nil {
+	if _, err := catalog.Update(context.Background(), s.pool, epoch, d); err != nil {
 		t.Fatal(err)
 	}
 	if err := catalog.ScheduleDraw(context.Background(), s.pool, s.clock.Now(), epoch, d); err != nil {

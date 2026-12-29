@@ -33,13 +33,11 @@ service CatalogService {
   // its end before its start), "enrolment_window" (it closes before it opens), "outside_year" (a day
   // outside the school year), "window_before_year" (the enrolment window of a year that is not the year of
   // today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
-  // FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
-  // epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-  // answer names the overlap; with one the epoch is saved, marked as an override and audited. Dates that leave a released
+  // FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. Epochs of a year never overlap:
+  // FAILED_PRECONDITION "overlap". Dates that leave a released
   // special day outside the epoch are the soft rule SPECIAL_DAYS_OUTSIDE: the answer names them, and whoever saves gives a reason (audited). Two epochs with the same days are never made:
   // ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
-  // (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
-  // overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".
+  // (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released"); everyone else is PERMISSION_DENIED "preparer".
   // The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
   // the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
   rpc SaveEpoch(SaveEpochRequest) returns (SaveEpochResponse);
@@ -822,8 +820,6 @@ message Epoch {
   bool closing_week_now = 5;
   // Planned, after the enrolment window closed.
   bool enrolment_closed = 6;
-  // Saved over an overlap with a reason (the *Ausnahme* chip).
-  bool overridden = 7;
   // Its offerings that are not cancelled (slice 2A.7; *noch keine* for 0).
   int32 offering_count = 8;
   // Its released offerings (slice 2D.2): a change of its dates tells students, guardians and teachers.
@@ -881,7 +877,7 @@ message SaveEpochRequest {
   string id = 2;
   // The dates and windows to save.
   EpochDates dates = 3;
-  // The school admin's reason to save over an overlap, at most 500 characters; empty without one.
+  // The reason to leave a released special day outside the epoch, at most 500 characters; empty without one.
   string override_reason = 4;
   // The optional message of the notice when dates of an epoch with released offerings change (slice 2D.2,
   // UJ-17.S55), at most 200 characters (INVALID_ARGUMENT "message").
@@ -975,24 +971,10 @@ message LevelBandsChanged {
   string level_id = 1;
 }
 
-// The other epoch the dates overlap and the days both would run.
-message EpochOverlap {
-  // The number of the other epoch.
-  int32 number = 1;
-  // The dates of the other epoch.
-  EpochDates dates = 2;
-  // The first day both epochs would run.
-  schulkern.common.v1.LocalDate first_day = 3;
-  // The last day both epochs would run.
-  schulkern.common.v1.LocalDate last_day = 4;
-}
-
 // The saved epoch, or the soft-rule warnings that held the save back.
 message SaveEpochResponse {
-  // Soft rules that held the save back ("EPOCHS_OVERLAP", "SPECIAL_DAYS_OUTSIDE"); empty when it was saved.
+  // Soft rules that held the save back ("SPECIAL_DAYS_OUTSIDE"); empty when it was saved.
   repeated string warnings = 1;
-  // With EPOCHS_OVERLAP: the overlap.
-  EpochOverlap overlap = 2;
   // The epoch as saved; unset when a warning held the save back.
   Epoch epoch = 3;
   // When it was saved (the server's clock).

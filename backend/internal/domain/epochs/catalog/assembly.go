@@ -5,7 +5,6 @@ package catalog
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -22,35 +21,19 @@ import (
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
-// ReadCompletionReminders reads the reminders that hold.
-func ReadCompletionReminders(ctx context.Context, db Reader) (CompletionReminders, error) {
-	r := DefaultCompletionReminders
-	err := db.QueryRow(ctx, `SELECT count, first_days, second_days, third_days, row_version FROM completion_reminder_settings`).
-		Scan(&r.Count, &r.First, &r.Second, &r.Third, &r.Version)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return r, fmt.Errorf("epochs: reading the completion reminders: %w", err)
-	}
-	return r, nil
-}
-
 // StartOf is the start (Europe/Zurich) of the day n days after d.
 func StartOf(d time.Time, n int) time.Time {
 	return time.Date(d.Year(), d.Month(), d.Day()+n, 0, 0, 0, 0, clock.Zurich)
 }
 
-// CompletionJobs are the instants of the jobs after an epoch by their kind; a job that does not take place is missing.
-func CompletionJobs(e Epoch, next Epoch, hasNext bool, r CompletionReminders) map[string]time.Time {
-	out := map[string]time.Time{}
-	if r.Count >= 1 {
-		out[JobCompletionReminder1] = StartOf(e.ClosingLast, r.First)
-	}
-	if r.Count >= 2 {
-		out[JobCompletionReminder2] = StartOf(e.ClosingLast, r.First+r.Second)
+// CompletionJobs are the instants of the jobs after an epoch by their kind; without a next epoch the third reminder and the notice are missing.
+func CompletionJobs(e Epoch, next Epoch, hasNext bool) map[string]time.Time {
+	out := map[string]time.Time{
+		JobCompletionReminder1: StartOf(e.ClosingLast, firstReminderDays),
+		JobCompletionReminder2: StartOf(e.ClosingLast, firstReminderDays+secondReminderDays),
 	}
 	if hasNext {
-		if r.Count >= 3 {
-			out[JobCompletionReminder3] = StartOf(next.First, -r.Third)
-		}
+		out[JobCompletionReminder3] = StartOf(next.First, -thirdReminderDays)
 		out[JobCompletionNotice] = StartOf(next.First, 0)
 	}
 	return out
@@ -64,14 +47,9 @@ func CompletionPayload(epochID string, due time.Time) []byte {
 
 // ScheduleCompletionJobs queues the jobs after every epoch for the days that hold now, each once per epoch and instant and never for an
 // instant that has passed, except the notice of the epoch before begun ("" for none): an epoch that got a first day which is not in the
-// future any more, on whose first day nobody could be told. Saving an epoch moves its own days and those of the epoch before it, and a change of the school's setting
-// moves all, so each of them calls it; a job queued for an earlier day finds its day moved and does nothing.
+// future any more, on whose first day nobody could be told. Saving an epoch moves its own days and those of the epoch before it, so it calls it; a job queued for an earlier day finds its day moved and does nothing.
 func ScheduleCompletionJobs(ctx context.Context, db DB, now time.Time, begun string) error {
 	all, err := everyEpoch(ctx, db)
-	if err != nil {
-		return err
-	}
-	r, err := ReadCompletionReminders(ctx, db)
 	if err != nil {
 		return err
 	}
@@ -84,7 +62,7 @@ func ScheduleCompletionJobs(ctx context.Context, db DB, now time.Time, begun str
 				break
 			}
 		}
-		at := CompletionJobs(e, next, hasNext, r)
+		at := CompletionJobs(e, next, hasNext)
 		for _, kind := range []string{JobCompletionReminder1, JobCompletionReminder2, JobCompletionReminder3, JobCompletionNotice} {
 			due, ok := at[kind]
 			late := kind == JobCompletionNotice && begun != "" && next.ID == begun
@@ -110,7 +88,7 @@ func scanEpoch(row pgx.Row) (Epoch, error) {
 	var opens, closes time.Time
 	var planning *time.Time
 	err := row.Scan(&e.ID, &e.YearID, &e.Number, &e.First, &e.Last, &opens, &closes, &e.ClosingFirst, &e.ClosingLast,
-		&e.DrawSeed, &e.Overridden, &e.Offerings, &e.Released, &planning, &e.YearReleased, &e.SpecialDays)
+		&e.DrawSeed, &e.Offerings, &e.Released, &planning, &e.YearReleased, &e.SpecialDays)
 	if err != nil {
 		return Epoch{}, err
 	}

@@ -359,11 +359,6 @@ export class SettingsPage {
     'epochs',
     async () => (await import('../../features/epochs/office/reflection-panel')).ReflectionPanel,
   );
-  /** *Erinnerungen an offene Abschlüsse*, the same (slice 2F.10; UJ-17.S91). */
-  protected readonly remindersPanel = this.cardOf(
-    'epochs',
-    async () => (await import('../../features/epochs/office/completion-reminders-panel')).CompletionRemindersPanel,
-  );
   /** *Modulabschluss-Übersicht*, the same (slice 9B.52; UJ-17.S215). */
   protected readonly overviewPanel = this.cardOf(
     'epochs',

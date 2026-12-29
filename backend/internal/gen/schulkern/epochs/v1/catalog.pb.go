@@ -3441,8 +3441,6 @@ type Epoch struct {
 	ClosingWeekNow bool `protobuf:"varint,5,opt,name=closing_week_now,json=closingWeekNow,proto3" json:"closing_week_now,omitempty"`
 	// Planned, after the enrolment window closed.
 	EnrolmentClosed bool `protobuf:"varint,6,opt,name=enrolment_closed,json=enrolmentClosed,proto3" json:"enrolment_closed,omitempty"`
-	// Saved over an overlap with a reason (the *Ausnahme* chip).
-	Overridden bool `protobuf:"varint,7,opt,name=overridden,proto3" json:"overridden,omitempty"`
 	// Its offerings that are not cancelled (slice 2A.7; *noch keine* for 0).
 	OfferingCount int32 `protobuf:"varint,8,opt,name=offering_count,json=offeringCount,proto3" json:"offering_count,omitempty"`
 	// Its released offerings (slice 2D.2): a change of its dates tells students, guardians and teachers.
@@ -3527,13 +3525,6 @@ func (x *Epoch) GetClosingWeekNow() bool {
 func (x *Epoch) GetEnrolmentClosed() bool {
 	if x != nil {
 		return x.EnrolmentClosed
-	}
-	return false
-}
-
-func (x *Epoch) GetOverridden() bool {
-	if x != nil {
-		return x.Overridden
 	}
 	return false
 }
@@ -3793,7 +3784,7 @@ type SaveEpochRequest struct {
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	// The dates and windows to save.
 	Dates *EpochDates `protobuf:"bytes,3,opt,name=dates,proto3" json:"dates,omitempty"`
-	// The school admin's reason to save over an overlap, at most 500 characters; empty without one.
+	// The reason to leave a released special day outside the epoch, at most 500 characters; empty without one.
 	OverrideReason string `protobuf:"bytes,4,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	// The optional message of the notice when dates of an epoch with released offerings change (slice 2D.2,
 	// UJ-17.S55), at most 200 characters (INVALID_ARGUMENT "message").
@@ -4439,86 +4430,11 @@ func (x *LevelBandsChanged) GetLevelId() string {
 	return ""
 }
 
-// The other epoch the dates overlap and the days both would run.
-type EpochOverlap struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The number of the other epoch.
-	Number int32 `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
-	// The dates of the other epoch.
-	Dates *EpochDates `protobuf:"bytes,2,opt,name=dates,proto3" json:"dates,omitempty"`
-	// The first day both epochs would run.
-	FirstDay *v1.LocalDate `protobuf:"bytes,3,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
-	// The last day both epochs would run.
-	LastDay       *v1.LocalDate `protobuf:"bytes,4,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *EpochOverlap) Reset() {
-	*x = EpochOverlap{}
-	mi := &file_schulkern_epochs_v1_catalog_proto_msgTypes[67]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *EpochOverlap) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*EpochOverlap) ProtoMessage() {}
-
-func (x *EpochOverlap) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_catalog_proto_msgTypes[67]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use EpochOverlap.ProtoReflect.Descriptor instead.
-func (*EpochOverlap) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_catalog_proto_rawDescGZIP(), []int{67}
-}
-
-func (x *EpochOverlap) GetNumber() int32 {
-	if x != nil {
-		return x.Number
-	}
-	return 0
-}
-
-func (x *EpochOverlap) GetDates() *EpochDates {
-	if x != nil {
-		return x.Dates
-	}
-	return nil
-}
-
-func (x *EpochOverlap) GetFirstDay() *v1.LocalDate {
-	if x != nil {
-		return x.FirstDay
-	}
-	return nil
-}
-
-func (x *EpochOverlap) GetLastDay() *v1.LocalDate {
-	if x != nil {
-		return x.LastDay
-	}
-	return nil
-}
-
 // The saved epoch, or the soft-rule warnings that held the save back.
 type SaveEpochResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Soft rules that held the save back ("EPOCHS_OVERLAP", "SPECIAL_DAYS_OUTSIDE"); empty when it was saved.
+	// Soft rules that held the save back ("SPECIAL_DAYS_OUTSIDE"); empty when it was saved.
 	Warnings []string `protobuf:"bytes,1,rep,name=warnings,proto3" json:"warnings,omitempty"`
-	// With EPOCHS_OVERLAP: the overlap.
-	Overlap *EpochOverlap `protobuf:"bytes,2,opt,name=overlap,proto3" json:"overlap,omitempty"`
 	// The epoch as saved; unset when a warning held the save back.
 	Epoch *Epoch `protobuf:"bytes,3,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	// When it was saved (the server's clock).
@@ -4531,7 +4447,7 @@ type SaveEpochResponse struct {
 
 func (x *SaveEpochResponse) Reset() {
 	*x = SaveEpochResponse{}
-	mi := &file_schulkern_epochs_v1_catalog_proto_msgTypes[68]
+	mi := &file_schulkern_epochs_v1_catalog_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4543,7 +4459,7 @@ func (x *SaveEpochResponse) String() string {
 func (*SaveEpochResponse) ProtoMessage() {}
 
 func (x *SaveEpochResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_catalog_proto_msgTypes[68]
+	mi := &file_schulkern_epochs_v1_catalog_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4556,19 +4472,12 @@ func (x *SaveEpochResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveEpochResponse.ProtoReflect.Descriptor instead.
 func (*SaveEpochResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_catalog_proto_rawDescGZIP(), []int{68}
+	return file_schulkern_epochs_v1_catalog_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *SaveEpochResponse) GetWarnings() []string {
 	if x != nil {
 		return x.Warnings
-	}
-	return nil
-}
-
-func (x *SaveEpochResponse) GetOverlap() *EpochOverlap {
-	if x != nil {
-		return x.Overlap
 	}
 	return nil
 }
@@ -4829,17 +4738,14 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\x12enrolment_last_day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x10enrolmentLastDay\x12.\n" +
 	"\x13enrolment_closes_at\x18\x05 \x01(\tR\x11enrolmentClosesAt\x12J\n" +
 	"\x11closing_first_day\x18\x06 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x0fclosingFirstDay\x12H\n" +
-	"\x10closing_last_day\x18\a \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x0eclosingLastDay\"\xf8\x03\n" +
+	"\x10closing_last_day\x18\a \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x0eclosingLastDay\"\xd8\x03\n" +
 	"\x05Epoch\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\x05R\x06number\x125\n" +
 	"\x05dates\x18\x03 \x01(\v2\x1f.schulkern.epochs.v1.EpochDatesR\x05dates\x125\n" +
 	"\x05state\x18\x04 \x01(\x0e2\x1f.schulkern.epochs.v1.EpochStateR\x05state\x12(\n" +
 	"\x10closing_week_now\x18\x05 \x01(\bR\x0eclosingWeekNow\x12)\n" +
-	"\x10enrolment_closed\x18\x06 \x01(\bR\x0fenrolmentClosed\x12\x1e\n" +
-	"\n" +
-	"overridden\x18\a \x01(\bR\n" +
-	"overridden\x12%\n" +
+	"\x10enrolment_closed\x18\x06 \x01(\bR\x0fenrolmentClosed\x12%\n" +
 	"\x0eoffering_count\x18\b \x01(\x05R\rofferingCount\x12%\n" +
 	"\x0ereleased_count\x18\t \x01(\x05R\rreleasedCount\x12,\n" +
 	"\x12year_planning_open\x18\n" +
@@ -4899,15 +4805,9 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\x05level\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.LevelBandsR\x05level\x125\n" +
 	"\bsaved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\".\n" +
 	"\x11LevelBandsChanged\x12\x19\n" +
-	"\blevel_id\x18\x01 \x01(\tR\alevelId\"\xd5\x01\n" +
-	"\fEpochOverlap\x12\x16\n" +
-	"\x06number\x18\x01 \x01(\x05R\x06number\x125\n" +
-	"\x05dates\x18\x02 \x01(\v2\x1f.schulkern.epochs.v1.EpochDatesR\x05dates\x12;\n" +
-	"\tfirst_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
-	"\blast_day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\xf8\x01\n" +
+	"\blevel_id\x18\x01 \x01(\tR\alevelId\"\xbb\x01\n" +
 	"\x11SaveEpochResponse\x12\x1a\n" +
-	"\bwarnings\x18\x01 \x03(\tR\bwarnings\x12;\n" +
-	"\aoverlap\x18\x02 \x01(\v2!.schulkern.epochs.v1.EpochOverlapR\aoverlap\x120\n" +
+	"\bwarnings\x18\x01 \x03(\tR\bwarnings\x120\n" +
 	"\x05epoch\x18\x03 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x125\n" +
 	"\bsaved_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\x12!\n" +
 	"\fspecial_days\x18\x05 \x03(\tR\vspecialDays*\x91\x01\n" +
@@ -4959,7 +4859,7 @@ func file_schulkern_epochs_v1_catalog_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_catalog_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_epochs_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 69)
+var file_schulkern_epochs_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 68)
 var file_schulkern_epochs_v1_catalog_proto_goTypes = []any{
 	(EpochState)(0),                        // 0: schulkern.epochs.v1.EpochState
 	(*ListOfferingTypesRequest)(nil),       // 1: schulkern.epochs.v1.ListOfferingTypesRequest
@@ -5029,155 +4929,150 @@ var file_schulkern_epochs_v1_catalog_proto_goTypes = []any{
 	(*SaveLevelWorkloadBandsRequest)(nil),  // 65: schulkern.epochs.v1.SaveLevelWorkloadBandsRequest
 	(*SaveLevelWorkloadBandsResponse)(nil), // 66: schulkern.epochs.v1.SaveLevelWorkloadBandsResponse
 	(*LevelBandsChanged)(nil),              // 67: schulkern.epochs.v1.LevelBandsChanged
-	(*EpochOverlap)(nil),                   // 68: schulkern.epochs.v1.EpochOverlap
-	(*SaveEpochResponse)(nil),              // 69: schulkern.epochs.v1.SaveEpochResponse
-	(*OfferingType)(nil),                   // 70: schulkern.epochs.v1.OfferingType
-	(*timestamppb.Timestamp)(nil),          // 71: google.protobuf.Timestamp
-	(*CatalogScope)(nil),                   // 72: schulkern.epochs.v1.CatalogScope
-	(*Offering)(nil),                       // 73: schulkern.epochs.v1.Offering
-	(*TeacherOption)(nil),                  // 74: schulkern.epochs.v1.TeacherOption
-	(*OfferingFields)(nil),                 // 75: schulkern.epochs.v1.OfferingFields
-	(*BusyOffering)(nil),                   // 76: schulkern.epochs.v1.BusyOffering
-	(*TakenWarning)(nil),                   // 77: schulkern.epochs.v1.TakenWarning
-	(*DroppedWeek)(nil),                    // 78: schulkern.epochs.v1.DroppedWeek
-	(*ProgrammeWeek)(nil),                  // 79: schulkern.epochs.v1.ProgrammeWeek
-	(*WeekTexts)(nil),                      // 80: schulkern.epochs.v1.WeekTexts
-	(*v1.LocalDate)(nil),                   // 81: schulkern.common.v1.LocalDate
+	(*SaveEpochResponse)(nil),              // 68: schulkern.epochs.v1.SaveEpochResponse
+	(*OfferingType)(nil),                   // 69: schulkern.epochs.v1.OfferingType
+	(*timestamppb.Timestamp)(nil),          // 70: google.protobuf.Timestamp
+	(*CatalogScope)(nil),                   // 71: schulkern.epochs.v1.CatalogScope
+	(*Offering)(nil),                       // 72: schulkern.epochs.v1.Offering
+	(*TeacherOption)(nil),                  // 73: schulkern.epochs.v1.TeacherOption
+	(*OfferingFields)(nil),                 // 74: schulkern.epochs.v1.OfferingFields
+	(*BusyOffering)(nil),                   // 75: schulkern.epochs.v1.BusyOffering
+	(*TakenWarning)(nil),                   // 76: schulkern.epochs.v1.TakenWarning
+	(*DroppedWeek)(nil),                    // 77: schulkern.epochs.v1.DroppedWeek
+	(*ProgrammeWeek)(nil),                  // 78: schulkern.epochs.v1.ProgrammeWeek
+	(*WeekTexts)(nil),                      // 79: schulkern.epochs.v1.WeekTexts
+	(*v1.LocalDate)(nil),                   // 80: schulkern.common.v1.LocalDate
 }
 var file_schulkern_epochs_v1_catalog_proto_depIdxs = []int32{
-	70,  // 0: schulkern.epochs.v1.ListOfferingTypesResponse.types:type_name -> schulkern.epochs.v1.OfferingType
-	70,  // 1: schulkern.epochs.v1.SaveOfferingTypesRequest.types:type_name -> schulkern.epochs.v1.OfferingType
-	70,  // 2: schulkern.epochs.v1.SaveOfferingTypesRequest.opened:type_name -> schulkern.epochs.v1.OfferingType
-	70,  // 3: schulkern.epochs.v1.SaveOfferingTypesResponse.types:type_name -> schulkern.epochs.v1.OfferingType
-	71,  // 4: schulkern.epochs.v1.SaveOfferingTypesResponse.saved_at:type_name -> google.protobuf.Timestamp
-	70,  // 5: schulkern.epochs.v1.DeleteOfferingTypeResponse.types:type_name -> schulkern.epochs.v1.OfferingType
-	7,   // 6: schulkern.epochs.v1.ListGridGradeRulesResponse.rules:type_name -> schulkern.epochs.v1.GridGradeRule
-	7,   // 7: schulkern.epochs.v1.SaveGridGradeRulesRequest.rules:type_name -> schulkern.epochs.v1.GridGradeRule
-	11,  // 8: schulkern.epochs.v1.SaveGridGradeRulesRequest.opened:type_name -> schulkern.epochs.v1.OpenedGridGradeRules
-	7,   // 9: schulkern.epochs.v1.OpenedGridGradeRules.rules:type_name -> schulkern.epochs.v1.GridGradeRule
-	7,   // 10: schulkern.epochs.v1.SaveGridGradeRulesResponse.rules:type_name -> schulkern.epochs.v1.GridGradeRule
-	71,  // 11: schulkern.epochs.v1.SaveGridGradeRulesResponse.saved_at:type_name -> google.protobuf.Timestamp
-	14,  // 12: schulkern.epochs.v1.CoachingSettings.own_windows:type_name -> schulkern.epochs.v1.OwnCoachingWindow
-	13,  // 13: schulkern.epochs.v1.ListCoachingSettingsResponse.settings:type_name -> schulkern.epochs.v1.CoachingSettings
-	13,  // 14: schulkern.epochs.v1.SaveCoachingSettingsRequest.settings:type_name -> schulkern.epochs.v1.CoachingSettings
-	13,  // 15: schulkern.epochs.v1.SaveCoachingSettingsRequest.opened:type_name -> schulkern.epochs.v1.CoachingSettings
-	13,  // 16: schulkern.epochs.v1.SaveCoachingSettingsResponse.settings:type_name -> schulkern.epochs.v1.CoachingSettings
-	71,  // 17: schulkern.epochs.v1.SaveCoachingSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	22,  // 18: schulkern.epochs.v1.SearchStudentsResponse.students:type_name -> schulkern.epochs.v1.StudentOption
-	72,  // 19: schulkern.epochs.v1.SetCatalogScopeResponse.scope:type_name -> schulkern.epochs.v1.CatalogScope
-	53,  // 20: schulkern.epochs.v1.ListEpochOfferingsResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	73,  // 21: schulkern.epochs.v1.ListEpochOfferingsResponse.offerings:type_name -> schulkern.epochs.v1.Offering
-	72,  // 22: schulkern.epochs.v1.ListEpochOfferingsResponse.scope:type_name -> schulkern.epochs.v1.CatalogScope
-	30,  // 23: schulkern.epochs.v1.CopyEpochOfferingsResponse.left_out:type_name -> schulkern.epochs.v1.LeftOutOffering
-	30,  // 24: schulkern.epochs.v1.CopyEpochOfferingsResponse.without_lead:type_name -> schulkern.epochs.v1.LeftOutOffering
-	73,  // 25: schulkern.epochs.v1.ListMyOfferingsResponse.offerings:type_name -> schulkern.epochs.v1.Offering
-	53,  // 26: schulkern.epochs.v1.ListMyOfferingsResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	74,  // 27: schulkern.epochs.v1.ListMyOfferingsResponse.teachers:type_name -> schulkern.epochs.v1.TeacherOption
-	73,  // 28: schulkern.epochs.v1.GetOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
-	75,  // 29: schulkern.epochs.v1.CreateOfferingRequest.fields:type_name -> schulkern.epochs.v1.OfferingFields
-	73,  // 30: schulkern.epochs.v1.CreateOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
-	75,  // 31: schulkern.epochs.v1.UpdateOfferingRequest.fields:type_name -> schulkern.epochs.v1.OfferingFields
-	39,  // 32: schulkern.epochs.v1.OfferingEffect.short:type_name -> schulkern.epochs.v1.ShortPlan
-	73,  // 33: schulkern.epochs.v1.UpdateOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
-	38,  // 34: schulkern.epochs.v1.UpdateOfferingResponse.effect:type_name -> schulkern.epochs.v1.OfferingEffect
-	73,  // 35: schulkern.epochs.v1.ReleaseOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
-	76,  // 36: schulkern.epochs.v1.ReleaseOfferingResponse.busy:type_name -> schulkern.epochs.v1.BusyOffering
-	76,  // 37: schulkern.epochs.v1.ReleaseOfferingResponse.room_busy:type_name -> schulkern.epochs.v1.BusyOffering
-	77,  // 38: schulkern.epochs.v1.ReleaseOfferingResponse.taken_along:type_name -> schulkern.epochs.v1.TakenWarning
-	73,  // 39: schulkern.epochs.v1.CopyOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
-	78,  // 40: schulkern.epochs.v1.CopyOfferingResponse.dropped_weeks:type_name -> schulkern.epochs.v1.DroppedWeek
-	79,  // 41: schulkern.epochs.v1.GetWeekProgrammeResponse.weeks:type_name -> schulkern.epochs.v1.ProgrammeWeek
-	48,  // 42: schulkern.epochs.v1.SaveWeekProgrammeRequest.weeks:type_name -> schulkern.epochs.v1.SavedWeek
-	80,  // 43: schulkern.epochs.v1.SavedWeek.texts:type_name -> schulkern.epochs.v1.WeekTexts
-	79,  // 44: schulkern.epochs.v1.SaveWeekProgrammeResponse.weeks:type_name -> schulkern.epochs.v1.ProgrammeWeek
-	73,  // 45: schulkern.epochs.v1.CancelOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
-	81,  // 46: schulkern.epochs.v1.EpochDates.first_day:type_name -> schulkern.common.v1.LocalDate
-	81,  // 47: schulkern.epochs.v1.EpochDates.last_day:type_name -> schulkern.common.v1.LocalDate
-	81,  // 48: schulkern.epochs.v1.EpochDates.enrolment_first_day:type_name -> schulkern.common.v1.LocalDate
-	81,  // 49: schulkern.epochs.v1.EpochDates.enrolment_last_day:type_name -> schulkern.common.v1.LocalDate
-	81,  // 50: schulkern.epochs.v1.EpochDates.closing_first_day:type_name -> schulkern.common.v1.LocalDate
-	81,  // 51: schulkern.epochs.v1.EpochDates.closing_last_day:type_name -> schulkern.common.v1.LocalDate
-	52,  // 52: schulkern.epochs.v1.Epoch.dates:type_name -> schulkern.epochs.v1.EpochDates
-	0,   // 53: schulkern.epochs.v1.Epoch.state:type_name -> schulkern.epochs.v1.EpochState
-	81,  // 54: schulkern.epochs.v1.Epoch.enrolment_from:type_name -> schulkern.common.v1.LocalDate
-	81,  // 55: schulkern.epochs.v1.EpochYear.first_day:type_name -> schulkern.common.v1.LocalDate
-	81,  // 56: schulkern.epochs.v1.EpochYear.last_day:type_name -> schulkern.common.v1.LocalDate
-	53,  // 57: schulkern.epochs.v1.ListEpochsResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	81,  // 58: schulkern.epochs.v1.ListEpochsResponse.year_first_day:type_name -> schulkern.common.v1.LocalDate
-	81,  // 59: schulkern.epochs.v1.ListEpochsResponse.year_last_day:type_name -> schulkern.common.v1.LocalDate
-	55,  // 60: schulkern.epochs.v1.ListEpochsResponse.years:type_name -> schulkern.epochs.v1.EpochYear
-	81,  // 61: schulkern.epochs.v1.ListEpochsResponse.year_planning_from:type_name -> schulkern.common.v1.LocalDate
-	52,  // 62: schulkern.epochs.v1.SaveEpochRequest.dates:type_name -> schulkern.epochs.v1.EpochDates
-	81,  // 63: schulkern.epochs.v1.SetYearPlanningDateRequest.date:type_name -> schulkern.common.v1.LocalDate
-	81,  // 64: schulkern.epochs.v1.SetYearPlanningDateResponse.year_planning_from:type_name -> schulkern.common.v1.LocalDate
-	71,  // 65: schulkern.epochs.v1.SetYearPlanningDateResponse.saved_at:type_name -> google.protobuf.Timestamp
-	61,  // 66: schulkern.epochs.v1.LevelBands.bands:type_name -> schulkern.epochs.v1.LevelBand
-	62,  // 67: schulkern.epochs.v1.ListLevelWorkloadBandsResponse.levels:type_name -> schulkern.epochs.v1.LevelBands
-	61,  // 68: schulkern.epochs.v1.SaveLevelWorkloadBandsRequest.bands:type_name -> schulkern.epochs.v1.LevelBand
-	62,  // 69: schulkern.epochs.v1.SaveLevelWorkloadBandsRequest.opened:type_name -> schulkern.epochs.v1.LevelBands
-	62,  // 70: schulkern.epochs.v1.SaveLevelWorkloadBandsResponse.level:type_name -> schulkern.epochs.v1.LevelBands
-	71,  // 71: schulkern.epochs.v1.SaveLevelWorkloadBandsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	52,  // 72: schulkern.epochs.v1.EpochOverlap.dates:type_name -> schulkern.epochs.v1.EpochDates
-	81,  // 73: schulkern.epochs.v1.EpochOverlap.first_day:type_name -> schulkern.common.v1.LocalDate
-	81,  // 74: schulkern.epochs.v1.EpochOverlap.last_day:type_name -> schulkern.common.v1.LocalDate
-	68,  // 75: schulkern.epochs.v1.SaveEpochResponse.overlap:type_name -> schulkern.epochs.v1.EpochOverlap
-	53,  // 76: schulkern.epochs.v1.SaveEpochResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	71,  // 77: schulkern.epochs.v1.SaveEpochResponse.saved_at:type_name -> google.protobuf.Timestamp
-	54,  // 78: schulkern.epochs.v1.CatalogService.ListEpochs:input_type -> schulkern.epochs.v1.ListEpochsRequest
-	57,  // 79: schulkern.epochs.v1.CatalogService.SaveEpoch:input_type -> schulkern.epochs.v1.SaveEpochRequest
-	58,  // 80: schulkern.epochs.v1.CatalogService.SetYearPlanningDate:input_type -> schulkern.epochs.v1.SetYearPlanningDateRequest
-	63,  // 81: schulkern.epochs.v1.CatalogService.ListLevelWorkloadBands:input_type -> schulkern.epochs.v1.ListLevelWorkloadBandsRequest
-	65,  // 82: schulkern.epochs.v1.CatalogService.SaveLevelWorkloadBands:input_type -> schulkern.epochs.v1.SaveLevelWorkloadBandsRequest
-	31,  // 83: schulkern.epochs.v1.CatalogService.ListMyOfferings:input_type -> schulkern.epochs.v1.ListMyOfferingsRequest
-	33,  // 84: schulkern.epochs.v1.CatalogService.GetOffering:input_type -> schulkern.epochs.v1.GetOfferingRequest
-	35,  // 85: schulkern.epochs.v1.CatalogService.CreateOffering:input_type -> schulkern.epochs.v1.CreateOfferingRequest
-	37,  // 86: schulkern.epochs.v1.CatalogService.UpdateOffering:input_type -> schulkern.epochs.v1.UpdateOfferingRequest
-	41,  // 87: schulkern.epochs.v1.CatalogService.ReleaseOffering:input_type -> schulkern.epochs.v1.ReleaseOfferingRequest
-	43,  // 88: schulkern.epochs.v1.CatalogService.CopyOffering:input_type -> schulkern.epochs.v1.CopyOfferingRequest
-	50,  // 89: schulkern.epochs.v1.CatalogService.CancelOffering:input_type -> schulkern.epochs.v1.CancelOfferingRequest
-	45,  // 90: schulkern.epochs.v1.CatalogService.GetWeekProgramme:input_type -> schulkern.epochs.v1.GetWeekProgrammeRequest
-	47,  // 91: schulkern.epochs.v1.CatalogService.SaveWeekProgramme:input_type -> schulkern.epochs.v1.SaveWeekProgrammeRequest
-	24,  // 92: schulkern.epochs.v1.CatalogService.ListEpochOfferings:input_type -> schulkern.epochs.v1.ListEpochOfferingsRequest
-	25,  // 93: schulkern.epochs.v1.CatalogService.SetCatalogScope:input_type -> schulkern.epochs.v1.SetCatalogScopeRequest
-	28,  // 94: schulkern.epochs.v1.CatalogService.CopyEpochOfferings:input_type -> schulkern.epochs.v1.CopyEpochOfferingsRequest
-	21,  // 95: schulkern.epochs.v1.CatalogService.SearchStudents:input_type -> schulkern.epochs.v1.SearchStudentsRequest
-	1,   // 96: schulkern.epochs.v1.CatalogService.ListOfferingTypes:input_type -> schulkern.epochs.v1.ListOfferingTypesRequest
-	3,   // 97: schulkern.epochs.v1.CatalogService.SaveOfferingTypes:input_type -> schulkern.epochs.v1.SaveOfferingTypesRequest
-	5,   // 98: schulkern.epochs.v1.CatalogService.DeleteOfferingType:input_type -> schulkern.epochs.v1.DeleteOfferingTypeRequest
-	8,   // 99: schulkern.epochs.v1.CatalogService.ListGridGradeRules:input_type -> schulkern.epochs.v1.ListGridGradeRulesRequest
-	10,  // 100: schulkern.epochs.v1.CatalogService.SaveGridGradeRules:input_type -> schulkern.epochs.v1.SaveGridGradeRulesRequest
-	15,  // 101: schulkern.epochs.v1.CatalogService.ListCoachingSettings:input_type -> schulkern.epochs.v1.ListCoachingSettingsRequest
-	17,  // 102: schulkern.epochs.v1.CatalogService.SaveCoachingSettings:input_type -> schulkern.epochs.v1.SaveCoachingSettingsRequest
-	56,  // 103: schulkern.epochs.v1.CatalogService.ListEpochs:output_type -> schulkern.epochs.v1.ListEpochsResponse
-	69,  // 104: schulkern.epochs.v1.CatalogService.SaveEpoch:output_type -> schulkern.epochs.v1.SaveEpochResponse
-	59,  // 105: schulkern.epochs.v1.CatalogService.SetYearPlanningDate:output_type -> schulkern.epochs.v1.SetYearPlanningDateResponse
-	64,  // 106: schulkern.epochs.v1.CatalogService.ListLevelWorkloadBands:output_type -> schulkern.epochs.v1.ListLevelWorkloadBandsResponse
-	66,  // 107: schulkern.epochs.v1.CatalogService.SaveLevelWorkloadBands:output_type -> schulkern.epochs.v1.SaveLevelWorkloadBandsResponse
-	32,  // 108: schulkern.epochs.v1.CatalogService.ListMyOfferings:output_type -> schulkern.epochs.v1.ListMyOfferingsResponse
-	34,  // 109: schulkern.epochs.v1.CatalogService.GetOffering:output_type -> schulkern.epochs.v1.GetOfferingResponse
-	36,  // 110: schulkern.epochs.v1.CatalogService.CreateOffering:output_type -> schulkern.epochs.v1.CreateOfferingResponse
-	40,  // 111: schulkern.epochs.v1.CatalogService.UpdateOffering:output_type -> schulkern.epochs.v1.UpdateOfferingResponse
-	42,  // 112: schulkern.epochs.v1.CatalogService.ReleaseOffering:output_type -> schulkern.epochs.v1.ReleaseOfferingResponse
-	44,  // 113: schulkern.epochs.v1.CatalogService.CopyOffering:output_type -> schulkern.epochs.v1.CopyOfferingResponse
-	51,  // 114: schulkern.epochs.v1.CatalogService.CancelOffering:output_type -> schulkern.epochs.v1.CancelOfferingResponse
-	46,  // 115: schulkern.epochs.v1.CatalogService.GetWeekProgramme:output_type -> schulkern.epochs.v1.GetWeekProgrammeResponse
-	49,  // 116: schulkern.epochs.v1.CatalogService.SaveWeekProgramme:output_type -> schulkern.epochs.v1.SaveWeekProgrammeResponse
-	27,  // 117: schulkern.epochs.v1.CatalogService.ListEpochOfferings:output_type -> schulkern.epochs.v1.ListEpochOfferingsResponse
-	26,  // 118: schulkern.epochs.v1.CatalogService.SetCatalogScope:output_type -> schulkern.epochs.v1.SetCatalogScopeResponse
-	29,  // 119: schulkern.epochs.v1.CatalogService.CopyEpochOfferings:output_type -> schulkern.epochs.v1.CopyEpochOfferingsResponse
-	23,  // 120: schulkern.epochs.v1.CatalogService.SearchStudents:output_type -> schulkern.epochs.v1.SearchStudentsResponse
-	2,   // 121: schulkern.epochs.v1.CatalogService.ListOfferingTypes:output_type -> schulkern.epochs.v1.ListOfferingTypesResponse
-	4,   // 122: schulkern.epochs.v1.CatalogService.SaveOfferingTypes:output_type -> schulkern.epochs.v1.SaveOfferingTypesResponse
-	6,   // 123: schulkern.epochs.v1.CatalogService.DeleteOfferingType:output_type -> schulkern.epochs.v1.DeleteOfferingTypeResponse
-	9,   // 124: schulkern.epochs.v1.CatalogService.ListGridGradeRules:output_type -> schulkern.epochs.v1.ListGridGradeRulesResponse
-	12,  // 125: schulkern.epochs.v1.CatalogService.SaveGridGradeRules:output_type -> schulkern.epochs.v1.SaveGridGradeRulesResponse
-	16,  // 126: schulkern.epochs.v1.CatalogService.ListCoachingSettings:output_type -> schulkern.epochs.v1.ListCoachingSettingsResponse
-	18,  // 127: schulkern.epochs.v1.CatalogService.SaveCoachingSettings:output_type -> schulkern.epochs.v1.SaveCoachingSettingsResponse
-	103, // [103:128] is the sub-list for method output_type
-	78,  // [78:103] is the sub-list for method input_type
-	78,  // [78:78] is the sub-list for extension type_name
-	78,  // [78:78] is the sub-list for extension extendee
-	0,   // [0:78] is the sub-list for field type_name
+	69, // 0: schulkern.epochs.v1.ListOfferingTypesResponse.types:type_name -> schulkern.epochs.v1.OfferingType
+	69, // 1: schulkern.epochs.v1.SaveOfferingTypesRequest.types:type_name -> schulkern.epochs.v1.OfferingType
+	69, // 2: schulkern.epochs.v1.SaveOfferingTypesRequest.opened:type_name -> schulkern.epochs.v1.OfferingType
+	69, // 3: schulkern.epochs.v1.SaveOfferingTypesResponse.types:type_name -> schulkern.epochs.v1.OfferingType
+	70, // 4: schulkern.epochs.v1.SaveOfferingTypesResponse.saved_at:type_name -> google.protobuf.Timestamp
+	69, // 5: schulkern.epochs.v1.DeleteOfferingTypeResponse.types:type_name -> schulkern.epochs.v1.OfferingType
+	7,  // 6: schulkern.epochs.v1.ListGridGradeRulesResponse.rules:type_name -> schulkern.epochs.v1.GridGradeRule
+	7,  // 7: schulkern.epochs.v1.SaveGridGradeRulesRequest.rules:type_name -> schulkern.epochs.v1.GridGradeRule
+	11, // 8: schulkern.epochs.v1.SaveGridGradeRulesRequest.opened:type_name -> schulkern.epochs.v1.OpenedGridGradeRules
+	7,  // 9: schulkern.epochs.v1.OpenedGridGradeRules.rules:type_name -> schulkern.epochs.v1.GridGradeRule
+	7,  // 10: schulkern.epochs.v1.SaveGridGradeRulesResponse.rules:type_name -> schulkern.epochs.v1.GridGradeRule
+	70, // 11: schulkern.epochs.v1.SaveGridGradeRulesResponse.saved_at:type_name -> google.protobuf.Timestamp
+	14, // 12: schulkern.epochs.v1.CoachingSettings.own_windows:type_name -> schulkern.epochs.v1.OwnCoachingWindow
+	13, // 13: schulkern.epochs.v1.ListCoachingSettingsResponse.settings:type_name -> schulkern.epochs.v1.CoachingSettings
+	13, // 14: schulkern.epochs.v1.SaveCoachingSettingsRequest.settings:type_name -> schulkern.epochs.v1.CoachingSettings
+	13, // 15: schulkern.epochs.v1.SaveCoachingSettingsRequest.opened:type_name -> schulkern.epochs.v1.CoachingSettings
+	13, // 16: schulkern.epochs.v1.SaveCoachingSettingsResponse.settings:type_name -> schulkern.epochs.v1.CoachingSettings
+	70, // 17: schulkern.epochs.v1.SaveCoachingSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	22, // 18: schulkern.epochs.v1.SearchStudentsResponse.students:type_name -> schulkern.epochs.v1.StudentOption
+	71, // 19: schulkern.epochs.v1.SetCatalogScopeResponse.scope:type_name -> schulkern.epochs.v1.CatalogScope
+	53, // 20: schulkern.epochs.v1.ListEpochOfferingsResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	72, // 21: schulkern.epochs.v1.ListEpochOfferingsResponse.offerings:type_name -> schulkern.epochs.v1.Offering
+	71, // 22: schulkern.epochs.v1.ListEpochOfferingsResponse.scope:type_name -> schulkern.epochs.v1.CatalogScope
+	30, // 23: schulkern.epochs.v1.CopyEpochOfferingsResponse.left_out:type_name -> schulkern.epochs.v1.LeftOutOffering
+	30, // 24: schulkern.epochs.v1.CopyEpochOfferingsResponse.without_lead:type_name -> schulkern.epochs.v1.LeftOutOffering
+	72, // 25: schulkern.epochs.v1.ListMyOfferingsResponse.offerings:type_name -> schulkern.epochs.v1.Offering
+	53, // 26: schulkern.epochs.v1.ListMyOfferingsResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	73, // 27: schulkern.epochs.v1.ListMyOfferingsResponse.teachers:type_name -> schulkern.epochs.v1.TeacherOption
+	72, // 28: schulkern.epochs.v1.GetOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	74, // 29: schulkern.epochs.v1.CreateOfferingRequest.fields:type_name -> schulkern.epochs.v1.OfferingFields
+	72, // 30: schulkern.epochs.v1.CreateOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	74, // 31: schulkern.epochs.v1.UpdateOfferingRequest.fields:type_name -> schulkern.epochs.v1.OfferingFields
+	39, // 32: schulkern.epochs.v1.OfferingEffect.short:type_name -> schulkern.epochs.v1.ShortPlan
+	72, // 33: schulkern.epochs.v1.UpdateOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	38, // 34: schulkern.epochs.v1.UpdateOfferingResponse.effect:type_name -> schulkern.epochs.v1.OfferingEffect
+	72, // 35: schulkern.epochs.v1.ReleaseOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	75, // 36: schulkern.epochs.v1.ReleaseOfferingResponse.busy:type_name -> schulkern.epochs.v1.BusyOffering
+	75, // 37: schulkern.epochs.v1.ReleaseOfferingResponse.room_busy:type_name -> schulkern.epochs.v1.BusyOffering
+	76, // 38: schulkern.epochs.v1.ReleaseOfferingResponse.taken_along:type_name -> schulkern.epochs.v1.TakenWarning
+	72, // 39: schulkern.epochs.v1.CopyOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	77, // 40: schulkern.epochs.v1.CopyOfferingResponse.dropped_weeks:type_name -> schulkern.epochs.v1.DroppedWeek
+	78, // 41: schulkern.epochs.v1.GetWeekProgrammeResponse.weeks:type_name -> schulkern.epochs.v1.ProgrammeWeek
+	48, // 42: schulkern.epochs.v1.SaveWeekProgrammeRequest.weeks:type_name -> schulkern.epochs.v1.SavedWeek
+	79, // 43: schulkern.epochs.v1.SavedWeek.texts:type_name -> schulkern.epochs.v1.WeekTexts
+	78, // 44: schulkern.epochs.v1.SaveWeekProgrammeResponse.weeks:type_name -> schulkern.epochs.v1.ProgrammeWeek
+	72, // 45: schulkern.epochs.v1.CancelOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	80, // 46: schulkern.epochs.v1.EpochDates.first_day:type_name -> schulkern.common.v1.LocalDate
+	80, // 47: schulkern.epochs.v1.EpochDates.last_day:type_name -> schulkern.common.v1.LocalDate
+	80, // 48: schulkern.epochs.v1.EpochDates.enrolment_first_day:type_name -> schulkern.common.v1.LocalDate
+	80, // 49: schulkern.epochs.v1.EpochDates.enrolment_last_day:type_name -> schulkern.common.v1.LocalDate
+	80, // 50: schulkern.epochs.v1.EpochDates.closing_first_day:type_name -> schulkern.common.v1.LocalDate
+	80, // 51: schulkern.epochs.v1.EpochDates.closing_last_day:type_name -> schulkern.common.v1.LocalDate
+	52, // 52: schulkern.epochs.v1.Epoch.dates:type_name -> schulkern.epochs.v1.EpochDates
+	0,  // 53: schulkern.epochs.v1.Epoch.state:type_name -> schulkern.epochs.v1.EpochState
+	80, // 54: schulkern.epochs.v1.Epoch.enrolment_from:type_name -> schulkern.common.v1.LocalDate
+	80, // 55: schulkern.epochs.v1.EpochYear.first_day:type_name -> schulkern.common.v1.LocalDate
+	80, // 56: schulkern.epochs.v1.EpochYear.last_day:type_name -> schulkern.common.v1.LocalDate
+	53, // 57: schulkern.epochs.v1.ListEpochsResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	80, // 58: schulkern.epochs.v1.ListEpochsResponse.year_first_day:type_name -> schulkern.common.v1.LocalDate
+	80, // 59: schulkern.epochs.v1.ListEpochsResponse.year_last_day:type_name -> schulkern.common.v1.LocalDate
+	55, // 60: schulkern.epochs.v1.ListEpochsResponse.years:type_name -> schulkern.epochs.v1.EpochYear
+	80, // 61: schulkern.epochs.v1.ListEpochsResponse.year_planning_from:type_name -> schulkern.common.v1.LocalDate
+	52, // 62: schulkern.epochs.v1.SaveEpochRequest.dates:type_name -> schulkern.epochs.v1.EpochDates
+	80, // 63: schulkern.epochs.v1.SetYearPlanningDateRequest.date:type_name -> schulkern.common.v1.LocalDate
+	80, // 64: schulkern.epochs.v1.SetYearPlanningDateResponse.year_planning_from:type_name -> schulkern.common.v1.LocalDate
+	70, // 65: schulkern.epochs.v1.SetYearPlanningDateResponse.saved_at:type_name -> google.protobuf.Timestamp
+	61, // 66: schulkern.epochs.v1.LevelBands.bands:type_name -> schulkern.epochs.v1.LevelBand
+	62, // 67: schulkern.epochs.v1.ListLevelWorkloadBandsResponse.levels:type_name -> schulkern.epochs.v1.LevelBands
+	61, // 68: schulkern.epochs.v1.SaveLevelWorkloadBandsRequest.bands:type_name -> schulkern.epochs.v1.LevelBand
+	62, // 69: schulkern.epochs.v1.SaveLevelWorkloadBandsRequest.opened:type_name -> schulkern.epochs.v1.LevelBands
+	62, // 70: schulkern.epochs.v1.SaveLevelWorkloadBandsResponse.level:type_name -> schulkern.epochs.v1.LevelBands
+	70, // 71: schulkern.epochs.v1.SaveLevelWorkloadBandsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	53, // 72: schulkern.epochs.v1.SaveEpochResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	70, // 73: schulkern.epochs.v1.SaveEpochResponse.saved_at:type_name -> google.protobuf.Timestamp
+	54, // 74: schulkern.epochs.v1.CatalogService.ListEpochs:input_type -> schulkern.epochs.v1.ListEpochsRequest
+	57, // 75: schulkern.epochs.v1.CatalogService.SaveEpoch:input_type -> schulkern.epochs.v1.SaveEpochRequest
+	58, // 76: schulkern.epochs.v1.CatalogService.SetYearPlanningDate:input_type -> schulkern.epochs.v1.SetYearPlanningDateRequest
+	63, // 77: schulkern.epochs.v1.CatalogService.ListLevelWorkloadBands:input_type -> schulkern.epochs.v1.ListLevelWorkloadBandsRequest
+	65, // 78: schulkern.epochs.v1.CatalogService.SaveLevelWorkloadBands:input_type -> schulkern.epochs.v1.SaveLevelWorkloadBandsRequest
+	31, // 79: schulkern.epochs.v1.CatalogService.ListMyOfferings:input_type -> schulkern.epochs.v1.ListMyOfferingsRequest
+	33, // 80: schulkern.epochs.v1.CatalogService.GetOffering:input_type -> schulkern.epochs.v1.GetOfferingRequest
+	35, // 81: schulkern.epochs.v1.CatalogService.CreateOffering:input_type -> schulkern.epochs.v1.CreateOfferingRequest
+	37, // 82: schulkern.epochs.v1.CatalogService.UpdateOffering:input_type -> schulkern.epochs.v1.UpdateOfferingRequest
+	41, // 83: schulkern.epochs.v1.CatalogService.ReleaseOffering:input_type -> schulkern.epochs.v1.ReleaseOfferingRequest
+	43, // 84: schulkern.epochs.v1.CatalogService.CopyOffering:input_type -> schulkern.epochs.v1.CopyOfferingRequest
+	50, // 85: schulkern.epochs.v1.CatalogService.CancelOffering:input_type -> schulkern.epochs.v1.CancelOfferingRequest
+	45, // 86: schulkern.epochs.v1.CatalogService.GetWeekProgramme:input_type -> schulkern.epochs.v1.GetWeekProgrammeRequest
+	47, // 87: schulkern.epochs.v1.CatalogService.SaveWeekProgramme:input_type -> schulkern.epochs.v1.SaveWeekProgrammeRequest
+	24, // 88: schulkern.epochs.v1.CatalogService.ListEpochOfferings:input_type -> schulkern.epochs.v1.ListEpochOfferingsRequest
+	25, // 89: schulkern.epochs.v1.CatalogService.SetCatalogScope:input_type -> schulkern.epochs.v1.SetCatalogScopeRequest
+	28, // 90: schulkern.epochs.v1.CatalogService.CopyEpochOfferings:input_type -> schulkern.epochs.v1.CopyEpochOfferingsRequest
+	21, // 91: schulkern.epochs.v1.CatalogService.SearchStudents:input_type -> schulkern.epochs.v1.SearchStudentsRequest
+	1,  // 92: schulkern.epochs.v1.CatalogService.ListOfferingTypes:input_type -> schulkern.epochs.v1.ListOfferingTypesRequest
+	3,  // 93: schulkern.epochs.v1.CatalogService.SaveOfferingTypes:input_type -> schulkern.epochs.v1.SaveOfferingTypesRequest
+	5,  // 94: schulkern.epochs.v1.CatalogService.DeleteOfferingType:input_type -> schulkern.epochs.v1.DeleteOfferingTypeRequest
+	8,  // 95: schulkern.epochs.v1.CatalogService.ListGridGradeRules:input_type -> schulkern.epochs.v1.ListGridGradeRulesRequest
+	10, // 96: schulkern.epochs.v1.CatalogService.SaveGridGradeRules:input_type -> schulkern.epochs.v1.SaveGridGradeRulesRequest
+	15, // 97: schulkern.epochs.v1.CatalogService.ListCoachingSettings:input_type -> schulkern.epochs.v1.ListCoachingSettingsRequest
+	17, // 98: schulkern.epochs.v1.CatalogService.SaveCoachingSettings:input_type -> schulkern.epochs.v1.SaveCoachingSettingsRequest
+	56, // 99: schulkern.epochs.v1.CatalogService.ListEpochs:output_type -> schulkern.epochs.v1.ListEpochsResponse
+	68, // 100: schulkern.epochs.v1.CatalogService.SaveEpoch:output_type -> schulkern.epochs.v1.SaveEpochResponse
+	59, // 101: schulkern.epochs.v1.CatalogService.SetYearPlanningDate:output_type -> schulkern.epochs.v1.SetYearPlanningDateResponse
+	64, // 102: schulkern.epochs.v1.CatalogService.ListLevelWorkloadBands:output_type -> schulkern.epochs.v1.ListLevelWorkloadBandsResponse
+	66, // 103: schulkern.epochs.v1.CatalogService.SaveLevelWorkloadBands:output_type -> schulkern.epochs.v1.SaveLevelWorkloadBandsResponse
+	32, // 104: schulkern.epochs.v1.CatalogService.ListMyOfferings:output_type -> schulkern.epochs.v1.ListMyOfferingsResponse
+	34, // 105: schulkern.epochs.v1.CatalogService.GetOffering:output_type -> schulkern.epochs.v1.GetOfferingResponse
+	36, // 106: schulkern.epochs.v1.CatalogService.CreateOffering:output_type -> schulkern.epochs.v1.CreateOfferingResponse
+	40, // 107: schulkern.epochs.v1.CatalogService.UpdateOffering:output_type -> schulkern.epochs.v1.UpdateOfferingResponse
+	42, // 108: schulkern.epochs.v1.CatalogService.ReleaseOffering:output_type -> schulkern.epochs.v1.ReleaseOfferingResponse
+	44, // 109: schulkern.epochs.v1.CatalogService.CopyOffering:output_type -> schulkern.epochs.v1.CopyOfferingResponse
+	51, // 110: schulkern.epochs.v1.CatalogService.CancelOffering:output_type -> schulkern.epochs.v1.CancelOfferingResponse
+	46, // 111: schulkern.epochs.v1.CatalogService.GetWeekProgramme:output_type -> schulkern.epochs.v1.GetWeekProgrammeResponse
+	49, // 112: schulkern.epochs.v1.CatalogService.SaveWeekProgramme:output_type -> schulkern.epochs.v1.SaveWeekProgrammeResponse
+	27, // 113: schulkern.epochs.v1.CatalogService.ListEpochOfferings:output_type -> schulkern.epochs.v1.ListEpochOfferingsResponse
+	26, // 114: schulkern.epochs.v1.CatalogService.SetCatalogScope:output_type -> schulkern.epochs.v1.SetCatalogScopeResponse
+	29, // 115: schulkern.epochs.v1.CatalogService.CopyEpochOfferings:output_type -> schulkern.epochs.v1.CopyEpochOfferingsResponse
+	23, // 116: schulkern.epochs.v1.CatalogService.SearchStudents:output_type -> schulkern.epochs.v1.SearchStudentsResponse
+	2,  // 117: schulkern.epochs.v1.CatalogService.ListOfferingTypes:output_type -> schulkern.epochs.v1.ListOfferingTypesResponse
+	4,  // 118: schulkern.epochs.v1.CatalogService.SaveOfferingTypes:output_type -> schulkern.epochs.v1.SaveOfferingTypesResponse
+	6,  // 119: schulkern.epochs.v1.CatalogService.DeleteOfferingType:output_type -> schulkern.epochs.v1.DeleteOfferingTypeResponse
+	9,  // 120: schulkern.epochs.v1.CatalogService.ListGridGradeRules:output_type -> schulkern.epochs.v1.ListGridGradeRulesResponse
+	12, // 121: schulkern.epochs.v1.CatalogService.SaveGridGradeRules:output_type -> schulkern.epochs.v1.SaveGridGradeRulesResponse
+	16, // 122: schulkern.epochs.v1.CatalogService.ListCoachingSettings:output_type -> schulkern.epochs.v1.ListCoachingSettingsResponse
+	18, // 123: schulkern.epochs.v1.CatalogService.SaveCoachingSettings:output_type -> schulkern.epochs.v1.SaveCoachingSettingsResponse
+	99, // [99:124] is the sub-list for method output_type
+	74, // [74:99] is the sub-list for method input_type
+	74, // [74:74] is the sub-list for extension type_name
+	74, // [74:74] is the sub-list for extension extendee
+	0,  // [0:74] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_catalog_proto_init() }
@@ -5194,7 +5089,7 @@ func file_schulkern_epochs_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_catalog_proto_rawDesc), len(file_schulkern_epochs_v1_catalog_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   69,
+			NumMessages:   68,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

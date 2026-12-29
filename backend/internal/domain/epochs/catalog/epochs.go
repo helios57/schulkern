@@ -10,6 +10,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -49,8 +50,6 @@ type Epoch struct {
 	Number int
 	Dates
 	DrawSeed int64
-	// Overridden is set when the school admin saved it over an overlap with a reason.
-	Overridden bool
 	// Offerings is the number of its offerings that are not cancelled (slice 2A.7).
 	Offerings int
 	// Released is the number of its released offerings (slice 2D.2): a change of its dates tells people.
@@ -204,29 +203,11 @@ func Planning(list []Epoch, now time.Time) (e Epoch, ok bool) {
 	return list[len(list)-1], true
 }
 
-// Overlap is another epoch whose days meet the dates, and the days both would run.
-type Overlap struct {
-	Epoch       Epoch
-	First, Last time.Time
-}
-
-// FindOverlap returns the epoch of others (the lowest number) whose days meet d, leaving out the
-// epoch with the ID self; ok is false when none does.
-func FindOverlap(d Dates, self string, others []Epoch) (o Overlap, ok bool) {
-	for _, e := range others {
-		if e.ID == self || d.First.After(e.Last) || d.Last.Before(e.First) {
-			continue
-		}
-		first, last := d.First, d.Last
-		if e.First.After(first) {
-			first = e.First
-		}
-		if e.Last.Before(last) {
-			last = e.Last
-		}
-		return Overlap{Epoch: e, First: first, Last: last}, true
-	}
-	return Overlap{}, false
+// Overlaps tells whether the days of d meet those of another epoch than the one with the ID self.
+func Overlaps(d Dates, self string, others []Epoch) bool {
+	return slices.ContainsFunc(others, func(e Epoch) bool {
+		return e.ID != self && !d.First.After(e.Last) && !d.Last.Before(e.First)
+	})
 }
 
 // Year is a school year: the one that holds today, else the next one.
@@ -414,7 +395,7 @@ func Years(ctx context.Context, db DB) ([]Year, error) {
 const selectEpoch = `
 	SELECT epoch_id::text, academic_year_id::text, number, lower(active_period), upper(active_period) - 1,
 	       lower(enrolment_window), upper(enrolment_window), lower(closing_week), upper(closing_week) - 1,
-	       draw_seed, override_reason IS NOT NULL, counted.offerings, counted.released,
+	       draw_seed, counted.offerings, counted.released,
 	       (SELECT y.year_planning_from FROM epoch_year_settings y WHERE y.academic_year_id = epochs.academic_year_id), year_released(academic_year_id),
 	       EXISTS (SELECT 1 FROM special_days d WHERE d.epoch_id = epochs.epoch_id AND d.released_at IS NOT NULL)
 	FROM epochs CROSS JOIN LATERAL (
@@ -478,13 +459,6 @@ func RandomSeed() int64 {
 	return int64(binary.BigEndian.Uint64(b[:]) >> 1)
 }
 
-// Override is the school admin's reason to save over an overlap; empty Reason clears the mark.
-type Override struct {
-	Reason string
-	By     string
-	At     time.Time
-}
-
 func ranges(d Dates) (period, closing string, opens, closes time.Time) {
 	opens, closes = d.Window()
 	day := func(t time.Time) string { return t.Format(time.DateOnly) }
@@ -495,44 +469,35 @@ func ranges(d Dates) (period, closing string, opens, closes time.Time) {
 
 // Insert creates an epoch of the year with the next number and the seed of its draw. Check has
 // passed; the caller holds LockYear.
-func Insert(ctx context.Context, tx DB, yearID string, d Dates, seed int64, o Override) (Epoch, error) {
+func Insert(ctx context.Context, tx DB, yearID string, d Dates, seed int64) (Epoch, error) {
 	if err := Check(d); err != nil {
 		return Epoch{}, err
 	}
 	period, closing, opens, closes := ranges(d)
 	var id string
 	err := tx.QueryRow(ctx, `
-		INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed,
-		                    override_reason, override_by, override_at)
+		INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
 		VALUES ($1::uuid, (SELECT coalesce(max(number), 0) + 1 FROM epochs WHERE academic_year_id = $1::uuid),
-		        $2::daterange, tstzrange($3, $4), $5::daterange, $6, NULLIF($7, ''), NULLIF($8, '')::uuid, $9)
+		        $2::daterange, tstzrange($3, $4), $5::daterange, $6)
 		RETURNING epoch_id::text`,
-		yearID, period, opens, closes, closing, seed, o.Reason, o.By, overrideAt(o)).Scan(&id)
+		yearID, period, opens, closes, closing, seed).Scan(&id)
 	if err != nil {
 		return Epoch{}, fmt.Errorf("epochs: creating: %w", err)
 	}
 	return Get(ctx, tx, id)
 }
 
-// Update changes an epoch's dates and its override mark. The caller has checked the dates (Check) and holds LockYear.
-func Update(ctx context.Context, tx DB, id string, d Dates, o Override) (Epoch, error) {
+// Update changes an epoch's dates. The caller has checked the dates (Check) and holds LockYear.
+func Update(ctx context.Context, tx DB, id string, d Dates) (Epoch, error) {
 	period, closing, opens, closes := ranges(d)
 	_, err := tx.Exec(ctx, `
-		UPDATE epochs SET active_period = $2::daterange, enrolment_window = tstzrange($3, $4), closing_week = $5::daterange,
-		                  override_reason = NULLIF($6, ''), override_by = NULLIF($7, '')::uuid, override_at = $8
+		UPDATE epochs SET active_period = $2::daterange, enrolment_window = tstzrange($3, $4), closing_week = $5::daterange
 		WHERE epoch_id = $1::uuid`,
-		id, period, opens, closes, closing, o.Reason, o.By, overrideAt(o))
+		id, period, opens, closes, closing)
 	if err != nil {
 		return Epoch{}, fmt.Errorf("epochs: changing: %w", err)
 	}
 	return Get(ctx, tx, id)
-}
-
-func overrideAt(o Override) *time.Time {
-	if o.Reason == "" {
-		return nil
-	}
-	return &o.At
 }
 
 // JobEnrolmentOpen is the job that tells students and guardians the enrolment window of an epoch has

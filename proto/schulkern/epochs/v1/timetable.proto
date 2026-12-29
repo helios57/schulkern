@@ -1,5 +1,5 @@
 // TimetableService: every released offering of an epoch on one time grid, by weekday and time window (REQ-CUST-ACAD-059;
-// UJ-16.S67, UJ-15.S58, E57, UJ-17.S98, E96; wish #356): the second view *Nach Zeitfenstern* of *Angebote der Epoche* and, for
+// UJ-16.S67, UJ-15.S58, E57, UJ-17.E96; wish #356): the second view *Nach Zeitfenstern* of *Angebote der Epoche* and, for
 // students and guardians, of *Module suchen*, and the same as an A4 PDF to hang up.
 syntax = "proto3";
 
@@ -21,8 +21,7 @@ service TimetableService {
   // The timetable of one epoch and one grid. Staff who send no student get the staff view; in the view of a guardian, and for everyone else, it is the
   // view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT
   // "epoch_id", "grid" (not a UUID) or "student_id"; NOT_FOUND "epoch" for no such epoch and "grid" for no such grid or one the
-  // student does not see; PERMISSION_DENIED "student" for another student; FAILED_PRECONDITION "timetable_off" for the view of a
-  // student while the school does not show the timetable to families.
+  // student does not see; PERMISSION_DENIED "student" for another student.
   rpc GetTimetable(GetTimetableRequest) returns (GetTimetableResponse);
   // The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants, in the view of a student with her name and her own enrolments marked. The same
   // errors as GetTimetable, plus FAILED_PRECONDITION "too_large" for a file over the limit of one answer.
@@ -39,11 +38,11 @@ service TimetableService {
   // "epoch_id" or "grid" (not a UUID); NOT_FOUND "epoch" or "grid"; PERMISSION_DENIED for students and guardians, also in the view of a
   // guardian who is staff.
   rpc ListFreeStudents(ListFreeStudentsRequest) returns (ListFreeStudentsResponse);
-  // Whether students and guardians see the timetable (*Angebote nach Zeitfenstern für Kinder und Eltern*). Open to everyone who
+  // The school's own name of the *Modulform Blockzeit*. Open to everyone who
   // reads offerings; PERMISSION_DENIED for a person without such a role.
   rpc GetTimetableSettings(GetTimetableSettingsRequest) returns (GetTimetableSettingsResponse);
-  // Changes that setting (the school admin). One audit row and a live event when it changes, nobody is told.
-  // INVALID_ARGUMENT "idempotency_key"; PERMISSION_DENIED for everyone else.
+  // Changes that name (the school admin). One audit row and a live event when it changes, nobody is told.
+  // INVALID_ARGUMENT "study_time_name" (over 30 characters, with a control character or an angle bracket) and "idempotency_key"; PERMISSION_DENIED for everyone else.
   rpc SaveTimetableSettings(SaveTimetableSettingsRequest) returns (SaveTimetableSettingsResponse);
 }
 
@@ -233,33 +232,23 @@ message GetTimetableSettingsRequest {}
 
 // The setting.
 message GetTimetableSettingsResponse {
-  // Students and guardians see the timetable of all offerings (the default).
-  bool families = 1;
   // The school's own name of the *Modulform Blockzeit* (kind `STUDY_TIME`), the same in every language; empty is the built-in one.
-  string study_time_name = 2;
+  string study_time_name = 1;
 }
 
-// Changes one of the two settings.
+// Changes the setting.
 message SaveTimetableSettingsRequest {
   // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.
   string idempotency_key = 1;
-  // Whether students and guardians see the timetable.
-  bool families = 2;
-  // The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one. A request that names it changes only the
-  // name and leaves `families` as it is.
-  optional string study_time_name = 3;
+  // The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one.
+  string study_time_name = 2;
 }
 
 // The setting as saved.
 message SaveTimetableSettingsResponse {
-  // Whether students and guardians see the timetable.
-  bool families = 1;
   // The own name of the *Modulform Blockzeit*, empty for the built-in one.
-  string study_time_name = 2;
+  string study_time_name = 1;
 }
 
-// The live event of a changed setting (scope school). The new name of the *Modulform Blockzeit* comes with WhoAmI.
-message TimetableSettingsChanged {
-  // Whether students and guardians see the timetable now.
-  bool families = 1;
-}
+// The live event of a changed setting (scope school); no content: the name comes with WhoAmI.
+message TimetableSettingsChanged {}

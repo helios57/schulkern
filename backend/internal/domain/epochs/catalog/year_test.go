@@ -300,10 +300,10 @@ func TestYearReads_failWithTheDatabase(t *testing.T) {
 	if _, err := catalog.Find(ctx, s.pool, "00000000-0000-4000-8000-000000000001"); err == nil || errors.Is(err, catalog.ErrNotFound) {
 		t.Fatalf("Find without a database: %v", err)
 	}
-	if _, err := catalog.Update(ctx, s.pool, "00000000-0000-4000-8000-000000000001", catalog.Dates{}, catalog.Override{}); err == nil {
+	if _, err := catalog.Update(ctx, s.pool, "00000000-0000-4000-8000-000000000001", catalog.Dates{}); err == nil {
 		t.Fatal("Update answered")
 	}
-	if _, err := catalog.Insert(ctx, s.pool, "00000000-0000-4000-8000-000000000001", catalog.Dates{}, 1, catalog.Override{}); !errors.Is(err, catalog.ErrInvalid) {
+	if _, err := catalog.Insert(ctx, s.pool, "00000000-0000-4000-8000-000000000001", catalog.Dates{}, 1); !errors.Is(err, catalog.ErrInvalid) {
 		t.Fatalf("Insert of no dates: %v", err)
 	}
 	if _, _, err := catalog.YearAheadUntil(ctx, s.pool, "00000000-0000-4000-8000-000000000001", s.clock.Now()); err == nil {

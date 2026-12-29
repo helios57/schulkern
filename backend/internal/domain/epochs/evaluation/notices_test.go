@@ -326,11 +326,6 @@ func TestNotifyParentsWhenTheDatabaseFails(t *testing.T) {
 		}
 		back()
 	}
-	back := s.gone("completion_reminder_settings")
-	if _, err := s.svc.GetCompletionReminders(coach, &epochsv1.GetCompletionRemindersRequest{}); code(err) != codes.Internal {
-		t.Errorf("the reminders without their table: %v", err)
-	}
-	back()
 	for _, table := range []string{"notifications", "domain_events", "processed_commands"} {
 		unplant := s.plant(table, "INSERT")
 		if err := notifyThem(); code(err) != codes.Internal {

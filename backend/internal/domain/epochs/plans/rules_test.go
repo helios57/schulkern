@@ -22,6 +22,10 @@ import (
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
+func (s *site) noticesAbout(user, kind, student string) int {
+	return s.count(`SELECT count(*)::integer FROM notifications WHERE user_id = $1::uuid AND kind = $2 AND subject_id = $3::uuid`, user, kind, student)
+}
+
 func (s *site) saveRules(ctx context.Context, grid string, rules ...*epochsv1.GridGradeRule) (*epochsv1.SaveGridGradeRulesResponse, error) {
 	return plans.NewRuleService(s.svc).SaveGridGradeRules(ctx, &epochsv1.SaveGridGradeRulesRequest{IdempotencyKey: key(), GridId: grid, Rules: rules})
 }

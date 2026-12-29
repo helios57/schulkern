@@ -28,7 +28,6 @@ const epoch4: Epoch = {
   state: EpochState.EPOCH_STATE_PLANNED,
   closingWeekNow: false,
   enrolmentClosed: false,
-  overridden: false,
   offeringCount: 0,
   releasedCount: 0,
   yearPlanningOpen: false,
@@ -77,7 +76,7 @@ describe('the epoch form', () => {
     expect(c.dates?.lastDay).toEqual(day(2027, 2, 19));
   });
 
-  it('warns about an overlap with the days both would run, and still sends', () => {
+  it('names an overlap with the days both would run', () => {
     const c = checkDraft({ ...epoch3(), end: '05.03.2027' }, [epoch4], 'e3');
     expect(c.overlap).toEqual({ number: 4, range: '01.03.–23.04.2027', from: day(2027, 3, 1), to: day(2027, 3, 5) });
     expect(c.dates).not.toBeNull();

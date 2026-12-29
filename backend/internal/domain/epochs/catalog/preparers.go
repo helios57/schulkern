@@ -39,15 +39,13 @@ func Prepares(ctx context.Context, db Querier, p session.Principal) (admin bool,
 	return false, err
 }
 
-// maySave are the limits of a named person at a save (admin false): a released school year, no released offering, no overlap.
-func maySave(released bool, before Epoch, overlaps bool) error {
+// maySave are the limits of a named person at a save (admin false): a released school year and no released offering.
+func maySave(released bool, before Epoch) error {
 	switch {
 	case !released:
 		return status.Error(codes.FailedPrecondition, "year_not_released")
 	case before.Released > 0:
 		return status.Error(codes.FailedPrecondition, "released")
-	case overlaps:
-		return status.Error(codes.PermissionDenied, "overlap")
 	}
 	return nil
 }

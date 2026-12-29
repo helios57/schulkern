@@ -192,7 +192,6 @@ func Feature() feature.Feature {
 					plans.SelfRenderers(),
 					plans.GridUnlockRenderers(),
 					plans.GridRuleRenderers(),
-					plans.ReminderRenderers(),
 					plans.CoachReminderRenderers(),
 					plans.RemovalRenderers(),
 					plans.RemarkRenderers(),

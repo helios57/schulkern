@@ -98,7 +98,7 @@ var visitorSettings = [][2]string{
 	{"special_day_times", `INSERT INTO special_day_times (special_day_id, weekday, starts_at, ends_at) SELECT special_day_id, 0, '08:00', '12:00' FROM special_days`},
 	{"special_offering_days", `WITH o AS (INSERT INTO special_offerings (special_day_id, title, starts_at, ends_at) SELECT special_day_id, 'Hütte', '08:00', '12:00' FROM special_days RETURNING offering_id, special_day_id)
 		INSERT INTO special_offering_days (offering_id, day) SELECT o.offering_id, d.first_day FROM o JOIN special_days d USING (special_day_id)`},
-	{"epoch_timetable_settings", `INSERT INTO epoch_timetable_settings (families) VALUES (false)`},
+	{"epoch_timetable_settings", `INSERT INTO epoch_timetable_settings (study_time_name) VALUES ('Atelier')`},
 	{"level_enrolment_rules", `UPDATE level_enrolment_rules SET student = NOT student, guardians = NOT guardians, copy_enrolments = NOT copy_enrolments`},
 	{"epoch_copy_offerings", `WITH o AS (SELECT offering_id, epoch_id FROM module_offerings LIMIT 1),
 		c AS (INSERT INTO epoch_copies (epoch_id, source_epoch_id, with_enrolments, copied_at) SELECT o.epoch_id, e.epoch_id, false, now() FROM o JOIN epochs e ON e.epoch_id <> o.epoch_id LIMIT 1)
@@ -108,7 +108,6 @@ var visitorSettings = [][2]string{
 	{"report_choices", `INSERT INTO report_choices (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
 	{"report_print_settings", `INSERT INTO report_print_settings (student_id, print_target, updated_at) SELECT student_id, false, now() FROM students LIMIT 1`},
 	{"reflection_catalogs", `INSERT INTO reflection_catalogs (version, payload, created_at) VALUES (1, '\x00', now())`},
-	{"completion_reminder_settings", `INSERT INTO completion_reminder_settings (count, first_days, second_days, third_days, updated_at) VALUES (1, 2, 3, 4, now())`},
 	{"overview_settings", `INSERT INTO overview_settings (title, body, pass_percent, updated_at) VALUES ('Titel der Besucher', 'Text der Besucher', 70, now())`},
 	{"level_evaluations", `UPDATE level_evaluations SET mode = 'COMPLETION_SHEET'`},
 	{"coach_deputies", `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) SELECT min(user_id::text)::uuid, max(user_id::text)::uuid, '[2026-10-01,2026-11-01)', now()

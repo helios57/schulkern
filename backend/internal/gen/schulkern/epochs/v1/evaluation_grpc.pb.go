@@ -1,6 +1,5 @@
 // The messages of EvaluationService (PROTO-CONTRACTS §3, epochs.v1): what the school sets and what the coach does around the
-// completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018; UJ-16.S52, S55, E45, UJ-15.S46, E32, UJ-17.S91, E91; boards SettingsSchool
-// and CoachPlans): the reminders of open completions as a setting of the school, how far the completions of a coachee's epoch are, and
+// completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018; UJ-16.S52, S55, E45, UJ-15.S46, E32; board CoachPlans): how far the completions of a coachee's epoch are, and
 // *Eltern benachrichtigen*. Slice 2F.12 adds the evaluation of each level and the feedback of an offering (REQ-CUST-ACAD-051;
 // UJ-17.S89, E73, UJ-16.S53, E42, E43; boards SettingsSchool, TeacherModule and CoachPlans), slice 2F.13 the year summary of a module
 // that the *Jahresbericht* prints (REQ-CUST-ACAD-052; UJ-16.S54, E44).
@@ -26,18 +25,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	EvaluationService_GetCompletionReminders_FullMethodName  = "/schulkern.epochs.v1.EvaluationService/GetCompletionReminders"
-	EvaluationService_SaveCompletionReminders_FullMethodName = "/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders"
-	EvaluationService_GetCompletionProgress_FullMethodName   = "/schulkern.epochs.v1.EvaluationService/GetCompletionProgress"
-	EvaluationService_NotifyParents_FullMethodName           = "/schulkern.epochs.v1.EvaluationService/NotifyParents"
-	EvaluationService_ListLevelEvaluations_FullMethodName    = "/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations"
-	EvaluationService_SaveLevelEvaluation_FullMethodName     = "/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation"
-	EvaluationService_GetMyEvaluation_FullMethodName         = "/schulkern.epochs.v1.EvaluationService/GetMyEvaluation"
-	EvaluationService_GetOfferingFeedback_FullMethodName     = "/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback"
-	EvaluationService_SaveOfferingFeedback_FullMethodName    = "/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback"
-	EvaluationService_GetStudentFeedback_FullMethodName      = "/schulkern.epochs.v1.EvaluationService/GetStudentFeedback"
-	EvaluationService_GetYearSummary_FullMethodName          = "/schulkern.epochs.v1.EvaluationService/GetYearSummary"
-	EvaluationService_SaveYearSummary_FullMethodName         = "/schulkern.epochs.v1.EvaluationService/SaveYearSummary"
+	EvaluationService_GetCompletionProgress_FullMethodName = "/schulkern.epochs.v1.EvaluationService/GetCompletionProgress"
+	EvaluationService_NotifyParents_FullMethodName         = "/schulkern.epochs.v1.EvaluationService/NotifyParents"
+	EvaluationService_ListLevelEvaluations_FullMethodName  = "/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations"
+	EvaluationService_SaveLevelEvaluation_FullMethodName   = "/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation"
+	EvaluationService_GetMyEvaluation_FullMethodName       = "/schulkern.epochs.v1.EvaluationService/GetMyEvaluation"
+	EvaluationService_GetOfferingFeedback_FullMethodName   = "/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback"
+	EvaluationService_SaveOfferingFeedback_FullMethodName  = "/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback"
+	EvaluationService_GetStudentFeedback_FullMethodName    = "/schulkern.epochs.v1.EvaluationService/GetStudentFeedback"
+	EvaluationService_GetYearSummary_FullMethodName        = "/schulkern.epochs.v1.EvaluationService/GetYearSummary"
+	EvaluationService_SaveYearSummary_FullMethodName       = "/schulkern.epochs.v1.EvaluationService/SaveYearSummary"
 )
 
 // EvaluationServiceClient is the client API for EvaluationService service.
@@ -47,15 +44,6 @@ const (
 // The evaluation of an epoch beside the completion sheets of CompletionService. A call without a session is UNAUTHENTICATED
 // "no session"; every other role than the ones a method names is PERMISSION_DENIED "permission denied".
 type EvaluationServiceClient interface {
-	// The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the
-	// first, 7 days before the next epoch). Every signed-in role reads them. Errors: UNAUTHENTICATED "no session".
-	GetCompletionReminders(ctx context.Context, in *GetCompletionRemindersRequest, opts ...grpc.CallOption) (*GetCompletionRemindersResponse, error)
-	// Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are
-	// queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit
-	// row and a live event; nobody is told. Errors: INVALID_ARGUMENT "idempotency_key", "count" (outside 0 to 3), "first_days",
-	// "second_days" or "third_days" (outside 1 to 99, for a reminder the count holds); ABORTED "stale" when row_version is not the saved
-	// one and the reminders differ from the saved ones.
-	SaveCompletionReminders(ctx context.Context, in *SaveCompletionRemindersRequest, opts ...grpc.CallOption) (*SaveCompletionRemindersResponse, error)
 	// How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her
 	// period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch";
 	// PERMISSION_DENIED "coachee" for another teacher.
@@ -117,26 +105,6 @@ type evaluationServiceClient struct {
 
 func NewEvaluationServiceClient(cc grpc.ClientConnInterface) EvaluationServiceClient {
 	return &evaluationServiceClient{cc}
-}
-
-func (c *evaluationServiceClient) GetCompletionReminders(ctx context.Context, in *GetCompletionRemindersRequest, opts ...grpc.CallOption) (*GetCompletionRemindersResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetCompletionRemindersResponse)
-	err := c.cc.Invoke(ctx, EvaluationService_GetCompletionReminders_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *evaluationServiceClient) SaveCompletionReminders(ctx context.Context, in *SaveCompletionRemindersRequest, opts ...grpc.CallOption) (*SaveCompletionRemindersResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SaveCompletionRemindersResponse)
-	err := c.cc.Invoke(ctx, EvaluationService_SaveCompletionReminders_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 func (c *evaluationServiceClient) GetCompletionProgress(ctx context.Context, in *GetCompletionProgressRequest, opts ...grpc.CallOption) (*GetCompletionProgressResponse, error) {
@@ -246,15 +214,6 @@ func (c *evaluationServiceClient) SaveYearSummary(ctx context.Context, in *SaveY
 // The evaluation of an epoch beside the completion sheets of CompletionService. A call without a session is UNAUTHENTICATED
 // "no session"; every other role than the ones a method names is PERMISSION_DENIED "permission denied".
 type EvaluationServiceServer interface {
-	// The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the
-	// first, 7 days before the next epoch). Every signed-in role reads them. Errors: UNAUTHENTICATED "no session".
-	GetCompletionReminders(context.Context, *GetCompletionRemindersRequest) (*GetCompletionRemindersResponse, error)
-	// Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are
-	// queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit
-	// row and a live event; nobody is told. Errors: INVALID_ARGUMENT "idempotency_key", "count" (outside 0 to 3), "first_days",
-	// "second_days" or "third_days" (outside 1 to 99, for a reminder the count holds); ABORTED "stale" when row_version is not the saved
-	// one and the reminders differ from the saved ones.
-	SaveCompletionReminders(context.Context, *SaveCompletionRemindersRequest) (*SaveCompletionRemindersResponse, error)
 	// How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her
 	// period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch";
 	// PERMISSION_DENIED "coachee" for another teacher.
@@ -318,12 +277,6 @@ type EvaluationServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedEvaluationServiceServer struct{}
 
-func (UnimplementedEvaluationServiceServer) GetCompletionReminders(context.Context, *GetCompletionRemindersRequest) (*GetCompletionRemindersResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetCompletionReminders not implemented")
-}
-func (UnimplementedEvaluationServiceServer) SaveCompletionReminders(context.Context, *SaveCompletionRemindersRequest) (*SaveCompletionRemindersResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SaveCompletionReminders not implemented")
-}
 func (UnimplementedEvaluationServiceServer) GetCompletionProgress(context.Context, *GetCompletionProgressRequest) (*GetCompletionProgressResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCompletionProgress not implemented")
 }
@@ -373,42 +326,6 @@ func RegisterEvaluationServiceServer(s grpc.ServiceRegistrar, srv EvaluationServ
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&EvaluationService_ServiceDesc, srv)
-}
-
-func _EvaluationService_GetCompletionReminders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetCompletionRemindersRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(EvaluationServiceServer).GetCompletionReminders(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: EvaluationService_GetCompletionReminders_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(EvaluationServiceServer).GetCompletionReminders(ctx, req.(*GetCompletionRemindersRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _EvaluationService_SaveCompletionReminders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SaveCompletionRemindersRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(EvaluationServiceServer).SaveCompletionReminders(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: EvaluationService_SaveCompletionReminders_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(EvaluationServiceServer).SaveCompletionReminders(ctx, req.(*SaveCompletionRemindersRequest))
-	}
-	return interceptor(ctx, in, info, handler)
 }
 
 func _EvaluationService_GetCompletionProgress_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -598,14 +515,6 @@ var EvaluationService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "schulkern.epochs.v1.EvaluationService",
 	HandlerType: (*EvaluationServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
-		{
-			MethodName: "GetCompletionReminders",
-			Handler:    _EvaluationService_GetCompletionReminders_Handler,
-		},
-		{
-			MethodName: "SaveCompletionReminders",
-			Handler:    _EvaluationService_SaveCompletionReminders_Handler,
-		},
 		{
 			MethodName: "GetCompletionProgress",
 			Handler:    _EvaluationService_GetCompletionProgress_Handler,

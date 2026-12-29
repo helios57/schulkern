@@ -26,9 +26,6 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// WarningOverlap is the soft rule of two epochs of one year that overlap (PROTO-CONTRACTS §4).
-const WarningOverlap = "EPOCHS_OVERLAP"
-
 // WarningSpecialDays is the soft rule of a released special day that new dates would leave outside its epoch (REQ-CUST-ACAD-110).
 const WarningSpecialDays = "SPECIAL_DAYS_OUTSIDE"
 
@@ -36,7 +33,7 @@ const WarningSpecialDays = "SPECIAL_DAYS_OUTSIDE"
 // related the epoch): its dates before and after.
 const AuditField = "epoch"
 
-// maxReason is the longest override reason (epochs.override_reason).
+// maxReason is the longest override reason (admin_audit_log.reason).
 const maxReason = 500
 
 // Service implements CatalogService (slice 2A.1: the epochs of the year).
@@ -286,16 +283,18 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 				return status.Error(codes.AlreadyExists, "epoch")
 			}
 		}
-		o := Override{}
-		hit, overlaps := FindOverlap(d, req.GetId(), others)
 		if !admin {
 			released, err := yearReleased(ctx, tx, yearID)
 			if err != nil {
 				return err
 			}
-			if err := maySave(released, before, overlaps); err != nil {
+			if err := maySave(released, before); err != nil {
 				return err
 			}
+		}
+		// Two epochs of a school year never overlap (REQ-CUST-ACAD-006); the database refuses it too (epochs_no_overlap).
+		if Overlaps(d, req.GetId(), others) {
+			return status.Error(codes.FailedPrecondition, "overlap")
 		}
 		outside, err := specialOutside(ctx, tx, req.GetId(), d)
 		if err != nil {
@@ -303,26 +302,13 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		}
 		if len(outside) > 0 && reason == "" {
 			out.Warnings, out.SpecialDays = []string{WarningSpecialDays}, outside
-		}
-		if overlaps {
-			if reason == "" {
-				out.Warnings = append([]string{WarningOverlap}, out.Warnings...)
-				out.Overlap = &epochsv1.EpochOverlap{
-					Number: int32(hit.Epoch.Number), Dates: datesProto(hit.Epoch.Dates), FirstDay: dateProto(hit.First), LastDay: dateProto(hit.Last),
-				}
-				return errHeld
-			}
-			o = Override{Reason: reason, By: p.UserID, At: now}
-		}
-		if len(out.Warnings) > 0 {
 			return errHeld
 		}
-		held := overlaps || len(outside) > 0
 		var after Epoch
 		if req.GetId() == "" {
-			after, err = Insert(ctx, tx, yearID, d, RandomSeed(), o)
+			after, err = Insert(ctx, tx, yearID, d, RandomSeed())
 		} else {
-			after, err = Update(ctx, tx, req.GetId(), d, o)
+			after, err = Update(ctx, tx, req.GetId(), d)
 		}
 		if err != nil {
 			return err
@@ -345,13 +331,13 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 			return err
 		}
 		was, is, why := "", auditJSON(after), ""
-		if held {
+		if len(outside) > 0 {
 			why = reason
 		}
 		if req.GetId() != "" {
 			was = auditJSON(before)
 		}
-		if was != is || before.Overridden != after.Overridden {
+		if was != is {
 			if err := audit.Append(ctx, tx, now, audit.Entry{
 				ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
 				SubjectID: audit.SchoolID, RelatedID: after.ID, Field: AuditField, Before: was, After: is,
@@ -488,7 +474,7 @@ func epochProto(e Epoch, now time.Time) *epochsv1.Epoch {
 	st := e.StatusAt(now)
 	out := &epochsv1.Epoch{
 		Id: e.ID, Number: int32(e.Number), Dates: datesProto(e.Dates), State: states[st.State],
-		ClosingWeekNow: st.ClosingWeekNow, EnrolmentClosed: st.EnrolmentClosed, Overridden: e.Overridden,
+		ClosingWeekNow: st.ClosingWeekNow, EnrolmentClosed: st.EnrolmentClosed,
 		OfferingCount: int32(e.Offerings), ReleasedCount: int32(e.Released), YearPlanningOpen: e.YearPlanningOpen(now),
 		SpecialDays: e.SpecialDays,
 	}

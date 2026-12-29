@@ -417,13 +417,6 @@ func TestEnrolmentRules_theCoachIsAskedAndTold(t *testing.T) {
 	if families(plans.KindEnrolmentOpen) != 0 || r.notices(r.lukasID, plans.KindEnrolmentOpen) != 1 {
 		t.Errorf("the window opens: %d of the families, %d to the coach", families(plans.KindEnrolmentOpen), r.notices(r.lukasID, plans.KindEnrolmentOpen))
 	}
-	sent, err := plans.NewAdminService(r.site.svc).SendPlanReminder(r.admin, &epochsv1.SendPlanReminderRequest{IdempotencyKey: key(), EpochId: epoch})
-	if err != nil || sent.Reminder.Students != 0 || sent.Reminder.Coaches == 0 {
-		t.Errorf("the reminder: %v %v", sent.GetReminder(), err)
-	}
-	if families(plans.KindPlanReminder) != 0 || r.notices(r.lukasID, plans.KindPlansWaiting) != 1 {
-		t.Error("the reminder reached a family, or not the coach")
-	}
 	// One place, asked for twice by the coach: the draw gives it to one, and she hears both results, each once.
 	limited := r.offer("Töpfern", 2, 4, 4, 1, true)
 	for _, st := range []string{r.leo, r.nora} {

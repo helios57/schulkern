@@ -100,7 +100,7 @@ export interface DraftCheck {
   /** A day or the time is missing or impossible. */
   missing: boolean;
   overlap: DraftOverlap | null;
-  /** The dates to send, when nothing above stops it (the overlap does not). */
+  /** The dates to send, when nothing above stops it (an overlap is refused on its own). */
   dates: EpochDates | null;
 }
 

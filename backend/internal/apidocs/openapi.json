@@ -25805,40 +25805,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.CompletionReminders": {
-        "description": "The reminders a teacher with open completions gets after an epoch.",
-        "properties": {
-          "count": {
-            "description": "How many reminders there are, 0 to 3; the first ones count.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "firstDays": {
-            "description": "The first reminder: days after the last day of the closing week, 1 to 99.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "rowVersion": {
-            "description": "The version of the saved setting, 0 while none is saved; a save sends the one it read.",
-            "format": "int64",
-            "type": [
-              "string",
-              "integer"
-            ]
-          },
-          "secondDays": {
-            "description": "The second reminder: days after the first, 1 to 99.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "thirdDays": {
-            "description": "The third reminder: days before the first day of the next epoch, 1 to 99.",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.CompletionRow": {
         "description": "One participant with her completion, or none.",
         "properties": {
@@ -26991,10 +26957,6 @@
             "format": "int32",
             "type": "integer"
           },
-          "overridden": {
-            "description": "Saved over an overlap with a reason (the *Ausnahme* chip).",
-            "type": "boolean"
-          },
           "releasedCount": {
             "description": "Its released offerings: a change of its dates tells students, guardians and teachers.",
             "format": "int32",
@@ -27154,29 +27116,6 @@
           "title": {
             "description": "The title of the module with the group.",
             "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.EpochOverlap": {
-        "description": "The other epoch the dates overlap and the days both would run.",
-        "properties": {
-          "dates": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.EpochDates",
-            "description": "The dates of the other epoch."
-          },
-          "firstDay": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The first day both epochs would run."
-          },
-          "lastDay": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The last day both epochs would run."
-          },
-          "number": {
-            "description": "The number of the other epoch.",
-            "format": "int32",
-            "type": "integer"
           }
         },
         "type": "object"
@@ -27927,21 +27866,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.GetCompletionRemindersRequest": {
-        "description": "Asks for the reminders of the school.",
-        "properties": {},
-        "type": "object"
-      },
-      "schulkern.epochs.v1.GetCompletionRemindersResponse": {
-        "description": "The reminders of the school.",
-        "properties": {
-          "reminders": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionReminders",
-            "description": "The reminders that hold."
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.GetCompletionsRequest": {
         "description": "Asks for the completions of one offering.",
         "properties": {
@@ -28134,33 +28058,14 @@
             "format": "int32",
             "type": "integer"
           },
-          "plansDraft": {
-            "description": "The plans that hold enrolments and are still a draft: with without_plan the students a reminder reaches.",
-            "format": "int32",
-            "type": "integer"
-          },
           "plansSubmitted": {
             "description": "The number of plans submitted and waiting for the coach.",
             "format": "int32",
             "type": "integer"
           },
           "readOnly": {
-            "description": "True unless the caller is the school admin: the reminder and the cancel are hers. Every teacher and the secretary read only; the server refuses their writes as well.",
+            "description": "True unless the caller is the school admin: the cancel is hers. Every teacher and the secretary read only; the server refuses their writes as well.",
             "type": "boolean"
-          },
-          "remindableCoaches": {
-            "description": "The number of coaches a plan reminder would reach today.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "remindableStudents": {
-            "description": "What a reminder would reach today: the students with a missing or draft plan of whose family at least one has an account, and the coaches whose coachees submitted plans (0 and 0: the reminder is refused as `nobody`).",
-            "format": "int32",
-            "type": "integer"
-          },
-          "reminder": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.PlanReminder",
-            "description": "The newest reminder of the epoch; unset until one went out."
           },
           "studentCount": {
             "description": "The students enrolled today.",
@@ -29996,10 +29901,6 @@
       "schulkern.epochs.v1.GetTimetableSettingsResponse": {
         "description": "The setting.",
         "properties": {
-          "families": {
-            "description": "Students and guardians see the timetable of all offerings (the default).",
-            "type": "boolean"
-          },
           "studyTimeName": {
             "description": "The school's own name of the *Modulform Blockzeit* (kind `STUDY_TIME`), the same in every language; empty is the built-in one.",
             "type": "string"
@@ -33378,34 +33279,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.PlanReminder": {
-        "description": "A reminder of the plans that are missing: when it went out and how many it reached.",
-        "properties": {
-          "coaches": {
-            "description": "Coaches told that submitted plans wait.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "sentAt": {
-            "description": "The time of day the reminder went out, \"HH:MM\" in Europe/Zurich.",
-            "type": "string"
-          },
-          "sentByName": {
-            "description": "The name of the person who sent the reminder.",
-            "type": "string"
-          },
-          "sentOn": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The day and \"HH:MM\" in Europe/Zurich."
-          },
-          "students": {
-            "description": "Students without a plan or with a draft, told through their own account and their guardians.",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.PlanText": {
         "description": "The text field of one enrolment.",
         "properties": {
@@ -34559,34 +34432,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.SaveCompletionRemindersRequest": {
-        "description": "Asks to save the reminders of the school.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.",
-            "type": "string"
-          },
-          "reminders": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionReminders",
-            "description": "The reminders; the days of a reminder beyond the count are kept as they are saved and not checked."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SaveCompletionRemindersResponse": {
-        "description": "The reminders after the call.",
-        "properties": {
-          "reminders": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionReminders",
-            "description": "The reminders that hold."
-          },
-          "savedAt": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When they were saved."
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.SaveEnrolmentRuleRequest": {
         "description": "Asks to change the rule of one level.",
         "properties": {
@@ -34692,7 +34537,7 @@
             "type": "string"
           },
           "overrideReason": {
-            "description": "The school admin's reason to save over an overlap, at most 500 characters; empty without one.",
+            "description": "The reason to leave a released special day outside the epoch, at most 500 characters; empty without one.",
             "type": "string"
           },
           "yearId": {
@@ -34709,10 +34554,6 @@
             "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
             "description": "The epoch as saved; unset when a warning held the save back."
           },
-          "overlap": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.EpochOverlap",
-            "description": "With EPOCHS_OVERLAP: the overlap."
-          },
           "savedAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "When it was saved (the server's clock)."
@@ -34725,7 +34566,7 @@
             "type": "array"
           },
           "warnings": {
-            "description": "Soft rules that held the save back (\"EPOCHS_OVERLAP\", \"SPECIAL_DAYS_OUTSIDE\"); empty when it was saved.",
+            "description": "Soft rules that held the save back (\"SPECIAL_DAYS_OUTSIDE\"); empty when it was saved.",
             "items": {
               "type": "string"
             },
@@ -35751,18 +35592,14 @@
         "type": "object"
       },
       "schulkern.epochs.v1.SaveTimetableSettingsRequest": {
-        "description": "Changes one of the two settings.",
+        "description": "Changes the setting.",
         "properties": {
-          "families": {
-            "description": "Whether students and guardians see the timetable.",
-            "type": "boolean"
-          },
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
             "type": "string"
           },
           "studyTimeName": {
-            "description": "The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one. A request that names it changes only the name and leaves `families` as it is.",
+            "description": "The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one.",
             "type": "string"
           }
         },
@@ -35771,10 +35608,6 @@
       "schulkern.epochs.v1.SaveTimetableSettingsResponse": {
         "description": "The setting as saved.",
         "properties": {
-          "families": {
-            "description": "Whether students and guardians see the timetable.",
-            "type": "boolean"
-          },
           "studyTimeName": {
             "description": "The own name of the *Modulform Blockzeit*, empty for the built-in one.",
             "type": "string"
@@ -36340,30 +36173,6 @@
           "topic": {
             "description": "The topic of the offering; empty for none.",
             "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SendPlanReminderRequest": {
-        "description": "Sends the reminder for missing and unconfirmed plans of an epoch.",
-        "properties": {
-          "epochId": {
-            "description": "Empty: the epoch being planned. FAILED_PRECONDITION `epoch_done` or `window_not_open` for an epoch that cannot be planned any more or yet, `nobody` when no one can be told, `recently_sent` within 10 minutes of the epoch's last reminder.",
-            "type": "string"
-          },
-          "idempotencyKey": {
-            "description": "A UUID per click: a repeated click or a retry sends once.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SendPlanReminderResponse": {
-        "description": "The reminder that went out.",
-        "properties": {
-          "reminder": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.PlanReminder",
-            "description": "The reminder with the number of people it reached."
           }
         },
         "type": "object"
@@ -82851,7 +82660,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch": {
       "post": {
-        "description": "Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only. A change of the dates of an epoch with released offerings tells their students, guardians and teachers (old -\u003e new, with the optional message); an epoch without released offerings tells nobody (PROFILES §3). INVALID_ARGUMENT names the field: \"idempotency_key\" (no UUID, or used by another command), \"id\", \"year_id\" (no UUID, not the year of today or the next one, or another year than the one of the epoch to change), \"override_reason\" (over 500 characters), \"message\" (over 200), \"dates\" (a date or the time is missing or impossible), \"end\" (the end lies before the start), \"closing_week\" (not inside the epoch, or its end before its start), \"enrolment_window\" (it closes before it opens), \"outside_year\" (a day outside the school year), \"window_before_year\" (the enrolment window of a year that is not the year of today yet opens before the year of today ends). NOT_FOUND \"epoch\" for an unknown id; FAILED_PRECONDITION \"no_year\" without a school year to put a new epoch in. An overlap with another epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the answer names the overlap; with one the epoch is saved, marked as an override and audited. Dates that leave a released special day outside the epoch are the soft rule SPECIAL_DAYS_OUTSIDE: the answer names them, and whoever saves gives a reason (audited). Two epochs with the same days are never made: ALREADY_EXISTS \"epoch\". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year (FAILED_PRECONDITION \"year_not_released\"), until an offering of the epoch was released (FAILED_PRECONDITION \"released\") and never over an overlap (PERMISSION_DENIED \"overlap\"); everyone else is PERMISSION_DENIED \"preparer\". The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: prepare, copy, take the children along\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only. A change of the dates of an epoch with released offerings tells their students, guardians and teachers (old -\u003e new, with the optional message); an epoch without released offerings tells nobody (PROFILES §3). INVALID_ARGUMENT names the field: \"idempotency_key\" (no UUID, or used by another command), \"id\", \"year_id\" (no UUID, not the year of today or the next one, or another year than the one of the epoch to change), \"override_reason\" (over 500 characters), \"message\" (over 200), \"dates\" (a date or the time is missing or impossible), \"end\" (the end lies before the start), \"closing_week\" (not inside the epoch, or its end before its start), \"enrolment_window\" (it closes before it opens), \"outside_year\" (a day outside the school year), \"window_before_year\" (the enrolment window of a year that is not the year of today yet opens before the year of today ends). NOT_FOUND \"epoch\" for an unknown id; FAILED_PRECONDITION \"no_year\" without a school year to put a new epoch in. Epochs of a year never overlap: FAILED_PRECONDITION \"overlap\". Dates that leave a released special day outside the epoch are the soft rule SPECIAL_DAYS_OUTSIDE: the answer names them, and whoever saves gives a reason (audited). Two epochs with the same days are never made: ALREADY_EXISTS \"epoch\". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year (FAILED_PRECONDITION \"year_not_released\"), until an offering of the epoch was released (FAILED_PRECONDITION \"released\"); everyone else is PERMISSION_DENIED \"preparer\". The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: prepare, copy, take the children along\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_SaveEpoch",
         "parameters": [
           {
@@ -82971,9 +82780,9 @@
           "window_before_year",
           "epoch",
           "no_year",
+          "overlap",
           "year_not_released",
           "released",
-          "overlap",
           "preparer"
         ],
         "x-schulkern-roles": [
@@ -82984,7 +82793,6 @@
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": [
-          "EPOCHS_OVERLAP",
           "SPECIAL_DAYS_OUTSIDE"
         ]
       }
@@ -87103,95 +86911,6 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": {
-      "post": {
-        "description": "The admin's reminder: every student enrolled today whose plan for the epoch is missing or a draft gets one neutral notice and email, her own account and her guardians with custody or academic view (never an info-only one); for every coach with submitted plans one notice that plans wait for confirmation. Confirmed plans and students without an account (and without a guardian with one) are left out; nothing is assigned or changed. FAILED_PRECONDITION \"nobody\" when nobody is to be reminded, \"recently_sent\" within 10 minutes of the epoch's last reminder, \"epoch_done\" for an epoch that is over and \"window_not_open\" before its enrolment window opens; NOT_FOUND \"epoch\" for an unknown epoch (only an epoch of the school year that holds today is found); INVALID_ARGUMENT \"epoch_id\" (not a UUID) and \"idempotency_key\"; PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "EnrolmentAdminService_SendPlanReminder",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "epochId": "\u003cid from a List... answer\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.SendPlanReminderRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.SendPlanReminderResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The admin's reminder: every student enrolled today whose plan for the epoch is missing or a draft gets one neutral notice and email, her own account and her guardians with custody or academic view (never an info-only one); for every coach with submitted plans one notice that plans wait for confirmation.",
-        "tags": [
-          "EnrolmentAdminService"
-        ],
-        "x-schulkern-action": "epochs.enrolments.write",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "FAILED_PRECONDITION",
-          "NOT_FOUND",
-          "INVALID_ARGUMENT",
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Cancel an offering with enrolments",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "nobody",
-          "recently_sent",
-          "epoch_done",
-          "window_not_open",
-          "epoch",
-          "epoch_id",
-          "idempotency_key"
-        ],
-        "x-schulkern-roles": [
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules": {
       "post": {
         "description": "Every level of the school in the order of its grades with who enrols its students. A level the school set nothing for has both. Errors: PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -87829,79 +87548,6 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionReminders": {
-      "post": {
-        "description": "The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the first, 7 days before the next epoch). Every signed-in role reads them. Errors: UNAUTHENTICATED \"no session\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "EvaluationService_GetCompletionReminders",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {},
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionRemindersRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionRemindersResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the first, 7 days before the next epoch).",
-        "tags": [
-          "EvaluationService"
-        ],
-        "x-schulkern-action": "settings.read",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "UNAUTHENTICATED"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "School settings, rooms, subjects",
-        "x-schulkern-read-only": true,
-        "x-schulkern-reasons": [],
-        "x-schulkern-roles": [
-          "GUARDIAN",
-          "STUDENT_OS",
-          "TEACHER",
-          "SECRETARY",
-          "KITCHEN_STAFF",
-          "CARE_STAFF",
-          "BUS_DRIVER",
-          "FINANCE_ADMIN",
-          "SCHOOL_ADMIN",
-          "DPO_AUDITOR"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.epochs.v1.EvaluationService/GetMyEvaluation": {
       "post": {
         "description": "Whether a student has completions (*Meine Abschlüsse*): false on a feedback level. For the student (student_id empty), her guardians with custody or academic view and her coach. Errors: INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for anyone else.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -88343,98 +87989,6 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders": {
-      "post": {
-        "description": "Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"count\" (outside 0 to 3), \"first_days\", \"second_days\" or \"third_days\" (outside 1 to 99, for a reminder the count holds); ABORTED \"stale\" when row_version is not the saved one and the reminders differ from the saved ones.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "EvaluationService_SaveCompletionReminders",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "reminders": {
-                  "count": "\u003cnumber\u003e",
-                  "firstDays": "\u003cnumber\u003e",
-                  "secondDays": "\u003cnumber\u003e",
-                  "thirdDays": "\u003cnumber\u003e",
-                  "rowVersion": "\u003cnumber\u003e"
-                }
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveCompletionRemindersRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveCompletionRemindersResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Saves the reminders (the school admin; once per idempotency key): how many there are and their days.",
-        "tags": [
-          "EvaluationService"
-        ],
-        "x-schulkern-action": "settings.write",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "ABORTED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "School settings, rooms, subjects",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "idempotency_key",
-          "count",
-          "first_days",
-          "second_days",
-          "third_days",
-          "stale"
-        ],
-        "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -96504,7 +96058,7 @@
     },
     "/api/v1/schulkern.epochs.v1.TimetableService/GetTimetable": {
       "post": {
-        "description": "The timetable of one epoch and one grid. Staff who send no student get the staff view; in the view of a guardian, and for everyone else, it is the view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT \"epoch_id\", \"grid\" (not a UUID) or \"student_id\"; NOT_FOUND \"epoch\" for no such epoch and \"grid\" for no such grid or one the student does not see; PERMISSION_DENIED \"student\" for another student; FAILED_PRECONDITION \"timetable_off\" for the view of a student while the school does not show the timetable to families.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The timetable of one epoch and one grid. Staff who send no student get the staff view; in the view of a guardian, and for everyone else, it is the view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT \"epoch_id\", \"grid\" (not a UUID) or \"student_id\"; NOT_FOUND \"epoch\" for no such epoch and \"grid\" for no such grid or one the student does not see; PERMISSION_DENIED \"student\" for another student.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "TimetableService_GetTimetable",
         "requestBody": {
           "content": {
@@ -96558,8 +96112,7 @@
         "x-schulkern-codes": [
           "INVALID_ARGUMENT",
           "NOT_FOUND",
-          "PERMISSION_DENIED",
-          "FAILED_PRECONDITION"
+          "PERMISSION_DENIED"
         ],
         "x-schulkern-command": false,
         "x-schulkern-feature": "epochs",
@@ -96570,8 +96123,7 @@
           "grid",
           "student_id",
           "epoch",
-          "student",
-          "timetable_off"
+          "student"
         ],
         "x-schulkern-roles": [
           "GUARDIAN",
@@ -96662,7 +96214,7 @@
     },
     "/api/v1/schulkern.epochs.v1.TimetableService/GetTimetableSettings": {
       "post": {
-        "description": "Whether students and guardians see the timetable (*Angebote nach Zeitfenstern für Kinder und Eltern*). Open to everyone who reads offerings; PERMISSION_DENIED for a person without such a role.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The school's own name of the *Modulform Blockzeit*. Open to everyone who reads offerings; PERMISSION_DENIED for a person without such a role.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "TimetableService_GetTimetableSettings",
         "requestBody": {
           "content": {
@@ -96702,7 +96254,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Whether students and guardians see the timetable (*Angebote nach Zeitfenstern für Kinder und Eltern*).",
+        "summary": "The school's own name of the *Modulform Blockzeit*.",
         "tags": [
           "TimetableService"
         ],
@@ -96879,7 +96431,7 @@
     },
     "/api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings": {
       "post": {
-        "description": "Changes that setting (the school admin). One audit row and a live event when it changes, nobody is told. INVALID_ARGUMENT \"idempotency_key\"; PERMISSION_DENIED for everyone else.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Changes that name (the school admin). One audit row and a live event when it changes, nobody is told. INVALID_ARGUMENT \"study_time_name\" (over 30 characters, with a control character or an angle bracket) and \"idempotency_key\"; PERMISSION_DENIED for everyone else.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "TimetableService_SaveTimetableSettings",
         "parameters": [
           {
@@ -96897,7 +96449,6 @@
           "content": {
             "application/json": {
               "example": {
-                "families": "\u003ctrue or false: ask the person\u003e",
                 "studyTimeName": "\u003cstudy time name\u003e"
               },
               "schema": {
@@ -96934,7 +96485,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Changes that setting (the school admin).",
+        "summary": "Changes that name (the school admin).",
         "tags": [
           "TimetableService"
         ],
@@ -96949,6 +96500,7 @@
         "x-schulkern-profiles-row": "School settings, rooms, subjects",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
+          "study_time_name",
           "idempotency_key"
         ],
         "x-schulkern-roles": [

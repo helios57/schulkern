@@ -64,8 +64,7 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
     await expect(petra.getByTestId('enrolments.title')).toContainText('Epoche 2');
     await expect(petra.getByTestId('enrolments.tiles')).toBeVisible();
     await expect(petra.getByTestId('enrolments.readonly')).toBeVisible();
-    for (const id of ['enrolments.remind', 'enrolments.offering.cancelHint'])
-      await expect(petra.getByTestId(id), id).toHaveCount(0);
+    await expect(petra.getByTestId('enrolments.offering.cancelHint')).toHaveCount(0);
     const limited = petra
       .getByTestId('enrolments.offering')
       .filter({ has: petra.getByTestId('enrolments.offering.title').getByText('Holzwerkstatt II', { exact: true }) });
@@ -121,7 +120,7 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
     expect(await newestAudit(w.office)).toBe(audit);
   });
 
-  test('Petra’s decision, move, waitlist and reminder commands are refused; nothing changes @UJ-16.E23', async ({
+  test('Petra’s decision and enrolment commands are refused; nothing changes @UJ-16.E23', async ({
     server,
     mail,
     newPage,
@@ -179,16 +178,8 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
             }),
           ),
         ),
-        codeOf(
-          firstValueFrom(
-            rpc.transport.request(admin, admin.methods.sendPlanReminder, {
-              idempotencyKey: crypto.randomUUID(),
-              epochId: w.world.epoch,
-            }),
-          ),
-        ),
       ]);
-      expect(refused).toEqual(Array(3).fill(GrpcStatus.PERMISSION_DENIED));
+      expect(refused).toEqual(Array(2).fill(GrpcStatus.PERMISSION_DENIED));
 
       // Elin's enrolment still waits, Nora keeps her place, Jonas is not on the waitlist.
       const after = await readOffering(rpc, holz);

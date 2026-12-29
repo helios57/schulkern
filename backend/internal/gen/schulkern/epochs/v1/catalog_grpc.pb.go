@@ -74,13 +74,11 @@ type CatalogServiceClient interface {
 	// its end before its start), "enrolment_window" (it closes before it opens), "outside_year" (a day
 	// outside the school year), "window_before_year" (the enrolment window of a year that is not the year of
 	// today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
-	// FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
-	// epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-	// answer names the overlap; with one the epoch is saved, marked as an override and audited. Dates that leave a released
+	// FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. Epochs of a year never overlap:
+	// FAILED_PRECONDITION "overlap". Dates that leave a released
 	// special day outside the epoch are the soft rule SPECIAL_DAYS_OUTSIDE: the answer names them, and whoever saves gives a reason (audited). Two epochs with the same days are never made:
 	// ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
-	// (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
-	// overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".
+	// (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released"); everyone else is PERMISSION_DENIED "preparer".
 	// The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
 	// the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
 	SaveEpoch(ctx context.Context, in *SaveEpochRequest, opts ...grpc.CallOption) (*SaveEpochResponse, error)
@@ -560,13 +558,11 @@ type CatalogServiceServer interface {
 	// its end before its start), "enrolment_window" (it closes before it opens), "outside_year" (a day
 	// outside the school year), "window_before_year" (the enrolment window of a year that is not the year of
 	// today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
-	// FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
-	// epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
-	// answer names the overlap; with one the epoch is saved, marked as an override and audited. Dates that leave a released
+	// FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. Epochs of a year never overlap:
+	// FAILED_PRECONDITION "overlap". Dates that leave a released
 	// special day outside the epoch are the soft rule SPECIAL_DAYS_OUTSIDE: the answer names them, and whoever saves gives a reason (audited). Two epochs with the same days are never made:
 	// ALREADY_EXISTS "epoch". The persons the school admin named (EpochCopyService.SaveEpochPreparers) save too, in a released school year
-	// (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released") and never over an
-	// overlap (PERMISSION_DENIED "overlap"); everyone else is PERMISSION_DENIED "preparer".
+	// (FAILED_PRECONDITION "year_not_released"), until an offering of the epoch was released (FAILED_PRECONDITION "released"); everyone else is PERMISSION_DENIED "preparer".
 	// The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
 	// the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
 	SaveEpoch(context.Context, *SaveEpochRequest) (*SaveEpochResponse, error)

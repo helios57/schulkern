@@ -27,7 +27,6 @@ const (
 	EnrolmentAdminService_GetOfferingEnrolments_FullMethodName = "/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments"
 	EnrolmentAdminService_EnrolOverMaximum_FullMethodName      = "/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum"
 	EnrolmentAdminService_EnrolStudents_FullMethodName         = "/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents"
-	EnrolmentAdminService_SendPlanReminder_FullMethodName      = "/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder"
 )
 
 // EnrolmentAdminServiceClient is the client API for EnrolmentAdminService service.
@@ -81,16 +80,6 @@ type EnrolmentAdminServiceClient interface {
 	// coachee of the day, or not enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out
 	// is no error: see StudentEnrolResult.skipped.
 	EnrolStudents(ctx context.Context, in *EnrolStudentsRequest, opts ...grpc.CallOption) (*EnrolStudentsResponse, error)
-	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
-	// missing or a draft gets one neutral notice and email, her own account and her guardians with custody
-	// or academic view (never an info-only one); for every coach with submitted plans one notice that plans
-	// wait for confirmation. Confirmed plans and students without an account (and without a guardian with one)
-	// are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
-	// be reminded, "recently_sent" within 10 minutes of the epoch's last reminder, "epoch_done" for an epoch that
-	// is over and "window_not_open" before its enrolment window opens; NOT_FOUND "epoch" for an unknown epoch
-	// (only an epoch of the school year that holds today is found); INVALID_ARGUMENT "epoch_id" (not a UUID)
-	// and "idempotency_key"; PERMISSION_DENIED "school admin" for anyone else.
-	SendPlanReminder(ctx context.Context, in *SendPlanReminderRequest, opts ...grpc.CallOption) (*SendPlanReminderResponse, error)
 }
 
 type enrolmentAdminServiceClient struct {
@@ -135,16 +124,6 @@ func (c *enrolmentAdminServiceClient) EnrolStudents(ctx context.Context, in *Enr
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(EnrolStudentsResponse)
 	err := c.cc.Invoke(ctx, EnrolmentAdminService_EnrolStudents_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *enrolmentAdminServiceClient) SendPlanReminder(ctx context.Context, in *SendPlanReminderRequest, opts ...grpc.CallOption) (*SendPlanReminderResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SendPlanReminderResponse)
-	err := c.cc.Invoke(ctx, EnrolmentAdminService_SendPlanReminder_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -202,16 +181,6 @@ type EnrolmentAdminServiceServer interface {
 	// coachee of the day, or not enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out
 	// is no error: see StudentEnrolResult.skipped.
 	EnrolStudents(context.Context, *EnrolStudentsRequest) (*EnrolStudentsResponse, error)
-	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
-	// missing or a draft gets one neutral notice and email, her own account and her guardians with custody
-	// or academic view (never an info-only one); for every coach with submitted plans one notice that plans
-	// wait for confirmation. Confirmed plans and students without an account (and without a guardian with one)
-	// are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
-	// be reminded, "recently_sent" within 10 minutes of the epoch's last reminder, "epoch_done" for an epoch that
-	// is over and "window_not_open" before its enrolment window opens; NOT_FOUND "epoch" for an unknown epoch
-	// (only an epoch of the school year that holds today is found); INVALID_ARGUMENT "epoch_id" (not a UUID)
-	// and "idempotency_key"; PERMISSION_DENIED "school admin" for anyone else.
-	SendPlanReminder(context.Context, *SendPlanReminderRequest) (*SendPlanReminderResponse, error)
 	mustEmbedUnimplementedEnrolmentAdminServiceServer()
 }
 
@@ -233,9 +202,6 @@ func (UnimplementedEnrolmentAdminServiceServer) EnrolOverMaximum(context.Context
 }
 func (UnimplementedEnrolmentAdminServiceServer) EnrolStudents(context.Context, *EnrolStudentsRequest) (*EnrolStudentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EnrolStudents not implemented")
-}
-func (UnimplementedEnrolmentAdminServiceServer) SendPlanReminder(context.Context, *SendPlanReminderRequest) (*SendPlanReminderResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SendPlanReminder not implemented")
 }
 func (UnimplementedEnrolmentAdminServiceServer) mustEmbedUnimplementedEnrolmentAdminServiceServer() {}
 func (UnimplementedEnrolmentAdminServiceServer) testEmbeddedByValue()                               {}
@@ -330,24 +296,6 @@ func _EnrolmentAdminService_EnrolStudents_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
-func _EnrolmentAdminService_SendPlanReminder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SendPlanReminderRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(EnrolmentAdminServiceServer).SendPlanReminder(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: EnrolmentAdminService_SendPlanReminder_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(EnrolmentAdminServiceServer).SendPlanReminder(ctx, req.(*SendPlanReminderRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // EnrolmentAdminService_ServiceDesc is the grpc.ServiceDesc for EnrolmentAdminService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -370,10 +318,6 @@ var EnrolmentAdminService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "EnrolStudents",
 			Handler:    _EnrolmentAdminService_EnrolStudents_Handler,
-		},
-		{
-			MethodName: "SendPlanReminder",
-			Handler:    _EnrolmentAdminService_SendPlanReminder_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

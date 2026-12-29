@@ -229,7 +229,6 @@ var notCarriedOut = map[string]string{
 	"/schulkern.epochs.v1.CoachService/SetTargetBand":                               aboutOne,
 	"/schulkern.epochs.v1.CompletionService/SavePlanReflection":                     aboutOne,
 	"/schulkern.epochs.v1.CompletionService/SaveSelfReflection":                     aboutOne,
-	"/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders":                aSetting,
 	"/schulkern.epochs.v1.EvaluationService/SaveYearSummary":                        aSetting,
 	"/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog":           aSetting,
 	"/schulkern.epochs.v1.ReportService/SaveOverviewSettings":                       aSetting,
@@ -410,6 +409,16 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 			&corev1.SaveClassRequest{IdempotencyKey: uuid.New().String(), ClassId: class, Name: name},
 			&corev1.SaveClassRequest{IdempotencyKey: uuid.New().String(), ClassId: class, Name: name, ConfirmNoCoach: true},
 		}
+	},
+	// Two epochs of a school year never overlap: one that is there is saved with its own days.
+	"/schulkern.epochs.v1.CatalogService/SaveEpoch": func(_ *walkWorld, who *testfx.RPC) []proto.Message {
+		var list epochsv1.ListEpochsResponse
+		who.Unary("/schulkern.epochs.v1.CatalogService/ListEpochs", &epochsv1.ListEpochsRequest{}, &list)
+		var out []proto.Message
+		for _, e := range list.Epochs {
+			out = append(out, &epochsv1.SaveEpochRequest{IdempotencyKey: uuid.New().String(), Id: e.Id, Dates: e.Dates, OverrideReason: "x"})
+		}
+		return out
 	},
 	// The rules of a grid answer with the names of the children who see it by them.
 	"/schulkern.epochs.v1.CatalogService/SaveGridGradeRules": func(w *walkWorld, _ *testfx.RPC) []proto.Message {

@@ -273,7 +273,6 @@ var reads = map[string]bool{
 	"/schulkern.meals.v1.StaffMealService/GetStaffMealOverview":                 true,
 	"/schulkern.meals.v1.MealBillingService/GetMealExport":                      true,
 	"/schulkern.meals.v1.MealService/GetKitchenDay":                             true,
-	"/schulkern.epochs.v1.EvaluationService/GetCompletionReminders":             true,
 	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":              true,
 	"/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations":               true,
 	"/schulkern.epochs.v1.EvaluationService/GetMyEvaluation":                    true,

@@ -21,7 +21,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/importer"
-	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -31,6 +30,9 @@ const (
 	modulesHeader   = "external_id;title;subject;kind;weekly_hours;description;completion_criteria;learning_goals;additional_info;owner_external_id\n"
 	offeringsHeader = "external_id;module_external_id;epoch;group;topic;weekday;first_window;last_window;own_start;own_end;time_grid;room;teacher_external_ids;workload_ws;pass_mark;min;max\n"
 )
+
+// karin is the school admin of the fixtures.
+const karin = "karin.tobler@example.ch"
 
 type site struct {
 	t    *testing.T
@@ -42,7 +44,7 @@ type site struct {
 func newSite(t *testing.T) *site {
 	t.Helper()
 	s := &site{t: t, pool: testfx.NewPool(t), clk: clocktest.NewFakeClock(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))}
-	s.adID = s.str(`SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email)
+	s.adID = s.str(`SELECT user_id::text FROM users WHERE email = $1`, karin)
 	return s
 }
 
@@ -65,7 +67,7 @@ func (s *site) count(sql string, args ...any) int {
 }
 
 func (s *site) run(m, o string, dryRun bool) (*importer.Report, error) {
-	return importer.Run(context.Background(), s.pool, s.clk.Now(), seed.Karin.Email, importer.Files{Modules: []byte(m), Offerings: []byte(o)}, dryRun)
+	return importer.Run(context.Background(), s.pool, s.clk.Now(), karin, importer.Files{Modules: []byte(m), Offerings: []byte(o)}, dryRun)
 }
 
 func (s *site) dry(m, o string) *importer.Report {
@@ -242,11 +244,11 @@ func TestImport_refusals(t *testing.T) {
 		t.Fatalf("a missing column: %+v, %v", run, err)
 	}
 	for name, f := range map[string]importer.Files{"none": {}, "modules": {Modules: make([]byte, importer.MaxFileBytes+1)}, "offerings": {Offerings: make([]byte, importer.MaxFileBytes+1)}} {
-		if _, err := importer.Run(context.Background(), s.pool, s.clk.Now(), seed.Karin.Email, f, false); !errors.Is(err, importer.ErrFiles) {
+		if _, err := importer.Run(context.Background(), s.pool, s.clk.Now(), karin, f, false); !errors.Is(err, importer.ErrFiles) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	for _, by := range []string{"", "niemand@example.ch", seed.Lukas.Email, seed.Andrea.Email} {
+	for _, by := range []string{"", "niemand@example.ch", "lukas.meier@example.ch", "andrea.brunner@example.ch"} {
 		if _, err := importer.Run(context.Background(), s.pool, s.clk.Now(), by, importer.Files{Modules: []byte(m)}, false); !errors.Is(err, importer.ErrNoAdmin) {
 			t.Errorf("%q: %v", by, err)
 		}

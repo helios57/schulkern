@@ -133,17 +133,13 @@ test.describe('UJ-17 the epochs of the year', () => {
     await shot('UJ-17.S29', 'Epochs');
   });
 
-  test('an overlap with the next epoch is saved only with a reason, marked and audited @UJ-17.E14', async ({
-    page,
-    server,
-    shot,
-  }) => {
+  test('an overlap with the next epoch is named and never saved @UJ-17.E14', async ({ page, server, shot }) => {
     await setDay(server, '2026-10-06');
     await useSession(page, 'karin');
     await openEpochs(page);
     await edit(page, 3);
 
-    // The end into Epoch 4: a warning with the days both would run; the button says so.
+    // The end into Epoch 4: the days both would run.
     await page.getByTestId('epochs.end').fill('05.03.2027');
     const warn = page.getByTestId('epochs.warn');
     await expect(warn.getByTestId('epochs.warn.title')).toHaveText('Überschneidung mit Epoche 4.');
@@ -152,36 +148,22 @@ test.describe('UJ-17 the epochs of the year', () => {
         `würden vom ${swissDay(epoch(4).firstDay).slice(0, 6)} bis 05.03.2027 gleichzeitig laufen.`,
     );
     const save = page.getByTestId('epochs.save');
-    await expect(save).toHaveText('Trotzdem speichern');
+    await expect(page.getByTestId('epochs.reason')).toHaveCount(0);
+    await save.click();
+    await expect(page.getByTestId('epochs.status')).toHaveText(
+      'Nicht gespeichert: Die Tage überschneiden sich mit einer anderen Epoche. Bitte das Datum anpassen.',
+    );
     await shot('UJ-17.E14', 'Epochs');
 
-    // Without a reason nothing is saved.
-    await save.click();
-    const reason = page.getByTestId('epochs.reason');
-    await expect(reason).toHaveAccessibleDescription('Ohne Begründung wird nicht gespeichert.');
-    await expect(reason).toHaveAttribute('aria-invalid', 'true');
+    // Up to the last day before Epoch 4 it is saved, without a reason.
     const row = page.getByTestId('epochs.row').nth(2);
     await expect(row.getByTestId('epochs.row.range')).toHaveText(range(epoch(3).firstDay, epoch(3).lastDay));
-    await expect(row.getByTestId('epochs.row.override')).toHaveCount(0);
-
-    // With a reason: saved, the Ausnahme chip on the epoch, a row in the audit trail.
-    await reason.fill('Beschluss der Teamsitzung');
+    await page.getByTestId('epochs.end').fill('26.02.2027');
+    await expect(warn).toHaveCount(0);
     await save.click();
     // The time on the test clock (setDay: 09:00).
-    await expect(page.getByTestId('epochs.status')).toHaveText(
-      'Mit Begründung gespeichert um 09:00. Im Protokoll festgehalten.',
-    );
-    await expect(row.getByTestId('epochs.row.range')).toHaveText(range(epoch(3).firstDay, '2027-03-05'));
-    await expect(row.getByTestId('epochs.row.override')).toHaveText('Ausnahme');
-    await shot('UJ-17.E14', 'Epochs');
-
-    await page.getByTestId('shell.nav.overview').click();
-    await expect(page).toHaveURL('/overview');
-    const audit = page.getByTestId('people.dashboard.audit.row');
-    await expect(audit).toHaveCount(1);
-    await expect(audit.getByTestId('people.dashboard.audit.what')).toHaveText('Einstellungen geändert: Epochen');
-    await expect(audit.getByTestId('people.dashboard.audit.override')).toBeVisible();
-    await expect(audit.getByTestId('people.dashboard.audit.who')).toHaveText(seed.people.karin.name);
+    await expect(page.getByTestId('epochs.status')).toHaveText('Gespeichert um 09:00.');
+    await expect(row.getByTestId('epochs.row.range')).toHaveText(range(epoch(3).firstDay, '2027-02-26'));
   });
 
   test('an end before the start and a closing week outside the epoch are not saved @UJ-17.E15', async ({

@@ -17,7 +17,7 @@ func TestStaffLinks_neverTheOwnChild(t *testing.T) {
 	// The notices of an entry by staff and the waitlist (issue 434).
 	named := map[string]bool{plans.KindStaffEnrolment: true, plans.KindPromoted: true}
 	for _, renderers := range []map[string]notify.Renderer{plans.DrawRenderers(), plans.CoachRenderers(), plans.DecisionRenderers(), plans.PlanRenderers(),
-		plans.GridUnlockRenderers(), plans.GridRuleRenderers(), plans.ReminderRenderers(), plans.RemovalRenderers(), plans.CoachReminderRenderers(), plans.RemarkRenderers()} {
+		plans.GridUnlockRenderers(), plans.GridRuleRenderers(), plans.RemovalRenderers(), plans.CoachReminderRenderers(), plans.RemarkRenderers()} {
 		for kind, r := range plans.StaffLinks(renderers) {
 			if !r.AboutStudent {
 				continue
@@ -44,7 +44,7 @@ func TestStaffLinks_neverTheOwnChild(t *testing.T) {
 	if len(named) > 0 {
 		t.Errorf("not led to the coachee: %v", named)
 	}
-	if seen < 10 {
+	if seen < 9 {
 		t.Errorf("%d notices lead to the plan, fewer than there are", seen)
 	}
 }

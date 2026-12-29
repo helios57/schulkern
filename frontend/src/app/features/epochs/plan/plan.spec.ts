@@ -26,7 +26,6 @@ const epochOf = (state: EpochState, extra: Partial<Epoch> = {}): Epoch => ({
   state,
   closingWeekNow: false,
   enrolmentClosed: false,
-  overridden: false,
   offeringCount: 0,
   releasedCount: 0,
   yearPlanningOpen: false,

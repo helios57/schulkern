@@ -121,7 +121,7 @@ func codesOf(s string) []string {
 // reasonsOf are the quoted keys of a comment as the API answers them: a reason in lower case ("STEP_UP_REQUIRED" is
 // step_up_required); the other upper case words (the warnings CLASH, RULE_GRADE) are no reasons and come apart.
 // warningRE finds the warnings of the business rules in a comment, quoted or not.
-var warningRE = regexp.MustCompile(`\b(?:CLASH|WINDOW_CLOSED|TRIAL|CAPACITY|WORKLOAD_LOW|TEACHER_BUSY|ROOM_BUSY|EPOCHS_OVERLAP|SPECIAL_DAYS_OUTSIDE|RULE_GRADE|RULE_PREREQUISITE|RULE_AGREEMENT)\b|RULE_\*`)
+var warningRE = regexp.MustCompile(`\b(?:CLASH|WINDOW_CLOSED|TRIAL|CAPACITY|WORKLOAD_LOW|TEACHER_BUSY|ROOM_BUSY|SPECIAL_DAYS_OUTSIDE|RULE_GRADE|RULE_PREREQUISITE|RULE_AGREEMENT)\b|RULE_\*`)
 
 func reasonsOf(s string) (reasons, warnings []string) {
 	reasons, warnings = []string{}, []string{}

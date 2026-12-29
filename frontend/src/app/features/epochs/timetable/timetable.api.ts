@@ -12,7 +12,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/timetable';
 import { EventStream, HALF_DAYS_EVENT } from '../../../core/rpc/events';
 
-/** The live event of the setting *Angebote nach Zeitfenstern für Kinder und Eltern*. */
+/** The live event of the school's own name of the *Modulform Blockzeit*. */
 const SETTINGS_EVENT = 'schulkern.epochs.v1.TimetableSettingsChanged';
 /** The live events of the coaching appointments, which make somebody free or not (scopes: the office and every teacher among others). */
 const COACHING_EVENTS = [
@@ -22,7 +22,7 @@ const COACHING_EVENTS = [
 
 /**
  * The timetable of all offerings of an epoch (wish 356; REQ-CUST-ACAD-059): the view of staff and of a student, its PDF, the
- * participants for staff, and the setting that shows it to families. `changes` moves with a change of the setting, a coaching
+ * participants for staff, and the school's own name of the *Modulform Blockzeit*. `changes` moves with a change of that name, a coaching
  * appointment and a reload the stream asks for; a changed offering or plan is the page's own event.
  */
 @Injectable()
@@ -65,12 +65,7 @@ export class TimetableApi {
     );
   }
 
-  /** Whether students and guardians see the timetable. */
-  async families(): Promise<boolean> {
-    return (await this.settings()).families;
-  }
-
-  /** The two settings of the school: who sees the timetable, and its own name of the *Modulform Blockzeit*. */
+  /** The setting of the school: its own name of the *Modulform Blockzeit*. */
   settings(): Promise<GetTimetableSettingsResponse> {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.getTimetableSettings, {}));
   }
@@ -80,17 +75,9 @@ export class TimetableApi {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.saveTimetableSettings, {
         idempotencyKey,
-        families: false,
         studyTimeName,
       }),
     );
     return answer.studyTimeName;
-  }
-
-  async saveFamilies(idempotencyKey: string, families: boolean): Promise<boolean> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.saveTimetableSettings, { idempotencyKey, families }),
-    );
-    return answer.families;
   }
 }

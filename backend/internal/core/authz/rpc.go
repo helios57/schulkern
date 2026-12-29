@@ -314,9 +314,8 @@ var rpcRules = map[string]Action{
 	// request to the teachers (the service decides which); the rule lets the teacher and the school admin in.
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum": ActionOverrideRequests,
 	// The requests to the owners of soft rules (slice 2D.4): the owner (coach, offering's teacher, the author of an event) and the school admin.
-	"/schulkern.core.v1.OverrideService/ListOverrideRequests":     ActionRuleOwner,
-	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":    ActionRuleOwner,
-	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": ActionEnrolmentsWrite,
+	"/schulkern.core.v1.OverrideService/ListOverrideRequests":  ActionRuleOwner,
+	"/schulkern.core.v1.OverrideService/DecideOverrideRequest": ActionRuleOwner,
 	// The printouts (slice 2E.5): the control sheet as the participant lists, the week plan and the catalogue as the plan they print (the
 	// service decides whose), the week overview of any coach for every teacher and the school admin.
 	"/schulkern.epochs.v1.ExportService/ExportControlSheet": ActionParticipantLists,
@@ -405,10 +404,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CompletionService/DeleteTimeEntry":    ActionPlanBuild,
 	// The evaluation of an epoch (slice 2F.10): every signed-in role reads the reminders, the school admin saves them; the coach, her
 	// deputy and the school admin see how far a coachee's completions are and tell the guardians (the service checks the coachee).
-	"/schulkern.epochs.v1.EvaluationService/GetCompletionReminders":  ActionSettingsRead,
-	"/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders": ActionSettings,
-	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":   ActionCoachPlans,
-	"/schulkern.epochs.v1.EvaluationService/NotifyParents":           ActionCoachPlans,
+	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress": ActionCoachPlans,
+	"/schulkern.epochs.v1.EvaluationService/NotifyParents":         ActionCoachPlans,
 	// The evaluation of a level is the school admin's setting; the feedback of an offering (slice 2F.12) is written by its teachers and the
 	// school admin and read by every teacher, never by the family, who only learns whether she has completions.
 	"/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations": ActionSettings,

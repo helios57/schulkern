@@ -505,21 +505,6 @@ function evaluated(value: string): { level: string; words: I18nKey[] }[] {
   }
 }
 
-/** The reminders of open completions as the trail stores them (slice 2F.10); none for a value it cannot read. */
-function reminded(value: string): { count: number; first: number; second: number; third: number } {
-  try {
-    const p = JSON.parse(value) as Partial<Record<'count' | 'first' | 'second' | 'third', number>>;
-    return {
-      count: Number(p.count ?? 0),
-      first: Number(p.first ?? 0),
-      second: Number(p.second ?? 0),
-      third: Number(p.third ?? 0),
-    };
-  } catch {
-    return { count: 0, first: 0, second: 0, third: 0 };
-  }
-}
-
 function coached(value: string): CoachingAudit {
   try {
     const p = JSON.parse(value) as Partial<CoachingAudit>;
@@ -962,9 +947,6 @@ export class AuditText {
         after: shown(is.colour),
       });
     }
-    // Wish 356: whether students and guardians see the timetable of all offerings.
-    if (entry.field === 'epoch_timetable_families')
-      return this.i18n.t(entry.after === 'true' ? 'people.audit.timetable.on' : 'people.audit.timetable.off');
     // Issue 517: the school's own name of the *Modulform Blockzeit*; empty is the built-in one.
     if (entry.field === 'epoch_study_time_name')
       return this.i18n.t('people.audit.studyTimeName', {
@@ -1173,19 +1155,6 @@ export class AuditText {
         return `${words}, ${o.percent} %`;
       };
       return this.i18n.t('people.audit.overview', { before: text(entry.before), after: text(entry.after) });
-    }
-    if (entry.field === 'completion_reminders') {
-      const text = (stored: string): string => {
-        const r = reminded(stored);
-        const keys: I18nKey[] = ['people.audit.reminders.1', 'people.audit.reminders.2', 'people.audit.reminders.3'];
-        return (
-          keys
-            .slice(0, r.count)
-            .map((k) => this.i18n.t(k, { a: r.first, b: r.second, c: r.third }))
-            .join(' · ') || this.i18n.t('people.audit.reminders.none')
-        );
-      };
-      return this.i18n.t('people.audit.reminders', { before: text(entry.before), after: text(entry.after) });
     }
     // Slice 2F.12: how the modules of the changed levels are evaluated.
     if (entry.field === 'level_evaluations') {

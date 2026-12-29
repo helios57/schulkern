@@ -13,28 +13,21 @@ import (
 )
 
 // The days of the jobs after an epoch (slice 2F.10; UJ-16.S52): counted from the last day of the closing week and back from the next epoch,
-// at the start of the day in Zurich, also over a change of the clocks; the count leaves out the later reminders, and without a next
+// at the start of the day in Zurich, also over a change of the clocks; without a next
 // epoch the third reminder and the notice wait.
 func TestCompletionJobs(t *testing.T) {
 	day := func(m time.Month, d int) time.Time { return time.Date(2027, m, d, 0, 0, 0, 0, time.UTC) }
 	at := func(m time.Month, d int) time.Time { return time.Date(2027, m, d, 0, 0, 0, 0, clock.Zurich) }
 	e := catalog.Epoch{Dates: catalog.Dates{ClosingLast: day(3, 25)}}
 	next := catalog.Epoch{Dates: catalog.Dates{First: day(4, 5)}}
-	got := catalog.CompletionJobs(e, next, true, catalog.DefaultCompletionReminders)
+	got := catalog.CompletionJobs(e, next, true)
 	for kind, want := range map[string]time.Time{catalog.JobCompletionReminder1: at(4, 1), catalog.JobCompletionReminder2: at(4, 15),
 		catalog.JobCompletionReminder3: at(3, 29), catalog.JobCompletionNotice: at(4, 5)} {
 		if !got[kind].Equal(want) {
 			t.Errorf("%s: %v, want %v", kind, got[kind], want)
 		}
 	}
-	for count, jobs := range map[int]int{0: 1, 1: 2, 2: 3, 3: 4} {
-		r := catalog.DefaultCompletionReminders
-		r.Count = count
-		if n := len(catalog.CompletionJobs(e, next, true, r)); n != jobs {
-			t.Errorf("%d reminders: %d jobs, want %d", count, n, jobs)
-		}
-	}
-	if alone := catalog.CompletionJobs(e, catalog.Epoch{}, false, catalog.DefaultCompletionReminders); len(alone) != 2 {
+	if alone := catalog.CompletionJobs(e, catalog.Epoch{}, false); len(alone) != 2 {
 		t.Errorf("without a next epoch: %v", alone)
 	}
 }
@@ -83,14 +76,6 @@ func TestScheduleCompletionJobs(t *testing.T) {
 	if at, err := catalog.CompletionJobsOf(ctx, pool, e); err != nil || len(at) != 4 {
 		t.Fatalf("the jobs of Epoch 2: %v %v", at, err)
 	}
-	exec(`ALTER TABLE completion_reminder_settings RENAME TO gone`)
-	if _, err := catalog.CompletionJobsOf(ctx, pool, e); err == nil {
-		t.Error("the jobs without the setting's table")
-	}
-	if err := catalog.ScheduleCompletionJobs(ctx, pool, now, ""); err == nil {
-		t.Error("queued without the setting's table")
-	}
-	exec(`ALTER TABLE gone RENAME TO completion_reminder_settings`)
 	exec(`ALTER TABLE background_jobs RENAME TO gone`)
 	if err := catalog.ScheduleCompletionJobs(ctx, pool, now, ""); err == nil {
 		t.Error("queued without the table of the jobs")

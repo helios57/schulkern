@@ -18,7 +18,7 @@ export const protobufFileName = "schulkern/epochs/v1/timetable.proto";
 
 /**
  * TimetableService: every released offering of an epoch on one time grid, by weekday and time window (REQ-CUST-ACAD-059;
- * UJ-16.S67, UJ-15.S58, E57, UJ-17.S98, E96; wish #356): the second view *Nach Zeitfenstern* of *Angebote der Epoche* and, for
+ * UJ-16.S67, UJ-15.S58, E57, UJ-17.E96; wish #356): the second view *Nach Zeitfenstern* of *Angebote der Epoche* and, for
  * students and guardians, of *Module suchen*, and the same as an A4 PDF to hang up.
  */
 
@@ -217,37 +217,26 @@ export interface GetTimetableSettingsRequest {
 
 /** The setting. */
 export interface GetTimetableSettingsResponse {
-  /** Students and guardians see the timetable of all offerings (the default). */
-  families: boolean;
   /** The school's own name of the *Modulform Blockzeit* (kind `STUDY_TIME`), the same in every language; empty is the built-in one. */
   studyTimeName: string;
 }
 
-/** Changes one of the two settings. */
+/** Changes the setting. */
 export interface SaveTimetableSettingsRequest {
   /** A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice. */
   idempotencyKey: string;
-  /** Whether students and guardians see the timetable. */
-  families: boolean;
-  /**
-   * The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one. A request that names it changes only the
-   * name and leaves `families` as it is.
-   */
-  studyTimeName?: string | undefined;
+  /** The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one. */
+  studyTimeName: string;
 }
 
 /** The setting as saved. */
 export interface SaveTimetableSettingsResponse {
-  /** Whether students and guardians see the timetable. */
-  families: boolean;
   /** The own name of the *Modulform Blockzeit*, empty for the built-in one. */
   studyTimeName: string;
 }
 
-/** The live event of a changed setting (scope school). The new name of the *Modulform Blockzeit* comes with WhoAmI. */
+/** The live event of a changed setting (scope school); no content: the name comes with WhoAmI. */
 export interface TimetableSettingsChanged {
-  /** Whether students and guardians see the timetable now. */
-  families: boolean;
 }
 
 function createBaseGetTimetableRequest(): GetTimetableRequest {
@@ -2174,16 +2163,13 @@ export const GetTimetableSettingsRequest: MessageFns<GetTimetableSettingsRequest
 };
 
 function createBaseGetTimetableSettingsResponse(): GetTimetableSettingsResponse {
-  return { families: false, studyTimeName: "" };
+  return { studyTimeName: "" };
 }
 
 export const GetTimetableSettingsResponse: MessageFns<GetTimetableSettingsResponse> = {
   encode(message: GetTimetableSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.families !== false) {
-      writer.uint32(8).bool(message.families);
-    }
     if (message.studyTimeName !== "") {
-      writer.uint32(18).string(message.studyTimeName);
+      writer.uint32(10).string(message.studyTimeName);
     }
     return writer;
   },
@@ -2202,15 +2188,7 @@ export const GetTimetableSettingsResponse: MessageFns<GetTimetableSettingsRespon
         const tag = reader.uint32();
         switch (tag >>> 3) {
           case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.families = reader.bool();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
+            if (tag !== 10) {
               break;
             }
 
@@ -2231,7 +2209,6 @@ export const GetTimetableSettingsResponse: MessageFns<GetTimetableSettingsRespon
 
   fromJSON(object: any): GetTimetableSettingsResponse {
     return {
-      families: isSet(object.families) ? globalThis.Boolean(object.families) : false,
       studyTimeName: isSet(object.studyTimeName)
         ? globalThis.String(object.studyTimeName)
         : isSet(object.study_time_name)
@@ -2242,9 +2219,6 @@ export const GetTimetableSettingsResponse: MessageFns<GetTimetableSettingsRespon
 
   toJSON(message: GetTimetableSettingsResponse): unknown {
     const obj: any = {};
-    if (message.families !== false) {
-      obj.families = message.families;
-    }
     if (message.studyTimeName !== "") {
       obj.studyTimeName = message.studyTimeName;
     }
@@ -2256,14 +2230,13 @@ export const GetTimetableSettingsResponse: MessageFns<GetTimetableSettingsRespon
   },
   fromPartial(object: DeepPartial<GetTimetableSettingsResponse>): GetTimetableSettingsResponse {
     const message = createBaseGetTimetableSettingsResponse();
-    message.families = object.families ?? false;
     message.studyTimeName = object.studyTimeName ?? "";
     return message;
   },
 };
 
 function createBaseSaveTimetableSettingsRequest(): SaveTimetableSettingsRequest {
-  return { idempotencyKey: "", families: false, studyTimeName: undefined };
+  return { idempotencyKey: "", studyTimeName: "" };
 }
 
 export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsRequest> = {
@@ -2271,11 +2244,8 @@ export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsReque
     if (message.idempotencyKey !== "") {
       writer.uint32(10).string(message.idempotencyKey);
     }
-    if (message.families !== false) {
-      writer.uint32(16).bool(message.families);
-    }
-    if (message.studyTimeName !== undefined) {
-      writer.uint32(26).string(message.studyTimeName);
+    if (message.studyTimeName !== "") {
+      writer.uint32(18).string(message.studyTimeName);
     }
     return writer;
   },
@@ -2302,15 +2272,7 @@ export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsReque
             continue;
           }
           case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.families = reader.bool();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
+            if (tag !== 18) {
               break;
             }
 
@@ -2336,12 +2298,11 @@ export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsReque
         : isSet(object.idempotency_key)
         ? globalThis.String(object.idempotency_key)
         : "",
-      families: isSet(object.families) ? globalThis.Boolean(object.families) : false,
       studyTimeName: isSet(object.studyTimeName)
         ? globalThis.String(object.studyTimeName)
         : isSet(object.study_time_name)
         ? globalThis.String(object.study_time_name)
-        : undefined,
+        : "",
     };
   },
 
@@ -2350,10 +2311,7 @@ export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsReque
     if (message.idempotencyKey !== "") {
       obj.idempotencyKey = message.idempotencyKey;
     }
-    if (message.families !== false) {
-      obj.families = message.families;
-    }
-    if (message.studyTimeName !== undefined) {
+    if (message.studyTimeName !== "") {
       obj.studyTimeName = message.studyTimeName;
     }
     return obj;
@@ -2365,23 +2323,19 @@ export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsReque
   fromPartial(object: DeepPartial<SaveTimetableSettingsRequest>): SaveTimetableSettingsRequest {
     const message = createBaseSaveTimetableSettingsRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
-    message.families = object.families ?? false;
-    message.studyTimeName = object.studyTimeName ?? undefined;
+    message.studyTimeName = object.studyTimeName ?? "";
     return message;
   },
 };
 
 function createBaseSaveTimetableSettingsResponse(): SaveTimetableSettingsResponse {
-  return { families: false, studyTimeName: "" };
+  return { studyTimeName: "" };
 }
 
 export const SaveTimetableSettingsResponse: MessageFns<SaveTimetableSettingsResponse> = {
   encode(message: SaveTimetableSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.families !== false) {
-      writer.uint32(8).bool(message.families);
-    }
     if (message.studyTimeName !== "") {
-      writer.uint32(18).string(message.studyTimeName);
+      writer.uint32(10).string(message.studyTimeName);
     }
     return writer;
   },
@@ -2400,15 +2354,7 @@ export const SaveTimetableSettingsResponse: MessageFns<SaveTimetableSettingsResp
         const tag = reader.uint32();
         switch (tag >>> 3) {
           case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.families = reader.bool();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
+            if (tag !== 10) {
               break;
             }
 
@@ -2429,7 +2375,6 @@ export const SaveTimetableSettingsResponse: MessageFns<SaveTimetableSettingsResp
 
   fromJSON(object: any): SaveTimetableSettingsResponse {
     return {
-      families: isSet(object.families) ? globalThis.Boolean(object.families) : false,
       studyTimeName: isSet(object.studyTimeName)
         ? globalThis.String(object.studyTimeName)
         : isSet(object.study_time_name)
@@ -2440,9 +2385,6 @@ export const SaveTimetableSettingsResponse: MessageFns<SaveTimetableSettingsResp
 
   toJSON(message: SaveTimetableSettingsResponse): unknown {
     const obj: any = {};
-    if (message.families !== false) {
-      obj.families = message.families;
-    }
     if (message.studyTimeName !== "") {
       obj.studyTimeName = message.studyTimeName;
     }
@@ -2454,21 +2396,17 @@ export const SaveTimetableSettingsResponse: MessageFns<SaveTimetableSettingsResp
   },
   fromPartial(object: DeepPartial<SaveTimetableSettingsResponse>): SaveTimetableSettingsResponse {
     const message = createBaseSaveTimetableSettingsResponse();
-    message.families = object.families ?? false;
     message.studyTimeName = object.studyTimeName ?? "";
     return message;
   },
 };
 
 function createBaseTimetableSettingsChanged(): TimetableSettingsChanged {
-  return { families: false };
+  return {};
 }
 
 export const TimetableSettingsChanged: MessageFns<TimetableSettingsChanged> = {
-  encode(message: TimetableSettingsChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.families !== false) {
-      writer.uint32(8).bool(message.families);
-    }
+  encode(_: TimetableSettingsChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     return writer;
   },
 
@@ -2485,14 +2423,6 @@ export const TimetableSettingsChanged: MessageFns<TimetableSettingsChanged> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.families = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2505,24 +2435,20 @@ export const TimetableSettingsChanged: MessageFns<TimetableSettingsChanged> = {
     }
   },
 
-  fromJSON(object: any): TimetableSettingsChanged {
-    return { families: isSet(object.families) ? globalThis.Boolean(object.families) : false };
+  fromJSON(_: any): TimetableSettingsChanged {
+    return {};
   },
 
-  toJSON(message: TimetableSettingsChanged): unknown {
+  toJSON(_: TimetableSettingsChanged): unknown {
     const obj: any = {};
-    if (message.families !== false) {
-      obj.families = message.families;
-    }
     return obj;
   },
 
   create(base?: DeepPartial<TimetableSettingsChanged>): TimetableSettingsChanged {
     return TimetableSettingsChanged.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<TimetableSettingsChanged>): TimetableSettingsChanged {
+  fromPartial(_: DeepPartial<TimetableSettingsChanged>): TimetableSettingsChanged {
     const message = createBaseTimetableSettingsChanged();
-    message.families = object.families ?? false;
     return message;
   },
 };
@@ -2542,8 +2468,7 @@ export const TimetableServiceDefinition = {
      * The timetable of one epoch and one grid. Staff who send no student get the staff view; in the view of a guardian, and for everyone else, it is the
      * view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT
      * "epoch_id", "grid" (not a UUID) or "student_id"; NOT_FOUND "epoch" for no such epoch and "grid" for no such grid or one the
-     * student does not see; PERMISSION_DENIED "student" for another student; FAILED_PRECONDITION "timetable_off" for the view of a
-     * student while the school does not show the timetable to families.
+     * student does not see; PERMISSION_DENIED "student" for another student.
      */
     getTimetable: {
       name: "GetTimetable",
@@ -2596,7 +2521,7 @@ export const TimetableServiceDefinition = {
       options: {},
     },
     /**
-     * Whether students and guardians see the timetable (*Angebote nach Zeitfenstern für Kinder und Eltern*). Open to everyone who
+     * The school's own name of the *Modulform Blockzeit*. Open to everyone who
      * reads offerings; PERMISSION_DENIED for a person without such a role.
      */
     getTimetableSettings: {
@@ -2608,8 +2533,8 @@ export const TimetableServiceDefinition = {
       options: {},
     },
     /**
-     * Changes that setting (the school admin). One audit row and a live event when it changes, nobody is told.
-     * INVALID_ARGUMENT "idempotency_key"; PERMISSION_DENIED for everyone else.
+     * Changes that name (the school admin). One audit row and a live event when it changes, nobody is told.
+     * INVALID_ARGUMENT "study_time_name" (over 30 characters, with a control character or an angle bracket) and "idempotency_key"; PERMISSION_DENIED for everyone else.
      */
     saveTimetableSettings: {
       name: "SaveTimetableSettings",

@@ -72,7 +72,7 @@ func (a *AdminService) GetEnrolmentOverview(ctx context.Context, req *epochsv1.G
 	if err != nil {
 		return nil, err
 	}
-	// Every teacher reads the overview too (slice 2D.12; ADR-27); the reminder and the cancel stay the school admin's.
+	// Every teacher reads the overview too (slice 2D.12; ADR-27); the cancel stays the school admin's.
 	if p.Roles&(authz.Office|authz.RoleTeacher) == 0 {
 		return nil, status.Error(codes.PermissionDenied, "office")
 	}
@@ -119,23 +119,7 @@ func (a *AdminService) GetEnrolmentOverview(ctx context.Context, req *epochsv1.G
 				out.Overbooked++
 			}
 		}
-		if out.Reminder, err = lastReminder(ctx, tx, id); err != nil {
-			return err
-		}
-		if err := planTiles(ctx, tx, catalog.Day(now), id, out); err != nil {
-			return err
-		}
-		reach, err := remindable(ctx, tx, catalog.Day(now), id)
-		if err != nil {
-			return err
-		}
-		for _, s := range reach.students {
-			if len(s.family) > 0 {
-				out.RemindableStudents++
-			}
-		}
-		out.RemindableCoaches = int32(len(reach.coaches()))
-		return nil
+		return planTiles(ctx, tx, catalog.Day(now), id, out)
 	})
 	if err != nil {
 		return nil, a.s.done("reading the enrolment overview", err)
@@ -179,8 +163,6 @@ func planTiles(ctx context.Context, tx pgx.Tx, today time.Time, epochID string, 
 			out.PlansSubmitted++
 		case active == 0:
 			out.WithoutPlan = append(out.WithoutPlan, &w)
-		default:
-			out.PlansDraft++
 		}
 	}
 	return rows.Err()

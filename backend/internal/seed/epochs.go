@@ -55,7 +55,7 @@ func writeEpochs(ctx context.Context, tx pgx.Tx, now time.Time) error {
 		return fmt.Errorf("epochs: the school year: %w", err)
 	}
 	for _, e := range Epochs(from, to) {
-		if _, err := catalog.Insert(ctx, tx, yearID, e.Dates, e.DrawSeed, catalog.Override{}); err != nil {
+		if _, err := catalog.Insert(ctx, tx, yearID, e.Dates, e.DrawSeed); err != nil {
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
 	}
