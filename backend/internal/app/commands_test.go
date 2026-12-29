@@ -100,8 +100,6 @@ var withoutKey = map[string]string{
 	"/schulkern.core.v1.FeedbackService/Send":                           ownAccount,
 	"/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": asks,
 	"/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed":  asks,
-	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":      noPupil,
-	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport":     noPupil,
 	"/schulkern.events.v1.EventService/Subscribe":                       "the stream asks by itself (core/events)",
 	"/schulkern.health.v1.DiagnosisService/OpenDiagnosisDocument":       asks,
 	"/schulkern.health.v1.DiagnosisService/PrintDiagnoses":              asks,

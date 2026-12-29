@@ -103,10 +103,6 @@ var browserOnly = map[string]bool{
 
 	"/schulkern.meals.v1.MealImportService/DryRunMealImport": true,
 	"/schulkern.meals.v1.MealImportService/ApplyMealImport":  true,
-
-	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport": true,
-	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":  true,
-	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": true,
 }
 
 // browserOnlyPackages are the proto packages whose every RPC stays in the browser: the health tier, the week plans with their look back and the children's logins for

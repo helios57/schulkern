@@ -240,9 +240,6 @@ var rpcRules = map[string]Action{
 	// The level and site of the catalog view (slice 2E.8): every teacher and the school admin, for her own choice.
 	"/schulkern.epochs.v1.CatalogService/SetCatalogScope": ActionCatalogScope,
 
-	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport": ActionCatalogImport,
-	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":  ActionCatalogImport,
-	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": ActionCatalogImport,
 	// The person picker of a personal offering (slice 2B.4): the people who write offerings.
 	"/schulkern.epochs.v1.CatalogService/SearchStudents": ActionModulesRead,
 	// The kinds (*Arten*) of the time grids (slice 2D.11): every signed-in role reads them (data every screen needs),

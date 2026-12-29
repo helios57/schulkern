@@ -314,7 +314,6 @@
       "features/epochs/office/epochs.page",
       "features/epochs/special/special-days.page",
       "features/epochs/special/special-day.page",
-      "features/epochs/office/module-import.page",
       "features/epochs/teacher/module-edit.page",
       "features/epochs/teacher/modules.page",
       "features/epochs/teacher/offering-edit.page",

@@ -864,6 +864,9 @@ func TestBackupAndRestore_asTheAppRoleIntoANewDatabase(t *testing.T) {
 	emptied := maps(restored)
 	emptied["SCHULKERN_DB_URL"], emptied["SCHULKERN_BLOB_DIR"] = appDSN(third, appPassword), t.TempDir()
 	emptied["SCHULKERN_BOOTSTRAP_DB_URL"] = dsn(t, third)
+	if r := schulkern(t, bin, emptied, "import-catalog"); r.code != 1 || !strings.Contains(r.stderr, app.ImportCatalogUsage) {
+		t.Fatalf("import-catalog without a file: %d\n%s", r.code, r.output())
+	}
 	if r := schulkern(t, bin, emptied, "restore"); r.code != 1 || !strings.Contains(r.stderr, app.RestoreUsage) {
 		t.Fatalf("restore without a name: %d\n%s", r.code, r.output())
 	}

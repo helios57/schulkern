@@ -1,0 +1,6 @@
+external_id;title;subject;kind;weekly_hours;description;completion_criteria;learning_goals;additional_info;owner_external_id
+M-1;Sternenkunde;Mathematik;GUIDED;1.5;Beschreibung eins;Kriterium;Ziel a|Ziel b;Mehr;P-104
+M-2;Werkbank;Werken;TASKS;1,0;Beschreibung zwei;;;;
+M-3;Pausenzeit;;STUDY_TIME;;Freie Zeit;;;;
+M-4;Falsche Art;Mathematik;WEEKLY;1.5;Text;;;;
+M-5;Fernrohr;Astronomie;GUIDED;1.5;Text;;;;

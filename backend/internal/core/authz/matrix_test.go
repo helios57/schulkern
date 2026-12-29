@@ -627,9 +627,6 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.SpecialDayService/SetOfferingCover":        schoolAdmin,
 	"/schulkern.epochs.v1.SpecialDayService/GetSpecialWeek":          planBuilders,
 	"/schulkern.epochs.v1.CatalogService/SetCatalogScope":            moduleWriters,
-	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport":  schoolAdmin,
-	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":   schoolAdmin,
-	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun":  schoolAdmin,
 	// The printouts (slice 2E.5).
 	"/schulkern.epochs.v1.ExportService/ExportControlSheet":           moduleReaders,
 	"/schulkern.epochs.v1.PlanService/GetWeekPlanPdf":                 planBuilders,

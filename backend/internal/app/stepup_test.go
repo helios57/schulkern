@@ -35,7 +35,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/staff"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/importer"
 	"github.com/helios57/schulkern/backend/internal/domain/health"
 	"github.com/helios57/schulkern/backend/internal/domain/logins"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
@@ -44,7 +43,6 @@ import (
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
@@ -125,10 +123,6 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 		},
 		"/schulkern.account.v1.DeviceService/PairDevice": func(ctx context.Context, w *stepUpWorld) error {
 			_, err := w.devices.PairDevice(ctx, &accountv1.PairDeviceRequest{Code: "K7Q-4MXD", Name: "Küche", Scope: "KITCHEN"})
-			return err
-		},
-		"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport": func(ctx context.Context, w *stepUpWorld) error {
-			_, err := w.importer.ApplyCatalogImport(ctx, &epochsv1.ApplyCatalogImportRequest{RunId: newKey()})
 			return err
 		},
 		"/schulkern.account.v1.AccountService/EndAllSessions": func(ctx context.Context, w *stepUpWorld) error {
@@ -365,7 +359,6 @@ type stepUpWorld struct {
 	staff    *staff.Service
 	account  *account.Service
 	adapters *adapters.Service
-	importer *importer.Service
 	devices  *account.DeviceService
 	meals    meals.MealImportService
 	health   *health.Service
@@ -404,7 +397,6 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 	sessions := auth.New(auth.Options{Pool: w.pool, Clock: w.clock, Log: log, BaseURL: "https://schule.example.ch", FieldKeys: keys})
 	w.account = account.NewService(w.pool, w.clock, log).WithSessions(sessions)
 	w.adapters = adapters.NewService(w.pool, w.clock, log, "", nil)
-	w.importer = importer.NewService(w.pool, w.clock, log)
 	w.devices = account.NewDeviceService(w.pool, w.clock, log, sessions, func() []string { return []string{"KITCHEN"} })
 	w.meals = meals.MealImportService{Service: meals.NewService(w.pool, w.clock, log)}
 	w.health = health.NewService(w.pool, w.clock, log, keys, nil)

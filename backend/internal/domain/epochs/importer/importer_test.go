@@ -2,30 +2,30 @@ package importer_test
 
 import (
 	"context"
+	_ "embed"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-	"uuid"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
-	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/importer"
-	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// The catalog import against a clone of the fixtures (slice 2E.4; UJ-17.S48, E23, E24, E67-E70): synthetic rows only.
+// The catalog import against a clone of the fixtures (REQ-CUST-ACAD-022; UJ-17.E68 to E70): synthetic rows only.
 
 const (
 	modulesHeader   = "external_id;title;subject;kind;weekly_hours;description;completion_criteria;learning_goals;additional_info;owner_external_id\n"
@@ -33,32 +33,16 @@ const (
 )
 
 type site struct {
-	t     *testing.T
-	pool  *pgxpool.Pool
-	svc   *importer.Service
-	admin context.Context
-	adID  string
-	clk   *clocktest.FakeClock
-	sess  string
+	t    *testing.T
+	pool *pgxpool.Pool
+	adID string
+	clk  *clocktest.FakeClock
 }
 
 func newSite(t *testing.T) *site {
 	t.Helper()
-	pool := testfx.NewPool(t)
-	clk := clocktest.NewFakeClock(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
-	s := &site{t: t, pool: pool, clk: clk, svc: importer.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)))}
-	s.adID = s.str(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin), int32(0))
-	// Committing is a sensitive action: a real session whose second factor was entered now, as after a sign-in.
-	if _, err := pool.Exec(context.Background(), `INSERT INTO auth_totp (user_id, secret, created_at, confirmed_at) VALUES ($1::uuid, '\x00', $2, $2)`, s.adID, clk.Now()); err != nil {
-		t.Fatal(err)
-	}
-	s.sess = s.str(`
-		INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation,
-		                           method, created_at, last_seen_at, second_factor_at)
-		VALUES ($1::uuid, sha256(gen_random_uuid()::text::bytea), $2::timestamptz + interval '15 minutes',
-		        sha256(gen_random_uuid()::text::bytea), $2::timestamptz + interval '7 days', 1, 'MAGIC_LINK', $2, $2, $2)
-		RETURNING session_id::text`, s.adID, clk.Now())
-	s.admin = session.WithPrincipal(context.Background(), session.Principal{UserID: s.adID, SessionID: s.sess, Roles: authz.RoleSchoolAdmin})
+	s := &site{t: t, pool: testfx.NewPool(t), clk: clocktest.NewFakeClock(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))}
+	s.adID = s.str(`SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email)
 	return s
 }
 
@@ -80,25 +64,36 @@ func (s *site) count(sql string, args ...any) int {
 	return n
 }
 
-func (s *site) dry(m, o string) *epochsv1.CatalogImportRun {
+func (s *site) run(m, o string, dryRun bool) (*importer.Report, error) {
+	return importer.Run(context.Background(), s.pool, s.clk.Now(), seed.Karin.Email, importer.Files{Modules: []byte(m), Offerings: []byte(o)}, dryRun)
+}
+
+func (s *site) dry(m, o string) *importer.Report {
 	s.t.Helper()
-	got, err := s.svc.DryRunCatalogImport(s.admin, &epochsv1.DryRunCatalogImportRequest{ModulesCsv: []byte(m), OfferingsCsv: []byte(o)})
+	got, err := s.run(m, o, true)
+	if err != nil && !errors.Is(err, importer.ErrUnusable) {
+		s.t.Fatal(err)
+	}
+	return got
+}
+
+// unusable is whether a modules.csv is refused as a whole.
+func (s *site) unusable(m string) bool {
+	_, err := s.run(m, "", false)
+	return errors.Is(err, importer.ErrUnusable)
+}
+
+func (s *site) apply(m, o string) *importer.Report {
+	s.t.Helper()
+	got, err := s.run(m, o, false)
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	return got.Run
-}
-
-func (s *site) apply(id, m, o string) (*epochsv1.CatalogImportRun, error) {
-	got, err := s.svc.ApplyCatalogImport(s.admin, &epochsv1.ApplyCatalogImportRequest{RunId: id, ModulesCsv: []byte(m), OfferingsCsv: []byte(o)})
-	if err != nil {
-		return nil, err
-	}
-	return got.Run, nil
+	return got
 }
 
 // problems are the issues of a run as "file:line:column:code".
-func problems(r *epochsv1.CatalogImportRun) []string {
+func problems(r *importer.Report) []string {
 	var out []string
 	for _, i := range r.Issues {
 		out = append(out, fmt.Sprintf("%s:%d:%s:%s", i.File, i.Line, i.Column, i.Code))
@@ -106,26 +101,15 @@ func problems(r *epochsv1.CatalogImportRun) []string {
 	return out
 }
 
-// A realistic mix: two bad module rows and, of seven offerings, the problems of the story's list.
-func files() (string, string) {
-	m := modulesHeader +
-		"M-1;Sternenkunde;Mathematik;GUIDED;1.5;Beschreibung eins;Kriterium;Ziel a|Ziel b;Mehr;P-104\n" +
-		"M-2;Werkbank;Werken;TASKS;1,0;Beschreibung zwei;;;;\n" +
-		"M-3;Pausenzeit;;STUDY_TIME;;Freie Zeit;;;;\n" +
-		"M-4;Falsche Art;Mathematik;WEEKLY;1.5;Text;;;;\n" +
-		"M-5;Fernrohr;Astronomie;GUIDED;1.5;Text;;;;\n"
-	o := offeringsHeader +
-		"O-1;M-1;3;G1;Planeten;Mo;1;2;;;;Werkraum;P-104|P-105;1.5;60;4;12\n" +
-		"O-2;M-2;3;;;Di;;;13:45;15:15;;;P-101;;;;\n" +
-		"O-3;M-3;3;;;;;;;;;;;;;;\n" +
-		"O-4;M-1;3;;;Mo;1;;;;;;P-99;;;;\n" +
-		"O-5;M-2;3;;;Mo;1;;;;;Zimmer 99;P-101;;;;\n" +
-		"O-6;M-2;9;;;Mo;1;;;;;;P-101;;;;\n" +
-		"O-7;M-2;3;;;Mo;6;;;;;;P-101;;;;\n" +
-		"O-8;M-4;3;;;Mo;1;;;;;;P-101;;;;\n" +
-		"O-9;M-2;3;;;Do;4;5;13:45;15:15;;;P-101;;;;\n"
-	return m, o
-}
+// The example files of OPERATIONS-AND-DEPLOYMENT §5: a realistic mix with two bad module rows and six bad offerings.
+//
+//go:embed testdata/modules.csv
+var sampleModules string
+
+//go:embed testdata/offerings.csv
+var sampleOfferings string
+
+func files() (string, string) { return sampleModules, sampleOfferings }
 
 func TestImport_dryRunChangesNothing(t *testing.T) {
 	s := newSite(t)
@@ -134,9 +118,6 @@ func TestImport_dryRunChangesNothing(t *testing.T) {
 	run := s.dry(m, o)
 	if s.count(`SELECT (SELECT count(*) FROM modules) + (SELECT count(*) FROM module_offerings)`) != before {
 		t.Fatal("a dry run changed the catalog")
-	}
-	if run.Status != epochsv1.CatalogImportStatus_CATALOG_IMPORT_STATUS_DRY_RUN || !run.Committable {
-		t.Fatalf("run = %v", run)
 	}
 	if c := run.Modules; c.Rows != 5 || c.Created != 3 || c.Existing != 0 || c.Errors != 2 {
 		t.Errorf("modules = %v", c)
@@ -162,14 +143,10 @@ func TestImport_dryRunChangesNothing(t *testing.T) {
 func TestImport_commitOnceAndNotices(t *testing.T) {
 	s := newSite(t)
 	m, o := files()
-	run := s.dry(m, o)
 	lukas := s.str(`SELECT user_id::text FROM users WHERE external_id = 'P-104'`)
-	done, err := s.apply(run.Id, m, o)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if done.Status != epochsv1.CatalogImportStatus_CATALOG_IMPORT_STATUS_APPLIED || done.AppliedByName == "" || done.EpochNumber != 3 {
-		t.Fatalf("done = %v", done)
+	done := s.apply(m, o)
+	if done.Epoch != 3 || done.Told != 3 {
+		t.Fatalf("done = %+v", done)
 	}
 	// Three modules with the codes of their subject prefixes, the owner from the file, else the school admin.
 	var codes []string
@@ -208,36 +185,23 @@ func TestImport_commitOnceAndNotices(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = 'epochs.offerings_imported'`); n != 3 {
 		t.Errorf("notices = %d", n)
 	}
-	if got := teachers(done); !slices.Equal(got, []string{"Lukas Meier:1", "Miriam Hofer:1", "Petra Lang:1"}) {
-		t.Errorf("teachers = %v", got)
-	}
-	// The same request answers with the stored report and writes nothing twice.
-	again, err := s.apply(run.Id, m, o)
-	if err != nil || again.Status != epochsv1.CatalogImportStatus_CATALOG_IMPORT_STATUS_APPLIED || s.count(`SELECT count(*) FROM notifications WHERE kind = 'epochs.offerings_imported'`) != 3 {
-		t.Fatalf("again: %v %v", again, err)
-	}
-	// The newest report stays retrievable.
-	got, err := s.svc.GetCatalogImportRun(s.admin, &epochsv1.GetCatalogImportRunRequest{})
-	if err != nil || got.Run.Id != run.Id || len(got.Run.Issues) != len(done.Issues) {
-		t.Fatalf("get: %v %v", got, err)
+	if got := s.told(); !slices.Equal(got, []string{"Lukas Meier", "Miriam Hofer", "Petra Lang"}) {
+		t.Errorf("told = %v", got)
 	}
 }
 
-func teachers(r *epochsv1.CatalogImportRun) []string {
-	var out []string
-	for _, t := range r.Teachers {
-		out = append(out, fmt.Sprintf("%s:%d", t.Name, t.Drafts))
-	}
-	return out
+// told are the names of the teachers who got a notice, in order.
+func (s *site) told() []string {
+	s.t.Helper()
+	return strings.Split(s.str(`SELECT coalesce(string_agg(u.first_name || ' ' || u.last_name, ',' ORDER BY u.first_name), '')
+		FROM notifications n JOIN users u USING (user_id) WHERE n.kind = 'epochs.offerings_imported'`), ",")
 }
 
 // UJ-17.E23: the same files again create nothing, update nothing and list each present row as skipped.
 func TestImport_secondRunSkips(t *testing.T) {
 	s := newSite(t)
 	m, o := files()
-	if _, err := s.apply(s.dry(m, o).Id, m, o); err != nil {
-		t.Fatal(err)
-	}
+	s.apply(m, o)
 	if _, err := s.pool.Exec(context.Background(), `UPDATE modules SET description = 'Von Hand', row_version = row_version + 1 WHERE external_id = 'M-1'`); err != nil {
 		t.Fatal(err)
 	}
@@ -258,9 +222,8 @@ func TestImport_secondRunSkips(t *testing.T) {
 		t.Errorf("skipped = %d", skipped)
 	}
 	before := s.count(`SELECT (SELECT count(*) FROM modules) + (SELECT count(*) FROM module_offerings) + (SELECT count(*) FROM notifications)`)
-	done, err := s.apply(run.Id, m, o)
-	if err != nil || len(done.Teachers) != 0 {
-		t.Fatalf("second: %v %v", done, err)
+	if done := s.apply(m, o); done.Told != 0 {
+		t.Fatalf("second: %+v", done)
 	}
 	if s.count(`SELECT (SELECT count(*) FROM modules) + (SELECT count(*) FROM module_offerings) + (SELECT count(*) FROM notifications)`) != before {
 		t.Error("the second run wrote")
@@ -270,64 +233,32 @@ func TestImport_secondRunSkips(t *testing.T) {
 	}
 }
 
-// A file without a required column cannot be committed; changed files, no run and no files are refused.
+// A file without a required column, no file, one that is too large and nobody who may import are refused, and nothing is written.
 func TestImport_refusals(t *testing.T) {
 	s := newSite(t)
 	m, o := files()
-	bad := strings.Replace(o, "module_external_id;", "", 1)
-	run := s.dry(m, bad)
-	if run.Committable || !slices.Contains(problems(run), "offerings.csv:1:module_external_id:missing_column") {
-		t.Fatalf("run = %v", run)
+	run, err := s.run(m, strings.Replace(o, "module_external_id;", "", 1), false)
+	if !errors.Is(err, importer.ErrUnusable) || !slices.Contains(problems(run), "offerings.csv:1:module_external_id:missing_column") {
+		t.Fatalf("a missing column: %+v, %v", run, err)
 	}
-	if _, err := s.apply(run.Id, m, bad); status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "not_committable" {
-		t.Errorf("apply of a bad header: %v", err)
-	}
-	good := s.dry(m, o)
-	if _, err := s.apply(good.Id, m, o+"O-99;M-2;3\n"); status.Convert(err).Message() != "files_changed" {
-		t.Errorf("other files: %v", err)
-	}
-	if _, err := s.apply(uuid.New().String(), m, o); status.Code(err) != codes.NotFound {
-		t.Errorf("unknown run: %v", err)
-	}
-	if _, err := s.apply("nope", m, o); status.Code(err) != codes.NotFound {
-		t.Errorf("no uuid: %v", err)
-	}
-	if _, err := s.svc.GetCatalogImportRun(s.admin, &epochsv1.GetCatalogImportRunRequest{RunId: "nope"}); status.Code(err) != codes.NotFound {
-		t.Errorf("get no uuid: %v", err)
-	}
-	if _, err := s.svc.GetCatalogImportRun(s.admin, &epochsv1.GetCatalogImportRunRequest{RunId: uuid.New().String()}); status.Code(err) != codes.NotFound {
-		t.Errorf("get unknown: %v", err)
-	}
-	if got, err := s.svc.GetCatalogImportRun(s.admin, &epochsv1.GetCatalogImportRunRequest{}); err != nil || got.Run != nil {
-		t.Errorf("no committed run yet: %v %v", got, err)
-	}
-	if _, err := s.svc.DryRunCatalogImport(s.admin, &epochsv1.DryRunCatalogImportRequest{}); status.Convert(err).Message() != "files" {
-		t.Errorf("no files: %v", err)
-	}
-	big := []byte(strings.Repeat("x", importer.MaxFileBytes+1))
-	if _, err := s.svc.DryRunCatalogImport(s.admin, &epochsv1.DryRunCatalogImportRequest{ModulesCsv: big}); status.Convert(err).Message() != "too_large" {
-		t.Errorf("too large: %v", err)
-	}
-	if _, err := s.svc.ApplyCatalogImport(s.admin, &epochsv1.ApplyCatalogImportRequest{RunId: good.Id, OfferingsCsv: big}); status.Convert(err).Message() != "too_large" {
-		t.Errorf("apply too large: %v", err)
-	}
-	for name, call := range map[string]func(context.Context) error{
-		"DryRun": func(c context.Context) error {
-			_, err := s.svc.DryRunCatalogImport(c, &epochsv1.DryRunCatalogImportRequest{ModulesCsv: []byte(m)})
-			return err
-		},
-		"Apply": func(c context.Context) error {
-			_, err := s.svc.ApplyCatalogImport(c, &epochsv1.ApplyCatalogImportRequest{RunId: good.Id})
-			return err
-		},
-		"Get": func(c context.Context) error {
-			_, err := s.svc.GetCatalogImportRun(c, &epochsv1.GetCatalogImportRunRequest{})
-			return err
-		},
-	} {
-		if status.Code(call(context.Background())) != codes.Unauthenticated {
-			t.Errorf("%s without a session", name)
+	for name, f := range map[string]importer.Files{"none": {}, "modules": {Modules: make([]byte, importer.MaxFileBytes+1)}, "offerings": {Offerings: make([]byte, importer.MaxFileBytes+1)}} {
+		if _, err := importer.Run(context.Background(), s.pool, s.clk.Now(), seed.Karin.Email, f, false); !errors.Is(err, importer.ErrFiles) {
+			t.Errorf("%s: %v", name, err)
 		}
+	}
+	for _, by := range []string{"", "niemand@example.ch", seed.Lukas.Email, seed.Andrea.Email} {
+		if _, err := importer.Run(context.Background(), s.pool, s.clk.Now(), by, importer.Files{Modules: []byte(m)}, false); !errors.Is(err, importer.ErrNoAdmin) {
+			t.Errorf("%q: %v", by, err)
+		}
+	}
+	if _, err := s.pool.Exec(context.Background(), `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, s.adID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.run(m, o, false); !errors.Is(err, importer.ErrNoAdmin) {
+		t.Errorf("a locked school admin: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM modules WHERE external_source = 'catalog-csv'`); n != 0 {
+		t.Errorf("%d modules", n)
 	}
 }
 
@@ -336,7 +267,7 @@ func TestImport_untrustedFiles(t *testing.T) {
 	s := newSite(t)
 	for name, data := range map[string]string{"encoding": modulesHeader + "M-1;T\xff;;GUIDED;1;D;;;;\n", "nul": modulesHeader + "M-1;T\x00;;GUIDED;1;D;;;;\n"} {
 		run := s.dry(data, "")
-		if run.Committable || run.Issues[0].Code != "encoding" || run.Issues[0].Line != 0 {
+		if !s.unusable(data) || run.Issues[0].Code != "encoding" || run.Issues[0].Line != 0 {
 			t.Errorf("%s: %v", name, run)
 		}
 	}
@@ -345,7 +276,7 @@ func TestImport_untrustedFiles(t *testing.T) {
 	for i := 0; i < 2001; i++ {
 		fmt.Fprintf(&many, "R-%d;T;;GUIDED;1;D;;;;\n", i)
 	}
-	if run := s.dry(many.String(), ""); run.Committable || run.Issues[0].Code != "too_many_rows" {
+	if run := s.dry(many.String(), ""); !s.unusable(many.String()) || run.Issues[0].Code != "too_many_rows" {
 		t.Errorf("rows: %v", run)
 	}
 	rows := modulesHeader + ";Ohne ID;;GUIDED;1;D;;;;\nM-1;Eins;;GUIDED;1;D;;;;\nM-1;Nochmal;;GUIDED;1;D;;;;\nM-2;Kurz\nM-3;" + strings.Repeat("t", 121) + ";;STUDY_TIME;3;D;;;;x\n"
@@ -359,8 +290,8 @@ func TestImport_untrustedFiles(t *testing.T) {
 	}
 	// A formula in a text is stored as text (the exports guard their cells); nothing runs.
 	m := modulesHeader + "M-1;=1+1;;GUIDED;1;@x;;;;\n"
-	if done, err := s.apply(s.dry(m, "").Id, m, ""); err != nil || done.Modules.Created != 1 {
-		t.Fatalf("formula: %v %v", done, err)
+	if done := s.apply(m, ""); done.Modules.Created != 1 {
+		t.Fatalf("formula: %+v", done)
 	}
 }
 
@@ -376,9 +307,7 @@ func TestImport_gridsAndEarlierModules(t *testing.T) {
 		}
 	}
 	m := modulesHeader + "M-1;Eins;Werken;SELF;2;Text;;;;P-104\n"
-	if _, err := s.apply(s.dry(m, "").Id, m, ""); err != nil {
-		t.Fatal(err)
-	}
+	s.apply(m, "")
 	o := offeringsHeader + "O-1;M-1;2;;;;;;;;;;;;;;\n" + "O-2;M-1;2;;;Mo;1;;;;Raster Zwei;;;;;;\n" + "O-3;M-1;2;;;;;;;;Unbekannt;;;;;;\n" + "O-4;M-1;2;;;Mo;1;;;;;;P-101|P-101|P-102;;;;\n" + "O-5;M-1;2;;;;;;;;;;;;;5;3\n" + "O-6;M-1;2;;;Di;;;;;;;;0.7;101;;\n"
 	run := s.dry("", o)
 	if run.Modules != nil || run.Offerings.Created != 2 || run.Offerings.Errors != 4 {
@@ -392,11 +321,8 @@ func TestImport_gridsAndEarlierModules(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("problems = %v\nwant %v", got, want)
 	}
-	done, err := s.apply(run.Id, "", o)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := teachers(done); !slices.Equal(got, []string{"Lukas Meier:2"}) {
+	s.apply("", o)
+	if got := s.told(); !slices.Equal(got, []string{"Lukas Meier"}) {
 		t.Errorf("no teacher is named, so the owner of the module is told: %v", got)
 	}
 	// Without a named teacher the module's owner teaches the draft; the second grid is kept.
@@ -409,11 +335,10 @@ func TestImport_gridsAndEarlierModules(t *testing.T) {
 	}
 }
 
-// A failure while writing rolls everything back: no module, no offering, no notice, the run stays a dry run.
+// A failure while writing rolls everything back: no module, no offering, no notice.
 func TestImport_commitIsOneTransaction(t *testing.T) {
 	s := newSite(t)
 	m, o := files()
-	run := s.dry(m, o)
 	for _, q := range []string{
 		`CREATE FUNCTION boom() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.external_id = 'O-3' THEN RAISE EXCEPTION 'boom'; END IF; RETURN NEW; END $$`,
 		`CREATE TRIGGER boom BEFORE UPDATE ON module_offerings FOR EACH ROW EXECUTE FUNCTION boom()`,
@@ -423,25 +348,49 @@ func TestImport_commitIsOneTransaction(t *testing.T) {
 		}
 	}
 	before := s.count(`SELECT (SELECT count(*) FROM modules) + (SELECT count(*) FROM module_offerings) + (SELECT count(*) FROM notifications)`)
-	if _, err := s.apply(run.Id, m, o); status.Code(err) != codes.Internal {
-		t.Fatalf("apply = %v", err)
+	if _, err := s.run(m, o, false); err == nil {
+		t.Fatal("the commit went through")
 	}
 	if s.count(`SELECT (SELECT count(*) FROM modules) + (SELECT count(*) FROM module_offerings) + (SELECT count(*) FROM notifications)`) != before {
 		t.Error("a failed commit left rows")
 	}
-	if s.str(`SELECT status FROM sync_runs WHERE run_id = $1::uuid`, run.Id) != "DRY_RUN" {
-		t.Error("the run was marked")
+}
+
+// Whichever statement of an import fails, nothing of it is left.
+func TestImport_everyFailedStatement(t *testing.T) {
+	s := newSite(t)
+	pool, cut := testfx.Faulty(t, s.pool)
+	const state = `SELECT concat_ws('/', (SELECT count(*) FROM modules), (SELECT count(*) FROM module_offerings), (SELECT count(*) FROM notifications), (SELECT count(*) FROM domain_events))`
+	m, o := files()
+	run := command.Runner{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	cut.EveryStatement(t, s.pool, "an import", state, func() error {
+		_, err := importer.Run(context.Background(), pool, s.clk.Now(), karin, importer.Files{Modules: []byte(m), Offerings: []byte(o)}, false)
+		return run.Done("import", err)
+	})
+}
+
+// What the operator reads: the counts, a column nobody knows, and each problem with its place and value.
+func TestReport_write(t *testing.T) {
+	s := newSite(t)
+	m, o := files()
+	var b strings.Builder
+	if err := s.dry(m, o).Write(&b); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"modules.csv: 5 rows, new 3, already there 0, errors 2\n", "offerings.csv: 9 rows, new 3, already there 0, errors 6\n", "Astronomie", "Zimmer 99"} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("%q is not in\n%s", want, b.String())
+		}
 	}
 }
 
-// Two commits of the same run at the same time write once.
+// Two imports of the same files at the same time write once.
 func TestImport_concurrentCommit(t *testing.T) {
 	s := newSite(t)
 	m, o := files()
-	run := s.dry(m, o)
 	errs := make(chan error, 2)
 	for range 2 {
-		go func() { _, err := s.apply(run.Id, m, o); errs <- err }()
+		go func() { _, err := s.run(m, o, false); errs <- err }()
 	}
 	for range 2 {
 		if err := <-errs; err != nil {
@@ -461,9 +410,7 @@ func TestImport_codeFromPrefix(t *testing.T) {
 	s := newSite(t)
 	last := s.count(`SELECT last_number FROM module_code_numbers WHERE prefix = 'WER'`)
 	m := modulesHeader + "M-1;Eins;Werken;GUIDED;1;Text;;;;\n"
-	if _, err := s.apply(s.dry(m, "").Id, m, ""); err != nil {
-		t.Fatal(err)
-	}
+	s.apply(m, "")
 	if got, want := s.str(`SELECT code FROM modules WHERE external_id = 'M-1'`), fmt.Sprintf("WER-%03d", last+1); got != want {
 		t.Errorf("code = %s, want %s", got, want)
 	}
@@ -499,9 +446,7 @@ func TestImport_rowProblems(t *testing.T) {
 	if got := problems(s.dry(m, "")); !slices.Equal(got, []string{"modules.csv:3:learning_goals:value_too_long"}) {
 		t.Errorf("goals: %v", got)
 	}
-	if _, err := s.apply(s.dry(modulesHeader+"M-1;T;;GUIDED;1;D;;;;\nM-2;S;;STUDY_TIME;;D;;;;\n", "").Id, modulesHeader+"M-1;T;;GUIDED;1;D;;;;\nM-2;S;;STUDY_TIME;;D;;;;\n", ""); err != nil {
-		t.Fatal(err)
-	}
+	s.apply(modulesHeader+"M-1;T;;GUIDED;1;D;;;;\nM-2;S;;STUDY_TIME;;D;;;;\n", "")
 	if _, err := s.pool.Exec(context.Background(), `UPDATE modules SET archived_at = $1 WHERE external_id = 'M-1'`, time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)); err != nil {
 		t.Fatal(err)
 	}
@@ -549,51 +494,19 @@ func TestImport_rowProblems(t *testing.T) {
 	}
 }
 
-// With no school year, every epoch is unknown; a closed database is an internal error and no file text is logged.
+// With no school year, every epoch is unknown; a closed database is an error.
 func TestImport_noYearAndDatabaseDown(t *testing.T) {
 	s := newSite(t)
-	m, o := files()
+	_, o := files()
 	if _, err := s.pool.Exec(context.Background(), `UPDATE academic_years SET period = daterange('2000-08-01', '2001-07-31')`); err != nil {
 		t.Fatal(err)
 	}
-	run := s.dry("", o)
-	if run.Offerings.Created != 0 {
+	if run := s.dry("", o); run.Offerings.Created != 0 {
 		t.Errorf("created without a year: %v", run.Offerings)
 	}
 	s.pool.Close()
-	if _, err := s.svc.DryRunCatalogImport(s.admin, &epochsv1.DryRunCatalogImportRequest{ModulesCsv: []byte(m)}); status.Code(err) != codes.Internal {
-		t.Errorf("dry run: %v", err)
-	}
-	if _, err := s.svc.ApplyCatalogImport(s.admin, &epochsv1.ApplyCatalogImportRequest{RunId: run.Id}); status.Code(err) != codes.Internal {
-		t.Errorf("apply: %v", err)
-	}
-	if _, err := s.svc.GetCatalogImportRun(s.admin, &epochsv1.GetCatalogImportRunRequest{}); status.Code(err) != codes.Internal {
-		t.Errorf("get: %v", err)
-	}
-	if _, err := s.svc.GetCatalogImportRun(s.admin, &epochsv1.GetCatalogImportRunRequest{RunId: run.Id}); status.Code(err) != codes.Internal {
-		t.Errorf("get by id: %v", err)
-	}
-}
-
-// Committing asks for a second factor not older than ten minutes (REQ-TECH-SEC-010, like ApplyRoster): an old one is
-// refused with STEP_UP_REQUIRED and nothing is written; after the code the retry with the same run commits.
-// @UJ-17.E67
-func TestImport_applyNeedsTheStepUp(t *testing.T) {
-	s := newSite(t)
-	m, o := files()
-	run := s.dry(m, o)
-	s.clk.Advance(25 * time.Minute)
-	if _, err := s.apply(run.Id, m, o); status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != auth.StepUpRequired {
-		t.Fatalf("a second factor 25 minutes old: %v", err)
-	}
-	if s.count(`SELECT count(*) FROM modules WHERE external_source = 'catalog-csv'`) != 0 || s.str(`SELECT status FROM sync_runs WHERE run_id = $1::uuid`, run.Id) == "APPLIED" {
-		t.Fatal("the run was committed without the step-up")
-	}
-	if _, err := s.pool.Exec(context.Background(), `UPDATE auth_sessions SET second_factor_at = $2 WHERE session_id = $1::uuid`, s.sess, s.clk.Now()); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.apply(run.Id, m, o); err != nil {
-		t.Fatalf("the same run after the step-up: %v", err)
+	if run, err := s.run("", o, true); err == nil || run != nil {
+		t.Errorf("a closed database: %+v, %v", run, err)
 	}
 }
 
@@ -603,12 +516,9 @@ func TestImport_ownerIsTold(t *testing.T) {
 	s := newSite(t)
 	m := modulesHeader + "M-1;Eins;;GUIDED;1;D;;;;P-105\nM-2;Zwei;;GUIDED;1;D;;;;\n"
 	o := offeringsHeader + "O-1;M-1;3;;;;;;;;;;;;;;\nO-2;M-1;3;;;;;;;;;;P-101;;;;\nO-3;M-2;3;;;;;;;;;;;;;;\n"
-	done, err := s.apply(s.dry(m, o).Id, m, o)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := teachers(done); !slices.Equal(got, []string{"Miriam Hofer:1", "Petra Lang:2"}) {
-		t.Errorf("teachers = %v", got)
+	s.apply(m, o)
+	if got := s.told(); !slices.Equal(got, []string{"Miriam Hofer", "Petra Lang"}) {
+		t.Errorf("told = %v", got)
 	}
 	owner := s.str(`SELECT user_id::text FROM users WHERE external_id = 'P-105'`)
 	if s.count(`SELECT count(*) FROM notifications WHERE kind = 'epochs.offerings_imported' AND user_id = $1::uuid`, owner) != 1 ||
@@ -630,9 +540,7 @@ func TestImport_rosterAccountWins(t *testing.T) {
 		t.Fatal(err)
 	}
 	m, o := files()
-	if _, err := s.apply(s.dry(m, o).Id, m, o); err != nil {
-		t.Fatal(err)
-	}
+	s.apply(m, o)
 	if s.str(`SELECT owner_user_id::text FROM modules WHERE external_id = 'M-1'`) != lukas {
 		t.Error("the module went to the other account")
 	}
@@ -656,9 +564,7 @@ func TestImport_oneEpoch(t *testing.T) {
 func TestImport_ownerLocked(t *testing.T) {
 	s := newSite(t)
 	m := modulesHeader + "M-1;Eins;;GUIDED;1;D;;;;P-105\n"
-	if _, err := s.apply(s.dry(m, "").Id, m, ""); err != nil {
-		t.Fatal(err)
-	}
+	s.apply(m, "")
 	if _, err := s.pool.Exec(context.Background(), `UPDATE users SET status = 'LOCKED' WHERE external_id IN ('P-105', 'P-106')`); err != nil {
 		t.Fatal(err)
 	}
@@ -669,5 +575,26 @@ func TestImport_ownerLocked(t *testing.T) {
 	run := s.dry("", o)
 	if got := problems(run); !slices.Equal(got, []string{"offerings.csv:2:module_external_id:owner_locked"}) || run.Offerings.Created != 1 || run.Offerings.Errors != 1 {
 		t.Errorf("offerings: %v %v", problems(run), run.Offerings)
+	}
+}
+
+// Every code of a problem has a text, and a text leaves no placeholder behind.
+func TestReport_everyCodeHasAText(t *testing.T) {
+	src, err := os.ReadFile("files.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	codes := []string{"encoding", "missing_column", "columns", "too_many_rows"}
+	for _, m := range regexp.MustCompile(`\bcode\w+\s+= "(\w+)"`).FindAllStringSubmatch(string(src), -1) {
+		codes = append(codes, m[1])
+	}
+	if len(codes) < 25 {
+		t.Fatalf("codes = %v", codes)
+	}
+	for _, c := range codes {
+		text := importer.Issue{File: "modules.csv", Line: 7, Column: "title", Code: c, ExternalID: "M-1", Detail: "Wert"}.String()
+		if rest, ok := strings.CutPrefix(text, "modules.csv:7 M-1 title: "); !ok || len(rest) < 15 || strings.Contains(rest, "{") {
+			t.Errorf("%s: %q", c, text)
+		}
 	}
 }

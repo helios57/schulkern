@@ -1451,8 +1451,6 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.core.v1.YearPartService/SendYearPartNews":                           aYear,
 	"/schulkern.core.v1.YearPartService/SettleYearPartFeedback":                     aYear,
 	"/schulkern.core.v1.YearPartService/WithdrawYearPart":                           aYear,
-	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":                  aFile,
-	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport":                 aFile,
 	"/schulkern.epochs.v1.CoachService/ConfirmPlan":                                 aboutOne,
 	"/schulkern.epochs.v1.CoachService/ReturnPlan":                                  aboutOne,
 	"/schulkern.epochs.v1.CompletionService/DeleteTimeEntry":                        aState,

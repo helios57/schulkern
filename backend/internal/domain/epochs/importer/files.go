@@ -1,25 +1,18 @@
-// Package importer is the catalog import of the epochs feature (slice 2E.4; REQ-CUST-ACAD-022, REQ-TECH-SYS-011; UJ-17.S48,
-// E23, E24): a kind ("catalog") of the core's import runner. The existing modules and offerings come from two CSV files,
-// modules.csv and offerings.csv, once: a dry run compares them with the catalog and the school's settings and names every
-// problem by file, line and column; the commit creates the modules with generated codes and the offerings as drafts in one
-// transaction, tells every teacher named in the files once and stores the report. A row whose external_id exists is
-// skipped and never updated. The files are untrusted input: size, rows and encoding are capped, every value is checked,
-// nothing is read for anyone but the school admin, and the dry run changes nothing.
+// Package importer brings the existing modules and offerings of a school in from two CSV files (REQ-CUST-ACAD-022): the command
+// `schulkern import-catalog`. The dry run compares them with the catalog and the school's settings and names every problem by file,
+// line and column; the import creates the modules with generated codes and the offerings as drafts in one transaction and tells every
+// teacher named in the files once. A row whose external_id exists is skipped and never updated.
 package importer
 
 import (
-	"crypto/sha256"
 	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 )
 
-// The kind of the run in sync_runs and the source of the external IDs of what the import creates.
-const (
-	Kind   = "catalog"
-	Source = "catalog-csv"
-)
+// Source is the source of the external IDs of what the import creates.
+const Source = "catalog-csv"
 
 // The two files.
 const (
@@ -27,8 +20,8 @@ const (
 	FileOfferings = "offerings.csv"
 )
 
-// MaxFileBytes is the largest file; both travel in one message, which wsgrpc caps at 256 KiB (AGENTS.md §5).
-const MaxFileBytes = 120 << 10
+// MaxFileBytes is the largest file.
+const MaxFileBytes = 4 << 20
 
 // ModuleColumns and OfferingColumns are the fixed headers; the optional ones may be left out of the file.
 var (
@@ -42,7 +35,7 @@ var (
 		"own_end": true, "time_grid": true, "room": true, "teacher_external_ids": true, "workload_ws": true, "pass_mark": true, "min": true, "max": true}
 )
 
-// The codes of the problems (CatalogImportIssue.code); "exists" is no problem but a row that was skipped.
+// The codes of the problems (Issue.Code); "exists" is no problem but a row that was skipped.
 const (
 	codeExists         = "exists"
 	codeIDMissing      = "id_missing"
@@ -71,7 +64,7 @@ const (
 	codeNumberInvalid  = "number_invalid"
 )
 
-// The longest detail a problem keeps (sync_issues.detail).
+// The longest detail a problem keeps.
 const maxDetail = 200
 
 // detail shortens a value for a problem, by characters.
@@ -80,16 +73,6 @@ func detail(v string) string {
 		return v
 	}
 	return string([]rune(v)[:maxDetail])
-}
-
-// fingerprint identifies the two files of a dry run: the commit must get the same bytes.
-func fingerprint(modules, offerings []byte) []byte {
-	h := sha256.New()
-	for _, f := range [][]byte{modules, offerings} {
-		h.Write([]byte(strconv.Itoa(len(f)) + ":"))
-		h.Write(f)
-	}
-	return h.Sum(nil)
 }
 
 var decimal = regexp.MustCompile(`^[0-9]{1,2}([.,][0-9])?$`)

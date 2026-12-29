@@ -6,7 +6,6 @@ import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import modulesCss from '../../../styles/modules.css' with { loader: 'file' };
 import planCss from '../../../styles/plan.css' with { loader: 'file' };
 import reportsCss from '../../../styles/reports.css' with { loader: 'file' };
-import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
 import specialCss from '../../../styles/special.css' with { loader: 'file' };
 import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import teacherCss from '../../../styles/teacher.css' with { loader: 'file' };
@@ -22,7 +21,6 @@ import { ExportsApi } from './exports/exports.api';
 import { epochsDictionary } from './epochs.i18n';
 import { EnrolmentsApi } from './office/enrolments.api';
 import { EpochCopiesApi } from './office/epoch-copies.api';
-import { CatalogImportApi } from './office/catalog-import.api';
 import { DaySheetApi } from './office/day-sheet.api';
 import { lastSheet } from './office/sheet-switch';
 import { TeamDayApi } from './office/team-day.api';
@@ -50,8 +48,7 @@ const officeToCatalog: CanActivateFn = (route) =>
  * slice 2A.1 (board Epochs), and the office of slice 2A.7: the offerings of an epoch at
  * /modules/catalog (board Catalog), one offering at /modules/offerings/:id (board OfferingDetail) and
  * the school admin's offering for a teacher at /modules/offer (board OfferingEdit, office state), and
- * the enrolments of an epoch at /modules/enrolments (board Enrolments; slice 2B.6), and the school admin's one-time
- * import of modules and offerings at /modules/import (board ModuleImport; slice 2E.4), and *Tagblatt* of the office and the teachers at
+ * the enrolments of an epoch at /modules/enrolments (board Enrolments; slice 2B.6), and *Tagblatt* of the office and the teachers at
  * /modules/daysheet (board DaySheet; slice 2E.6), and the students of a teacher in the school year at /modules/students (board Modules; slice
  * 2G.6).
  */
@@ -81,7 +78,6 @@ export const epochsRoutes: Routes = [
       DecideApi,
       KindsApi,
       ExportsApi,
-      CatalogImportApi,
       DaySheetApi,
     ],
     resolve: {
@@ -157,12 +153,6 @@ export const epochsRoutes: Routes = [
           },
           { path: ':id', loadComponent: () => import('./special/special-day.page').then((m) => m.SpecialDayPage) },
         ],
-      },
-      {
-        path: 'import',
-        canMatch: [adminOnly],
-        resolve: { styles: () => loadStyles(rosterImportCss) },
-        loadComponent: () => import('./office/module-import.page').then((m) => m.ModuleImportPage),
       },
       {
         path: 'offer',

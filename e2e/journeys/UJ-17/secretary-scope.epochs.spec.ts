@@ -57,14 +57,14 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
     for (const id of ['start', 'coachees', 'enrolments', 'plan', 'exports', 'settings', 'audit'])
       await expect(andrea.getByTestId(`shell.nav.${id}`), id).toHaveCount(0);
 
-    // The catalog lists Holzwerkstatt II and offers neither a new offering nor the import.
+    // The catalog lists Holzwerkstatt II and offers no new offering.
     await andrea.getByTestId('shell.nav.modules').click();
     await expect(
       andrea
         .getByTestId('catalog.row')
         .filter({ has: andrea.getByTestId('catalog.row.title').getByText('Holzwerkstatt II', { exact: true }) }),
     ).toHaveCount(1);
-    for (const id of ['catalog.create', 'catalog.import', 'catalog.empty.create'])
+    for (const id of ['catalog.create', 'catalog.empty.create'])
       await expect(andrea.getByTestId(id), id).toHaveCount(0);
     await shot('UJ-17.E25', 'Catalog', andrea);
 

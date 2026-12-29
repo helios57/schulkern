@@ -1,4 +1,4 @@
-/* The imports of files (boards RosterImport, ModuleImport). Loaded with their routes. Semantic tokens only, no colour literals. */
+/* The import of files (board RosterImport). Loaded with its route. Semantic tokens only, no colour literals. */
 
 /* The roster import (board RosterImport): steps as buttons, the two file cards, counts, results. */
 .sk-ri-step {

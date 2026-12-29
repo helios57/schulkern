@@ -449,10 +449,6 @@ const ActionCompletionRecord Action = "epochs.completions.record"
 // decides), ✓ secretary and school admin. Students, guardians and the rest are denied.
 const ActionGridUnlock Action = "epochs.grid.unlock"
 
-// ActionCatalogImport is the one-time import of modules and offerings from two files (CatalogImportService, slice 2E.4): the
-// PROFILES §3 row "Catalog import", the school admin alone. The secretary, teachers and everyone else are denied.
-const ActionCatalogImport Action = "epochs.catalog.import"
-
 // ActionOverrideRequests is a command that may become a request to the owner of a soft rule (slice 2D.4): the
 // PROFILES §3 rows "Override a soft rule" and *Soft Rules and Their Owners*, ◐ own coachees, offerings, ✓ school admin. The
 // RPC rule lets the teacher and the school admin in; the service decides whose request (PERMISSION_DENIED for a teacher who
@@ -937,7 +933,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionAnswerMissing:
 		return s.Roles.Has(RoleGuardian)
-	case ActionYearDecide, ActionStaffAndLinks, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionWeekPlanLevels, ActionDatesWrite, ActionYearPartKeep, ActionDailySettings:
+	case ActionYearDecide, ActionStaffAndLinks, ActionPickupRestrict, ActionSettings, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionWeekPlanLevels, ActionDatesWrite, ActionYearPartKeep, ActionDailySettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0

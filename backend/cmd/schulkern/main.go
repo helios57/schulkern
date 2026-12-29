@@ -10,6 +10,7 @@
 //	schulkern settle-access-log --by … --reason …       close an incident of the access log after it was cleared up, as superuser
 //	schulkern rotate-keys [--leave-damaged] [--lost v1]  seal every value of an older field key with the newest one, while people work
 //	schulkern withdraw-health-consent --student … --by …  end a family's consent to the health data while the feature health is off
+//	schulkern import-catalog --by … [--modules …] [--offerings …] [--dry-run]  the modules and offerings a school already has, from two CSV files
 //	schulkern copy-self <path>                          copies the binary (init container of the backup pods)
 //	schulkern feedback export                           the open feedback of a test instance, as Markdown
 //	schulkern feedback close <number> --ref <commit>    close an item with the commit that settled it
@@ -69,6 +70,10 @@ func main() {
 			command = func(ctx context.Context) error {
 				return app.WithdrawConsentCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
 			}
+		case "import-catalog":
+			command = func(ctx context.Context) error {
+				return app.ImportCatalogCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
+			}
 		case "check-access-log":
 			command = func(ctx context.Context) error {
 				return app.CheckAccessLogCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
@@ -103,7 +108,7 @@ func main() {
 	}
 	if len(os.Args) > 2 || (len(os.Args) == 2 && os.Args[1] != "serve") {
 		fmt.Fprintln(os.Stderr, "usage: schulkern [serve]\n       schulkern bootstrap\n       "+app.InitUsage+"\n       "+app.FeedbackUsage+
-			"\n       "+app.BackupUsage+"\n       "+app.RestoreUsage+"\n       "+app.RestoreTestUsage+"\n       "+app.CopySelfUsage+"\n       "+app.CheckAccessLogUsage+"\n       "+app.RotateKeysUsage+"\n       "+app.WithdrawConsentUsage+"\n       "+app.SettleAccessLogUsage+
+			"\n       "+app.BackupUsage+"\n       "+app.RestoreUsage+"\n       "+app.RestoreTestUsage+"\n       "+app.CopySelfUsage+"\n       "+app.CheckAccessLogUsage+"\n       "+app.RotateKeysUsage+"\n       "+app.WithdrawConsentUsage+"\n       "+app.ImportCatalogUsage+"\n       "+app.SettleAccessLogUsage+
 			"\n       "+app.DemoResetUsage+"\n       "+app.RecoverAdminUsage)
 		os.Exit(2)
 	}

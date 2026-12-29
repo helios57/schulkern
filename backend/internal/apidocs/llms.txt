@@ -490,12 +490,6 @@
 - /api/v1/schulkern.core.v1.YearPartService/SettleYearPartFeedback  [roles SCHOOL_ADMIN]: Marks what came back as settled, or opens it again; for a school admin.
 - /api/v1/schulkern.core.v1.YearPartService/WithdrawYearPart  [roles SCHOOL_ADMIN]: Takes a part back: its confirmations and what came back are deleted, and whoever had it gets a notice.
 
-### CatalogImportService
-
-- /api/v1/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport  [browser only]: Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named i...
-- /api/v1/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport  [browser only]: Reads the files and compares them with the catalog and the school's settings; the run is stored with a fingerprint of the files and its report, and nothing else changes.
-- /api/v1/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun  [browser only]: A stored run with its report; without an ID the newest committed catalog run (run unset when there is none).
-
 ### CatalogService
 
 - /api/v1/schulkern.epochs.v1.CatalogService/CancelOffering  [roles TEACHER,SCHOOL_ADMIN]: Cancels a released offering (*Angebot absagen*).

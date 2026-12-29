@@ -14,12 +14,6 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// issue is a problem or a skipped row by file, line and column.
-type issue struct {
-	file, column, code, externalID, detail string
-	line                                   int
-}
-
 type teacher struct {
 	id     string
 	locked bool
@@ -197,22 +191,20 @@ type offeringRow struct {
 
 // plan is what the files make of the catalog: the report, every problem and the rows the commit writes.
 type plan struct {
-	run       *epochsv1.CatalogImportRun
-	issues    []issue
+	report    *Report
 	modules   []moduleRow
 	offerings []offeringRow
 	// epochOfFirst is the epoch of the first new offering.
 	epochOfFirst string
-	epochNumber  int
 	// fatal is set when a file could not be read at all: nothing can be committed.
 	fatal bool
 }
 
 // fileProblems turns the problems of a file that could not be read into issues.
-func fileProblems(t adapters.Table) []issue {
-	out := make([]issue, 0, len(t.Problems))
+func fileProblems(t adapters.Table) []Issue {
+	out := make([]Issue, 0, len(t.Problems))
 	for _, p := range t.Problems {
-		out = append(out, issue{file: p.File, line: p.Line, column: p.Column, code: p.Code, externalID: p.ExternalID})
+		out = append(out, Issue{File: p.File, Line: p.Line, Column: p.Column, Code: p.Code, ExternalID: p.ExternalID})
 	}
 	return out
 }
@@ -220,40 +212,35 @@ func fileProblems(t adapters.Table) []issue {
 // evaluate compares the files with the world. A file that is not given (nil) is left out; the dry run and the commit
 // run exactly this code, so the report of the dry run is what the commit writes.
 func evaluate(w *world, modulesCSV, offeringsCSV []byte) *plan {
-	p := &plan{run: &epochsv1.CatalogImportRun{Committable: true}}
-	if len(modulesCSV) == 0 && len(offeringsCSV) == 0 {
-		p.run.Committable = false
-		return p
-	}
+	p := &plan{report: &Report{}}
 	fileModules := map[string]knownModule{} // ids of the modules this run creates, by external ID (id "" until written)
 	if len(modulesCSV) > 0 {
 		t := adapters.ReadTable(FileModules, modulesCSV, ModuleColumns, moduleOptional)
-		p.run.IgnoredColumns = append(p.run.IgnoredColumns, t.Ignored...)
-		p.run.Modules = p.modulesOf(w, t, fileModules)
+		p.report.Ignored = append(p.report.Ignored, t.Ignored...)
+		p.report.Modules = p.modulesOf(w, t, fileModules)
 	}
 	if len(offeringsCSV) > 0 {
 		t := adapters.ReadTable(FileOfferings, offeringsCSV, OfferingColumns, offeringOptional)
-		p.run.IgnoredColumns = append(p.run.IgnoredColumns, t.Ignored...)
-		p.run.Offerings = p.offeringsOf(w, t, fileModules)
+		p.report.Ignored = append(p.report.Ignored, t.Ignored...)
+		p.report.Offerings = p.offeringsOf(w, t, fileModules)
 	}
-	p.run.Committable = !p.fatal
 	return p
 }
 
 func (p *plan) add(file string, line int, ext, column, code, value string) {
-	p.issues = append(p.issues, issue{file: file, line: line, column: column, code: code, externalID: ext, detail: detail(value)})
+	p.report.Issues = append(p.report.Issues, Issue{File: file, Line: line, Column: column, Code: code, ExternalID: ext, Detail: detail(value)})
 }
 
 // modulesOf checks modules.csv row by row.
-func (p *plan) modulesOf(w *world, t adapters.Table, created map[string]knownModule) *epochsv1.CatalogImportCounts {
-	c := &epochsv1.CatalogImportCounts{Rows: int32(t.Count)}
-	p.issues = append(p.issues, fileProblems(t)...)
+func (p *plan) modulesOf(w *world, t adapters.Table, created map[string]knownModule) *Counts {
+	c := &Counts{Rows: t.Count}
+	p.report.Issues = append(p.report.Issues, fileProblems(t)...)
 	if t.Fatal {
 		p.fatal = true
 		return c
 	}
 	// A row with the wrong number of fields is an error row of its own (the table already named it).
-	c.Errors += int32(t.Count - len(t.Rows))
+	c.Errors += t.Count - len(t.Rows)
 	seen := map[string]bool{}
 	for _, r := range t.Rows {
 		ext := r.Get("external_id")
@@ -275,7 +262,7 @@ func (p *plan) modulesOf(w *world, t adapters.Table, created map[string]knownMod
 		}
 		row, probs := p.moduleRow(w, r, ext)
 		if len(probs) > 0 {
-			p.issues = append(p.issues, probs...)
+			p.report.Issues = append(p.report.Issues, probs...)
 			c.Errors++
 			continue
 		}
@@ -288,10 +275,10 @@ func (p *plan) modulesOf(w *world, t adapters.Table, created map[string]knownMod
 
 func tooLong(v string, max int) bool { return utf8.RuneCountInString(v) > max }
 
-func (p *plan) moduleRow(w *world, r adapters.Row, ext string) (moduleRow, []issue) {
-	var probs []issue
+func (p *plan) moduleRow(w *world, r adapters.Row, ext string) (moduleRow, []Issue) {
+	var probs []Issue
 	bad := func(column, code, value string) {
-		probs = append(probs, issue{file: FileModules, line: r.Line, column: column, code: code, externalID: ext, detail: detail(value)})
+		probs = append(probs, Issue{File: FileModules, Line: r.Line, Column: column, Code: code, ExternalID: ext, Detail: detail(value)})
 	}
 	row := moduleRow{line: r.Line, ext: ext}
 	f := &row.f
@@ -364,14 +351,14 @@ func (p *plan) moduleRow(w *world, r adapters.Row, ext string) (moduleRow, []iss
 }
 
 // offeringsOf checks offerings.csv row by row; created are the modules of this run.
-func (p *plan) offeringsOf(w *world, t adapters.Table, created map[string]knownModule) *epochsv1.CatalogImportCounts {
-	c := &epochsv1.CatalogImportCounts{Rows: int32(t.Count)}
-	p.issues = append(p.issues, fileProblems(t)...)
+func (p *plan) offeringsOf(w *world, t adapters.Table, created map[string]knownModule) *Counts {
+	c := &Counts{Rows: t.Count}
+	p.report.Issues = append(p.report.Issues, fileProblems(t)...)
 	if t.Fatal {
 		p.fatal = true
 		return c
 	}
-	c.Errors += int32(t.Count - len(t.Rows))
+	c.Errors += t.Count - len(t.Rows)
 	seen := map[string]bool{}
 	for _, r := range t.Rows {
 		ext := r.Get("external_id")
@@ -393,7 +380,7 @@ func (p *plan) offeringsOf(w *world, t adapters.Table, created map[string]knownM
 		}
 		row, probs := p.offeringRow(w, r, ext, created)
 		if len(probs) > 0 {
-			p.issues = append(p.issues, probs...)
+			p.report.Issues = append(p.report.Issues, probs...)
 			c.Errors++
 			continue
 		}
@@ -404,7 +391,7 @@ func (p *plan) offeringsOf(w *world, t adapters.Table, created map[string]knownM
 			continue
 		}
 		if len(p.offerings) == 0 {
-			p.epochOfFirst, p.epochNumber = row.f.EpochId, row.epochNo
+			p.epochOfFirst, p.report.Epoch = row.f.EpochId, row.epochNo
 		}
 		p.offerings = append(p.offerings, row)
 		c.Created++
@@ -412,10 +399,10 @@ func (p *plan) offeringsOf(w *world, t adapters.Table, created map[string]knownM
 	return c
 }
 
-func (p *plan) offeringRow(w *world, r adapters.Row, ext string, created map[string]knownModule) (offeringRow, []issue) {
-	var probs []issue
+func (p *plan) offeringRow(w *world, r adapters.Row, ext string, created map[string]knownModule) (offeringRow, []Issue) {
+	var probs []Issue
 	bad := func(column, code, value string) {
-		probs = append(probs, issue{file: FileOfferings, line: r.Line, column: column, code: code, externalID: ext, detail: detail(value)})
+		probs = append(probs, Issue{File: FileOfferings, Line: r.Line, Column: column, Code: code, ExternalID: ext, Detail: detail(value)})
 	}
 	f := &epochsv1.OfferingFields{GroupLabel: r.Get("group"), Topic: r.Get("topic")}
 	row := offeringRow{line: r.Line, ext: ext, f: f}

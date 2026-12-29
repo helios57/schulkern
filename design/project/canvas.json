@@ -1179,23 +1179,6 @@
       "title": "Enrolments and draw (phone)",
       "is_interactive": true
     },
-    "ModuleImport.dc.html": {
-      "x": 0,
-      "y": 44666,
-      "w": 1280,
-      "h": 1180,
-      "title": "Catalog import (CSV)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "ModuleImportPhone.dc.html": {
-      "x": 1360,
-      "y": 44666,
-      "w": 390,
-      "h": 844,
-      "title": "Catalog import (CSV) (phone)",
-      "is_interactive": true
-    },
     "DaySheet.dc.html": {
       "x": 1950,
       "y": 44666,
@@ -3731,8 +3714,6 @@
     "OfferingDetailPhone.dc.html",
     "Enrolments.dc.html",
     "EnrolmentsPhone.dc.html",
-    "ModuleImport.dc.html",
-    "ModuleImportPhone.dc.html",
     "DaySheet.dc.html",
     "DaySheetPhone.dc.html",
     "DaySheetPdf.dc.html",
