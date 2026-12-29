@@ -159,8 +159,7 @@ class Component extends DCLogic {
     const off = (title, meta, n, cap, kind) => {
       const low = kind === 'low';
       const gone = low && st.cancelled;
-      const moved = low && drawn ? 2 : 0;
-      const count = n + moved;
+      const count = n;
       const over = kind === 'over';
       const state = gone ? 'Abgesagt' : (over ? (drawn ? '8 Plätze vergeben · 3 auf der Warteliste' : 'Ziehung nötig') : (low ? 'Unter Mindestgrösse' : 'Reicht für alle'));
       return {
@@ -213,7 +212,7 @@ class Component extends DCLogic {
         dr(5, 'Finn Gerber', 'OS 8'), dr(6, 'Emma Vogel', '6. Klasse'), dr(7, 'Valentin Sigrist', 'OS 8'), dr(8, 'Matteo Lombardi', 'OS 9'),
         dr(9, 'Jonas Flury', 'OS 9', 'an Coach'), dr(10, 'Lara Wenger', 'OS 7', 'an Coach'), dr(11, 'Luca Bianchi', 'OS 8', 'an Coach')
       ].map((d) => (drawn ? d : Object.assign({}, d, { pos: '–', rankCls: 'sk-rank sk-rank--soft' }))).sort((a, b) => (drawn ? a.pos - b.pos : a.name.split(' ').pop().localeCompare(b.name.split(' ').pop()))),
-      detailLabel: drawn ? 'Zum Angebot' : 'Platz zusätzlich vergeben',
+      detailLabel: 'Zum Angebot',
       drawStatus: drawn ? '8 bestätigt, 3 beim Coach. Alle sind informiert.' : 'Gezogen wird von selbst, wenn das Einschreibefenster schliesst. Bis dahin steht hier nur, wer angefragt hat, nach Namen geordnet; eine Reihenfolge gibt es erst mit der Ziehung.'
     };
   }

@@ -20,7 +20,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | [UJ-10](UJ-10-family-changes-custody-and-withdrawal.md) | Address/guardian/custody changes, withdrawal | UP-14, UP-02, UP-08, UP-10 |
 | [UJ-11](UJ-11-account-security-and-staff-lifecycle.md) | Account page: devices, sign-in addresses and linked accounts, notification list and choices, family calendar, second factor; step-up, recovery, offboarding, device pairing, school theme, personal appearance | UP-01, UP-04, UP-09, UP-12 |
 | [UJ-12](UJ-12-platform-operations.md) | Install, upgrade, restore, key rotation, incidents | UP-15, UP-10 |
-| [UJ-13](UJ-13-modules-alone-adapters-and-feedback.md) | Epoch modules alone, roster adapter, enrolments export, test-build feedback and gallery | UP-09, UP-03, UP-04, UP-15 |
+| [UJ-13](UJ-13-modules-alone-adapters-and-feedback.md) | Epoch modules alone, roster adapter, test-build feedback and gallery | UP-09, UP-03, UP-04, UP-15 |
 | [UJ-14](UJ-14-teachers-modules-and-offerings.md) | Teachers: modules with text blocks and rules, offerings with topic, release, copy, change, cancel | UP-04, UP-03, UP-09, UP-01 |
 | [UJ-15](UJ-15-students-search-planner-and-calendar.md) | Students and guardians: search, week planner, enrolment and withdrawal, trial participation, *My week*, calendar export, completions, self-reflection | UP-03, UP-01, UP-02, UP-14 |
 | [UJ-16](UJ-16-coach-and-teacher-decisions.md) | Coach and teacher: decisions, plan confirmation, on behalf, participant lists, completion sheets, coach statistics and PDFs | UP-04, UP-03, UP-01, UP-02, UP-09 |

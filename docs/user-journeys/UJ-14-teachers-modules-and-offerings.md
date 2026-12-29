@@ -8,7 +8,7 @@
   2. `UP-04`'s modules: *Holzwerkstatt I* (subject *Werken*, `WER-001`, offered in Epoch 1: Thu W4–W5, *Werkraum*, max 12, 12 participants; not yet in Epoch 2), *Holzwerkstatt II* (`WER-002`, released in Epoch 2: Tue W4–W5, *Werkraum*, 6–12), *Holzwerkstatt III* (`WER-003`, never offered), *Werken* (subject *Werken*, kind *Treffpunkt*, 1 WS, rule grades 1–6; released in Epoch 2: Thu W4, 9 participants; not yet in Epoch 3), *Klassenrat* (released, Fri W2, *Zimmer 4*).
   3. `UP-03` has the planner open on a second browser.
   4. For the steps dated before `2026-09-15` (the year planning): the accounts of the staff, of the students with a login and of the guardians already exist and are active; the setup creates them so.
-- **Phone (390 px):** S1, S6, S7, S10, S19, S22, S26, S27, S33, S34, S35, S36, S40, S41, S42, S43, S44, S45, S46 and E4 also run in the phone project (boards `Modules`, `ModuleEdit`, `OfferingEdit`, `OfferingInfo`, `Planner`, `TeacherWeek`, `Requests`).
+- **Phone (390 px):** S1, S6, S7, S10, S19, S22, S26, S27, S33, S34, S35, S36, S40, S41, S42, S43, S44, S45, S46 and E4 also run in the phone project (boards `Modules`, `ModuleEdit`, `OfferingEdit`, `OfferingInfo`, `Planner`, `TeacherWeek`).
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
