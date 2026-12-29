@@ -349,6 +349,20 @@ describe('TeamDayPage', () => {
     expect([...old.all('td.edit'), ...old.all('td.sub'), ...old.all('td.meetings')]).toEqual([]);
   });
 
+  it('keeps the site when the level is chosen before the page of the site is there', async () => {
+    const p = await show(day({ levels: [{ id: 'l1' }, { id: 'l2' }] }));
+    for (const [id, value] of [
+      ['td.site', 's2'],
+      ['td.level', 'l2'],
+    ] as const) {
+      const field = p.all(id)[0] as HTMLSelectElement;
+      field.value = value;
+      field.dispatchEvent(new Event('change'));
+    }
+    await p.live(() => undefined);
+    expect(p.asked.at(-1)).toMatchObject({ siteId: 's2', levelId: 'l2' });
+  });
+
   it('opens on the place chosen last, and on the own one when that is gone', async () => {
     const p = await show();
     await p.set('td.site', 's2', 'change');

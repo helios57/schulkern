@@ -213,9 +213,11 @@ export class TeamDayPage {
     if (date) this.leave({ ...this.query(), epochId: '', date });
   }
   protected pickPlace(place: { siteId?: string; levelId?: string }): void {
-    const { siteId, levelId } = { ...this.shown(), ...place };
+    // What was chosen a moment ago holds, also before its answer is here.
+    const q = this.query();
+    const { siteId, levelId } = { ...(q.siteId && q.levelId ? q : this.shown()), ...place };
     keep(PLACE, `${siteId}|${levelId}`);
-    this.leave({ ...this.query(), siteId, levelId });
+    this.leave({ ...q, siteId, levelId });
   }
   private leave(q: GetTeamDayRequest): void {
     this.person.set(undefined);

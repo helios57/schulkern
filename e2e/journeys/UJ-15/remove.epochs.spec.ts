@@ -414,7 +414,6 @@ test.describe('UJ-15 remove', () => {
     await w.lukas.getByTestId('coach.enrol').click();
     await w.lukas.getByTestId('plan.nav.search').click();
     await w.lukas.getByTestId('browse.chip.free').click(); // also what she holds
-    await expect(w.lukas.getByTestId('browse.chip.free')).toHaveAttribute('aria-pressed', 'false');
     await w.lukas.getByTestId('browse.q').fill('Chor');
     await card(w.lukas, 'Chor').getByTestId('browse.card.remove').click();
     await expect(w.lukas.getByTestId('plan.override.warning')).toHaveText(['Einschreibefenster geschlossen']);

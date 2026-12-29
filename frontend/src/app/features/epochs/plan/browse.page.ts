@@ -147,6 +147,8 @@ export class BrowsePage {
   /** The colour a card carries: its Art's, else its subject's (slice 2D.11). */
   protected readonly colourOf = colourOf;
   protected readonly filters = computed<Filters>(() => parseFilters((k) => this.params().get(k)));
+  /** The filters as chosen: the address follows a moment later, and two quick choices both hold. */
+  private readonly wanted = linkedSignal(() => this.filters());
   protected readonly answer = signal<SearchOfferingsResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   protected readonly notStudent = signal(false);
@@ -489,9 +491,10 @@ export class BrowsePage {
 
   /** Shows the filters as the address says, with the changes: a new address, no new history entry. */
   private show(change: Partial<Filters>): void {
+    this.wanted.update((f) => ({ ...f, ...change }));
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: filterParams({ ...this.filters(), ...change }),
+      queryParams: filterParams(this.wanted()),
       replaceUrl: true,
     });
   }
@@ -528,21 +531,21 @@ export class BrowsePage {
 
   protected toggle(key: 'free' | 'places'): void {
     this.open.set('');
-    this.show({ [key]: !this.filters()[key] });
+    this.show({ [key]: !this.wanted()[key] });
   }
 
   /** *Filter zurücksetzen*: the default (free time windows on, nothing else). */
   protected reset(): void {
     this.open.set('');
     this.text.set('');
-    this.show({ ...DEFAULT_FILTERS, epoch: this.filters().epoch });
+    this.show({ ...DEFAULT_FILTERS, epoch: this.wanted().epoch });
   }
 
   /** *Alle zeigen*: no filter at all, also not the free time windows. */
   protected showAll(): void {
     this.open.set('');
     this.text.set('');
-    this.show({ ...DEFAULT_FILTERS, free: false, epoch: this.filters().epoch });
+    this.show({ ...DEFAULT_FILTERS, free: false, epoch: this.wanted().epoch });
   }
 
   /** The action of a card: a pick without a warning is saved; one with a warning opens the sheet. */
