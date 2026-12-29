@@ -105,6 +105,7 @@ describe('TeamDayPage', () => {
     const versions: (bigint | string)[] = [];
     const calls: unknown[] = [];
     let refuse = '';
+    let held: Promise<void> | undefined;
     let warnings: TeamWarning[] = [];
     const call = (...what: unknown[]) => {
       calls.push(what);
@@ -114,9 +115,9 @@ describe('TeamDayPage', () => {
       changes,
       day: (q: GetTeamDayRequest) => {
         asked.push(q);
-        return q.siteId === 'gone'
-          ? Promise.reject(new GrpcError(GrpcStatus.NOT_FOUND, 'site'))
-          : Promise.resolve({ ...GetTeamDayResponse.fromPartial(answer), siteId: q.siteId || 's1' });
+        if (q.siteId === 'gone') return Promise.reject(new GrpcError(GrpcStatus.NOT_FOUND, 'site'));
+        const now = { ...GetTeamDayResponse.fromPartial(answer), siteId: q.siteId || 's1' };
+        return held ? held.then(() => now) : Promise.resolve(now);
       },
       substitute: (_: unknown, ...a: unknown[]) => call('substitute', ...a).then(() => (a.at(-1) ? [] : warnings)),
       away: (id: string, _: unknown, ...a: unknown[]) => call('away', id, ...a),
@@ -162,6 +163,8 @@ describe('TeamDayPage', () => {
         await settle();
       },
       refuse: (why: string) => (refuse = why),
+      /** The next answers wait for this. */
+      hold: (until: Promise<void>) => (held = until),
       warn: (list: TeamWarning[]) => (warnings = list),
       text: (id: string) => all(id).map((e) => e.textContent!.replace(/\s+/g, ' ').trim()),
       click: async (id: string, n = 0) => {
@@ -382,6 +385,20 @@ describe('TeamDayPage', () => {
     }
     await p.live(() => undefined);
     expect(p.asked.at(-1)).toMatchObject({ siteId: 's2', levelId: 'l2' });
+  });
+
+  it('lets nobody write on the page of the level before while the one she chose is on its way', async () => {
+    const p = await show(day({ levels: [{ id: 'l1' }, { id: 'l2' }] }));
+    let arrive = () => undefined as void;
+    p.hold(new Promise<void>((done) => (arrive = done)));
+    expect(p.all('td.dayNote')).toHaveLength(1);
+    expect(p.all('td.edit').length).toBeGreaterThan(0);
+    await p.set('td.level', 'l2', 'change');
+    expect(p.all('td.dayNote')).toHaveLength(0);
+    expect(p.all('td.edit')).toHaveLength(0);
+    arrive();
+    await p.live(() => undefined);
+    expect(p.all('td.dayNote')).toHaveLength(1);
   });
 
   it('opens on the place chosen last, and on the own one when that is gone', async () => {

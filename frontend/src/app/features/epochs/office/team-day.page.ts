@@ -133,8 +133,12 @@ export class TeamDayPage {
   protected readonly date = computed(() => isoOf(this.data()?.date));
   protected readonly firstDay = computed(() => isoOf(this.data()?.epoch?.dates?.firstDay));
   protected readonly lastDay = computed(() => isoOf(this.data()?.epoch?.dates?.lastDay));
-  /** Today and the days after it can be changed. */
-  protected readonly editable = computed(() => !!this.date() && this.date() >= isoOf(this.session.me()?.today));
+  /** Another day, site or level was chosen and its answer is not here yet: what is on the page still belongs to the one before. */
+  private readonly moving = signal(false);
+  /** Today and the days after it can be changed, but nothing of a page that is about to go: it would be stored for the wrong one. */
+  protected readonly editable = computed(
+    () => !this.moving() && !!this.date() && this.date() >= isoOf(this.session.me()?.today),
+  );
   protected readonly office = computed(() => this.data()?.mayEnter === true);
   protected readonly staff = computed(() =>
     (this.data()?.staff ?? []).map((p) => ({ userId: p.id, name: p.name, places: [] })),
@@ -191,7 +195,10 @@ export class TeamDayPage {
       console.warn('the team of the day did not load', e);
       this.error.set(this.why(e));
     } finally {
-      if (newest()) this.loaded.set(true);
+      if (newest()) {
+        this.loaded.set(true);
+        this.moving.set(false);
+      }
     }
   }
 
@@ -226,6 +233,7 @@ export class TeamDayPage {
     this.note.set(undefined);
     this.asked.set(undefined);
     this.notSaved.set('');
+    this.moving.set(true);
     this.query.set(q);
   }
 
