@@ -118,7 +118,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.MasterDataService/GetGuardianDefaults":  schoolAdmin,
 	"/schulkern.core.v1.MasterDataService/SaveGuardianDefaults": schoolAdmin,
 	// The pickup restrictions (slice 9B.2; UJ-10.S3, E50): the secretary reads, the school admin records; the list of who may collect a
-	// child is for the care staff and the office; the contract to check for finance and the school admin.
+	// child is for the care staff and the office.
 	"/schulkern.core.v1.PickupService/ListPickupRestrictions": office,
 	"/schulkern.core.v1.PickupService/SavePickupRestriction":  schoolAdmin,
 	"/schulkern.core.v1.PickupService/EndPickupRestriction":   schoolAdmin,

@@ -211,16 +211,10 @@ func TestHooks_coachesChanged(t *testing.T) {
 	})
 }
 
-// observer hears of the numbers of a guardian and of the people.
+// observer hears of the people.
 type observer struct {
-	heard []string
-	of    [][]string
-	err   error
-}
-
-func (o *observer) PhonesChanged(_ context.Context, _ pgx.Tx, _ time.Time, guardian string) error {
-	o.heard = append(o.heard, guardian)
-	return o.err
+	of  [][]string
+	err error
 }
 
 func (o *observer) PeopleChanged(_ context.Context, _ pgx.Tx, _ time.Time, ids ...string) error {
@@ -279,34 +273,7 @@ func TestHooks_taught(t *testing.T) {
 	}
 }
 
-// A feature that shows a guardian's number hears of every change of her contact, in its transaction: when the feature fails, nothing changes.
-func TestHooks_contacts(t *testing.T) {
-	s := newSite(t)
-	ctx := s.as("UP-12")
-	mirjam, _ := s.guardian("mirjam@example.ch")
-	o := &observer{}
-	hooks := &people.Hooks{}
-	hooks.AddContacts(o)
-	s.svc.WithHooks(hooks)
-	if _, err := s.svc.UpdateGuardianContact(ctx, mirjamContact(1, mirjam)); err != nil {
-		t.Fatal(err)
-	}
-	if len(o.heard) != 1 || o.heard[0] != mirjam {
-		t.Errorf("heard of %v", o.heard)
-	}
-	o.err = errors.New("down")
-	other := mirjamContact(2, mirjam)
-	other.Phones = nil
-	if _, err := s.svc.UpdateGuardianContact(ctx, other); err == nil {
-		t.Error("an error is swallowed")
-	}
-	o.err = nil
-	if _, err := s.svc.UpdateGuardianContact(ctx, mirjamContact(3, mirjam)); err != nil || len(o.heard) != 2 {
-		t.Errorf("the contact as it was changed something: %v %v", o.heard, err)
-	}
-}
-
-// It hears of every change that decides who stands on a list as well: rights, links, accounts and the students themselves.
+// A feature hears of every change that decides who stands on a list: rights, links, accounts and the students themselves.
 func TestHooks_people(t *testing.T) {
 	s := newSite(t)
 	mirjam, _ := s.guardian("mirjam@example.ch")

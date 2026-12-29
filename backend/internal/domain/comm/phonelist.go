@@ -316,9 +316,6 @@ func stopPhones(ctx context.Context, tx pgx.Tx, now time.Time, by string) error 
 const noCustody = `number_by IS NOT NULL AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
 	WHERE g.user_id = phone_entries.number_by AND sg.student_id = phone_entries.student_id AND sg.valid_period @> $4::date AND sg.custody AND NOT sg.info_only)`
 
-// PhonesChanged does nothing: the numbers of the list are kept apart from the contact data (people.ContactObserver).
-func (s *Service) PhonesChanged(context.Context, pgx.Tx, time.Time, string) error { return nil }
-
 // PeopleChanged deletes the entries of a child who left and those a guardian released who does not decide for the child any more, and lets the open
 // lists follow the class, the level and the rights (people.ContactObserver). The consents of comm follow them too.
 func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, ids ...string) error {

@@ -40,7 +40,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.MasterDataService/UnlockAccount":        ActionStaffAndLinks,
 	"/schulkern.core.v1.MasterDataService/GetGuardianDefaults":  ActionStaffAndLinks,
 	"/schulkern.core.v1.MasterDataService/SaveGuardianDefaults": ActionStaffAndLinks,
-	// The pickup restrictions, who may collect a child, and the contract to check after a change in a family (slice 9B.2).
+	// The pickup restrictions, and who may collect a child (slice 9B.2).
 	"/schulkern.core.v1.PickupService/ListPickupRestrictions": ActionPickupRead,
 	"/schulkern.core.v1.PickupService/SavePickupRestriction":  ActionPickupRestrict,
 	"/schulkern.core.v1.PickupService/EndPickupRestriction":   ActionPickupRestrict,

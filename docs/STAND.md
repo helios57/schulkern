@@ -37,7 +37,6 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - **Einsatzplan:** Das Büro trägt ein, wer vom Team wann an welchem Standort und mit welcher Stufe arbeitet, auch für Personen ohne Login. Unter *Mein Einsatz* sieht jede Person ihre Woche und meldet andere Tage und Abwesenheiten, ohne Grund.
 - **Besuche:** Wer zum Beispiel zum Schnuppern kommt, wird unter *Besuche* angemeldet. Das Team wird am Schultag vorher erinnert, und nach dem Tag wird der Name gelöscht.
 - **Schulbus und Hort:** Die Schulleitung erfasst die Linien mit Haltestellen und Zeiten sowie die Hortgruppen mit Plätzen und Preisen. Das Büro trägt ein, welches Kind wann mitfährt; die Eltern und die Fahrerin oder der Fahrer erfahren es. Die Fahrt selbst mit der Liste im Bus und das Buchen im Hort kommen später.
-- **Texte für dringende Nachrichten:** Die Schulleitung bereitet sie in allen Sprachen vor, zum Beispiel *Schule geschlossen*. Das Verschicken kommt später.
 - **Neue Bezugsperson und Sorgerecht:** Eine neue Person bekommt nur die Rechte, die man ihr gibt, auf Wunsch erst ab einem Datum. Eine Änderung gilt sofort, auch auf offenen Seiten.
 - **Abholverbot:** Die Schulleitung erfasst es in einem Formular. Büro und Betreuung sehen es rot, auch auf der neuen Liste, wer welches Kind abholen darf. Die genannte Person findet nirgends mehr, wo das Kind ist, und erfährt nicht, weshalb.
 - **Schuljahr geändert:** Verschiebt die Schulleitung den ersten oder letzten Schultag, passen sich Einschreibungen, Halbtage und Mittagessen an.

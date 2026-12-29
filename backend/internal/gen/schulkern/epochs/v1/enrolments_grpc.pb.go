@@ -36,8 +36,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary and
-// every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move, add
-// to the waitlist, enrol several students at once, …" ✓ school admin alone; EnrolOverMaximum also a teacher
+// every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move,
+// cancel an offering with enrolments, …" ✓ school admin alone; EnrolOverMaximum also a teacher
 // of the offering, and the student's coach as a request. The draw is a job; no RPC starts, previews or
 // repeats it.
 type EnrolmentAdminServiceClient interface {
@@ -180,8 +180,8 @@ func (c *enrolmentAdminServiceClient) MoveEnrolment(ctx context.Context, in *Mov
 // for forward compatibility.
 //
 // The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary and
-// every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move, add
-// to the waitlist, enrol several students at once, …" ✓ school admin alone; EnrolOverMaximum also a teacher
+// every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move,
+// cancel an offering with enrolments, …" ✓ school admin alone; EnrolOverMaximum also a teacher
 // of the offering, and the student's coach as a request. The draw is a job; no RPC starts, previews or
 // repeats it.
 type EnrolmentAdminServiceServer interface {

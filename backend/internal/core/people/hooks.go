@@ -58,26 +58,12 @@ type Hooks struct {
 	hidden     []Hidden
 }
 
-// ContactObserver hears, in the transaction of the change, what a feature that shows the numbers of guardians to each other has to follow
+// ContactObserver hears, in the transaction of the change, what a feature that keeps something for a class, a level or a family has to follow
 // (REQ-CUST-COMM-017).
 type ContactObserver interface {
-	// PhonesChanged: the phone numbers of a guardian changed, and one she agreed to is forgotten.
-	PhonesChanged(ctx context.Context, tx pgx.Tx, now time.Time, guardianID string) error
 	// PeopleChanged: something about these students or guardians changed that decides who stands where: a link or its rights, an account, a
 	// class. The IDs are those of students, guardians or accounts.
 	PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, ids ...string) error
-}
-
-func (h *Hooks) phonesChanged(ctx context.Context, tx pgx.Tx, now time.Time, guardianID string) error {
-	if h == nil {
-		return nil
-	}
-	for _, x := range h.contacts {
-		if err := x.PhonesChanged(ctx, tx, now, guardianID); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // PeopleChanged tells every registered feature about the people (ContactObserver).

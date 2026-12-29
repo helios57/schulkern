@@ -834,8 +834,6 @@ type contacts struct {
 	err error
 }
 
-func (c *contacts) PhonesChanged(context.Context, pgx.Tx, time.Time, string) error { return nil }
-
 func (c *contacts) PeopleChanged(_ context.Context, _ pgx.Tx, _ time.Time, ids ...string) error {
 	c.of = append(c.of, ids...)
 	return c.err

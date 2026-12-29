@@ -426,8 +426,8 @@ const ActionPersonRead Action = "people.person.read"
 // ✓ school admin.
 const ActionEnrolmentsRead Action = "epochs.enrolments.read"
 
-// ActionEnrolmentsWrite is adding a student to a waitlist and enrolling over the maximum: the row "Move,
-// add to the waitlist, enrol several students at once, …", the school admin alone.
+// ActionEnrolmentsWrite is moving a student to another group and reminding of an open plan: the row "Move,
+// cancel an offering with enrolments, …", the school admin alone.
 const ActionEnrolmentsWrite Action = "epochs.enrolments.write"
 
 // ActionStudentLevel is setting a student's level by hand and resetting it (MasterDataService.SetStudentLevel, slice

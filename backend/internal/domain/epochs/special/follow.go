@@ -46,9 +46,6 @@ func settle(ctx context.Context, tx pgx.Tx, now time.Time, b *notify.Batch, d da
 	return true, nil
 }
 
-// PhonesChanged implements people.ContactObserver.
-func (s *Service) PhonesChanged(context.Context, pgx.Tx, time.Time, string) error { return nil }
-
 // PeopleChanged implements people.ContactObserver: the class or the level of a child changed, or her enrolment; or somebody who stands in may have left.
 func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, who ...string) error {
 	var child, standsIn bool

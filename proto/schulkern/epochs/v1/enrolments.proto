@@ -13,8 +13,8 @@ import "schulkern/epochs/v1/plans.proto";
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
 // The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary and
-// every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move, add
-// to the waitlist, enrol several students at once, …" ✓ school admin alone; EnrolOverMaximum also a teacher
+// every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move,
+// cancel an offering with enrolments, …" ✓ school admin alone; EnrolOverMaximum also a teacher
 // of the offering, and the student's coach as a request. The draw is a job; no RPC starts, previews or
 // repeats it.
 service EnrolmentAdminService {

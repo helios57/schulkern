@@ -93,8 +93,8 @@ func InvalidField(err error) (string, bool) {
 	return fieldOf(err), true
 }
 
-// DataChanged tells everybody who follows the data of a student that some of it changed, and, for a guardian (her account) whose own contact changed, that
-// her numbers did.
+// DataChanged tells everybody who follows the data of a student that some of it changed, and the pages that show a guardian (her account) whose own
+// contact changed.
 func (s *Service) DataChanged(ctx context.Context, tx pgx.Tx, now time.Time, student string, guardians ...string) error {
 	if err := touchStudent(ctx, tx, now, student); err != nil {
 		return err
@@ -103,9 +103,6 @@ func (s *Service) DataChanged(ctx context.Context, tx pgx.Tx, now time.Time, stu
 		var id string
 		if err := tx.QueryRow(ctx, `SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid`, user).Scan(&id); err != nil {
 			return fmt.Errorf("people: reading a guardian: %w", err)
-		}
-		if err := s.hooks.phonesChanged(ctx, tx, now, id); err != nil {
-			return err
 		}
 		if err := changed(ctx, tx, now, id); err != nil {
 			return err

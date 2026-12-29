@@ -60,7 +60,6 @@ type site struct {
 // follower is a feature that follows the people.
 type follower struct{ s *site }
 
-func (follower) PhonesChanged(context.Context, pgx.Tx, time.Time, string) error { return nil }
 func (f follower) PeopleChanged(_ context.Context, _ pgx.Tx, _ time.Time, ids ...string) error {
 	f.s.changed = append(f.s.changed, ids...)
 	return nil
