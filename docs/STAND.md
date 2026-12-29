@@ -56,7 +56,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Angebote für eine Epoche mit Zeit, Raum, Lehrpersonen und Platzzahl erstellen, freigeben und in die nächste Epoche kopieren.
 - **Epoche kopieren:** Wo die Schule es für eine Stufe erlaubt, kommen die Einschreibungen mit. Wer mitkommt und wer warum nicht, steht in einer Liste, die Lehrperson und Coach vor der Freigabe ändern können. Eine Epoche wird nur einmal kopiert, und die Kopie lässt sich rückgängig machen. Die Schulleitung bestimmt, wer Epochen vorbereitet.
 - Ein freigegebenes Angebot bleibt änderbar: Wird Zeit, Raum oder Lehrperson geändert, werden alle Eingeschriebenen, ihre Eltern und Coaches automatisch informiert.
-- Die Schulleitung sagt ein Angebot auch mit Eingeschriebenen ab oder teilt einzelne Schüler:innen in ein anderes Angebot um; alle Betroffenen werden informiert, ein bestätigter Plan bleibt bestätigt.
+- Die Schulleitung sagt ein Angebot auch mit Eingeschriebenen ab; alle Betroffenen werden informiert, ein bestätigter Plan bleibt bestätigt.
 - Wird die Platzzahl erhöht, rücken Wartende automatisch nach.
 - Die Modulform lässt sich beim Angebot für diese eine Epoche ändern, auch mit Eingeschriebenen; das Modul ist die Vorlage.
 - **Name der Blockzeit:** Die Schulleitung gibt der Modulform «Blockzeit» unter *Epochen* einen eigenen Namen; er steht dann auf allen Seiten, in den PDFs und in den Mitteilungen.
@@ -113,7 +113,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - *Tagblatt*: Es zeigt pro Zeitfenster, wer wo ist, mit dem Schalter *nicht da* für das Sekretariat und für Lehrpersonen (für die Kinder ihres Standorts und ihrer Stufe, ihre Teilnehmenden und Coachees, auch wenn jemand anderes markiert hat); auch als PDF zum Drucken.
 - Der Kalender einer Schüler:in oder Familie lässt sich als Datei laden oder auf dem Handy abonnieren. Das Büro holt den Kalender oder Abo-Link einer anderen Person unter *Personen → Kalender*.
 - Jede Person wählt, ob sie Benachrichtigungen einzeln oder als tägliche Zusammenfassung bekommt.
-- Der Modulkatalog lässt sich aus einer Datei einlesen.
+- Der Modulkatalog lässt sich bei der Einrichtung mit einem Befehl auf dem Server aus einer Datei einlesen, zuerst als Probelauf.
 - Module und Angebote lassen sich auf eine Stufe an einem Standort eingrenzen; vorgewählt ist die Stufe der eigenen Klasse.
 - Die Schulleitung legt in den Einstellungen die Stufen der Schule selbst fest (zum Beispiel Unterstufe, Mittelstufe, Oberstufe mit ihren Klassenstufen, bei Bedarf mit eigenen Bezeichnungen, auf Wunsch mit einem Klick *1H* bis *11H*) und erstellt, benennt und archiviert Klassen selbst, auch ohne Import; eine umbenannte Klasse behält ihren Namen nach dem nächsten Import.
 - Eigene Zeitraster pro Standort und Stufe: Jede Schüler:in sieht im Epochenplan das Raster ihres Standorts und ihrer Stufe und nur dessen Angebote. Pro Raster gibt es eigene Arten von Angeboten mit selbst gewählten Namen und Farben. Eine Schule ohne Standorte und Stufen merkt davon nichts.
