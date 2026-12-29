@@ -583,7 +583,7 @@ export interface SetSpecialEnrolmentResponse {
 export interface SetOfferingCoverRequest {
   /** Repeats the same request without a second effect (UUID). */
   idempotencyKey: string;
-  /** The special day the teacher is at (UUID); empty only takes back that a lesson is dropped. */
+  /** The special day the teacher is at (UUID); empty only with was_dropped, which takes back that a lesson is dropped. */
   specialDayId: string;
   /** The offering of the epoch (UUID). */
   offeringId: string;
@@ -593,8 +593,12 @@ export interface SetOfferingCoverRequest {
     | undefined;
   /** It does not take place. */
   dropped: boolean;
-  /** Who holds it instead (UUID); empty with dropped false takes the decision back. */
+  /** Who holds it instead (UUID); empty with dropped false takes the decision back that one of the next two fields names. */
   substituteId: string;
+  /** What is taken back: the page showed that it does not take place. */
+  wasDropped: boolean;
+  /** What is taken back: the page showed that this person holds it (UUID). */
+  wasSubstituteId: string;
 }
 
 /** The clashes as they are now. */
@@ -4772,7 +4776,16 @@ export const SetSpecialEnrolmentResponse: MessageFns<SetSpecialEnrolmentResponse
 };
 
 function createBaseSetOfferingCoverRequest(): SetOfferingCoverRequest {
-  return { idempotencyKey: "", specialDayId: "", offeringId: "", date: undefined, dropped: false, substituteId: "" };
+  return {
+    idempotencyKey: "",
+    specialDayId: "",
+    offeringId: "",
+    date: undefined,
+    dropped: false,
+    substituteId: "",
+    wasDropped: false,
+    wasSubstituteId: "",
+  };
 }
 
 export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
@@ -4794,6 +4807,12 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
     }
     if (message.substituteId !== "") {
       writer.uint32(50).string(message.substituteId);
+    }
+    if (message.wasDropped !== false) {
+      writer.uint32(64).bool(message.wasDropped);
+    }
+    if (message.wasSubstituteId !== "") {
+      writer.uint32(74).string(message.wasSubstituteId);
     }
     return writer;
   },
@@ -4859,6 +4878,22 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
             message.substituteId = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.wasDropped = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.wasSubstituteId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4895,6 +4930,16 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
         : isSet(object.substitute_id)
         ? globalThis.String(object.substitute_id)
         : "",
+      wasDropped: isSet(object.wasDropped)
+        ? globalThis.Boolean(object.wasDropped)
+        : isSet(object.was_dropped)
+        ? globalThis.Boolean(object.was_dropped)
+        : false,
+      wasSubstituteId: isSet(object.wasSubstituteId)
+        ? globalThis.String(object.wasSubstituteId)
+        : isSet(object.was_substitute_id)
+        ? globalThis.String(object.was_substitute_id)
+        : "",
     };
   },
 
@@ -4918,6 +4963,12 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
     if (message.substituteId !== "") {
       obj.substituteId = message.substituteId;
     }
+    if (message.wasDropped !== false) {
+      obj.wasDropped = message.wasDropped;
+    }
+    if (message.wasSubstituteId !== "") {
+      obj.wasSubstituteId = message.wasSubstituteId;
+    }
     return obj;
   },
 
@@ -4932,6 +4983,8 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
     message.date = (object.date !== undefined && object.date !== null) ? LocalDate.fromPartial(object.date) : undefined;
     message.dropped = object.dropped ?? false;
     message.substituteId = object.substituteId ?? "";
+    message.wasDropped = object.wasDropped ?? false;
+    message.wasSubstituteId = object.wasSubstituteId ?? "";
     return message;
   },
 };
@@ -5879,10 +5932,11 @@ export const SpecialDayServiceDefinition = {
     /**
      * Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
      * place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-     * A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day, and changes
-     * nothing where the lesson is not dropped (any more). INVALID_ARGUMENT "idempotency_key", "date" (also for a dropped lesson of a day that is over, which
-     * stays dropped), "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash; FAILED_PRECONDITION "not_released"
-     * while the special day is a draft, "reason_gone" for a substitute where nobody is away any more.
+     * A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day. Taking back
+     * names what the page showed, was_dropped or was_substitute_id: where something else holds by now it changes nothing and nobody hears of it. Once the day is
+     * over nothing about it is decided any more. INVALID_ARGUMENT "idempotency_key", "date" (also of a day that is over), "substitute" (no teacher, or one of
+     * the offering); NOT_FOUND "special_day", "offering" (no such offering, or no clash to decide about); FAILED_PRECONDITION "not_released" while the special
+     * day is a draft, "reason_gone" for a substitute where nobody is away any more.
      */
     setOfferingCover: {
       name: "SetOfferingCover",

@@ -54,8 +54,6 @@ type Lesson struct {
 	// Dropped, or Substitute stands in for all who are away ("" for nobody, or not for all of them).
 	Dropped    bool
 	Substitute string
-	// Left: somebody was to stand in by a decision of a special day that does not fit any more.
-	Left bool
 	// standIns are whoever stands in by a decision of a special day.
 	standIns []string
 }
@@ -103,11 +101,9 @@ func Of(ctx context.Context, db catalog.DB, offering string, on time.Time) (*Les
 		       ARRAY(SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = l.lesson_id AND special_day_clash(l.lesson_id, t.user_id, $2::date) IS NOT NULL ORDER BY 1),
 		       ARRAY(SELECT pl.student_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		             WHERE en.offering_id = l.lesson_id AND en.status = 'CONFIRMED' AND special_day_of(pl.student_id, $2::date) IS NULL ORDER BY 1),
-		       EXISTS (SELECT 1 FROM lesson_drops d WHERE d.offering_id = l.lesson_id AND d.day = $2::date),
-		       (SELECT count(*) FROM lesson_covers c WHERE c.offering_id = l.lesson_id AND c.day = $2::date AND c.special AND c.member_id IS NOT NULL)
-		           > (SELECT count(*) FROM lesson_substitutes s WHERE s.lesson_id = l.lesson_id AND s.day = $2::date AND s.special)
+		       EXISTS (SELECT 1 FROM lesson_drops d WHERE d.offering_id = l.lesson_id AND d.day = $2::date)
 		FROM lesson_details(ARRAY[$1::uuid]) l`, offering, command.ISO(on)).
-		Scan(&l.title, &l.starts, &l.ends, &l.teachers, &l.away, &l.students, &l.Dropped, &l.Left); err != nil {
+		Scan(&l.title, &l.starts, &l.ends, &l.teachers, &l.away, &l.students, &l.Dropped); err != nil {
 		return nil, err
 	}
 	list, err := all(ctx, db, pgx.RowTo[string], `SELECT person_id::text FROM lesson_substitutes WHERE lesson_id = $1::uuid AND day = $2::date AND special`, offering, command.ISO(on))
@@ -122,8 +118,13 @@ func Of(ctx context.Context, db catalog.DB, offering string, on time.Time) (*Les
 	return l, nil
 }
 
-// Partly tells that somebody stands in, but not for all who are away.
-func (l *Lesson) Partly() bool { return len(l.standIns) > 0 && l.Substitute == "" }
+// Holds tells whether a decision of a special day that somebody saw still holds: the lesson is dropped, or this person stands in, be it not for all who are away.
+func (l *Lesson) Holds(dropped bool, person string) bool {
+	if dropped {
+		return l.Dropped
+	}
+	return slices.Contains(l.standIns, person)
+}
 
 // Former is somebody who was to stand in at a lesson, by a row that a new decision replaced: whether it still fitted or not, she was told, at the time of the
 // row. Special: by a decision of a special day.

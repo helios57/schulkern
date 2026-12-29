@@ -36352,11 +36352,19 @@
             "type": "string"
           },
           "specialDayId": {
-            "description": "The special day the teacher is at (UUID); empty only takes back that a lesson is dropped.",
+            "description": "The special day the teacher is at (UUID); empty only with was_dropped, which takes back that a lesson is dropped.",
             "type": "string"
           },
           "substituteId": {
-            "description": "Who holds it instead (UUID); empty with dropped false takes the decision back.",
+            "description": "Who holds it instead (UUID); empty with dropped false takes the decision back that one of the next two fields names.",
+            "type": "string"
+          },
+          "wasDropped": {
+            "description": "What is taken back: the page showed that it does not take place.",
+            "type": "boolean"
+          },
+          "wasSubstituteId": {
+            "description": "What is taken back: the page showed that this person holds it (UUID).",
             "type": "string"
           }
         },
@@ -86696,7 +86704,7 @@
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview": {
       "post": {
-        "description": "The limited released offerings of an epoch (a maximum or a minimum) with their requests, places, waitlist and whether their places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, \"Epoch being planned\"); only epochs of the school year that holds today are found, and with no school year the answer is empty. INVALID_ARGUMENT \"epoch_id\" (not a UUID); NOT_FOUND \"epoch\" for a named epoch that is not one of that school year; PERMISSION_DENIED \"office\" for a caller who is neither secretary, school admin nor teacher.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Enrolment overview; reminder\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The limited released offerings of an epoch (a maximum or a minimum) with their requests, places, waitlist and whether their places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, \"Epoch being planned\"); only epochs of the school year that holds today are found, and with no school year the answer is empty. INVALID_ARGUMENT \"epoch_id\" (not a UUID); NOT_FOUND \"epoch\" for a named epoch that is not one of that school year; PERMISSION_DENIED \"office\" for a caller who is neither secretary, school admin nor teacher.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Enrolment overview\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_GetEnrolmentOverview",
         "requestBody": {
           "content": {
@@ -86751,7 +86759,7 @@
         ],
         "x-schulkern-command": false,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Enrolment overview; reminder",
+        "x-schulkern-profiles-row": "Enrolment overview",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
           "epoch_id",
@@ -86770,7 +86778,7 @@
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": {
       "post": {
-        "description": "One offering with its participants, its waitlist in lottery order and, for the school admin, the students she can add (board OfferingDetail). NOT_FOUND \"offering\" for a draft or personal offering the caller may not see; INVALID_ARGUMENT \"offering_id\" (not a UUID); PERMISSION_DENIED \"office\" for anyone but the secretary and the school admin.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Enrolment overview; reminder\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "One offering with its participants, its waitlist in lottery order and, for the school admin, the students she can add (board OfferingDetail). NOT_FOUND \"offering\" for a draft or personal offering the caller may not see; INVALID_ARGUMENT \"offering_id\" (not a UUID); PERMISSION_DENIED \"office\" for anyone but the secretary and the school admin.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Enrolment overview\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_GetOfferingEnrolments",
         "requestBody": {
           "content": {
@@ -86825,7 +86833,7 @@
         ],
         "x-schulkern-command": false,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Enrolment overview; reminder",
+        "x-schulkern-profiles-row": "Enrolment overview",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
           "offering",
@@ -93646,7 +93654,7 @@
     },
     "/api/v1/schulkern.epochs.v1.SpecialDayService/SetOfferingCover": {
       "post": {
-        "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day, and changes nothing where the lesson is not dropped (any more). INVALID_ARGUMENT \"idempotency_key\", \"date\" (also for a dropped lesson of a day that is over, which stays dropped), \"substitute\" (no teacher, or one of the offering); NOT_FOUND \"special_day\", \"offering\" when there is no such clash; FAILED_PRECONDITION \"not_released\" while the special day is a draft, \"reason_gone\" for a substitute where nobody is away any more.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day. Taking back names what the page showed, was_dropped or was_substitute_id: where something else holds by now it changes nothing and nobody hears of it. Once the day is over nothing about it is decided any more. INVALID_ARGUMENT \"idempotency_key\", \"date\" (also of a day that is over), \"substitute\" (no teacher, or one of the offering); NOT_FOUND \"special_day\", \"offering\" (no such offering, or no clash to decide about); FAILED_PRECONDITION \"not_released\" while the special day is a draft, \"reason_gone\" for a substitute where nobody is away any more.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SpecialDayService_SetOfferingCover",
         "parameters": [
           {
@@ -93672,7 +93680,9 @@
                   "day": "\u003cnumber\u003e"
                 },
                 "dropped": "\u003ctrue or false: ask the person\u003e",
-                "substituteId": "\u003cid from a List... answer\u003e"
+                "substituteId": "\u003cid from a List... answer\u003e",
+                "wasDropped": "\u003ctrue or false: ask the person\u003e",
+                "wasSubstituteId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SetOfferingCoverRequest"

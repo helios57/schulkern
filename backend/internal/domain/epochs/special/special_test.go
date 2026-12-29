@@ -660,20 +660,53 @@ func TestSpecialDay_cover(t *testing.T) {
 	if a, b, n := s.told(stand), s.titles("", stand, 9)+s.titles("", stand, 10), s.id(`SELECT count(*)::text FROM lesson_substitutes`); a != "" || b != "" || n != "0" {
 		t.Errorf("after the usual offering moved who stood in heard %q and has %q, %s stand in", a, b, n)
 	}
-	// Dropped on Tuesday: it can be taken back until the day is over, on both ways.
-	tuesday := func(day string, dropped bool) (*epochsv1.SetOfferingCoverResponse, error) {
-		return s.svc.SetOfferingCover(admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: day, OfferingId: usual, Date: date(11, 10), Dropped: dropped})
+	// On Tuesday everything is decided until the day is over, and nothing after it, whatever holds by then.
+	tuesday := func(r *epochsv1.SetOfferingCoverRequest) (*epochsv1.SetOfferingCoverResponse, error) {
+		r.IdempotencyKey, r.OfferingId, r.Date = key(), usual, date(11, 10)
+		return s.svc.SetOfferingCover(admin, r)
 	}
-	must[*epochsv1.SetOfferingCoverResponse](t)(tuesday(d.Id, true))
+	drop := func() *epochsv1.SetOfferingCoverRequest {
+		return &epochsv1.SetOfferingCoverRequest{SpecialDayId: d.Id, Dropped: true}
+	}
+	back := func(day string) *epochsv1.SetOfferingCoverRequest {
+		return &epochsv1.SetOfferingCoverRequest{SpecialDayId: day, WasDropped: true}
+	}
+	covered := func() *epochsv1.SetOfferingCoverRequest {
+		return &epochsv1.SetOfferingCoverRequest{SpecialDayId: d.Id, SubstituteId: stand}
+	}
+	uncovered := func() *epochsv1.SetOfferingCoverRequest {
+		return &epochsv1.SetOfferingCoverRequest{SpecialDayId: d.Id, WasSubstituteId: stand}
+	}
+	holds := func() string {
+		return s.id(`SELECT concat((SELECT count(*) FROM lesson_drops), ' dropped, ', (SELECT count(*) FROM lesson_substitutes), ' covered')`)
+	}
+	for _, x := range []struct {
+		before *epochsv1.SetOfferingCoverRequest
+		holds  string
+	}{
+		{nil, "0 dropped, 0 covered"},
+		{covered(), "0 dropped, 1 covered"},
+		{drop(), "1 dropped, 0 covered"},
+	} {
+		s.clock.Set(time.Date(2026, 11, 10, 23, 0, 0, 0, clock.Zurich))
+		if x.before != nil {
+			must[*epochsv1.SetOfferingCoverResponse](t)(tuesday(x.before))
+		}
+		s.clock.Set(time.Date(2026, 11, 11, 0, 0, 0, 0, clock.Zurich))
+		s.exec(`DELETE FROM notifications`)
+		for name, r := range map[string]*epochsv1.SetOfferingCoverRequest{"dropped": drop(), "covered": covered(), "taken back": back(d.Id), "taken back on the view *Team*": back(""), "uncovered": uncovered()} {
+			refused[*epochsv1.SetOfferingCoverResponse](t, "a day that is over, "+name, codes.InvalidArgument, "date")(tuesday(r))
+		}
+		if a, n := holds(), s.id(`SELECT count(*)::text FROM notifications`); a != x.holds || n != "0" {
+			t.Errorf("after the day: %s, want %s, %s notices", a, x.holds, n)
+		}
+	}
 	s.clock.Set(time.Date(2026, 11, 10, 23, 0, 0, 0, clock.Zurich))
-	must[*epochsv1.SetOfferingCoverResponse](t)(tuesday(d.Id, false))
-	must[*epochsv1.SetOfferingCoverResponse](t)(tuesday(d.Id, true))
-	s.clock.Set(time.Date(2026, 11, 11, 0, 0, 0, 0, clock.Zurich))
-	s.exec(`DELETE FROM notifications`)
-	refused[*epochsv1.SetOfferingCoverResponse](t, "a day that is over", codes.InvalidArgument, "date")(tuesday(d.Id, false))
-	refused[*epochsv1.SetOfferingCoverResponse](t, "a day that is over, on the view *Team*", codes.InvalidArgument, "date")(tuesday("", false))
-	if a, n := s.told(coach), s.id(`SELECT count(*)::text FROM lesson_drops`); a != "" || n != "1" {
-		t.Errorf("the coach heard %q, %s lessons are dropped", a, n)
+	must[*epochsv1.SetOfferingCoverResponse](t)(tuesday(back("")))
+	must[*epochsv1.SetOfferingCoverResponse](t)(tuesday(covered()))
+	must[*epochsv1.SetOfferingCoverResponse](t)(tuesday(uncovered()))
+	if got := holds(); got != "0 dropped, 0 covered" {
+		t.Errorf("taken back at 23:00: %s", got)
 	}
 }
 

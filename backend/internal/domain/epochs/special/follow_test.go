@@ -193,7 +193,7 @@ func TestSpecialDay_droppedQuiet(t *testing.T) {
 		if a, b := s.told(account), s.told(coach); a != x.child || b != "dropped" {
 			t.Errorf("quiet %v: the child heard %q, her coach %q", x.quiet, a, b)
 		}
-		must[[]*epochsv1.SpecialClash](t)(s.cover(d, usual, func(r *epochsv1.SetOfferingCoverRequest) {}))
+		must[[]*epochsv1.SpecialClash](t)(s.cover(d, usual, func(r *epochsv1.SetOfferingCoverRequest) { r.WasDropped = true }))
 	}
 }
 

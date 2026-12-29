@@ -30,6 +30,10 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 		if err != nil {
 			return err
 		}
+		// The day is over: what was decided about it stays.
+		if on.Before(command.Today(now)) {
+			return command.Invalid("date")
+		}
 		substitute := command.Canonical(req.GetSubstituteId())
 		if req.GetSubstituteId() != "" && (substitute == "" || req.GetDropped()) {
 			return command.Invalid("substitute")
@@ -44,7 +48,7 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 		back := !req.GetDropped() && substitute == ""
 		// A dropped lesson is taken back on the view *Team* too, where there may be no special day any more; there is nothing else to decide without one.
 		d := day{released: true}
-		if req.GetSpecialDayId() != "" || !back {
+		if req.GetSpecialDayId() != "" || !back || !req.GetWasDropped() {
 			if d, err = lockDay(ctx, tx, req.GetSpecialDayId()); err != nil {
 				return err
 			}
@@ -78,21 +82,17 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 		}
 		// Of two special days on one day both pages show the one decision, and whoever replaces it takes it back for everybody it concerned.
 		lesson, err := covers.Of(ctx, tx, id, on)
-		if errors.Is(err, pgx.ErrNoRows) || err == nil && at < 0 && d.id != "" && !lesson.Dropped {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return command.Missing("offering")
 		}
 		if err != nil {
 			return err
 		}
-		// The button of the view *Team* only takes back that a lesson is dropped: who stands in by now was decided after the page was read.
-		if d.id == "" && !lesson.Dropped {
+		// Taking back is about what the page showed: anything else was decided after the page was read.
+		if back && !lesson.Holds(req.GetWasDropped(), command.Canonical(req.GetWasSubstituteId())) {
 			return nil
 		}
-		// The day is over and the lesson did not take place.
-		if lesson.Dropped && !req.GetDropped() && on.Before(command.Today(now)) {
-			return command.Invalid("date")
-		}
-		if lesson.Dropped == req.GetDropped() && lesson.Substitute == substitute && !lesson.Partly() && !(back && lesson.Left) {
+		if !back && lesson.Dropped == req.GetDropped() && lesson.Substitute == substitute {
 			return nil
 		}
 		b := notify.NewBatch(p.UserID, now)

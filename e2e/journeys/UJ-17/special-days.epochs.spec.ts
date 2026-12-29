@@ -220,6 +220,9 @@ test.describe('UJ-17 special days', () => {
     await shot('UJ-17.S233', 'SpecialDays');
     await clash.getByTestId('special.clash.choice').selectOption({ label: 'Vertretung: Ruth Ammann' });
     await expect(clash.getByTestId('special.clash.open')).toHaveCount(0);
+    // Taken back, it is open again; then she decides that it is dropped.
+    await clash.getByTestId('special.clash.choice').selectOption('');
+    await expect(clash.getByTestId('special.clash.open')).toHaveText('Offen');
     await clash.getByTestId('special.clash.choice').selectOption({ label: 'Fällt aus' });
     // It is saved: another tab of hers shows it.
     const beside = await newTab();

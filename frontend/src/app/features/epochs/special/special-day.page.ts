@@ -106,8 +106,8 @@ export class SpecialDayPage {
         : this.i18n.t('special.offer.enrolled', { n: o.enrolled }),
       ...(o.waiting > 0 ? [this.i18n.t('special.offer.waiting', { n: o.waiting })] : []),
     ].join(' · ');
-  /** A dropped lesson of a day that is over stays dropped. */
-  protected readonly over = (c: SpecialClash) => c.dropped && iso(c.date) < iso(this.session.me()?.today);
+  /** Nothing about a lesson of a day that is over is decided any more. */
+  protected readonly over = (c: SpecialClash) => iso(c.date) < iso(this.session.me()?.today);
   protected readonly choiceOf = (c: SpecialClash) => (c.dropped ? 'dropped' : c.substituteId);
   protected readonly clashKey = (c: SpecialClash) => `${c.offeringId}/${iso(c.date)}`;
   protected readonly clashText = (c: SpecialClash) =>

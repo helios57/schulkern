@@ -400,7 +400,7 @@ const ActionPlanOverview Action = "epochs.plans.overview"
 
 // ActionSchoolDataRead is the read of school data that every teacher and the office share (slice 2D.12; the rule
 // *Every teacher reads every student's school data*, ADR-27): the enrolment overview of an epoch (PROFILES §3
-// "Enrolment overview; reminder", R overview). It only reads: the writes of the same rows keep their own actions,
+// "Enrolment overview", R overview). It only reads: the writes of the same rows keep their own actions,
 // and the service marks the answer read-only for everyone but the owner of the rule. Students, guardians and the
 // rest are denied.
 const ActionSchoolDataRead Action = "epochs.school.read"
@@ -417,13 +417,9 @@ const ActionParticipantLists Action = "epochs.exports.participants"
 const ActionPersonRead Action = "people.person.read"
 
 // ActionEnrolmentsRead is the office's enrolment overview and an offering's participants and waitlist
-// (EnrolmentAdminService, slice 2B.6): the PROFILES §3 row "Enrolment overview; reminder", R secretary,
+// (EnrolmentAdminService, slice 2B.6): the PROFILES §3 row "Enrolment overview", R secretary,
 // ✓ school admin.
 const ActionEnrolmentsRead Action = "epochs.enrolments.read"
-
-// ActionEnrolmentsWrite is moving a student to another group and reminding of an open plan: the row "Move,
-// cancel an offering with enrolments, …", the school admin alone.
-const ActionEnrolmentsWrite Action = "epochs.enrolments.write"
 
 // ActionStudentLevel is setting a student's level by hand and resetting it (MasterDataService.SetStudentLevel, slice
 // 2D.15): the PROFILES §3 row "A student's level by hand from a day of the school year on", ◐ own coachees for a teacher (only with
@@ -969,7 +965,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionEnrolmentsRead:
 		return s.Roles&Office != 0
-	case ActionEnrolmentsWrite, ActionScheduleDecide:
+	case ActionScheduleDecide:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionScheduleRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0

@@ -197,16 +197,23 @@ describe('the pages of the special days', () => {
     expect(calls.cover).toHaveBeenLastCalledWith('d', expect.objectContaining({ offeringId: 'u' }), {});
   });
 
-  it('offers nothing for a dropped offering of a day that is over', async () => {
+  it('offers nothing for an offering of a day that is over, and says what was decided', async () => {
     const [clash] = page(true).clashes;
     const past = { ...clash!, dropped: true, date: { year: 2026, month: 1, day: 5 } };
     calls.get.mockResolvedValue({
       ...page(true),
-      clashes: [past, { ...past, dropped: false }, { ...past, date: day(1) }],
+      clashes: [
+        past,
+        { ...past, dropped: false, substituteId: 'p', substituteName: 'Petra Lang' },
+        { ...past, dropped: false },
+        { ...past, date: day(1) },
+      ],
     });
     const p = await open(SpecialDayPage);
-    expect(p.all('special.clash.choice')).toHaveLength(2);
-    expect(p.el.textContent).toContain('special.clash.dropped');
+    const choices = p.all('special.clash').map((c) => !!c.querySelector('[data-e2e="special.clash.choice"]'));
+    expect(choices).toEqual([false, false, false, true]);
+    expect(p.text('special.clash')[0]).toContain('special.clash.dropped');
+    expect(p.text('special.clash')[1]).toContain('special.clash.by {"name":"Petra Lang"}');
   });
 
   it('deletes only after a second click, and says why it was refused', async () => {

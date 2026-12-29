@@ -79,10 +79,11 @@ type SpecialDayServiceClient interface {
 	SetSpecialEnrolment(ctx context.Context, in *SetSpecialEnrolmentRequest, opts ...grpc.CallOption) (*SetSpecialEnrolmentResponse, error)
 	// Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
 	// place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-	// A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day, and changes
-	// nothing where the lesson is not dropped (any more). INVALID_ARGUMENT "idempotency_key", "date" (also for a dropped lesson of a day that is over, which
-	// stays dropped), "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash; FAILED_PRECONDITION "not_released"
-	// while the special day is a draft, "reason_gone" for a substitute where nobody is away any more.
+	// A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day. Taking back
+	// names what the page showed, was_dropped or was_substitute_id: where something else holds by now it changes nothing and nobody hears of it. Once the day is
+	// over nothing about it is decided any more. INVALID_ARGUMENT "idempotency_key", "date" (also of a day that is over), "substitute" (no teacher, or one of
+	// the offering); NOT_FOUND "special_day", "offering" (no such offering, or no clash to decide about); FAILED_PRECONDITION "not_released" while the special
+	// day is a draft, "reason_gone" for a substitute where nobody is away any more.
 	SetOfferingCover(ctx context.Context, in *SetOfferingCoverRequest, opts ...grpc.CallOption) (*SetOfferingCoverResponse, error)
 	// The released special days of a child in an epoch with their offerings, her enrolments and what she has on each of their days, and what changes in her
 	// usual week because of them: whoever reads her plan. Without a child a teacher gets the released special days that change her week: she holds an offering
@@ -262,10 +263,11 @@ type SpecialDayServiceServer interface {
 	SetSpecialEnrolment(context.Context, *SetSpecialEnrolmentRequest) (*SetSpecialEnrolmentResponse, error)
 	// Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
 	// place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-	// A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day, and changes
-	// nothing where the lesson is not dropped (any more). INVALID_ARGUMENT "idempotency_key", "date" (also for a dropped lesson of a day that is over, which
-	// stays dropped), "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash; FAILED_PRECONDITION "not_released"
-	// while the special day is a draft, "reason_gone" for a substitute where nobody is away any more.
+	// A lesson that is dropped stays so until it is taken back here, also when nobody is at a special day then any more; that needs no special day. Taking back
+	// names what the page showed, was_dropped or was_substitute_id: where something else holds by now it changes nothing and nobody hears of it. Once the day is
+	// over nothing about it is decided any more. INVALID_ARGUMENT "idempotency_key", "date" (also of a day that is over), "substitute" (no teacher, or one of
+	// the offering); NOT_FOUND "special_day", "offering" (no such offering, or no clash to decide about); FAILED_PRECONDITION "not_released" while the special
+	// day is a draft, "reason_gone" for a substitute where nobody is away any more.
 	SetOfferingCover(context.Context, *SetOfferingCoverRequest) (*SetOfferingCoverResponse, error)
 	// The released special days of a child in an epoch with their offerings, her enrolments and what she has on each of their days, and what changes in her
 	// usual week because of them: whoever reads her plan. Without a child a teacher gets the released special days that change her week: she holds an offering

@@ -172,8 +172,8 @@ func TestDraw_writesThatFail(t *testing.T) {
 	}
 }
 
-// UJ-17.E37, UJ-17.S45: a place over the maximum and a move to another group that fail in the middle (the places, the audit
-// row, the notices, the live events) answer INTERNAL and leave the places as they were; both work once the database does.
+// UJ-17.E37, UJ-17.S45: a place over the maximum that fails in the middle (the places, the audit
+// row, the notices, the live events) answers INTERNAL and leaves the places as they were; it works once the database does.
 func TestAdminEnrolments_writesThatFail(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
@@ -207,7 +207,6 @@ func TestAdminEnrolments_writesThatFail(t *testing.T) {
 	if err := over(); err != nil {
 		t.Fatalf("the place once the database works: %v", err)
 	}
-
 }
 
 // UJ-17.S45: what staff do for a student (enrol, submit, set the target band, confirm) tells the circle in the same

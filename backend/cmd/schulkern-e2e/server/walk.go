@@ -707,6 +707,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	w.exec(`DELETE FROM special_enrolments WHERE offering_id = $1::uuid AND student_id <> $2::uuid`, only, w.mael)
 	w.exec(`DELETE FROM special_day_students WHERE special_day_id = $1::uuid AND student_id <> $2::uuid`, special, w.mael)
 	w.ids["special_day_id"], w.ids["substitute_id"] = []string{special}, []string{"", lukasID}
+	w.ids["was_substitute_id"] = w.ids["substitute_id"]
 	return w
 }
 

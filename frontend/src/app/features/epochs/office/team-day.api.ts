@@ -63,7 +63,15 @@ export class TeamDayApi extends LiveApi {
 
   /** A lesson that is still dropped takes place after all; the special day behind it may be gone. */
   async takeBack(date: LocalDate, offeringId: string): Promise<void> {
-    const request = { specialDayId: '', offeringId, date, dropped: false, substituteId: '' };
+    const request = {
+      specialDayId: '',
+      offeringId,
+      date,
+      dropped: false,
+      substituteId: '',
+      wasDropped: true,
+      wasSubstituteId: '',
+    };
     await this.commands.send('takeBack', request, (r) =>
       this.transport.request(SpecialDayServiceDefinition, SpecialDayServiceDefinition.methods.setOfferingCover, r),
     );

@@ -2517,7 +2517,7 @@ type SetOfferingCoverRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Repeats the same request without a second effect (UUID).
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The special day the teacher is at (UUID); empty only takes back that a lesson is dropped.
+	// The special day the teacher is at (UUID); empty only with was_dropped, which takes back that a lesson is dropped.
 	SpecialDayId string `protobuf:"bytes,2,opt,name=special_day_id,json=specialDayId,proto3" json:"special_day_id,omitempty"`
 	// The offering of the epoch (UUID).
 	OfferingId string `protobuf:"bytes,3,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
@@ -2525,10 +2525,14 @@ type SetOfferingCoverRequest struct {
 	Date *v1.LocalDate `protobuf:"bytes,4,opt,name=date,proto3" json:"date,omitempty"`
 	// It does not take place.
 	Dropped bool `protobuf:"varint,5,opt,name=dropped,proto3" json:"dropped,omitempty"`
-	// Who holds it instead (UUID); empty with dropped false takes the decision back.
-	SubstituteId  string `protobuf:"bytes,6,opt,name=substitute_id,json=substituteId,proto3" json:"substitute_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Who holds it instead (UUID); empty with dropped false takes the decision back that one of the next two fields names.
+	SubstituteId string `protobuf:"bytes,6,opt,name=substitute_id,json=substituteId,proto3" json:"substitute_id,omitempty"`
+	// What is taken back: the page showed that it does not take place.
+	WasDropped bool `protobuf:"varint,8,opt,name=was_dropped,json=wasDropped,proto3" json:"was_dropped,omitempty"`
+	// What is taken back: the page showed that this person holds it (UUID).
+	WasSubstituteId string `protobuf:"bytes,9,opt,name=was_substitute_id,json=wasSubstituteId,proto3" json:"was_substitute_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *SetOfferingCoverRequest) Reset() {
@@ -2599,6 +2603,20 @@ func (x *SetOfferingCoverRequest) GetDropped() bool {
 func (x *SetOfferingCoverRequest) GetSubstituteId() string {
 	if x != nil {
 		return x.SubstituteId
+	}
+	return ""
+}
+
+func (x *SetOfferingCoverRequest) GetWasDropped() bool {
+	if x != nil {
+		return x.WasDropped
+	}
+	return false
+}
+
+func (x *SetOfferingCoverRequest) GetWasSubstituteId() string {
+	if x != nil {
+		return x.WasSubstituteId
 	}
 	return ""
 }
@@ -3249,7 +3267,7 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"_\n" +
 	"\x1bSetSpecialEnrolmentResponse\x12@\n" +
-	"\x05state\x18\x01 \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\x82\x02\n" +
+	"\x05state\x18\x01 \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\xcf\x02\n" +
 	"\x17SetOfferingCoverRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12$\n" +
 	"\x0especial_day_id\x18\x02 \x01(\tR\fspecialDayId\x12\x1f\n" +
@@ -3257,7 +3275,10 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"offeringId\x122\n" +
 	"\x04date\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04date\x12\x18\n" +
 	"\adropped\x18\x05 \x01(\bR\adropped\x12#\n" +
-	"\rsubstitute_id\x18\x06 \x01(\tR\fsubstituteIdJ\x04\b\a\x10\b\"W\n" +
+	"\rsubstitute_id\x18\x06 \x01(\tR\fsubstituteId\x12\x1f\n" +
+	"\vwas_dropped\x18\b \x01(\bR\n" +
+	"wasDropped\x12*\n" +
+	"\x11was_substitute_id\x18\t \x01(\tR\x0fwasSubstituteIdJ\x04\b\a\x10\b\"W\n" +
 	"\x18SetOfferingCoverResponse\x12;\n" +
 	"\aclashes\x18\x01 \x03(\v2!.schulkern.epochs.v1.SpecialClashR\aclashes\"\x8c\x01\n" +
 	"\x15GetSpecialWeekRequest\x12\x19\n" +

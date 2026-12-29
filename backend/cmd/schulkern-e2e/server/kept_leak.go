@@ -1362,7 +1362,6 @@ func meeting(anyway bool) string {
 var neverCarriedOut = map[string]string{
 	"/schulkern.core.v1.ChoreService/MarkChore":                                     aboutOne,
 	"/schulkern.core.v1.ChoreService/WaiveChore":                                    aboutOne,
-	"/schulkern.epochs.v1.SpecialDayService/SetOfferingCover":                       aState,
 	"/schulkern.health.v1.HealthService/ReadHealthInSingleCase":                     aboutOne,
 	"/schulkern.safety.v1.RollCallService/FinishRollCall":                           noAllClear,
 	"/schulkern.absences.v1.AbsenceService/ReportAbsence":                           aboutOne,

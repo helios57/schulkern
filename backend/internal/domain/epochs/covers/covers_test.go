@@ -144,11 +144,11 @@ func (m *monday) exec(sql string, args ...any) {
 	}
 }
 
-// decide lets the school admin decide on the page of a special day; nobody has heard anything afterwards.
+// decide lets the school admin decide on the page of a special day; with neither she takes back that m.stand stands in.
 func (m *monday) decide(d *epochsv1.SpecialDay, dropped bool, substitute string) {
 	m.t.Helper()
 	must[*epochsv1.SetOfferingCoverResponse](m.t)(m.svc.SetOfferingCover(m.admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: d.Id, OfferingId: m.usual,
-		Date: nine(), Dropped: dropped, SubstituteId: substitute}))
+		Date: nine(), Dropped: dropped, SubstituteId: substitute, WasSubstituteId: m.stand}))
 }
 
 func (m *monday) quiet() {
@@ -687,7 +687,7 @@ func TestDecide_atTheSameTime(t *testing.T) {
 
 // back takes the dropped lesson back, on the page of a special day or, without one, on the view *Team*.
 func (m *monday) back(d string) error {
-	_, err := m.svc.SetOfferingCover(m.admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: d, OfferingId: m.usual, Date: nine()})
+	_, err := m.svc.SetOfferingCover(m.admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: d, OfferingId: m.usual, Date: nine(), WasDropped: true})
 	return err
 }
 
@@ -797,14 +797,15 @@ func TestDropped_reasonGone(t *testing.T) {
 			}
 			// Once more says nothing.
 			m.quiet()
-			if err := m.back(day); day == "" && err != nil || day != "" && status.Convert(err).Message() != "offering" || m.heard() != "0" {
+			if err := m.back(day); err != nil || m.heard() != "0" {
 				t.Errorf("once more: %v, %s notices", err, m.heard())
 			}
 		})
 	}
 }
 
-// The view *Team* still offers to take a dropped lesson back when its reason came back and somebody else let a substitute hold it: the click changes nothing.
+// The view *Team* and the page of the special day still offer to take a dropped lesson back when its reason came back and somebody else let a substitute hold it:
+// the click changes nothing.
 func TestBack_whileSomebodyStandsIn(t *testing.T) {
 	m := newMonday(t)
 	m.decide(m.day, true, "")
@@ -815,11 +816,38 @@ func TestBack_whileSomebodyStandsIn(t *testing.T) {
 	m.moved("08:00", "09:00")
 	m.decide(m.day, false, m.stand)
 	m.quiet()
-	if err := m.back(""); err != nil {
-		t.Fatal(err)
+	for name, day := range map[string]string{"the view Team": "", "the special day": m.day.Id} {
+		if err := m.back(day); err != nil {
+			t.Fatal(err)
+		}
+		if a, b := m.state(), m.heard(); a != "covered stands in Anna" || b != "0" {
+			t.Errorf("%s: %s, %s notices", name, a, b)
+		}
 	}
-	if a, b := m.state(), m.heard(); a != "covered stands in Anna" || b != "0" {
-		t.Errorf("%s, %s notices", a, b)
+}
+
+// The page of the special day shows somebody who stands in, and by now it is somebody else, or the lesson is dropped: taking her back changes nothing. Whom the page
+// shows is taken back.
+func TestBack_aSubstitute(t *testing.T) {
+	for name, x := range map[string]struct {
+		since func(m *monday)
+		state string
+		told  string
+	}{
+		"as shown":      {func(*monday) {}, "Anna", "cover gone 08:30–09:30"},
+		"somebody else": {func(m *monday) { m.decide(m.day, false, m.other) }, "covered Anna", ""},
+		"dropped":       {func(m *monday) { m.decide(m.day, true, "") }, "dropped", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := newMonday(t)
+			m.decide(m.day, false, m.stand)
+			x.since(m)
+			m.quiet()
+			m.decide(m.day, false, "")
+			if a, b := m.state(), m.told(m.stand); a != x.state || b != x.told || (b == "") != (m.heard() == "0") {
+				t.Errorf("%s, she heard %q, %s notices", a, b, m.heard())
+			}
+		})
 	}
 }
 
@@ -832,9 +860,10 @@ func TestSetOfferingCover_withoutASpecialDay(t *testing.T) {
 	}{
 		"dropped":           {&epochsv1.SetOfferingCoverRequest{OfferingId: m.usual, Dropped: true}, "special_day"},
 		"a substitute":      {&epochsv1.SetOfferingCoverRequest{OfferingId: m.usual, SubstituteId: m.stand}, "special_day"},
+		"a substitute gone": {&epochsv1.SetOfferingCoverRequest{OfferingId: m.usual, WasSubstituteId: m.stand}, "special_day"},
 		"no offering":       {&epochsv1.SetOfferingCoverRequest{}, "offering"},
-		"an unknown one":    {&epochsv1.SetOfferingCoverRequest{OfferingId: uuid.New().String()}, "offering"},
-		"nothing to change": {&epochsv1.SetOfferingCoverRequest{OfferingId: m.usual}, ""},
+		"an unknown one":    {&epochsv1.SetOfferingCoverRequest{OfferingId: uuid.New().String(), WasDropped: true}, "offering"},
+		"nothing to change": {&epochsv1.SetOfferingCoverRequest{OfferingId: m.usual, WasDropped: true}, ""},
 	} {
 		x.req.IdempotencyKey, x.req.Date = key(), nine()
 		if _, err := m.svc.SetOfferingCover(m.admin, x.req); status.Convert(err).Message() != x.want {
@@ -852,7 +881,7 @@ func (m *monday) moved(start, end string) {
 }
 
 // Somebody was asked to stand in and the time of the offering changed, so it does not fit any more. Whoever decides anew tells her that she does not stand in, at the time
-// she was told, on both ways; whoever stays hears only the new time.
+// she was told, on both ways; whoever stays hears only the new time. There is nothing left to take back.
 func TestReplaced_whoDidNotFitAnyMore(t *testing.T) {
 	entries := func(m *monday, user string) string {
 		return m.id(`SELECT coalesce(string_agg(CASE WHEN position('08:45' IN encode(payload, 'escape')) > 0 THEN 'new' ELSE 'old' END, ' ' ORDER BY notification_id), '') FROM notifications
@@ -869,7 +898,7 @@ func TestReplaced_whoDidNotFitAnyMore(t *testing.T) {
 	}{
 		"a decision by a decision": {func(m *monday) { m.decide(m.day, false, m.stand) }, func(m *monday) { m.decide(m.day, false, m.other) }, "cover gone 08:30–09:30", "cover 08:45–09:45", "", ""},
 		"a decision by dropping":   {func(m *monday) { m.decide(m.day, false, m.stand) }, func(m *monday) { m.decide(m.day, true, "") }, "cover gone 08:30–09:30", "", "", ""},
-		"a decision taken back":    {func(m *monday) { m.decide(m.day, false, m.stand) }, func(m *monday) { m.decide(m.day, false, "") }, "cover gone 08:30–09:30", "", "", ""},
+		"a decision taken back":    {func(m *monday) { m.decide(m.day, false, m.stand) }, func(m *monday) { m.decide(m.day, false, "") }, "", "", "", ""},
 		"a decision, the same one": {func(m *monday) { m.decide(m.day, false, m.stand) }, func(m *monday) { m.decide(m.day, false, m.stand) }, "cover 08:45–09:45", "", "", ""},
 		"a decision by an entry":   {func(m *monday) { m.decide(m.day, false, m.stand) }, func(m *monday) { m.entered(m.other) }, "", "", "old", "new"},
 		"an entry by an entry":     {func(m *monday) { m.entered(m.stand) }, func(m *monday) { m.entered(m.other) }, "", "", "old", "new"},

@@ -1081,8 +1081,8 @@ func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 
 // Withdraw removes an enrolment. Inside the enrolment window the student, her guardian or staff remove it at once;
 // after the window the rule is the coach's (PROFILES §3, *Soft Rules and Their Owners*): the answer lists the warning
-// WINDOW_CLOSED and removes nothing, the student or guardian sends the removal to the coach as a request (slice
-// 2D.4; UJ-15.E2), and the coach or the school admin removes it with a reason. A pending enrolment holds no place and
+// WINDOW_CLOSED and removes nothing, the page says whom to talk to (UJ-15.E2), and the coach or the school admin removes
+// it with a reason. A pending enrolment holds no place and
 // goes at any time; a plan the coach confirmed is binding for the student and her guardians (plan_confirmed).
 func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (*epochsv1.WithdrawResponse, error) {
 	p, err := principal(ctx)

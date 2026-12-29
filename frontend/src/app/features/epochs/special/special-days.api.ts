@@ -1,7 +1,6 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
-import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import {
   GetSpecialDayResponse,
   GetSpecialWeekResponse,
@@ -138,13 +137,15 @@ export class SpecialDaysApi {
     });
   }
 
-  /** What happens to a usual offering on a day: dropped, somebody stands in, or neither, which takes the decision back. */
+  /** What happens to a usual offering on a day: dropped, somebody stands in, or neither, which takes back what the page shows and nothing newer. */
   cover(
     specialDayId: string,
-    { offeringId, date }: { offeringId: string; date?: LocalDate },
+    shown: Pick<SpecialClash, 'offeringId' | 'date' | 'dropped' | 'substituteId'>,
     { dropped = false, substituteId = '' }: { dropped?: boolean; substituteId?: string },
   ): Promise<SpecialClash[]> {
-    const input = { specialDayId, offeringId, date, dropped, substituteId };
+    const { offeringId, date } = shown;
+    const was = { wasDropped: shown.dropped, wasSubstituteId: shown.substituteId };
+    const input = { specialDayId, offeringId, date, dropped, substituteId, ...was };
     const { setOfferingCover } = this.service.methods;
     return this.send({ cover: input }, async (idempotencyKey) => {
       const request = { idempotencyKey, ...input };

@@ -68,7 +68,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Unlock another level for several students in one step (the coach in *Coachees* for own coachees, the office in *Klassen und Coaches* for a class; for the current school year, `REQ-CUST-ACAD-044`) | – | – | – | ◐ own coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Cancel an offering with enrolments (the draw is a job, nobody runs it) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Enrol several students at once (*Schülerinnen und Schüler hinzufügen*, *Ganze Klasse hinzufügen*, `REQ-CUST-ACAD-027`) | – | – | – | ◐ class teacher: students of the own class into any offering; coach: own coachees into any offering (also as a deputy); teacher of the offering: any students into own offerings | – | – | – | – | – | – | ✓ | – | – | – |
-| Enrolment overview; reminder | – | – | – | R overview | – | R overview | – | – | – | – | ✓ | – | – | – |
+| Enrolment overview | – | – | – | R overview | – | R overview | – | – | – | – | ✓ | – | – | – |
 | Participant lists and control sheet (view, PDF) | – | – | – | R every offering, with the control sheet | ◐ window | R | – | – | – | – | ✓ | – | – | – |
 | Day sheet *Tagblatt* (PDF) | – | – | – | R | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Marking *nicht da* (per child, day and window) | – | – | – | ◐ every child of the own site and level (a pair: where the staff plan has the teacher on any day of the week), own offerings' participants and own coachees; also a mark of somebody else (`REQ-CUST-ACAD-035`) | – | ✓ | – | – | – | – | ✓ | – | – | – |
