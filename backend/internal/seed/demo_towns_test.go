@@ -48,7 +48,6 @@ func checkTowns(t *testing.T, pool *pgxpool.Pool) {
 	}
 	checkLevelsAndBlockGrids(t, pool)
 	checkDemoSettings(t, pool)
-	checkTravelTime(t, pool)
 	checkCatalogOfEveryStudent(t, pool)
 	// REQ-CUST-ACAD-051: the Basisstufe and the Mittelstufe get a feedback, the Oberstufe keeps its completion sheets.
 	if got := scalar[string](t, pool, `SELECT string_agg(l.name || '=' || e.mode, ', ' ORDER BY l.grade_from) FROM level_evaluations e
@@ -59,19 +58,6 @@ func checkTowns(t *testing.T, pool *pgxpool.Pool) {
 	if got := scalar[string](t, pool, `SELECT string_agg(l.name || '=' || b.from_ws || '-' || b.to_ws, ', ' ORDER BY l.grade_from) FROM level_workload_bands b
 		JOIN school_levels l ON l.level_id = b.level_id`); got != "Basisstufe=3.0-8.0, Mittelstufe=3.0-8.0" {
 		t.Errorf("the weekly hours of the levels of the demo: %s", got)
-	}
-}
-
-// REQ-CUST-ACAD-050 (run by checkTowns): the demo has exactly one travel time, between its two towns.
-func checkTravelTime(t *testing.T, pool *pgxpool.Pool) {
-	t.Helper()
-	if n := scalar[int](t, pool, `SELECT count(*) FROM site_travel`); n != 1 {
-		t.Fatalf("site_travel has %d rows, want 1", n)
-	}
-	n := scalar[int](t, pool, `SELECT count(*) FROM site_travel t JOIN sites a ON a.site_id = t.site_a JOIN sites b ON b.site_id = t.site_b
-		WHERE t.minutes = $3 AND a.name IN ($1, $2) AND b.name IN ($1, $2) AND a.site_id <> b.site_id`, seed.GridSites[0], seed.GridSites[1], seed.TravelMinutes)
-	if n != 1 {
-		t.Fatalf("no travel time of %d minutes between %v", seed.TravelMinutes, seed.GridSites)
 	}
 }
 

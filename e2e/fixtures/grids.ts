@@ -29,7 +29,6 @@ export async function setUpSites(rpc: RawRpc): Promise<void> {
           sites: names.sites.map((s) => ({ id: '', name: s.name, inUse: false })),
           classes: [],
           rooms: [],
-          travel: [],
         },
       },
     }),
@@ -49,7 +48,6 @@ export async function setUpSites(rpc: RawRpc): Promise<void> {
             .filter((c) => names.secondSiteClasses.some((p) => p.name === c.name))
             .map((c) => ({ id: c.id, siteId: second.id, fromSiteId: '' })),
           rooms: rooms.map((r) => ({ id: r.id, siteId: second.id, fromSiteId: '' })),
-          travel: [],
         },
       },
     }),

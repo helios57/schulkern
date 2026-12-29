@@ -123,7 +123,7 @@ export async function moveClass(admin: Page, server: Server, className: string, 
         expectedVersion: settings!.version,
         section: {
           $case: 'sites',
-          sites: { sites: settings!.sites, classes: [{ id, siteId, fromSiteId: '' }], rooms: [], travel: [] },
+          sites: { sites: settings!.sites, classes: [{ id, siteId, fromSiteId: '' }], rooms: [] },
         },
       }),
     );

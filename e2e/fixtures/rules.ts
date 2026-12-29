@@ -67,7 +67,6 @@ export async function moveClass(rpc: RawRpc, className: string, siteName: string
           sites: settings.sites,
           classes: [{ id: cls.id, siteId: site.id, fromSiteId: '' }],
           rooms: [],
-          travel: [],
         },
       },
     }),

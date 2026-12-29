@@ -211,10 +211,6 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	if err := y.plans(eps, all, accounts[Nora.Persona]); err != nil {
 		return err
 	}
-	// The towns lie TravelMinutes apart (REQ-CUST-ACAD-050); set after the plans, so the demo's own picks stay as planned.
-	if err := y.travel(ctx); err != nil {
-		return err
-	}
 	if err := y.lunch(accounts); err != nil {
 		return fmt.Errorf("lunch: %w", err)
 	}

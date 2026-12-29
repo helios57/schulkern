@@ -47,7 +47,7 @@ describe('a save of the settings on a server that moved on', () => {
     idempotencyKey: 'k',
     section: {
       $case: 'sites' as const,
-      sites: { sites: sites.map((s) => ({ ...s, inUse: false })), classes, rooms, travel: [] },
+      sites: { sites: sites.map((s) => ({ ...s, inUse: false })), classes, rooms },
     },
   });
 

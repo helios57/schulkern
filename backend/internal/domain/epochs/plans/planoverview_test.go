@@ -660,3 +660,23 @@ func TestPlanOverview_free(t *testing.T) {
 		t.Errorf("no UUID: %v", err)
 	}
 }
+
+// offerOn creates an offering with its own time in a room of a time grid (empty: the default grid), releases it with the reason (none:
+// the release may be held back by a warning) and returns its ID and the release response.
+func (s *site) offerOn(module string, weekday int, start, end, room, grid, reason string) (string, *epochsv1.ReleaseOfferingResponse) {
+	s.t.Helper()
+	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(),
+		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE title = $1`, module),
+		ModuleId:  s.id(`SELECT module_id::text FROM modules WHERE title = $1`, module),
+		Fields: &epochsv1.OfferingFields{EpochId: s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`),
+			Weekday: int32(weekday), OwnStart: start, OwnEnd: end, RoomId: room, GridId: grid}})
+	if err != nil {
+		s.t.Fatalf("own time %s: %v", module, err)
+	}
+	rel, err := s.off.ReleaseOffering(admin, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: made.Offering.Id, OverrideReason: reason})
+	if err != nil {
+		s.t.Fatalf("release %s: %v", module, err)
+	}
+	return made.Offering.Id, rel
+}

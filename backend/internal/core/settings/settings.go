@@ -155,8 +155,6 @@ type All struct {
 	Rooms    []Room
 	Subjects []Subject
 	Windows  []TimeWindow
-	// Travel is the travel time between sites in minutes, a pair without an entry is 0 (slice 2E.9).
-	Travel []Travel
 	// Grids are the time grids, the default grid first (slice 2D.10).
 	Grids []Grid
 	// Levels and GradeLabels are the school's levels in the order of their grades and the own labels of

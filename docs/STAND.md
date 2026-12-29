@@ -115,7 +115,6 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Jede Person wählt, ob sie Benachrichtigungen einzeln oder als tägliche Zusammenfassung bekommt.
 - Der Modulkatalog lässt sich aus einer Datei einlesen.
 - Module und Angebote lassen sich auf eine Stufe an einem Standort eingrenzen; vorgewählt ist die Stufe der eigenen Klasse.
-- Die Schulleitung gibt für jedes Paar von Standorten die Reisezeit in Minuten an. Ist die Pause zwischen zwei Angeboten an verschiedenen Standorten kürzer, gibt es eine Warnung, nie eine Sperre.
 - Die Schulleitung legt in den Einstellungen die Stufen der Schule selbst fest (zum Beispiel Unterstufe, Mittelstufe, Oberstufe mit ihren Klassenstufen, bei Bedarf mit eigenen Bezeichnungen, auf Wunsch mit einem Klick *1H* bis *11H*) und erstellt, benennt und archiviert Klassen selbst, auch ohne Import; eine umbenannte Klasse behält ihren Namen nach dem nächsten Import.
 - Eigene Zeitraster pro Standort und Stufe: Jede Schüler:in sieht im Epochenplan das Raster ihres Standorts und ihrer Stufe und nur dessen Angebote. Pro Raster gibt es eigene Arten von Angeboten mit selbst gewählten Namen und Farben. Eine Schule ohne Standorte und Stufen merkt davon nichts.
 - Coach und Schulleitung ändern die Stufe eines Kindes für das laufende Schuljahr von Hand; Coach, Büro und Schulleitung schalten für einzelne Kinder die Angebote einer anderen Stufe am selben Standort bis Ende Schuljahr frei.

@@ -16,7 +16,6 @@ function part(s: SchoolSettings, what: SavedPart): unknown {
     return [
       s.sites.map((x) => [x.id, x.name]),
       s.rooms.filter((r) => what.sitesWithRooms.includes(r.id)).map((r) => [r.id, r.siteId]),
-      s.siteTravel.map((t) => [t.siteA, t.siteB, t.minutes]),
     ];
   }
   if (typeof what === 'object') {
@@ -62,7 +61,7 @@ function part(s: SchoolSettings, what: SavedPart): unknown {
 }
 
 /**
- * The part a save of a card replaces. The card *Standorte* replaces the sites, the travel times and the place of the rooms
+ * The part a save of a card replaces. The card *Standorte* replaces the sites and the place of the rooms
  * this admin moves; a room that is gone meanwhile is no reason to refuse the rest.
  */
 export function partOf(section: NonNullable<SaveSchoolSettingsRequest['section']>, now: SchoolSettings): SavedPart {

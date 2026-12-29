@@ -308,7 +308,6 @@ func Export() []byte {
 		Grids             []gridDef   `json:"grids"`
 		Oberstufe         gridDef     `json:"oberstufe"`
 		ClashGrid         string      `json:"clashGrid"`
-		TravelMinutes     int         `json:"travelMinutes"`
 		// What the public demo school has from the start (demo_towns.go, wish #166): its levels and the four grids of the Basisstufe and
 		// the Mittelstufe, with their windows on a Monday (six) and on a Wednesday (the first four).
 		DemoLevels []gridLevel `json:"demoLevels"`
@@ -328,7 +327,7 @@ func Export() []byte {
 		}
 		return out
 	}
-	gx := gridsExport{DefaultName: DefaultGridName, Sites: names(GridSites), SecondSiteClasses: names(SecondSiteClasses), SecondSiteRooms: names(SecondSiteRooms), ClashGrid: ClashGrid, TravelMinutes: TravelMinutes,
+	gx := gridsExport{DefaultName: DefaultGridName, Sites: names(GridSites), SecondSiteClasses: names(SecondSiteClasses), SecondSiteRooms: names(SecondSiteRooms), ClashGrid: ClashGrid,
 		NarrowMittelstufe: gridLevel{NarrowMittelstufe.Name, NarrowMittelstufe.From, NarrowMittelstufe.To}}
 	for _, l := range GridLevels {
 		gx.Levels = append(gx.Levels, gridLevel{l.Name, l.From, l.To})

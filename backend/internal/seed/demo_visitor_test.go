@@ -75,7 +75,6 @@ var visitorSettings = [][2]string{
 	{"staff_places", `DELETE FROM staff_places`},
 	{"date_letter_receipts", `DELETE FROM date_letter_receipts`},
 	{"sites", `INSERT INTO sites (name) VALUES ('Neuer Standort')`},
-	{"site_travel", `UPDATE site_travel SET minutes = 599`},
 	{"rooms", `INSERT INTO rooms (name) VALUES ('Neues Zimmer')`},
 	{"subjects", `INSERT INTO subjects (name, prefix) VALUES ('Neues Fach', 'XYZ')`},
 	{"school_levels", `UPDATE school_levels SET name = 'Neue Stufe' WHERE name = 'Mittelstufe'`},

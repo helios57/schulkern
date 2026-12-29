@@ -397,8 +397,6 @@ export interface SchoolSettings {
   canCreateNextYear: boolean;
   /** Who may use personal API keys (slice 1D.20; REQ-CUST-GOV-031). */
   apiAccess: ApiAccess;
-  /** The travel times between sites that are above 0 (slice 2E.9); a pair that is missing is 0. */
-  siteTravel: SiteTravel[];
   /** The offered languages and the default one (slice 5A.3). */
   languages:
     | LanguageSettings
@@ -476,19 +474,6 @@ export interface SiteAssignment {
   fromSiteId: string;
 }
 
-/**
- * The travel time between two sites in minutes (slice 2E.9; REQ-CUST-ACAD-050). A gap on one day between two offerings at the two
- * sites that is shorter than this is the warning CLASH of an enrolment and TEACHER_BUSY of a teacher's offerings; never a block.
- */
-export interface SiteTravel {
-  /** The ID of one saved site. */
-  siteA: string;
-  /** The ID of the other saved site, not the same as site_a. */
-  siteB: string;
-  /** The minutes, 0 (no entry) to 600. A pair is listed once, in either order. */
-  minutes: number;
-}
-
 /** The sites, and the classes and rooms that move to another (saved) site. */
 export interface SiteList {
   /**
@@ -500,12 +485,6 @@ export interface SiteList {
   classes: SiteAssignment[];
   /** The rooms that move to another saved site. */
   rooms: SiteAssignment[];
-  /**
-   * The travel times between the saved sites, saved whole: a pair missing from the list or set to 0 is removed (slice 2E.9).
-   * INVALID_ARGUMENT "site_travel" (the same site twice, or minutes outside 0-600), "site_travel_duplicate" (a pair twice) and
-   * "site_unknown" (a site that is not saved: a new site gets its travel times in a second save).
-   */
-  travel: SiteTravel[];
 }
 
 /** Asks for the school's settings as they are now; it has no fields. */
@@ -2836,7 +2815,6 @@ function createBaseSchoolSettings(): SchoolSettings {
     nextCalendar: undefined,
     canCreateNextYear: false,
     apiAccess: 0,
-    siteTravel: [],
     languages: undefined,
     reach: undefined,
     coDecideGrade: 0,
@@ -2893,9 +2871,6 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     if (message.apiAccess !== 0) {
       writer.uint32(120).int32(message.apiAccess);
-    }
-    for (const v of message.siteTravel) {
-      SiteTravel.encode(v!, writer.uint32(130).fork()).join();
     }
     if (message.languages !== undefined) {
       LanguageSettings.encode(message.languages, writer.uint32(162).fork()).join();
@@ -3046,14 +3021,6 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.apiAccess = reader.int32() as any;
             continue;
           }
-          case 16: {
-            if (tag !== 130) {
-              break;
-            }
-
-            message.siteTravel.push(SiteTravel.decode(reader, reader.uint32()));
-            continue;
-          }
           case 20: {
             if (tag !== 162) {
               break;
@@ -3166,11 +3133,6 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : isSet(object.api_access)
         ? apiAccessFromJSON(object.api_access)
         : 0,
-      siteTravel: globalThis.Array.isArray(object?.siteTravel)
-        ? object.siteTravel.map((e: any) => SiteTravel.fromJSON(e))
-        : globalThis.Array.isArray(object?.site_travel)
-        ? object.site_travel.map((e: any) => SiteTravel.fromJSON(e))
-        : [],
       languages: isSet(object.languages) ? LanguageSettings.fromJSON(object.languages) : undefined,
       reach: isSet(object.reach) ? SettingsReach.fromJSON(object.reach) : undefined,
       coDecideGrade: isSet(object.coDecideGrade)
@@ -3241,9 +3203,6 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.apiAccess !== 0) {
       obj.apiAccess = apiAccessToJSON(message.apiAccess);
     }
-    if (message.siteTravel?.length) {
-      obj.siteTravel = message.siteTravel.map((e) => SiteTravel.toJSON(e));
-    }
     if (message.languages !== undefined) {
       obj.languages = LanguageSettings.toJSON(message.languages);
     }
@@ -3295,7 +3254,6 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
       : undefined;
     message.canCreateNextYear = object.canCreateNextYear ?? false;
     message.apiAccess = object.apiAccess ?? 0;
-    message.siteTravel = object.siteTravel?.map((e) => SiteTravel.fromPartial(e)) || [];
     message.languages = (object.languages !== undefined && object.languages !== null)
       ? LanguageSettings.fromPartial(object.languages)
       : undefined;
@@ -3813,117 +3771,8 @@ export const SiteAssignment: MessageFns<SiteAssignment> = {
   },
 };
 
-function createBaseSiteTravel(): SiteTravel {
-  return { siteA: "", siteB: "", minutes: 0 };
-}
-
-export const SiteTravel: MessageFns<SiteTravel> = {
-  encode(message: SiteTravel, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.siteA !== "") {
-      writer.uint32(10).string(message.siteA);
-    }
-    if (message.siteB !== "") {
-      writer.uint32(18).string(message.siteB);
-    }
-    if (message.minutes !== 0) {
-      writer.uint32(24).int32(message.minutes);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SiteTravel {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSiteTravel();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.siteA = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.siteB = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.minutes = reader.int32();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SiteTravel {
-    return {
-      siteA: isSet(object.siteA)
-        ? globalThis.String(object.siteA)
-        : isSet(object.site_a)
-        ? globalThis.String(object.site_a)
-        : "",
-      siteB: isSet(object.siteB)
-        ? globalThis.String(object.siteB)
-        : isSet(object.site_b)
-        ? globalThis.String(object.site_b)
-        : "",
-      minutes: isSet(object.minutes) ? globalThis.Number(object.minutes) : 0,
-    };
-  },
-
-  toJSON(message: SiteTravel): unknown {
-    const obj: any = {};
-    if (message.siteA !== "") {
-      obj.siteA = message.siteA;
-    }
-    if (message.siteB !== "") {
-      obj.siteB = message.siteB;
-    }
-    if (message.minutes !== 0) {
-      obj.minutes = Math.round(message.minutes);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SiteTravel>): SiteTravel {
-    return SiteTravel.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SiteTravel>): SiteTravel {
-    const message = createBaseSiteTravel();
-    message.siteA = object.siteA ?? "";
-    message.siteB = object.siteB ?? "";
-    message.minutes = object.minutes ?? 0;
-    return message;
-  },
-};
-
 function createBaseSiteList(): SiteList {
-  return { sites: [], classes: [], rooms: [], travel: [] };
+  return { sites: [], classes: [], rooms: [] };
 }
 
 export const SiteList: MessageFns<SiteList> = {
@@ -3936,9 +3785,6 @@ export const SiteList: MessageFns<SiteList> = {
     }
     for (const v of message.rooms) {
       SiteAssignment.encode(v!, writer.uint32(26).fork()).join();
-    }
-    for (const v of message.travel) {
-      SiteTravel.encode(v!, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -3980,14 +3826,6 @@ export const SiteList: MessageFns<SiteList> = {
             message.rooms.push(SiteAssignment.decode(reader, reader.uint32()));
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.travel.push(SiteTravel.decode(reader, reader.uint32()));
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4007,7 +3845,6 @@ export const SiteList: MessageFns<SiteList> = {
         ? object.classes.map((e: any) => SiteAssignment.fromJSON(e))
         : [],
       rooms: globalThis.Array.isArray(object?.rooms) ? object.rooms.map((e: any) => SiteAssignment.fromJSON(e)) : [],
-      travel: globalThis.Array.isArray(object?.travel) ? object.travel.map((e: any) => SiteTravel.fromJSON(e)) : [],
     };
   },
 
@@ -4022,9 +3859,6 @@ export const SiteList: MessageFns<SiteList> = {
     if (message.rooms?.length) {
       obj.rooms = message.rooms.map((e) => SiteAssignment.toJSON(e));
     }
-    if (message.travel?.length) {
-      obj.travel = message.travel.map((e) => SiteTravel.toJSON(e));
-    }
     return obj;
   },
 
@@ -4036,7 +3870,6 @@ export const SiteList: MessageFns<SiteList> = {
     message.sites = object.sites?.map((e) => Site.fromPartial(e)) || [];
     message.classes = object.classes?.map((e) => SiteAssignment.fromPartial(e)) || [];
     message.rooms = object.rooms?.map((e) => SiteAssignment.fromPartial(e)) || [];
-    message.travel = object.travel?.map((e) => SiteTravel.fromPartial(e)) || [];
     return message;
   },
 };
