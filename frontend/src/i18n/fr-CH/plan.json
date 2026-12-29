@@ -23,6 +23,7 @@
   "closed": "L'inscription est fermée. Tu vois les offres ; tu ne peux plus modifier le plan seul.",
   "closed.coach": "Le délai d'inscription est passé. Pour une modification, adresse-toi au coach.",
   "closed.office": "Le délai d'inscription est passé. Pour une modification, adresse-toi au secrétariat.",
+  "closed.staff": "Le délai d'inscription est passé. Pour une modification, adresse-toi au coach ou à l'administration scolaire.",
   "intro": "Choisis un module dans chaque créneau. Tu vois toutes les offres qui ont lieu dans ce créneau.",
   "legend": "Symboles",
   "legend.waiting": "en attente (place ou décision)",

@@ -339,7 +339,7 @@
   }
 }
 
-@if (canPick() && removed().length > 0) {
+@if (canRemove() && removed().length > 0) {
   <sk-removed-toast [titles]="removed()" />
 }
 

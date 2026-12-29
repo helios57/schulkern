@@ -292,7 +292,7 @@ const (
 	outcomeTrialRemoved  = "trial_removed"
 )
 
-// onTrialDecided writes the audit row and the notice of a trial that staff enrolled definitively, removed or brought back: the student's circle
+// onTrialDecided writes the audit row and the notice of a trial that staff enrolled definitively or removed: the student's circle
 // (herself, her guardians with custody or academic view, her coach) and the offering's teachers are told who acted, never the
 // actor (PROFILES §3, "Changes and who is informed"). warned: a warning of the enrolment was accepted in the same step.
 func (s *Service) onTrialDecided(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, outcome string, warned bool) error {

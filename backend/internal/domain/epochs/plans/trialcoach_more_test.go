@@ -10,6 +10,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -26,6 +27,10 @@ func TestCoachReminderRenderers(t *testing.T) {
 		trial := r[plans.KindTrialUndecided].Render(l, notify.View{Params: notify.Params{Before: "2", After: "Jonas Flury (Handarbeit)", Subject: "e1"}, RelatedID: "s1"})
 		if !strings.Contains(trial.What, "Jonas Flury (Handarbeit)") || trial.Link != "/coachees?epoch=e1&student=s1" {
 			t.Fatalf("%s: %+v", l, trial)
+		}
+		admin := notify.View{Params: notify.Params{Before: "2", After: "Jonas Flury (Handarbeit)", Message: "o1", Subject: "e1"}, RelatedID: "s1", Reader: authz.Subject{Roles: authz.RoleSchoolAdmin}}
+		if got := r[plans.KindTrialUndecided].Render(l, admin).Link; got != "/modules/offering/o1" {
+			t.Fatalf("the school admin decides the trial at %q", got)
 		}
 		many := r[plans.KindPlansUnconfirmed].Render(l, notify.View{Params: notify.Params{Before: "2|26.10.2026", After: "A, B, C", Message: "3", Subject: "e1"}})
 		one := r[plans.KindPlansUnconfirmed].Render(l, notify.View{Params: notify.Params{Before: "2|26.10.2026", After: "A", Message: "1", Subject: "e1"}})
@@ -403,6 +408,34 @@ func TestCoachReminders_onlyWhereSomethingIsOpen(t *testing.T) {
 	}
 	if w.noticeCount(plans.KindTrialUndecided, w.coach) != 1 || w.noticeCount(plans.KindTrialUndecided, w.outsider) != 0 {
 		t.Fatal("only the coach of the student is told of her trial")
+	}
+}
+
+// A child without a coach: her family cannot enrol her definitively after the window (REQ-CUST-ACAD-008), so the school admins, who can, hear of
+// her undecided trial; the secretary, who cannot, does not.
+func TestCoachReminders_aTrialWithoutACoach(t *testing.T) {
+	t.Parallel()
+	w := decideSite(t, 0)
+	ctx := context.Background()
+	epoch, _ := w.closes()
+	if _, err := w.trial(w.as(w.studentUser), w.offering, ""); err != nil {
+		t.Fatal(err)
+	}
+	w.mustExec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE student_id = $1::uuid`, w.student)
+	w.mustExec(`UPDATE classes SET class_teacher_user_id = NULL WHERE class_id IN (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid)`, w.student)
+	e, err := catalog.Get(ctx, w.pool, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := catalog.TrialReminderAt(e.Dates)
+	w.clock.Set(at.Add(time.Hour))
+	if err := w.svc.TrialReminderJob(ctx, jobs.Job{Payload: jobPayload(t, w.site, epoch, at)}); err != nil {
+		t.Fatal(err)
+	}
+	admins := w.count(`SELECT count(*) FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE'`, int32(authz.RoleSchoolAdmin))
+	told := w.count(`SELECT count(*) FROM notifications n JOIN users u USING (user_id) WHERE n.kind = $1 AND u.roles & $2 <> 0`, plans.KindTrialUndecided, int32(authz.RoleSchoolAdmin))
+	if all := w.count(`SELECT count(*) FROM notifications WHERE kind = $1`, plans.KindTrialUndecided); admins == 0 || told != admins || all != admins {
+		t.Fatalf("%d notices, %d to the %d school admins", all, told, admins)
 	}
 }
 

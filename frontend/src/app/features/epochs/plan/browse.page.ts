@@ -326,10 +326,9 @@ export class BrowsePage {
         (error: unknown) => console.warn('the timetable setting did not load', error),
       );
     });
-    // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
-    // window opened again later shows no old *Rückgängig* (slice 2D.8).
+    // The toast of a removal goes for good once the plan is bound: a plan sent back later shows no old removal (slice 2D.8).
     effect(() => {
-      if (!this.canPick()) untracked(() => this.removed.set([]));
+      if (!this.canRemove()) untracked(() => this.removed.set([]));
     });
     effect(() => {
       const request = toRequest(this.filters());

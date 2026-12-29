@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -83,6 +84,7 @@ func (s *Service) reminderJob(ctx context.Context, job jobs.Job, kind string, at
 // coachee is a student of a coach with what the reminder says of her.
 type coachee struct {
 	id, name, detail string
+	offering         string // of an undecided trial
 }
 
 // byCoach groups coachees by their coach of the day (the coach of the enrolment, else the class teacher), coaches in a fixed order.
@@ -99,6 +101,20 @@ func (b *byCoach) add(coach string, c coachee) {
 		b.order = append(b.order, coach)
 	}
 	b.list[coach] = append(b.list[coach], c)
+}
+
+// addFor gives the children without a coach to everyone with one of the roles.
+func (b *byCoach) addFor(ctx context.Context, tx pgx.Tx, now time.Time, roles authz.Role, alone []coachee) error {
+	if len(alone) == 0 {
+		return nil
+	}
+	users, err := withRole(ctx, tx, now, roles)
+	for _, u := range users {
+		for _, c := range alone {
+			b.add(u, c)
+		}
+	}
+	return err
 }
 
 // remind writes the notice to each coach and her deputy of the day, never twice to one person, and tells their pages.
@@ -159,17 +175,17 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, now time.Time, kind str
 	return nil
 }
 
-// trialReminder tells each coach of the active trials of her coachees in the epoch (CONFIRMED with the trial flag).
+// trialReminder tells each coach of the active trials of her coachees in the epoch (CONFIRMED with the trial flag), and the school admin of those
+// of a child without a coach: the window is over, so her family cannot enrol her definitively any more.
 func (s *Service) trialReminder(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.Epoch) error {
 	rows, err := tx.Query(ctx, `
-		SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text, st.student_id::text, st.first_name || ' ' || st.last_name,
-		       m.title || coalesce(' · ' || o.group_label, '')
+		SELECT coalesce(coalesce(se.coach_user_id, c.class_teacher_user_id)::text, ''), st.student_id::text, st.first_name || ' ' || st.last_name,
+		       m.title || coalesce(' · ' || o.group_label, ''), o.offering_id::text
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		JOIN classes c ON c.class_id = se.class_id
 		WHERE pl.epoch_id = $1::uuid AND en.trial AND en.status = 'CONFIRMED'
-		  AND coalesce(se.coach_user_id, c.class_teacher_user_id) IS NOT NULL
 		ORDER BY 1, st.last_name, st.first_name, st.student_id, m.title`, e.ID, catalog.Day(now).Format(time.DateOnly))
 	if err != nil {
 		return err
@@ -177,10 +193,18 @@ func (s *Service) trialReminder(ctx context.Context, tx pgx.Tx, now time.Time, e
 	var groups byCoach
 	var coach string
 	var c coachee
-	if _, err := pgx.ForEachRow(rows, []any{&coach, &c.id, &c.name, &c.detail}, func() error {
-		groups.add(coach, c)
+	var alone []coachee
+	if _, err := pgx.ForEachRow(rows, []any{&coach, &c.id, &c.name, &c.detail, &c.offering}, func() error {
+		if coach == "" {
+			alone = append(alone, c)
+		} else {
+			groups.add(coach, c)
+		}
 		return nil
 	}); err != nil {
+		return err
+	}
+	if err := groups.addFor(ctx, tx, now, authz.RoleSchoolAdmin, alone); err != nil {
 		return err
 	}
 	return s.remind(ctx, tx, now, KindTrialUndecided, groups, func(list []coachee) notify.Params {
@@ -188,7 +212,11 @@ func (s *Service) trialReminder(ctx context.Context, tx pgx.Tx, now time.Time, e
 		for i, x := range list {
 			parts[i] = x.name + " (" + x.detail + ")"
 		}
-		return notify.Params{Before: fmt.Sprint(e.Number), After: strings.Join(parts, ", "), Subject: e.ID}
+		p := notify.Params{Before: fmt.Sprint(e.Number), After: strings.Join(parts, ", "), Subject: e.ID}
+		if len(list) == 1 {
+			p.Message = list[0].offering
+		}
+		return p
 	})
 }
 
@@ -229,16 +257,8 @@ func (s *Service) planReminder(ctx context.Context, tx pgx.Tx, now time.Time, e 
 	if _, err := pgx.ForEachRow(rows, []any{&c.id, &c.name}, func() error { alone = append(alone, c); return nil }); err != nil {
 		return err
 	}
-	if len(alone) > 0 {
-		office, err := officeOf(ctx, tx, now)
-		if err != nil {
-			return err
-		}
-		for _, u := range office {
-			for _, c := range alone {
-				groups.add(u, c)
-			}
-		}
+	if err := groups.addFor(ctx, tx, now, authz.Office, alone); err != nil {
+		return err
 	}
 	date := e.First.Format("02.01.2006")
 	return s.remind(ctx, tx, now, KindPlansUnconfirmed, groups, func(list []coachee) notify.Params {

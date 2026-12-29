@@ -6,7 +6,7 @@ import { expect, test } from '../../fixtures';
 import { option, showDay } from '../../fixtures/behalf';
 import { withRpc } from '../../fixtures/catalog';
 import { NORA, coachWorld } from '../../fixtures/coach';
-import { noticeTexts } from '../../fixtures/decide';
+import { noticeTexts, tryOut } from '../../fixtures/decide';
 import { loginStudents } from '../../fixtures/enrol-admin';
 import { signIn, signInByLink } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
@@ -46,6 +46,8 @@ test.describe('UJ-02 after the enrolment window', () => {
       );
       return ids.get('Mael Wyss')!;
     });
+    const sport = w.world.offerings['sport']!;
+    await tryOut(w.nora, server, sport);
     await server.clock.set('2026-10-09T18:00:00+02:00');
     await server.quiesce();
     await server.clock.set('2026-10-09T18:01:00+02:00');
@@ -60,6 +62,14 @@ test.describe('UJ-02 after the enrolment window', () => {
     await expect(w.nora.getByTestId('plan.closed')).toHaveText(ASK);
     for (const id of ['info.act', 'info.trial', 'info.warnings']) await expect(w.nora.getByTestId(id)).toHaveCount(0);
     await shot('UJ-02.E6', 'OfferingInfo', w.nora);
+    // Her trial is no longer hers to make definitive: the page names the coach, and she only takes it out.
+    await w.nora.goto(`/plan/offerings/${sport}`);
+    await expect(w.nora.getByTestId('info.state')).toHaveText('Schnuppern');
+    await expect(w.nora.getByTestId('plan.closed')).toHaveText(ASK);
+    await expect(w.nora.getByTestId('info.regular')).toHaveCount(0);
+    await w.nora.getByTestId('info.trial.remove').click();
+    await expect(w.nora.getByTestId('info.state')).toHaveCount(0);
+    await expect(w.nora.getByTestId('info.trial')).toHaveCount(0);
     await w.nora.goto('/plan/search');
     await expect(w.nora.getByTestId('plan.closed')).toHaveText(ASK);
     await w.nora.goto('/plan');

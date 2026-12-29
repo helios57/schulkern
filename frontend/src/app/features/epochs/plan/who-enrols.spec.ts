@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MyChild } from '../../../../gen/schulkern/core/v1/family';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -11,10 +12,12 @@ import { WhoEnrols } from './who-enrols';
 describe('who enrols', () => {
   let fixture: ComponentFixture<WhoEnrols>;
   let features = ['epochs', 'comm'];
+  let view = Role.ROLE_GUARDIAN;
   const leo = MyChild.fromPartial({ studentId: 'leo', firstName: 'Leo' });
 
   beforeEach(() => {
     features = ['epochs', 'comm'];
+    view = Role.ROLE_GUARDIAN;
     TestBed.configureTestingModule({
       imports: [WhoEnrols],
       providers: [
@@ -23,7 +26,7 @@ describe('who enrols', () => {
           provide: I18n,
           useValue: { t: (k: string, p?: Record<string, string>) => `${k} ${p?.['name'] ?? ''}`.trim() },
         },
-        { provide: SessionStore, useValue: { features: () => features } },
+        { provide: SessionStore, useValue: { features: () => features, view: () => view } },
       ],
     });
   });
@@ -67,6 +70,10 @@ describe('who enrols', () => {
     };
     expect(await closed('lukas')).toEqual(['plan.closed.coach', '/post/messages/new?student=leo&to=lukas']);
     expect(await closed('')).toEqual(['plan.closed.office', '']);
+    // The secretary enrols nobody then either: she is not sent to herself.
+    view = Role.ROLE_SECRETARY;
+    expect((await closed(''))[0]).toBe('plan.closed.staff');
+    expect((await closed('lukas'))[0]).toBe('plan.closed.staff');
   });
 
   it('offers no message for information only, to staff, or in a school without messages', async () => {

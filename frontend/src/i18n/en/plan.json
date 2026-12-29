@@ -23,6 +23,7 @@
   "closed": "Enrolment is closed. You see the offerings; you can no longer change the plan on your own.",
   "closed.coach": "The enrolment period is over. To change the plan, talk to the coach.",
   "closed.office": "The enrolment period is over. To change the plan, contact the school office.",
+  "closed.staff": "The enrolment period is over. To change the plan, talk to the coach or the school administrator.",
   "intro": "Choose one module in every time window. You see all offerings that take place in that window.",
   "legend": "Symbols",
   "legend.waiting": "waiting (place or decision)",

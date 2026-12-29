@@ -83,6 +83,28 @@ export async function enrolWithNote(page: Page, server: Server, offeringId: stri
   }
 }
 
+/** The person of the page tries an offering (*Schnuppern*); returns the ID of the trial enrolment. */
+export async function tryOut(page: Page, server: Server, offeringId: string): Promise<string> {
+  const rpc = await rawRpc(page.request, server.url);
+  try {
+    const got = await firstValueFrom(
+      rpc.transport.request(plans, plans.methods.enrol, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId: '',
+        offeringId,
+        replaceEnrolmentId: '',
+        studentNote: '',
+        alternativeOfferingId: '',
+        trial: true,
+      }),
+    );
+    expect(got.enrolment!.trial).toBe(true);
+    return got.enrolment!.id;
+  } finally {
+    rpc.close();
+  }
+}
+
 /** The enrolments waiting for the decision of the person of the page. */
 export async function waiting(page: Page, server: Server) {
   const rpc = await rawRpc(page.request, server.url);

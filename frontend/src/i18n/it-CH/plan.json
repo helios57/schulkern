@@ -23,6 +23,7 @@
   "closed": "L'iscrizione è chiusa. Vedi le offerte; non puoi più modificare il piano da solo.",
   "closed.coach": "Il termine d'iscrizione è scaduto. Per una modifica, rivolgiti al coach.",
   "closed.office": "Il termine d'iscrizione è scaduto. Per una modifica, rivolgiti alla segreteria.",
+  "closed.staff": "Il termine d'iscrizione è scaduto. Per una modifica, rivolgiti al coach o all'amministrazione scolastica.",
   "intro": "Scegli un modulo in ogni fascia oraria. Vedi tutte le offerte di quella fascia.",
   "legend": "Simboli",
   "legend.waiting": "in attesa (posto o decisione)",

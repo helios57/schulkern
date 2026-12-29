@@ -461,6 +461,51 @@ func TestMigration0166_onlyProvablyWaitingEntries(t *testing.T) {
 	}
 }
 
+// 0682: the one draw of a whole-year series stood under its first offering. Without the series an enrolment in a later offering names no run any more,
+// or it would read as moved there by the draw; one in the first offering and one the draw of another offering really moved keep theirs.
+func TestMigration0682_theDrawOfASeriesMovedNobody(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`ALTER TABLE draw_runs ADD COLUMN series_id uuid`)
+	exec(`ALTER TABLE module_offerings ADD COLUMN series_id uuid`)
+	exec(`CREATE TABLE offering_series (series_id uuid PRIMARY KEY)`)
+	exec(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+		SELECT (SELECT student_id FROM students ORDER BY student_id LIMIT 1), epoch_id, 16, 18, '2026-10-06', '2026-10-06' FROM epochs ORDER BY number LIMIT 2`)
+	exec(`INSERT INTO module_offerings (module_id, epoch_id, status, group_label, released_at, created_at, updated_at)
+		SELECT (SELECT module_id FROM modules LIMIT 1), p.epoch_id, 'RELEASED', v.label, '2026-10-06', '2026-10-06', '2026-10-06'
+		FROM (SELECT epoch_id, row_number() OVER (ORDER BY number) AS n FROM epochs JOIN epoch_plans USING (epoch_id) WHERE epoch_plans.created_at = '2026-10-06') p
+		JOIN (VALUES ('first', 1), ('later', 2), ('full', 1), ('moved', 1)) v (label, n) USING (n)`)
+	exec(`INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256, series_id)
+		SELECT epoch_id, offering_id, '2026-10-09', 5, 2, repeat('a', 64), CASE group_label WHEN 'first' THEN uuidv7() END
+		FROM module_offerings WHERE group_label IN ('first', 'full')`)
+	exec(`INSERT INTO enrolments (plan_id, offering_id, status, draw_run_id, created_at, updated_at)
+		SELECT pl.plan_id, o.offering_id, 'CONFIRMED', d.draw_run_id, '2026-10-06', '2026-10-09'
+		FROM (VALUES ('first', 'first'), ('later', 'first'), ('moved', 'full')) v (label, drawn)
+		JOIN module_offerings o ON o.group_label = v.label JOIN epoch_plans pl ON pl.epoch_id = o.epoch_id AND pl.created_at = '2026-10-06'
+		JOIN module_offerings r ON r.group_label = v.drawn JOIN draw_runs d ON d.offering_id = r.offering_id`)
+
+	sql, err := migrations.FS.ReadFile("0682_epochs_no_series.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(string(sql))
+
+	var got string
+	if err := pool.QueryRow(ctx, `SELECT string_agg(o.group_label || ' ' || (en.draw_run_id IS NOT NULL) || ' ' || en.status, ', ' ORDER BY o.group_label)
+		FROM enrolments en JOIN module_offerings o USING (offering_id) WHERE o.group_label IN ('first', 'later', 'moved')`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if want := "first true CONFIRMED, later false CONFIRMED, moved true CONFIRMED"; got != want {
+		t.Errorf("%s, want %s", got, want)
+	}
+}
+
 // 0155 marks every plan that has a completion as told for the student and the coach, with the latest entry of its enrolments and self
 // modules, and leaves its guardians untold; a plan without a completion stays unmarked (slice 2F.10, roll-out). The test puts the clone
 // back to the state before the file, writes what the previous binary wrote and runs the file.

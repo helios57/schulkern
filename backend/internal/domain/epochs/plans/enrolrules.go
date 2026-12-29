@@ -91,7 +91,12 @@ func (s *Service) quietFamily(ctx context.Context, tx pgx.Tx, now time.Time, stu
 
 // officeOf are the people of the office: they hear in the place of a coach, when only a coach enrols a student who has none.
 func officeOf(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
-	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.Office), now)
+	return withRole(ctx, tx, now, authz.Office)
+}
+
+// withRole are the active people who have one of the roles today.
+func withRole(ctx context.Context, tx pgx.Tx, now time.Time, roles authz.Role) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(roles), now)
 	if err != nil {
 		return nil, err
 	}

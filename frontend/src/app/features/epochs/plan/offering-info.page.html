@@ -173,7 +173,9 @@
               </li>
             }
           </ul>
-          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('plan.info.rules.hint') }}</p>
+          @if (!asks()) {
+            <p class="sk-xs sk-muted sk-m0" data-e2e="info.rules.hint">{{ i18n.t('plan.info.rules.hint') }}</p>
+          }
         } @else {
           <p class="sk-sm sk-muted sk-m0" data-e2e="info.rules.none">{{ i18n.t('plan.info.rules.none') }}</p>
         }
@@ -273,7 +275,7 @@
         @if (status()) {
           <div class="sk-sm" role="status" data-e2e="info.status">{{ status() }}</div>
         }
-        @if (warnings().length > 0) {
+        @if (warnings().length > 0 && !(asks() && !i.enrolment)) {
           <div class="sk-banner" data-e2e="info.warnings">
             <sk-icon name="alert" />
             <div class="sk-vstack sk-vstack--tight">

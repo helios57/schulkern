@@ -4,7 +4,7 @@ import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epoc
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { NORA, JONAS, coachWorld, submit, type CoachWorld } from '../../fixtures/coach';
-import { ELIN, noticeTexts } from '../../fixtures/decide';
+import { ELIN, noticeTexts, tryOut } from '../../fixtures/decide';
 import { loginStudents } from '../../fixtures/enrol-admin';
 import type { Server } from '../../fixtures/harness';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
@@ -57,25 +57,6 @@ async function withPage<T>(page: Page, server: Server, run: (rpc: RawRpc) => Pro
   } finally {
     rpc.close();
   }
-}
-
-/** The person of the page tries an offering (*Schnuppern*); returns the ID of the trial enrolment. */
-async function tryOut(page: Page, server: Server, offeringId: string): Promise<string> {
-  return withPage(page, server, async (rpc) => {
-    const got = await firstValueFrom(
-      rpc.transport.request(plans, plans.methods.enrol, {
-        idempotencyKey: crypto.randomUUID(),
-        studentId: '',
-        offeringId,
-        replaceEnrolmentId: '',
-        studentNote: '',
-        alternativeOfferingId: '',
-        trial: true,
-      }),
-    );
-    expect(got.enrolment!.trial).toBe(true);
-    return got.enrolment!.id;
-  });
 }
 
 /** The enrolment of the person of the page in an offering. */

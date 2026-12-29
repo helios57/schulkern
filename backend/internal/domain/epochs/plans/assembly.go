@@ -499,9 +499,16 @@ func CoachReminderRenderers() map[string]notify.Renderer {
 		}
 		return l
 	}
+	// The school admin decides a trial in the list of the offering's participants (Params.Message, the offering, when it is one trial).
+	trial := func(v notify.View) string {
+		if v.Params.Message != "" && v.Reader.Roles.Has(authz.RoleSchoolAdmin) && !v.Reader.Roles.Has(authz.RoleTeacher) {
+			return "/modules/offering/" + v.Params.Message
+		}
+		return link(v)
+	}
 	return map[string]notify.Renderer{
 		KindTrialUndecided: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanReminder, nil), Link: link(v),
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanReminder, nil), Link: trial(v),
 				What: i18n.T(l, i18n.NoticeTrialUndecided, map[string]string{"epoch": v.Params.Before, "list": v.Params.After})}
 		}},
 		KindPlansUnconfirmed: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {

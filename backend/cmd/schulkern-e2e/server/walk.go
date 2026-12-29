@@ -694,7 +694,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	w.ids["term_id"], w.ids["again_of"] = []string{epoch}, []string{""}
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
-		"deputy_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "offer_id", "other_user_ids",
+		"deputy_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "passkey_id", "check_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "offer_id", "other_user_ids",
 		"suggestion_id", "copy_id", "meeting_id"} {
 		w.ids[name] = []string{nobody}
 	}

@@ -382,7 +382,7 @@ export class OfferingInfoPage {
 
   constructor() {
     // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
-    // window opened again later shows no old *Rückgängig* (slice 2D.8).
+    // window opened again later shows no old removal (slice 2D.8).
     effect(() => {
       if (this.binding() || !this.windowOpen()) untracked(() => this.removed.set([]));
     });
@@ -527,7 +527,7 @@ export class OfferingInfoPage {
   /** *Aus dem Plan entfernen*: removes the enrolment. */
   protected async remove(): Promise<void> {
     const i = this.info();
-    if (!i?.enrolment || this.busy() || !this.canPick()) return;
+    if (!i?.enrolment || this.busy() || !this.canRemove()) return;
     const id = i.enrolment.id;
     await this.change(async () => {
       const got = await this.api.withdraw(crypto.randomUUID(), id);
