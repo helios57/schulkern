@@ -36,6 +36,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -662,9 +663,6 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 		if err := do(tx, now); err != nil {
 			return err
 		}
-		if err := finish(ctx, tx, now, p.UserID); err != nil {
-			return err
-		}
 		if err := people.AskAgain(ctx, tx); err != nil {
 			return err
 		}
@@ -679,19 +677,9 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 	})
 }
 
-// finish is the last step of every transaction that changes offerings: the decisions about them are judged once, against what it leaves.
-func finish(ctx context.Context, tx pgx.Tx, now time.Time, actor string) error {
-	b := notify.NewBatch(actor, now)
-	if err := covers.Finish(ctx, tx, now, b); err != nil {
-		return err
-	}
-	return b.Close(ctx, tx)
-}
-
 // changed writes the live event of an offering: a draft to its teachers and the office, a released
 // or cancelled one to everyone. A personal offering reaches only its teachers, the office and, once
 // released, the circle of its student: she, her guardians and her coach (UJ-14.E11).
-// What the school decided about it on a day of a special day follows at the end of the transaction (covers.Finish, REQ-CUST-ACAD-114).
 // formerGrids are the grids it was on before a change of grid: their families hear of the change too.
 func changed(ctx context.Context, tx pgx.Tx, now time.Time, o *epochsv1.Offering, formerGrids ...string) error {
 	// A message of three strings always marshals.
@@ -700,12 +688,14 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, o *epochsv1.Offering
 	if err != nil {
 		return err
 	}
+	standIns, err := covers.Scopes(ctx, tx, command.Today(now), o.Id)
+	if err != nil {
+		return err
+	}
+	scopes = append(scopes, standIns...)
 	if o.Status != epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT {
 		// Other teachers, or no lesson any more: other features show who teaches whom.
 		if err := people.TeachingChanged(ctx, tx, now, scopes); err != nil {
-			return err
-		}
-		if err := covers.Follow(ctx, tx, now, o.Id); err != nil {
 			return err
 		}
 	}

@@ -18,6 +18,7 @@ import { LiveApi } from '../../../core/rpc/live-api';
 const EVENTS = [
   ONSITE_EVENT,
   'schulkern.epochs.v1.TeamDayChanged',
+  'schulkern.epochs.v1.SpecialDaysChanged',
   'schulkern.epochs.v1.OfferingChanged',
   'schulkern.epochs.v1.CoachingAppointmentChanged',
   'schulkern.core.v1.SchoolDatesChanged',

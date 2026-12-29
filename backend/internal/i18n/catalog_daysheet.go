@@ -37,8 +37,6 @@ const (
 	NoticeTopicTeamDay  Key = "topic.team_day"
 	NoticeSubstituteIn  Key = "notice.substitute_in"
 	NoticeSubstituteOut Key = "notice.substitute_out"
-	// NoticeSubstituteGone takes {name} too, who stood in.
-	NoticeSubstituteGone Key = "notice.substitute_gone"
 	// TeamSheetOffering stands for an offering whose title the reader may not know.
 	TeamSheetOffering Key = "teamsheet.offering"
 )
@@ -57,7 +55,7 @@ func daySheetCatalogs() map[Locale]map[Key]string {
 			TeamSheetLegend:    "Gelb mit «–»: arbeitet dann nicht. Weiss mit grauer Nummer: da und noch nicht eingeteilt. Grau: an einem anderen Ort im Einsatz. Nur für das Team.",
 			NoticeTopicTeamDay: "Tagblatt Team",
 			NoticeSubstituteIn: "Du übernimmst eine Stellvertretung: {what} ({when}).", NoticeSubstituteOut: "Deine Stellvertretung ist aufgehoben: {what} ({when}).",
-			NoticeSubstituteGone: "{name} arbeitet dann nicht mehr hier und fällt als Stellvertretung weg: {what} ({when}).", TeamSheetOffering: "Angebot",
+			TeamSheetOffering: "Angebot",
 		},
 		FrCH: {
 			NoticeTopicModuleMissing: "Présence au module", NoticeModuleMissing: "{name} manque au module {module} ({time}).", NoticeModuleArrived: "{name} est arrivé(e) au module {module} ({time}).",
@@ -70,7 +68,7 @@ func daySheetCatalogs() map[Locale]map[Key]string {
 			TeamSheetLegend:    "Jaune avec «–» : ne travaille pas à ce moment. Blanc avec un numéro gris : présent, sans tâche attribuée. Gris : au travail ailleurs. Réservé à l’équipe.",
 			NoticeTopicTeamDay: "Feuille du jour de l’équipe",
 			NoticeSubstituteIn: "Tu assures un remplacement : {what} ({when}).", NoticeSubstituteOut: "Ton remplacement est annulé : {what} ({when}).",
-			NoticeSubstituteGone: "{name} ne travaille plus ici à cette date et n’assure plus le remplacement : {what} ({when}).", TeamSheetOffering: "Offre",
+			TeamSheetOffering: "Offre",
 		},
 		ItCH: {
 			NoticeTopicModuleMissing: "Presenza al modulo", NoticeModuleMissing: "{name} manca al modulo {module} ({time}).", NoticeModuleArrived: "{name} è arrivato/a al modulo {module} ({time}).",
@@ -83,7 +81,7 @@ func daySheetCatalogs() map[Locale]map[Key]string {
 			TeamSheetLegend:    "Giallo con «–»: in quel momento non lavora. Bianco con un numero grigio: c’è e non ha ancora un compito. Grigio: al lavoro altrove. Solo per il team.",
 			NoticeTopicTeamDay: "Foglio del giorno del team",
 			NoticeSubstituteIn: "Fai una supplenza: {what} ({when}).", NoticeSubstituteOut: "La tua supplenza è annullata: {what} ({when}).",
-			NoticeSubstituteGone: "{name} a quella data non lavora più qui e non fa più la supplenza: {what} ({when}).", TeamSheetOffering: "Offerta",
+			TeamSheetOffering: "Offerta",
 		},
 		En: {
 			NoticeTopicModuleMissing: "Check-in of a module", NoticeModuleMissing: "{name} is missing in the module {module} ({time}).", NoticeModuleArrived: "{name} has arrived in the module {module} ({time}).",
@@ -96,7 +94,7 @@ func daySheetCatalogs() map[Locale]map[Key]string {
 			TeamSheetLegend:    "Yellow with “–”: does not work then. White with a grey number: here and not assigned yet. Grey: at work elsewhere. For the team only.",
 			NoticeTopicTeamDay: "Day sheet of the team",
 			NoticeSubstituteIn: "You stand in: {what} ({when}).", NoticeSubstituteOut: "You no longer stand in: {what} ({when}).",
-			NoticeSubstituteGone: "{name} no longer works here by then and no longer stands in: {what} ({when}).", TeamSheetOffering: "Offering",
+			TeamSheetOffering: "Offering",
 		},
 	}
 }

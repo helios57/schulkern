@@ -288,8 +288,7 @@ func (s *Service) answer(ctx context.Context, tx pgx.Tx, now time.Time, id strin
 	return changed(ctx, tx, now, d)
 }
 
-// follow is what comes after a change of a special day: whoever it holds for no more loses her enrolments, a decision about an offering that no longer
-// clashes is taken back, and of a released one everybody concerned hears once.
+// follow is what comes after a change of a special day: whoever it holds for no more loses her enrolments, and of a released one everybody concerned hears once.
 func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, actor string, old, d day, before []string, was string) error {
 	after, err := audience(ctx, tx, d)
 	if err != nil {
@@ -309,9 +308,6 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, actor st
 		if err := promote(ctx, tx, now, b, d, o); err != nil {
 			return err
 		}
-	}
-	if _, err := covers.Settle(ctx, tx, now, b, d.covers()); err != nil {
-		return err
 	}
 	if !d.released {
 		return b.Close(ctx, tx)
@@ -502,9 +498,6 @@ func (s *Service) DeleteSpecialDay(ctx context.Context, req *epochsv1.DeleteSpec
 			return err
 		}
 		b := notify.NewBatch(p.UserID, now)
-		if err := covers.Leave(ctx, tx, now, b, d.covers()); err != nil {
-			return err
-		}
 		if _, err := tx.Exec(ctx, `DELETE FROM special_days WHERE special_day_id = $1::uuid`, d.id); err != nil {
 			return err
 		}

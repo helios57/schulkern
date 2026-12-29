@@ -26,7 +26,7 @@ func (s *teamSite) other(first, last string, role authz.Role) string {
 }
 
 // UJ-17.E250: whoever stands in leaves the school, loses her role or has her account locked before the day: the lesson is open again, she counts nowhere, and
-// the office hears of it, she does not.
+// nobody is told.
 // @UJ-17.E250
 func TestTeamDay_substituteLeaves(t *testing.T) {
 	for name, leave := range map[string]func(s *teamSite, tx pgx.Tx) error{
@@ -71,9 +71,8 @@ func TestTeamDay_substituteLeaves(t *testing.T) {
 			}
 			s.expect(got, s.petra, "xC(Noah)* | x | x | xM* | x")
 			s.expect(got, s.simon, "not there")
-			office := s.id(`SELECT string_agg(last_name, ', ' ORDER BY last_name) FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE'`, int32(authz.Office))
-			if told := s.told(covers.KindSubstitute); told != office {
-				t.Errorf("told %q, want %q", told, office)
+			if told := s.told(covers.KindSubstitute); told != "" {
+				t.Errorf("told %q", told)
 			}
 		})
 	}
@@ -81,13 +80,15 @@ func TestTeamDay_substituteLeaves(t *testing.T) {
 		t.Parallel()
 		s := newTeam(t)
 		member := s.id(`INSERT INTO staff_members (first_name, last_name, last_day, updated_at) VALUES ('Vera', 'Vogt', '2026-11-30', $1) RETURNING member_id::text`, s.clock.Now())
+		if err := s.away(s.office, s.petra, "", "day"); err != nil {
+			t.Fatal(err)
+		}
 		if err := s.substitute(s.math, member, ""); err != nil {
 			t.Fatal(err)
 		}
+		s.expect(s.read(s.office, s.lernwil), s.petra, "xC(Noah)* | x | x | xM<Vera V. | x")
 		s.exec(`UPDATE staff_members SET last_day = '2026-10-31' WHERE member_id = $1::uuid`, member)
-		if err := daysheet.Maintain(context.Background(), s.pool, s.clock.Now()); err != nil || s.count(`SELECT count(*) FROM day_substitutions`) != "0" {
-			t.Errorf("the entry stays: %v", err)
-		}
+		s.expect(s.read(s.office, s.lernwil), s.petra, "xC(Noah)* | x | x | xM* | x")
 		s.deny("she has left", s.substitute(s.math, member, ""), codes.NotFound, "person")
 	})
 }

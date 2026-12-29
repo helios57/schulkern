@@ -16,7 +16,10 @@ const service = StaffPlanServiceDefinition;
 const { DAY_PART_MORNING: AM, DAY_PART_MIDDAY: MID, DAY_PART_AFTERNOON: PM } = DayPart;
 const TODAY = day('2026-11-02');
 
-export async function teamWorld(server: Server, admin: Page): Promise<{ offering: string; module: string }> {
+export async function teamWorld(
+  server: Server,
+  admin: Page,
+): Promise<{ offering: string; module: string; history: string }> {
   const { world } = await dayWorld(server, admin);
   await twoSites(admin, server);
   const rpc = await rawRpc(admin.request, server.url);
@@ -28,7 +31,8 @@ export async function teamWorld(server: Server, admin: Page): Promise<{ offering
       { ...at, name: 'Lukas Meier', site: 'Spielhausen', parts: [PM] },
       { ...at, name: 'Simon Hunziker', site: 'Spielhausen' },
     ]);
-    return { offering: world.offerings['mathe']!, module: await moduleId(rpc, 'Mathematik: Prozentrechnen') };
+    const module = await moduleId(rpc, 'Mathematik: Prozentrechnen');
+    return { offering: world.offerings['mathe']!, module, history: world.offerings['geschichte']! };
   } finally {
     rpc.close();
   }
@@ -52,6 +56,28 @@ export async function weekdayOf(admin: Page, server: Server, offeringId: string)
     const catalog = CatalogServiceDefinition;
     const got = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId }));
     return got.offering!.fields!.weekday;
+  } finally {
+    rpc.close();
+  }
+}
+
+/** Moves an offering to another weekday, as its teacher or the school admin does. */
+export async function moveTo(admin: Page, server: Server, offeringId: string, weekday: number): Promise<void> {
+  const rpc = await rawRpc(admin.request, server.url);
+  try {
+    const catalog = CatalogServiceDefinition;
+    const got = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId }));
+    await firstValueFrom(
+      rpc.transport.request(catalog, catalog.methods.updateOffering, {
+        idempotencyKey: crypto.randomUUID(),
+        offeringId,
+        fields: { ...got.offering!.fields!, weekday },
+        message: '',
+        overrideReason: '',
+        preview: false,
+        teacherId: '',
+      }),
+    );
   } finally {
     rpc.close();
   }

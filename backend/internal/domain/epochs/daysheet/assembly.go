@@ -45,13 +45,10 @@ func TeamRenderer() notify.Renderer {
 		if what == "" {
 			what = i18n.T(l, i18n.TeamSheetCoaching, nil)
 		}
-		switch p.After {
-		case covers.EnteredOut:
+		if p.After == covers.EnteredOut {
 			key = i18n.NoticeSubstituteOut
-		case covers.EnteredGone:
-			key = i18n.NoticeSubstituteGone
 		}
-		t.What = i18n.T(l, key, map[string]string{"name": p.Message, "what": what, "when": day + ", " + clock})
+		t.What = i18n.T(l, key, map[string]string{"what": what, "when": day + ", " + clock})
 		return t
 	}}
 }

@@ -158,14 +158,7 @@ func (s *TeamService) SaveSubstitute(ctx context.Context, req *epochsv1.SaveSubs
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('day_substitution:' || $1))`, id+dateText(day)); err != nil {
-			return err
-		}
-		// A change of the offering waits, or it is seen here (covers.Follow); so does a decision of a special day.
 		if err := covers.Hold(ctx, tx, id, day); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM coaching_appointments WHERE appointment_id = $1::uuid FOR SHARE`, id); err != nil {
 			return err
 		}
 		e, err := inEpoch(ctx, tx, day)
@@ -201,22 +194,17 @@ func (s *TeamService) SaveSubstitute(ctx context.Context, req *epochsv1.SaveSubs
 		if l.coaching {
 			column = "appointment_id"
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM day_substitutions WHERE `+column+` = $1::uuid AND day = $2::date
-			AND replaced_id = (SELECT member_id FROM staff_members WHERE coalesce(user_id, member_id) = $3::uuid)`, id, dateText(day), replaced); err != nil {
+		// What does not fit any more goes with it.
+		if _, err := tx.Exec(ctx, `DELETE FROM lesson_covers WHERE `+column+` = $1::uuid AND day = $2::date
+			AND (replaced_id IS NULL OR replaced_id = (SELECT member_id FROM staff_members WHERE coalesce(user_id, member_id) = $3::uuid))`, id, dateText(day), replaced); err != nil {
 			return err
 		}
 		// Whoever stands in is told and whoever does not any more, nobody else: the teacher who is away sees the entry on the page.
 		batch, entry := notify.NewBatch(p.UserID, now), covers.Entry{Title: l.title, Day: day, Starts: l.starts, Ends: l.ends}
 		delete(l.subs, replaced) // whoever stands in for another one here too goes on, and hears nothing new
 		if before != "" && !l.acts(before) {
-			var user *string
-			if err := tx.QueryRow(ctx, `SELECT user_id::text FROM staff_members WHERE coalesce(user_id, member_id) = $1::uuid`, before).Scan(&user); err != nil {
+			if err := entry.Tell(ctx, tx, batch, covers.EnteredOut, before); err != nil {
 				return err
-			}
-			if user != nil {
-				if err := entry.Tell(ctx, tx, batch, covers.EnteredOut, *user); err != nil {
-					return err
-				}
 			}
 		}
 		if person != "" {
@@ -224,7 +212,7 @@ func (s *TeamService) SaveSubstitute(ctx context.Context, req *epochsv1.SaveSubs
 			if err != nil {
 				return err
 			}
-			// Whoever has left by the day stands in for nobody (covers.SettleDays would end it at once).
+			// Whoever has left by the day stands in for nobody.
 			staff, err := onsite.WorkersOn(ctx, tx, day)
 			if err != nil {
 				return err
@@ -255,12 +243,12 @@ func (s *TeamService) SaveSubstitute(ctx context.Context, req *epochsv1.SaveSubs
 			}); err != nil {
 				return err
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO day_substitutions (day, `+column+`, replaced_id, member_id, entered_by, entered_at, starts_at, ends_at)
-				VALUES ($1::date, $2::uuid, $3::uuid, $4::uuid, $5::uuid, $6, nullif($7, '')::time, nullif($8, '')::time)`,
+			if _, err := tx.Exec(ctx, `INSERT INTO lesson_covers (special, day, `+column+`, replaced_id, member_id, entered_by, entered_at, starts_at, ends_at)
+				VALUES (false, $1::date, $2::uuid, $3::uuid, $4::uuid, $5::uuid, $6, nullif($7, '')::time, nullif($8, '')::time)`,
 				dateText(day), id, away.MemberID, who.MemberID, p.UserID, now, l.starts, l.ends); err != nil {
 				return err
 			}
-			if who.Login() && !l.acts(who.ID) {
+			if !l.acts(who.ID) {
 				if err := entry.Tell(ctx, tx, batch, covers.EnteredIn, who.ID); err != nil {
 					return err
 				}
@@ -487,12 +475,9 @@ func (Lessons) StandsInLesson(ctx context.Context, db duty.Querier, day time.Tim
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
-// Maintain runs every night: whoever stands in and works at the school no more by the day ends (somebody without a login has a last day and no event), and what
-// was entered on the view for a day of a school year that is over is deleted: the marks, the substitutes and the notes. The meetings are dates.
+// Maintain runs every night: what was entered on the view for a day of a school year that is over is deleted: the marks, the notes, and what was decided about its
+// lessons. The meetings are dates.
 func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
-	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return covers.SettleNow(ctx, tx, now, "") }); err != nil {
-		return err
-	}
 	years, err := schoolyear.All(ctx, pool)
 	if err != nil {
 		return err
@@ -501,7 +486,7 @@ func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	if i < 0 {
 		return nil
 	}
-	for _, table := range []string{"team_away_marks", "day_substitutions", "team_day_notes", "team_person_notes"} {
+	for _, table := range []string{"team_away_marks", "lesson_covers", "team_day_notes", "team_person_notes"} {
 		if _, err := pool.Exec(ctx, `DELETE FROM `+table+` WHERE day <= $1::date`, dateText(years[i].Last)); err != nil {
 			return err
 		}

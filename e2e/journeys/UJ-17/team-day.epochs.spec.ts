@@ -9,7 +9,7 @@ import type { Server } from '../../fixtures/harness';
 import { START, signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
-import { absencesOf, block, openTeam, rowOf, standIn, teamWorld, weekdayOf } from '../../fixtures/team-day';
+import { absencesOf, block, moveTo, openTeam, rowOf, standIn, teamWorld, weekdayOf } from '../../fixtures/team-day';
 import { openEpochs } from '../../fixtures/epoch-groups';
 import { epochOf, offer } from '../../fixtures/warnings';
 import { noticeCount } from '../../fixtures/weekplans';
@@ -249,7 +249,7 @@ test.describe('UJ-17 Tagblatt, Team', () => {
     newPage,
     shot,
   }) => {
-    await teamWorld(server, page);
+    const { history } = await teamWorld(server, page);
     const [andrea, claudia] = await Promise.all([newPage(), newPage()]);
     await useSession(andrea, 'andrea');
     await signIn(claudia, server, mail, seed.people.claudia.email);
@@ -266,6 +266,12 @@ test.describe('UJ-17 Tagblatt, Team', () => {
     await expect(tick).toHaveAttribute('aria-checked', 'true');
     await expect(checks.getByTestId('mc.by').first()).toContainText('Claudia Schmid');
     await shot('UJ-17.S251', 'DaySheet', claudia);
+    await server.quiesce();
+    const before = await noticeCount(claudia, server);
+    await moveTo(page, server, history, 2);
+    await expect(checks).toHaveCount(0);
+    await server.quiesce();
+    expect(await noticeCount(claudia, server)).toBe(before);
     await claudia.goto('/modules/daysheet');
     await expect(claudia).toHaveURL(START);
   });

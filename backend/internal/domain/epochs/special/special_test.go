@@ -642,12 +642,12 @@ func TestSpecialDay_cover(t *testing.T) {
 	refused[*epochsv1.SetOfferingCoverResponse](t, "a day without a clash", codes.NotFound, "offering")(s.svc.SetOfferingCover(admin, wrong))
 	wrong.IdempotencyKey, wrong.Date = key(), nil
 	refused[*epochsv1.SetOfferingCoverResponse](t, "no day", codes.InvalidArgument, "date")(s.svc.SetOfferingCover(admin, wrong))
-	// The special offering moves to another day: the decision is taken back by itself.
+	// The special offering moves to another day: the decision does not fit any more, and nobody hears of it.
 	saved.Offering = must[*epochsv1.GetSpecialDayResponse](t)(s.svc.GetSpecialDay(admin, &epochsv1.GetSpecialDayRequest{SpecialDayId: d.Id})).Offerings[0]
 	f.Days = []*commonv1.LocalDate{date(11, 10), date(11, 12)}
 	must[*epochsv1.SaveSpecialOfferingResponse](t)(s.svc.SaveSpecialOffering(admin, &epochsv1.SaveSpecialOfferingRequest{IdempotencyKey: key(), SpecialDayId: d.Id, OfferingId: saved.Offering.Id, RowVersion: saved.Offering.RowVersion, Fields: f}))
-	if a, n := s.told(stand), s.id(`SELECT count(*)::text FROM offering_covers`); a != "cover" || n != "0" {
-		t.Errorf("who stood in heard %q, %s decisions are left", a, n)
+	if a, n := s.told(stand), s.id(`SELECT count(*)::text FROM lesson_substitutes`); a != "" || n != "0" {
+		t.Errorf("who stood in heard %q, %s stand in", a, n)
 	}
 	// The special offering is back on Monday, and the usual one moves to Tuesday, where the other clashes with it again: nobody stands in on either day.
 	saved.Offering = must[*epochsv1.GetSpecialDayResponse](t)(s.svc.GetSpecialDay(admin, &epochsv1.GetSpecialDayRequest{SpecialDayId: d.Id})).Offerings[0]
@@ -657,8 +657,8 @@ func TestSpecialDay_cover(t *testing.T) {
 	s.exec(`DELETE FROM notifications`)
 	must[*epochsv1.UpdateOfferingResponse](t)(s.off.UpdateOffering(admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: usual,
 		Fields: &epochsv1.OfferingFields{EpochId: s.epoch, Weekday: 2, OwnStart: "08:00", OwnEnd: "09:00"}}))
-	if a, b, n := s.told(stand), s.titles("", stand, 9)+s.titles("", stand, 10), s.id(`SELECT count(*)::text FROM offering_covers`); a != "cover" || b != "" || n != "0" {
-		t.Errorf("after the usual offering moved who stood in heard %q and has %q, %s decisions are left", a, b, n)
+	if a, b, n := s.told(stand), s.titles("", stand, 9)+s.titles("", stand, 10), s.id(`SELECT count(*)::text FROM lesson_substitutes`); a != "" || b != "" || n != "0" {
+		t.Errorf("after the usual offering moved who stood in heard %q and has %q, %s stand in", a, b, n)
 	}
 }
 

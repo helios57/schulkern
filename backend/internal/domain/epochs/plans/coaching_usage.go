@@ -15,7 +15,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 )
 
@@ -154,7 +153,7 @@ func (e WindowEffects) Impact(ctx context.Context, db settings.Querier, changes 
 	return out, nil
 }
 
-// Changed tells everyone concerned, each person once, and settles what the school decided about usual offerings on the days of a special day.
+// Changed tells everyone concerned, each person once.
 func (e WindowEffects) Changed(ctx context.Context, tx settings.Querier, changes []settings.WindowChange, actor, _ string, now time.Time) error {
 	lines, err := offerings.Concerned(ctx, tx, changes, now)
 	if err != nil {
@@ -163,8 +162,5 @@ func (e WindowEffects) Changed(ctx context.Context, tx settings.Querier, changes
 	if err := e.concerned(ctx, tx, changes, lines, now); err != nil {
 		return err
 	}
-	if err := offerings.TellWindows(ctx, tx, changes, lines, actor, now); err != nil {
-		return err
-	}
-	return covers.SettleNow(ctx, tx, now, actor)
+	return offerings.TellWindows(ctx, tx, changes, lines, actor, now)
 }

@@ -30,7 +30,7 @@ func TestSpecialDay_everyFailedStatement(t *testing.T) {
 	broken := special.NewService(command.Runner{Feature: "epochs", Pool: pool, Clock: s.clock, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	const state = `SELECT concat_ws('/', (SELECT string_agg(d::text, ',' ORDER BY d.special_day_id) FROM special_days d), (SELECT string_agg(o::text, ',' ORDER BY o.offering_id) FROM special_offerings o),
 		(SELECT string_agg(x::text, ',' ORDER BY x.offering_id, x.day) FROM special_offering_days x), (SELECT string_agg(en::text, ',' ORDER BY en.offering_id, en.student_id) FROM special_enrolments en),
-		(SELECT string_agg(c::text, ',' ORDER BY c.offering_id, c.day) FROM offering_covers c), (SELECT count(*) FROM notifications), (SELECT count(*) FROM background_jobs), (SELECT count(*) FROM domain_events))`
+		(SELECT string_agg(c::text, ',' ORDER BY c.cover_id) FROM lesson_covers c), (SELECT count(*) FROM notifications), (SELECT count(*) FROM background_jobs), (SELECT count(*) FROM domain_events))`
 	every := func(what string, do func() error) { t.Helper(); cut.EveryStatement(t, s.pool, what, state, do) }
 	admin := s.staff(authz.RoleSchoolAdmin)
 	emma, anna, ben := s.student("Emma Vogel"), s.student("Anna Nussbaum"), s.student("Ben Kaufmann")

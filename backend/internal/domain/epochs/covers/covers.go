@@ -1,24 +1,21 @@
-// Package covers keeps the decisions about usual offerings on the days of a special day (offering_covers; REQ-CUST-ACAD-114): dropped, or held by
-// somebody else. It alone writes them, and Settle alone says whether one still fits: once, in the last step of the transaction of a change, against what the
-// whole transaction leaves. A change of one thing settles as its last step (a special day, its offerings, the times of a grid, the days of an epoch, a
-// substitute who is no teacher any more). Usual offerings change several at once and in steps, so the one function that announces a change (offerings.changed)
-// only notes it (Follow), and the end of the command, or of the hand-over after its last unit, settles (Finish).
-//
-// The lock order: the usual offerings, then the special days, each in the order of their IDs.
+// Package covers keeps what the school decided about a lesson of a day (lesson_covers): it is dropped, or somebody stands in for one person who holds it. The
+// school admin decides about a usual offering whose teacher is at a special day (REQ-CUST-ACAD-114), the office enters a substitute on the view *Team*
+// (REQ-CUST-GOV-102). Whether a decision still fits is asked at every read, of the views lesson_drops and lesson_substitutes: one that does not fit any more
+// counts nowhere, the lesson is open again, and nobody is told.
 package covers
 
 import (
 	"context"
-	"fmt"
+	"maps"
 	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -26,19 +23,11 @@ import (
 // EventType is the live event of a change of a special day (scopes: the office and the teachers, the whole school for a released one).
 const EventType = "schulkern.epochs.v1.SpecialDaysChanged"
 
-// The notices of a decision: about a child whose usual offering is dropped on a day, or takes place after all; and about the reader's own account, who
-// stands in for whom.
+// The notices of a decision of a special day: about a child whose usual offering is dropped on a day, or takes place after all; and about the reader's own
+// account, who stands in for whom.
 const (
 	KindDropped = "epochs.special_dropped"
 	KindCover   = "epochs.special_cover"
-	// KindOpen: whoever stood in has left, and the school admin decides again.
-	KindOpen = "epochs.special_open"
-)
-
-// The decisions.
-const (
-	Dropped    = "DROPPED"
-	Substitute = "SUBSTITUTE"
 )
 
 // What a notice says of a decision (Params.After).
@@ -54,19 +43,21 @@ type Day struct {
 	Released    bool
 }
 
-// Cover is a decision about an offering of the epoch on a day.
-type Cover struct {
-	Special, Decision, Substitute string
-	offering, title, name         string
-	day                           time.Time
-	// starts and ends are the time it had when it was last told, "" for none.
-	starts, ends string
-	teachers     []string
-	// lesson: the offering still has a lesson on the day. students are the children it goes on for.
-	lesson bool
-	// left: who stands in is no teacher of the school any more on the day, or her account is locked.
-	left     bool
-	students []string
+// Lesson is a usual offering on a day of a special day, with what holds there now.
+type Lesson struct {
+	offering, title string
+	day             time.Time
+	starts, ends    string
+	teachers        []string
+	// away are those of them who are at a special day then. students are the children it goes on for.
+	away, students []string
+	// Dropped, or Substitute stands in for all who are away ("" for nobody, or not for all of them).
+	Dropped    bool
+	Substitute string
+	// standIns are whoever stands in by a decision of a special day, with their names.
+	standIns map[string]string
+	// entries are whoever stands in by an entry of the view *Team*, by whom she replaces.
+	entries map[string]string
 }
 
 func all[T any](ctx context.Context, db catalog.DB, scan func(pgx.CollectableRow) (T, error), sql string, args ...any) ([]T, error) {
@@ -86,92 +77,153 @@ func Changed(ctx context.Context, db catalog.DB, now time.Time, d Day) error {
 	return events.Append(ctx, db, now, events.New{Scopes: scopes, Type: EventType, EntityID: d.ID})
 }
 
-// TeachesSQL: the account u is one of a teacher on the day c.day.
-var TeachesSQL = fmt.Sprintf(`roles_at(u.user_id, u.roles, (c.day + time '12:00') AT TIME ZONE 'Europe/Zurich') & %d <> 0`, authz.RoleTeacher)
-
-var selectCovers = `
-	SELECT c.special_day_id::text, c.decision, coalesce(c.substitute_id::text, ''), c.offering_id::text, l.title, coalesce(u.first_name || ' ' || u.last_name, ''), c.day,
-	       coalesce(to_char(c.starts_at, 'HH24:MI'), ''), coalesce(to_char(c.ends_at, 'HH24:MI'), ''),
-	       ARRAY(SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = c.offering_id ORDER BY 1),
-	       o.status = 'RELEASED' AND coalesce(o.weekday = extract(isodow FROM c.day), false) AND e.active_period @> c.day,
-	       u.user_id IS NOT NULL AND (u.status = 'LOCKED' OR NOT (` + TeachesSQL + `)),
-	       ARRAY(SELECT pl.student_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-	             WHERE en.offering_id = c.offering_id AND en.status = 'CONFIRMED' AND special_day_of(pl.student_id, c.day) IS NULL ORDER BY 1)
-	FROM offering_covers c JOIN module_offerings o ON o.offering_id = c.offering_id JOIN epochs e ON e.epoch_id = o.epoch_id
-	JOIN LATERAL lesson_details(ARRAY[c.offering_id]) l ON true LEFT JOIN users u ON u.user_id = c.substitute_id `
-
-func scanCover(r pgx.CollectableRow) (c Cover, err error) {
-	return c, r.Scan(&c.Special, &c.Decision, &c.Substitute, &c.offering, &c.title, &c.name, &c.day, &c.starts, &c.ends, &c.teachers, &c.lesson, &c.left, &c.students)
+// Scopes are the accounts of whoever was entered to stand in at a lesson from a day on: the live event of a change of the lesson reaches her too, because she
+// need be no teacher. Whether she still stands in is asked when her page reads again.
+func Scopes(ctx context.Context, db catalog.DB, from time.Time, lesson string) ([]string, error) {
+	return all(ctx, db, func(r pgx.CollectableRow) (string, error) {
+		var user string
+		err := r.Scan(&user)
+		return events.UserScope(user), err
+	}, `SELECT DISTINCT m.user_id::text FROM lesson_covers c JOIN staff_members m ON m.member_id = c.member_id
+		WHERE $1::uuid IN (c.offering_id, c.appointment_id) AND c.day >= $2::date AND m.user_id IS NOT NULL ORDER BY 1`, lesson, command.ISO(from))
 }
 
-// Of is the decision about an offering on a day, whichever special day it was made on; nil without one.
-func Of(ctx context.Context, db catalog.DB, offering string, on time.Time) (*Cover, error) {
-	list, err := all(ctx, db, scanCover, selectCovers+`WHERE c.offering_id = $1::uuid AND c.day = $2::date`, offering, command.ISO(on))
-	if err != nil || len(list) == 0 {
+// Hold makes two people who decide about the same lesson of a day at the same time wait for each other; the second one sees what the first one decided.
+func Hold(ctx context.Context, db catalog.DB, lesson string, on time.Time) error {
+	_, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('lesson_cover:' || $1 || $2))`, lesson, command.ISO(on))
+	return err
+}
+
+// Of reads a usual offering on a day; it is there, because the caller found its clash.
+func Of(ctx context.Context, db catalog.DB, offering string, on time.Time) (*Lesson, error) {
+	l := &Lesson{offering: offering, day: on, standIns: map[string]string{}, entries: map[string]string{}}
+	if err := db.QueryRow(ctx, `
+		SELECT l.title, coalesce(to_char(l.starts_at, 'HH24:MI'), ''), coalesce(to_char(l.ends_at, 'HH24:MI'), ''),
+		       ARRAY(SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = l.lesson_id ORDER BY 1),
+		       ARRAY(SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = l.lesson_id AND special_day_clash(l.lesson_id, t.user_id, $2::date) IS NOT NULL ORDER BY 1),
+		       ARRAY(SELECT pl.student_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		             WHERE en.offering_id = l.lesson_id AND en.status = 'CONFIRMED' AND special_day_of(pl.student_id, $2::date) IS NULL ORDER BY 1),
+		       EXISTS (SELECT 1 FROM lesson_drops d WHERE d.offering_id = l.lesson_id AND d.day = $2::date)
+		FROM lesson_details(ARRAY[$1::uuid]) l`, offering, command.ISO(on)).
+		Scan(&l.title, &l.starts, &l.ends, &l.teachers, &l.away, &l.students, &l.Dropped); err != nil {
 		return nil, err
 	}
-	return &list[0], nil
+	type row struct {
+		replaced, person, name string
+		special                bool
+	}
+	list, err := all(ctx, db, func(r pgx.CollectableRow) (x row, err error) {
+		return x, r.Scan(&x.replaced, &x.person, &x.name, &x.special)
+	}, `SELECT s.replaced_id::text, s.person_id::text, coalesce(u.first_name || ' ' || u.last_name, ''), s.special
+		FROM lesson_substitutes s LEFT JOIN users u ON u.user_id = s.user_id WHERE s.lesson_id = $1::uuid AND s.day = $2::date`, offering, command.ISO(on))
+	if err != nil {
+		return nil, err
+	}
+	covered := 0
+	for _, x := range list {
+		if !x.special {
+			l.entries[x.replaced] = x.person
+			continue
+		}
+		l.standIns[x.person] = x.name
+		l.Substitute = x.person
+		covered++
+	}
+	if len(l.standIns) != 1 || covered < len(l.away) {
+		l.Substitute = ""
+	}
+	return l, nil
 }
 
-// Decide stores a decision about a clash of a special day, and none for "".
-func Decide(ctx context.Context, db catalog.DB, now time.Time, actor, special string, x *epochsv1.SpecialClash, on time.Time, decision, substitute string) error {
-	if err := forget(ctx, db, x.OfferingId, on); err != nil || decision == "" {
+// Partly tells that somebody stands in, but not for all who are away.
+func (l *Lesson) Partly() bool { return len(l.standIns) > 0 && l.Substitute == "" }
+
+// Decide stores what the school admin decided about it: dropped, somebody who stands in for all who are away, or neither. It takes the place of what was
+// decided before, also of an entry of the view *Team* for somebody it is about, and tells whom the change concerns.
+func (l *Lesson) Decide(ctx context.Context, tx pgx.Tx, now time.Time, b *notify.Batch, actor string, dropped bool, substitute string) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM lesson_covers c USING (SELECT $3::boolean AS dropped, $4::text AS substitute) x WHERE c.offering_id = $1::uuid AND c.day = $2::date
+		AND (c.special OR x.dropped OR x.substitute <> '' AND c.replaced_id IN (SELECT member_id FROM staff_members WHERE user_id = ANY($5::uuid[])))`,
+		l.offering, command.ISO(l.day), dropped, substitute, l.away); err != nil {
 		return err
 	}
-	_, err := db.Exec(ctx, `INSERT INTO offering_covers (offering_id, day, special_day_id, decision, substitute_id, starts_at, ends_at, decided_by, decided_at)
-		VALUES ($1::uuid, $2::date, $3::uuid, $4, NULLIF($5, '')::uuid, NULLIF($6, '')::time, NULLIF($7, '')::time, $8::uuid, $9)`,
-		x.OfferingId, command.ISO(on), special, decision, substitute, x.StartsAt, x.EndsAt, actor, now)
-	return err
-}
-
-func forget(ctx context.Context, db catalog.DB, offering string, on time.Time) error {
-	_, err := db.Exec(ctx, `DELETE FROM offering_covers WHERE offering_id = $1::uuid AND day = $2::date`, offering, command.ISO(on))
-	return err
-}
-
-// Tell tells whom a new decision concerns: the children of a dropped offering and their coaches, never their parents; the substitute and the teachers when
-// somebody stands in.
-func (c Cover) Tell(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-	if c.Decision == Substitute {
-		return c.toTeachers(ctx, db, b, "", c.Substitute)
+	const insert = `INSERT INTO lesson_covers (day, offering_id, replaced_id, member_id, special, starts_at, ends_at, entered_by, entered_at)
+		VALUES ($1::date, $2::uuid, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid, true, NULLIF($5, '')::time, NULLIF($6, '')::time, $7::uuid, $8)`
+	if dropped {
+		if _, err := tx.Exec(ctx, insert, command.ISO(l.day), l.offering, "", "", l.starts, l.ends, actor, now); err != nil {
+			return err
+		}
 	}
-	return c.toChildren(ctx, db, now, b, "")
-}
-
-// Withdrawn tells the same people that the school admin took a decision back.
-func (c Cover) Withdrawn(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-	if c.Decision == Substitute {
-		return c.toTeachers(ctx, db, b, Gone, c.Substitute)
+	if substitute != "" {
+		who, err := onsite.Member(ctx, tx, substitute, now)
+		if err != nil {
+			return err
+		}
+		l.standIns[who.ID] = who.First + " " + who.Last
+		for _, id := range l.away {
+			replaced, err := onsite.Member(ctx, tx, id, now)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, insert, command.ISO(l.day), l.offering, replaced.MemberID, who.MemberID, l.starts, l.ends, actor, now); err != nil {
+				return err
+			}
+		}
 	}
-	return c.toChildren(ctx, db, now, b, On)
+	return l.tell(ctx, tx, now, b, dropped, substitute)
 }
 
-// over tells them that a decision went by itself, but for a dropped offering that has no lesson on the day any more: its own change says so.
-func (c Cover) over(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-	if c.Decision == Dropped && !c.lesson {
-		return nil
+// tell tells the children of a dropped offering and their coaches, never their parents, and that it takes place after all; whoever stands in and the teachers of
+// the offering, and that somebody does not stand in any more.
+func (l *Lesson) tell(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch, dropped bool, substitute string) error {
+	if l.Dropped != dropped {
+		after := On
+		if dropped {
+			after = ""
+		}
+		if err := l.toChildren(ctx, db, now, b, after); err != nil {
+			return err
+		}
 	}
-	return c.Withdrawn(ctx, db, now, b)
+	for _, id := range slices.Sorted(maps.Keys(l.standIns)) {
+		if id == substitute {
+			continue
+		}
+		if err := l.toTeachers(ctx, db, b, Gone, id); err != nil {
+			return err
+		}
+	}
+	if substitute != "" {
+		if err := l.toTeachers(ctx, db, b, "", substitute); err != nil {
+			return err
+		}
+	}
+	entry := Entry{Title: l.title, Day: l.day, Starts: l.starts, Ends: l.ends}
+	told := []string{}
+	for _, replaced := range slices.Sorted(maps.Keys(l.entries)) {
+		person := l.entries[replaced]
+		if !dropped && (substitute == "" || !slices.Contains(l.away, replaced)) || slices.Contains(told, person) {
+			continue
+		}
+		told = append(told, person)
+		if err := entry.Tell(ctx, db, b, EnteredOut, person); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
-func (c Cover) time() string { return c.starts + "–" + c.ends }
-
-func (c Cover) toTeachers(ctx context.Context, db catalog.DB, b *notify.Batch, after string, more ...string) error {
-	users := slices.Concat(c.teachers, more)
+func (l *Lesson) toTeachers(ctx context.Context, db catalog.DB, b *notify.Batch, after, person string) error {
+	users := append(slices.Clone(l.teachers), person)
 	slices.Sort(users)
-	return c.add(ctx, db, b, after, slices.Compact(users)...)
-}
-
-func (c Cover) add(ctx context.Context, db catalog.DB, b *notify.Batch, after string, users ...string) error {
 	_, err := b.Add(ctx, db, notify.Notice{Kind: KindCover, SubjectKind: notify.SubjectAccount,
-		Params: notify.Params{Subject: c.title, From: c.day.Format("02.01.2006"), Before: c.time(), Message: c.name, After: after}}, users...)
+		Params: notify.Params{Subject: l.title, From: l.day.Format("02.01.2006"), Before: l.starts + "–" + l.ends, Message: l.standIns[person], After: after}}, slices.Compact(users)...)
 	return err
 }
 
-func (c Cover) toChildren(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch, after string) error {
-	for _, id := range c.students {
+func (l *Lesson) toChildren(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch, after string) error {
+	for _, id := range l.students {
 		// The day decides who her coach is, and who stands in for the coach.
-		who, err := Coaches(ctx, db, c.day, id)
+		who, err := Coaches(ctx, db, l.day, id)
 		if err != nil {
 			return err
 		}
@@ -180,13 +232,13 @@ func (c Cover) toChildren(ctx context.Context, db catalog.DB, now time.Time, b *
 			return err
 		}
 		// Of an enrolment that came with a copy the family hears nothing until her plan is confirmed.
-		circle, err := catalog.EnrolledCircle(ctx, db, command.Today(now), id, c.offering)
+		circle, err := catalog.EnrolledCircle(ctx, db, command.Today(now), id, l.offering)
 		if err != nil {
 			return err
 		}
 		own = slices.DeleteFunc(own, func(u string) bool { return !slices.Contains(circle, u) })
-		if _, err := b.Add(ctx, db, notify.Notice{Kind: KindDropped, SubjectKind: notify.SubjectStudent, SubjectID: id, RelatedID: c.offering,
-			Params: notify.Params{Subject: c.title, From: c.day.Format("02.01.2006"), Before: c.time(), After: after}}, append(own, who...)...); err != nil {
+		if _, err := b.Add(ctx, db, notify.Notice{Kind: KindDropped, SubjectKind: notify.SubjectStudent, SubjectID: id, RelatedID: l.offering,
+			Params: notify.Params{Subject: l.title, From: l.day.Format("02.01.2006"), Before: l.starts + "–" + l.ends, After: after}}, append(own, who...)...); err != nil {
 			return err
 		}
 	}
@@ -200,18 +252,17 @@ func Coaches(ctx context.Context, db catalog.DB, on time.Time, student string) (
 }
 
 // Clashes are what the school admin decides about: the offerings of the epoch that a teacher of this special day holds at the same time while they go on for
-// other children, or have no child and are not covered by the special day (UJ-17.S233).
+// other children, or have no child and are not covered by the special day (UJ-17.S233). Somebody stands in once she does for every teacher who is away.
 func Clashes(ctx context.Context, db catalog.DB, d Day) ([]*epochsv1.SpecialClash, error) {
 	return all(ctx, db, func(r pgx.CollectableRow) (*epochsv1.SpecialClash, error) {
 		var c epochsv1.SpecialClash
 		var on time.Time
-		var decision string
-		err := r.Scan(&c.OfferingId, &on, &c.Title, &c.StartsAt, &c.EndsAt, &c.TeacherNames, &c.Children, &decision, &c.SubstituteId, &c.SubstituteName)
-		c.Date, c.Dropped = command.WireDay(on), decision == Dropped
+		err := r.Scan(&c.OfferingId, &on, &c.Title, &c.StartsAt, &c.EndsAt, &c.TeacherNames, &c.Children, &c.Dropped, &c.SubstituteId, &c.SubstituteName)
+		c.Date = command.WireDay(on)
 		return &c, err
 	}, `
 		WITH busy AS (
-		    SELECT o.offering_id, x.day, array_agg(DISTINCT u.first_name || ' ' || u.last_name) AS names
+		    SELECT o.offering_id, x.day, array_agg(DISTINCT u.first_name || ' ' || u.last_name) AS names, array_agg(DISTINCT u.user_id) AS ids
 		    FROM special_offerings so JOIN special_offering_days x ON x.offering_id = so.offering_id JOIN special_offering_teachers st ON st.offering_id = so.offering_id
 		    JOIN users u ON u.user_id = st.user_id JOIN module_offering_teachers t ON t.user_id = st.user_id
 		    JOIN module_offerings o ON o.offering_id = t.offering_id AND o.epoch_id = $2::uuid AND o.status = 'RELEASED' AND o.weekday = extract(isodow FROM x.day)
@@ -224,212 +275,11 @@ func Clashes(ctx context.Context, db catalog.DB, d Day) ([]*epochsv1.SpecialClas
 		                   AND special_day_rank($1::uuid, pl.student_id, b.day) IS NULL)::integer AS children
 		    FROM busy b)
 		SELECT o.offering_id::text, o.day, l.title, coalesce(to_char(l.starts_at, 'HH24:MI'), ''), coalesce(to_char(l.ends_at, 'HH24:MI'), ''), o.names, o.children,
-		       coalesce(c.decision, ''), coalesce(b.user_id::text, ''), coalesce(s.first_name || ' ' || s.last_name, '')
+		       EXISTS (SELECT 1 FROM lesson_drops c WHERE c.offering_id = o.offering_id AND c.day = o.day), coalesce(s.user_id::text, ''), coalesce(s.first_name || ' ' || s.last_name, '')
 		FROM list o JOIN LATERAL lesson_details(ARRAY[o.offering_id]) l ON true
-		LEFT JOIN offering_covers c ON c.offering_id = o.offering_id AND c.day = o.day
-		LEFT JOIN offering_substitutes b ON b.offering_id = o.offering_id AND b.day = o.day LEFT JOIN users s ON s.user_id = b.user_id
+		LEFT JOIN LATERAL (SELECT min(c.person_id::text)::uuid AS person FROM lesson_substitutes c WHERE c.lesson_id = o.offering_id AND c.day = o.day AND c.special
+		                   AND c.replaced_id = ANY(o.ids) HAVING count(*) = cardinality(o.ids) AND count(DISTINCT c.person_id) = 1) b ON true
+		LEFT JOIN users s ON s.user_id = b.person
 		WHERE o.children > 0 OR NOT special_day_covers($1::uuid, o.offering_id)
 		      AND NOT EXISTS (SELECT 1 FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED') ORDER BY o.day, l.starts_at, l.title COLLATE "und-x-icu", o.offering_id`, d.ID, d.Epoch)
-}
-
-// fits is the clash of a special day that a decision is about; nil when it has none any more: the offering has no lesson on the day or at another time,
-// or whoever stands in teaches it now.
-func (c Cover) fits(list []*epochsv1.SpecialClash) *epochsv1.SpecialClash {
-	for _, x := range list {
-		on, _ := command.Day(x.Date)
-		if x.OfferingId != c.offering || !on.Equal(c.day) {
-			continue
-		}
-		if c.Decision == Substitute && slices.Contains(c.teachers, c.Substitute) {
-			return nil
-		}
-		return x
-	}
-	return nil
-}
-
-const selectDays = `SELECT special_day_id::text, epoch_id::text, first_day, last_day, released_at IS NOT NULL FROM special_days `
-
-func scanDay(r pgx.CollectableRow) (d Day, err error) {
-	return d, r.Scan(&d.ID, &d.Epoch, &d.First, &d.Last, &d.Released)
-}
-
-// adopted gives a decision that does not fit its special day to another released one of that day that it fits.
-func (c Cover) adopted(ctx context.Context, db catalog.DB, now time.Time) (bool, error) {
-	days, err := all(ctx, db, scanDay, selectDays+`WHERE released_at IS NOT NULL AND $1::date BETWEEN first_day AND last_day AND special_day_id <> $2::uuid ORDER BY special_day_id`,
-		command.ISO(c.day), c.Special)
-	if err != nil {
-		return false, err
-	}
-	for _, d := range days {
-		list, err := Clashes(ctx, db, d)
-		if err != nil {
-			return false, err
-		}
-		if c.fits(list) == nil {
-			continue
-		}
-		if _, err := db.Exec(ctx, `UPDATE offering_covers SET special_day_id = $3::uuid WHERE offering_id = $1::uuid AND day = $2::date`, c.offering, command.ISO(c.day), d.ID); err != nil {
-			return false, err
-		}
-		return true, Changed(ctx, db, now, d)
-	}
-	return false, nil
-}
-
-// Settle takes back the decisions of a special day from today on that do not fit any more, and tells whom they concerned; a substitute hears of a new
-// time. It tells whether anything changed. The special day is locked.
-func Settle(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch, d Day) (bool, error) {
-	list, err := coming(ctx, db, now, d)
-	if err != nil || len(list) == 0 {
-		return false, err
-	}
-	clashes, err := Clashes(ctx, db, d)
-	if err != nil {
-		return false, err
-	}
-	changed := false
-	for _, c := range list {
-		x := c.fits(clashes)
-		if x != nil && !c.left && x.StartsAt == c.starts && x.EndsAt == c.ends {
-			continue
-		}
-		changed = true
-		switch {
-		case x == nil:
-			err = c.end(ctx, db, now, b)
-		case c.left:
-			err = c.open(ctx, db, now, b)
-		default:
-			err = c.moved(ctx, db, b, x)
-		}
-		if err != nil {
-			return false, err
-		}
-	}
-	return changed, nil
-}
-
-// moved keeps a decision about an offering that has another time now. Its teachers and children hear of the time from the offering itself.
-func (c Cover) moved(ctx context.Context, db catalog.DB, b *notify.Batch, x *epochsv1.SpecialClash) error {
-	c.starts, c.ends = x.StartsAt, x.EndsAt
-	if _, err := db.Exec(ctx, `UPDATE offering_covers SET starts_at = NULLIF($3, '')::time, ends_at = NULLIF($4, '')::time WHERE offering_id = $1::uuid AND day = $2::date`,
-		c.offering, command.ISO(c.day), c.starts, c.ends); err != nil || c.Decision != Substitute {
-		return err
-	}
-	return c.add(ctx, db, b, "", c.Substitute)
-}
-
-// open ends a decision whose substitute has left: the school admin, who decides again, and the teachers hear.
-func (c Cover) open(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-	if err := forget(ctx, db, c.offering, c.day); err != nil {
-		return err
-	}
-	users, err := all(ctx, db, pgx.RowTo[string], `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $1) & $2 <> 0 AND status <> 'LOCKED' ORDER BY user_id`,
-		now, int32(authz.RoleSchoolAdmin))
-	if err != nil {
-		return err
-	}
-	users = append(users, c.teachers...)
-	slices.Sort(users)
-	_, err = b.Add(ctx, db, notify.Notice{Kind: KindOpen, SubjectKind: notify.SubjectAccount, RelatedID: c.Special,
-		Params: notify.Params{Subject: c.title, From: c.day.Format("02.01.2006"), Before: c.time(), Message: c.name}}, slices.Compact(users)...)
-	return err
-}
-
-func coming(ctx context.Context, db catalog.DB, now time.Time, d Day) ([]Cover, error) {
-	return all(ctx, db, scanCover, selectCovers+`WHERE c.special_day_id = $1::uuid AND c.day >= $2::date ORDER BY c.day, c.offering_id`, d.ID, command.ISO(command.Today(now)))
-}
-
-func (c Cover) end(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-	if ok, err := c.adopted(ctx, db, now); err != nil || ok {
-		return err
-	}
-	if err := forget(ctx, db, c.offering, c.day); err != nil {
-		return err
-	}
-	return c.over(ctx, db, now, b)
-}
-
-// Leave ends the decisions of a special day that is about to be deleted.
-func Leave(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch, d Day) error {
-	list, err := coming(ctx, db, now, d)
-	if err != nil {
-		return err
-	}
-	for _, c := range list {
-		if err := c.end(ctx, db, now, b); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// noted is the setting of the transaction that says Finish has something to settle. It goes with the savepoint of a part that is undone.
-const noted = "schulkern.covers_changed"
-
-// Follow notes in the transaction that a usual offering changed. An offering nobody decided about needs nothing: whoever decides holds the offering (Hold), so
-// a decision made at this moment is seen here, or it sees the change.
-func Follow(ctx context.Context, db catalog.DB, now time.Time, offering string) error {
-	_, err := db.Exec(ctx, `SELECT set_config($1, 'yes', true) WHERE EXISTS (SELECT 1 FROM offering_covers WHERE offering_id = $2::uuid AND day >= $3::date)
-		OR EXISTS (SELECT 1 FROM day_substitutions WHERE offering_id = $2::uuid AND day >= $3::date)`,
-		noted, offering, command.ISO(command.Today(now)))
-	return err
-}
-
-// FollowDay notes that the teachers of a special day changed in a step of a hand-over. The special day is locked, so no decision is made at this moment.
-func FollowDay(ctx context.Context, db catalog.DB, now time.Time, special string) error {
-	_, err := db.Exec(ctx, `SELECT set_config($1, 'yes', true) WHERE EXISTS (SELECT 1 FROM offering_covers WHERE special_day_id = $2::uuid AND day >= $3::date)`,
-		noted, special, command.ISO(command.Today(now)))
-	return err
-}
-
-// Finish is the last step of a transaction that changes usual offerings: it settles what Follow noted.
-func Finish(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-	var changed bool
-	if err := db.QueryRow(ctx, `SELECT coalesce(current_setting($1, true), '') = 'yes'`, noted).Scan(&changed); err != nil || !changed {
-		return err
-	}
-	if _, err := db.Exec(ctx, `SELECT set_config($1, '', true)`, noted); err != nil {
-		return err
-	}
-	return SettleAll(ctx, db, now, b)
-}
-
-// SettleAll settles the special days that are not over, and then the entries of the view *Team* (SettleDays).
-func SettleAll(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-	days, err := all(ctx, db, scanDay, selectDays+`WHERE last_day >= $1::date ORDER BY special_day_id FOR UPDATE`, command.ISO(command.Today(now)))
-	if err != nil {
-		return err
-	}
-	for _, d := range days {
-		moved, err := Settle(ctx, db, now, b, d)
-		if err != nil {
-			return err
-		}
-		if moved {
-			if err := Changed(ctx, db, now, d); err != nil {
-				return err
-			}
-		}
-	}
-	return SettleDays(ctx, db, now, b)
-}
-
-// SettleNow is SettleAll as the last step of the change of one thing, with the notices of its own.
-func SettleNow(ctx context.Context, db catalog.DB, now time.Time, actor string) error {
-	b := notify.NewBatch(actor, now)
-	if err := SettleAll(ctx, db, now, b); err != nil {
-		return err
-	}
-	return b.Close(ctx, db)
-}
-
-// Hold holds a usual offering and then the special days of a day for a decision: a change of them, or another decision about the offering, waits.
-func Hold(ctx context.Context, db catalog.DB, offering string, on time.Time) error {
-	if _, err := db.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = NULLIF($1, '')::uuid FOR NO KEY UPDATE`, offering); err != nil {
-		return err
-	}
-	_, err := db.Exec(ctx, `SELECT 1 FROM special_days WHERE $1::date BETWEEN first_day AND last_day ORDER BY special_day_id FOR UPDATE`, command.ISO(on))
-	return err
 }

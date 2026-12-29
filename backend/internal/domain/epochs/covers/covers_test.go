@@ -23,6 +23,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -170,7 +171,7 @@ func (m *monday) told(user string) string {
 type notice struct{ kind, after, before string }
 
 func (m *monday) notices(user string) (out []notice, err error) {
-	rows, err := m.pool.Query(context.Background(), `SELECT kind, payload FROM notifications WHERE user_id = $1::uuid AND kind = ANY($2) ORDER BY notification_id`, user, []string{covers.KindCover, covers.KindDropped, covers.KindOpen})
+	rows, err := m.pool.Query(context.Background(), `SELECT kind, payload FROM notifications WHERE user_id = $1::uuid AND kind = ANY($2) ORDER BY notification_id`, user, []string{covers.KindCover, covers.KindDropped})
 	if err != nil {
 		return nil, err
 	}
@@ -191,14 +192,19 @@ func (m *monday) notices(user string) (out []notice, err error) {
 	return out, rows.Err()
 }
 
-// state is what the database says: the decision, whether the substitute has a lesson on the Monday, whether Anna has, and how many live events of special days
-// went out.
+// state is what every reader finds on the Monday: whether the offering is dropped, whether somebody stands in for Petra, whether she has it in her own week,
+// and whether Anna has it.
 func (m *monday) state() string {
 	m.t.Helper()
-	return m.id(`SELECT concat_ws(' ', coalesce((SELECT string_agg(decision, ',') FROM offering_covers), 'none'),
-		'stands in ' || (SELECT count(*) FROM teacher_days(ARRAY[$1::uuid], '2026-11-09', '2026-11-10') WHERE stands_in),
-		'Anna ' || coalesce((SELECT string_agg(to_char(day, 'DD'), ',') FROM student_lessons(ARRAY[$2::uuid], '2026-11-09', '2026-11-10') WHERE lesson_id = $3::uuid), '-'),
-		'events ' || (SELECT count(*) FROM domain_events WHERE type = $4))`, m.stand, m.anna, m.usual, covers.EventType)
+	return m.id(`SELECT concat_ws(' ', CASE WHEN EXISTS (SELECT 1 FROM lesson_drops) THEN 'dropped' END, CASE WHEN EXISTS (SELECT 1 FROM lesson_substitutes) THEN 'covered' END,
+		CASE WHEN EXISTS (SELECT 1 FROM teacher_days(ARRAY[$1::uuid], '2026-11-09', '2026-11-10') WHERE stands_in) THEN 'stands in' END,
+		CASE WHEN EXISTS (SELECT 1 FROM student_lessons(ARRAY[$2::uuid], '2026-11-09', '2026-11-09') WHERE lesson_id = $3::uuid) THEN 'Anna' END)`, m.stand, m.anna, m.usual)
+}
+
+// heard is how many notices about a decision there are, whoever got them.
+func (m *monday) heard() string {
+	m.t.Helper()
+	return m.id(`SELECT count(*)::text FROM notifications WHERE kind = ANY($1)`, []string{covers.KindCover, covers.KindDropped, covers.KindSubstitute})
 }
 
 func (m *monday) update(f *epochsv1.OfferingFields, teacher string) {
@@ -231,53 +237,86 @@ func (m *monday) windows(start, end string) {
 	}
 }
 
-// A decision about a usual offering follows every change of the offering: one that does not fit any more goes, and whom it concerned hears; a substitute who
-// stays hears of the new time.
-func TestFollow(t *testing.T) {
+// Whether a decision still fits is asked at every read: after a change that takes the clash, the time or a person away it counts nowhere, the lesson is open
+// again, and nobody hears of it. Changed back, it counts again.
+func TestFits(t *testing.T) {
+	const covered, dropped = "covered stands in Anna", "dropped"
 	for name, x := range map[string]struct {
-		change func(m *monday)
-		// What is left of a substitute and of a dropped lesson, and who hears: the substitute and Petra, then the coach and Anna.
-		substitute, stands, petra string
-		dropped, coach            string
+		change, back func(m *monday)
+		// What is left of a substitute by a decision, of an entry of the view *Team* and of a dropped lesson.
+		substitute, entry, dropped string
 	}{
-		"another weekday": {func(m *monday) { m.update(m.fields(2, "", ""), "") },
-			"none stands in 0 Anna 10 events 1", "cover gone 08:30–09:30", "cover gone 08:30–09:30", "none stands in 0 Anna 10 events 1", ""},
-		"later on the day": {func(m *monday) { m.update(m.fields(1, "14:00", "15:00"), "") },
-			"none stands in 0 Anna 09 events 1", "cover gone 08:30–09:30", "cover gone 08:30–09:30", "none stands in 0 Anna 09 events 1", "dropped on 08:30–09:30"},
-		"a little later": {func(m *monday) { m.update(m.fields(1, "08:45", "09:45"), "") },
-			"SUBSTITUTE stands in 1 Anna 09 events 1", "cover 08:45–09:45", "", "DROPPED stands in 0 Anna - events 1", ""},
-		"the same again": {func(m *monday) { m.update(m.fields(1, "", ""), "") }, "SUBSTITUTE stands in 1 Anna 09 events 0", "", "", "DROPPED stands in 0 Anna - events 0", ""},
-		"another teacher": {func(m *monday) { m.update(m.fields(1, "", ""), m.other) },
-			"none stands in 0 Anna 09 events 1", "cover gone 08:30–09:30", "", "none stands in 0 Anna 09 events 1", "dropped on 08:30–09:30"},
+		"another weekday":  {func(m *monday) { m.update(m.fields(2, "", ""), "") }, nil, "", "", ""},
+		"later on the day": {func(m *monday) { m.update(m.fields(1, "14:00", "15:00"), "") }, nil, "Anna", "Anna", "Anna"},
+		"a little later":   {func(m *monday) { m.update(m.fields(1, "08:45", "09:45"), "") }, nil, "Anna", "Anna", dropped},
+		"the same again":   {func(m *monday) { m.update(m.fields(1, "", ""), "") }, nil, covered, covered, dropped},
+		"another teacher":  {func(m *monday) { m.update(m.fields(1, "", ""), m.other) }, func(m *monday) { m.update(m.fields(1, "", ""), m.petra) }, "Anna", "Anna", "Anna"},
 		"cancelled": {func(m *monday) {
 			must[*epochsv1.CancelOfferingResponse](t)(m.off.CancelOffering(m.admin, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: m.usual}))
-		}, "none stands in 0 Anna - events 1", "cover gone 08:30–09:30", "cover gone 08:30–09:30", "none stands in 0 Anna - events 1", ""},
-		"other windows of the grid": {func(m *monday) { m.windows("09:05", "09:40") },
-			"none stands in 0 Anna 09 events 1", "cover gone 08:30–09:30", "cover gone 08:30–09:30", "none stands in 0 Anna 09 events 1", "dropped on 08:30–09:30"},
+		}, nil, "", "", ""},
+		"other windows of the grid":  {func(m *monday) { m.windows("09:05", "09:40") }, func(m *monday) { m.windows("08:30", "09:30") }, "Anna", "Anna", "Anna"},
+		"the special day is deleted": {func(m *monday) { m.remove(m.day) }, nil, "Anna", covered, "Anna"},
+		"the special offering in the afternoon": {func(m *monday) { m.exec(`UPDATE special_offerings SET starts_at = '14:00', ends_at = '15:00'`) },
+			func(m *monday) { m.exec(`UPDATE special_offerings SET starts_at = '08:00', ends_at = '09:00'`) }, "Anna", covered, "Anna"},
+		"who stands in teaches it now": {func(m *monday) {
+			f := m.fields(1, "", "")
+			f.SecondTeacherId = m.stand
+			m.update(f, "")
+		}, nil, "Anna", "Anna", dropped},
+		"her account is locked": {func(m *monday) { m.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, m.stand) },
+			func(m *monday) { m.exec(`UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, m.stand) }, "Anna", "Anna", dropped},
+		"she leaves the school": {func(m *monday) { m.leaves(m.stand) }, nil, "Anna", "Anna", dropped},
+		"she is no teacher any more": {func(m *monday) {
+			m.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, m.stand, int32(authz.RoleCareStaff))
+		}, func(m *monday) {
+			m.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, m.stand, int32(authz.RoleTeacher))
+		}, "Anna", covered, dropped},
+		"somebody else leaves": {func(m *monday) { m.leaves(m.other) }, nil, covered, covered, dropped},
+		"Anna belongs to the special day": {func(m *monday) {
+			m.exec(`INSERT INTO special_day_students (special_day_id, student_id) VALUES ($1::uuid, $2::uuid)`, m.day.Id, m.anna)
+		}, func(m *monday) { m.exec(`DELETE FROM special_day_students`) }, "", "", dropped},
 	} {
 		t.Run(name, func(t *testing.T) {
-			m := newMonday(t)
-			m.decide(m.day, false, m.stand)
-			m.quiet()
-			x.change(m)
-			if got := m.state(); got != x.substitute {
-				t.Errorf("with a substitute: %s, want %s", got, x.substitute)
-			}
-			if a, b := m.told(m.stand), m.told(m.petra); a != x.stands || b != x.petra {
-				t.Errorf("who stood in heard %q, Petra %q; want %q, %q", a, b, x.stands, x.petra)
-			}
-			m = newMonday(t)
-			m.decide(m.day, true, "")
-			m.quiet()
-			x.change(m)
-			if got := m.state(); got != x.dropped {
-				t.Errorf("dropped: %s, want %s", got, x.dropped)
-			}
-			if a, b := m.told(m.coach), m.told(m.child); a != x.coach || b != x.coach {
-				t.Errorf("the coach heard %q, Anna %q; want %q", a, b, x.coach)
+			t.Parallel()
+			for _, way := range []struct {
+				name, before, after string
+				decide              func(m *monday)
+			}{
+				{"a substitute", covered, x.substitute, func(m *monday) { m.decide(m.day, false, m.stand) }},
+				{"an entry of the view Team", covered, x.entry, func(m *monday) {
+					if err := m.enter(m.stand, ""); err != nil {
+						t.Fatal(err)
+					}
+				}},
+				{"dropped", dropped, x.dropped, func(m *monday) { m.decide(m.day, true, "") }},
+			} {
+				m := newMonday(t)
+				way.decide(m)
+				if got := m.state(); got != way.before {
+					t.Fatalf("%s: %q, want %q", way.name, got, way.before)
+				}
+				m.quiet()
+				x.change(m)
+				if got, n := m.state(), m.heard(); got != way.after || n != "0" {
+					t.Errorf("%s: %q, want %q; %s notices", way.name, got, way.after, n)
+				}
+				if x.back == nil {
+					continue
+				}
+				x.back(m)
+				if got := m.state(); got != way.before {
+					t.Errorf("%s, changed back: %q, want %q", way.name, got, way.before)
+				}
 			}
 		})
 	}
+}
+
+// remove deletes a special day.
+func (m *monday) remove(d *epochsv1.SpecialDay) {
+	m.t.Helper()
+	d = must[*epochsv1.GetSpecialDayResponse](m.t)(m.svc.GetSpecialDay(m.admin, &epochsv1.GetSpecialDayRequest{SpecialDayId: d.Id})).Day
+	must[*epochsv1.DeleteSpecialDayResponse](m.t)(m.svc.DeleteSpecialDay(m.admin, &epochsv1.DeleteSpecialDayRequest{IdempotencyKey: key(), SpecialDayId: d.Id, RowVersion: d.RowVersion}))
 }
 
 // enter lets the office enter somebody at the usual offering on the view *Team* of the day sheet for Petra.
@@ -292,96 +331,89 @@ func (m *monday) team() *daysheet.TeamService {
 	return daysheet.NewTeamService(daysheet.NewService(m.pool, m.clock, log), command.Runner{Pool: m.pool, Clock: m.clock, Log: log})
 }
 
-// entered is what an entry of the view *Team* became, and what whoever stood in heard of it.
-func (m *monday) entered() string {
+// children are whom somebody finds in the lessons she stands in at on the Monday, by an entry (duty.Lessons) and by a decision (duty.Teaching).
+func (m *monday) children(user string) string {
 	m.t.Helper()
-	left := m.id(`SELECT count(*) || ' ' || (SELECT count(*) FROM teacher_days(ARRAY[$1::uuid], '2026-11-09', '2026-11-10') WHERE stands_in) FROM day_substitutions`, m.stand)
-	rows := must[pgx.Rows](m.t)(m.pool.Query(context.Background(), `SELECT payload FROM notifications WHERE user_id = $1::uuid AND kind = $2 ORDER BY notification_id`, m.stand, covers.KindSubstitute))
-	for _, raw := range must[[][]byte](m.t)(pgx.CollectRows(rows, pgx.RowTo[[]byte])) {
-		p := must[notify.Params](m.t)(notify.ParseParams(raw))
-		left += ", " + p.After + " " + p.Before
-	}
-	return left
+	day := time.Date(2026, 11, 9, 0, 0, 0, 0, time.UTC)
+	one := must[[]string](m.t)((daysheet.Lessons{}).StandsInLesson(context.Background(), m.pool, day, user))
+	two := must[bool](m.t)((daysheet.Teaching{}).Teaches(context.Background(), m.pool, day, user, m.anna))
+	return fmt.Sprint(slices.Contains(one, m.anna), " ", two)
 }
 
-// An entry of the view *Team* follows every change of its offering in the same transaction, and whoever stands in hears.
-func TestFollow_entry(t *testing.T) {
+// Whoever stands in finds the children as long as the entry fits, not one moment longer: by an entry of the view *Team* in this one lesson alone, by a decision
+// as a teacher of theirs.
+func TestFits_whoSeesTheChildren(t *testing.T) {
+	m := newMonday(t)
+	if got := m.children(m.stand); got != "false false" {
+		t.Fatalf("before: %s", got)
+	}
+	if err := m.enter(m.stand, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.children(m.stand); got != "true false" {
+		t.Errorf("entered: %s", got)
+	}
+	m.update(m.fields(1, "08:45", "09:45"), "")
+	if got := m.children(m.stand); got != "false false" {
+		t.Errorf("entered, at another time: %s", got)
+	}
+	m.decide(m.day, false, m.stand)
+	if got := m.children(m.stand); got != "false true" {
+		t.Errorf("by a decision: %s", got)
+	}
+	m.update(m.fields(1, "14:00", "15:00"), "")
+	if got := m.children(m.stand); got != "false false" {
+		t.Errorf("by a decision, in the afternoon: %s", got)
+	}
+}
+
+// An entry for a coaching counts while the coaching takes place on the day, at its time and with its coach.
+func TestFits_coaching(t *testing.T) {
 	for name, x := range map[string]struct {
-		change func(m *monday)
-		want   string
+		change, want string
 	}{
-		"another weekday": {func(m *monday) { m.update(m.fields(2, "", ""), "") }, "0 0, out 2026-11-09|08:30–09:30"},
-		"a new time":      {func(m *monday) { m.update(m.fields(1, "14:00", "15:00"), "") }, "1 1, in 2026-11-09|14:00–15:00"},
-		"the same again":  {func(m *monday) { m.update(m.fields(1, "", ""), "") }, "1 1"},
-		"cancelled": {func(m *monday) {
-			must[*epochsv1.CancelOfferingResponse](t)(m.off.CancelOffering(m.admin, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: m.usual}))
-		}, "0 0, out 2026-11-09|08:30–09:30"},
-		"other windows of the grid": {func(m *monday) { m.windows("08:35", "09:40") }, "1 1, in 2026-11-09|08:35–09:40"},
-		"dropped at a special day":  {func(m *monday) { m.decide(m.day, true, "") }, "0 0, out 2026-11-09|08:30–09:30"},
-		"a decision for the same":   {func(m *monday) { m.decide(m.day, false, m.other) }, "0 0, out 2026-11-09|08:30–09:30"},
-		"her account is locked": {func(m *monday) {
-			m.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, m.stand)
-			m.changed(m.stand)
-		}, "0 0"},
+		"as it is":                {`UPDATE coaching_appointments SET note = 'x' WHERE appointment_id = $1::uuid`, "1"},
+		"every second week":       {`UPDATE coaching_appointments SET repeat = 'BIWEEKLY' WHERE appointment_id = $1::uuid`, "1"},
+		"the week beside it":      {`UPDATE coaching_appointments SET repeat = 'BIWEEKLY', first_day = '2026-11-02' WHERE appointment_id = $1::uuid`, "0"},
+		"ends before":             {`UPDATE coaching_appointments SET last_day = '2026-11-02' WHERE appointment_id = $1::uuid`, "0"},
+		"another weekday":         {`UPDATE coaching_appointments SET weekday = 2 WHERE appointment_id = $1::uuid`, "0"},
+		"another time":            {`UPDATE coaching_appointments SET starts_at = '15:15' WHERE appointment_id = $1::uuid`, "0"},
+		"another coach":           {`UPDATE coaching_appointments SET coach_user_id = (SELECT user_id FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier') WHERE appointment_id = $1::uuid`, "0"},
+		"removed with everything": {`DELETE FROM coaching_appointments WHERE appointment_id = $1::uuid`, "0"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			m := newMonday(t)
-			if err := m.enter(m.stand, ""); err != nil {
-				t.Fatal(err)
-			}
-			m.quiet()
-			x.change(m)
-			if got := m.entered(); got != x.want {
-				t.Errorf("%q, want %q", got, x.want)
-			}
-		})
-	}
-}
-
-// Whoever stands in for a coaching hears when it is removed, whole or from a day on; the entry of another lesson stays.
-func TestFollow_coachingRemoved(t *testing.T) {
-	for name, first := range map[string]string{"whole": "2026-11-09", "from the day on": "2026-10-26"} {
-		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			m := newMonday(t)
 			coaching := m.id(`INSERT INTO coaching_appointments (coach_user_id, grid_id, weekday, starts_at, ends_at, repeat, first_day, updated_at, row_version)
-				VALUES ($1::uuid, default_time_grid_id(), 1, '15:00', '15:45', 'WEEKLY', $2::date, $3, 1) RETURNING appointment_id::text`, m.petra, first, m.clock.Now())
+				VALUES ($1::uuid, default_time_grid_id(), 1, '15:00', '15:45', 'WEEKLY', '2026-10-26', $2, 1) RETURNING appointment_id::text`, m.petra, m.clock.Now())
 			m.exec(`INSERT INTO coaching_appointment_students VALUES ($1::uuid, $2::uuid)`, coaching, m.anna)
-			if err := m.enter(m.stand, ""); err != nil {
-				t.Fatal(err)
-			}
 			must[*epochsv1.SaveSubstituteResponse](t)(m.team().SaveSubstitute(m.admin, &epochsv1.SaveSubstituteRequest{IdempotencyKey: key(), Date: nine(), DutyId: coaching,
 				ReplacedId: m.petra, PersonId: m.stand, Anyway: true}))
-			m.quiet()
-			c := plans.NewCoachingService(plans.NewService(m.pool, m.clock, slog.New(slog.NewTextHandler(io.Discard, nil))))
-			must[*epochsv1.DeleteCoachingAppointmentResponse](t)(c.DeleteCoachingAppointment(m.admin, &epochsv1.DeleteCoachingAppointmentRequest{IdempotencyKey: key(),
-				AppointmentId: coaching, FromDay: nine()}))
-			if got := m.entered(); got != "1 1, out 2026-11-09|15:00–15:45" {
-				t.Error(got)
+			m.exec(x.change, coaching)
+			if got := m.id(`SELECT count(*)::text FROM lesson_substitutes WHERE lesson_id = $1::uuid`, coaching); got != x.want {
+				t.Errorf("%s stand in, want %s", got, x.want)
 			}
 		})
 	}
 }
 
-func (m *monday) changed(user string) {
-	m.t.Helper()
-	bg := context.Background()
-	if err := pgx.BeginFunc(bg, m.pool, func(tx pgx.Tx) error { return m.svc.PeopleChanged(bg, tx, m.clock.Now(), user) }); err != nil {
-		m.t.Fatal(err)
-	}
-}
-
-// Somebody whose account is locked holds nothing for anybody: the decision of the special day goes, and the school admin decides again.
-func TestFollow_substituteLocked(t *testing.T) {
+// staff_works_on says of one person what onsite.WorkersOn lists.
+func TestStaffWorksOn_likeTheList(t *testing.T) {
 	m := newMonday(t)
-	m.decide(m.day, false, m.stand)
-	m.quiet()
-	m.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, m.stand)
-	m.changed(m.stand)
-	if got := m.state(); got != "none stands in 0 Anna 09 events 1" {
-		t.Error(got)
-	}
-	if got := m.told(m.petra); got != "open 08:30–09:30" {
-		t.Errorf("Petra heard %q", got)
+	bg := context.Background()
+	m.exec(`INSERT INTO staff_members (user_id, updated_at) SELECT user_id, $1 FROM users ON CONFLICT DO NOTHING`, m.clock.Now())
+	m.exec(`INSERT INTO staff_members (first_name, last_name, last_day, updated_at) VALUES ('Vera', 'Vogt', '2026-11-08', $1), ('Karl', 'Kurz', '2026-11-09', $1), ('Lena', 'Lang', '2027-01-31', $1)`, m.clock.Now())
+	m.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, m.other)
+	m.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, m.stand, int32(authz.RoleDPOAuditor))
+	for _, day := range []string{"2026-11-08", "2026-11-09", "2026-11-10"} {
+		var want []string
+		for _, w := range must[[]onsite.Person](t)(onsite.WorkersOn(bg, m.pool, must[time.Time](t)(time.Parse(time.DateOnly, day)))) {
+			want = append(want, w.ID)
+		}
+		slices.Sort(want)
+		if got := m.id(`SELECT string_agg(coalesce(user_id, member_id)::text, ' ' ORDER BY coalesce(user_id, member_id)::text) FROM staff_members WHERE staff_works_on(member_id, $1::date)`, day); got != strings.Join(want, " ") {
+			t.Errorf("%s: %s, want %s", day, got, want)
+		}
 	}
 }
 
@@ -426,21 +458,57 @@ func TestTeamDay_specialDay(t *testing.T) {
 	}
 }
 
-// A substitute who takes the offering over does not stand in for anybody any more, and what is over stays as it was.
-func TestFollow_substituteTeachesIt(t *testing.T) {
-	m := newMonday(t)
-	m.decide(m.day, false, m.stand)
-	m.clock.Set(time.Date(2026, 11, 10, 8, 0, 0, 0, clock.Zurich))
-	m.update(m.fields(1, "", ""), m.other)
-	if got := m.id(`SELECT string_agg(decision, ',') FROM offering_covers`); got != "SUBSTITUTE" {
-		t.Errorf("the decision of yesterday: %s", got)
+// A decision takes the place of what stood before, and whom that concerned hears: of an entry of the view *Team* too, when it is about the same person.
+func TestDecide_replacesAnEntry(t *testing.T) {
+	entries := func(m *monday) string {
+		return m.id(`SELECT count(*)::text FROM notifications WHERE user_id = $1::uuid AND kind = $2`, m.stand, covers.KindSubstitute)
 	}
-	m.clock.Set(time.Date(2026, 11, 6, 8, 0, 0, 0, clock.Zurich))
+	for name, x := range map[string]struct {
+		dropped     bool
+		substitute  func(m *monday) string
+		state, told string
+	}{
+		"dropped":         {true, func(*monday) string { return "" }, "dropped", "1"},
+		"somebody else":   {false, func(m *monday) string { return m.other }, "covered Anna", "1"},
+		"nothing decided": {false, func(*monday) string { return "" }, "covered stands in Anna", "0"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := newMonday(t)
+			if err := m.enter(m.stand, ""); err != nil {
+				t.Fatal(err)
+			}
+			m.quiet()
+			m.decide(m.day, x.dropped, x.substitute(m))
+			if a, b := m.state(), entries(m); a != x.state || b != x.told {
+				t.Errorf("%q and she heard %s times, want %q and %s", a, b, x.state, x.told)
+			}
+		})
+	}
+}
+
+// Two teachers hold the offering. The second one is at the special day only after the decision: the substitute stands in for the first alone, so the school
+// admin decides again, and then she stands in for both.
+func TestDecide_twoTeachers(t *testing.T) {
+	m := newMonday(t)
 	f := m.fields(1, "", "")
-	f.SecondTeacherId = m.petra
-	m.update(f, m.stand)
-	if got := m.id(`SELECT coalesce(string_agg(decision, ','), 'none') FROM offering_covers`); got != "none" {
-		t.Errorf("she stands in for herself: %s", got)
+	f.SecondTeacherId = m.other
+	m.update(f, "")
+	m.decide(m.day, false, m.stand)
+	shown := func() string {
+		c := must[*epochsv1.GetSpecialDayResponse](t)(m.svc.GetSpecialDay(m.admin, &epochsv1.GetSpecialDayRequest{SpecialDayId: m.day.Id})).Clashes
+		return fmt.Sprint(len(c), " ", c[0].SubstituteId == m.stand, " ", m.id(`SELECT count(*)::text FROM lesson_substitutes`))
+	}
+	if got := shown(); got != "1 true 1" {
+		t.Errorf("for one: %s", got)
+	}
+	m.exec(`INSERT INTO special_offering_teachers (offering_id, user_id) SELECT offering_id, $1::uuid FROM special_offerings`, m.other)
+	if got := shown(); got != "1 false 1" {
+		t.Errorf("the second one is away too: %s", got)
+	}
+	m.quiet()
+	m.decide(m.day, false, m.stand)
+	if a, b := shown(), m.told(m.stand); a != "1 true 2" || b != "cover 08:30–09:30" {
+		t.Errorf("for both: %s, she heard %q", a, b)
 	}
 }
 
@@ -465,66 +533,40 @@ func TestDecide_twoSpecialDays(t *testing.T) {
 	if a, b, c := m.told(m.stand), m.told(m.petra), m.told(m.coach); a != "cover gone 08:30–09:30" || b != a || c != "dropped 08:30–09:30" {
 		t.Errorf("who stood in heard %q, Petra %q, the coach %q", a, b, c)
 	}
-	if got := m.state(); got != "DROPPED stands in 0 Anna - events 2" {
-		t.Errorf("both pages hear of it: %s", got)
+	if got := m.state(); got != "dropped" {
+		t.Errorf("after the other page: %s", got)
 	}
 	// It still fits the first special day when the second goes, and says nothing.
 	m.quiet()
-	d := must[*epochsv1.GetSpecialDayResponse](t)(m.svc.GetSpecialDay(m.admin, &epochsv1.GetSpecialDayRequest{SpecialDayId: other.Id})).Day
-	must[*epochsv1.DeleteSpecialDayResponse](t)(m.svc.DeleteSpecialDay(m.admin, &epochsv1.DeleteSpecialDayRequest{IdempotencyKey: key(), SpecialDayId: d.Id, RowVersion: d.RowVersion}))
+	m.remove(other)
 	if a, b := shown(m.day), m.told(m.coach); a != "true " || b != "" {
 		t.Errorf("after the other was deleted: %q, the coach heard %q", a, b)
 	}
-	d = must[*epochsv1.GetSpecialDayResponse](t)(m.svc.GetSpecialDay(m.admin, &epochsv1.GetSpecialDayRequest{SpecialDayId: m.day.Id})).Day
-	must[*epochsv1.DeleteSpecialDayResponse](t)(m.svc.DeleteSpecialDay(m.admin, &epochsv1.DeleteSpecialDayRequest{IdempotencyKey: key(), SpecialDayId: d.Id, RowVersion: d.RowVersion}))
-	if a, b := m.told(m.coach), m.state(); a != "dropped on 08:30–09:30" || !strings.HasPrefix(b, "none stands in 0 Anna 09") {
-		t.Errorf("after both: the coach heard %q, %s", a, b)
+	m.remove(m.day)
+	if a, b := m.heard(), m.state(); a != "0" || b != "Anna" {
+		t.Errorf("after both: %s notices, %s", a, b)
 	}
 }
 
-// A child whose change takes the clash away: the open pages hear that the decision is gone, also when no place got free.
-func TestSettle_tellsThePages(t *testing.T) {
-	m := newMonday(t)
-	m.decide(m.day, false, m.stand)
-	m.quiet()
-	hooks := &people.Hooks{}
-	hooks.AddContacts(m.svc)
-	office := people.NewService(m.pool, m.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "").WithHooks(hooks)
-	must[*corev1.SetStudentClassResponse](t)(office.SetStudentClass(m.admin, &corev1.SetStudentClassRequest{IdempotencyKey: key(), StudentId: m.anna, Grade: 7,
-		ClassId: m.id(`SELECT class_id::text FROM classes WHERE name = '5./6. Klasse' ORDER BY class_id LIMIT 1`), Reason: "test"}))
-	if got := m.state(); got != "none stands in 0 Anna - events 1" {
-		t.Errorf("after Anna belongs to the special day: %s", got)
-	}
-}
-
-// Whichever statement fails, the change of the offering and what follows it are undone together.
-func TestFollow_everyFailedStatement(t *testing.T) {
+// Whichever statement fails, a decision and the notices about it are undone together.
+func TestDecide_everyFailedStatement(t *testing.T) {
 	m := newMonday(t)
 	pool, cut := testfx.Faulty(t, m.pool)
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	broken := offerings.NewService(pool, m.clock, log)
-	broken.Places = plans.NewService(pool, m.clock, log)
-	const state = `SELECT concat_ws('/', (SELECT string_agg(c::text, ',' ORDER BY c.offering_id, c.day) FROM offering_covers c), (SELECT string_agg(o::text, ',' ORDER BY o.offering_id) FROM module_offerings o),
-		(SELECT count(*) FROM notifications), (SELECT count(*) FROM background_jobs), (SELECT count(*) FROM domain_events))`
-	move := func(f *epochsv1.OfferingFields) func() error {
+	broken := special.NewService(command.Runner{Feature: "epochs", Pool: pool, Clock: m.clock, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	const state = `SELECT concat_ws('/', (SELECT string_agg(c::text, ',' ORDER BY c.cover_id) FROM lesson_covers c), (SELECT count(*) FROM staff_members), (SELECT count(*) FROM notifications),
+		(SELECT count(*) FROM background_jobs), (SELECT count(*) FROM domain_events))`
+	decide := func(dropped bool, substitute string) func() error {
 		return func() error {
-			_, err := broken.UpdateOffering(m.admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: m.usual, Fields: f})
+			_, err := broken.SetOfferingCover(m.admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: m.day.Id, OfferingId: m.usual, Date: nine(), Dropped: dropped, SubstituteId: substitute})
 			return err
 		}
 	}
+	if err := m.enter(m.stand, ""); err != nil {
+		t.Fatal(err)
+	}
+	cut.EveryStatement(t, m.pool, "somebody else than the one entered", state, decide(false, m.other))
 	m.decide(m.day, false, m.stand)
-	cut.EveryStatement(t, m.pool, "a new time for the substitute", state, move(m.fields(1, "08:45", "09:45")))
-	cut.EveryStatement(t, m.pool, "the substitute left", state, func() error {
-		run := command.Runner{Feature: "epochs", Log: log}
-		return run.Done("leaving", pgx.BeginFunc(context.Background(), pool, func(tx pgx.Tx) error {
-			if _, err := tx.Exec(context.Background(), `UPDATE users SET roles = 0, status = 'LOCKED' WHERE user_id = $1::uuid`, m.stand); err != nil {
-				return err
-			}
-			return m.svc.PeopleChanged(context.Background(), tx, m.clock.Now(), m.stand)
-		}))
-	})
-	m.decide(m.day, true, "")
-	cut.EveryStatement(t, m.pool, "the decision goes", state, move(m.fields(1, "14:00", "15:00")))
+	cut.EveryStatement(t, m.pool, "dropped in the place of a substitute", state, decide(true, ""))
 }
 
 // leaves ends the access of somebody of the team, as the job of the exit does.
@@ -550,27 +592,22 @@ func (m *monday) office() *people.Service {
 	return people.NewService(m.pool, m.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "").WithHooks(hooks)
 }
 
-// Petra leaves before the special day, and one teacher takes over all she holds, first the usual offering, then her two special ones: the clash is the same
-// with the successor, so the decision stands and nobody hears of it.
-func TestHandOver_keepsTheDecision(t *testing.T) {
-	for name, dropped := range map[string]bool{"dropped": true, "with a substitute": false} {
+// Petra leaves before the special day, and one teacher takes over all she holds: the clash is the same with the successor, so a dropped lesson stays dropped.
+// Whoever stood in did so for Petra, so the lesson is open again. Nobody hears of a decision.
+func TestHandOver(t *testing.T) {
+	for name, want := range map[string]string{"dropped": "dropped", "with a substitute": "Anna"} {
 		t.Run(name, func(t *testing.T) {
 			m := newMonday(t)
-			must[*epochsv1.SaveSpecialOfferingResponse](t)(m.svc.SaveSpecialOffering(m.admin, &epochsv1.SaveSpecialOfferingRequest{IdempotencyKey: key(), SpecialDayId: m.day.Id,
-				Fields: &epochsv1.SpecialOfferingFields{Title: "Spuren", Days: []*commonv1.LocalDate{nine()}, StartsAt: "09:00", EndsAt: "10:00", TeacherIds: []string{m.petra}}}))
-			want := "DROPPED stands in 0 Anna - events 2"
-			if dropped {
+			if name == "dropped" {
 				m.decide(m.day, true, "")
 			} else {
 				m.decide(m.day, false, m.stand)
-				want = "SUBSTITUTE stands in 1 Anna 09 events 2"
 			}
 			m.quiet()
 			bg, now := context.Background(), m.clock.Now()
 			if err := pgx.BeginFunc(bg, m.pool, func(tx pgx.Tx) error {
-				b := notify.NewBatch("", now)
 				out, err := m.office().HandOver(bg, tx, now, people.HandoverPlan{From: m.petra, Successor: people.Taker{ID: m.other, Teaches: true},
-					LastDay: time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC)}, b)
+					LastDay: time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC)}, notify.NewBatch("", now))
 				if err == nil && len(out.Open) > 0 {
 					t.Errorf("open: %v", out.Open)
 				}
@@ -578,21 +615,15 @@ func TestHandOver_keepsTheDecision(t *testing.T) {
 			}); err != nil {
 				t.Fatal(err)
 			}
-			if n := m.id(`SELECT count(*)::text FROM (SELECT user_id FROM special_offering_teachers UNION ALL SELECT user_id FROM module_offering_teachers WHERE offering_id = $2::uuid) x WHERE user_id = $1::uuid`, m.other, m.usual); n != "3" {
-				t.Errorf("the successor holds %s of three offerings", n)
-			}
-			if got := m.state(); got != want {
-				t.Errorf("after the hand-over: %s, want %s", got, want)
-			}
-			if a, b, c := m.told(m.stand), m.told(m.coach), m.told(m.child); a+b+c != "" {
-				t.Errorf("who stands in heard %q, the coach %q, Anna %q", a, b, c)
+			if a, b := m.state(), m.heard(); a != want || b != "0" {
+				t.Errorf("after the hand-over: %q, want %q; %s notices", a, want, b)
 			}
 		})
 	}
 }
 
-// The epoch is moved, with a reason, so that the special day lies after its end: there is no lesson to decide about, and who stood in and Petra hear.
-func TestFollow_epochWithOtherDays(t *testing.T) {
+// The epoch is moved, with a reason, so that the special day lies after its end: there is no lesson, so nobody stands in.
+func TestFits_epochWithOtherDays(t *testing.T) {
 	m := newMonday(t)
 	m.decide(m.day, false, m.stand)
 	m.quiet()
@@ -603,7 +634,6 @@ func TestFollow_epochWithOtherDays(t *testing.T) {
 	}
 	day := func(t time.Time) *commonv1.LocalDate { return command.WireDay(t) }
 	epochs := catalog.NewService(m.pool, m.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	epochs.DaysMoved = covers.SettleNow
 	out := must[*epochsv1.SaveEpochResponse](t)(epochs.SaveEpoch(m.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: m.epoch, OverrideReason: "test", Dates: &epochsv1.EpochDates{
 		FirstDay: day(first), LastDay: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 6}, ClosingFirstDay: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 2},
 		ClosingLastDay: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 6}, EnrolmentFirstDay: day(opens.In(clock.Zurich)), EnrolmentLastDay: day(closes.In(clock.Zurich)),
@@ -611,52 +641,46 @@ func TestFollow_epochWithOtherDays(t *testing.T) {
 	if len(out.Warnings) != 0 {
 		t.Fatalf("held back: %v", out.Warnings)
 	}
-	if got := m.state(); got != "none stands in 0 Anna - events 1" {
-		t.Errorf("after the epoch moved: %s", got)
-	}
-	if a, b := m.told(m.stand), m.told(m.petra); a != "cover gone 08:30–09:30" || b != a {
-		t.Errorf("who stood in heard %q, Petra %q", a, b)
+	if a, b := m.state(), m.heard(); a != "" || b != "0" {
+		t.Errorf("after the epoch moved: %q, %s notices", a, b)
 	}
 }
 
-// Whoever stands in leaves the school: the decision goes with her, and the school admin, who has to decide again, and Petra hear.
-func TestFollow_substituteLeaves(t *testing.T) {
-	m := newMonday(t)
-	m.decide(m.day, false, m.stand)
-	m.quiet()
-	m.leaves(m.other) // somebody else
-	if got := m.state(); got != "SUBSTITUTE stands in 1 Anna 09 events 0" {
-		t.Errorf("after somebody else left: %s", got)
-	}
-	m.leaves(m.stand)
-	if got := m.state(); got != "none stands in 0 Anna 09 events 1" {
-		t.Errorf("after she left: %s", got)
-	}
-	admin := m.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))
-	if a, b, c := m.told(admin), m.told(m.petra), m.told(m.stand); a != "open 08:30–09:30" || b != a || c != "" {
-		t.Errorf("the school admin heard %q, Petra %q, who left %q", a, b, c)
-	}
-	if _, err := m.svc.SetOfferingCover(m.admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: m.day.Id, OfferingId: m.usual, Date: nine(), SubstituteId: m.stand}); status.Code(err) != codes.InvalidArgument {
-		t.Errorf("named again: %v", err)
-	}
-}
-
-// A decision and a change of the offering at the same moment: whichever comes first, no decision is left that does not fit.
-func TestHold_decisionDuringAChange(t *testing.T) {
+// Two people decide about the same lesson at the same moment, on the page of the special day and on the view *Team*: one after the other, so one decision stands,
+// the page shows it, and whoever stood in for that moment has heard that she does not.
+func TestDecide_atTheSameTime(t *testing.T) {
 	m := newMonday(t)
 	for round := range 8 {
-		m.update(m.fields(1, "", ""), "")
-		done := make(chan error, 1)
-		go func() {
-			_, err := m.svc.SetOfferingCover(m.admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: m.day.Id, OfferingId: m.usual, Date: nine(), Dropped: true})
-			done <- err
-		}()
-		_, err := m.off.UpdateOffering(m.admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: m.usual, Fields: m.fields(1, "14:00", "15:00")})
-		if decided := <-done; err != nil || decided != nil && status.Code(decided) != codes.NotFound {
-			t.Fatalf("round %d: the change %v, the decision %v", round, err, decided)
+		m.exec(`DELETE FROM lesson_covers`)
+		m.quiet()
+		calls := []func() error{
+			func() error {
+				_, err := m.svc.SetOfferingCover(m.admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: m.day.Id, OfferingId: m.usual, Date: nine(), Dropped: true})
+				return err
+			},
+			func() error {
+				_, err := m.svc.SetOfferingCover(m.admin, &epochsv1.SetOfferingCoverRequest{IdempotencyKey: key(), SpecialDayId: m.day.Id, OfferingId: m.usual, Date: nine(), SubstituteId: m.stand})
+				return err
+			},
+			func() error { return m.enter(m.other, "") },
 		}
-		if got := m.id(`SELECT count(*)::text FROM offering_covers`); got != "0" {
-			t.Fatalf("round %d: %s decisions are left", round, got)
+		done := make(chan error, len(calls))
+		for _, call := range calls {
+			go func() { done <- call() }()
+		}
+		for range calls {
+			// Who enters somebody on the view after a decision is told that it was decided, or that the lesson is not there.
+			if err := <-done; err != nil && !slices.Contains([]codes.Code{codes.FailedPrecondition, codes.NotFound}, status.Code(err)) {
+				t.Fatalf("round %d: %v", round, err)
+			}
+		}
+		// The last word a person heard is what holds for her.
+		stand, other := strings.HasSuffix(m.told(m.stand), "cover 08:30–09:30"), m.id(`SELECT count(*)::text FROM notifications WHERE user_id = $1::uuid AND kind = $2`, m.other, covers.KindSubstitute)
+		if got := m.state(); got != "dropped" && got != "covered stands in Anna" || stand != (got != "dropped") || other != "0" && other != "2" {
+			t.Errorf("round %d: %q, who stands in heard %q, the other %s", round, got, m.told(m.stand), other)
+		}
+		if n := m.id(`SELECT count(*)::text FROM lesson_covers`); n != "1" {
+			t.Errorf("round %d: %s decisions", round, n)
 		}
 	}
 }

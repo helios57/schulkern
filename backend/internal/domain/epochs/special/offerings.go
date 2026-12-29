@@ -13,7 +13,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -195,7 +194,7 @@ func (s *Service) SaveSpecialOffering(ctx context.Context, req *epochsv1.SaveSpe
 	})
 }
 
-// followOffering is what comes after an offering was saved: its teachers, its children and the decisions about what clashes with it.
+// followOffering is what comes after an offering was saved: its teachers and its children.
 func (s *Service) followOffering(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, d day, old, o offering) error {
 	b := notify.NewBatch(p.UserID, now)
 	for _, x := range []struct {
@@ -232,9 +231,6 @@ func (s *Service) followOffering(ctx context.Context, tx pgx.Tx, now time.Time, 
 		if err := promote(ctx, tx, now, b, d, fresh); err != nil {
 			return err
 		}
-	}
-	if _, err := covers.Settle(ctx, tx, now, b, d.covers()); err != nil {
-		return err
 	}
 	return b.Close(ctx, tx)
 }
@@ -383,9 +379,6 @@ func (s *Service) DeleteSpecialOffering(ctx context.Context, req *epochsv1.Delet
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM special_offerings WHERE offering_id = $1::uuid`, o.id); err != nil {
 			return fmt.Errorf("special: deleting an offering: %w", err)
-		}
-		if _, err := covers.Settle(ctx, tx, now, b, d.covers()); err != nil {
-			return err
 		}
 		if err := b.Close(ctx, tx); err != nil {
 			return err

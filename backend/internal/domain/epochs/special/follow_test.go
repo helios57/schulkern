@@ -17,7 +17,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/special"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -307,8 +306,8 @@ func TestSpecialDay_offeringWithoutChildren(t *testing.T) {
 	}
 }
 
-// A teacher who leaves hands her special offerings after her last day to the successor, also one the successor holds already; the decision that somebody
-// stands in for her goes with it, because nobody is away any more.
+// A teacher who leaves hands her special offerings after her last day to the successor, also one the successor holds already; nobody stands in for her
+// any more, because she is not away.
 func TestHandover(t *testing.T) {
 	s := newSite(t)
 	admin, bg := s.staff(authz.RoleSchoolAdmin), context.Background()
@@ -341,9 +340,6 @@ func TestHandover(t *testing.T) {
 				return err
 			}
 		}
-		if err := (offerings.Handover{}).End(bg, tx, s.clock.Now(), people.HandoverPlan{}, b); err != nil {
-			return err
-		}
 		return b.Close(bg, tx)
 	}); err != nil {
 		t.Fatal(err)
@@ -351,7 +347,7 @@ func TestHandover(t *testing.T) {
 	if n := s.id(`SELECT count(*)::text FROM special_offering_teachers WHERE offering_id = ANY($1::uuid[]) AND user_id = $2::uuid`, []string{hut, both, before}, next); n != "3" || len(units("2026-11-08")) != 0 {
 		t.Errorf("the successor holds %s, she %v", n, units("2026-11-08"))
 	}
-	if n := s.id(`SELECT count(*)::text FROM offering_substitutes`); n != "0" {
+	if n := s.id(`SELECT count(*)::text FROM lesson_substitutes`); n != "0" {
 		t.Errorf("%s still stand in for somebody who is not away", n)
 	}
 }

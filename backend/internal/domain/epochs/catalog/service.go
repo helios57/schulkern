@@ -42,8 +42,6 @@ type Service struct {
 	pool  Conn
 	clock clock.Clock
 	log   *slog.Logger
-	// DaysMoved is what follows other days of an epoch, in the transaction of the change (the feature's wiring sets it: package covers imports this one).
-	DaysMoved func(ctx context.Context, db DB, now time.Time, actor string) error
 }
 
 // Conn is what the service needs from the database: a pool, or the transaction of a caller that runs
@@ -349,12 +347,6 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		// An epoch with released offerings: students with a login, guardians and teachers are told (slice 2D.2).
 		if req.GetId() != "" && before.Released > 0 {
 			if err := tellDates(ctx, tx, p, now, before, after, message); err != nil {
-				return err
-			}
-		}
-		// A usual offering has no lesson outside its epoch, so a decision about one may not fit any more.
-		if req.GetId() != "" && s.DaysMoved != nil && (!before.First.Equal(after.First) || !before.Last.Equal(after.Last)) {
-			if err := s.DaysMoved(ctx, tx, now, p.UserID); err != nil {
 				return err
 			}
 		}

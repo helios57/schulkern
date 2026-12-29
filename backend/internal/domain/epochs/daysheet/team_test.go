@@ -428,15 +428,17 @@ func TestTeamDay_substitute(t *testing.T) {
 	if err := s.substitute(s.coaching, s.lukas, ""); err != nil {
 		t.Fatal(err)
 	}
-	s.expect(s.read(s.office, s.lernwil), s.lukas, "M!>C(Noah)!> | . | . | - | -")
+	// The offering is at another time now than when Lukas was entered: he stands in for the coaching alone. Back at its time, he stands in there too.
+	s.expect(s.read(s.office, s.lernwil), s.lukas, "C(Noah)> | . | . | - | -")
+	s.exec(`UPDATE module_offerings SET first_window = 4, last_window = 4 WHERE offering_id = $1::uuid`, s.math)
+	s.expect(s.read(s.office, s.lernwil), s.lukas, "C(Noah)> | . | . | -M~> | -")
 	if err := s.substitute(s.math, "", s.lukas); err != nil {
 		t.Fatal(err)
 	}
-	if n := s.count(`SELECT count(*) FROM day_substitutions`); n != "1" {
+	if n := s.count(`SELECT count(*) FROM lesson_covers`); n != "1" {
 		t.Errorf("%s substitutions", n)
 	}
 	// Lukas teaches it with her and both are away: each has a substitute of her own, and what one entry says leaves the other as it is.
-	s.exec(`UPDATE module_offerings SET first_window = 4, last_window = 4 WHERE offering_id = $1::uuid`, s.math)
 	s.exec(`INSERT INTO module_offering_teachers (offering_id, user_id, lead) VALUES ($1::uuid, $2::uuid, false)`, s.math, s.lukas)
 	ruth := s.id(`SELECT user_id::text FROM users WHERE last_name = 'Ammann' AND roles & $1 <> 0`, int32(authz.RoleTeacher))
 	s.exec(`DELETE FROM notifications`)
@@ -454,7 +456,7 @@ func TestTeamDay_substitute(t *testing.T) {
 	if err := s.substitute(s.math, "", s.simon); err != nil {
 		t.Fatal(err)
 	}
-	if n := s.count(`SELECT count(*) FROM day_substitutions WHERE offering_id IS NOT NULL`); n != "1" {
+	if n := s.count(`SELECT count(*) FROM lesson_covers WHERE offering_id IS NOT NULL`); n != "1" {
 		t.Errorf("%s substitutes left at the offering", n)
 	}
 	_, err := s.team.SaveSubstitute(s.office, &epochsv1.SaveSubstituteRequest{IdempotencyKey: key(), Date: s.monday, DutyId: s.coaching, ReplacedId: s.simon, PersonId: ruth})
@@ -627,9 +629,8 @@ func TestTeamDay_notes(t *testing.T) {
 
 func TestTeamRenderer(t *testing.T) {
 	for want, v := range map[string]notify.View{
-		"Du übernimmst eine Stellvertretung: Turnen (02.11.2026, 10:15–11:00).":                                             {Kind: covers.KindSubstitute, Params: notify.Params{Subject: "Turnen", Before: "2026-11-02|10:15–11:00", After: "in"}},
-		"Deine Stellvertretung ist aufgehoben: Coaching (02.11.2026, 08:30–09:15).":                                         {Kind: covers.KindSubstitute, Params: notify.Params{Before: "2026-11-02|08:30–09:15", After: "out"}},
-		"Simon Hunziker arbeitet dann nicht mehr hier und fällt als Stellvertretung weg: Turnen (02.11.2026, 10:15–11:00).": {Kind: covers.KindSubstitute, Params: notify.Params{Subject: "Turnen", Message: "Simon Hunziker", Before: "2026-11-02|10:15–11:00", After: "gone"}},
+		"Du übernimmst eine Stellvertretung: Turnen (02.11.2026, 10:15–11:00).":     {Kind: covers.KindSubstitute, Params: notify.Params{Subject: "Turnen", Before: "2026-11-02|10:15–11:00", After: "in"}},
+		"Deine Stellvertretung ist aufgehoben: Coaching (02.11.2026, 08:30–09:15).": {Kind: covers.KindSubstitute, Params: notify.Params{Before: "2026-11-02|08:30–09:15", After: "out"}},
 	} {
 		if got := daysheet.TeamRenderer().Render(i18n.DeCH, v); got.What != want {
 			t.Errorf("%q, want %q", got.What, want)

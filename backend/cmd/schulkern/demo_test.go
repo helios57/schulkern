@@ -539,7 +539,7 @@ func TestDemo_signInGivesOnlyAPersonaAndExactlyItsRoles(t *testing.T) {
 func demoTeamDay(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	var got string
-	if err := pool.QueryRow(context.Background(), `SELECT concat_ws(' ', (SELECT count(*) > 0 FROM team_away_marks), (SELECT count(*) FROM day_substitutions),
+	if err := pool.QueryRow(context.Background(), `SELECT concat_ws(' ', (SELECT count(*) > 0 FROM team_away_marks), (SELECT count(*) FROM lesson_covers),
 		(SELECT count(*) FROM school_dates WHERE meeting), (SELECT count(*) FROM team_day_notes), (SELECT count(*) FROM team_person_notes))`).Scan(&got); err != nil {
 		t.Fatal(err)
 	}

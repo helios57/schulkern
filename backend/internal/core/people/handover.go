@@ -110,15 +110,6 @@ type Lifecycle interface {
 	HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h Handover, u HandoverUnit, batch *notify.Batch) error
 }
 
-// Bracket is what a Lifecycle does around all units, when what follows them can only be judged once every unit has its new holder. Both run in the
-// exit's transaction outside the savepoints of the units.
-type Bracket interface {
-	// Begin takes the locks that come before those of a unit.
-	Begin(ctx context.Context, tx pgx.Tx, p HandoverPlan) error
-	// End runs after the last unit.
-	End(ctx context.Context, tx pgx.Tx, now time.Time, p HandoverPlan, batch *notify.Batch) error
-}
-
 // goesOn is whether an enrolment e holds on the last day $2 or later.
 const goesOn = `upper(e.active_period) > $2::date`
 
@@ -220,19 +211,6 @@ func (s *Service) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, p Hand
 	if err := holdDeputies(ctx, tx, nonEmpty(append(coaches, p.From, p.Successor.ID, p.Fallback.ID)...), students...); err != nil {
 		return HandedOver{}, err
 	}
-	var brackets []Bracket
-	if s.hooks != nil {
-		for _, x := range s.hooks.lifecycles {
-			if b, ok := x.(Bracket); ok {
-				brackets = append(brackets, b)
-			}
-		}
-	}
-	for _, b := range brackets {
-		if err := b.Begin(ctx, tx, p); err != nil {
-			return HandedOver{}, err
-		}
-	}
 	out := HandedOver{Facts: nonEmpty(p.From, p.Successor.ID, p.Fallback.ID)}
 	var first, second []HandoverUnit
 	for _, u := range units {
@@ -272,11 +250,6 @@ func (s *Service) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, p Hand
 		}
 		if !done {
 			out.Open = append(out.Open, u)
-		}
-	}
-	for _, b := range brackets {
-		if err := b.End(ctx, tx, now, p, batch); err != nil {
-			return HandedOver{}, err
 		}
 	}
 	out.Successor, out.Fallback = HandoverItems(first), HandoverItems(second)

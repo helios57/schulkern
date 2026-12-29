@@ -29,8 +29,8 @@ const taughtSQL = `
 	WHERE ep.active_period @> $1::date AND en.status = 'CONFIRMED'
 	UNION ALL
 	SELECT pl.student_id, c.user_id, NULL, c.day
-	FROM offering_substitutes c JOIN enrolments en ON en.offering_id = c.offering_id AND en.status = 'CONFIRMED' JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-	WHERE c.day = $1::date`
+	FROM lesson_substitutes c JOIN enrolments en ON en.offering_id = c.lesson_id AND en.status = 'CONFIRMED' JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+	WHERE c.day = $1::date AND c.special`
 
 // Teaches implements duty.Teaching.
 func (Teaching) Teaches(ctx context.Context, db duty.Querier, day time.Time, userID, studentID string) (bool, error) {

@@ -55,16 +55,10 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 		if at < 0 {
 			return command.Missing("offering")
 		}
-		decision := ""
-		switch {
-		case req.GetDropped():
-			decision = covers.Dropped
-		case substitute != "":
-			decision = covers.Substitute
-		}
 		if substitute != "" {
-			free, err := ids(ctx, tx, `SELECT u.user_id::text FROM users u, (SELECT $2::date AS day) c WHERE u.user_id = $1::uuid AND `+covers.TeachesSQL+` AND u.status <> 'LOCKED'
-				AND NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = $3::uuid AND t.user_id = u.user_id)`, substitute, command.ISO(on), id)
+			free, err := ids(ctx, tx, `SELECT u.user_id::text FROM users u WHERE u.user_id = $1::uuid AND roles_at(u.user_id, u.roles, ($2::date + time '12:00') AT TIME ZONE 'Europe/Zurich') & $4 <> 0
+				AND u.status <> 'LOCKED'
+				AND NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = $3::uuid AND t.user_id = u.user_id)`, substitute, command.ISO(on), id, int32(authz.RoleTeacher))
 			if err != nil {
 				return err
 			}
@@ -72,35 +66,17 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 				return command.Invalid("substitute")
 			}
 		}
-		b := notify.NewBatch(p.UserID, now)
 		// Of two special days on one day both pages show the one decision, and whoever replaces it takes it back for everybody it concerned.
-		had, err := covers.Of(ctx, tx, id, on)
+		lesson, err := covers.Of(ctx, tx, id, on)
 		if err != nil {
 			return err
 		}
-		if had != nil {
-			if had.Decision == decision && had.Substitute == substitute {
-				out.Clashes = list
-				return nil
-			}
-			if err := had.Withdrawn(ctx, tx, now, b); err != nil {
-				return err
-			}
+		if lesson.Dropped == req.GetDropped() && lesson.Substitute == substitute && !lesson.Partly() {
+			out.Clashes = list
+			return nil
 		}
-		if err := covers.Decide(ctx, tx, now, p.UserID, d.id, list[at], on, decision, substitute); err != nil {
-			return err
-		}
-		if decision != "" {
-			has, err := covers.Of(ctx, tx, id, on)
-			if err != nil {
-				return err
-			}
-			if err := has.Tell(ctx, tx, now, b); err != nil {
-				return err
-			}
-		}
-		// An entry of the view Team for the same lesson gives way to the decision.
-		if err := covers.SettleDays(ctx, tx, now, b); err != nil {
+		b := notify.NewBatch(p.UserID, now)
+		if err := lesson.Decide(ctx, tx, now, b, p.UserID, req.GetDropped(), substitute); err != nil {
 			return err
 		}
 		if err := b.Close(ctx, tx); err != nil {
@@ -108,16 +84,6 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 		}
 		if out.Clashes, err = covers.Clashes(ctx, tx, d.covers()); err != nil {
 			return err
-		}
-		if had != nil && had.Special != d.id {
-			// The page of the other special day shows it too.
-			other, err := findDay(ctx, tx, had.Special, "")
-			if err != nil {
-				return err
-			}
-			if err := changed(ctx, tx, now, other); err != nil {
-				return err
-			}
 		}
 		return changed(ctx, tx, now, d)
 	})

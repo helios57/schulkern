@@ -10,7 +10,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 )
 
 // settle frees the places of the children a special day holds for on no day of their offering any more (another class or level, not at the school), and gives
@@ -46,21 +45,13 @@ func settle(ctx context.Context, tx pgx.Tx, now time.Time, b *notify.Batch, d da
 	return true, nil
 }
 
-// PeopleChanged implements people.ContactObserver: the class or the level of a child changed, or her enrolment; or somebody who stands in may have left.
+// PeopleChanged implements people.ContactObserver: the class or the level of a child changed, or her enrolment.
 func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, who ...string) error {
-	var child, standsIn bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = ANY($1::uuid[])), EXISTS (SELECT 1 FROM offering_covers WHERE substitute_id = ANY($1::uuid[]))
-		OR EXISTS (SELECT 1 FROM day_substitutions s JOIN staff_members m USING (member_id) WHERE m.user_id = ANY($1::uuid[]))`, who).
-		Scan(&child, &standsIn); err != nil {
+	var child bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = ANY($1::uuid[]))`, who).Scan(&child); err != nil || !child {
 		return err
 	}
-	switch {
-	case child:
-		return settleAll(ctx, tx, now, "")
-	case standsIn:
-		return covers.SettleNow(ctx, tx, now, "")
-	}
-	return nil
+	return settleAll(ctx, tx, now, "")
 }
 
 // YearMoved follows the changed days of a school year: a child whose enrolment ends before a special day gives her place back.
@@ -81,11 +72,7 @@ func settleAll(ctx context.Context, tx pgx.Tx, now time.Time, actor string) erro
 		if err != nil {
 			return err
 		}
-		covered, err := covers.Settle(ctx, tx, now, b, d.covers())
-		if err != nil {
-			return err
-		}
-		if moved || covered {
+		if moved {
 			if err := changed(ctx, tx, now, d); err != nil {
 				return err
 			}

@@ -414,6 +414,73 @@ func TestMigration0682_theDrawOfASeriesMovedNobody(t *testing.T) {
 	}
 }
 
+// 0709: what was decided before stands in the one table: a substitute for every teacher who is away, also one without a row of the staff, a dropped lesson and an
+// entry of the view *Team*; a substitute for a lesson nobody is away from any more is gone.
+func TestMigration0709_whatWasDecidedStands(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"0650_epochs_special_days.sql", "0660_epochs_team_day.sql"} {
+		sql, err := migrations.FS.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if name[:4] == "0650" {
+			exec(`DROP VIEW lesson_substitutes; DROP VIEW lesson_drops; DROP TABLE lesson_covers; DROP FUNCTION staff_works_on; DROP FUNCTION special_day_clash`)
+		}
+		for _, table := range []string{"offering_covers", "day_substitutions"} {
+			if part := regexp.MustCompile(`(?s)CREATE TABLE ` + table + ` \(.*?\n\);`).FindString(string(sql)); part != "" {
+				exec(part)
+			}
+		}
+	}
+	exec(`CREATE VIEW offering_substitutes AS SELECT offering_id FROM offering_covers; CREATE VIEW lesson_substitutes AS SELECT offering_id FROM day_substitutions`)
+	exec(`INSERT INTO module_offerings (module_id, epoch_id, status, group_label, weekday, starts_at, ends_at, released_at, created_at, updated_at)
+		SELECT (SELECT module_id FROM modules LIMIT 1), epoch_id, 'RELEASED', v.label, 1, v.first::time, v.last::time, '2026-10-06', '2026-10-06', '2026-10-06'
+		FROM epochs JOIN (VALUES ('dropped', '08:00', '09:00'), ('covered', '09:00', '10:00'), ('later', '15:00', '16:00'), ('entered', '16:00', '17:00')) v (label, first, last) ON true
+		WHERE active_period @> DATE '2026-11-09'`)
+	const who = `(SELECT user_id, row_number() OVER (ORDER BY user_id) AS n FROM users WHERE roles & 4 <> 0 AND status = 'ACTIVE') p`
+	exec(`DELETE FROM staff_members WHERE user_id IN (SELECT user_id FROM ` + who + ` WHERE n < 4)`)
+	exec(`INSERT INTO module_offering_teachers (offering_id, user_id, lead) SELECT offering_id, user_id, n = 1 FROM module_offerings, ` + who + ` WHERE group_label IS NOT NULL AND created_at = '2026-10-06' AND n < 3`)
+	exec(`WITH d AS (INSERT INTO special_days (epoch_id, name, first_day, last_day, window_opens, window_closes, in_year_report, draw_seed, released_at)
+			SELECT epoch_id, 'Projekttag', '2026-11-09', '2026-11-09', '2026-10-06', '2026-10-07', false, 1, '2026-10-06' FROM epochs WHERE active_period @> DATE '2026-11-09' RETURNING special_day_id),
+		o AS (INSERT INTO special_offerings (special_day_id, title, starts_at, ends_at, released) SELECT special_day_id, 'Wald', '08:00', '12:00', true FROM d RETURNING offering_id),
+		x AS (INSERT INTO special_offering_days SELECT offering_id, '2026-11-09' FROM o)
+		INSERT INTO special_offering_teachers SELECT offering_id, user_id FROM o, ` + who + ` WHERE n < 3`)
+	exec(`INSERT INTO offering_covers (offering_id, day, special_day_id, decision, substitute_id, starts_at, ends_at, decided_at)
+		SELECT offering_id, '2026-11-09', (SELECT special_day_id FROM special_days WHERE name = 'Projekttag'), CASE group_label WHEN 'dropped' THEN 'DROPPED' ELSE 'SUBSTITUTE' END,
+		       CASE WHEN group_label <> 'dropped' THEN user_id END, starts_at, ends_at, '2026-10-06' FROM module_offerings, ` + who + ` WHERE group_label IN ('dropped', 'covered', 'later') AND n = 3`)
+	exec(`INSERT INTO staff_members (user_id, updated_at) SELECT user_id, '2026-10-06' FROM ` + who + ` WHERE n IN (1, 4) ON CONFLICT DO NOTHING`)
+	exec(`INSERT INTO day_substitutions (day, offering_id, replaced_id, member_id, entered_at, starts_at, ends_at)
+		SELECT '2026-11-09', offering_id, a.member_id, b.member_id, '2026-10-06', starts_at, ends_at FROM module_offerings, ` + who + ` JOIN staff_members a USING (user_id),
+		       (SELECT m.member_id FROM ` + who + ` JOIN staff_members m USING (user_id) WHERE n = 4) b WHERE group_label = 'entered' AND n = 1`)
+
+	sql, err := migrations.FS.ReadFile("0709_epochs_lesson_covers.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(string(sql))
+
+	var got string
+	if err := pool.QueryRow(ctx, `SELECT string_agg(o.group_label || ' ' || c.special || ' ' || coalesce(r.n::text, '-') || '<' || coalesce(s.n::text, '-'), ', ' ORDER BY o.group_label, r.n)
+		FROM lesson_covers c JOIN module_offerings o USING (offering_id)
+		LEFT JOIN (SELECT member_id, n FROM `+who+` JOIN staff_members USING (user_id)) r ON r.member_id = c.replaced_id
+		LEFT JOIN (SELECT member_id, n FROM `+who+` JOIN staff_members USING (user_id)) s ON s.member_id = c.member_id`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if want := "covered true 1<3, covered true 2<3, dropped true -<-, entered false 1<4"; got != want {
+		t.Errorf("%s, want %s", got, want)
+	}
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM lesson_drops) || ' ' || (SELECT count(*) FROM lesson_substitutes)`).Scan(&got); err != nil || got != "1 3" {
+		t.Errorf("what counts: %s, %v", got, err)
+	}
+}
+
 // 0155 marks every plan that has a completion as told for the student and the coach, with the latest entry of its enrolments and self
 // modules, and leaves its guardians untold; a plan without a completion stays unmarked (slice 2F.10, roll-out). The test puts the clone
 // back to the state before the file, writes what the previous binary wrote and runs the file.

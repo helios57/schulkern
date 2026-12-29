@@ -8,7 +8,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 )
 
 // Handover is the people.Lifecycle of the special days (REQ-CUST-GOV-013): a teacher who leaves hands her offerings that take place after her last day to
@@ -30,7 +29,7 @@ func (Handover) Units(ctx context.Context, db people.Querier, userID string, las
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[people.HandoverUnit])
 }
 
-// HandOver gives one of them to the successor; what it clashes with is another thing with her, so decisions that no longer fit go.
+// HandOver gives one of them to the successor.
 func (Handover) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h people.Handover, u people.HandoverUnit, batch *notify.Batch) error {
 	o, d, err := lockOffering(ctx, tx, u.ID)
 	if err != nil {
@@ -41,9 +40,6 @@ func (Handover) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h people
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE special_offerings SET row_version = row_version + 1 WHERE offering_id = $1::uuid`, o.id); err != nil {
-		return err
-	}
-	if err := covers.FollowDay(ctx, tx, now, d.id); err != nil {
 		return err
 	}
 	return changed(ctx, tx, now, d)

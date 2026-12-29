@@ -18,7 +18,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
-	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -566,9 +565,6 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 		if err := c.changed(ctx, tx, now, next, r.prev); err != nil {
 			return err
 		}
-		if err := standIns(ctx, tx, now, p, covers.SettleDays); err != nil {
-			return err
-		}
 		for _, s := range next.students {
 			next.names = append(next.names, r.names[s])
 		}
@@ -778,11 +774,6 @@ func (c *CoachingService) DeleteCoachingAppointment(ctx context.Context, req *ep
 				return err
 			}
 		} else {
-			if err := standIns(ctx, tx, now, p, func(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-				return covers.EndCoaching(ctx, db, now, b, prev.id)
-			}); err != nil {
-				return err
-			}
 			if _, err := tx.Exec(ctx, `DELETE FROM coaching_appointments WHERE appointment_id = $1::uuid`, prev.id); err != nil {
 				return err
 			}
@@ -794,24 +785,12 @@ func (c *CoachingService) DeleteCoachingAppointment(ctx context.Context, req *ep
 		if err := c.tellStudents(ctx, tx, now, p, gone, view, g); err != nil {
 			return err
 		}
-		if err := standIns(ctx, tx, now, p, covers.SettleDays); err != nil {
-			return err
-		}
 		return c.changed(ctx, tx, now, gone, prev)
 	})
 	if err != nil {
 		return nil, s.done("removing an appointment", err)
 	}
 	return out, nil
-}
-
-// standIns tells whoever stands in for a coaching on a day that it changed (covers).
-func standIns(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, settle func(context.Context, catalog.DB, time.Time, *notify.Batch) error) error {
-	b := notify.NewBatch(p.UserID, now)
-	if err := settle(ctx, tx, now, b); err != nil {
-		return err
-	}
-	return b.Close(ctx, tx)
 }
 
 // changed sends the live event of an appointment (its ID only) to the coach, the circle of every student concerned, the office
@@ -834,6 +813,11 @@ func (c *CoachingService) changed(ctx context.Context, tx pgx.Tx, now time.Time,
 			}
 		}
 	}
+	standIns, err := covers.Scopes(ctx, tx, catalog.Day(now), a.id)
+	if err != nil {
+		return err
+	}
+	scopes = append(scopes, standIns...)
 	payload, _ := proto.Marshal(&epochsv1.CoachingAppointmentChanged{AppointmentId: a.id})
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: CoachingEventType, EntityID: a.id, RowVersion: now.UnixMicro(), Payload: payload})
 }

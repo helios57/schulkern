@@ -60,7 +60,7 @@ func (s *Service) Jobs() map[string]jobs.Handler {
 
 // RegisterTopics names the topic of the neutral emails.
 func RegisterTopics() {
-	for _, k := range []string{KindReleased, KindChanged, KindWindow, KindEnded, KindPlace, KindOfferingChanged, KindPending, covers.KindDropped, KindTeacher, KindTeacherDay, covers.KindCover, covers.KindOpen} {
+	for _, k := range []string{KindReleased, KindChanged, KindWindow, KindEnded, KindPlace, KindOfferingChanged, KindPending, covers.KindDropped, KindTeacher, KindTeacherDay, covers.KindCover} {
 		notify.RegisterTopic(k, i18n.NoticeTopicSpecial)
 	}
 }
@@ -122,7 +122,6 @@ func Renderers() map[string]notify.Renderer {
 			}
 			return staff(v)
 		}, either(gone, i18n.NoticeSpecialDayGone, i18n.NoticeSpecialDayChanged)),
-		covers.KindOpen:  text(false, staff, one(i18n.NoticeSpecialOpen)),
 		covers.KindCover: text(false, func(notify.View) string { return "/modules/daysheet" }, either(gone, i18n.NoticeSpecialCoverGone, i18n.NoticeSpecialCover)),
 	}
 }
