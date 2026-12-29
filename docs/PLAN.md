@@ -260,7 +260,7 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 
 **First, one after the other** (owner, 2026-12-28, [AGENTS §9](../AGENTS.md) *Not released yet*), before every bundle below:
 
-1. **Clear away:** a deep review of the whole product for what can go (#582): functions, settings, special cases, tables, calls, pages, texts and tests nobody needs; last the documents, which become one compact specification of the target state, without history but with the reasons of the decisions (AGENTS §9 *Docs first*).
+1. **Clear away:** a deep review of the whole product for what can go (#582): functions, settings, special cases, tables, calls, pages, texts and tests nobody needs; last the documents, which become one compact specification of the target state, without history but with the reasons of the decisions (AGENTS §9 *Docs first*). After the unnoticed parts, what the owner released in #586, one bundle after the other: epochs and enrolling with the surveys' settings, school bus and *Hort*, meals, people, messages with conferences and photos, the rest.
 2. **Plan anew:** the bundles below, the blueprints and the order, on what is left; the target of the refactoring with measured numbers.
 3. **Refactor and optimize:** a limit for the length and the branches of a function with a list that only gets shorter, then the oldest parts (#576), the data model, the migrations and the example data, the calls and the tests. It may break on purpose; the behaviour the journeys assert stays.
 
