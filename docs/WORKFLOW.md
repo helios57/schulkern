@@ -61,6 +61,7 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 32. **The second review tries what the first one only read:** its brief names those parts and asks for probes there.
 33. **A notice is tested by its words:** the test of whatever tells somebody reads the text each recipient gets, once for every state the action can end in (a place, a request, the waitlist, a refusal) and once after the deadline. It shows no ID and names whoever can help this reader now.
 34. **What goes is searched for by its name on the screen too:** in [STAND.md](STAND.md), both README files, the design table and the comments of the proto files, not only by the names in the code.
+35. **What somebody was told stays true until she is told otherwise:** whatever is decided at the time of reading (whether a decision still fits, whether a reason still holds) is tested with the person who already got a notice: the fact behind it changes, changes back, or is deleted. Either the told state holds until somebody takes it back, or the change tells the same people. Whoever a new decision replaces is taken from the stored decision, not from the view that leaves out what does not fit any more.
 
 ## 4. Rounds
 
