@@ -163,6 +163,11 @@ func (s *keptSchools) furnish(w *walkWorld) {
 	w.exec(`INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, weekday, window_position, grid_id, submitted_at, created_at, updated_at)
 		SELECT $1::uuid, epoch_id, 'Vogel', 1, 1, 1, (SELECT time_grid_id FROM time_grids WHERE name = 'Nur hier'), created_at, created_at, updated_at FROM epoch_plans
 		WHERE plan_id = (SELECT plan_id FROM enrolments WHERE enrolment_id = $2::uuid)`, w.mael, w.ids["enrolment_id"][0])
+	// A proposal of each child of the places waits for its coach: the ones staff record after the enrolment window are approved at once.
+	for _, p := range s.places {
+		w.exec(`INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, submitted_at, created_at, updated_at)
+			SELECT $1::uuid, epoch_id, 'Nest', 1, created_at, created_at, updated_at FROM epoch_plans WHERE plan_id = (SELECT plan_id FROM enrolments WHERE enrolment_id = $2::uuid)`, p.student, w.ids["enrolment_id"][0])
+	}
 	w.exec(`UPDATE coaching_appointments SET starts_at = NULL, ends_at = NULL, window_id = (SELECT time_window_id FROM time_windows WHERE grid_id = coaching_appointments.grid_id AND weekday = 2 AND position = 1)
 		WHERE appointment_id = $1::uuid`, w.ids["appointment_id"][0])
 	for i, name := range []string{"Nur hier", "Nur dort"} { // a chore she alone has, and the one she has where she is elsewhere
@@ -1254,6 +1259,7 @@ var keptRequests = map[string][]string{
 	"SetTargetBand":             {`{"student_id":"{student}","epoch_id":"{epoch}","target":{"from_tenths":10,"to_tenths":100}}`, `{"student_id":"{student}","epoch_id":"{epoch}","band":2}`},
 	"DecideEnrolment":           {`{"enrolment_id":"{{SELECT en.enrolment_id FROM enrolments en JOIN epoch_plans p USING (plan_id) WHERE p.student_id = $1::uuid AND en.status = 'PENDING' LIMIT 1}}","accept":true}`},
 	"ProposeSelfModule":         {`{"student_id":"{student}","epoch_id":"{epoch}","fields":{"title":"Vogel","goals":"Ein Vogel","commitments":"Jede Woche","workload_tenths":10,"weekday":2,"window":1}}`},
+	"DecideSelfModule":          {`{"id":"{{SELECT self_module_id FROM self_modules WHERE student_id = $1::uuid AND state = 'PROPOSED' ORDER BY title LIMIT 1}}","approve":true}`},
 	"SavePlanText":              {`{"enrolment_id":"{{SELECT en.enrolment_id FROM enrolments en JOIN epoch_plans p USING (plan_id) WHERE p.student_id = $1::uuid LIMIT 1}}","text":"Lesen"}`},
 	"CopyEpochOfferings":        {`{"source_epoch_id":"{epoch}","target_epoch_id":"{{SELECT epoch_id FROM epochs WHERE number = 3 ORDER BY epoch_id LIMIT 1}}","with_enrolments":true}`},
 	"MarkRollCall":              {`{"part":1,"day":` + monday + `,"marks":[{"id":"{{SELECT gen_random_uuid()}}","student_id":"{student}","state":2}]}`},

@@ -65,8 +65,9 @@ func TestTeacherReads_readsEverythingAndEnrolsNobodyForAStudentOfAnotherCoach(t 
 	unary(t, karin, catalogService+"ReleaseOffering", &epochsv1.ReleaseOfferingRequest{IdempotencyKey: uuid.New().String(), OfferingId: robot.Offering.Id,
 		OverrideReason: "test"}, &epochsv1.ReleaseOfferingResponse{})
 
-	// Yara Sommer (coach Petra Lang) enrols in Holzwerkstatt II after the window closed: the enrolment waits for a decision.
-	h.setClock(zurich(2026, 10, 12, 9))
+	// Holzwerkstatt II takes agreement: Yara Sommer (coach Petra Lang) enrols and waits for a decision, also after the window closed.
+	unary(t, karin, "/schulkern.epochs.v1.ModuleService/SetModuleRules", &epochsv1.SetModuleRulesRequest{IdempotencyKey: uuid.New().String(), ModuleId: holzModule,
+		Rules: []*epochsv1.ModuleRule{{Kind: epochsv1.RuleKind_RULE_KIND_AGREEMENT}}}, &epochsv1.SetModuleRulesResponse{})
 	yara := h.rpcAs(seed.Person{Email: "yara.sommer@example.ch", FirstName: "Yara", LastName: "Sommer", Roles: authz.RoleStudentOS})
 	var waiting epochsv1.EnrolResponse
 	unary(t, yara, planService+"Enrol", &epochsv1.EnrolRequest{IdempotencyKey: uuid.New().String(), OfferingId: holz.Offering.Id,
@@ -74,6 +75,7 @@ func TestTeacherReads_readsEverythingAndEnrolsNobodyForAStudentOfAnotherCoach(t 
 	if waiting.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING {
 		t.Fatalf("Yara's enrolment waits: %v", waiting.Enrolment)
 	}
+	h.setClock(zurich(2026, 10, 12, 9))
 	yaraID := h.text(`SELECT student_id::text FROM students WHERE first_name = 'Yara' AND last_name = 'Sommer'`)
 	enrolments := func() int {
 		return h.count(`SELECT count(*) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id WHERE pl.student_id = $1::uuid`, yaraID)
