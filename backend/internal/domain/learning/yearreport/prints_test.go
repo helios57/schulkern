@@ -93,8 +93,8 @@ func TestPrint(t *testing.T) {
 		_, err := s.printFile(who, id)
 		want(t, err, codes.NotFound, "print")
 	}
-	if got := s.text(`SELECT string_agg(kind || ' ' || subject_label || '=' || row_count, ',') FROM export_runs`); got != "YEAR_REPORTS_PDF 2026/27 · Lernwil=3" {
-		t.Errorf("the history: %s", got)
+	if got := s.text(`SELECT string_agg(after_value, ',') FROM admin_audit_log WHERE action = 'REPORT_EXPORTED'`); got != "year-reports=2026/27 · Lernwil (3)" {
+		t.Errorf("the audit trail: %s", got)
 	}
 	// Under correction Julia's is not printed.
 	want(t, s.correct(coach, s.julia), codes.OK, "")
@@ -262,8 +262,8 @@ func TestPrint_unreadable(t *testing.T) {
 	if doc := textOf(must(s.printFile(admin, p.PrintId))(t)); !strings.Contains(doc, "Emma Vogel") || strings.Contains(doc, "Julia Widmer") {
 		t.Error("the pile holds the wrong reports")
 	}
-	if n := s.text(`SELECT string_agg(row_count::text, ' ' ORDER BY row_count) FROM export_runs`); n != "1 3" {
-		t.Errorf("the history: %s", n)
+	if n := s.text(`SELECT string_agg(after_value, ', ' ORDER BY after_value) FROM admin_audit_log WHERE action = 'REPORT_EXPORTED'`); n != "year-reports=2026/27 (1), year-reports=2026/27 (3)" {
+		t.Errorf("the audit trail: %s", n)
 	}
 	s.exec(`UPDATE year_report_versions SET signature_sealed = '\x00'`)
 	if p = print(); p.State != learningv1.YearReportPrintState_YEAR_REPORT_PRINT_STATE_FAILED || len(p.LeftOut) != 3 {

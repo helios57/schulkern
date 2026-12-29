@@ -9,7 +9,7 @@ import {
   PersonCalendar,
 } from '../../../gen/schulkern/core/v1/calendars';
 
-/** The calendars of other people for the office (OfficeCalendarService, slice 5A.4; board Exports). */
+/** The calendars of other people for the office (OfficeCalendarService, slice 5A.4; board PersonCalendars). */
 @Injectable()
 export class PersonCalendarsApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();

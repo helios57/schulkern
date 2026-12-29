@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CalendarGroup, PersonCalendar } from '../../../gen/schulkern/core/v1/calendars';
 import { PeopleSearch } from '../lists/people-search';
+import { PeopleTabs } from '../lists/people-tabs';
 import { ListSearch } from '../lists/search';
 import { Button } from '../../ui/button';
 import { EffectLine } from '../../ui/effect-line';
@@ -20,15 +21,16 @@ const GROUPS: readonly { value: CalendarGroup; id: string; key: I18nKey }[] = [
 ];
 
 /**
- * *Kalender* on the office's *Exporte* (slice 5A.4; REQ-CUST-COMM-009; UJ-17.S44; board Exports): the calendar of a teacher or
+ * *Kalender*, a tab of the office's *Personen* (slice 5A.4; REQ-CUST-COMM-009; UJ-17.S44; board PersonCalendars): the calendar of a teacher or
  * a student as a file, or as a subscription link that is shown only when it is made. A renewed link ends the old one, and the
  * person, or the child's family, is told.
  */
 @Component({
   selector: 'sk-person-calendars',
-  imports: [Button, EffectLine, Icon, PeopleSearch],
+  imports: [Button, EffectLine, Icon, PeopleSearch, PeopleTabs],
   providers: [PersonCalendarsApi],
   templateUrl: './person-calendars.html',
+  host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PersonCalendars {

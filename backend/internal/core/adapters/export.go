@@ -15,25 +15,16 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// ExportSink is the way out of the data (ADR-24, adapters; REQ-TECH-SYS-011; UJ-13.S3, UJ-17.S42, E19): a file leaves
-// as a download and every download is one row of the history (export_runs): who, when, what, how many rows and, when
-// the office exported although a warning stood, the override with its reason. The rows of a file come from the
-// feature that owns the data; the sink only writes them as CSV and keeps the history. A target that posts the file
-// joins with its phase.
+// ExportSink is the way out of the data (ADR-24, adapters; REQ-TECH-SYS-011; UJ-03.E11): a file leaves as a download and every download is
+// one row of the history (export_runs): who, when, what, how many rows and, when the office exported although a warning stood, the override
+// with its reason. The rows of a file come from the feature that owns the data; the sink only writes them as CSV and keeps the history.
 
-// The kinds of export the history knows.
-const (
-	ExportParticipantsCSV = "PARTICIPANTS_CSV"
-	ExportParticipantsPDF = "PARTICIPANTS_PDF"
-	ExportEnrolmentsCSV   = "ENROLMENTS_CSV"
-	ExportTeacherYearCSV  = "TEACHER_YEAR_CSV"
-	// ExportMealLinesCSV are the lunch lines of a month for the school's accounting (slice 3A.6); its label is the month, "2026-11".
-	ExportMealLinesCSV   = "MEAL_LINES_CSV"
-	ExportYearReportsPDF = "YEAR_REPORTS_PDF"
-)
+// ExportMealLinesCSV, the one kind the history knows, are the lunch lines of a month for the school's accounting (slice 3A.6); the label is
+// the month, "2026-11".
+const ExportMealLinesCSV = "MEAL_LINES_CSV"
 
-// ExportRun is one row of the history. Subject is the offering or epoch ID, Label its title as the history
-// shows it (no names of people: for the list of a teacher Subject is her account and Label the period); By is the user who downloaded it.
+// ExportRun is one row of the history. Label is what it is about as the history shows it (no names of people), Subject the ID of a record
+// it is about, "" without one; By is the user who downloaded it.
 type ExportRun struct {
 	ID       string
 	Kind     string

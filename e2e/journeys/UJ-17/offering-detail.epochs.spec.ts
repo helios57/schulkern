@@ -1,13 +1,13 @@
 import { expect, test } from '../../fixtures';
 import { askedForRobotik, windowCloses } from '../../fixtures/enrol-admin';
 import { moduleId, setRules } from '../../fixtures/warnings';
-import { bytesOf, csvRows, downloadOf, pdfLines, pdfPages } from '../../fixtures/exports';
+import { bytesOf, downloadOf, pdfPageLines } from '../../fixtures/exports';
 
-// UJ-17.S34: an offering's detail page after the draw (slice 2E.1 adds *Liste als CSV*, *Liste als PDF*, the module code,
-// the group and the seed of the draw to the page of 2B.6; feature epochs, boards Catalog and OfferingDetail).
+// UJ-17.S34: an offering's detail page after the draw (slice 2E.1 adds the module code, the
+// group and the seed of the draw to the page of 2B.6; feature epochs, boards Catalog and OfferingDetail).
 
 test.describe('UJ-17 an offering’s detail page', () => {
-  test('Robotik-Labor after the draw: state, rules, time, places, participants, waitlist, facts with the seed, the lists @UJ-17.S34 @phone', async ({
+  test('Robotik-Labor after the draw: state, rules, time, places, participants, waitlist, facts with the seed, the control sheet @UJ-17.S34 @phone', async ({
     page,
     server,
     mail,
@@ -57,18 +57,10 @@ test.describe('UJ-17 an offering’s detail page', () => {
     await expect(facts).toContainText('Di 13:30–14:30');
     await shot('UJ-17.S34', 'OfferingDetail');
 
-    // Liste als CSV / Liste als PDF: the 8 confirmed participants.
-    const csv = csvRows(await bytesOf(await downloadOf(page, () => page.getByTestId('list.csv').click())));
-    expect(csv).toHaveLength(9);
-    expect(
-      csv
-        .slice(1)
-        .map((r) => r[1])
-        .sort(),
-    ).toEqual(names.map((n) => n.trim()).sort());
-    const pdf = await bytesOf(await downloadOf(page, () => page.getByTestId('list.pdf').click()));
-    expect(pdfPages(pdf)).toBe(1);
-    expect(pdfLines(pdf)).toContain('Teilnehmende Robotik-Labor');
+    // Kontrollblatt als PDF: the 8 confirmed participants on every page.
+    const sheet = await bytesOf(await downloadOf(page, () => page.getByTestId('list.control').click()));
+    for (const lines of pdfPageLines(sheet)) for (const name of names) expect(lines).toContain(name.trim());
+    expect(pdfPageLines(sheet)[0]).toContain('Kontrollblatt Robotik-Labor');
 
     // Bearbeiten opens the offering form.
     await page.getByTestId('offeringDetail.edit').click();

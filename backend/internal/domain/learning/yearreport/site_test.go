@@ -15,7 +15,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
-	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
@@ -68,10 +67,7 @@ func newSite(t *testing.T) *site {
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	s.letters = letters.NewService(pool, clk, log, s.keys, &childdata.Directory{}, func() {})
-	d := yearreport.Deps{Pool: pool, Clock: clk, Log: log, People: s.hooks, Blobs: s.blobs, Signers: s.letters, Keys: s.keys,
-		Exported: func(ctx context.Context, tx pgx.Tx, now time.Time, yearID, label string, reports int, by string) error {
-			return adapters.RecordExport(ctx, tx, now, adapters.ExportRun{Kind: adapters.ExportYearReportsPDF, Subject: yearID, Label: label, Rows: reports, By: by})
-		}}
+	d := yearreport.Deps{Pool: pool, Clock: clk, Log: log, People: s.hooks, Blobs: s.blobs, Signers: s.letters, Keys: s.keys}
 	s.templates, s.reports = yearreport.NewTemplates(d), yearreport.NewReports(d)
 	s.exec(`DELETE FROM school_levels WHERE name IN ('Primarschule', 'Orientierungsschule')`)
 	s.exec(`INSERT INTO school_levels (name, grade_from, grade_to) VALUES ('Unterstufe', 3, 4), ('Mittelstufe', 5, 8), ('Oberstufe', 9, 12)`)

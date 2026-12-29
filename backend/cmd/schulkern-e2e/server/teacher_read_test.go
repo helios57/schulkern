@@ -4,7 +4,6 @@ package server
 
 import (
 	"bytes"
-	"strings"
 	"testing"
 	"uuid"
 
@@ -89,19 +88,11 @@ func TestTeacherReads_readsEverythingAndEnrolsNobodyForAStudentOfAnotherCoach(t 
 		t.Errorf("her plan, read-only with her one enrolment: %v", week.Plan)
 	}
 
-	// The participant list of Robotik-Labor, which he does not teach, as CSV and as PDF.
-	var csv epochsv1.ExportParticipantsResponse
-	unary(t, lukas, "/schulkern.epochs.v1.ExportService/ExportParticipants", &epochsv1.ExportParticipantsRequest{OfferingId: robot.Offering.Id,
-		Format: epochsv1.ExportFormat_EXPORT_FORMAT_CSV}, &csv)
-	first, _, _ := strings.Cut(strings.TrimPrefix(string(csv.File.Data), "\xef\xbb\xbf"), "\n")
-	if want := "external_id,name,class,coach,module_code,status,trial"; strings.TrimSpace(first) != want || csv.File.Rows != 0 {
-		t.Errorf("CSV header %q, want %q (%d rows)", first, want, csv.File.Rows)
-	}
-	var pdf epochsv1.ExportParticipantsResponse
-	unary(t, lukas, "/schulkern.epochs.v1.ExportService/ExportParticipants", &epochsv1.ExportParticipantsRequest{OfferingId: robot.Offering.Id,
-		Format: epochsv1.ExportFormat_EXPORT_FORMAT_PDF}, &pdf)
-	if !bytes.HasPrefix(pdf.File.Data, []byte("%PDF")) {
-		t.Errorf("PDF starts with %q", pdf.File.Data[:min(8, len(pdf.File.Data))])
+	// The control sheet of Robotik-Labor, which he does not teach.
+	var sheet epochsv1.ExportControlSheetResponse
+	unary(t, lukas, "/schulkern.epochs.v1.ExportService/ExportControlSheet", &epochsv1.ExportControlSheetRequest{OfferingId: robot.Offering.Id}, &sheet)
+	if !bytes.HasPrefix(sheet.File.Data, []byte("%PDF")) || sheet.File.Rows != 0 {
+		t.Errorf("the sheet starts with %q and has %d rows", sheet.File.Data[:min(8, len(sheet.File.Data))], sheet.File.Rows)
 	}
 
 	// The enrolment overview of Epoch 2, read-only.

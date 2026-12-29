@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-09` (School Admin), `UP-03` (OS Student Nora), `UP-04` (Teacher/Coach Lukas), `UP-12` (Secretary Andrea), `UP-15` (Operator Ivo)
 - **Requirements:** `REQ-CUST-ACAD-008`, `REQ-CUST-ACAD-038`, `REQ-CUST-ACAD-039`, `REQ-CUST-ACAD-043`, `REQ-CUST-ACAD-054`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-010`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-012`, `REQ-TECH-SEC-014`, `REQ-TECH-RPC-014`, `REQ-TECH-RPC-015`, `REQ-TECH-RPC-016`, `REQ-TECH-RPC-017`, `REQ-TECH-RPC-020`, `REQ-TECH-QA-011`, `REQ-TECH-QA-012`
-- **Features:** core: S1 and E1 (Phase 1: the roster adapter), S21 (Phase 1: the menu), S13, S14, S15, S16, E10, E11 and E12 (Phase 1: the JSON API, its documentation, the MCP server and the roster import with dry run through them, milestone 1D), S4–S7, S9, S11, S12 and E3–E8 (Phase 0, on the test instance and the demo instance). Core + `epochs` only: S2, S3, S8, S10, S17–S20 and E2 (Phase 2; the point of this journey: the feature works alone). The full epoch cycle is in `UJ-02` and `UJ-14`–`UJ-17`, which all run with only core + `epochs` too.
+- **Features:** core: S1 and E1 (Phase 1: the roster adapter), S21 (Phase 1: the menu), S13, S14, S15, S16, E10, E11 and E12 (Phase 1: the JSON API, its documentation, the MCP server and the roster import with dry run through them, milestone 1D), S4–S7, S9, S11, S12 and E3–E8 (Phase 0, on the test instance and the demo instance). Core + `epochs` only: S2, S8, S10, S17–S20 and E2 (Phase 2; the point of this journey: the feature works alone). The full epoch cycle is in `UJ-02` and `UJ-14`–`UJ-17`, which all run with only core + `epochs` too.
 - **Preconditions:**
   1. A fresh installation with no feature enabled (Phase 1 steps) or with `SCHULKERN_FEATURES=epochs` (Phase 2 steps; [ADR-24](../DECISIONS.md)): no half-day schedules, meals, finance or other features.
   2. The school's existing administration system exports two UTF-8 CSV files with fixed English headers and its own IDs: `students.csv` (56 rows: `external_id`, name, birth date, grade, class, optional student email, guardian 1/2 name + email; row 38 lacks the grade) and `staff.csv` (6 teachers).
@@ -21,10 +21,6 @@
 ### `UJ-13.S2` — Planning Without `schedules`: Time Windows Only
 1. **Action:** With Epoch 2 and its released offerings as in `UJ-02`, `UP-03` builds and submits her plan (screens: `Planner`).
 2. **Expected:** The planner works on time windows alone, through `epochs.v1`: no half-day hint appears anywhere, every window offers its offerings, and the plan is `SUBMITTED`. `WhoAmI` lists only `epochs`, and the navigation has no entry of another feature.
-
-### `UJ-13.S3` — Enrolments Back to the Existing System
-1. **Action:** After the plans are confirmed, `UP-09` opens *Exporte*, picks *Epoche 2* and clicks *CSV herunterladen* (screens: `Exports`).
-2. **Expected:** The office navigation now shows *Übersicht*, *Personen*, *Module*, *Exporte*, *Tagblatt*, *Epochenpläne*, *Termine* and *Einstellungen*. `einschreibungen-epoche-2.csv`: one row per enrolment with the student's `external_id`, the Schulkern module code, group, weekday, time window, status and `trial` (`true` for a *Schnuppern* enrolment); UTF-8, the same rows as the enrolment overview. The download is listed under *Verlauf* (time, export, by whom, *Heruntergeladen*, row count).
 
 ### `UJ-13.S4` — Feedback on a Test Build
 1. **Action:** On the test instance `UP-09` signs in as a tester (sign-in link to her real mailbox, TOTP), taps *Feedback* on her start page, writes *"Bitte den Schulnamen grösser anzeigen."*, attaches a photo of her screen and clicks *Feedback senden* (screens: `Feedback`).

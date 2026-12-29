@@ -288,10 +288,8 @@ export class DashboardPage {
         return this.text.listExport(entry.after);
       case 'CONTACT_ROLE_SET':
         return this.text.contactRole(entry);
-      case 'ENROLMENTS_EXPORTED':
-        return this.i18n.t('people.audit.enrolmentsExported', this.text.enrolmentsExport(entry.after));
       case 'REPORT_EXPORTED':
-        return `${name}: ${this.text.change(entry)}`;
+        return entry.subjectName ? `${name}: ${this.text.change(entry)}` : this.text.change(entry);
       case 'OFFERING_RELEASED':
         return this.i18n.t('people.trail.change.offeringReleased', { module: entry.after });
       case 'OFFERING_CANCELLED':

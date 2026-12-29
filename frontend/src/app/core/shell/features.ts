@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Routes } from '@angular/router';
-import { familyOrBehalf, familyStart, kitchenStart, listReaders, officeStart, teacherStart } from '../people/office';
+import { familyOrBehalf, familyStart, kitchenStart, listReaders, teacherStart } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
 import { OFFLINE_READY } from './offline-ready';
 
@@ -9,9 +9,7 @@ export interface FeatureEntry {
   /** The feature's name as WhoAmI lists it (SCHULKERN_FEATURES). */
   feature: string;
   loadChildren: () => Promise<Routes>;
-  /** Its path where another entry of the catalog has the same one; the first that matches the view wins. */
-  path?: string;
-  /** The view its pages belong to, when it is one alone, or where another entry with the same path serves another view. */
+  /** The view its pages belong to, when it is one alone. */
   view?: CanMatchFn;
   /** One of its pages opens without a network: its route carries the mark too (OFFLINE_READY). */
   offlineReady?: boolean;
@@ -79,12 +77,6 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     feature: 'weekplans',
     loadChildren: () => import('../../features/weekplans/weekplans.routes').then((m) => m.weekplansRoutes),
   },
-  // The office's exports of the epochs feature (slice 2E.1): the enrolments CSV, the participant lists and the history.
-  exports: {
-    feature: 'epochs',
-    view: officeStart,
-    loadChildren: () => import('../../features/epochs/exports/exports.routes').then((m) => m.exportsRoutes),
-  },
   // *Post* of the comm feature (slice 8A.1): the announcements of the school.
   post: {
     feature: 'comm',
@@ -100,9 +92,8 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     feature: 'meals',
     loadChildren: () => import('../../features/meals/meals.routes').then((m) => m.mealsRoutes),
   },
-  // The lunch lines for the accounting (slice 3A.6), for a view that does not match the exports of the epochs feature.
-  mealExports: {
-    path: 'exports',
+  // *Exporte* (slice 3A.6): the lunch lines for the accounting, for finance and the office.
+  exports: {
     feature: 'meals',
     loadChildren: () => import('../../features/meals/meals.routes').then((m) => m.mealExportRoutes),
   },
@@ -169,7 +160,7 @@ export function withEnd(routes: Routes): Routes {
 /** The routes of the catalog's features, for the signed-in shell's children. */
 export function featureRoutes(catalog: Readonly<Record<string, FeatureEntry>> = featureCatalog): Routes {
   return Object.entries(catalog).map(([key, entry]) => ({
-    path: entry.path ?? key,
+    path: key,
     canMatch: [featureOn(entry.feature), ...(entry.view ? [entry.view] : [])],
     loadChildren: async () => withEnd(await entry.loadChildren()),
     ...(entry.offlineReady ? { data: OFFLINE_READY } : {}),

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { MealExportCard } from './export-card';
 
-/** *Exporte* where the lunch is the only export (board Exports; slice 3A.6, UJ-03.E11): finance's page, and the office's without modules. */
+/** *Exporte* (board Exports; slice 3A.6, UJ-03.E11): finance's page and the office's. */
 @Component({
   selector: 'sk-meal-export-page',
   imports: [MealExportCard],

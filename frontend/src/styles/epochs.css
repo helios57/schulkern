@@ -341,7 +341,7 @@
   }
 }
 
-/* The exports of the office (slice 2E.1; board Exports). */
+/* The head of a card with a chip, and a short choice (boards Exports, DaySheet, TeamDay). */
 .sk-ex-select {
   max-width: 360px;
 }
@@ -355,10 +355,6 @@
 
 .sk-ex-head > .sk-h3 {
   flex: 1 1 200px;
-}
-
-.sk-ld {
-  display: contents;
 }
 
 /* The epoch choice of the planner and the search list (slice 2D.21): one button per epoch with its tag, one column on a phone. */

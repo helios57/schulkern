@@ -238,8 +238,6 @@ var openAnswers = map[string]map[string]string{
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": {markModule: "the offering itself, without her", markRoom: "the offering itself, without her"},
 	"/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback":       {markModule: "the offering itself, without her"},
 	"/schulkern.epochs.v1.ExportService/ExportControlSheet":            {markModule: "the offering itself, without her", markRoom: "the offering itself, without her"},
-	"/schulkern.epochs.v1.ExportService/ExportParticipants":            {markModule: "the offering itself, without her", markRoom: "the offering itself, without her"},
-	"/schulkern.epochs.v1.ExportService/GetExports":                    {markModule: "the offerings of the epoch", markRoom: "the offerings of the epoch"},
 	"/schulkern.comm.v1.ConferenceService/GetConferenceForm":           {markRoom: "the rooms of the school"},
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":             {markRoom: "the rooms of the school"},
 	"/schulkern.epochs.v1.CatalogService/GetOffering":                  {markModule: "the catalog", markRoom: "an offering of the catalog, without who is in it"},

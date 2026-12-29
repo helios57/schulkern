@@ -52,8 +52,6 @@ describe('MealExportCard', () => {
     URL.createObjectURL = () => 'blob:x';
     URL.revokeObjectURL = () => undefined;
     const fixture = TestBed.createComponent(MealExportCard);
-    let left = 0;
-    fixture.componentInstance.exported.subscribe(() => left++);
     const el: HTMLElement = fixture.nativeElement;
     const at = (id: string) => el.querySelector<HTMLElement>(`[data-e2e="${id}"]`);
     // The answers are resolved promises: a few turns settle them.
@@ -67,18 +65,17 @@ describe('MealExportCard', () => {
       at('mealExport.download')!.click();
       await settle();
     };
-    return { fixture, at, calls, state, press, left: () => left };
+    return { fixture, at, calls, state, press };
   }
 
   it('takes the new lines, says how many, and offers none the second time', async () => {
-    const { at, calls, state, press, left } = await render(view(5));
+    const { at, calls, state, press } = await render(view(5));
     expect(at('mealExport.new')!.textContent).toBe('5 neue Positionen');
     expect(at('mealExport.history.row')!.textContent).toContain('Mittagstisch November 2026 (CSV)');
     state.view = view(0);
     await press();
     expect(at('mealExport.note')!.textContent).toBe('mittagstisch-2026-11.csv heruntergeladen: 5 Positionen.');
     expect(at('mealExport.new')!.textContent).toBe('0 neue Positionen');
-    expect(left()).toBe(1);
     state.answer = file(0);
     await press();
     expect(at('mealExport.note')!.textContent).toBe('0 neue Positionen');

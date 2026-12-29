@@ -226,7 +226,6 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.SelfModuleService/GetSelfModule":                      true,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":           true,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments":          true,
-	"/schulkern.epochs.v1.ExportService/GetExports":                             true,
 	"/schulkern.epochs.v1.ExportService/ExportControlSheet":                     true,
 	"/schulkern.epochs.v1.PlanService/GetWeekPlanPdf":                           true,
 	"/schulkern.epochs.v1.PlanService/GetCataloguePdf":                          true,

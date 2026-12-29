@@ -27524,30 +27524,6 @@
         },
         "type": "object"
       },
-      "schulkern.epochs.v1.ExportEnrolmentsRequest": {
-        "description": "Asks for the enrolments of one epoch as a CSV file.",
-        "properties": {
-          "epochId": {
-            "description": "UUID of the epoch; required.",
-            "type": "string"
-          },
-          "overrideReason": {
-            "description": "The reason for exporting although people lack an external ID (at most 500 characters after trimming; ignored when nobody lacks one).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.ExportEnrolmentsResponse": {
-        "description": "The enrolments as a file.",
-        "properties": {
-          "file": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
-            "description": "The generated file."
-          }
-        },
-        "type": "object"
-      },
       "schulkern.epochs.v1.ExportFile": {
         "description": "A generated file that the browser saves.",
         "properties": {
@@ -27565,101 +27541,9 @@
             "type": "string"
           },
           "rows": {
-            "description": "Number of participants or enrolments in the file.",
+            "description": "Number of participants or rows in the file.",
             "format": "int32",
             "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.ExportOffering": {
-        "description": "A released offering of the epoch with the number of its participants.",
-        "properties": {
-          "offering": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.Offering",
-            "description": "The released offering."
-          },
-          "participants": {
-            "description": "The confirmed enrolments of the offering (trial ones included).",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.ExportParticipantsRequest": {
-        "description": "Asks for the participant list of one offering as a file.",
-        "properties": {
-          "format": {
-            "description": "CSV or PDF; the format must be set.",
-            "enum": [
-              "EXPORT_FORMAT_UNSPECIFIED",
-              "EXPORT_FORMAT_CSV",
-              "EXPORT_FORMAT_PDF"
-            ],
-            "type": "string"
-          },
-          "offeringId": {
-            "description": "UUID of the offering; required, and it must be released.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.ExportParticipantsResponse": {
-        "description": "The participant list as a file.",
-        "properties": {
-          "file": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
-            "description": "The generated file."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.ExportRun": {
-        "description": "One download.",
-        "properties": {
-          "at": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When the file was downloaded."
-          },
-          "byName": {
-            "description": "\"\" when the account no longer exists.",
-            "type": "string"
-          },
-          "id": {
-            "description": "UUID of the download.",
-            "type": "string"
-          },
-          "kind": {
-            "description": "What the download contained.",
-            "enum": [
-              "EXPORT_KIND_UNSPECIFIED",
-              "EXPORT_KIND_PARTICIPANTS_CSV",
-              "EXPORT_KIND_PARTICIPANTS_PDF",
-              "EXPORT_KIND_ENROLMENTS_CSV",
-              "EXPORT_KIND_TEACHER_YEAR_CSV",
-              "EXPORT_KIND_MEAL_LINES_CSV",
-              "EXPORT_KIND_YEAR_REPORTS_PDF"
-            ],
-            "type": "string"
-          },
-          "override": {
-            "description": "True when the enrolments were exported with a reason although people lacked an external ID.",
-            "type": "boolean"
-          },
-          "rows": {
-            "description": "Participants or enrolments in the file.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "subject": {
-            "description": "The title of the offering (with its group) or the number of the epoch, as it was when exported; for the list of a teacher the school year or its epoch (\"2026/27\", \"2026/27, E2\").",
-            "type": "string"
-          },
-          "teacherName": {
-            "description": "The teacher of a list of her students (EXPORT_KIND_TEACHER_YEAR_CSV), by the name she has now; \"\" when the account no longer exists.",
-            "type": "string"
           }
         },
         "type": "object"
@@ -28611,57 +28495,6 @@
           "yearLast": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The last day of the epoch's school year."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.GetExportsRequest": {
-        "description": "Asks for the export overview of one epoch.",
-        "properties": {
-          "epochId": {
-            "description": "UUID of the epoch; empty takes the epoch being planned, else the running one.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.GetExportsResponse": {
-        "description": "The export overview of one epoch: its offerings, the size of the enrolments file and the download history.",
-        "properties": {
-          "enrolmentRows": {
-            "description": "The rows of the enrolments CSV of the epoch.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "epoch": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
-            "description": "The epoch the rest of the response is about."
-          },
-          "epochs": {
-            "description": "The epochs of the year and the one the rest answers.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch"
-            },
-            "type": "array"
-          },
-          "history": {
-            "description": "The newest 100 downloads, newest first (all epochs, not only the one above).",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.ExportRun"
-            },
-            "type": "array"
-          },
-          "missingExternalIds": {
-            "description": "The students in that file without an external ID (each counted once): the export then needs a reason.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "offerings": {
-            "description": "The released offerings of the epoch with the number of their participants.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.epochs.v1.ExportOffering"
-            },
-            "type": "array"
           }
         },
         "type": "object"
@@ -89350,7 +89183,7 @@
     },
     "/api/v1/schulkern.epochs.v1.ExportService/ExportControlSheet": {
       "post": {
-        "description": "The control sheet (*Kontrollblatt*) of a released offering as an A4 portrait PDF in the caller's language: the offering, its group, epoch, time, room and teachers, one row per participant (its confirmed enrolments, trial ones too) and per school week of the epoch four empty boxes to fill in by hand, four weeks to a page, the names repeated on every page. Nothing is stored or sent: no row of the history. Office and every teacher, as for ExportParticipants; others get PERMISSION_DENIED \"participants\". INVALID_ARGUMENT \"offering_id\" (no UUID); NOT_FOUND \"offering\" for an offering that is unknown or not released; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The control sheet (*Kontrollblatt*) of a released offering as an A4 portrait PDF in the caller's language: the offering, its group, epoch, time, room and teachers, one row per participant (its confirmed enrolments, trial ones too) and per school week of the epoch four empty boxes to fill in by hand, four weeks to a page, the names repeated on every page. Nothing is stored or sent. Office and every teacher; others get PERMISSION_DENIED \"participants\". INVALID_ARGUMENT \"offering_id\" (no UUID); NOT_FOUND \"offering\" for an offering that is unknown or not released; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ExportService_ExportControlSheet",
         "requestBody": {
           "content": {
@@ -89416,234 +89249,6 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.ExportService/ExportEnrolments": {
-      "post": {
-        "description": "The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as `einschreibungen-epoche-\u003cn\u003e.csv` (`external_id, module_code, group, weekday, time_window, status, trial`). Office only: PERMISSION_DENIED \"office\". INVALID_ARGUMENT \"epoch_id\" for an ID that is no UUID; INVALID_ARGUMENT \"reason\" over 500 characters (after trimming); NOT_FOUND \"epoch\" for an unknown ID. FAILED_PRECONDITION \"missing_external_id\" while students in the file have no external ID and no reason is given; with a reason the export goes through as an override (audit row, *Override* in the history). A reason is ignored when every student has an external ID. FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "ExportService_ExportEnrolments",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "epochId": "\u003cid from a List... answer\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.ExportEnrolmentsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.ExportEnrolmentsResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as `einschreibungen-epoche-\u003cn\u003e.csv` (`external_id, module_code, group, weekday, time_window, status, trial`).",
-        "tags": [
-          "ExportService"
-        ],
-        "x-schulkern-action": "epochs.exports",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED",
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "FAILED_PRECONDITION"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Roster import/sync, exports, pupil lists",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "office",
-          "epoch_id",
-          "reason",
-          "epoch",
-          "missing_external_id",
-          "too_large"
-        ],
-        "x-schulkern-roles": [
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.ExportService/ExportParticipants": {
-      "post": {
-        "description": "The participants of an offering (its confirmed enrolments, trial ones too; class and coach as on today's date, clamped into the epoch: its first day while it lies ahead, its last day once it is over) as a CSV (`external_id, name, class, coach, module_code, status, trial`, UTF-8) or an A4 portrait PDF in the caller's language. Every download writes one row of the history. Office and teachers; others get PERMISSION_DENIED \"participants\". INVALID_ARGUMENT \"offering_id\" for an ID that is no UUID; INVALID_ARGUMENT \"format\" when the format is not CSV or PDF; NOT_FOUND \"offering\" for an offering that is unknown or not released; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "ExportService_ExportParticipants",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "offeringId": "\u003cid from a List... answer\u003e",
-                "format": "\u003cone of: EXPORT_FORMAT_CSV, EXPORT_FORMAT_PDF\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.ExportParticipantsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.ExportParticipantsResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The participants of an offering (its confirmed enrolments, trial ones too; class and coach as on today's date, clamped into the epoch: its first day while it lies ahead, its last day once it is over) as a CSV (`external_id, name, class, coach, module_code, status, trial`, UTF-8) or an A4 portrait PDF in the caller's language.",
-        "tags": [
-          "ExportService"
-        ],
-        "x-schulkern-action": "epochs.exports.participants",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED",
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "FAILED_PRECONDITION"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Participant lists",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "participants",
-          "offering_id",
-          "format",
-          "offering",
-          "too_large"
-        ],
-        "x-schulkern-roles": [
-          "TEACHER",
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.ExportService/GetExports": {
-      "post": {
-        "description": "The epochs of the year, the released offerings of one epoch with the number of their participants, the enrolments the CSV of the epoch holds, how many of its students lack an external ID and the history. Empty epoch_id: the epoch being planned, else the running one; when the school has no school year for today, only the history is filled. Office only: PERMISSION_DENIED \"office\". INVALID_ARGUMENT \"epoch_id\" for an ID that is no UUID; NOT_FOUND \"epoch\" for an unknown ID.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "ExportService_GetExports",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.GetExportsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetExportsResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The epochs of the year, the released offerings of one epoch with the number of their participants, the enrolments the CSV of the epoch holds, how many of its students lack an external ID and the history.",
-        "tags": [
-          "ExportService"
-        ],
-        "x-schulkern-action": "epochs.exports",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED",
-          "INVALID_ARGUMENT",
-          "NOT_FOUND"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Roster import/sync, exports, pupil lists",
-        "x-schulkern-read-only": true,
-        "x-schulkern-reasons": [
-          "office",
-          "epoch_id",
-          "epoch"
-        ],
-        "x-schulkern-roles": [
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
@@ -92455,7 +92060,7 @@
     },
     "/api/v1/schulkern.epochs.v1.ReportService/ExportTeacherYear": {
       "post": {
-        "description": "The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback, general_feedback. The general part of an offering's feedback stands once, in the first row of the offering. A long list comes in parts. The first part writes one row of the export history; a later part writes it when the caller has none for this list within the last hour. Errors: those of ListTeacherYear, for example NOT_FOUND \"teacher\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback, general_feedback. The general part of an offering's feedback stands once, in the first row of the offering. A long list comes in parts. The first part writes one entry of the audit trail; a later part writes it when the caller has none for this list within the last hour. Errors: those of ListTeacherYear, for example NOT_FOUND \"teacher\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ReportService_ExportTeacherYear",
         "requestBody": {
           "content": {

@@ -5,23 +5,23 @@ import { EnrolmentAdminServiceDefinition } from '../../../frontend/src/gen/schul
 import { OfferingFields, OfferingStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/offerings';
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
-import { bytesOf, csvRows, downloadOf, holzWorld } from '../../fixtures/exports';
+import { bytesOf, downloadOf, holzWorld, pdfLines } from '../../fixtures/exports';
 import { useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { moduleId, moveWindow, offer } from '../../fixtures/warnings';
 import { codeOf, noticeCount } from '../../fixtures/weekplans';
 
 // UJ-17.E25: the secretary reads the catalog and the enrolment overview and changes neither (slice 2E.7, feature epochs,
-// boards Catalog and Exports; REQ-CUST-GOV-025, REQ-TECH-SEC-009; PROFILES §3, ADR-27): her menu, no action on the
+// boards Catalog and OfferingDetail; REQ-CUST-GOV-025, REQ-TECH-SEC-009; PROFILES §3, ADR-27): her menu, no action on the
 // catalog, the overview and an offering, and PERMISSION_DENIED for the four calls of a school admin. She keeps the
-// participant lists and the enrolment on a student's behalf.
+// control sheets and the enrolment on a student's behalf.
 
 const catalog = CatalogServiceDefinition;
 const admin = EnrolmentAdminServiceDefinition;
 const plans = PlanServiceDefinition;
 
 test.describe('UJ-17 the secretary reads the catalog', () => {
-  test('Andrea Brunner has the menu and the catalog without an action, the four admin calls are PERMISSION_DENIED and change nothing, and the lists and the enrolment for a student stay @UJ-17.E25', async ({
+  test('Andrea Brunner has the menu and the catalog without an action, the four admin calls are PERMISSION_DENIED and change nothing, and the control sheet and the enrolment for a student stay @UJ-17.E25', async ({
     server,
     page,
     newPage,
@@ -47,15 +47,14 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
       school.close();
     }
 
-    // Her menu: Übersicht, Personen, Module, Exporte and Tagblatt; no teacher, planner or settings entry.
+    // Her menu: Übersicht, Personen, Module and Tagblatt; no teacher, planner, export or settings entry.
     await andrea.goto('/');
     const menu = andrea.locator('nav.sk-menu');
     await expect(menu.getByTestId('shell.nav.overview')).toHaveText('Übersicht');
     await expect(menu.getByTestId('shell.nav.people')).toHaveText('Personen');
     await expect(menu.getByTestId('shell.nav.modules')).toHaveText('Module');
-    await expect(menu.getByTestId('shell.nav.exports')).toHaveText('Exporte');
     await expect(menu.getByTestId('shell.nav.daysheet')).toContainText('Tagblatt');
-    for (const id of ['start', 'coachees', 'enrolments', 'plan', 'settings', 'audit'])
+    for (const id of ['start', 'coachees', 'enrolments', 'plan', 'exports', 'settings', 'audit'])
       await expect(andrea.getByTestId(`shell.nav.${id}`), id).toHaveCount(0);
 
     // The catalog lists Holzwerkstatt II and offers neither a new offering nor the import.
@@ -166,14 +165,10 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
       office.close();
     }
 
-    // And the participant list of Holzwerkstatt II as CSV, on her Exporte page.
-    await andrea.getByTestId('shell.nav.exports').click();
-    await expect(andrea.getByTestId('exports.title')).toHaveText('Exporte');
-    await andrea.getByTestId('exports.offering').selectOption({ label: 'Holzwerkstatt II' });
-    const csv = await bytesOf(await downloadOf(andrea, () => andrea.getByTestId('exports.list.csv').click()));
-    const rows = csvRows(csv);
-    expect(rows).toHaveLength(4);
-    expect(rows[0]).toEqual(['external_id', 'name', 'class', 'coach', 'module_code', 'status', 'trial']);
-    await shot('UJ-17.E25', 'Exports', andrea);
+    // And the control sheet of Holzwerkstatt II, on the offering's page.
+    await andrea.goto(`/modules/offerings/${w.offering}`);
+    const sheet = pdfLines(await bytesOf(await downloadOf(andrea, () => andrea.getByTestId('list.control').click())));
+    for (const s of w.enrolled) expect(sheet).toContain(s.name);
+    await shot('UJ-17.E25', 'OfferingDetail', andrea);
   });
 });

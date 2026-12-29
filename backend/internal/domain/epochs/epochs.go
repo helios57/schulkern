@@ -104,7 +104,7 @@ func Feature() feature.Feature {
 			// The week plans of many children at once (wish #457).
 			r.Service(&epochsv1.PlanOverviewService_ServiceDesc, plans.NewPlanOverviewService(planner))
 			r.Service(&epochsv1.SelfModuleService_ServiceDesc, plans.NewSelfModuleService(planner))
-			// The participant lists and the enrolments as files, and the history of the downloads (slice 2E.1).
+			// The control sheet of an offering (slice 2E.5).
 			r.Service(&epochsv1.ExportService_ServiceDesc, exports.NewService(r.Pool, r.Clock, r.Log))
 			// The one-time import of the existing modules and offerings (slice 2E.4).
 			r.Service(&epochsv1.CatalogImportService_ServiceDesc, importer.NewService(r.Pool, r.Clock, r.Log))

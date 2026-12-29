@@ -9,8 +9,8 @@ import { enrolAll } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { decideSelf, proposeSelf } from '../../fixtures/self';
 
-// UJ-16.S26, S29: the printouts of the teacher and the coach (slice 2E.5, feature epochs, boards TeacherModule, Exports and
-// CoachPlans): the control sheet of Holzwerkstatt II and the week overview of Lukas Meier's coachees as server PDFs, A4 portrait.
+// UJ-16.S26, S29: the printouts of the teacher and the coach (slice 2E.5, feature epochs, boards TeacherModule, OfferingDetail
+// and CoachPlans): the control sheet of Holzwerkstatt II and the week overview of Lukas Meier's coachees as server PDFs, A4 portrait.
 // What a page sets is read from the file, as a reader of the PDF would.
 
 const LIMIT = /…/;
@@ -80,21 +80,14 @@ test.describe('UJ-16 printouts', () => {
     const raw = pdfText(sheet);
     expect(raw.match(/ re S\n/g)!.length).toBeGreaterThanOrEqual(2 * 11 * 16);
 
-    // The secretary downloads the same under Teilnehmerlisten in Exporte; nothing is stored: the history stays empty.
+    // The secretary prints the same from the offering's own page.
     const andrea = await newPage();
     await useSession(andrea, 'andrea');
-    await andrea.getByTestId('shell.nav.exports').click();
-    // The running Epoch 2 is not the one being planned: Epoch 3 is shown first.
-    await andrea.getByTestId('exports.epoch').selectOption({ label: 'Epoche 2' });
-    await andrea.getByTestId('exports.offering').selectOption({ label: 'Holzwerkstatt II' });
-    await expect(andrea.getByTestId('exports.offering.meta')).toHaveText(
-      'Di 13:30–15:45 · Lukas Meier · 11 Teilnehmende · WER-002',
-    );
-    await shot('UJ-16.S26', 'Exports', andrea);
-    const hers = await bytesOf(await downloadOf(andrea, () => andrea.getByTestId('exports.list.control').click()));
+    await andrea.goto(`/modules/offerings/${w.offering}`);
+    await expect(andrea.getByTestId('offeringDetail.participant')).toHaveCount(11);
+    await shot('UJ-16.S26', 'OfferingDetail', andrea);
+    const hers = await bytesOf(await downloadOf(andrea, () => andrea.getByTestId('list.control').click()));
     expect(hers.equals(sheet)).toBe(true);
-    await andrea.reload();
-    await expect(andrea.getByTestId('exports.history.none')).toBeVisible();
   });
 
   test('Wochenübersicht als PDF: the summary of ten coachees and a week plan page each, 11 pages; the school admin’s file is the same @UJ-16.S29 @phone', async ({

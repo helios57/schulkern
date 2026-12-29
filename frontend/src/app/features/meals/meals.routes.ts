@@ -114,7 +114,7 @@ export const lunchRoutes: Routes = [
   { ...lunchPage, canMatch: [kitchenOnly] },
 ];
 
-/** The head of an export card (sk-ex-head) stands in the sheet of the epochs. *Exporte* under /exports where the lunch is the only export of the view (slice 3A.6): finance's, and the office's without modules. */
+/** The head of an export card (sk-ex-head) stands in the sheet of the epochs. *Exporte* under /exports (slice 3A.6): finance's and the office's. */
 export const mealExportRoutes: Routes = [
   {
     path: '',

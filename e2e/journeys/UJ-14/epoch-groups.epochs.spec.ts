@@ -92,9 +92,9 @@ test.describe('UJ-14 the offerings of a module by epoch', () => {
     await shot('UJ-14.S46', 'Modules');
     await holz.getByTestId('modules.card.copy').click();
     await expect(holz.getByTestId('modules.card.taken')).toHaveText('1 Kind kommt mit');
-    // A draft has no list of participants to download.
+    // A draft has no control sheet.
     const draft = await withRpc(office, server, async (admin) => (await draftsOf(admin, world.epoch3, HOLZ))[0]!);
-    const lists = office.getByTestId('list.csv');
+    const lists = office.getByTestId('list.control');
     await office.goto(`/modules/offerings/${draft}`);
     await expect(office.getByTestId('offeringDetail.state')).toHaveText('Entwurf');
     await expect(lists).toHaveCount(0);

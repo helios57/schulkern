@@ -317,11 +317,9 @@ export class Shell {
   protected readonly ownPapers = computed(() => this.ownWeek() || this.session.view() === Role.ROLE_DPO_AUDITOR);
   /** *Mein Einsatz* in the account menu (slice 7B.2): everybody who works at the school. */
   protected readonly ownWeek = computed(() => staffMealView(this.session.view()));
-  /** *Exporte*: the office's of the modules (slice 2E.1), and the lunch lines for the office and finance (slice 3A.6). */
+  /** *Exporte*: the lunch lines for the accounting, for the office and finance (slice 3A.6). */
   protected readonly exports = computed(
-    () =>
-      (this.office() && this.modules()) ||
-      (mealStaffView(this.session.view()) && mealExportOn(this.session.features())),
+    () => mealStaffView(this.session.view()) && mealExportOn(this.session.features()),
   );
   /** The kitchen's view starts on its list while the meals feature is on (slice 3A.1). */
   protected readonly kitchen = computed(

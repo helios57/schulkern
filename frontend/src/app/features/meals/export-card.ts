@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { GrpcError } from 'nggorpc';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { GetMealExportResponse, MealExportRun } from '../../../gen/schulkern/meals/v1/billing';
@@ -16,7 +16,7 @@ import { mealsDictionary } from './meals.i18n';
 
 /**
  * *Mittagstisch für die Buchhaltung* (board Exports; slice 3A.6, UJ-03.E11): the new lunch lines of a month as CSV, each exactly once.
- * It stands on the feature's own page with its history, or as a card on the office's *Exporte*, whose history lists it too.
+ * Below it stands the history of the files.
  */
 @Component({
   selector: 'sk-meal-export-card',
@@ -32,10 +32,6 @@ export class MealExportCard {
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
   protected readonly ready = cardTexts(['meals', mealsDictionary]);
-  /** With its own history below; on a page that has one it is off. */
-  readonly history = input(true);
-  /** A file has left. */
-  readonly exported = output<void>();
 
   protected readonly data = signal<GetMealExportResponse | undefined>(undefined);
   protected readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
@@ -137,7 +133,6 @@ export class MealExportCard {
             }),
       );
       this.reason.set('');
-      this.exported.emit();
     } catch (e) {
       const why = e instanceof GrpcError ? e.message : '';
       if (why === 'missing_external_id') this.reasonMissing.set(true);

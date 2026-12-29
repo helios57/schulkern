@@ -3,13 +3,8 @@
 package learning
 
 import (
-	"context"
-	"time"
-
-	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
 
-	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/domain/learning/yearreport"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
@@ -27,10 +22,7 @@ func Feature() feature.Feature {
 		Sealed:     yearreport.Sealed,
 		SchoolYear: feature.SchoolYear{Nothing: "a report belongs to its school year, and the school admin copies a template when she wants it"},
 		Register: func(r *feature.Registrar) error {
-			d := yearreport.Deps{Pool: r.Pool, Clock: r.Clock, Log: r.Log, Terms: r.HalfDays, People: r.People, Blobs: r.Blobs, Signers: r.Letters, Keys: r.FieldKeys,
-				Exported: func(ctx context.Context, tx pgx.Tx, now time.Time, yearID, label string, reports int, by string) error {
-					return adapters.RecordExport(ctx, tx, now, adapters.ExportRun{Kind: adapters.ExportYearReportsPDF, Subject: yearID, Label: label, Rows: reports, By: by})
-				}}
+			d := yearreport.Deps{Pool: r.Pool, Clock: r.Clock, Log: r.Log, Terms: r.HalfDays, People: r.People, Blobs: r.Blobs, Signers: r.Letters, Keys: r.FieldKeys}
 			r.Service(&learningv1.YearReportTemplateService_ServiceDesc, yearreport.NewTemplates(d))
 			reports := yearreport.NewReports(d)
 			r.Service(&learningv1.YearReportService_ServiceDesc, reports)

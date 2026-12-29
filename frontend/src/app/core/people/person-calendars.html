@@ -1,6 +1,13 @@
-<section class="sk-card sk-vstack" aria-labelledby="ex-t-cal" data-e2e="calendars">
-  <h2 class="sk-h3 sk-m0" id="ex-t-cal">{{ i18n.t('people.calendars.title') }}</h2>
-  <p class="sk-help sk-m0">{{ i18n.t('people.calendars.lead') }}</p>
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="calendars.title">{{ i18n.t('people.calendars.title') }}</h1>
+    <div class="sk-sm sk-muted">{{ i18n.t('people.calendars.lead') }}</div>
+  </div>
+</header>
+
+<sk-people-tabs />
+
+<section class="sk-card sk-vstack" [attr.aria-label]="i18n.t('people.calendars.title')" data-e2e="calendars">
   <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('people.calendars.group')">
     @for (g of groups; track g.id) {
       <button

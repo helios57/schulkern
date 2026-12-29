@@ -121,15 +121,15 @@ func TestFeature_inTheSchool(t *testing.T) {
 		t.Errorf("the topic of %s: %+v %t", entries[0].Kind, topic, ok)
 	}
 
-	// The print, made by the job, in the history of the exports.
+	// The print, made by the job, in the audit trail.
 	if _, err := reports.RequestYearReportPrint(admin, &learningv1.RequestYearReportPrintRequest{IdempotencyKey: key(), AcademicYearId: year}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := runner.RunDue(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if got := text(`SELECT coalesce(string_agg(kind || ' ' || subject_label || ' ' || row_count || ' ' || (exported_by = $1::uuid), ','), 'none') FROM export_runs`, karin); got != "YEAR_REPORTS_PDF 2026/27 1 true" {
-		t.Errorf("the history of the exports: %s", got)
+	if got := text(`SELECT coalesce(string_agg(after_value || ' ' || (actor_user_id = $1::uuid), ','), 'none') FROM admin_audit_log WHERE action = 'REPORT_EXPORTED'`, karin); got != "year-reports=2026/27 (1) true" {
+		t.Errorf("the audit trail: %s", got)
 	}
 
 	// Other names for both.

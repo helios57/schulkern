@@ -175,7 +175,7 @@ export const asGuardian =
 /** A family's pages: a guardian's or a student's view (/half-days, the form of a survey). */
 export const familyOnly = viewFor(familyView);
 
-/** An address that is another page in each view: the start page, /surveys, /meals, /exports. */
+/** An address that is another page in each view: the start page, /surveys, /meals. */
 export const officeStart = viewIs(officeView);
 export const adminStart = viewIs((role) => role === Role.ROLE_SCHOOL_ADMIN);
 export const teacherStart = viewIs(teacherView);

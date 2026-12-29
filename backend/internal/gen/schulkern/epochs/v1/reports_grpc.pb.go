@@ -100,7 +100,7 @@ type ReportServiceClient interface {
 	ListTeacherYear(ctx context.Context, in *ListTeacherYearRequest, opts ...grpc.CallOption) (*ListTeacherYearResponse, error)
 	// The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback,
 	// general_feedback. The general part of an offering's feedback stands once, in the first row of the offering. A long list comes in parts.
-	// The first part writes one row of the export history; a later part writes it when the caller has none for this list within the last
+	// The first part writes one entry of the audit trail; a later part writes it when the caller has none for this list within the last
 	// hour. Errors: those of ListTeacherYear, for example NOT_FOUND "teacher".
 	ExportTeacherYear(ctx context.Context, in *ExportTeacherYearRequest, opts ...grpc.CallOption) (*ExportTeacherYearResponse, error)
 	// Keeps what the caller narrowed the evaluations to for the next time (slice 2G.7; UJ-17.S151), for every teacher and the school admin.
@@ -345,7 +345,7 @@ type ReportServiceServer interface {
 	ListTeacherYear(context.Context, *ListTeacherYearRequest) (*ListTeacherYearResponse, error)
 	// The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback,
 	// general_feedback. The general part of an offering's feedback stands once, in the first row of the offering. A long list comes in parts.
-	// The first part writes one row of the export history; a later part writes it when the caller has none for this list within the last
+	// The first part writes one entry of the audit trail; a later part writes it when the caller has none for this list within the last
 	// hour. Errors: those of ListTeacherYear, for example NOT_FOUND "teacher".
 	ExportTeacherYear(context.Context, *ExportTeacherYearRequest) (*ExportTeacherYearResponse, error)
 	// Keeps what the caller narrowed the evaluations to for the next time (slice 2G.7; UJ-17.S151), for every teacher and the school admin.

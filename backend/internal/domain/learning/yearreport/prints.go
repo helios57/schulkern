@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"image/png"
 	"maps"
@@ -16,6 +17,8 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
@@ -238,7 +241,12 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
-		if err := s.Exported(ctx, tx, now, year, label, printed, by); err != nil {
+		var roles int32
+		if err := tx.QueryRow(ctx, `SELECT roles FROM users WHERE user_id = $1::uuid`, by).Scan(&roles); err != nil {
+			return err
+		}
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: by, ActorRoles: authz.Role(roles), Action: audit.ReportExported, SubjectKind: audit.KindSchool,
+			SubjectID: audit.SchoolID, RelatedID: year, Field: "report", After: fmt.Sprintf("year-reports=%s (%d)", label, printed)}); err != nil {
 			return err
 		}
 		if err := jobs.Enqueue(ctx, tx, now, jobs.New{Feature: feature, Kind: JobPrintExpired, Payload: []byte(id), RunAt: now.Add(printKept), IdempotencyKey: JobPrintExpired + ":" + id}); err != nil {

@@ -48,8 +48,6 @@ type Deps struct {
 	Terms *halfdays.Hooks
 	// Blobs holds the PDFs and the logos of finished reports.
 	Blobs *blob.Store
-	// Exported writes a print into the history of the exports (adapters.RecordExport): how many reports of which filter, by whom.
-	Exported func(ctx context.Context, tx pgx.Tx, now time.Time, yearID, label string, reports int, by string) error
 	// Signers says who signs a report, Keys seal the copy of the signature that a finished version keeps.
 	Signers Signers
 	Keys    *crypto.Keys

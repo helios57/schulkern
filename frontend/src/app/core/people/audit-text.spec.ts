@@ -398,10 +398,12 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'OVERRIDE_DECLINED', after: 'Chor' }))).toBe(
       'people.trail.change.overrideDeclined{"offering":"Chor"}',
     );
-    expect(text.change(entry({ action: 'ENROLMENTS_EXPORTED', after: 'epoch=2; rows=671; missing=2' }))).toBe(
-      'people.trail.change.enrolmentsExported{"epoch":"2","rows":"671","missing":"2"}',
+    expect(text.change(entry({ action: 'REPORT_EXPORTED', after: 'teacher-year=2026/27, E2' }))).toBe(
+      'people.trail.change.reportExported.teacherYear{"period":"2026/27, E2"}',
     );
-    expect(text.enrolmentsExport('not readable')).toEqual({ epoch: '0', rows: '0', missing: '0' });
+    expect(text.change(entry({ action: 'REPORT_EXPORTED', after: 'year-reports=2026/27 · Lernwil (3)' }))).toBe(
+      'people.trail.change.reportExported.yearReports{"what":"2026/27 · Lernwil (3)"}',
+    );
     expect(text.change(entry({ action: 'UNKNOWN_LATER' }))).toBe('UNKNOWN_LATER');
   });
 

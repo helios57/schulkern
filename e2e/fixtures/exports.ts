@@ -2,9 +2,7 @@ import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { type Download, type Page, expect } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
-import { MasterDataServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/people';
 import { SettingsServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/settings';
-import { CatalogServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { EnrolmentStatus, PlanServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/plans';
 import type { Server } from './harness';
 import { useSession } from './login';
@@ -15,7 +13,7 @@ import { enrolFor, studentIds } from './week';
 import { epochOf, moduleId, moveWindow, offer } from './warnings';
 
 /**
- * The preconditions of the exports (slice 2E.1; UJ-16.S9, S10, UJ-17.S42, E19, UJ-13.S3) as a test writes them through
+ * The preconditions of the participant list and its control sheet (slice 2E.1; UJ-16.S9, S26) as a test writes them through
  * the domain services: *Holzwerkstatt II* (Lukas Meier, Tue W4-W5, Werkraum, at most 12) of Epoch 2 with students the
  * school admin enrolled on their behalf, on the journey's day 2026-10-06. The students come from the roster, so their
  * external IDs, classes and coaches are the seed's.
@@ -105,43 +103,6 @@ export async function confirmAnother(server: Server, w: HolzWorld): Promise<Rost
   }
   w.enrolled.push(next);
   return next;
-}
-
-/** Two students added by hand (no external ID) hold a place in Holzwerkstatt II: their names. */
-export async function handAdded(server: Server, w: HolzWorld): Promise<string[]> {
-  const people = MasterDataServiceDefinition;
-  const catalog = CatalogServiceDefinition;
-  const admin = await rawRpc(w.office.request, server.url);
-  try {
-    const classes = await firstValueFrom(admin.transport.request(people, people.methods.listClasses, {}));
-    const mine = await firstValueFrom(admin.transport.request(catalog, catalog.methods.listMyOfferings, {}));
-    const names: string[] = [];
-    for (const [first, last] of [
-      ['Timo', 'Brun'],
-      ['Lena', 'Frei'],
-    ] as const) {
-      const made = await firstValueFrom(
-        admin.transport.request(people, people.methods.createStudent, {
-          idempotencyKey: crypto.randomUUID(),
-          firstName: first,
-          lastName: last,
-          birthDate: undefined,
-          enteredOn: undefined,
-          locale: 'de-CH',
-          email: '',
-          grade: 6,
-          classId: classes.classes.find((c) => c.name === 'Basisstufe')!.id,
-          coachUserId: mine.teachers.find((t) => t.name === 'Lukas Meier')!.userId,
-          guardians: [],
-        }),
-      );
-      await enrolFor(admin, made.id, w.offering);
-      names.push(`${first} ${last}`);
-    }
-    return names;
-  } finally {
-    admin.close();
-  }
 }
 
 /** A *Schnuppern* enrolment (the trial flag) in the offering, written by the student of the signed-in page herself: staff cannot enrol on trial. */

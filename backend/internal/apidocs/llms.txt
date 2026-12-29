@@ -608,9 +608,6 @@
 ### ExportService
 
 - /api/v1/schulkern.epochs.v1.ExportService/ExportControlSheet  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The control sheet (*Kontrollblatt*) of a released offering as an A4 portrait PDF in the caller's language: the offering, its group, epoch, time, room and teachers, one row per participant (its confirmed enrolments, tr...
-- /api/v1/schulkern.epochs.v1.ExportService/ExportEnrolments  [roles SECRETARY,SCHOOL_ADMIN]: The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as `einschreibungen-epoche-<n>.csv` (`external_id, module_code, group, weekday, time_window, status, trial`).
-- /api/v1/schulkern.epochs.v1.ExportService/ExportParticipants  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of an offering (its confirmed enrolments, trial ones too; class and coach as on today's date, clamped into the epoch: its first day while it lies ahead, its last day once it is over) as a CSV (`extern...
-- /api/v1/schulkern.epochs.v1.ExportService/GetExports  [read only; roles SECRETARY,SCHOOL_ADMIN]: The epochs of the year, the released offerings of one epoch with the number of their participants, the enrolments the CSV of the epoch holds, how many of its students lack an external ID and the history.
 
 ### ModuleService
 

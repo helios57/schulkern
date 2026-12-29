@@ -49,12 +49,15 @@ export class PeopleTabs {
     { id: 'forms', link: '/family-form/changes', label: 'lists.tab.forms', office: true },
     { id: 'documents', link: '/papers/list', label: 'lists.tab.documents', office: true },
     { id: 'letters', link: '/letters', label: 'lists.tab.letters', office: true },
+    { id: 'calendars', link: '/people/calendars', label: 'lists.tab.calendars', office: true },
     { id: 'import', link: '/people/import', label: 'lists.tab.import', office: true },
   ] as const;
   protected readonly tabs = computed(() => {
     const view = this.session.view();
     const health = (id: string) => id === 'emergencyList' || id === 'diagnoses';
-    const all = this.all.filter((t) => !health(t.id) || this.session.features().includes('health'));
+    const on = (feature: string) => this.session.features().includes(feature);
+    // The calendars of other people hold their modules.
+    const all = this.all.filter((t) => (!health(t.id) || on('health')) && (t.id !== 'calendars' || on('epochs')));
     if (view === Role.ROLE_CARE_STAFF)
       return all.filter((t) => ['coaches', 'allowed', 'own'].includes(t.id) || health(t.id));
     return all.filter((t) => !t.office || officeView(view));

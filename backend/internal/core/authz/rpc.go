@@ -320,10 +320,6 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.OverrideService/ListOverrideRequests":     ActionRuleOwner,
 	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":    ActionRuleOwner,
 	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": ActionEnrolmentsWrite,
-	// The exports (slice 2E.1): every teacher downloads any participant list, the office also the enrolments and the history.
-	"/schulkern.epochs.v1.ExportService/GetExports":         ActionExports,
-	"/schulkern.epochs.v1.ExportService/ExportParticipants": ActionParticipantLists,
-	"/schulkern.epochs.v1.ExportService/ExportEnrolments":   ActionExports,
 	// The printouts (slice 2E.5): the control sheet as the participant lists, the week plan and the catalogue as the plan they print (the
 	// service decides whose), the week overview of any coach for every teacher and the school admin.
 	"/schulkern.epochs.v1.ExportService/ExportControlSheet": ActionParticipantLists,

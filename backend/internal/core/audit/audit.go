@@ -322,10 +322,6 @@ const (
 	CalendarExported    Action = "CALENDAR_EXPORTED"
 	CalendarLinkCreated Action = "CALENDAR_LINK_CREATED"
 	CalendarLinkRenewed Action = "CALENDAR_LINK_RENEWED"
-	// EnrolmentsExported: the school admin exported the enrolments of an epoch although students in the file have no
-	// external ID (slice 2E.1, UJ-17.E19; subject the school, related the epoch, field "enrolments", after "epoch=2; rows=671;
-	// missing=2", the required reason; an export without that warning writes no row, the history of the exports holds it).
-	EnrolmentsExported Action = "ENROLMENTS_EXPORTED"
 
 	// CoachingChanged: a coaching appointment entered, changed or removed for one student (slice 2F.9d, REQ-CUST-ACAD-054; subject
 	// the student, related the appointment, field "coaching", before and after "<weekday> <start>-<end> <repeat> <first>..<last>
@@ -340,7 +336,9 @@ const (
 
 	// ReportExported: the school admin downloaded the report of a student as a PDF, for example for a guardian who is only informed (slice
 	// 2G.2, REQ-CUST-ACAD-019, UJ-02.E12; subject the student, related the epoch or the school year, field "report", after "epoch=2" or
-	// "year=2026-27"). A download by the family or a teacher writes no row.
+	// "year=2026-27"). A download by the family or a teacher writes no row. Also the list of the students of a teacher as CSV, by whoever takes
+	// it (UJ-16.S27; subject the teacher, after "teacher-year=2026/27, E2"), and the finished year reports in one PDF (UJ-02.S36; subject the
+	// school, related the school year, after "year-reports=2026/27 · Lernwil (3)").
 	ReportExported Action = "REPORT_EXPORTED"
 
 	// DevicePaired and DeviceRevoked: a shared tablet (slice 3A.5, UJ-11.S6; subject the school, field "device", after or before

@@ -53,7 +53,6 @@ var actionRows = map[Action]string{
 	ActionParticipantLists:      "Participant lists",
 	ActionBillingExport:         "Roster import/sync, exports, pupil lists",
 	ActionDevices:               "Shared devices: pair, list, revoke (step-up to pair)",
-	ActionExports:               "Roster import/sync, exports, pupil lists",
 	ActionPersonRead:            "A student's person page, read-only",
 	ActionEnrolmentsRead:        "Enrolment overview; reminder",
 	ActionEnrolmentsWrite:       "Move, cancel an offering with enrolments",

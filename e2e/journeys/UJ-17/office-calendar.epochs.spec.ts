@@ -24,7 +24,7 @@ import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { enter, onDay } from '../../fixtures/year-report';
 
-// UJ-17.S44: the calendar of another person from the office (slice 5A.4, board Exports, feature epochs because a teacher's
+// UJ-17.S44: the calendar of another person from the office (slice 5A.4, board PersonCalendars, feature epochs because a teacher's
 // calendar holds her offerings). The day is the journey's, 2026-10-06.
 
 const service = OfficeCalendarServiceDefinition;
@@ -55,7 +55,7 @@ test.describe('UJ-17 the calendars of other people', () => {
     const mirjam = await newPage();
     await signIn(mirjam, server, mail, seed.people.mirjam.email);
 
-    await page.goto('/exports');
+    await page.goto('/people/calendars');
     const section = page.getByTestId('calendars');
     await expect(section.getByTestId('calendars.group.teachers')).toHaveAttribute('aria-pressed', 'true');
     await expect(section.getByTestId('calendars.count')).toHaveText('6 von 6 angezeigt');
@@ -71,7 +71,7 @@ test.describe('UJ-17 the calendars of other people', () => {
     const own = await feedEvents(await createLink(his, server, CalendarKind.CALENDAR_KIND_TEACHER));
     expect(own.map((e) => e.summary)).toContain('Holzwerkstatt II');
     expect(parseIcs(file.toString('utf8')).events).toEqual(own);
-    await shot('UJ-17.S44', 'Exports');
+    await shot('UJ-17.S44', 'PersonCalendars');
 
     // The students: the search narrows 55 to one.
     await section.getByTestId('calendars.search').fill('');
@@ -96,7 +96,7 @@ test.describe('UJ-17 the calendars of other people', () => {
     await expect(leo.getByTestId('calendars.note')).toHaveText('Link kopiert.');
     expect(await clipboardOf(page)).toBe(first);
     expect((await fetchFeed(first)).status).toBe(200);
-    await shot('UJ-17.S44', 'Exports');
+    await shot('UJ-17.S44', 'PersonCalendars');
     // Making it tells nobody.
     await server.quiesce();
     await expect(mirjam.getByTestId('shell.bell.count')).toHaveCount(0);
@@ -189,7 +189,7 @@ test.describe('UJ-17 the calendars of other people', () => {
       );
     });
     await server.releaseYear();
-    await page.goto('/exports');
+    await page.goto('/people/calendars');
     const ruth = await rowOf(page, 'ruth', 'Ruth Ammann');
     await expect(ruth.getByTestId('calendars.meta')).toHaveText('Konto gesperrt, darum kein Abo-Link');
     await expect(ruth.getByTestId('calendars.file')).toBeVisible();
@@ -210,7 +210,7 @@ test.describe('UJ-17 the calendars of other people', () => {
     await onDay(server, '2027-09-16T08:00:00+02:00');
     expect((await fetchFeed(second)).status).toBe(404);
     await enter(page, server, mail, seed.people.karin.email);
-    await page.goto('/exports');
+    await page.goto('/people/calendars');
     await page.getByTestId('calendars.group.students').click();
     // The 52 of the file (Levin Kaufmann is missing in it too), and Leo, who has a link.
     await expect(page.getByTestId('calendars.count')).toHaveText('6 von 53 angezeigt');
@@ -222,7 +222,7 @@ test.describe('UJ-17 the calendars of other people', () => {
       'Solange das Kind nicht an der Schule ist, zeigt der Link nichts an.',
     );
     expect((await fetchFeed((await left.getByTestId('calendars.link').textContent())!.trim())).status).toBe(404);
-    await shot('UJ-17.S44', 'Exports');
+    await shot('UJ-17.S44', 'PersonCalendars');
 
     // A student with a login reads the same on her own page.
     const jonas = await newPage();

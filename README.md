@@ -82,7 +82,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Coaching view: confirm each coachee's epoch plan, approve self modules, enrol on a student's behalf, look back at the plans of every epoch
 - Read-only week plan of any student, for every teacher
 - Time windows and colour-coded kinds of offering per site and level
-- Participant lists per module (CSV, PDF) and module completion at the end of the epoch
+- Participant lists per module with a control sheet to print, and module completion at the end of the epoch
 - Coach statistics per epoch and school year: who is below the target, with every coachee's report as PDF
 - Learning reports and support plans
 - Substitutes get exactly the access they need, only while they need it
@@ -164,7 +164,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **363** requirements · **18** journeys · **1473** tested steps · **15** personas · **31** ADRs | Traceability matrix |
+| 🗂️ Specification | **363** requirements · **18** journeys · **1467** tested steps · **15** personas · **31** ADRs | Traceability matrix |
 
 ---
 
@@ -298,7 +298,7 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
 | 📋 [`docs/requirements/`](docs/requirements/README.md) | 363 requirements in 13 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 18 journeys with 1473 tested steps (every screen action, also at phone width), traceability matrix |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 18 journeys with 1467 tested steps (every screen action, also at phone width), traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 

@@ -17,7 +17,7 @@ import { BackLink } from '../../../core/back-link';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
-import { ListDownloads } from '../exports/list-downloads';
+import { ControlSheet } from '../exports/control-sheet';
 import { ModulesApi } from '../teacher/modules.api';
 import { roomText, slotText } from '../teacher/offering-labels';
 import { enrolledText, placesText, stateLook, workloadText } from './catalog';
@@ -47,7 +47,7 @@ const ROLE_KEYS: Record<string, 'shell.role.SCHOOL_ADMIN' | 'epochs.od.wait.role
     Chip,
     DecisionCard,
     Icon,
-    ListDownloads,
+    ControlSheet,
     PeopleSearch,
     RouterLink,
     SeveralPanel,

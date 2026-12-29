@@ -28,7 +28,7 @@ import { Icon } from '../../../ui/icon';
 import { CompletionPanel } from './completion.panel';
 import { EvaluationApi } from '../evaluation/evaluation.api';
 import { FeedbackPanel } from './feedback.panel';
-import { ListDownloads } from '../exports/list-downloads';
+import { ControlSheet } from '../exports/control-sheet';
 import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
 import { SeveralPanel } from '../office/several-panel';
@@ -52,7 +52,7 @@ import { TeacherApi } from './teacher.api';
     DecisionCard,
     FeedbackPanel,
     Icon,
-    ListDownloads,
+    ControlSheet,
     PeopleSearch,
     RouterLink,
     SeveralPanel,

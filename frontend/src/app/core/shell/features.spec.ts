@@ -100,11 +100,10 @@ describe('feature routes', () => {
       'health',
       'logins',
       'week-plans',
-      'exports',
       'post',
       'documents',
       'meals',
-      'mealExports',
+      'exports',
       'kitchen',
       'lunch',
       'absences',
@@ -130,7 +129,6 @@ describe('feature routes', () => {
       'health',
       'logins',
       'week-plans',
-      'exports',
       'post',
       'documents',
       'meals',
@@ -268,31 +266,5 @@ describe('feature routes', () => {
       { path: '', children: [{ path: '**', redirectTo: '/' }] },
       { path: '**', redirectTo: '/' },
     ]);
-  });
-
-  it('shows two views another page at the same address: the exports of the office and those of finance', async () => {
-    for (const [role, page] of [
-      [Role.ROLE_SECRETARY, 'exports.page'],
-      [Role.ROLE_FINANCE_ADMIN, 'meals'],
-    ] as const) {
-      TestBed.resetTestingModule();
-      const named = (name: string) => async () => [{ path: '', component: name === page ? FixturePage : FallbackPage }];
-      TestBed.configureTestingModule({
-        providers: [
-          provideNgGoRpc(),
-          SessionStore,
-          provideRouter(
-            featureRoutes({
-              exports: { ...featureCatalog['exports']!, loadChildren: named('exports.page') },
-              mealExports: { ...featureCatalog['mealExports']!, loadChildren: named('meals') },
-            }),
-          ),
-        ],
-      });
-      TestBed.inject(SessionStore).me.set(whoAmI(['epochs', 'meals'], role));
-      const harness = await RouterTestingHarness.create();
-      await harness.navigateByUrl('/exports');
-      expect(harness.routeNativeElement?.querySelector('[data-e2e="fixture.page"]'), Role[role]).not.toBeNull();
-    }
   });
 });

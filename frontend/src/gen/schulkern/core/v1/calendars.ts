@@ -14,7 +14,7 @@ export const protobufFileName = "schulkern/core/v1/calendars.proto";
 
 /**
  * OfficeCalendarService: the calendar of another person from the office (milestone 5A, slice 5A.4; REQ-CUST-COMM-009;
- * UJ-17.S44; board Exports, section Kalender). The own calendars are account.v1 CalendarService.
+ * UJ-17.S44; board PersonCalendars). The own calendars are account.v1 CalendarService.
  */
 
 /** The people whose calendars the office opens. */

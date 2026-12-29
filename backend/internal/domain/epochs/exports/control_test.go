@@ -51,16 +51,8 @@ func TestExportControlSheet(t *testing.T) {
 	office := s.staff(authz.RoleSecretary)
 	teacher := s.staff(authz.RoleTeacher)
 	s.exec(`UPDATE users SET preferred_locale = 'en' WHERE roles & $1 <> 0`, int32(authz.RoleSecretary))
-	history := func() int {
-		var n int
-		if err := s.pool.QueryRow(context.Background(), `SELECT count(*)::integer FROM export_runs`).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		return n
-	}
-
 	// The secretary's sheet is in her language (English), the teacher's in German; both have the offering, the group, the epoch and
-	// the eight weeks of Epoch 2, and neither leaves a row of the history.
+	// the eight weeks of Epoch 2.
 	en, err := controlFile(s.svc.ExportControlSheet(office, &epochsv1.ExportControlSheetRequest{OfferingId: offering}))
 	if err != nil || en.Rows != 3 || en.ContentType != "application/pdf" || !strings.HasPrefix(en.FileName, "kontrollblatt-") || !strings.HasSuffix(en.FileName, "-G1.pdf") {
 		t.Fatalf("english: %v %v", en, err)
@@ -83,10 +75,6 @@ func TestExportControlSheet(t *testing.T) {
 			t.Error("a line is cut")
 		}
 	}
-	if history() != 0 {
-		t.Fatal("a control sheet wrote a row of the history")
-	}
-
 	// Students, guardians and the rest are refused, and bad input too.
 	student := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	for name, c := range map[string]struct {

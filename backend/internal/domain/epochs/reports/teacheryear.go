@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -298,22 +299,22 @@ func (s *Service) ExportTeacherYear(ctx context.Context, req *epochsv1.ExportTea
 		out.File.Data, out.File.Rows = append(out.File.Data, piece...), out.File.Rows+int32(len(rows[i]))
 	}
 	if list.head.Teacher != nil {
-		// One download is one row, however many parts it has. A later part writes it when the first one was not asked for just before:
-		// nobody reads the list without a trace.
-		known := false
+		// One download is one entry of the audit trail, however many parts it has. A later part writes it when the first one was not asked
+		// for just before: nobody reads the list without a trace.
+		what, known := "teacher-year="+list.label, false
 		if offset > 0 {
-			if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM export_runs WHERE kind = $1 AND subject_id = $2::uuid AND subject_label = $3
-				AND exported_by = $4::uuid AND exported_at > $5)`, adapters.ExportTeacherYearCSV, list.head.Teacher.UserId, list.label, p.UserID,
+			if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM admin_audit_log WHERE action = $1 AND subject_id = $2::uuid AND after_value = $3
+				AND actor_user_id = $4::uuid AND at > $5)`, string(audit.ReportExported), list.head.Teacher.UserId, what, p.UserID,
 				s.clock.Now().Add(-time.Hour)).Scan(&known); err != nil {
-				return nil, s.done("reading the export history", err)
+				return nil, s.done("reading the audit trail", err)
 			}
 		}
 		if known {
 			return out, nil
 		}
-		if err := adapters.RecordExport(ctx, s.db, s.clock.Now(), adapters.ExportRun{Kind: adapters.ExportTeacherYearCSV, Subject: list.head.Teacher.UserId,
-			Label: list.label, Rows: total, By: p.UserID}); err != nil {
-			return nil, s.done("writing the export history", err)
+		if err := audit.Append(ctx, s.db, s.clock.Now(), audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.ReportExported,
+			SubjectKind: audit.KindStaff, SubjectID: list.head.Teacher.UserId, Field: "report", After: what}); err != nil {
+			return nil, s.done("writing the audit row", err)
 		}
 	}
 	return out, nil

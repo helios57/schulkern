@@ -288,9 +288,6 @@ epochs.v1.EvaluationService/GetStudentFeedback	Lukas	0.6	3
 epochs.v1.EvaluationService/ListLevelEvaluations	Karin	0.4	4
 epochs.v1.ExportService/ExportControlSheet	Karin	3.9	12
 epochs.v1.ExportService/ExportControlSheet	Lukas	3.9	12
-epochs.v1.ExportService/ExportParticipants	Karin	2.7	7
-epochs.v1.ExportService/ExportParticipants	Lukas	2.8	11
-epochs.v1.ExportService/GetExports	Karin	42.1	9
 epochs.v1.ModuleService/GetModule	Karin	0.7	3
 epochs.v1.ModuleService/GetModule	Lukas	0.7	3
 epochs.v1.ModuleService/ListAllModules	Karin	31.6	7

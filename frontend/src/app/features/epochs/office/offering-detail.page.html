@@ -33,7 +33,7 @@
   @if (offering(); as o) {
     <div class="sk-actions">
       @if (o.status === released) {
-        <sk-list-downloads [offeringId]="o.id" />
+        <sk-control-sheet [offeringId]="o.id" />
       }
       @if (o.editable) {
         <a

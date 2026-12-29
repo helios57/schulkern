@@ -246,11 +246,11 @@ func TestTwoHundredStudents(t *testing.T) {
 	if students < 200 || calls != 1 || parts != 1 {
 		t.Errorf("%d students in %d calls, the file in %d parts", students, calls, parts)
 	}
-	if n := s.n(`SELECT count(*) FROM export_runs WHERE kind = 'TEACHER_YEAR_CSV' AND subject_id = $1::uuid AND subject_label = '2026/27, E2' AND row_count >= 200 AND exported_by = $1::uuid`,
+	if n := s.n(`SELECT count(*) FROM admin_audit_log WHERE action = 'REPORT_EXPORTED' AND subject_id = $1::uuid AND after_value = 'teacher-year=2026/27, E2' AND actor_user_id = $1::uuid`,
 		petra); n != 1 {
-		t.Errorf("%d rows in the export history", n)
+		t.Errorf("%d entries of the audit trail", n)
 	}
-	// Over the limit nothing is refused: the parts together are the same list and the same file, in the history once.
+	// Over the limit nothing is refused: the parts together are the same list and the same file, in the trail once.
 	defer reports.SetMaxPDF(50 << 10)()
 	if n, calls := list(); n != students || calls < 4 {
 		t.Errorf("in parts: %d students of %d in %d calls", n, students, calls)
@@ -258,17 +258,17 @@ func TestTwoHundredStudents(t *testing.T) {
 	if file, parts := export(); file != whole || parts < 4 {
 		t.Errorf("in %d parts the file differs", parts)
 	}
-	if n := s.n(`SELECT count(*) FROM export_runs WHERE kind = 'TEACHER_YEAR_CSV'`); n != 2 {
-		t.Errorf("%d rows in the history for two downloads", n)
+	if n := s.n(`SELECT count(*) FROM admin_audit_log WHERE action = 'REPORT_EXPORTED' AND after_value = 'teacher-year=2026/27, E2'`); n != 2 {
+		t.Errorf("%d entries for two downloads", n)
 	}
-	// Who asks for a later part alone leaves a row too, once.
+	// Who asks for a later part alone leaves an entry too, once.
 	for range 2 {
 		if _, err := s.svc.ExportTeacherYear(admin, &epochsv1.ExportTeacherYearRequest{TeacherUserId: petra, EpochId: s.epoch(2), Offset: 1}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if n := s.n(`SELECT count(*) FROM export_runs WHERE kind = 'TEACHER_YEAR_CSV' AND subject_id = $1::uuid AND exported_by <> $1::uuid`, petra); n != 1 {
-		t.Errorf("%d rows for a later part alone", n)
+	if n := s.n(`SELECT count(*) FROM admin_audit_log WHERE action = 'REPORT_EXPORTED' AND subject_id = $1::uuid AND actor_user_id <> $1::uuid`, petra); n != 1 {
+		t.Errorf("%d entries for a later part alone", n)
 	}
 	for want, req := range map[string]*epochsv1.ListTeacherYearRequest{"InvalidArgument epoch_id": {TeacherUserId: petra, EpochId: "x"}, "NotFound epoch": {TeacherUserId: petra, EpochId: newKey()},
 		"InvalidArgument offset": {TeacherUserId: petra, Offset: -1}} {

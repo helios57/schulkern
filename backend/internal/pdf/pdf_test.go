@@ -161,7 +161,7 @@ func TestText(t *testing.T) {
 	}
 }
 
-// A participant list as the exports print it (UJ-16.S10): the mark in the theme colour, the facts, the footer with the
+// A list of people as the features print it: the mark in the theme colour, the facts, the footer with the
 // print time and the page. The golden file pins the bytes.
 func TestTable_letterheadMatchesTheGoldenFile(t *testing.T) {
 	table := Table{

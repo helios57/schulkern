@@ -191,7 +191,6 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   NUMBER_LIST_PRINTED: 'people.trail.action.NUMBER_LIST_PRINTED',
   COACH_ROLE_SET: 'people.trail.action.COACH_ROLE_SET',
   CONTACT_ROLE_SET: 'people.trail.action.CONTACT_ROLE_SET',
-  ENROLMENTS_EXPORTED: 'people.trail.action.ENROLMENTS_EXPORTED',
   // Slice 5A.4: the calendar of another person.
   CALENDAR_EXPORTED: 'people.trail.action.CALENDAR_EXPORTED',
   CALENDAR_LINK_CREATED: 'people.trail.action.CALENDAR_LINK_CREATED',
@@ -368,7 +367,6 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'EMERGENCY_LIST_PRINTED',
       'DIAGNOSES_PRINTED',
       'NUMBER_LIST_PRINTED',
-      'ENROLMENTS_EXPORTED',
       'CALENDAR_EXPORTED',
       'CALENDAR_LINK_CREATED',
       'CALENDAR_LINK_RENEWED',
@@ -769,18 +767,15 @@ export class AuditText {
       return this.i18n.t('people.trail.change.reportExported.schoolYear', { year: value.replace('-', '/') });
     if (what === 'year-report')
       return this.i18n.t('people.trail.change.reportExported.yearReport', { year: value.replace('-', '/') });
+    if (what === 'year-reports') return this.i18n.t('people.trail.change.reportExported.yearReports', { what: value });
+    if (what === 'teacher-year')
+      return this.i18n.t('people.trail.change.reportExported.teacherYear', { period: value });
     if (what === 'group-epoch') return this.i18n.t('people.trail.change.reportExported.group', { epoch: value });
     if (what === 'group-year')
       return this.i18n.t('people.trail.change.reportExported.groupYear', { year: value.replace('-', '/') });
     return what === 'year'
       ? this.i18n.t('people.trail.change.reportExported.year', { year: value.replace('-', '/') })
       : this.i18n.t('people.trail.change.reportExported', { epoch: value });
-  }
-
-  /** The epoch, rows and people without an external ID of an enrolments export: "epoch=2; rows=671; missing=2". */
-  enrolmentsExport(value: string): { epoch: string; rows: string; missing: string } {
-    const field = (name: string): string => new RegExp(name + '=(\\d+)').exec(value)?.[1] ?? '0';
-    return { epoch: field('epoch'), rows: field('rows'), missing: field('missing') };
   }
 
   /** The days of an absence, "2026-11-16|2026-11-18|DAY", or the stretches that were left of one, joined by ";". */
@@ -1398,8 +1393,6 @@ export class AuditText {
         return this.i18n.t('people.trail.change.calendarCreated');
       case 'CALENDAR_LINK_RENEWED':
         return this.i18n.t('people.trail.change.calendarRenewed');
-      case 'ENROLMENTS_EXPORTED':
-        return this.i18n.t('people.trail.change.enrolmentsExported', this.enrolmentsExport(entry.after));
       case 'YEAR_REPORT_FINISHED':
       case 'YEAR_REPORT_CORRECTION':
       case 'YEAR_REPORT_WITHDRAWN': {
