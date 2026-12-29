@@ -74,7 +74,7 @@ interface Option {
   limit: string;
   topic: string;
   on: boolean;
-  chip: { key: I18nKey; tone: 'accent' | 'warn' | 'ok'; title?: string } | undefined;
+  chip: { key: I18nKey; tone: 'accent' | 'warn' | 'ok' } | undefined;
   /** The offerings the student waits on the waitlist of while this one holds her place (UJ-02.S16). */
   waitlist: string;
   /** The other choices (and self modules) of the window when it holds more than one (UJ-15.E14); "" otherwise. */
@@ -558,7 +558,7 @@ export class PlannerPage {
           : '',
       topic: f?.topic ? this.i18n.t('plan.topic', { topic: f.topic }) : '',
       on,
-      chip: this.chipOf(held?.enrolment, !!waiting, o),
+      chip: this.chipOf(held?.enrolment, !!waiting),
       waitlist: on
         ? rivals({ ...cell, held: cell.waiting }, o)
             .held.map((w) => offeringTitle(w.offering))
@@ -584,7 +584,7 @@ export class PlannerPage {
   }
 
   /** The state chip of a choice: asked, waiting for a decision, the draw's result or the waitlist. */
-  private chipOf(en: Enrolment | undefined, waitlisted: boolean, o: Offering): Option['chip'] {
+  private chipOf(en: Enrolment | undefined, waitlisted: boolean): Option['chip'] {
     if (waitlisted) return { key: 'plan.waitlisted', tone: 'warn' };
     const trial = trialChip(en);
     if (trial) return trial;
@@ -596,7 +596,6 @@ export class PlannerPage {
       case EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED:
         return { key: 'plan.waitlisted', tone: 'warn' };
       case EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED:
-        if (en.movedByDraw) return { key: 'plan.moved', tone: 'ok', title: offeringTitle(o) };
         return en.drawn ? { key: 'plan.confirmed', tone: 'ok' } : undefined;
       default:
         return undefined;

@@ -14,7 +14,6 @@ import {
   GetWeekGridResponse,
   PlanServiceDefinition,
   RemoveEnrolmentsResponse,
-  SetAlternativeResponse,
   ConvertTrialResponse,
   SearchOfferingsRequest,
   SearchOfferingsResponse,
@@ -212,7 +211,6 @@ export class PlanApi {
     offeringId: string,
     replaceEnrolmentId: string,
     studentNote = '',
-    alternativeOfferingId = '',
     trial = false,
   ): Promise<EnrolResponse> {
     return firstValueFrom(
@@ -222,7 +220,6 @@ export class PlanApi {
         offeringId,
         replaceEnrolmentId,
         studentNote,
-        alternativeOfferingId,
         trial,
       }),
     );
@@ -240,29 +237,12 @@ export class PlanApi {
   }
 
   /** *Regulär einschreiben*: turns the trial into a regular enrolment (the normal rules apply). */
-  convertTrial(idempotencyKey: string, enrolmentId: string, alternativeOfferingId = ''): Promise<ConvertTrialResponse> {
+  convertTrial(idempotencyKey: string, enrolmentId: string): Promise<ConvertTrialResponse> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.convertTrial, {
         idempotencyKey,
         studentId: this.child(),
         enrolmentId,
-        alternativeOfferingId,
-      }),
-    );
-  }
-
-  /** Names, changes or clears (empty) the alternative of a REQUESTED enrolment. */
-  setAlternative(
-    idempotencyKey: string,
-    enrolmentId: string,
-    alternativeOfferingId: string,
-  ): Promise<SetAlternativeResponse> {
-    return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.setAlternative, {
-        idempotencyKey,
-        studentId: this.child(),
-        enrolmentId,
-        alternativeOfferingId,
       }),
     );
   }

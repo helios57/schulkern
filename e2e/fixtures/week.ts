@@ -49,7 +49,6 @@ export async function enrolFor(admin: RawRpc, studentId: string, offeringId: str
       offeringId,
       replaceEnrolmentId: '',
       studentNote: '',
-      alternativeOfferingId: '',
       trial: false,
     }),
   );

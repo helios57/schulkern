@@ -250,7 +250,6 @@ export async function enrolAll(page: Page, server: Server, offeringIds: readonly
           offeringId,
           replaceEnrolmentId: '',
           studentNote: '',
-          alternativeOfferingId: '',
           trial: false,
         }),
       );
@@ -351,7 +350,6 @@ export async function planOf(
       trial: boolean;
       studentNote: string;
       warnings: string[];
-      alternativeOfferingId: string;
     }
   >;
   totalTenths: number;
@@ -371,7 +369,6 @@ export async function planOf(
             trial: e.trial,
             studentNote: e.studentNote,
             warnings: e.warnings,
-            alternativeOfferingId: e.alternativeOfferingId,
           },
         ]),
       ),

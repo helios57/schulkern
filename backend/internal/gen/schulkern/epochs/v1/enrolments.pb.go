@@ -551,11 +551,8 @@ type Participant struct {
 	AfterDraw bool `protobuf:"varint,10,opt,name=after_draw,json=afterDraw,proto3" json:"after_draw,omitempty"`
 	// A trial enrolment (*Schnuppern*): no place, no draw, no completion.
 	Trial bool `protobuf:"varint,11,opt,name=trial,proto3" json:"trial,omitempty"`
-	// The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then
-	// the coach plans her window again).
-	MovedTo string `protobuf:"bytes,12,opt,name=moved_to,json=movedTo,proto3" json:"moved_to,omitempty"`
 	// The draw of this offering decided the enrolment (it is CONFIRMED or WAITLISTED by a draw run of this
-	// offering, not by an acceptance or a staff entry afterwards, and not by the draw of another offering).
+	// offering, not by an acceptance or a staff entry afterwards).
 	Drawn         bool `protobuf:"varint,13,opt,name=drawn,proto3" json:"drawn,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -666,13 +663,6 @@ func (x *Participant) GetTrial() bool {
 		return x.Trial
 	}
 	return false
-}
-
-func (x *Participant) GetMovedTo() string {
-	if x != nil {
-		return x.MovedTo
-	}
-	return ""
 }
 
 func (x *Participant) GetDrawn() bool {
@@ -904,18 +894,13 @@ func (x *GetOfferingEnrolmentsResponse) GetDrawSeed() int64 {
 	return 0
 }
 
-// The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those
-// moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.
+// The counts of one draw run: the confirmed and the waitlisted (from draw_runs); the coaches of the waitlisted plan with them again.
 type DrawResult struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The number of students the draw confirmed.
 	Confirmed int32 `protobuf:"varint,1,opt,name=confirmed,proto3" json:"confirmed,omitempty"`
 	// The number of students the draw put on the waitlist.
-	Waitlisted int32 `protobuf:"varint,2,opt,name=waitlisted,proto3" json:"waitlisted,omitempty"`
-	// The number of waitlisted students moved to the alternative they named.
-	Moved int32 `protobuf:"varint,3,opt,name=moved,proto3" json:"moved,omitempty"`
-	// The titles of the alternatives they were moved to.
-	MovedTo       []string `protobuf:"bytes,4,rep,name=moved_to,json=movedTo,proto3" json:"moved_to,omitempty"`
+	Waitlisted    int32 `protobuf:"varint,2,opt,name=waitlisted,proto3" json:"waitlisted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -962,20 +947,6 @@ func (x *DrawResult) GetWaitlisted() int32 {
 		return x.Waitlisted
 	}
 	return 0
-}
-
-func (x *DrawResult) GetMoved() int32 {
-	if x != nil {
-		return x.Moved
-	}
-	return 0
-}
-
-func (x *DrawResult) GetMovedTo() []string {
-	if x != nil {
-		return x.MovedTo
-	}
-	return nil
 }
 
 // Enrols a student in a full offering over its maximum, with a reason.
@@ -1526,7 +1497,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"coach_name\x18\x04 \x01(\tR\tcoachName\"?\n" +
 	"\x1cGetOfferingEnrolmentsRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
-	"offeringId\"\xbd\x03\n" +
+	"offeringId\"\xa2\x03\n" +
 	"\vParticipant\x12!\n" +
 	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12\x1d\n" +
 	"\n" +
@@ -1543,8 +1514,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\n" +
 	"after_draw\x18\n" +
 	" \x01(\bR\tafterDraw\x12\x14\n" +
-	"\x05trial\x18\v \x01(\bR\x05trial\x12\x19\n" +
-	"\bmoved_to\x18\f \x01(\tR\amovedTo\x12\x14\n" +
+	"\x05trial\x18\v \x01(\bR\x05trial\x12\x14\n" +
 	"\x05drawn\x18\r \x01(\bR\x05drawn\"\xe9\x01\n" +
 	"\tCandidate\x12\x1d\n" +
 	"\n" +
@@ -1567,15 +1537,13 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\vdraw_result\x18\t \x01(\v2\x1f.schulkern.epochs.v1.DrawResultR\n" +
 	"drawResult\x122\n" +
 	"\x04pool\x18\v \x03(\v2\x1e.schulkern.epochs.v1.CandidateR\x04pool\x12\x1b\n" +
-	"\tdraw_seed\x18\f \x01(\x03R\bdrawSeedJ\x04\b\b\x10\t\"{\n" +
+	"\tdraw_seed\x18\f \x01(\x03R\bdrawSeedJ\x04\b\b\x10\t\"J\n" +
 	"\n" +
 	"DrawResult\x12\x1c\n" +
 	"\tconfirmed\x18\x01 \x01(\x05R\tconfirmed\x12\x1e\n" +
 	"\n" +
 	"waitlisted\x18\x02 \x01(\x05R\n" +
-	"waitlisted\x12\x14\n" +
-	"\x05moved\x18\x03 \x01(\x05R\x05moved\x12\x19\n" +
-	"\bmoved_to\x18\x04 \x03(\tR\amovedTo\"\xbd\x01\n" +
+	"waitlisted\"\xbd\x01\n" +
 	"\x17EnrolOverMaximumRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +

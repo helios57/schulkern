@@ -66,7 +66,7 @@ test.describe('UJ-17 a full offering without alternatives', () => {
     const name = (await wait.getByTestId('offeringDetail.waitlist.name').innerText()).trim();
     const student = loginStudents().find((s) => s.name === name)!;
 
-    // She is moved nowhere: her plan holds only the waitlisted Schulband.
+    // Her plan holds only the waitlisted Schulband.
     const own = await newPage();
     await signIn(own, server, mail, student.email);
     await own.goto('/plan');
@@ -84,8 +84,8 @@ test.describe('UJ-17 a full offering without alternatives', () => {
     if (student.coach === seed.people.lukas.name) await useSession(coach, 'lukas');
     else await signIn(coach, server, mail, seed.roster.staff.find((s) => s.name === student.coach)!.email);
     await coach.goto('/notifications');
-    await expect(coach.getByTestId('notifications.entry.what').filter({ hasText: 'keinen Ersatz' })).toHaveText([
-      `${student.name} hat bei der Ziehung keinen Platz in «Schulband» bekommen und keinen Ersatz.`,
+    await expect(coach.getByTestId('notifications.entry.what').filter({ hasText: 'keinen Platz' })).toHaveText([
+      `${student.name} hat bei der Ziehung keinen Platz in «Schulband» bekommen.`,
     ]);
     await coach.goto('/coachees');
     await coach.getByTestId('coach.row').filter({ hasText: student.name }).click();

@@ -565,7 +565,6 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/RemoveEnrolments": planBuilders,
 	"/schulkern.epochs.v1.PlanService/SearchOfferings":  planBuilders,
 	"/schulkern.epochs.v1.PlanService/GetOfferingInfo":  planBuilders,
-	"/schulkern.epochs.v1.PlanService/SetAlternative":   planBuilders,
 	"/schulkern.epochs.v1.PlanService/ConvertTrial":     planBuilders,
 	"/schulkern.epochs.v1.PlanService/SubmitPlan":       planBuilders,
 	// The coach's plans (slice 2C.1): UP-04 (own coachees, the service decides) and UP-09.

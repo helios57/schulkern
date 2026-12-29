@@ -125,9 +125,6 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 	if !isUUID(req.GetEnrolmentId()) {
 		return nil, status.Error(codes.InvalidArgument, "enrolment_id")
 	}
-	if a := req.GetAlternativeOfferingId(); a != "" && !isUUID(a) {
-		return nil, status.Error(codes.InvalidArgument, "alternative_offering_id")
-	}
 	if id := req.GetStudentId(); id != "" && !isUUID(id) {
 		return nil, status.Error(codes.InvalidArgument, "student_id")
 	}
@@ -239,25 +236,16 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 				return err
 			}
 		}
-		alternative := ""
-		if next == Requested || next == Waitlisted {
-			if alternative = req.GetAlternativeOfferingId(); alternative != "" {
-				if err := checkAlternative(ctx, tx, catalog.Day(now), student, ref.offering, alternative); err != nil {
-					return err
-				}
-			}
-		}
 		decidedBy := ""
 		var covers []string
 		if accepted {
 			decidedBy, covers = p.UserID, causesOf(rules, beside, closed).stored()
 		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE enrolments SET trial = false, status = $2, warnings = $3, alternative_offering_id = NULLIF($4, '')::uuid,
-			       draw_position = NULLIF($5, 0), student_note = NULL,
-			       decided_by = NULLIF($7, '')::uuid, decided_at = CASE WHEN $7 <> '' THEN $6::timestamptz END, decision_comment = NULL,
-			       accepted_causes = $8, updated_at = $6, row_version = row_version + 1
-			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), next, append([]string{}, warnings...), alternative, position, now, decidedBy, covers); err != nil {
+			UPDATE enrolments SET trial = false, status = $2, warnings = $3, draw_position = NULLIF($4, 0), student_note = NULL,
+			       decided_by = NULLIF($6, '')::uuid, decided_at = CASE WHEN $6 <> '' THEN $5::timestamptz END, decision_comment = NULL,
+			       accepted_causes = $7, updated_at = $5, row_version = row_version + 1
+			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), next, append([]string{}, warnings...), position, now, decidedBy, covers); err != nil {
 			return err
 		}
 		if staff {

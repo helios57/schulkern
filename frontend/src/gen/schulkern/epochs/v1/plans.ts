@@ -28,7 +28,7 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * UJ-14.S7, E23): every released offering that matches the text and the filters, GetOfferingInfo is
  * the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo).
  * Places and the draw (slice 2B.5; UJ-15.S10, E4, UJ-02.S16): a place asked for in a limited offering
- * is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
+ * is REQUESTED until the draw job at window close decides it (no RPC
  * starts, previews or repeats the draw). Trial participation (slices 2B.8 and 2F.8; UJ-15.S28, S29, UJ-16.S46): a trial is a flag on
  * the enrolment, saved CONFIRMED at once without a decision; ConvertTrial turns it into a regular one and Withdraw removes it.
  * Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
@@ -319,19 +319,12 @@ export interface Enrolment {
   warnings: string[];
   /** The note of the student on a pending enrolment (slice 2B.4); empty for none. */
   studentNote: string;
-  /** The alternative of a REQUESTED or WAITLISTED enrolment (slice 2B.5); empty for none. */
-  alternativeOfferingId: string;
   /**
-   * The places of this enrolment's limited offering are settled and no other offering's draw decided it: the
+   * The places of this enrolment's limited offering are settled: the
    * draw decided it in its own offering, or the window closed with everyone fitting. Set also for an enrolment
    * added after the draw.
    */
   drawn: boolean;
-  /**
-   * The draw enrolled the student in this offering because she was waitlisted in the one she named it
-   * the alternative of (UJ-02.S16).
-   */
-  movedByDraw: boolean;
   /** The place on the waitlist, 1 for the first; 0 unless WAITLISTED. */
   waitlistPosition: number;
   /**
@@ -656,13 +649,6 @@ export interface EnrolRequest {
    */
   studentNote: string;
   /**
-   * The alternative to move to when the draw leaves the student without a place (slice 2B.5); empty for
-   * none; kept only on a REQUESTED or WAITLISTED enrolment. INVALID_ARGUMENT when it is not one of the
-   * offering's alternatives. Staff acting on the student's behalf may not set it (PERMISSION_DENIED
-   * "on_behalf").
-   */
-  alternativeOfferingId: string;
-  /**
    * Takes part on trial (slice 2B.8): saved as PENDING with the warning TRIAL (and the other warnings the
    * pick has), whatever the offering's places; the note is kept. Staff acting on the student's behalf may
    * not set it (PERMISSION_DENIED "on_behalf").
@@ -694,29 +680,6 @@ export interface EnrolResponse {
   removedEnrolmentIds: string[];
 }
 
-/** Names, changes or clears the alternative of a REQUESTED enrolment. */
-export interface SetAlternativeRequest {
-  /**
-   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
-   * nothing twice.
-   */
-  idempotencyKey: string;
-  /** The student; empty for the caller's own enrolment. */
-  studentId: string;
-  /** The ID of the REQUESTED enrolment. */
-  enrolmentId: string;
-  /** Empty for no alternative. */
-  alternativeOfferingId: string;
-  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
-  view?: Role | undefined;
-}
-
-/** The answer to a change of the alternative. */
-export interface SetAlternativeResponse {
-  /** The plan after the change. */
-  plan: Plan | undefined;
-}
-
 /** Turns a trial enrolment into a regular one. */
 export interface ConvertTrialRequest {
   /**
@@ -728,8 +691,6 @@ export interface ConvertTrialRequest {
   studentId: string;
   /** The ID of the trial enrolment. */
   enrolmentId: string;
-  /** An alternative to name when the conversion asks for a place in a limited offering; empty for none. */
-  alternativeOfferingId: string;
   /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
   view?: Role | undefined;
 }
@@ -924,7 +885,7 @@ export interface RuleCheck {
 }
 
 /**
- * An offering that may stand in for a limited one: released, in the same epoch, at an overlapping real
+ * An offering she may be in instead of another: released, in the same epoch, at an overlapping real
  * time on the same weekday, not the offering itself and not one the plan already holds.
  */
 export interface Alternative {
@@ -932,7 +893,7 @@ export interface Alternative {
   offeringId: string;
   /** The module title with its group. */
   title: string;
-  /** The weekly hours of the alternative in tenths of a WS. */
+  /** The weekly hours of the offering in tenths of a WS. */
   workloadTenths: number;
   /** 0 for none. */
   maxParticipants: number;
@@ -977,7 +938,7 @@ export interface GetOfferingInfoResponse {
   warnings: string[];
   /**
    * The released offerings at the same time that the student may be in instead and is not in yet (slice 2B.5): what she may enrol in
-   * after she gave this one up, and, only for a limited offering, what she may name as the alternative for its draw.
+   * after she gave this one up.
    */
   alternatives: Alternative[];
   /** The student's rejected enrolment in this offering (slice 2C.2); unset without one. */
@@ -2272,9 +2233,7 @@ function createBaseEnrolment(): Enrolment {
     status: 0,
     warnings: [],
     studentNote: "",
-    alternativeOfferingId: "",
     drawn: false,
-    movedByDraw: false,
     waitlistPosition: 0,
     trial: false,
     decisionComment: "",
@@ -2303,14 +2262,8 @@ export const Enrolment: MessageFns<Enrolment> = {
     if (message.studentNote !== "") {
       writer.uint32(42).string(message.studentNote);
     }
-    if (message.alternativeOfferingId !== "") {
-      writer.uint32(50).string(message.alternativeOfferingId);
-    }
     if (message.drawn !== false) {
       writer.uint32(56).bool(message.drawn);
-    }
-    if (message.movedByDraw !== false) {
-      writer.uint32(64).bool(message.movedByDraw);
     }
     if (message.waitlistPosition !== 0) {
       writer.uint32(72).int32(message.waitlistPosition);
@@ -2392,28 +2345,12 @@ export const Enrolment: MessageFns<Enrolment> = {
             message.studentNote = reader.string();
             continue;
           }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.alternativeOfferingId = reader.string();
-            continue;
-          }
           case 7: {
             if (tag !== 56) {
               break;
             }
 
             message.drawn = reader.bool();
-            continue;
-          }
-          case 8: {
-            if (tag !== 64) {
-              break;
-            }
-
-            message.movedByDraw = reader.bool();
             continue;
           }
           case 9: {
@@ -2507,17 +2444,7 @@ export const Enrolment: MessageFns<Enrolment> = {
         : isSet(object.student_note)
         ? globalThis.String(object.student_note)
         : "",
-      alternativeOfferingId: isSet(object.alternativeOfferingId)
-        ? globalThis.String(object.alternativeOfferingId)
-        : isSet(object.alternative_offering_id)
-        ? globalThis.String(object.alternative_offering_id)
-        : "",
       drawn: isSet(object.drawn) ? globalThis.Boolean(object.drawn) : false,
-      movedByDraw: isSet(object.movedByDraw)
-        ? globalThis.Boolean(object.movedByDraw)
-        : isSet(object.moved_by_draw)
-        ? globalThis.Boolean(object.moved_by_draw)
-        : false,
       waitlistPosition: isSet(object.waitlistPosition)
         ? globalThis.Number(object.waitlistPosition)
         : isSet(object.waitlist_position)
@@ -2570,14 +2497,8 @@ export const Enrolment: MessageFns<Enrolment> = {
     if (message.studentNote !== "") {
       obj.studentNote = message.studentNote;
     }
-    if (message.alternativeOfferingId !== "") {
-      obj.alternativeOfferingId = message.alternativeOfferingId;
-    }
     if (message.drawn !== false) {
       obj.drawn = message.drawn;
-    }
-    if (message.movedByDraw !== false) {
-      obj.movedByDraw = message.movedByDraw;
     }
     if (message.waitlistPosition !== 0) {
       obj.waitlistPosition = Math.round(message.waitlistPosition);
@@ -2616,9 +2537,7 @@ export const Enrolment: MessageFns<Enrolment> = {
     message.status = object.status ?? 0;
     message.warnings = object.warnings?.map((e) => e) || [];
     message.studentNote = object.studentNote ?? "";
-    message.alternativeOfferingId = object.alternativeOfferingId ?? "";
     message.drawn = object.drawn ?? false;
-    message.movedByDraw = object.movedByDraw ?? false;
     message.waitlistPosition = object.waitlistPosition ?? 0;
     message.trial = object.trial ?? false;
     message.decisionComment = object.decisionComment ?? "";
@@ -4770,7 +4689,6 @@ function createBaseEnrolRequest(): EnrolRequest {
     offeringId: "",
     replaceEnrolmentId: "",
     studentNote: "",
-    alternativeOfferingId: "",
     trial: false,
     view: undefined,
   };
@@ -4792,9 +4710,6 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     }
     if (message.studentNote !== "") {
       writer.uint32(42).string(message.studentNote);
-    }
-    if (message.alternativeOfferingId !== "") {
-      writer.uint32(50).string(message.alternativeOfferingId);
     }
     if (message.trial !== false) {
       writer.uint32(56).bool(message.trial);
@@ -4858,14 +4773,6 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
             message.studentNote = reader.string();
             continue;
           }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.alternativeOfferingId = reader.string();
-            continue;
-          }
           case 7: {
             if (tag !== 56) {
               break;
@@ -4921,11 +4828,6 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
         : isSet(object.student_note)
         ? globalThis.String(object.student_note)
         : "",
-      alternativeOfferingId: isSet(object.alternativeOfferingId)
-        ? globalThis.String(object.alternativeOfferingId)
-        : isSet(object.alternative_offering_id)
-        ? globalThis.String(object.alternative_offering_id)
-        : "",
       trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
       view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
@@ -4948,9 +4850,6 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     if (message.studentNote !== "") {
       obj.studentNote = message.studentNote;
     }
-    if (message.alternativeOfferingId !== "") {
-      obj.alternativeOfferingId = message.alternativeOfferingId;
-    }
     if (message.trial !== false) {
       obj.trial = message.trial;
     }
@@ -4970,7 +4869,6 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     message.offeringId = object.offeringId ?? "";
     message.replaceEnrolmentId = object.replaceEnrolmentId ?? "";
     message.studentNote = object.studentNote ?? "";
-    message.alternativeOfferingId = object.alternativeOfferingId ?? "";
     message.trial = object.trial ?? false;
     message.view = object.view ?? undefined;
     return message;
@@ -5100,224 +4998,8 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
   },
 };
 
-function createBaseSetAlternativeRequest(): SetAlternativeRequest {
-  return { idempotencyKey: "", studentId: "", enrolmentId: "", alternativeOfferingId: "", view: undefined };
-}
-
-export const SetAlternativeRequest: MessageFns<SetAlternativeRequest> = {
-  encode(message: SetAlternativeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.studentId !== "") {
-      writer.uint32(18).string(message.studentId);
-    }
-    if (message.enrolmentId !== "") {
-      writer.uint32(26).string(message.enrolmentId);
-    }
-    if (message.alternativeOfferingId !== "") {
-      writer.uint32(34).string(message.alternativeOfferingId);
-    }
-    if (message.view !== undefined) {
-      writer.uint32(40).int32(message.view);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SetAlternativeRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSetAlternativeRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.studentId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.enrolmentId = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.alternativeOfferingId = reader.string();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.view = reader.int32() as any;
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SetAlternativeRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-      enrolmentId: isSet(object.enrolmentId)
-        ? globalThis.String(object.enrolmentId)
-        : isSet(object.enrolment_id)
-        ? globalThis.String(object.enrolment_id)
-        : "",
-      alternativeOfferingId: isSet(object.alternativeOfferingId)
-        ? globalThis.String(object.alternativeOfferingId)
-        : isSet(object.alternative_offering_id)
-        ? globalThis.String(object.alternative_offering_id)
-        : "",
-      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
-    };
-  },
-
-  toJSON(message: SetAlternativeRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    if (message.enrolmentId !== "") {
-      obj.enrolmentId = message.enrolmentId;
-    }
-    if (message.alternativeOfferingId !== "") {
-      obj.alternativeOfferingId = message.alternativeOfferingId;
-    }
-    if (message.view !== undefined) {
-      obj.view = roleToJSON(message.view);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SetAlternativeRequest>): SetAlternativeRequest {
-    return SetAlternativeRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SetAlternativeRequest>): SetAlternativeRequest {
-    const message = createBaseSetAlternativeRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.studentId = object.studentId ?? "";
-    message.enrolmentId = object.enrolmentId ?? "";
-    message.alternativeOfferingId = object.alternativeOfferingId ?? "";
-    message.view = object.view ?? undefined;
-    return message;
-  },
-};
-
-function createBaseSetAlternativeResponse(): SetAlternativeResponse {
-  return { plan: undefined };
-}
-
-export const SetAlternativeResponse: MessageFns<SetAlternativeResponse> = {
-  encode(message: SetAlternativeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.plan !== undefined) {
-      Plan.encode(message.plan, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SetAlternativeResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSetAlternativeResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.plan = Plan.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SetAlternativeResponse {
-    return { plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined };
-  },
-
-  toJSON(message: SetAlternativeResponse): unknown {
-    const obj: any = {};
-    if (message.plan !== undefined) {
-      obj.plan = Plan.toJSON(message.plan);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SetAlternativeResponse>): SetAlternativeResponse {
-    return SetAlternativeResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SetAlternativeResponse>): SetAlternativeResponse {
-    const message = createBaseSetAlternativeResponse();
-    message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
-    return message;
-  },
-};
-
 function createBaseConvertTrialRequest(): ConvertTrialRequest {
-  return { idempotencyKey: "", studentId: "", enrolmentId: "", alternativeOfferingId: "", view: undefined };
+  return { idempotencyKey: "", studentId: "", enrolmentId: "", view: undefined };
 }
 
 export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
@@ -5330,9 +5012,6 @@ export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
     }
     if (message.enrolmentId !== "") {
       writer.uint32(26).string(message.enrolmentId);
-    }
-    if (message.alternativeOfferingId !== "") {
-      writer.uint32(34).string(message.alternativeOfferingId);
     }
     if (message.view !== undefined) {
       writer.uint32(40).int32(message.view);
@@ -5377,14 +5056,6 @@ export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
             message.enrolmentId = reader.string();
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.alternativeOfferingId = reader.string();
-            continue;
-          }
           case 5: {
             if (tag !== 40) {
               break;
@@ -5422,11 +5093,6 @@ export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
         : isSet(object.enrolment_id)
         ? globalThis.String(object.enrolment_id)
         : "",
-      alternativeOfferingId: isSet(object.alternativeOfferingId)
-        ? globalThis.String(object.alternativeOfferingId)
-        : isSet(object.alternative_offering_id)
-        ? globalThis.String(object.alternative_offering_id)
-        : "",
       view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
@@ -5442,9 +5108,6 @@ export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
     if (message.enrolmentId !== "") {
       obj.enrolmentId = message.enrolmentId;
     }
-    if (message.alternativeOfferingId !== "") {
-      obj.alternativeOfferingId = message.alternativeOfferingId;
-    }
     if (message.view !== undefined) {
       obj.view = roleToJSON(message.view);
     }
@@ -5459,7 +5122,6 @@ export const ConvertTrialRequest: MessageFns<ConvertTrialRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.enrolmentId = object.enrolmentId ?? "";
-    message.alternativeOfferingId = object.alternativeOfferingId ?? "";
     message.view = object.view ?? undefined;
     return message;
   },
@@ -8390,12 +8052,12 @@ export const PlanServiceDefinition = {
      * that clashes or breaks a module rule is no error: it is saved as PENDING with the warnings (CLASH, RULE_*). After the
      * window closed only the student's coach, the school admin and a teacher of the offering enrol, with the warning
      * WINDOW_CLOSED that they accept in the same step. INVALID_ARGUMENT "offering_id", "replace_enrolment_id",
-     * "student_id", "alternative_offering_id" (not one of the offering's alternatives), "student_note" (over
+     * "student_id", "student_note" (over
      * 500 characters) and "idempotency_key" (not a UUID, or used for another command). NOT_FOUND "offering"
      * for an offering the student may not see (a draft, a cancelled or another student's personal one),
      * "epoch", and "enrolment" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED "student"
-     * for a plan the caller may not change; "on_behalf" when staff pick with trial or an alternative (those
-     * stay with the student and her guardians). FAILED_PRECONDITION "window_not_open" before the enrolment
+     * for a plan the caller may not change; "on_behalf" when staff pick with trial (it
+     * stays with the student and her guardians). FAILED_PRECONDITION "window_not_open" before the enrolment
      * window opens; "enrolment_closed" for the student, a guardian and the secretary after the window closed (the way forward is her
      * coach, the office where she has none); "window_closed" when the choice to replace holds a place (not PENDING) after the window
      * closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
@@ -8522,24 +8184,6 @@ export const PlanServiceDefinition = {
       options: {},
     },
     /**
-     * Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
-     * inside the enrolment window. INVALID_ARGUMENT "alternative_offering_id" when the offering is not one of
-     * the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or
-     * not a UUID; "enrolment_id", "student_id", "idempotency_key". NOT_FOUND "enrolment" for one the student
-     * does not have (or that is cancelled), "epoch". PERMISSION_DENIED "student" for a plan the caller may
-     * not change (staff on behalf may not name an alternative). FAILED_PRECONDITION "not_requested" for an
-     * enrolment in any other state (also WAITLISTED), "window_not_open" and "window_closed" outside the
-     * window, and "plan_confirmed" on a plan the coach confirmed.
-     */
-    setAlternative: {
-      name: "SetAlternative",
-      requestType: SetAlternativeRequest as typeof SetAlternativeRequest,
-      requestStream: false,
-      responseType: SetAlternativeResponse as typeof SetAlternativeResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
      * Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the
      * normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or
      * CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED, for staff alone); a decider's
@@ -8547,7 +8191,7 @@ export const PlanServiceDefinition = {
      * (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only
      * her coach (also her deputy) and the school admin; the plan keeps its state when staff decide (slice 2F.8).
      * NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT "enrolment_id",
-     * "alternative_offering_id" (not a UUID, or not one of the offering's alternatives), "student_id", "idempotency_key";
+     * "student_id", "idempotency_key";
      * PERMISSION_DENIED "student" for a caller who may not decide, "plan_confirmed" for an offering's teacher or the
      * secretary on a confirmed plan; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before
      * the window, "enrolment_closed" for the student or a guardian after it, and "plan_confirmed" for them on a confirmed plan.

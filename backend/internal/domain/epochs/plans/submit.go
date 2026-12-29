@@ -99,7 +99,7 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 }
 
 // changed is called by every change of the student or a guardian to a plan (Enrol, also as a trial, with an
-// alternative, replacing a choice or undoing a removal; Withdraw; SetAlternative; ConvertTrial), in the
+// replacing a choice or undoing a removal; Withdraw; ConvertTrial), in the
 // change's transaction after the caller locked the plan row: a confirmed plan refuses the change, so the
 // whole transaction rolls back with nothing changed and nobody told; otherwise the places of the offerings
 // touched changed (live), and a submitted plan is a draft again, which the coach is told.

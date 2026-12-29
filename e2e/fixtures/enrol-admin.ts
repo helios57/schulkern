@@ -28,9 +28,8 @@ export function loginStudents(): RosterStudent[] {
 }
 
 /**
- * The school admin's page (`page`) is signed in; the clock is the journey's day; nothing is drawn yet. `rules` may
- * return the offering every student names as her alternative to Robotik-Labor ('' or nothing for none). With
- * `byLink` the eleven sign in with the link alone and at the same time, without drawing the login pages
+ * The school admin's page (`page`) is signed in; the clock is the journey's day; nothing is drawn yet. `rules`
+ * prepares what else the journey needs. With `byLink` the eleven sign in with the link alone and at the same time, without drawing the login pages
  * (signInByLink): for a journey that does not test what a student sees right after signing in.
  */
 export async function askedForRobotik(
@@ -38,7 +37,7 @@ export async function askedForRobotik(
   newPage: () => Promise<Page>,
   server: Server,
   mail: Mail,
-  rules: (admin: Awaited<ReturnType<typeof rawRpc>>, world: PlannerWorld) => Promise<string | void> = async () => {},
+  rules: (admin: Awaited<ReturnType<typeof rawRpc>>, world: PlannerWorld) => Promise<void> = async () => {},
   { byLink = false }: { byLink?: boolean } = {},
 ): Promise<DrawnWorld> {
   await server.clock.set(JOURNEY_DAY);
@@ -46,12 +45,11 @@ export async function askedForRobotik(
   await useSession(page, 'karin');
   const admin = await rawRpc(page.request, server.url);
   let world: PlannerWorld;
-  let alternative: string | void;
   try {
     world = await searchWorld(admin);
     // Saving the epoch queues the draw for the close of its window (Fri 09.10., 18:00).
     await moveWindow(admin, 2, '2026-09-28', '2026-10-09');
-    alternative = await rules(admin, world);
+    await rules(admin, world);
   } finally {
     admin.close();
   }
@@ -61,7 +59,7 @@ export async function askedForRobotik(
       all.slice(0, 11).map(async (student) => {
         const studentPage = await newPage();
         await signInByLink(studentPage, server, mail, student.email);
-        await askFor(studentPage, server, world.offerings['robotik']!, alternative || '');
+        await askFor(studentPage, server, world.offerings['robotik']!);
         return { student, page: studentPage };
       }),
     );
@@ -71,7 +69,7 @@ export async function askedForRobotik(
   for (const student of all.slice(0, 11)) {
     const studentPage = await newPage();
     await signIn(studentPage, server, mail, student.email);
-    await askFor(studentPage, server, world.offerings['robotik']!, alternative || '');
+    await askFor(studentPage, server, world.offerings['robotik']!);
     asked.push({ student, page: studentPage });
   }
   return { world, asked, others: all.slice(11) };

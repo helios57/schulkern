@@ -77,7 +77,6 @@ export class TeacherApi {
         idempotencyKey,
         studentId,
         enrolmentId,
-        alternativeOfferingId: '',
       }),
     );
   }

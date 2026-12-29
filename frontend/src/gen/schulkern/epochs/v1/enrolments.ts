@@ -151,13 +151,8 @@ export interface Participant {
   /** A trial enrolment (*Schnuppern*): no place, no draw, no completion. */
   trial: boolean;
   /**
-   * The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then
-   * the coach plans her window again).
-   */
-  movedTo: string;
-  /**
    * The draw of this offering decided the enrolment (it is CONFIRMED or WAITLISTED by a draw run of this
-   * offering, not by an acceptance or a staff entry afterwards, and not by the draw of another offering).
+   * offering, not by an acceptance or a staff entry afterwards).
    */
   drawn: boolean;
 }
@@ -218,19 +213,12 @@ export interface GetOfferingEnrolmentsResponse {
   drawSeed: bigint;
 }
 
-/**
- * The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those
- * moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.
- */
+/** The counts of one draw run: the confirmed and the waitlisted (from draw_runs); the coaches of the waitlisted plan with them again. */
 export interface DrawResult {
   /** The number of students the draw confirmed. */
   confirmed: number;
   /** The number of students the draw put on the waitlist. */
   waitlisted: number;
-  /** The number of waitlisted students moved to the alternative they named. */
-  moved: number;
-  /** The titles of the alternatives they were moved to. */
-  movedTo: string[];
 }
 
 /** Enrols a student in a full offering over its maximum, with a reason. */
@@ -1234,7 +1222,6 @@ function createBaseParticipant(): Participant {
     waitlistPosition: 0,
     afterDraw: false,
     trial: false,
-    movedTo: "",
     drawn: false,
   };
 }
@@ -1273,9 +1260,6 @@ export const Participant: MessageFns<Participant> = {
     }
     if (message.trial !== false) {
       writer.uint32(88).bool(message.trial);
-    }
-    if (message.movedTo !== "") {
-      writer.uint32(98).string(message.movedTo);
     }
     if (message.drawn !== false) {
       writer.uint32(104).bool(message.drawn);
@@ -1384,14 +1368,6 @@ export const Participant: MessageFns<Participant> = {
             message.trial = reader.bool();
             continue;
           }
-          case 12: {
-            if (tag !== 98) {
-              break;
-            }
-
-            message.movedTo = reader.string();
-            continue;
-          }
           case 13: {
             if (tag !== 104) {
               break;
@@ -1457,11 +1433,6 @@ export const Participant: MessageFns<Participant> = {
         ? globalThis.Boolean(object.after_draw)
         : false,
       trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
-      movedTo: isSet(object.movedTo)
-        ? globalThis.String(object.movedTo)
-        : isSet(object.moved_to)
-        ? globalThis.String(object.moved_to)
-        : "",
       drawn: isSet(object.drawn) ? globalThis.Boolean(object.drawn) : false,
     };
   },
@@ -1501,9 +1472,6 @@ export const Participant: MessageFns<Participant> = {
     if (message.trial !== false) {
       obj.trial = message.trial;
     }
-    if (message.movedTo !== "") {
-      obj.movedTo = message.movedTo;
-    }
     if (message.drawn !== false) {
       obj.drawn = message.drawn;
     }
@@ -1526,7 +1494,6 @@ export const Participant: MessageFns<Participant> = {
     message.waitlistPosition = object.waitlistPosition ?? 0;
     message.afterDraw = object.afterDraw ?? false;
     message.trial = object.trial ?? false;
-    message.movedTo = object.movedTo ?? "";
     message.drawn = object.drawn ?? false;
     return message;
   },
@@ -1957,7 +1924,7 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
 };
 
 function createBaseDrawResult(): DrawResult {
-  return { confirmed: 0, waitlisted: 0, moved: 0, movedTo: [] };
+  return { confirmed: 0, waitlisted: 0 };
 }
 
 export const DrawResult: MessageFns<DrawResult> = {
@@ -1967,12 +1934,6 @@ export const DrawResult: MessageFns<DrawResult> = {
     }
     if (message.waitlisted !== 0) {
       writer.uint32(16).int32(message.waitlisted);
-    }
-    if (message.moved !== 0) {
-      writer.uint32(24).int32(message.moved);
-    }
-    for (const v of message.movedTo) {
-      writer.uint32(34).string(v!);
     }
     return writer;
   },
@@ -2006,22 +1967,6 @@ export const DrawResult: MessageFns<DrawResult> = {
             message.waitlisted = reader.int32();
             continue;
           }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.moved = reader.int32();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.movedTo.push(reader.string());
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2038,12 +1983,6 @@ export const DrawResult: MessageFns<DrawResult> = {
     return {
       confirmed: isSet(object.confirmed) ? globalThis.Number(object.confirmed) : 0,
       waitlisted: isSet(object.waitlisted) ? globalThis.Number(object.waitlisted) : 0,
-      moved: isSet(object.moved) ? globalThis.Number(object.moved) : 0,
-      movedTo: globalThis.Array.isArray(object?.movedTo)
-        ? object.movedTo.map((e: any) => globalThis.String(e))
-        : globalThis.Array.isArray(object?.moved_to)
-        ? object.moved_to.map((e: any) => globalThis.String(e))
-        : [],
     };
   },
 
@@ -2055,12 +1994,6 @@ export const DrawResult: MessageFns<DrawResult> = {
     if (message.waitlisted !== 0) {
       obj.waitlisted = Math.round(message.waitlisted);
     }
-    if (message.moved !== 0) {
-      obj.moved = Math.round(message.moved);
-    }
-    if (message.movedTo?.length) {
-      obj.movedTo = message.movedTo;
-    }
     return obj;
   },
 
@@ -2071,8 +2004,6 @@ export const DrawResult: MessageFns<DrawResult> = {
     const message = createBaseDrawResult();
     message.confirmed = object.confirmed ?? 0;
     message.waitlisted = object.waitlisted ?? 0;
-    message.moved = object.moved ?? 0;
-    message.movedTo = object.movedTo?.map((e) => e) || [];
     return message;
   },
 };

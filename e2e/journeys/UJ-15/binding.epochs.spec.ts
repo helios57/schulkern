@@ -83,7 +83,6 @@ function calls(rpc: RawRpc, studentId: string) {
             offeringId,
             replaceEnrolmentId: '',
             studentNote: '',
-            alternativeOfferingId: '',
             trial: false,
           }),
         ),

@@ -127,7 +127,6 @@ export function enrolFor(rpc: RawRpc, studentId: string, offeringId: string): Pr
         offeringId,
         replaceEnrolmentId: '',
         studentNote: '',
-        alternativeOfferingId: '',
         trial: false,
       }),
     ),

@@ -157,15 +157,6 @@ a{color:inherit}
           <p class="sk-sm sk-muted" style="margin: 0">{{placesText}}</p>
         </section>
 
-        <sc-if value="{{showAltSide}}" hint-placeholder-val="{{ true }}">
-          <fieldset class="sk-card" style="margin: 0; min-width: 0; display: flex; flex-direction: column">
-            <legend class="sk-h3" style="float: left; width: 100%; padding: 0; margin-bottom: 4px">Ersatz für dieses Zeitfenster (freiwillig)</legend>
-            <sc-for list="{{alts}}" as="a" hint-placeholder-count="3">
-              <label class="sk-check"><input type="radio" name="oi-alt" checked="{{a.on}}" onChange="{{a.pick}}"><span>{{a.label}}</span></label>
-            </sc-for>
-            <div class="sk-help">Bekommst du bei der Ziehung keinen Platz, wirst du in den Ersatz umgeteilt und bleibst auf der Warteliste.</div>
-          </fieldset>
-        </sc-if>
 
         <sc-if value="{{showWarn}}" hint-placeholder-val="{{ false }}">
           <div class="sk-banner">
@@ -215,14 +206,6 @@ a{color:inherit}
         <sc-if value="{{hasStatus}}" hint-placeholder-val="{{ false }}">
           <div class="sk-sm" role="status">{{status}}</div>
         </sc-if>
-        <sc-if value="{{showAltPin}}" hint-placeholder-val="{{ false }}">
-          <div class="sk-field">
-            <label class="sk-label" for="oi-altsel" style="margin-bottom: 2px">Ersatz, falls du keinen Platz bekommst (freiwillig)</label>
-            <select class="sk-input" id="oi-altsel" value="{{alt}}" onChange="{{setAlt}}">
-              <sc-for list="{{alts}}" as="a" hint-placeholder-count="3"><option value="{{a.id}}">{{a.label}}</option></sc-for>
-            </select>
-          </div>
-        </sc-if>
         <sc-if value="{{isConfirmed}}" hint-placeholder-val="{{ false }}">
           <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span>Dein Plan ist von deinem Coach bestätigt. Für eine Änderung wende dich an deinen Coach.</span></div>
         </sc-if>
@@ -251,7 +234,7 @@ a{color:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { doneFor: '', alt: 'none', note: '', trial: '', tnote: '' };
+    this.state = { doneFor: '', note: '', trial: '', tnote: '' };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -361,10 +344,9 @@ class Component extends DCLogic {
       clashOwn: ['Zeitfenster schon belegt:', 'Schulgarten (Do 13:30–14:30).']
     };
     const w = warnings[warn] || ['', ''];
-    const altLabels = { none: 'Kein Ersatz', toepf: 'Töpfern · 1 WS', robo: 'Robotik-Labor · 1 WS · höchstens 8 Plätze' };
 
     let status = '';
-    if (isReq) status = 'Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist' + (st.alt !== 'none' ? '; dein Ersatz ist ' + altLabels[st.alt].split(' · ')[0] + '.' : '.');
+    if (isReq) status = 'Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist' + '.';
     if (isIn) status = 'Eingeschrieben. ' + o.title + ' steht im Epochenplan.';
     if (isWait) status = 'Eingeschrieben, wartet auf Entscheid. ' + o.title + ' steht markiert in deinem Epochenplan, bis dein Coach oder die Lehrperson entschieden hat.';
 
@@ -394,11 +376,8 @@ class Component extends DCLogic {
       hasMax: !!o.max, placesBig: placesBig, placesText: placesText,
       meterCls: over ? 'sk-meter sk-meter--warn' : 'sk-meter',
       meterPct: o.max ? Math.min(100, Math.round(100 * count / o.max)) + '%' : '0%',
-      showAltSide: !!o.max && !warn && !isTrial && !confirmed && !phone, showAltPin: !!o.max && !warn && !isTrial && !confirmed && phone && !done,
-      alt: st.alt, setAlt: (e) => this.setState({ alt: e.target.value }),
       planWhen: o.win.split(' (')[0], planLine: warn === 'clashOwn' ? 'ist im Plan belegt durch Schulgarten.' : warn === 'clash' ? 'ist im Plan belegt durch Holzwerkstatt II.' : (done || isTrial || cs.teams ? 'steht in deinem Plan.' : 'ist im Plan frei.'),
       planIcon: warn.startsWith('clash') ? 'M12 4l9 16H3zM12 10v4M12 17v.5' : 'M5 12l5 5 9-10',
-      alts: Object.keys(altLabels).map((id) => ({ id: id, label: altLabels[id], on: st.alt === id, pick: () => this.setState({ alt: id }) })),
       showWarn: !!warn && !done && !isRej, warnTitle: w[0], warnText: w[1],
       note: st.note, setNote: (e) => this.setState({ note: e.target.value }),
       hasTopic: !!o.topic, topic: o.topic || '',

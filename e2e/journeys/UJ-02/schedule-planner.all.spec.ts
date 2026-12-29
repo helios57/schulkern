@@ -41,7 +41,6 @@ async function enrolled(lukas: Page, server: Server, studentId: string, offering
         offeringId,
         replaceEnrolmentId: '',
         studentNote: '',
-        alternativeOfferingId: '',
         trial: false,
       }),
     );

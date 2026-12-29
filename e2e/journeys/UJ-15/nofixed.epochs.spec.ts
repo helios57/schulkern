@@ -48,7 +48,6 @@ test.describe('UJ-15 the block Ohne feste Zeit', () => {
           offeringId: vogel,
           replaceEnrolmentId: '',
           studentNote: '',
-          alternativeOfferingId: '',
           trial: true,
         }),
       );

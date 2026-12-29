@@ -154,7 +154,6 @@ test.describe('UJ-17 the school year opens for enrolment', () => {
             offeringId,
             replaceEnrolmentId: '',
             studentNote: '',
-            alternativeOfferingId: '',
             trial: false,
           }),
         );

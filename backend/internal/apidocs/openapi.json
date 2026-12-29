@@ -24883,7 +24883,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.Alternative": {
-        "description": "An offering that may stand in for a limited one: released, in the same epoch, at an overlapping real time on the same weekday, not the offering itself and not one the plan already holds.",
+        "description": "An offering she may be in instead of another: released, in the same epoch, at an overlapping real time on the same weekday, not the offering itself and not one the plan already holds.",
         "properties": {
           "maxParticipants": {
             "description": "0 for none.",
@@ -24899,7 +24899,7 @@
             "type": "string"
           },
           "workloadTenths": {
-            "description": "The weekly hours of the alternative in tenths of a WS.",
+            "description": "The weekly hours of the offering in tenths of a WS.",
             "format": "int32",
             "type": "integer"
           }
@@ -26215,10 +26215,6 @@
       "schulkern.epochs.v1.ConvertTrialRequest": {
         "description": "Turns a trial enrolment into a regular one.",
         "properties": {
-          "alternativeOfferingId": {
-            "description": "An alternative to name when the conversion asks for a place in a limited offering; empty for none.",
-            "type": "string"
-          },
           "enrolmentId": {
             "description": "The ID of the trial enrolment.",
             "type": "string"
@@ -26873,24 +26869,12 @@
         "type": "object"
       },
       "schulkern.epochs.v1.DrawResult": {
-        "description": "The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.",
+        "description": "The counts of one draw run: the confirmed and the waitlisted (from draw_runs); the coaches of the waitlisted plan with them again.",
         "properties": {
           "confirmed": {
             "description": "The number of students the draw confirmed.",
             "format": "int32",
             "type": "integer"
-          },
-          "moved": {
-            "description": "The number of waitlisted students moved to the alternative they named.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "movedTo": {
-            "description": "The titles of the alternatives they were moved to.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
           },
           "waitlisted": {
             "description": "The number of students the draw put on the waitlist.",
@@ -26988,10 +26972,6 @@
       "schulkern.epochs.v1.EnrolRequest": {
         "description": "Picks an offering for a student, optionally replacing an earlier choice.",
         "properties": {
-          "alternativeOfferingId": {
-            "description": "The alternative to move to when the draw leaves the student without a place; empty for none; kept only on a REQUESTED or WAITLISTED enrolment. INVALID_ARGUMENT when it is not one of the offering's alternatives. Staff acting on the student's behalf may not set it (PERMISSION_DENIED \"on_behalf\").",
-            "type": "string"
-          },
           "idempotencyKey": {
             "description": "A UUID per tap: a retry saves once (PROTO-CONTRACTS §4).",
             "type": "string"
@@ -27115,10 +27095,6 @@
       "schulkern.epochs.v1.Enrolment": {
         "description": "An active enrolment of the plan (a cancelled one is not listed).",
         "properties": {
-          "alternativeOfferingId": {
-            "description": "The alternative of a REQUESTED or WAITLISTED enrolment; empty for none.",
-            "type": "string"
-          },
           "clashesWith": {
             "description": "What else in the plan is at the same time as an enrolment that is `quiet`: the titles, for the coach to decide before she confirms the plan. The family chose without knowing of the enrolment. Empty for any other enrolment, and never sent to the family.",
             "items": {
@@ -27135,7 +27111,7 @@
             "type": "string"
           },
           "drawn": {
-            "description": "The places of this enrolment's limited offering are settled and no other offering's draw decided it: the draw decided it in its own offering, or the window closed with everyone fitting. Set also for an enrolment added after the draw.",
+            "description": "The places of this enrolment's limited offering are settled: the draw decided it in its own offering, or the window closed with everyone fitting. Set also for an enrolment added after the draw.",
             "type": "boolean"
           },
           "enteredByName": {
@@ -27145,10 +27121,6 @@
           "id": {
             "description": "The ID of the enrolment.",
             "type": "string"
-          },
-          "movedByDraw": {
-            "description": "The draw enrolled the student in this offering because she was waitlisted in the one she named it the alternative of.",
-            "type": "boolean"
           },
           "offeringId": {
             "description": "The ID of the offering the student is enrolled in.",
@@ -29009,7 +28981,7 @@
             "type": "string"
           },
           "alternatives": {
-            "description": "The released offerings at the same time that the student may be in instead and is not in yet: what she may enrol in after she gave this one up, and, only for a limited offering, what she may name as the alternative for its draw.",
+            "description": "The released offerings at the same time that the student may be in instead and is not in yet: what she may enrol in after she gave this one up.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.Alternative"
             },
@@ -33377,7 +33349,7 @@
             "type": "string"
           },
           "drawn": {
-            "description": "The draw of this offering decided the enrolment (it is CONFIRMED or WAITLISTED by a draw run of this offering, not by an acceptance or a staff entry afterwards, and not by the draw of another offering).",
+            "description": "The draw of this offering decided the enrolment (it is CONFIRMED or WAITLISTED by a draw run of this offering, not by an acceptance or a staff entry afterwards).",
             "type": "boolean"
           },
           "enrolmentId": {
@@ -33386,10 +33358,6 @@
           },
           "enteredByName": {
             "description": "Entered by staff: the name of the person; empty when the student or the draw did it.",
-            "type": "string"
-          },
-          "movedTo": {
-            "description": "The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then the coach plans her window again).",
             "type": "string"
           },
           "name": {
@@ -36837,55 +36805,6 @@
           "survey": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Survey",
             "description": "The survey."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SetAlternativeRequest": {
-        "description": "Names, changes or clears the alternative of a REQUESTED enrolment.",
-        "properties": {
-          "alternativeOfferingId": {
-            "description": "Empty for no alternative.",
-            "type": "string"
-          },
-          "enrolmentId": {
-            "description": "The ID of the REQUESTED enrolment.",
-            "type": "string"
-          },
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "The student; empty for the caller's own enrolment.",
-            "type": "string"
-          },
-          "view": {
-            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
-            "enum": [
-              "ROLE_UNSPECIFIED",
-              "ROLE_GUARDIAN",
-              "ROLE_STUDENT_OS",
-              "ROLE_TEACHER",
-              "ROLE_SECRETARY",
-              "ROLE_KITCHEN_STAFF",
-              "ROLE_CARE_STAFF",
-              "ROLE_BUS_DRIVER",
-              "ROLE_FINANCE_ADMIN",
-              "ROLE_SCHOOL_ADMIN",
-              "ROLE_DPO_AUDITOR"
-            ],
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.epochs.v1.SetAlternativeResponse": {
-        "description": "The answer to a change of the alternative.",
-        "properties": {
-          "plan": {
-            "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
-            "description": "The plan after the change."
           }
         },
         "type": "object"
@@ -90795,7 +90714,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/ConvertTrial": {
       "post": {
-        "description": "Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED, for staff alone); a decider's own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only her coach (also her deputy) and the school admin; the plan keeps its state when staff decide. NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"alternative_offering_id\" (not a UUID, or not one of the offering's alternatives), \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a caller who may not decide, \"plan_confirmed\" for an offering's teacher or the secretary on a confirmed plan; FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window, \"enrolment_closed\" for the student or a guardian after it, and \"plan_confirmed\" for them on a confirmed plan.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED, for staff alone); a decider's own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only her coach (also her deputy) and the school admin; the plan keeps its state when staff decide. NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a caller who may not decide, \"plan_confirmed\" for an offering's teacher or the secretary on a confirmed plan; FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window, \"enrolment_closed\" for the student or a guardian after it, and \"plan_confirmed\" for them on a confirmed plan.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_ConvertTrial",
         "parameters": [
           {
@@ -90815,7 +90734,6 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "enrolmentId": "\u003cid from a List... answer\u003e",
-                "alternativeOfferingId": "\u003cid from a List... answer\u003e",
                 "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
@@ -90872,7 +90790,6 @@
           "enrolment",
           "epoch",
           "enrolment_id",
-          "alternative_offering_id",
           "student_id",
           "idempotency_key",
           "student",
@@ -90987,7 +90904,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/Enrol": {
       "post": {
-        "description": "Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same step; a second window the offering takes is cleared of the choice that stood alone in it. A pick that clashes or breaks a module rule is no error: it is saved as PENDING with the warnings (CLASH, RULE_*). After the window closed only the student's coach, the school admin and a teacher of the offering enrol, with the warning WINDOW_CLOSED that they accept in the same step. INVALID_ARGUMENT \"offering_id\", \"replace_enrolment_id\", \"student_id\", \"alternative_offering_id\" (not one of the offering's alternatives), \"student_note\" (over 500 characters) and \"idempotency_key\" (not a UUID, or used for another command). NOT_FOUND \"offering\" for an offering the student may not see (a draft, a cancelled or another student's personal one), \"epoch\", and \"enrolment\" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED \"student\" for a plan the caller may not change; \"on_behalf\" when staff pick with trial or an alternative (those stay with the student and her guardians). FAILED_PRECONDITION \"window_not_open\" before the enrolment window opens; \"enrolment_closed\" for the student, a guardian and the secretary after the window closed (the way forward is her coach, the office where she has none); \"window_closed\" when the choice to replace holds a place (not PENDING) after the window closed; \"rejected\" for an offering whose enrolment was rejected (only staff who decide enrol her again) and for replacing a rejected enrolment; \"plan_confirmed\" when the student or a guardian changes a plan the coach confirmed: it is binding, and nothing changes; staff on behalf are not refused; \"year_over\" when staff enrol in an epoch of another school year than the one that holds today; \"other_grid\" when staff enrol a student in a released offering of a time grid that does not show to her (unlock the grid for her first; the student and her guardians get NOT_FOUND \"offering\").\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same step; a second window the offering takes is cleared of the choice that stood alone in it. A pick that clashes or breaks a module rule is no error: it is saved as PENDING with the warnings (CLASH, RULE_*). After the window closed only the student's coach, the school admin and a teacher of the offering enrol, with the warning WINDOW_CLOSED that they accept in the same step. INVALID_ARGUMENT \"offering_id\", \"replace_enrolment_id\", \"student_id\", \"student_note\" (over 500 characters) and \"idempotency_key\" (not a UUID, or used for another command). NOT_FOUND \"offering\" for an offering the student may not see (a draft, a cancelled or another student's personal one), \"epoch\", and \"enrolment\" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED \"student\" for a plan the caller may not change; \"on_behalf\" when staff pick with trial (it stays with the student and her guardians). FAILED_PRECONDITION \"window_not_open\" before the enrolment window opens; \"enrolment_closed\" for the student, a guardian and the secretary after the window closed (the way forward is her coach, the office where she has none); \"window_closed\" when the choice to replace holds a place (not PENDING) after the window closed; \"rejected\" for an offering whose enrolment was rejected (only staff who decide enrol her again) and for replacing a rejected enrolment; \"plan_confirmed\" when the student or a guardian changes a plan the coach confirmed: it is binding, and nothing changes; staff on behalf are not refused; \"year_over\" when staff enrol in an epoch of another school year than the one that holds today; \"other_grid\" when staff enrol a student in a released offering of a time grid that does not show to her (unlock the grid for her first; the student and her guardians get NOT_FOUND \"offering\").\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_Enrol",
         "parameters": [
           {
@@ -91008,7 +90925,6 @@
                 "studentId": "\u003cid from a List... answer\u003e",
                 "offeringId": "\u003cid from a List... answer\u003e",
                 "studentNote": "\u003cstudent note\u003e",
-                "alternativeOfferingId": "\u003cid from a List... answer\u003e",
                 "trial": "\u003ctrue or false: ask the person\u003e",
                 "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
@@ -91066,7 +90982,6 @@
           "offering_id",
           "replace_enrolment_id",
           "student_id",
-          "alternative_offering_id",
           "student_note",
           "idempotency_key",
           "offering",
@@ -91751,106 +91666,6 @@
           "epoch_id",
           "epoch",
           "student"
-        ],
-        "x-schulkern-roles": [
-          "GUARDIAN",
-          "STUDENT_OS",
-          "TEACHER",
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.epochs.v1.PlanService/SetAlternative": {
-      "post": {
-        "description": "Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment inside the enrolment window. INVALID_ARGUMENT \"alternative_offering_id\" when the offering is not one of the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or not a UUID; \"enrolment_id\", \"student_id\", \"idempotency_key\". NOT_FOUND \"enrolment\" for one the student does not have (or that is cancelled), \"epoch\". PERMISSION_DENIED \"student\" for a plan the caller may not change (staff on behalf may not name an alternative). FAILED_PRECONDITION \"not_requested\" for an enrolment in any other state (also WAITLISTED), \"window_not_open\" and \"window_closed\" outside the window, and \"plan_confirmed\" on a plan the coach confirmed.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
-        "operationId": "PlanService_SetAlternative",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "studentId": "\u003cid from a List... answer\u003e",
-                "enrolmentId": "\u003cid from a List... answer\u003e",
-                "alternativeOfferingId": "\u003cid from a List... answer\u003e",
-                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.epochs.v1.SetAlternativeRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.epochs.v1.SetAlternativeResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment inside the enrolment window.",
-        "tags": [
-          "PlanService"
-        ],
-        "x-schulkern-action": "epochs.plan.build",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "PERMISSION_DENIED",
-          "FAILED_PRECONDITION"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Epoch plan: build and submit",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "alternative_offering_id",
-          "enrolment_id",
-          "student_id",
-          "idempotency_key",
-          "enrolment",
-          "epoch",
-          "student",
-          "not_requested",
-          "window_not_open",
-          "window_closed",
-          "plan_confirmed"
         ],
         "x-schulkern-roles": [
           "GUARDIAN",

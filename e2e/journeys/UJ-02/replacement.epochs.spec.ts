@@ -35,20 +35,16 @@ test.describe('UJ-02 the replacement of an offering that was given up', () => {
     await enrolAll(page, server, [robotik]);
     const plan = async () => (await enrolmentsOf(page, server)).map((e) => [e.offeringId, e.status]);
 
-    // While the place is asked for, the list names what the draw may give her instead; it is no way to change the module.
+    // While she is in, the page offers nothing else.
     await openOffering(page, robotik);
-    await expect(page.getByTestId('info.alt').locator('legend')).toHaveText(
-      'Ersatz, falls dir die Ziehung keinen Platz gibt (freiwillig)',
-    );
     await expect(page.getByTestId('info.replace')).toHaveCount(0);
     await page.getByTestId('info.remove').click();
     await expect(page.getByTestId('plan.removed')).toHaveText('Robotik-Labor entfernt');
 
-    // The offerings of the same time, each with its own button, and no second list beside them.
+    // The offerings of the same time, each with its own button.
     const replace = page.getByTestId('info.replace');
     await expect(replace.getByRole('heading')).toHaveText('Ersatz für dieses Zeitfenster');
     await expect(replace.getByTestId('info.replace.label')).toHaveText([/^Holzwerkstatt II/, /^Töpfern/, /^Zeichnen/]);
-    await expect(page.getByTestId('info.alt')).toHaveCount(0);
     await shot('UJ-02.S107', 'OfferingInfo');
     await replace.getByRole('button', { name: 'Einschreiben: Töpfern' }).click();
     await expect(page.getByTestId('plan.arrived')).toHaveText('«Töpfern»: eingeschrieben.');

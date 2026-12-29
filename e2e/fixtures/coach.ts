@@ -80,7 +80,6 @@ export async function enrolUpTo(
           offeringId,
           replaceEnrolmentId: '',
           studentNote: '',
-          alternativeOfferingId: '',
           trial: false,
         }),
       );

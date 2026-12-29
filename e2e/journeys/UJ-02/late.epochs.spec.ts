@@ -110,7 +110,6 @@ test.describe('UJ-02 after the enrolment window', () => {
               offeringId: handarbeit,
               replaceEnrolmentId: '',
               studentNote: '',
-              alternativeOfferingId: '',
               trial: false,
             }),
           ),

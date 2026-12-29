@@ -231,9 +231,7 @@
               <span class="sk-xs sk-muted"> · {{ q.className }}</span>
               @if (q.drawn) {
                 <span class="sk-chip sk-chip--accent" data-e2e="offeringDetail.waitlist.outcome">{{
-                  q.movedTo
-                    ? i18n.t('epochs.od.waitlist.moved', { title: q.movedTo })
-                    : i18n.t('epochs.od.waitlist.coach')
+                  i18n.t('epochs.od.waitlist.coach')
                 }}</span>
               }
               @if (q.afterDraw) {

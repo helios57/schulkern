@@ -83,7 +83,6 @@ test.describe('UJ-17 my week follows the office', () => {
           offeringId,
           replaceEnrolmentId: '',
           studentNote: '',
-          alternativeOfferingId: '',
           trial: false,
         }),
       ).then(

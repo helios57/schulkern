@@ -93,7 +93,6 @@ export async function schulband(w: CoachWorld, server: Server): Promise<{ withdr
         offeringId,
         replaceEnrolmentId: '',
         studentNote: '',
-        alternativeOfferingId: '',
         trial: false,
       }),
     );

@@ -231,50 +231,6 @@ func TestQuiet_enrolledAnew(t *testing.T) {
 			t.Errorf("%s, she sees it %v, %d notices", got, sees(t, c, theater), c.notices(c.noraUser, plans.KindStaffEnrolment))
 		}
 	})
-	// The alternative takes the place of the one she lost in the draw: her own choice leads to one she sees, a copied one to one she does not.
-	for _, own := range []bool{true, false} {
-		name := "the alternative of a copied enrolment"
-		if own {
-			name = "the alternative of her own choice"
-		}
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			c := newCopySite(t)
-			theater := c.copied()
-			c.takeOut(theater, c.three...)
-			limited := c.offerInEpoch(3, "Geschichte: Entdeckungen", 1, 4, 4, 1)
-			for _, x := range []struct {
-				ctx     context.Context
-				student string
-				instead string
-			}{{c.noraCtx, "", theater}, {c.mirjam, c.leo, theater}, {c.lukas, c.mael, ""}} {
-				if _, err := c.site.svc.Enrol(x.ctx, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: x.student, OfferingId: limited, AlternativeOfferingId: x.instead}); err != nil {
-					t.Fatal(err)
-				}
-			}
-			// The coach enrols Mael; the parents name the alternative.
-			c.exec(`UPDATE enrolments SET alternative_offering_id = $2::uuid WHERE offering_id = $1::uuid`, limited, theater)
-			want := "CONFIRMED"
-			if !own {
-				c.exec(`UPDATE enrolments SET quiet = true WHERE offering_id = $1::uuid`, limited)
-				want = "CONFIRMED quiet"
-			}
-			c.drawn3()
-			moved := 0
-			for _, st := range c.three {
-				if strings.HasPrefix(c.state(limited, st), "CONFIRMED") {
-					continue
-				}
-				moved++
-				if got := c.state(theater, st); got != want {
-					t.Errorf("the alternative: %s, want %s", got, want)
-				}
-			}
-			if moved != 2 {
-				t.Errorf("%d moved, want 2", moved)
-			}
-		})
-	}
 	t.Run("a place over the maximum for one who waits", func(t *testing.T) {
 		t.Parallel()
 		c := newCopySite(t)
@@ -400,7 +356,7 @@ func TestQuiet_everyWayToEnrolAnewSaysSo(t *testing.T) {
 			}
 		}
 	}
-	if found < 4 {
-		t.Errorf("%d statements found, want at least 4", found)
+	if found < 3 {
+		t.Errorf("%d statements found, want at least 3", found)
 	}
 }

@@ -106,7 +106,6 @@ test.describe('UJ-15 the Art on the student screens', () => {
           offeringId: holz,
           replaceEnrolmentId: '',
           studentNote: 'Ich habe Holzwerkstatt II im Sommer besucht.',
-          alternativeOfferingId: '',
           trial: false,
         }),
       );

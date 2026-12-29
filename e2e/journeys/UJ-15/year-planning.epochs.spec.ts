@@ -159,7 +159,6 @@ test.describe('UJ-15 Nora plans the later epochs at the start of the school year
               offeringId: world.holzwerkstatt,
               replaceEnrolmentId: '',
               studentNote: '',
-              alternativeOfferingId: '',
               trial: false,
             }),
           ),

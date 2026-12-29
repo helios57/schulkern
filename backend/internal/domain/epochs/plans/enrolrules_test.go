@@ -126,7 +126,6 @@ func TestEnrolmentRules_whoEnrols(t *testing.T) {
 	refused("enrol", r.enrolFor(r.mirjam, r.leo, second1))
 	refused("replace", second(r.site.svc.Enrol(r.mirjam, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: second1, ReplaceEnrolmentId: enrolment})))
 	refused("a trial", second(r.site.svc.Enrol(r.mirjam, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: r.leo, OfferingId: second1, Trial: true})))
-	refused("the alternative", second(r.site.svc.SetAlternative(r.mirjam, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentId: enrolment})))
 	refused("the end of a trial", second(r.site.svc.ConvertTrial(r.mirjam, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentId: enrolment})))
 	refused("withdraw", second(r.site.svc.Withdraw(r.mirjam, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentId: enrolment})))
 	refused("remove", second(r.site.svc.RemoveEnrolments(r.mirjam, &epochsv1.RemoveEnrolmentsRequest{IdempotencyKey: key(), StudentId: r.leo, EnrolmentIds: []string{enrolment}})))

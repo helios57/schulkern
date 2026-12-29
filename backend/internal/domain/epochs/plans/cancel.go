@@ -26,7 +26,7 @@ func cancelEnrolment(ctx context.Context, tx pgx.Tx, now time.Time, enrolment, c
 func (s *Service) CancelEnrolments(ctx context.Context, tx pgx.Tx, now time.Time, offeringID string) ([]string, error) {
 	rows, err := tx.Query(ctx, `
 		UPDATE enrolments en SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'OFFERING_CANCELLED', updated_at = $2,
-		       draw_position = NULL, alternative_offering_id = NULL, row_version = en.row_version + 1
+		       draw_position = NULL, row_version = en.row_version + 1
 		FROM epoch_plans pl
 		WHERE pl.plan_id = en.plan_id AND en.offering_id = $1::uuid AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED')
 		RETURNING pl.student_id::text`, offeringID, now)

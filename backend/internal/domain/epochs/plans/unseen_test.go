@@ -92,8 +92,8 @@ func (u *unseenSite) script() []string {
 			say(step+", the offering for "+x.who, info, err)
 		}
 	}
-	pick := func(name, offering, replace, alternative string) *epochsv1.EnrolResponse {
-		got, err := svc.Enrol(c.noraCtx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: offering, ReplaceEnrolmentId: replace, AlternativeOfferingId: alternative})
+	pick := func(name, offering, replace string) *epochsv1.EnrolResponse {
+		got, err := svc.Enrol(c.noraCtx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: offering, ReplaceEnrolmentId: replace})
 		say(name, got, err)
 		return got
 	}
@@ -101,7 +101,7 @@ func (u *unseenSite) script() []string {
 	submitted, err := svc.SubmitPlan(c.noraCtx, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), EpochId: c.epoch3})
 	say("she submits nothing", submitted, err)
 	// At the time of what came with the copy: no clash, nothing goes, nothing is named.
-	drawing := pick("at the time of Theater", u.drawing, "", "")
+	drawing := pick("at the time of Theater", u.drawing, "")
 	look("one picked")
 	proposed, err := u.self.ProposeSelfModule(c.noraCtx, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), EpochId: c.epoch3, Fields: fields("Podcast", 10, 2, 1)})
 	say("a self module at the time of Töpfern", proposed, err)
@@ -109,16 +109,15 @@ func (u *unseenSite) script() []string {
 		read, err := u.self.GetSelfModule(c.noraCtx, &epochsv1.GetSelfModuleRequest{Id: proposed.SelfModule.Id})
 		say("she reads it", read, err)
 	}
-	small := pick("one with a limit and an alternative at the time of Töpfern", u.small, "", u.pottery3)
-	if small != nil {
-		alt, err := svc.SetAlternative(c.noraCtx, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: small.Enrolment.Id, AlternativeOfferingId: u.garden})
-		say("another alternative", alt, err)
+	if small := pick("one with a limit at the time of Töpfern", u.small, ""); small != nil {
+		gone, err := svc.Withdraw(c.noraCtx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: small.Enrolment.Id})
+		say("she gives it up", gone, err)
 	}
 	if drawing != nil {
 		gone, err := svc.RemoveEnrolments(c.noraCtx, &epochsv1.RemoveEnrolmentsRequest{IdempotencyKey: key(), EnrolmentIds: []string{drawing.Enrolment.Id}})
 		say("she removes it", gone, err)
 		look("one removed")
-		garden := pick("swapped for one at the time of Töpfern", u.garden, drawing.Enrolment.Id, "")
+		garden := pick("swapped for one at the time of Töpfern", u.garden, drawing.Enrolment.Id)
 		if garden != nil {
 			gone, err := svc.Withdraw(c.noraCtx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: garden.Enrolment.Id})
 			say("withdrawn", gone, err)
@@ -127,8 +126,8 @@ func (u *unseenSite) script() []string {
 	submitted, err = svc.SubmitPlan(c.noraCtx, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), EpochId: c.epoch3})
 	say("she submits", submitted, err)
 	// Her own pick of the very offering is a pick like any other, and hers from then on.
-	pick("Theater itself", u.theater3, "", "")
-	pick("Theater once more", u.theater3, "", "")
+	pick("Theater itself", u.theater3, "")
+	pick("Theater once more", u.theater3, "")
 	look("Theater picked")
 	return out
 }

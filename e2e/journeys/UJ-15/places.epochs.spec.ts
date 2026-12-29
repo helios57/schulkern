@@ -1,7 +1,4 @@
 import type { Locator, Page } from '@playwright/test';
-import { GrpcStatus } from 'nggorpc';
-import { firstValueFrom } from 'rxjs';
-import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { signIn, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, enrolAll, noraAccepts, noraWithHerPlan, openOffering, searchWorld } from '../../fixtures/planner';
@@ -11,12 +8,10 @@ import { seed } from '../../fixtures/seed';
 import { moduleId, moveWindow, offer, setRules } from '../../fixtures/warnings';
 import { clickIfNarrow } from '../../fixtures/viewport';
 
-// UJ-15.S10, E4, S13, S9: places in a limited offering (slice 2B.5, feature epochs, boards OfferingInfo,
+// UJ-15.S10, S13, S9: places in a limited offering (slice 2B.5, feature epochs, boards OfferingInfo,
 // Planner and Browse). Robotik-Labor (Tue W4, max. 8) and Töpfern (Tue W4, no maximum) are written by the
 // school admin through the domain services (fixtures/planner.ts); Nora (UP-03) asks for places. The day is
 // the journey's, 2026-10-06: the enrolment window is open until Fri 09.10., 18:00.
-
-const plans = PlanServiceDefinition;
 
 /** The cell of the planner at a weekday and window, and a choice of it by its exact title. */
 const cell = (page: Page, day: number, window: number) =>
@@ -32,8 +27,8 @@ async function showDay(page: Page, weekday: number): Promise<void> {
   await clickIfNarrow(tab);
 }
 
-test.describe('UJ-15 places and alternatives', () => {
-  test('Robotik-Labor: the alternative Töpfern and Platz anfragen; REQUESTED with the date of the draw; an unlimited offering has no alternative @UJ-15.S10 @phone', async ({
+test.describe('UJ-15 places', () => {
+  test('Robotik-Labor: Platz anfragen; REQUESTED with the date of the draw; an unlimited offering has Einschreiben @UJ-15.S10 @phone', async ({
     page,
     server,
     mail,
@@ -48,30 +43,21 @@ test.describe('UJ-15 places and alternatives', () => {
     let world: Awaited<ReturnType<typeof searchWorld>>;
     try {
       world = await searchWorld(admin);
-      await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
-        epochId: world.epoch,
-        weekday: 2,
-        firstWindow: 4,
-        lastWindow: 4,
-      });
     } finally {
       admin.close();
     }
     // A plan without Holzwerkstatt II.
     await noraAccepts(office, page, server, mail);
 
-    // An offering without a maximum shows Einschreiben and no alternative.
+    // An offering without a maximum shows Einschreiben.
     await openOffering(page, world.offerings['lesetagebuch']!);
     await expect(page.getByTestId('info.act')).toHaveText('Einschreiben');
-    await expect(page.getByTestId('info.alt')).toHaveCount(0);
 
     await openOffering(page, world.offerings['robotik']!);
     await expect(page.getByTestId('info.act')).toHaveText('Platz anfragen');
-    await expect(page.getByTestId('info.alt.none')).toBeChecked();
-    await page.getByTestId('info.alt').locator('label').filter({ hasText: 'Töpfern' }).click();
     await page.getByTestId('info.act').click();
     await expect(page.getByTestId('info.asked')).toHaveText(
-      'Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist; dein Ersatz ist Töpfern.',
+      'Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist.',
     );
     await expect(page.getByTestId('info.state')).toHaveText('Platz angefragt');
     await shot('UJ-15.S10', 'OfferingInfo');
@@ -85,68 +71,8 @@ test.describe('UJ-15 places and alternatives', () => {
     await expect(page.getByTestId('plan.ws')).toHaveText('1');
     await shot('UJ-15.S10', 'Planner');
 
-    // The enrolment holds the alternative.
     const [asked] = await enrolmentsOf(page, server);
     expect(asked!.status).toBe(2);
-    expect(asked!.alternativeOfferingId).not.toBe('');
-  });
-
-  test('the alternatives are the offerings of the same time; another window is INVALID_ARGUMENT @UJ-15.E4', async ({
-    page,
-    server,
-    mail,
-    newPage,
-    shot,
-  }) => {
-    await server.clock.set(JOURNEY_DAY);
-    await server.quiesce();
-    const office = await newPage();
-    await useSession(office, 'karin');
-    const admin = await rawRpc(office.request, server.url);
-    let world: Awaited<ReturnType<typeof searchWorld>>;
-    try {
-      world = await searchWorld(admin);
-      await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
-        epochId: world.epoch,
-        weekday: 2,
-        firstWindow: 4,
-        lastWindow: 4,
-      });
-    } finally {
-      admin.close();
-    }
-    await noraAccepts(office, page, server, mail);
-    await enrolAll(page, server, [world.offerings['robotik']!]);
-
-    await openOffering(page, world.offerings['robotik']!);
-    await expect(page.getByTestId('info.alt.none')).toBeChecked();
-    await expect(page.getByTestId('info.alt').locator('label')).toHaveText([
-      'Kein Ersatz',
-      'Holzwerkstatt II · 2 WS · höchstens 12 Plätze',
-      'Töpfern · 1 WS',
-    ]);
-    await shot('UJ-15.E4', 'OfferingInfo');
-
-    // Chor (Wed W2) is no alternative: INVALID_ARGUMENT, and the enrolment keeps none.
-    const [asked] = await enrolmentsOf(page, server);
-    const rpc = await rawRpc(page.request, server.url);
-    try {
-      const code = await firstValueFrom(
-        rpc.transport.request(plans, plans.methods.setAlternative, {
-          idempotencyKey: crypto.randomUUID(),
-          studentId: '',
-          enrolmentId: asked!.id,
-          alternativeOfferingId: world.offerings['chor']!,
-        }),
-      ).then(
-        () => GrpcStatus.OK,
-        (error: { code?: GrpcStatus }) => error.code,
-      );
-      expect(code).toBe(GrpcStatus.INVALID_ARGUMENT);
-    } finally {
-      rpc.close();
-    }
-    expect((await enrolmentsOf(page, server))[0]!.alternativeOfferingId).toBe('');
   });
 
   test('19 WS and the band 22-24: the meter and the module count follow every pick in the planner and the search list @UJ-15.S13 @phone', async ({

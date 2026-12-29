@@ -2,30 +2,24 @@ package plans
 
 import (
 	"context"
-	"errors"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// The alternative of a place asked for (slice 2B.5; UJ-15.S10, E4): the offering the draw moves a
-// student to when it leaves her on the waitlist. It stands in for the same time: a released offering of
-// the epoch on the same weekday whose real times overlap, which the student may see and is not in yet.
+// What else is at the time of an offering (issue #429; UJ-02.S107): a released offering of the epoch on the same weekday whose real times
+// overlap, which the student may see and is not in yet.
 
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// alternativesFor lists the offerings at the same time the student may be in instead. For a limited offering they are what she may name
-// for the draw; after she gave an offering up, what she may enrol in for it (issue #429).
+// alternativesFor lists the offerings at the same time the student may be in instead: what she may enrol in after
+// she gave this one up.
 func alternativesFor(ctx context.Context, db querier, today time.Time, studentID, offeringID string) ([]*epochsv1.Alternative, error) {
 	rows, err := db.Query(ctx, `
 		SELECT a.offering_id::text, m.title || coalesce(' · ' || a.group_label, ''), coalesce((a.workload_ws * 10)::integer, 0),
@@ -52,26 +46,6 @@ func alternativesFor(ctx context.Context, db querier, today time.Time, studentID
 		var a epochsv1.Alternative
 		return &a, r.Scan(&a.OfferingId, &a.Title, &a.WorkloadTenths, &a.MaxParticipants)
 	})
-}
-
-// checkAlternative is INVALID_ARGUMENT unless the offering is one of the alternatives of the other, a limited one: without a maximum
-// there is no draw to name one for.
-func checkAlternative(ctx context.Context, db querier, today time.Time, studentID, offeringID, alternative string) error {
-	if !isUUID(alternative) {
-		return status.Error(codes.InvalidArgument, "alternative_offering_id")
-	}
-	list, err := alternativesFor(ctx, db, today, studentID, offeringID)
-	if err != nil {
-		return err
-	}
-	var limited bool
-	if err := db.QueryRow(ctx, `SELECT coalesce(max_participants, 0) > 0 FROM module_offerings WHERE offering_id = $1::uuid`, offeringID).Scan(&limited); err != nil {
-		return err
-	}
-	if !limited || !slices.ContainsFunc(list, func(a *epochsv1.Alternative) bool { return a.OfferingId == alternative }) {
-		return status.Error(codes.InvalidArgument, "alternative_offering_id")
-	}
-	return nil
 }
 
 // decided reports whether the places of a limited offering are settled: its draw has run, or its window
@@ -105,74 +79,4 @@ func afterDraw(ctx context.Context, db querier, offeringID, student string, max 
 	default:
 		return Waitlisted, last + 1, nil
 	}
-}
-
-// SetAlternative names, changes or clears the alternative of a REQUESTED enrolment inside the window.
-func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternativeRequest) (*epochsv1.SetAlternativeResponse, error) {
-	p, err := principal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if !isUUID(req.GetEnrolmentId()) {
-		return nil, status.Error(codes.InvalidArgument, "enrolment_id")
-	}
-	if a := req.GetAlternativeOfferingId(); a != "" && !isUUID(a) {
-		return nil, status.Error(codes.InvalidArgument, "alternative_offering_id")
-	}
-	out := &epochsv1.SetAlternativeResponse{}
-	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetAlternative", out, func(tx pgx.Tx, now time.Time) error {
-		student, err := studentOf(ctx, tx, now, p, req.GetStudentId())
-		if err != nil {
-			return err
-		}
-		var planID, epochID, offeringID, state string
-		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
-			return err
-		}
-		err = tx.QueryRow(ctx, `
-			SELECT pl.plan_id::text, pl.epoch_id::text, en.offering_id::text, en.status FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-			WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`,
-			req.GetEnrolmentId(), student).Scan(&planID, &epochID, &offeringID, &state)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return status.Error(codes.NotFound, "enrolment")
-		}
-		if err != nil {
-			return err
-		}
-		// A confirmed plan is binding: this answer comes before every other business refusal (slice 2D.6).
-		if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
-			return err
-		}
-		if state != Requested {
-			return status.Error(codes.FailedPrecondition, "not_requested")
-		}
-		e, err := epochOf(ctx, tx, now, epochID)
-		if err != nil {
-			return err
-		}
-		if closed, err := openWindow(e, now); err != nil {
-			return err
-		} else if closed {
-			return status.Error(codes.FailedPrecondition, "window_closed")
-		}
-		if a := req.GetAlternativeOfferingId(); a != "" {
-			if err := checkAlternative(ctx, tx, catalog.Day(now), student, offeringID, a); err != nil {
-				return err
-			}
-		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE enrolments SET alternative_offering_id = NULLIF($2, '')::uuid, updated_at = $3, row_version = row_version + 1
-			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), req.GetAlternativeOfferingId(), now); err != nil {
-			return err
-		}
-		if err := s.changed(ctx, tx, p, now, planID, student); err != nil {
-			return err
-		}
-		out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID)
-		return err
-	})
-	if err != nil {
-		return nil, s.done("naming the alternative", err)
-	}
-	return out, nil
 }

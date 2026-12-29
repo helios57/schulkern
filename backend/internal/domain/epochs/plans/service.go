@@ -570,9 +570,7 @@ const rankSQL = `CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM e
 func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string, of map[string]*epochsv1.Plan) error {
 	rows, err := db.Query(ctx, `
 		SELECT en.plan_id::text, en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0),
-		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id
-		       OR (en.draw_run_id IS NULL AND o.max_participants > 0 AND `+offerings.SettledSQL("en.offering_id", "$2")+`),
-		       dr.offering_id <> en.offering_id,
+		       en.draw_run_id IS NOT NULL OR coalesce(o.max_participants, 0) > 0 AND `+offerings.SettledSQL("en.offering_id", "$2")+`,
 		       en.trial,
 		       `+rankSQL+`,
 		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
@@ -581,7 +579,6 @@ func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string
 		               AND q.student_id = pl.student_id AND q.target_id = en.offering_id),
 		       `+modules.LivedKind+` = 'STUDY_TIME' OR m.excluded_from_evaluation, m.excluded_from_evaluation, en.quiet
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
-		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
 		WHERE en.plan_id = ANY($1::uuid[]) AND en.status <> 'CANCELLED'
 		ORDER BY en.created_at, en.enrolment_id`, ids, now)
 	if err != nil {
@@ -592,16 +589,14 @@ func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string
 		var en epochsv1.Enrolment
 		var id, st string
 		var ws int32
-		var drawn, moved *bool
 		// uncounted: study time and a module that does not count in the evaluation are no module of the meter; the latter is in no sum.
 		var uncounted, excluded bool
-		if err := r.Scan(&id, &en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
+		if err := r.Scan(&id, &en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.Drawn,
 			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &en.RemovalRequested, &uncounted, &excluded, &en.Quiet); err != nil {
 			return struct{}{}, err
 		}
 		plan := of[id]
 		en.Status = enrolmentStatuses[st]
-		en.Drawn, en.MovedByDraw = drawn != nil && *drawn, moved != nil && *moved
 		if st == Rejected {
 			// A rejected enrolment holds no window and counts no WS; the card of its offering shows it.
 			plan.Rejected = append(plan.Rejected, &en)
@@ -835,8 +830,8 @@ func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	if err != nil {
 		return err
 	}
-	// A trial and an alternative stay with the student and her guardians, unless nobody of the family enrols (PROFILES §3, on behalf).
-	if staff && (req.GetTrial() || req.GetAlternativeOfferingId() != "") {
+	// A trial stays with the student and her guardians, unless nobody of the family enrols (PROFILES §3, on behalf).
+	if staff && req.GetTrial() {
 		if coach, err := onlyCoach(ctx, tx, now, student); err != nil {
 			return err
 		} else if !coach {
@@ -1100,15 +1095,6 @@ func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 			return err
 		}
 	}
-	alternative := ""
-	if state == Requested || state == Waitlisted {
-		alternative = req.GetAlternativeOfferingId()
-		if alternative != "" {
-			if err := checkAlternative(ctx, tx, catalog.Day(now), student, req.GetOfferingId(), alternative); err != nil {
-				return err
-			}
-		}
-	}
 	// What came with a copy is not in `active` for the family: her own pick of the offering takes its row, and is hers from now on.
 	if !staff {
 		if _, err := tx.Exec(ctx, `SELECT enrolment_picked($1::uuid, $2::uuid)`, planID, req.GetOfferingId()); err != nil {
@@ -1116,21 +1102,20 @@ func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, alternative_offering_id, draw_position, trial,
+		INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, draw_position, trial,
 		                        entered_by, decided_by, decided_at, decision_comment, accepted_causes, created_at, updated_at)
-		VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), NULLIF($6, '')::uuid, NULLIF($7, 0), $8, NULLIF($11::text, '')::uuid,
-		        NULLIF($12::text, '')::uuid, CASE WHEN $12::text <> '' THEN $9::timestamptz END, NULLIF($13::text, ''), CASE WHEN $12::text <> '' THEN $14::text[] END, $9, $9)
+		VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), NULLIF($6, 0), $7, NULLIF($10::text, '')::uuid,
+		        NULLIF($11::text, '')::uuid, CASE WHEN $11::text <> '' THEN $8::timestamptz END, NULLIF($12::text, ''), CASE WHEN $11::text <> '' THEN $13::text[] END, $8, $8)
 		ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = EXCLUDED.trial,
-		       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
-		       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
+		       student_note = EXCLUDED.student_note, draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
 		       override_reason = NULL, override_by = NULL, override_at = NULL,
-		       accepted_causes = CASE WHEN $10 THEN enrolments.accepted_causes ELSE EXCLUDED.accepted_causes END,
+		       accepted_causes = CASE WHEN $9 THEN enrolments.accepted_causes ELSE EXCLUDED.accepted_causes END,
 		       entered_by = EXCLUDED.entered_by,
-		       decided_by = CASE WHEN $10 THEN enrolments.decided_by ELSE EXCLUDED.decided_by END,
-		       decided_at = CASE WHEN $10 THEN enrolments.decided_at ELSE EXCLUDED.decided_at END,
-		       decision_comment = CASE WHEN $10 THEN enrolments.decision_comment ELSE EXCLUDED.decision_comment END,
+		       decided_by = CASE WHEN $9 THEN enrolments.decided_by ELSE EXCLUDED.decided_by END,
+		       decided_at = CASE WHEN $9 THEN enrolments.decided_at ELSE EXCLUDED.decided_at END,
+		       decision_comment = CASE WHEN $9 THEN enrolments.decision_comment ELSE EXCLUDED.decision_comment END,
 		       quiet = false, updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
-		planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now, keep,
+		planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, position, req.GetTrial(), now, keep,
 		enteredBy, decidedBy, comment, standing.stored()); err != nil {
 		return err
 	}

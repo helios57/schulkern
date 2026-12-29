@@ -83,7 +83,6 @@ async function jonasHoldsGeo2(server: Server, mail: Mail, newPage: () => Promise
         offeringId: w.world.offerings['geo2']!,
         replaceEnrolmentId: '',
         studentNote: '',
-        alternativeOfferingId: '',
         trial: false,
       }),
     ),

@@ -153,7 +153,6 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
           replaceEnrolmentId: '',
           studentNote: '',
           trial: false,
-          alternativeOfferingId: '',
         }),
       );
       expect(saved.enrolment!.offeringId).toBe(target);

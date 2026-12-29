@@ -97,7 +97,6 @@ test.describe('UJ-15 a guardian and a child with a login', () => {
               offeringId: world.offerings['sport']!,
               replaceEnrolmentId: '',
               studentNote: '',
-              alternativeOfferingId: '',
               trial: false,
             }),
           ),

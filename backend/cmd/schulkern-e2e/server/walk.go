@@ -632,7 +632,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"id": {w.mael, w.sandra, w.retoGuardian, lukasID, offering, module, class, written.Id}, "ids": {w.mael, w.sandra}, "person_id": {w.mael, w.sandra, w.sandraUser},
 		"user_id": {w.sandraUser, lukasID}, "user_ids": {w.sandraUser}, "add_user_ids": {lukasID}, "remove_user_ids": {lukasID}, "guardian_id": {w.sandra}, "guardian_ids": {w.sandra}, "overwrite_ids": {}, "guardian_user_id": {w.sandraUser}, "target_id": student,
 		"for_user_id": {"", w.sandraUser}, "also_student_ids": student,
-		"epoch_id": {epoch}, "source_epoch_id": {epoch}, "target_epoch_id": {epoch}, "offering_id": {offering, personal}, "alternative_offering_id": {""}, "target_offering_id": {personal},
+		"epoch_id": {epoch}, "source_epoch_id": {epoch}, "target_epoch_id": {epoch}, "offering_id": {offering, personal}, "target_offering_id": {personal},
 		"duty_id": append([]string{offering, personal}, one(`SELECT appointment_id::text FROM coaching_appointments WHERE note = 'ZMARKCOACH'`)...), "teacher_ids": {lukasID}, "replaced_id": {lukasID},
 		"linked_offering_ids": {offering}, "module_id": {module}, "enrolment_id": {enrolled.Enrolment.Id},
 		"replace_enrolment_id": {""}, "instead_enrolment_id": {enrolled.Enrolment.Id}, "enrolment_ids": {enrolled.Enrolment.Id}, "appointment_id": one(`SELECT appointment_id::text FROM coaching_appointments WHERE note = 'ZMARKCOACH'`),

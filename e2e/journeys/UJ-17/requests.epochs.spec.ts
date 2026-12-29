@@ -13,7 +13,7 @@ import { JOURNEY_DAY, searchWorld } from '../../fixtures/planner';
 import { askForPlace, askToRemove, decideRaw, enrolmentIn, requestsOf } from '../../fixtures/requests';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
-import { moduleId, moveWindow, offer } from '../../fixtures/warnings';
+import { moveWindow } from '../../fixtures/warnings';
 import { enrolAllFor, enrolFor, guardianAccepts, studentIds } from '../../fixtures/week';
 
 // UJ-17.S41 (slice 2D.5): a place freed by an approved removal goes to the first on the waitlist.
@@ -294,22 +294,20 @@ test.describe('UJ-17 the school admin decides requests', () => {
     expect(await decideRaw(w.office, server, w.place, true, 'Doch')).toBe(`${GrpcStatus.FAILED_PRECONDITION}:decided`);
     expect(await enrolmentIn(w.office, server, w.lara, w.robotik)).toBeUndefined();
   });
-  test('a place freed by an approved removal promotes the first on the waitlist in the same step: she sees it live and leaves Töpfern, the waitlist moves up, the decider is not told @UJ-17.S41', async ({
+  test('a place freed by an approved removal promotes the first on the waitlist in the same step: she sees it live, the waitlist moves up, the decider is not told @UJ-17.S41', async ({
     page,
     server,
     mail,
     newPage,
     shot,
   }) => {
-    let toepfern = '';
-    // The teachers of both offerings and the coaches of the eleven sign in first: the offerings made below send them notices,
+    // The teacher of the offering and the coaches of the eleven sign in first: the offerings made below send them notices,
     // and the sign-in link must be their only new mail.
     await server.clock.set(JOURNEY_DAY);
     await server.quiesce();
     const staffPages = new Map<string, Page>();
     for (const name of new Set([
       'Simon Hunziker',
-      'Ruth Ammann',
       ...loginStudents()
         .slice(0, 11)
         .map((s) => s.coach || s.classTeacher),
@@ -321,22 +319,7 @@ test.describe('UJ-17 the school admin decides requests', () => {
       staffPages.set(name, staffPage);
     }
     // Everyone signs in with the link alone before anything is sent that could land between a mail count and a link.
-    const { world, asked } = await askedForRobotik(
-      page,
-      newPage,
-      server,
-      mail,
-      async (admin, w) => {
-        toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
-          epochId: w.epoch,
-          weekday: 2,
-          firstWindow: 4,
-          lastWindow: 4,
-        });
-        return toepfern;
-      },
-      { byLink: true },
-    );
+    const { world, asked } = await askedForRobotik(page, newPage, server, mail, undefined, { byLink: true });
     await windowCloses(server);
     // Three days have passed since the sign-ins: a page load renews a session before a raw client asks for a ticket.
     await useSession(page, 'karin');
@@ -347,14 +330,13 @@ test.describe('UJ-17 the school admin decides requests', () => {
     expect(waiting).toHaveLength(3);
     const first = asked.find((a) => a.student.name === waiting[0])!;
     const leaving = asked.find((a) => !waiting.includes(a.student.name))!;
-    // The draw put the three into Töpfern, the alternative they named.
     await first.page.goto('/plan');
     const option = (title: string) =>
       first.page
         .locator('[data-e2e="plan.cell"][data-day="2"][data-window="4"]')
         .getByTestId('plan.option')
         .filter({ has: first.page.getByTestId('plan.option.title').getByText(title, { exact: true }) });
-    await expect(option('Töpfern')).toHaveAttribute('aria-checked', 'true');
+    await expect(option('Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Warteliste');
     await server.quiesce();
     const draws = async () =>
       (await mail.to(first.student.email)).filter((m) => m.text.includes('Ergebnis der Ziehung')).length;
@@ -370,9 +352,8 @@ test.describe('UJ-17 the school admin decides requests', () => {
     await coachPage.goto('/');
     expect(await decideRaw(coachPage, server, request, true, 'Im Coaching besprochen')).toBe('OK');
 
-    // The first on the waitlist is confirmed and sees it live; she left Töpfern; the waitlist moves up by one.
+    // The first on the waitlist is confirmed and sees it live; the waitlist moves up by one.
     await expect(option('Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Bestätigt');
-    await expect(option('Töpfern')).toHaveAttribute('aria-checked', 'false');
     await shot('UJ-17.S41', 'MyWeek', first.page);
     await page.goto(`/modules/offerings/${robotik}`);
     await expect(page.getByTestId('offeringDetail.confirmed')).toHaveText('8 / 8');
@@ -383,15 +364,11 @@ test.describe('UJ-17 the school admin decides requests', () => {
     ]);
     await server.quiesce();
     expect(await draws()).toBe(before + 1);
-    // The teachers of both offerings are told (Robotik-Labor: Simon Hunziker, Töpfern: Ruth Ammann); the coach who decided is not.
-    const promoted = `${first.student.name} ist von der Warteliste in «Robotik-Labor» nachgerückt.`;
-    for (const name of ['Simon Hunziker', 'Ruth Ammann']) {
-      expect(
-        (await noticeTexts(staffPages.get(name)!)).filter((x) => x.includes('nachgerückt')),
-        name,
-      ).toEqual([promoted]);
-    }
-    if (coachName !== 'Simon Hunziker' && coachName !== 'Ruth Ammann') {
+    // The teacher of the offering is told; the coach who decided is not.
+    expect((await noticeTexts(staffPages.get('Simon Hunziker')!)).filter((x) => x.includes('nachgerückt'))).toEqual([
+      `${first.student.name} ist von der Warteliste in «Robotik-Labor» nachgerückt.`,
+    ]);
+    if (coachName !== 'Simon Hunziker') {
       await openNotices(coachPage);
       await expect(coachPage.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
     }

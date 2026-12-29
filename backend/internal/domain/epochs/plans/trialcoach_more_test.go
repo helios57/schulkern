@@ -307,7 +307,7 @@ func TestTrialCoach_failingWritesOfRemovals(t *testing.T) {
 	}
 }
 
-// A student's own conversion with a wrong alternative or a failing write is refused or INTERNAL and leaves the trial as it was.
+// A student's own conversion with a failing write is INTERNAL and leaves the trial as it was.
 func TestTrial_conversionFailures(t *testing.T) {
 	t.Parallel()
 	w := decideSite(t, 5)
@@ -315,9 +315,6 @@ func TestTrial_conversionFailures(t *testing.T) {
 	tried, err := w.trial(student, w.offering, "")
 	if err != nil {
 		t.Fatal(err)
-	}
-	if _, err := w.svc.ConvertTrial(student, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), EnrolmentId: tried.Enrolment.Id, AlternativeOfferingId: key()}); code(err) != codes.InvalidArgument {
-		t.Fatalf("a wrong alternative: %v", err)
 	}
 	// A submitted plan: the student's change returns it to a draft and tells the coach, which can fail too.
 	if _, err := w.svc.SubmitPlan(student, &epochsv1.SubmitPlanRequest{IdempotencyKey: key()}); err != nil {

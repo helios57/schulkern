@@ -135,7 +135,7 @@ a{color:inherit}
             </li>
           </sc-for>
         </ol>
-        <p class="sk-xs sk-muted" style="margin: 0">Das Los entscheidet pro Angebot; die Reihenfolge ist nachvollziehbar gespeichert. Wer keinen Platz erhält, bleibt auf der Warteliste und rückt nach, sobald ein Platz frei wird. Nichts wird automatisch zugeteilt, ausser dem selbst gewählten Ersatz.</p>
+        <p class="sk-xs sk-muted" style="margin: 0">Das Los entscheidet pro Angebot; die Reihenfolge ist nachvollziehbar gespeichert. Wer keinen Platz erhält, bleibt auf der Warteliste und rückt nach, sobald ein Platz frei wird. Nichts wird automatisch zugeteilt.</p>
         <div style="display: flex; flex-direction: column; gap: 6px">
           <div class="sk-actions">
             <a href="OfferingDetail.dc.html" class="sk-btn">{{detailLabel}}</a>
@@ -190,7 +190,7 @@ class Component extends DCLogic {
     const dr = (pos, name, cls, next) => ({
       pos: pos, name: name, cls: cls, won: drawn && !next, lost: drawn && !!next,
       wonLabel: drawn ? 'Bestätigt' : 'Platz',
-      next: next ? (drawn ? 'Warteliste · ' + next : (next === 'an Coach' ? 'an Coach' : 'Ersatz: ' + next)) : '',
+      next: next ? (drawn ? 'Warteliste · ' + next : next) : '',
       rankCls: next ? 'sk-rank sk-rank--soft' : 'sk-rank'
     });
     return {
@@ -224,10 +224,10 @@ class Component extends DCLogic {
       draw: [
         dr(1, 'Olivia Nyffeler', 'OS 8'), dr(2, 'Sofia Berisha', 'OS 9'), dr(3, 'David Gashi', 'OS 8'), dr(4, 'Yara Sommer', 'OS 8'),
         dr(5, 'Finn Gerber', 'OS 8'), dr(6, 'Emma Vogel', '6. Klasse'), dr(7, 'Valentin Sigrist', 'OS 8'), dr(8, 'Matteo Lombardi', 'OS 9'),
-        dr(9, 'Jonas Flury', 'OS 9', 'Töpfern'), dr(10, 'Lara Wenger', 'OS 7', 'Töpfern'), dr(11, 'Luca Bianchi', 'OS 8', 'an Coach')
+        dr(9, 'Jonas Flury', 'OS 9', 'an Coach'), dr(10, 'Lara Wenger', 'OS 7', 'an Coach'), dr(11, 'Luca Bianchi', 'OS 8', 'an Coach')
       ].map((d) => (drawn ? d : Object.assign({}, d, { pos: '–', rankCls: 'sk-rank sk-rank--soft' }))).sort((a, b) => (drawn ? a.pos - b.pos : a.name.split(' ').pop().localeCompare(b.name.split(' ').pop()))),
       detailLabel: drawn ? 'Zum Angebot' : 'Platz zusätzlich vergeben',
-      drawStatus: drawn ? '8 bestätigt, 2 in den Ersatz Töpfern verschoben, 1 beim Coach. Alle sind informiert.' : 'Gezogen wird von selbst, wenn das Einschreibefenster schliesst. Bis dahin steht hier nur, wer angefragt hat, nach Namen geordnet; eine Reihenfolge gibt es erst mit der Ziehung.'
+      drawStatus: drawn ? '8 bestätigt, 3 beim Coach. Alle sind informiert.' : 'Gezogen wird von selbst, wenn das Einschreibefenster schliesst. Bis dahin steht hier nur, wer angefragt hat, nach Namen geordnet; eine Reihenfolge gibt es erst mit der Ziehung.'
     };
   }
 }

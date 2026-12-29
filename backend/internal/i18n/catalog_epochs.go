@@ -74,8 +74,6 @@ const (
 	NoticeDrawConfirmed     Key = "notice.draw_confirmed"
 	NoticeDrawWaitlistedOwn Key = "notice.draw_waitlisted_own"
 	NoticeDrawWaitlisted    Key = "notice.draw_waitlisted"
-	NoticeDrawMovedOwn      Key = "notice.draw_moved_own"
-	NoticeDrawMoved         Key = "notice.draw_moved"
 	NoticeDrawUnplaced      Key = "notice.draw_unplaced"
 	// The office put a student over the maximum of an offering (slice 2B.6;
 	// UJ-17.E37, S45): the topic and the notices to the student herself ("Own") and to the others, which
@@ -213,9 +211,7 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeDrawConfirmed:                "{student} hat bei der Ziehung einen Platz in «{module}» bekommen.",
 			NoticeDrawWaitlistedOwn:            "Du bist bei der Ziehung auf der Warteliste von «{module}».",
 			NoticeDrawWaitlisted:               "{student} ist bei der Ziehung auf der Warteliste von «{module}».",
-			NoticeDrawMovedOwn:                 "Du bist bei der Ziehung auf der Warteliste von «{module}» und stattdessen in «{alt}» eingeschrieben.",
-			NoticeDrawMoved:                    "{student} ist bei der Ziehung auf der Warteliste von «{module}» und stattdessen in «{alt}» eingeschrieben.",
-			NoticeDrawUnplaced:                 "{student} hat bei der Ziehung keinen Platz in «{module}» bekommen und keinen Ersatz.",
+			NoticeDrawUnplaced:                 "{student} hat bei der Ziehung keinen Platz in «{module}» bekommen.",
 			GradeNamePlaygroup:                 "Spielgruppe",
 			GradeNameKindergarten:              "Kindergarten",
 			GradeNamePrimary:                   "{n}. Klasse",
@@ -324,9 +320,7 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeDrawConfirmed:                "{student} a obtenu une place dans « {module} » lors du tirage.",
 			NoticeDrawWaitlistedOwn:            "Tu es sur la liste d'attente de « {module} » après le tirage.",
 			NoticeDrawWaitlisted:               "{student} est sur la liste d'attente de « {module} » après le tirage.",
-			NoticeDrawMovedOwn:                 "Tu es sur la liste d'attente de « {module} » et inscrit à « {alt} » à la place.",
-			NoticeDrawMoved:                    "{student} est sur la liste d'attente de « {module} » et inscrit à « {alt} » à la place.",
-			NoticeDrawUnplaced:                 "{student} n'a pas obtenu de place dans « {module} » lors du tirage et n'a pas de remplacement.",
+			NoticeDrawUnplaced:                 "{student} n'a pas obtenu de place dans « {module} » lors du tirage.",
 			GradeNamePlaygroup:                 "Groupe de jeu",
 			GradeNameKindergarten:              "École enfantine",
 			GradeNamePrimary:                   "{n}e classe",
@@ -435,9 +429,7 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeDrawConfirmed:                "{student} ha ottenuto un posto in «{module}» al sorteggio.",
 			NoticeDrawWaitlistedOwn:            "Sei in lista d'attesa per «{module}» dopo il sorteggio.",
 			NoticeDrawWaitlisted:               "{student} è in lista d'attesa per «{module}» dopo il sorteggio.",
-			NoticeDrawMovedOwn:                 "Sei in lista d'attesa per «{module}» e iscritto a «{alt}» al suo posto.",
-			NoticeDrawMoved:                    "{student} è in lista d'attesa per «{module}» e iscritto a «{alt}» al suo posto.",
-			NoticeDrawUnplaced:                 "{student} non ha ottenuto un posto in «{module}» al sorteggio e non ha un sostituto.",
+			NoticeDrawUnplaced:                 "{student} non ha ottenuto un posto in «{module}» al sorteggio.",
 			GradeNamePlaygroup:                 "Gruppo di gioco",
 			GradeNameKindergarten:              "Scuola dell'infanzia",
 			GradeNamePrimary:                   "{n}a classe",
@@ -546,9 +538,7 @@ func epochsCatalogs() map[Locale]map[Key]string {
 			NoticeDrawConfirmed:                "{student} got a place in “{module}” in the draw.",
 			NoticeDrawWaitlistedOwn:            "You are on the waitlist of “{module}” after the draw.",
 			NoticeDrawWaitlisted:               "{student} is on the waitlist of “{module}” after the draw.",
-			NoticeDrawMovedOwn:                 "You are on the waitlist of “{module}” and enrolled in “{alt}” instead.",
-			NoticeDrawMoved:                    "{student} is on the waitlist of “{module}” and enrolled in “{alt}” instead.",
-			NoticeDrawUnplaced:                 "{student} got no place in “{module}” in the draw and has no alternative.",
+			NoticeDrawUnplaced:                 "{student} got no place in “{module}” in the draw.",
 			GradeNamePlaygroup:                 "Playgroup",
 			GradeNameKindergarten:              "Kindergarten",
 			GradeNamePrimary:                   "Grade {n}",

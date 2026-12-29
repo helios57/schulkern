@@ -74,7 +74,6 @@ export async function enrolWithNote(page: Page, server: Server, offeringId: stri
         offeringId,
         replaceEnrolmentId: '',
         studentNote: note,
-        alternativeOfferingId: '',
         trial: false,
       }),
     );
@@ -94,7 +93,6 @@ export async function tryOut(page: Page, server: Server, offeringId: string): Pr
         offeringId,
         replaceEnrolmentId: '',
         studentNote: '',
-        alternativeOfferingId: '',
         trial: true,
       }),
     );

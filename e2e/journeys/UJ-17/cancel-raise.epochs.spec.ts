@@ -4,15 +4,13 @@ import { AccountServiceDefinition } from '../../../frontend/src/gen/schulkern/ac
 import { expect, test } from '../../fixtures';
 import { BEN, STEFAN, student } from '../../fixtures/behalf';
 import { withRpc, writeOfferings } from '../../fixtures/catalog';
-import { NORA } from '../../fixtures/coach';
 import { ELIN, openNotices } from '../../fixtures/decide';
 import { askedForRobotik, loginStudents, windowCloses } from '../../fixtures/enrol-admin';
 import { signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
 import type { Mail } from '../../fixtures/mail';
-import { JOURNEY_DAY, noraAccepts } from '../../fixtures/planner';
+import { JOURNEY_DAY } from '../../fixtures/planner';
 import { seed } from '../../fixtures/seed';
-import { epochOf, moduleId, offer, studentId } from '../../fixtures/warnings';
-import { enrolFor, showEpoch2, studentIds, weekCell } from '../../fixtures/week';
+import { enrolFor, studentIds } from '../../fixtures/week';
 
 // UJ-17.S40, E18 and E43: the school admin cancels an offering with enrolments and raises a maximum after the draw (slice 2D.3, feature epochs, boards Enrolments, OfferingDetail, Planner,
 // MyWeek, TeacherModule and OfferingEdit). Karin uses the session the setup project signed in for real; the others
@@ -244,46 +242,28 @@ test.describe('UJ-17 cancel and move', () => {
     await expect(rows.getByTestId('audit.action.chip')).toHaveText('Ausnahme');
   });
 
-  test('Robotik-Labor after the draw gets 10 places instead of 8: the first two on the waitlist move up, leave Töpfern and are told with their family, coach and teachers, nobody else @UJ-17.E43', async ({
+  test('Robotik-Labor after the draw gets 10 places instead of 8: the first two on the waitlist move up and are told with their family, coach and teacher, nobody else @UJ-17.E43', async ({
     page,
     server,
     mail,
     newPage,
     shot,
   }) => {
-    // Everybody names Töpfern (Tue W4, Ruth Ammann, no maximum) as the alternative; the draw puts the three who
-    // wait for Robotik-Labor into it.
-    let toepfern = '';
     await server.clock.set(JOURNEY_DAY);
     await server.quiesce();
-    // Those told besides the student: her first guardian with an account, her coach, Simon Hunziker (Robotik-Labor)
-    // and Ruth Ammann (Töpfern, the alternative left, as in UJ-17.S41), each signed in before the change. The staff
-    // who need their second factor (the two teachers and every coach of the eleven but Lukas Meier, who has his
-    // stored session) sign in while the students ask, one page each, also when a coach is one of the teachers; the
+    // Those told besides the student: her first guardian with an account, her coach and Simon Hunziker (Robotik-Labor),
+    // each signed in before the change. The staff
+    // who need their second factor (the teacher and every coach of the eleven but Lukas Meier, who has his
+    // stored session) sign in while the students ask, one page each, also when a coach is the teacher; the
     // students sign in with the link alone, all at once: the step tests none of their sign-in screens.
-    const staffNames = new Set(['Simon Hunziker', 'Ruth Ammann']);
+    const staffNames = new Set(['Simon Hunziker']);
     for (const s of loginStudents().slice(0, 11)) if (s.coach !== 'Lukas Meier') staffNames.add(s.coach);
     const staffPages = new Map<string, Page>();
     for (const name of staffNames) staffPages.set(name, await newPage());
     // Signed in before any offering exists: an offering queues a neutral email to its teacher, which must not land
     // between the count of a person's mails and the sign-in link.
     await Promise.all([...staffPages].map(([name, staffPage]) => signIn(staffPage, server, mail, staff(name).email)));
-    const { world, asked } = await askedForRobotik(
-      page,
-      newPage,
-      server,
-      mail,
-      async (admin, w) => {
-        toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
-          epochId: w.epoch,
-          weekday: 2,
-          firstWindow: 4,
-          lastWindow: 4,
-        });
-        return toepfern;
-      },
-      { byLink: true },
-    );
+    const { world, asked } = await askedForRobotik(page, newPage, server, mail, undefined, { byLink: true });
     await windowCloses(server);
     const robotik = world.offerings['robotik']!;
     await page.goto(`/modules/offerings/${robotik}`);
@@ -301,7 +281,6 @@ test.describe('UJ-17 cancel and move', () => {
     const refreshed = [...staffPages].filter(([name]) => name !== 'Lukas Meier');
     const coaches = new Map([first!, second!].map((a) => [a.student.coach, staffPages.get(a.student.coach)!]));
     const simon = staffPages.get('Simon Hunziker')!;
-    const ruth = staffPages.get('Ruth Ammann')!;
     await Promise.all([
       ...refreshed.map(async ([name, staffPage]) => {
         expect((await staffPage.request.post('/auth/refresh')).status(), `${name}: the session is renewed`).toBe(200);
@@ -311,17 +290,12 @@ test.describe('UJ-17 cancel and move', () => {
       ),
       ...(lukasPage ? [useSession(lukasPage, 'lukas')] : []),
       useSession(page, 'karin'),
-      // The draw put the three into Töpfern, the alternative they named.
-      ...[first!, second!, third!].map(async (a) => {
-        await a.page.goto('/plan');
-        await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
-      }),
     ]);
     await server.quiesce();
-    // Whoever is told of a promotion also has its neutral email: the student, her guardian, her coach and the two teachers.
+    // Whoever is told of a promotion also has its neutral email: the student, her guardian, her coach and the teacher.
     const expected = new Map<string, number>();
     for (const a of [first!, second!]) {
-      for (const email of new Set([...familyEmails(a.student), simonEmail(), staff('Ruth Ammann').email])) {
+      for (const email of new Set([...familyEmails(a.student), simonEmail()])) {
         expected.set(email, (expected.get(email) ?? 0) + 1);
       }
     }
@@ -353,23 +327,21 @@ test.describe('UJ-17 cancel and move', () => {
     ).toHaveCount(1);
     await shot('UJ-17.E43', 'OfferingDetail');
 
-    // They left Töpfern, the alternative the draw gave them; the third is still in it, as she waits in Robotik-Labor.
+    // The two see it in their plan; the third still waits.
     await Promise.all([
       ...[first!, second!].map(async (a) => {
         await a.page.goto('/plan');
         await expect(planOption(a.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Bestätigt');
-        await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'false');
       }),
       (async () => {
         await third!.page.goto('/plan');
-        await expect(planOption(third!.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
         await expect(planOption(third!.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText(
           'Warteliste',
         );
       })(),
     ]);
 
-    // Each promoted student, her family, her coach and the teachers have the notice of a promotion, once each; the
+    // Each promoted student, her family, her coach and the teacher have the notice of a promotion, once each; the
     // third student and Karin, who raised it, are told nothing. The step names no Notifications screen, so the
     // lists are read through their RPC, all at once, after the outbox is drained.
     await server.quiesce();
@@ -380,9 +352,9 @@ test.describe('UJ-17 cancel and move', () => {
         [a.student.name, a.page, ['Du bist von der Warteliste in «Robotik-Labor» nachgerückt.']],
         [`${a.student.name}: guardian`, family.get(a.student.name)!, [moved(a.student.firstName)]],
       ]),
-      // A coach who is also one of the two teachers is judged as the teacher (both notices) below.
+      // A coach who is also the teacher is judged as the teacher (both notices) below.
       ...[...coaches]
-        .filter(([coach]) => coach !== 'Simon Hunziker' && coach !== 'Ruth Ammann')
+        .filter(([coach]) => coach !== 'Simon Hunziker')
         .map(([coach, coachPage]): [string, Page, string[]] => [
           coach,
           coachPage,
@@ -392,7 +364,6 @@ test.describe('UJ-17 cancel and move', () => {
             .sort(),
         ]),
       ['Simon Hunziker', simon, both],
-      ['Ruth Ammann', ruth, both],
       [third!.student.name, third!.page, []],
       [seed.people.karin.name, page, []],
     ];

@@ -411,7 +411,7 @@ func (a *AdminService) saveOne(ctx context.Context, tx pgx.Tx, p session.Princip
 			        CASE WHEN $5 <> '' THEN $6::timestamptz END, NULLIF($8, ''), $6, $6, $9)`, pu.plan, l.id, warnings, p.UserID, why, now, state, note, pu.quiet)
 	} else {
 		_, err = tx.Exec(ctx, `
-			UPDATE enrolments SET status = $6, warnings = $2, trial = false, quiet = $8, student_note = NULLIF($7, ''), alternative_offering_id = NULL,
+			UPDATE enrolments SET status = $6, warnings = $2, trial = false, quiet = $8, student_note = NULLIF($7, ''),
 			       draw_position = NULL, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
 			       decision_comment = NULL, entered_by = $3::uuid, override_reason = NULLIF($4, ''),
 			       override_by = CASE WHEN $4 <> '' THEN $3::uuid END, override_at = CASE WHEN $4 <> '' THEN $5::timestamptz END,

@@ -7,7 +7,6 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -28,12 +27,10 @@ import (
 
 // The draw (slice 2B.5; REQ-CUST-ACAD-009; UJ-15.S10, UJ-02.S16, E11; DATA-MODEL §4, "Places"): one job
 // at the close of an epoch's enrolment window, in one transaction, with no RPC to start, preview or
-// repeat it. Step 1, for every limited released offering without a draw_runs row, in the order of
+// repeat it. For every limited released offering without a draw_runs row, in the order of
 // their ID: when the requests fit the free places they are all CONFIRMED without a lottery and without a
 // draw_runs row; otherwise the REQUESTED enrolments are ordered by sha256(seed ‖ offering_id ‖ student_id), the free
-// places go to the first ones, the others are WAITLISTED in that order. Step 2, for the waitlisted
-// enrolments in the order (offering ID, lottery position): the student moves to the alternative she
-// named when it has a free place; otherwise her coach is told. The result is told to the family.
+// places go to the first ones, the others are WAITLISTED in that order and their coaches are told. The result is told to the family.
 
 // The notices of the draw: the result to the student and her guardians, a student left without a place
 // to her coach.
@@ -46,7 +43,6 @@ const (
 const (
 	outcomeConfirmed  = "confirmed"
 	outcomeWaitlisted = "waitlisted"
-	outcomeMoved      = "moved"
 )
 
 // Lottery orders students for one offering: by sha256(seed ‖ offering ID ‖ student ID), the seed as
@@ -72,7 +68,7 @@ func idBytes(id string) []byte {
 
 // request is a REQUESTED enrolment in the draw of an offering.
 type request struct {
-	enrolment, student, alternative string
+	enrolment, student string
 }
 
 // limited is a limited offering of the draw.
@@ -80,12 +76,6 @@ type limited struct {
 	id, title, personal, module string
 	max                         int
 	version                     int64
-}
-
-// waitlisted is a student the draw left without a place, with the run that decided it.
-type waitlisted struct {
-	request
-	offering, run string
 }
 
 // DrawJob is the handler of catalog.JobDraw. A job for a window that was moved since, or one that has
@@ -147,21 +137,18 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 	if err != nil {
 		return err
 	}
-	titles := map[string]string{}
-	var lost []waitlisted
 	b := notify.NewBatch("", now)
 	touched := map[string]limited{}
 	for _, o := range todo {
-		titles[o.id] = o.title
 		reqRows, err := tx.Query(ctx, `
-			SELECT en.enrolment_id::text, pl.student_id::text, coalesce(en.alternative_offering_id::text, '')
+			SELECT en.enrolment_id::text, pl.student_id::text
 			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			WHERE en.offering_id = $1::uuid AND en.status = 'REQUESTED' ORDER BY en.enrolment_id FOR UPDATE OF en`, o.id)
 		if err != nil {
 			return err
 		}
 		reqs, err := pgx.CollectRows(reqRows, func(r pgx.CollectableRow) (q request, err error) {
-			err = r.Scan(&q.enrolment, &q.student, &q.alternative)
+			err = r.Scan(&q.enrolment, &q.student)
 			return q, err
 		})
 		if err != nil {
@@ -213,55 +200,24 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 		}
 		for i, st := range order {
 			q := byStudent[st]
-			state, outcome := Confirmed, outcomeConfirmed
+			state := Confirmed
 			if i >= places {
-				state, outcome = Waitlisted, outcomeWaitlisted
-				lost = append(lost, waitlisted{request: q, offering: o.id, run: run})
+				state = Waitlisted
 			}
 			if _, err := tx.Exec(ctx, `
 				UPDATE enrolments SET status = $2, draw_run_id = $3::uuid, draw_position = $4, updated_at = $5, row_version = row_version + 1
 				WHERE enrolment_id = $1::uuid`, q.enrolment, state, run, i+1, now); err != nil {
 				return err
 			}
-			if outcome == outcomeConfirmed {
-				if err := s.tellFamily(ctx, tx, b, now, st, o.id, outcome, o.title, ""); err != nil {
-					return err
-				}
+			tell := s.tellPlaced
+			if state == Waitlisted {
+				tell = s.tellUnplaced
+			}
+			if err := tell(ctx, tx, b, now, st, o.id, o.title); err != nil {
+				return err
 			}
 		}
 		touched[o.id] = o
-	}
-
-	// Step 2: the waitlisted move to the alternative they named, in the order of the offerings and the
-	// lottery; a student without a place there is listed for her coach.
-	slices.SortStableFunc(lost, func(a, c waitlisted) int { return strings.Compare(a.offering, c.offering) })
-	movedTo := map[string][]string{}
-	for _, w := range lost {
-		title := titles[w.offering]
-		moved, altTitle, err := s.moveToAlternative(ctx, tx, now, w)
-		if err != nil {
-			return err
-		}
-		if moved {
-			movedTo[w.run] = append(movedTo[w.run], altTitle)
-			if err := s.tellFamily(ctx, tx, b, now, w.student, w.offering, outcomeMoved, title, altTitle); err != nil {
-				return err
-			}
-			continue
-		}
-		if err := s.tellUnplaced(ctx, tx, b, now, w.student, w.offering, title); err != nil {
-			return err
-		}
-	}
-
-	// The run keeps how many it moved and where to: the status line of the offering is this snapshot, whatever
-	// happens to the moved enrolments later.
-	for run, alts := range movedTo {
-		slices.Sort(alts)
-		if _, err := tx.Exec(ctx, `UPDATE draw_runs SET moved = $2, moved_to = $3 WHERE draw_run_id = $1::uuid`,
-			run, len(alts), slices.Compact(slices.Clone(alts))); err != nil {
-			return err
-		}
 	}
 
 	// The planners and offering pages of everyone who can see an offering load again.
@@ -271,49 +227,6 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 		}
 	}
 	return b.Close(ctx, tx)
-}
-
-// moveToAlternative enrols the waitlisted student in the alternative she named when it is a released
-// offering of the epoch she is not active in and has a free place (no maximum, or fewer confirmed than
-// the maximum). The enrolment on the waitlist stays, and the one in the alternative takes its place for the family too: hers when she chose it, unseen when
-// it came with a copy (REQ-CUST-ACAD-104), whatever a cancelled row of the alternative was. It reports the alternative's title.
-func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Time, w waitlisted) (bool, string, error) {
-	if w.alternative == "" {
-		return false, "", nil
-	}
-	var title, plan string
-	var max, taken int
-	var active bool
-	err := tx.QueryRow(ctx, `
-		SELECT m.title || coalesce(' · ' || a.group_label, ''), coalesce(a.max_participants, 0),
-		       (SELECT count(*) FROM enrolments c WHERE c.offering_id = a.offering_id AND c.status = 'CONFIRMED' AND NOT c.trial)::integer,
-		       pl.plan_id::text,
-		       EXISTS (SELECT 1 FROM enrolments x WHERE x.plan_id = pl.plan_id AND x.offering_id = a.offering_id AND x.status <> 'CANCELLED')
-		FROM module_offerings a JOIN modules m ON m.module_id = a.module_id
-		JOIN module_offerings o ON o.offering_id = $1::uuid
-		JOIN enrolments en ON en.enrolment_id = $2::uuid JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-		WHERE a.offering_id = $3::uuid AND a.status = 'RELEASED' AND a.epoch_id = o.epoch_id
-		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = pl.student_id)`,
-		w.offering, w.enrolment, w.alternative).Scan(&title, &max, &taken, &plan, &active)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, "", nil
-	}
-	if err != nil {
-		return false, "", err
-	}
-	if active || (max > 0 && taken >= max) {
-		return false, "", nil
-	}
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO enrolments (plan_id, offering_id, status, warnings, draw_run_id, created_at, updated_at, quiet)
-		SELECT $1::uuid, $2::uuid, 'CONFIRMED', '{}', $3::uuid, $4, $4, en.quiet FROM enrolments en WHERE en.enrolment_id = $5::uuid
-		ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = 'CONFIRMED', warnings = '{}', student_note = NULL, trial = false,
-		       quiet = EXCLUDED.quiet, cancelled_at = NULL, cancel_reason = NULL, draw_run_id = EXCLUDED.draw_run_id,
-		       draw_position = NULL, alternative_offering_id = NULL, updated_at = EXCLUDED.updated_at,
-		       row_version = enrolments.row_version + 1`, plan, w.alternative, w.run, now, w.enrolment); err != nil {
-		return false, "", err
-	}
-	return true, title, nil
 }
 
 // tellUnplaced tells the family that the draw put the student on the waitlist, and her coach that she has no place: the coach hears it once,
@@ -366,15 +279,15 @@ func (s *Service) hearsResult(ctx context.Context, tx pgx.Tx, now time.Time, stu
 	return []string{coach}, nil
 }
 
-// tellFamily writes the result of the draw to the student (when she has an account) and her guardians
-// (custody or academic view, not info-only), one notice each; the neutral email follows with the batch.
-func (s *Service) tellFamily(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, offering, outcome, title, alt string) error {
+// tellPlaced tells the student (when she has an account) and her guardians (custody or academic view, not info-only) that the draw gave
+// her a place, one notice each; the neutral email follows with the batch.
+func (s *Service) tellPlaced(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, offering, title string) error {
 	people, err := s.hearsResult(ctx, tx, now, student, offering)
 	if err != nil {
 		return err
 	}
 	_, err = b.Add(ctx, tx, notify.Notice{Kind: KindDrawResult, SubjectKind: notify.SubjectStudent, SubjectID: student,
-		Params: notify.Params{Before: outcome, After: title, Message: alt}}, people...)
+		Params: notify.Params{Before: outcomeConfirmed, After: title}}, people...)
 	return err
 }
 

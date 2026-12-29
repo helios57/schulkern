@@ -9,8 +9,7 @@ import (
 
 // Lock order of every command that changes a student's enrolments (DATA-MODEL §4, "Locks"): the
 // student's plan row first, then the offerings involved in offering_id order, then the enrolment rows.
-// Only a promotion locks a further offering later in the same transaction; a deadlock this leaves is
-// resolved by retrying the whole transaction (catalog.Retried).
+// A deadlock that is left is resolved by retrying the whole transaction (catalog.Retried).
 
 // lockOfferings locks the offerings in offering_id order (empty IDs are left out).
 func lockOfferings(ctx context.Context, tx pgx.Tx, ids ...string) error {

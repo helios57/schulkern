@@ -41,7 +41,7 @@ test.describe('UJ-15 a trial that nobody decided', () => {
       eleven.map(async (student) => {
         const page = await newPage();
         await signInByLink(page, server, mail, student.email);
-        await askFor(page, server, robotik, '');
+        await askFor(page, server, robotik);
       }),
     );
     const trying = await newPage();

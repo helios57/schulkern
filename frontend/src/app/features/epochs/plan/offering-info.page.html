@@ -221,35 +221,6 @@
           }
         </section>
       }
-      @if (showAlt()) {
-        <fieldset class="sk-card sk-vstack sk-oi-alt" data-e2e="info.alt">
-          <legend class="sk-h3">{{ i18n.t('plan.info.alt.title') }}</legend>
-          <label class="sk-check">
-            <input
-              type="radio"
-              name="oi-alt"
-              [checked]="alt() === ''"
-              [disabled]="busy()"
-              (change)="pickAlt('')"
-              data-e2e="info.alt.none"
-            /><span>{{ i18n.t('plan.info.alt.none') }}</span>
-          </label>
-          @for (a of alternatives(); track a.id) {
-            <label class="sk-check">
-              <input
-                type="radio"
-                name="oi-alt"
-                [checked]="alt() === a.id"
-                [disabled]="busy()"
-                (change)="pickAlt(a.id)"
-                data-e2e="info.alt.option"
-              /><span>{{ a.label }}</span>
-            </label>
-          }
-          <div class="sk-help">{{ i18n.t('plan.info.alt.help') }}</div>
-        </fieldset>
-      }
-
       <div class="sk-oi-act">
         @if (asks() || (!canAct() && !api.behalf() && !ended())) {
           <sk-who-enrols [closed]="asks()" [by]="i.enrolledBy" [coach]="i.coachUserId" [child]="child()" />

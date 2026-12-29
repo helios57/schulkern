@@ -174,7 +174,6 @@ export class CoachApi {
         idempotencyKey,
         studentId,
         enrolmentId,
-        alternativeOfferingId: '',
       }),
     );
   }

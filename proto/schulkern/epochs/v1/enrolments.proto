@@ -183,11 +183,8 @@ message Participant {
   bool after_draw = 10;
   // A trial enrolment (*Schnuppern*): no place, no draw, no completion.
   bool trial = 11;
-  // The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then
-  // the coach plans her window again).
-  string moved_to = 12;
   // The draw of this offering decided the enrolment (it is CONFIRMED or WAITLISTED by a draw run of this
-  // offering, not by an acceptance or a staff entry afterwards, and not by the draw of another offering).
+  // offering, not by an acceptance or a staff entry afterwards).
   bool drawn = 13;
 }
 
@@ -236,17 +233,12 @@ message GetOfferingEnrolmentsResponse {
   int64 draw_seed = 12;
 }
 
-// The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those
-// moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.
+// The counts of one draw run: the confirmed and the waitlisted (from draw_runs); the coaches of the waitlisted plan with them again.
 message DrawResult {
   // The number of students the draw confirmed.
   int32 confirmed = 1;
   // The number of students the draw put on the waitlist.
   int32 waitlisted = 2;
-  // The number of waitlisted students moved to the alternative they named.
-  int32 moved = 3;
-  // The titles of the alternatives they were moved to.
-  repeated string moved_to = 4;
 }
 
 // Enrols a student in a full offering over its maximum, with a reason.

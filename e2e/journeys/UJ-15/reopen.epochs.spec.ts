@@ -171,7 +171,6 @@ test.describe('UJ-15 a change returns the plan to a draft', () => {
             offeringId,
             replaceEnrolmentId: '',
             studentNote: '',
-            alternativeOfferingId: '',
             trial: false,
           }),
         );

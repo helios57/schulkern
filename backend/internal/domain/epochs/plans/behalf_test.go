@@ -136,13 +136,9 @@ func TestEnrolOnBehalf_rejectedAndTrialAndLimit(t *testing.T) {
 	if _, err := w.svc.Enrol(w.as(w.teacher), &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: w.student, OfferingId: w.offering}); code(err) != codes.PermissionDenied {
 		t.Fatalf("a teacher who does not coach her may not act for her: %v", err)
 	}
-	// A trial and an alternative stay with the student and her guardians.
+	// A trial stays with the student and her guardians.
 	if _, err := w.behalf(w.admin, w.offering, "", true); code(err) != codes.PermissionDenied {
 		t.Fatalf("a trial on behalf: %v", err)
-	}
-	if _, err := w.svc.Enrol(w.as(w.admin), &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: w.student, OfferingId: w.offering,
-		AlternativeOfferingId: "00000000-0000-0000-0000-000000000001"}); code(err) != codes.PermissionDenied {
-		t.Fatalf("an alternative on behalf: %v", err)
 	}
 	asked, err := w.behalf(w.admin, w.offering, "", false)
 	if err != nil || asked.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED {

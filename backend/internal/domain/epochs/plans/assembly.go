@@ -225,13 +225,12 @@ func DrawRenderers() map[string]notify.Renderer {
 			} else if v.Student.Sight.Guardian {
 				name = v.Student.FirstName
 			}
-			return i18n.T(l, key, map[string]string{"student": name, "module": v.Params.After, "alt": v.Params.Message, "actor": v.Params.Message, "epoch": v.Params.After, "other": v.Params.Subject}), true
+			return i18n.T(l, key, map[string]string{"student": name, "module": v.Params.After, "actor": v.Params.Message, "epoch": v.Params.After, "other": v.Params.Subject}), true
 		}
 	}
 	result := map[string]func(l i18n.Locale, v notify.View) (string, bool){
 		outcomeConfirmed:  pick(i18n.NoticeDrawConfirmedOwn, i18n.NoticeDrawConfirmed),
 		outcomeWaitlisted: pick(i18n.NoticeDrawWaitlistedOwn, i18n.NoticeDrawWaitlisted),
-		outcomeMoved:      pick(i18n.NoticeDrawMovedOwn, i18n.NoticeDrawMoved),
 	}
 	staff := map[string][2]i18n.Key{
 		outcomeOver: {i18n.NoticeStaffOverOwn, i18n.NoticeStaffOver},

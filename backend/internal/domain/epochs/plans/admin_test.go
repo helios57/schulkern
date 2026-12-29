@@ -404,7 +404,7 @@ func TestEnrol_readdedAfterDraw(t *testing.T) {
 	for _, q := range again.Waitlist {
 		if q.StudentId == lostID {
 			found = true
-			if !q.AfterDraw || q.Drawn || q.MovedTo != "" {
+			if !q.AfterDraw || q.Drawn {
 				t.Fatalf("a re-added student reads as drawn: %v", q)
 			}
 		}

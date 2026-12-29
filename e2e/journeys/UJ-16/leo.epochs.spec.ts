@@ -60,7 +60,6 @@ test.describe('UJ-16 the coach enrols a child without a login', () => {
             offeringId,
             replaceEnrolmentId: '',
             studentNote: '',
-            alternativeOfferingId: '',
             trial: false,
           }),
         );

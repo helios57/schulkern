@@ -51,7 +51,7 @@ interface WeekView {
  * student reads before she picks a module: the topic, where it sits in her plan, the module's texts, the
  * week programme with the current week marked, the rules as they apply to her (hints only), the places
  * and the one action. It loads again with every live change of the offerings. Warnings and decisions,
- * the alternative, the trial and the draw join with their slices.
+ * the trial and the draw join with their slices.
  */
 @Component({
   selector: 'sk-offering-info-page',
@@ -85,13 +85,11 @@ export class OfferingInfoPage {
   protected readonly done = signal<'' | 'enrolled'>('');
   /** What a removal or a pick took out of the plan, which the toast says. */
   protected readonly removed = signal<readonly string[]>([]);
-  /** The alternative picked for the place asked for ('' for *Kein Ersatz*). */
-  protected readonly alt = signal('');
   private asked = 0;
 
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
   protected readonly offering = computed(() => this.info()?.offering);
-  /** The enrolment window of the epoch is open: a place can be asked for and an alternative named. */
+  /** The enrolment window of the epoch is open: a place can be asked for. */
   protected readonly windowOpen = computed(() => takesEnrolments(this.info()?.epoch));
   /**
    * A pick is possible from the opening of the window until the epoch is over; after the window closed only for staff who decide,
@@ -188,7 +186,7 @@ export class OfferingInfoPage {
   protected readonly ownTime = computed(() => !!this.offering()?.fields?.ownStart);
   /**
    * *Schnuppern*: before the pick, while choosing is open and the student has no enrolment in it. Staff who act for the student leave
-   * the trial, the alternative and the conversion of a trial to her and her guardians, unless only the coach enrols her.
+   * the trial and the conversion of a trial to her and her guardians, unless only the coach enrols her.
    */
   protected readonly canTrial = computed(
     () => this.canPick() && this.forFamily() && !!this.info() && !this.info()?.enrolment && !this.info()?.rejected,
@@ -213,7 +211,7 @@ export class OfferingInfoPage {
   protected readonly child = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
   /** The caller may change the plan (the rule of the student's level, issue 423); until the answer is there nothing says otherwise. */
   protected readonly canAct = computed(() => this.info()?.canAct ?? true);
-  /** What else the family alone does (a trial, an alternative) is hers: of the family, or of the coach where only she enrols. */
+  /** What else the family alone does (a trial) is hers: of the family, or of the coach where only she enrols. */
   protected readonly forFamily = computed(
     () => !this.api.behalf() || this.info()?.enrolledBy === EnrolledBy.ENROLLED_BY_COACH,
   );
@@ -263,7 +261,7 @@ export class OfferingInfoPage {
     })),
   );
 
-  /** The alternatives to choose from: only for a limited offering, before the place is asked for or while it waits for the draw. */
+  /** What else is at this time. */
   protected readonly alternatives = computed(() =>
     (this.info()?.alternatives ?? []).map((a) => ({
       id: a.offeringId,
@@ -277,22 +275,6 @@ export class OfferingInfoPage {
         .join(' · '),
     })),
   );
-  protected readonly showAlt = computed(() => {
-    const i = this.info();
-    const st = i?.enrolment?.status;
-    return (
-      // Only a draw needs one: for a place that is asked for, not for a pick that waits for a decision.
-      (i?.offering?.fields?.maxParticipants ?? 0) > 0 &&
-      (!!i?.enrolment || this.action() === 'ask') &&
-      !this.gaveUp() &&
-      this.windowOpen() &&
-      this.canAct() &&
-      (this.forFamily() ? !this.api.behalf() || !i?.enrolment : false) &&
-      !this.binding() &&
-      this.alternatives().length > 0 &&
-      (!i?.enrolment || st === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED)
-    );
-  });
   /** She has just taken her enrolment here back: the page offers what else is at this time, each with its own button (issue 429). */
   protected readonly gaveUp = signal(false);
   protected readonly replacements = computed(() =>
@@ -313,17 +295,14 @@ export class OfferingInfoPage {
         )
       : '';
   });
-  /** *Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist; dein Ersatz ist Töpfern.* */
+  /** *Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist.* */
   protected readonly askedLine = computed(() => {
     const i = this.info();
     if (i?.enrolment?.status !== EnrolmentStatus.ENROLMENT_STATUS_REQUESTED) return '';
     const day = date(i.epoch?.dates?.enrolmentLastDay, false);
     // Before the window of its epoch opens (the year planning, slice 2D.21): the draw is at the close of that window.
     if (i.epoch?.yearPlanningOpen) return this.i18n.t('plan.info.asked.year', { n: String(i.epoch.number) });
-    const alt = i.alternatives.find((a) => a.offeringId === i.enrolment?.alternativeOfferingId);
-    return alt
-      ? this.i18n.t('plan.info.asked.alt', { date: day, alt: alt.title })
-      : this.i18n.t('plan.info.asked', { date: day });
+    return this.i18n.t('plan.info.asked', { date: day });
   });
 
   protected readonly places = computed(() => {
@@ -406,13 +385,6 @@ export class OfferingInfoPage {
       const answer = await this.api.offeringInfo(id);
       if (mine !== this.asked) return;
       this.info.set(answer);
-      // The alternative of the enrolment, else the choice made so far if it is still on offer.
-      const kept = answer.enrolment
-        ? answer.enrolment.alternativeOfferingId
-        : answer.alternatives.some((a) => a.offeringId === this.alt())
-          ? this.alt()
-          : '';
-      this.alt.set(kept);
       this.failed.set(false);
       this.notFound.set(false);
     } catch (e) {
@@ -433,7 +405,7 @@ export class OfferingInfoPage {
     }
     const ask = (i.offering?.fields?.maxParticipants ?? 0) > 0 && i.warnings.length === 0;
     await this.change(async () => {
-      const got = await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note, this.showAlt() ? this.alt() : '');
+      const got = await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note);
       this.done.set(i.warnings.length > 0 || ask ? '' : 'enrolled');
       const went = i.clashWith.filter((w) => got.removedEnrolmentIds.includes(w.enrolmentId)).map((w) => w.title);
       this.removed.set(went);
@@ -500,7 +472,7 @@ export class OfferingInfoPage {
     if (!i || this.busy() || !this.canTrial()) return;
     // A trial takes effect at once: no sheet, no note, nobody decides (slice 2F.8; REQ-CUST-ACAD-021).
     await this.change(async () => {
-      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', '', '', true);
+      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', '', true);
       this.done.set('');
       this.removed.set([]);
       this.settled();
@@ -525,9 +497,8 @@ export class OfferingInfoPage {
     const i = this.info();
     if (!i?.enrolment || this.busy() || !this.trial() || !this.canPick()) return;
     const id = i.enrolment.id;
-    const alt = (i.offering?.fields?.maxParticipants ?? 0) > 0 ? this.alt() : '';
     await this.change(async () => {
-      await this.api.convertTrial(crypto.randomUUID(), id, alt);
+      await this.api.convertTrial(crypto.randomUUID(), id);
     });
   }
 
@@ -543,17 +514,6 @@ export class OfferingInfoPage {
       this.done.set('');
       this.removed.set([this.title()]);
       this.gaveUp.set(true);
-    });
-  }
-
-  /** The choice of the alternative: saved at once while the place is asked for already. */
-  protected async pickAlt(id: string): Promise<void> {
-    const i = this.info();
-    this.alt.set(id);
-    if (!i?.enrolment || this.busy()) return;
-    const enrolmentId = i.enrolment.id;
-    await this.change(async () => {
-      await this.api.setAlternative(crypto.randomUUID(), enrolmentId, id);
     });
   }
 

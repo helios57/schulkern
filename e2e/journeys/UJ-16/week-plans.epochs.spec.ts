@@ -435,7 +435,6 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
               offeringId: handarbeit,
               replaceEnrolmentId: '',
               studentNote: '',
-              alternativeOfferingId: '',
               trial: false,
             }),
           ),

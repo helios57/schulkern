@@ -230,11 +230,6 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		SELECT en.enrolment_id::text, st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), en.status, en.override_reason IS NOT NULL,
 		       coalesce(eb.first_name || ' ' || eb.last_name, ''), en.trial, en.draw_run_id IS NULL,
-		       coalesce((SELECT am.title || coalesce(' · ' || ao.group_label, '') FROM enrolments mv
-		                 JOIN module_offerings ao ON ao.offering_id = mv.offering_id JOIN modules am ON am.module_id = ao.module_id
-		                 WHERE mv.plan_id = en.plan_id AND mv.draw_run_id = en.draw_run_id AND mv.offering_id <> en.offering_id
-		                   AND mv.status = 'CONFIRMED'
-		                 ORDER BY mv.created_at, mv.enrolment_id LIMIT 1), ''),
 		       coalesce(en.draw_run_id = (SELECT d.draw_run_id FROM draw_runs d WHERE d.offering_id = en.offering_id), false)
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id
@@ -253,7 +248,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		var x epochsv1.Participant
 		var state string
 		var undrawn bool
-		err := r.Scan(&x.EnrolmentId, &x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &state, &x.OverMaximum, &x.EnteredByName, &x.Trial, &undrawn, &x.MovedTo, &x.Drawn)
+		err := r.Scan(&x.EnrolmentId, &x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &state, &x.OverMaximum, &x.EnteredByName, &x.Trial, &undrawn, &x.Drawn)
 		x.Status = enrolmentStatuses[state]
 		// Added after the draw: by staff, or by a decision on a late enrolment (no draw run decided it).
 		x.AfterDraw = state == Waitlisted && undrawn
@@ -273,13 +268,11 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		}
 	}
 	var ran *time.Time
-	var requests, places, moved *int32
-	var movedTo []string
+	var requests, places *int32
 	if err := db.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'PENDING' AND NOT trial)::integer,
-		       d.run_at, d.requests, d.places,
-		       d.moved, d.moved_to
-		FROM (SELECT 1) one LEFT JOIN draw_runs d ON d.offering_id = $1::uuid`, offeringID).Scan(&out.Pending, &ran, &requests, &places, &moved, &movedTo); err != nil {
+		       d.run_at, d.requests, d.places
+		FROM (SELECT 1) one LEFT JOIN draw_runs d ON d.offering_id = $1::uuid`, offeringID).Scan(&out.Pending, &ran, &requests, &places); err != nil {
 		return nil, err
 	}
 	if ran != nil {
@@ -290,10 +283,10 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 			WHERE d.offering_id = $1::uuid`, offeringID).Scan(&out.DrawSeed); err != nil {
 			return nil, err
 		}
-		// The result as the draw wrote it: draw_runs keeps the requests, the free places and the moves of the
-		// run (the count and the alternatives' titles), so nothing done to the enrolments later changes it.
+		// The result as the draw wrote it: draw_runs keeps the requests and the free places of the
+		// run, so nothing done to the enrolments later changes it.
 		won := min(*requests, *places)
-		out.DrawResult = &epochsv1.DrawResult{Confirmed: won, Waitlisted: *requests - won, Moved: *moved, MovedTo: movedTo}
+		out.DrawResult = &epochsv1.DrawResult{Confirmed: won, Waitlisted: *requests - won}
 	}
 	if !out.CanAct {
 		return out, nil
@@ -588,7 +581,7 @@ func (a *AdminService) enrolOver(ctx context.Context, tx pgx.Tx, p session.Princ
 			VALUES ($1::uuid, $2::uuid, 'CONFIRMED', $3, $4::uuid, $5, $4::uuid, $6, $6, $6)`, planID, l.id, warnings, p.UserID, reason, now)
 	} else {
 		_, err = tx.Exec(ctx, `
-			UPDATE enrolments SET status = 'CONFIRMED', warnings = $2, trial = false, student_note = NULL, alternative_offering_id = NULL,
+			UPDATE enrolments SET status = 'CONFIRMED', warnings = $2, trial = false, student_note = NULL,
 			       draw_position = NULL, quiet = `+stillQuiet+`, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
 			       decision_comment = NULL, entered_by = $3::uuid, override_reason = $4,
 			       override_by = $3::uuid, override_at = $5, updated_at = $5, row_version = row_version + 1

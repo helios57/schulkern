@@ -313,9 +313,7 @@
                       }
                       @if (o.chip; as chip) {
                         <span skChip [tone]="chip.tone" class="sk-pl-chip" data-e2e="plan.option.chip"
-                          ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{
-                            i18n.t(chip.key, { title: chip.title ?? '' })
-                          }}</span
+                          ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{ i18n.t(chip.key) }}</span
                         >
                       }
                       @if (o.offering.excludedFromEvaluation) {

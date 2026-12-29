@@ -36,8 +36,8 @@ export async function bandOf22(admin: RawRpc): Promise<void> {
   }
 }
 
-/** The person of the page asks for a place, naming the alternative ('' for none). */
-export async function askFor(page: Page, server: Server, offeringId: string, alternative = ''): Promise<void> {
+/** The person of the page asks for a place. */
+export async function askFor(page: Page, server: Server, offeringId: string): Promise<void> {
   const rpc = await rawRpc(page.request, server.url);
   try {
     await firstValueFrom(
@@ -47,7 +47,6 @@ export async function askFor(page: Page, server: Server, offeringId: string, alt
         offeringId,
         replaceEnrolmentId: '',
         studentNote: '',
-        alternativeOfferingId: alternative,
         trial: false,
       }),
     );

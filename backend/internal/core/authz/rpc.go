@@ -267,7 +267,6 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.PlanService/RemoveEnrolments": ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/SearchOfferings":  ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/GetOfferingInfo":  ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/SetAlternative":   ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/ConvertTrial":     ActionPlanBuild,
 	// Submitting a plan (slice 2B.7): the same row; the service decides whose plan (the own one, or a
 	// child without a login for a guardian with custody or academic view).

@@ -56,7 +56,6 @@ test.describe('UJ-17 the office decides and enrols on behalf', () => {
           offeringId: offering,
           replaceEnrolmentId: '',
           studentNote: 'Ich baue zu Hause Lego-Roboter.',
-          alternativeOfferingId: '',
           trial: false,
         }),
       );

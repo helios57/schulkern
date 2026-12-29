@@ -202,7 +202,6 @@ test.describe('UJ-15 the report of a guardian’s children', () => {
           offeringId: singen,
           replaceEnrolmentId: '',
           studentNote: '',
-          alternativeOfferingId: '',
           trial: false,
         }),
       ),

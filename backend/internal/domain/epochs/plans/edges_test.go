@@ -20,25 +20,15 @@ func TestEdges_refusals(t *testing.T) {
 	people := s.students(2)
 	nora, mira := s.as(people[0]), s.as(people[1])
 	limited := s.offer("Töpfern", 2, 4, 4, 2, true)
-	alt := s.offer("Zeichnen", 2, 4, 4, 0, true)
 	free := s.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
 
-	asked, err := s.svc.Enrol(nora, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: limited, AlternativeOfferingId: alt})
+	asked, err := s.svc.Enrol(nora, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: limited})
 	if err != nil {
 		t.Fatal(err)
 	}
 	trial, err := s.trial(nora, free, "")
 	if err != nil {
 		t.Fatal(err)
-	}
-	set := func(ctx context.Context, enrolment, alternative string) error {
-		_, err := s.svc.SetAlternative(ctx, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: enrolment, AlternativeOfferingId: alternative})
-		return err
-	}
-
-	// Another student's enrolment does not exist for her.
-	if got := code(set(mira, asked.Enrolment.Id, alt)); got != codes.NotFound {
-		t.Errorf("another student's request: %v", got)
 	}
 	// A guardian-less call without a session and a wrong student are refused.
 	if _, err := s.svc.SearchOfferings(context.Background(), &epochsv1.SearchOfferingsRequest{}); code(err) != codes.Unauthenticated {
@@ -57,27 +47,18 @@ func TestEdges_refusals(t *testing.T) {
 		t.Errorf("info of an unknown offering: %v", err)
 	}
 	// A trial is no request, and a request is no trial.
-	if got := code(set(nora, trial.Enrolment.Id, "")); got != codes.FailedPrecondition {
-		t.Errorf("an alternative for a trial: %v", got)
-	}
-	if _, err := s.convert(nora, asked.Enrolment.Id, ""); code(err) != codes.FailedPrecondition {
+	if _, err := s.convert(nora, asked.Enrolment.Id); code(err) != codes.FailedPrecondition {
 		t.Errorf("converting a request: %v", err)
 	}
-	if _, err := s.convert(nora, key(), ""); code(err) != codes.NotFound {
+	if _, err := s.convert(nora, key()); code(err) != codes.NotFound {
 		t.Errorf("converting an unknown enrolment: %v", err)
 	}
-	if _, err := s.convert(mira, trial.Enrolment.Id, ""); code(err) != codes.NotFound {
+	if _, err := s.convert(mira, trial.Enrolment.Id); code(err) != codes.NotFound {
 		t.Errorf("converting another student's trial: %v", err)
-	}
-	// Inside the window nothing is wrong; once it has closed, the request keeps its alternative.
-	_, closes := s.closes()
-	s.clock.Set(closes.Add(time.Minute))
-	if got := code(set(nora, asked.Enrolment.Id, "")); got != codes.FailedPrecondition {
-		t.Errorf("an alternative after the close: %v", got)
 	}
 }
 
-// Every read behind the offering page, the search list, the conversion of a trial and the alternative
+// Every read behind the offering page, the search list, and the conversion of a trial
 // answers INTERNAL when its table cannot be read.
 func TestEdges_unreadableTables(t *testing.T) {
 	t.Parallel()
@@ -86,9 +67,8 @@ func TestEdges_unreadableTables(t *testing.T) {
 			s := newSite(t)
 			nora := s.as(s.students(1)[0])
 			limited := s.offer("Töpfern", 2, 4, 4, 2, true)
-			alt := s.offer("Zeichnen", 2, 4, 4, 0, true)
 			free := s.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
-			asked, err := s.svc.Enrol(nora, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: limited, AlternativeOfferingId: alt})
+			_, err := s.svc.Enrol(nora, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: limited})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -107,12 +87,7 @@ func TestEdges_unreadableTables(t *testing.T) {
 					return e
 				}(),
 				func() error { _, e := s.svc.SearchOfferings(nora, &epochsv1.SearchOfferingsRequest{}); return e }(),
-				func() error { _, e := s.convert(nora, trial.Enrolment.Id, ""); return e }(),
-				func() error { _, e := s.convert(nora, trial.Enrolment.Id, alt); return e }(),
-				func() error {
-					_, e := s.svc.SetAlternative(nora, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: alt})
-					return e
-				}(),
+				func() error { _, e := s.convert(nora, trial.Enrolment.Id); return e }(),
 				func() error { _, e := s.trial(nora, limited, ""); return e }(),
 				func() error {
 					s.clock.Set(closes.Add(time.Minute))

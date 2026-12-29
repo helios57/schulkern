@@ -35,7 +35,7 @@ func (s *site) snapshot() string {
 	s.t.Helper()
 	return s.id(`SELECT concat_ws('|',
 		(SELECT string_agg(plan_id::text || state || row_version, ',' ORDER BY plan_id) FROM epoch_plans),
-		(SELECT string_agg(enrolment_id::text || status || trial || coalesce(alternative_offering_id::text, '') || row_version, ',' ORDER BY enrolment_id) FROM enrolments),
+		(SELECT string_agg(enrolment_id::text || status || trial || row_version, ',' ORDER BY enrolment_id) FROM enrolments),
 		(SELECT string_agg(self_module_id::text || state || row_version, ',' ORDER BY self_module_id) FROM self_modules),
 		(SELECT count(*) FROM notifications), (SELECT count(*) FROM domain_events))`)
 }
@@ -98,9 +98,7 @@ func TestConfirmedPlanIsBinding(t *testing.T) {
 	refused(t, "a removal", err)
 	_, err = s.svc.Withdraw(noraCtx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: tried.Enrolment.Id})
 	refused(t, "taking back a pending trial", err)
-	_, err = s.svc.SetAlternative(noraCtx, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: zeichnen})
-	refused(t, "an alternative", err)
-	_, err = s.convert(noraCtx, tried.Enrolment.Id, "")
+	_, err = s.convert(noraCtx, tried.Enrolment.Id)
 	refused(t, "a trial turned regular", err)
 	_, err = self.ProposeSelfModule(noraCtx, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), Fields: fields("Podcast", 10, 0, 0)})
 	refused(t, "a self-module proposal", err)
@@ -180,7 +178,6 @@ func TestConfirmedPlanIsBinding_guardian(t *testing.T) {
 	leoCoach := s.as(s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid`, leo))
 
 	limited := s.offer("Töpfern", 2, 4, 4, 6, true)
-	zeichnen := s.offer("Zeichnen", 2, 4, 4, 0, true)
 	theater := s.offer("Theater", 3, 1, 1, 0, true)
 
 	// Mirjam builds the plan of Leo (no login): Mathematik, Töpfern (a place asked for), a trial in Theater and a
@@ -217,8 +214,6 @@ func TestConfirmedPlanIsBinding_guardian(t *testing.T) {
 	refused(t, "the guardian's pick", err)
 	_, err = s.svc.Withdraw(mirjam, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: got.Enrolment.Id})
 	refused(t, "the guardian's removal", err)
-	_, err = s.svc.SetAlternative(mirjam, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: zeichnen})
-	refused(t, "the guardian's alternative", err)
 	_, err = s.svc.ConvertTrial(mirjam, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: tried.Enrolment.Id})
 	refused(t, "the guardian's trial turned regular", err)
 	_, err = self.ProposeSelfModule(mirjam, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), StudentId: leo, Fields: fields("Vogelhaus bauen", 10, 0, 0)})
@@ -297,8 +292,7 @@ func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	asked, err := s.enrol(noraCtx, limited, "")
-	if err != nil {
+	if _, err := s.enrol(noraCtx, limited, ""); err != nil {
 		t.Fatal(err)
 	}
 	tried, err := s.trial(noraCtx, history, "")
@@ -327,16 +321,8 @@ func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
 		want string
 		call func() error
 	}{
-		{"an alternative after the window", closed, "window_closed", func() error {
-			_, err := s.svc.SetAlternative(noraCtx, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: zeichnen})
-			return err
-		}},
-		{"an alternative on an enrolment not asked for", closed, "not_requested", func() error {
-			_, err := s.svc.SetAlternative(noraCtx, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: held.Enrolment.Id})
-			return err
-		}},
 		{"a trial turned regular after the window", closed, plans.ReasonEnrolmentClosed, func() error {
-			_, err := s.convert(noraCtx, tried.Enrolment.Id, "")
+			_, err := s.convert(noraCtx, tried.Enrolment.Id)
 			return err
 		}},
 		{"a self module after the window", closed, plans.ReasonEnrolmentClosed, func() error {
@@ -344,7 +330,7 @@ func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
 			return err
 		}},
 		{"a trial turned regular that is none", closed, "not_trial", func() error {
-			_, err := s.convert(noraCtx, held.Enrolment.Id, "")
+			_, err := s.convert(noraCtx, held.Enrolment.Id)
 			return err
 		}},
 		{"a pick before the window opens", notOpen, "window_not_open", func() error {
@@ -373,7 +359,7 @@ func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
 		refused(t, c.name, c.call())
 	}
 	s.clock.Set(closed)
-	_, err = s.convert(noraCtx, tried.Enrolment.Id, "")
+	_, err = s.convert(noraCtx, tried.Enrolment.Id)
 	refused(t, "a trial turned regular after the window", err)
 	// A self module: the binding plan answers before an invalid window and before the epoch's end.
 	_, err = self.ProposeSelfModule(noraCtx, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), EpochId: epoch, Fields: fields("Podcast", 10, 9, 9)})

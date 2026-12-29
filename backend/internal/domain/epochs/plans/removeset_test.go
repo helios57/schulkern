@@ -17,7 +17,7 @@ import (
 func (s *site) inPlan(student string) string {
 	s.t.Helper()
 	return s.id(`
-		SELECT coalesce(max(pl.state), '') || E'\n' || coalesce(string_agg(concat_ws(' ', en.offering_id, en.status, en.trial, en.warnings, 'note=' || en.student_note, 'alt=' || en.alternative_offering_id,
+		SELECT coalesce(max(pl.state), '') || E'\n' || coalesce(string_agg(concat_ws(' ', en.offering_id, en.status, en.trial, en.warnings, 'note=' || en.student_note,
 		       'pos=' || en.draw_position, 'by=' || en.entered_by, 'dec=' || en.decided_by, en.decided_at, en.decision_comment, 'over=' || en.override_reason, en.override_by, en.override_at, 'run=' || en.draw_run_id,
 		       'goals=' || en.individual_goals::text), E'\n' ORDER BY en.offering_id) FILTER (WHERE en.offering_id IS NOT NULL), '')
 		FROM epoch_plans pl LEFT JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status <> 'CANCELLED' WHERE pl.student_id = $1::uuid`, student)

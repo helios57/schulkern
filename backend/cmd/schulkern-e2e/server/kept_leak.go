@@ -1466,7 +1466,6 @@ var neverCarriedOut = map[string]string{
 	"/schulkern.epochs.v1.ModuleService/DeleteModule":                               aState,
 	"/schulkern.epochs.v1.PlanService/ConvertTrial":                                 aboutOne,
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":                              aboutOne,
-	"/schulkern.epochs.v1.PlanService/SetAlternative":                               aboutOne,
 	"/schulkern.epochs.v1.PlanService/SetGridUnlock":                                aboutOne,
 	"/schulkern.epochs.v1.PlanTextService/SavePlanText":                             aboutOne,
 	"/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog":           aSetting,

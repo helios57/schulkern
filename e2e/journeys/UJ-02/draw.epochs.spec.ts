@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
+import { withRpc } from '../../fixtures/catalog';
 import { openNotices } from '../../fixtures/decide';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, searchWorld } from '../../fixtures/planner';
@@ -7,10 +8,11 @@ import { askFor } from '../../fixtures/places';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { moduleId, moveWindow, offer } from '../../fixtures/warnings';
+import { enrolFor, studentIds } from '../../fixtures/week';
 
 // UJ-02.S16: the draw at the close of the window (slice 2B.5, feature epochs, boards Planner and
-// Notifications). Eleven students ask for a place in Robotik-Labor (max. 8) and name Töpfern (no maximum)
-// as their alternative; each has the planner open. At 2026-10-09 18:00 the job draws, nobody starts
+// Notifications). Eleven students ask for a place in Robotik-Labor (max. 8); Töpfern
+// (no maximum) is at the same time; each has the planner open. At 2026-10-09 18:00 the job draws, nobody starts
 // anything. Which of the eleven wait is the lottery's, so the test reads it from the plans: Olivia stands for
 // the first waitlisted student, Valentin for the first confirmed one.
 
@@ -22,7 +24,7 @@ const option = (page: Page, title: string) =>
     .filter({ has: page.getByTestId('plan.option.title').getByText(title, { exact: true }) });
 
 test.describe('UJ-02 the draw', () => {
-  test('the waitlisted move to Töpfern, everyone learns the result, no coach is told @UJ-02.S16', async ({
+  test('three are waitlisted, everyone and the coaches learn the result, and the office enrols one of them in Töpfern @UJ-02.S16', async ({
     server,
     mail,
     newPage,
@@ -49,7 +51,7 @@ test.describe('UJ-02 the draw', () => {
       admin.close();
     }
 
-    // Eleven students ask for Robotik-Labor with the alternative Töpfern and open their planner.
+    // Eleven students ask for Robotik-Labor and open their planner.
     const named = ['Olivia Nyffeler', 'Valentin Sigrist'].map((n) => seed.roster.students.find((s) => s.name === n)!);
     const others = seed.roster.students
       .filter((s) => s.email && !s.persona && s.status === 'ACTIVE' && !named.includes(s))
@@ -62,7 +64,7 @@ test.describe('UJ-02 the draw', () => {
       students.map(async (student) => {
         const page = await newPage();
         await signInByLink(page, server, mail, student.email);
-        await askFor(page, server, world.offerings['robotik']!, toepfern);
+        await askFor(page, server, world.offerings['robotik']!);
         pages.set(student.email, page);
       }),
     );
@@ -76,9 +78,6 @@ test.describe('UJ-02 the draw', () => {
         }),
       );
     }
-    const coach = await newPage();
-    await signIn(coach, server, mail, seed.roster.staff.find((s) => s.name === 'Simon Hunziker')!.email);
-
     // Nobody starts anything: the window closes and the job draws.
     await server.clock.set('2026-10-09T17:59:00+02:00');
     await server.quiesce();
@@ -88,8 +87,8 @@ test.describe('UJ-02 the draw', () => {
     await server.clock.set('2026-10-09T18:00:00+02:00');
     await server.quiesce();
 
-    // 8 confirmed, 3 waitlisted: every open planner shows the result live, without a reload; the three are
-    // enrolled in Töpfern, marked by the draw.
+    // 8 confirmed, 3 waitlisted: every open planner shows the result live, without a reload; nobody is
+    // enrolled anywhere else.
     const result = new Map<string, string>();
     for (const student of students) {
       const chip = option(pages.get(student.email)!, 'Robotik-Labor').getByTestId('plan.option.chip');
@@ -101,21 +100,20 @@ test.describe('UJ-02 the draw', () => {
     expect(waitlisted).toHaveLength(3);
     for (const student of students) {
       const page = pages.get(student.email)!;
-      await expect(option(page, 'Töpfern')).toHaveAttribute(
-        'aria-checked',
-        waitlisted.includes(student) ? 'true' : 'false',
-      );
+      await expect(option(page, 'Töpfern')).toHaveAttribute('aria-checked', 'false');
     }
 
-    // Live in Tue W4, without a reload.
+    // The office enrols one of them in Töpfern: she holds it live in Tue W4 and stays on the waitlist.
     const olivia = waitlisted[0]!;
     const valentin = students.find((s) => result.get(s.email) === 'Bestätigt')!;
     const oliviaPage = pages.get(olivia.email)!;
     const valentinPage = pages.get(valentin.email)!;
+    await withRpc(office, server, async (rpc) => {
+      const ids = await studentIds(rpc);
+      expect(await enrolFor(rpc, ids.get(olivia.name)!, toepfern)).toBe(3);
+    });
+    await server.quiesce();
     await expect(option(oliviaPage, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
-    await expect(option(oliviaPage, 'Töpfern').getByTestId('plan.option.chip')).toHaveText(
-      'Durch die Ziehung in Töpfern',
-    );
     await expect(option(oliviaPage, 'Töpfern').getByTestId('plan.option.waitlist')).toHaveText(
       'Warteliste Robotik-Labor',
     );
@@ -136,7 +134,7 @@ test.describe('UJ-02 the draw', () => {
       'Du hast bei der Ziehung einen Platz in «Robotik-Labor» bekommen.',
     ]);
     await expect(oliviaPage.getByTestId('notifications.entry.what')).toContainText([
-      'Du bist bei der Ziehung auf der Warteliste von «Robotik-Labor» und stattdessen in «Töpfern» eingeschrieben.',
+      'Du bist bei der Ziehung auf der Warteliste von «Robotik-Labor».',
     ]);
     const subject = `Neue Mitteilung von ${seed.school.name}`;
     await Promise.all(
@@ -147,7 +145,7 @@ test.describe('UJ-02 the draw', () => {
       }),
     );
 
-    // The offering page marks each of the three as moved to the substitute and sums up the draw.
+    // The offering page marks each of the three as the coach's and sums up the draw.
     await office.goto(`/modules/enrolments?epoch=${world.epoch}`);
     await office
       .getByTestId('enrolments.offering')
@@ -155,17 +153,21 @@ test.describe('UJ-02 the draw', () => {
       .getByTestId('enrolments.offering.title')
       .click();
     await expect(office.getByTestId('offeringDetail.waitlist.outcome')).toHaveText([
-      'Ersatz: Töpfern',
-      'Ersatz: Töpfern',
-      'Ersatz: Töpfern',
+      'Warteliste · an Coach',
+      'Warteliste · an Coach',
+      'Warteliste · an Coach',
     ]);
     await expect(office.getByTestId('offeringDetail.drawStatus')).toHaveText(
-      '8 bestätigt, 3 in den Ersatz Töpfern verschoben. Alle sind informiert.',
+      '8 bestätigt, 3 beim Coach. Alle sind informiert.',
     );
 
-    // No coach is told: nobody is left without a place.
+    // The coach of each of the three is told.
+    const coach = await newPage();
+    if (olivia.coach === seed.people.lukas.name) await useSession(coach, 'lukas');
+    else await signIn(coach, server, mail, seed.roster.staff.find((s) => s.name === olivia.coach)!.email);
     await openNotices(coach);
-    await expect(coach.getByTestId('notifications.list')).toBeVisible();
-    await expect(coach.getByTestId('notifications.entry.what').filter({ hasText: 'Ziehung' })).toHaveCount(0);
+    await expect(
+      coach.getByTestId('notifications.entry.what').filter({ hasText: `${olivia.name} hat bei der Ziehung` }),
+    ).toHaveText([`${olivia.name} hat bei der Ziehung keinen Platz in «Robotik-Labor» bekommen.`]);
   });
 });

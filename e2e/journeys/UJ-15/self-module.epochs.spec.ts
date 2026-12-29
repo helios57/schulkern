@@ -262,7 +262,6 @@ test.describe('UJ-15 the self module of a student', () => {
           offeringId: w.world.offerings['handarbeit']!,
           replaceEnrolmentId: '',
           studentNote: '',
-          alternativeOfferingId: '',
           trial: true,
         }),
       );

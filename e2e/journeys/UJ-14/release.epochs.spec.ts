@@ -237,7 +237,6 @@ test.describe('UJ-14 released offerings are live', () => {
           offeringId,
           replaceEnrolmentId: '',
           studentNote: '',
-          alternativeOfferingId: '',
           trial: false,
         }),
       );

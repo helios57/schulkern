@@ -20,8 +20,8 @@ func (s *site) trial(ctx context.Context, offering, note string) (*epochsv1.Enro
 	return s.svc.Enrol(ctx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: offering, StudentNote: note, Trial: true})
 }
 
-func (s *site) convert(ctx context.Context, enrolment, alternative string) (*epochsv1.ConvertTrialResponse, error) {
-	return s.svc.ConvertTrial(ctx, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), EnrolmentId: enrolment, AlternativeOfferingId: alternative})
+func (s *site) convert(ctx context.Context, enrolment string) (*epochsv1.ConvertTrialResponse, error) {
+	return s.svc.ConvertTrial(ctx, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), EnrolmentId: enrolment})
 }
 
 func (s *site) places(offering string) (enrolled, requested int32) {
@@ -98,10 +98,10 @@ func TestConvertTrial(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.convert(nora, regular.Enrolment.Id, ""); code(err) != codes.FailedPrecondition {
+	if _, err := s.convert(nora, regular.Enrolment.Id); code(err) != codes.FailedPrecondition {
 		t.Fatalf("a regular enrolment: %v", err)
 	}
-	if _, err := s.convert(nora, key(), ""); code(err) != codes.NotFound {
+	if _, err := s.convert(nora, key()); code(err) != codes.NotFound {
 		t.Fatalf("unknown: %v", err)
 	}
 
@@ -111,7 +111,7 @@ func TestConvertTrial(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := trial.Plan.TotalTenths
-	got, err := s.convert(nora, trial.Enrolment.Id, "")
+	got, err := s.convert(nora, trial.Enrolment.Id)
 	if err != nil || got.Enrolment.Trial || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED ||
 		len(got.Enrolment.Warnings) != 0 || got.Plan.TotalTenths <= before {
 		t.Fatalf("converted: %v %v", got, err)
@@ -120,7 +120,7 @@ func TestConvertTrial(t *testing.T) {
 		t.Fatalf("one place asked for: %d", r)
 	}
 	// Now regular: converting again is refused.
-	if _, err := s.convert(nora, trial.Enrolment.Id, ""); code(err) != codes.FailedPrecondition {
+	if _, err := s.convert(nora, trial.Enrolment.Id); code(err) != codes.FailedPrecondition {
 		t.Fatalf("twice: %v", err)
 	}
 
@@ -130,7 +130,7 @@ func TestConvertTrial(t *testing.T) {
 		t2.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
 		t.Fatalf("a trial that clashes: %v %v", t2, err)
 	}
-	c2, err := s.convert(nora, t2.Enrolment.Id, "")
+	c2, err := s.convert(nora, t2.Enrolment.Id)
 	if err != nil || c2.Enrolment.Trial || c2.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING ||
 		!slices.Equal(c2.Enrolment.Warnings, []string{plans.WarnClash}) {
 		t.Fatalf("converted with a clash: %v %v", c2, err)
@@ -138,37 +138,23 @@ func TestConvertTrial(t *testing.T) {
 }
 
 // UJ-15.S29
-func TestConvertTrial_alternativeUnlimitedAndWindow(t *testing.T) {
+func TestConvertTrial_unlimitedAndWindow(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
-	limited := s.offer("Töpfern", 2, 4, 4, 5, true)
-	alt := s.offer("Zeichnen", 2, 4, 4, 0, true)
 	free := s.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
 
 	// An unlimited offering is CONFIRMED at once and counts its WS.
 	tf, _ := s.trial(nora, free, "")
-	if got, err := s.convert(nora, tf.Enrolment.Id, ""); err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || got.Plan.TotalTenths == 0 {
+	if got, err := s.convert(nora, tf.Enrolment.Id); err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || got.Plan.TotalTenths == 0 {
 		t.Fatalf("unlimited: %v %v", got, err)
 	}
-	// The alternative of a place asked for is checked; a bad one is INVALID_ARGUMENT, a good one is kept.
-	tl, _ := s.trial(nora, limited, "")
-	if _, err := s.convert(nora, tl.Enrolment.Id, free); code(err) != codes.InvalidArgument {
-		t.Fatalf("a wrong alternative: %v", err)
-	}
-	if _, err := s.convert(nora, tl.Enrolment.Id, "x"); code(err) != codes.InvalidArgument {
-		t.Fatalf("a bad alternative ID: %v", err)
-	}
-	if got, err := s.convert(nora, tl.Enrolment.Id, alt); err != nil || got.Enrolment.AlternativeOfferingId != alt {
-		t.Fatalf("the alternative: %v %v", got, err)
-	}
-
 	// After the window and before it opens she converts nothing herself; the trial stays as it is.
 	late := s.offer("Theater", 3, 1, 1, 0, true)
 	tt, _ := s.trial(nora, late, "")
 	_, closes := s.closes()
 	s.clock.Set(closes.Add(time.Minute))
-	if got, err := s.convert(nora, tt.Enrolment.Id, ""); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != plans.ReasonEnrolmentClosed {
+	if got, err := s.convert(nora, tt.Enrolment.Id); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != plans.ReasonEnrolmentClosed {
 		t.Fatalf("after the window: %v %v", got, err)
 	}
 	if n := s.count(`SELECT count(*) FROM enrolments WHERE enrolment_id = $1::uuid AND trial AND status = 'CONFIRMED'`, tt.Enrolment.Id); n != 1 {
@@ -198,17 +184,16 @@ func TestConvertTrial_denied(t *testing.T) {
 		SELECT owner_user_id FROM modules WHERE title = 'Geschichte: Entdeckungen'
 		UNION SELECT coalesce(se.coach_user_id, c.class_teacher_user_id) FROM student_enrollments se JOIN classes c USING (class_id)
 		JOIN students st ON st.student_id = se.student_id WHERE st.user_id = $2::uuid) ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher), s.students(1)[0]))
-	if _, err := s.convert(teacher, tf.Enrolment.Id, ""); code(err) != codes.PermissionDenied {
+	if _, err := s.convert(teacher, tf.Enrolment.Id); code(err) != codes.PermissionDenied {
 		t.Fatalf("a teacher: %v", err)
 	}
 	// Another student's trial does not exist for her.
-	if _, err := s.convert(mira, tf.Enrolment.Id, ""); code(err) != codes.NotFound {
+	if _, err := s.convert(mira, tf.Enrolment.Id); code(err) != codes.NotFound {
 		t.Fatalf("another student: %v", err)
 	}
 	for _, bad := range []*epochsv1.ConvertTrialRequest{
 		{IdempotencyKey: "x", EnrolmentId: tf.Enrolment.Id},
 		{IdempotencyKey: key(), EnrolmentId: "x"},
-		{IdempotencyKey: key(), EnrolmentId: tf.Enrolment.Id, AlternativeOfferingId: "x"},
 	} {
 		if _, err := s.svc.ConvertTrial(nora, bad); code(err) != codes.InvalidArgument {
 			t.Fatalf("%v: %v", bad, err)
@@ -218,7 +203,7 @@ func TestConvertTrial_denied(t *testing.T) {
 	if _, err := s.pool.Exec(context.Background(), `UPDATE enrolments SET status = 'REJECTED', decision_comment = 'nein' WHERE enrolment_id = $1::uuid`, tf.Enrolment.Id); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.convert(nora, tf.Enrolment.Id, ""); code(err) != codes.FailedPrecondition {
+	if _, err := s.convert(nora, tf.Enrolment.Id); code(err) != codes.FailedPrecondition {
 		t.Fatalf("rejected: %v", err)
 	}
 }
@@ -247,11 +232,11 @@ func TestConvertTrial_failure(t *testing.T) {
 	free := s.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
 	tf, _ := s.trial(nora, free, "")
 	undo := s.plant("enrolments", "UPDATE")
-	if _, err := s.convert(nora, tf.Enrolment.Id, ""); code(err) != codes.Internal {
+	if _, err := s.convert(nora, tf.Enrolment.Id); code(err) != codes.Internal {
 		t.Fatalf("a failing write: %v", err)
 	}
 	undo()
-	if got, err := s.convert(nora, tf.Enrolment.Id, ""); err != nil || got.Enrolment.Trial {
+	if got, err := s.convert(nora, tf.Enrolment.Id); err != nil || got.Enrolment.Trial {
 		t.Fatalf("converted after the failure: %v %v", got, err)
 	}
 }

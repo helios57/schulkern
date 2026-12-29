@@ -156,7 +156,6 @@ export async function trialIn(server: Server, student: Page, offering: string): 
         offeringId: offering,
         replaceEnrolmentId: '',
         studentNote: '',
-        alternativeOfferingId: '',
         trial: true,
       }),
     );

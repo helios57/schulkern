@@ -6,7 +6,7 @@
 // UJ-14.S7, E23): every released offering that matches the text and the filters, GetOfferingInfo is
 // the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo).
 // Places and the draw (slice 2B.5; UJ-15.S10, E4, UJ-02.S16): a place asked for in a limited offering
-// is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
+// is REQUESTED until the draw job at window close decides it (no RPC
 // starts, previews or repeats the draw). Trial participation (slices 2B.8 and 2F.8; UJ-15.S28, S29, UJ-16.S46): a trial is a flag on
 // the enrolment, saved CONFIRMED at once without a decision; ConvertTrial turns it into a regular one and Withdraw removes it.
 // Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
@@ -47,7 +47,6 @@ const (
 	PlanService_GetOfferingInfo_FullMethodName       = "/schulkern.epochs.v1.PlanService/GetOfferingInfo"
 	PlanService_GetWeekPlanPdf_FullMethodName        = "/schulkern.epochs.v1.PlanService/GetWeekPlanPdf"
 	PlanService_GetCataloguePdf_FullMethodName       = "/schulkern.epochs.v1.PlanService/GetCataloguePdf"
-	PlanService_SetAlternative_FullMethodName        = "/schulkern.epochs.v1.PlanService/SetAlternative"
 	PlanService_ConvertTrial_FullMethodName          = "/schulkern.epochs.v1.PlanService/ConvertTrial"
 	PlanService_SubmitPlan_FullMethodName            = "/schulkern.epochs.v1.PlanService/SubmitPlan"
 	PlanService_ListPendingEnrolments_FullMethodName = "/schulkern.epochs.v1.PlanService/ListPendingEnrolments"
@@ -84,12 +83,12 @@ type PlanServiceClient interface {
 	// that clashes or breaks a module rule is no error: it is saved as PENDING with the warnings (CLASH, RULE_*). After the
 	// window closed only the student's coach, the school admin and a teacher of the offering enrol, with the warning
 	// WINDOW_CLOSED that they accept in the same step. INVALID_ARGUMENT "offering_id", "replace_enrolment_id",
-	// "student_id", "alternative_offering_id" (not one of the offering's alternatives), "student_note" (over
+	// "student_id", "student_note" (over
 	// 500 characters) and "idempotency_key" (not a UUID, or used for another command). NOT_FOUND "offering"
 	// for an offering the student may not see (a draft, a cancelled or another student's personal one),
 	// "epoch", and "enrolment" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED "student"
-	// for a plan the caller may not change; "on_behalf" when staff pick with trial or an alternative (those
-	// stay with the student and her guardians). FAILED_PRECONDITION "window_not_open" before the enrolment
+	// for a plan the caller may not change; "on_behalf" when staff pick with trial (it
+	// stays with the student and her guardians). FAILED_PRECONDITION "window_not_open" before the enrolment
 	// window opens; "enrolment_closed" for the student, a guardian and the secretary after the window closed (the way forward is her
 	// coach, the office where she has none); "window_closed" when the choice to replace holds a place (not PENDING) after the window
 	// closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
@@ -153,15 +152,6 @@ type PlanServiceClient interface {
 	// fixed time, room, teachers, description, learning goals and the places that are free (the maximum less the confirmed and the asked-for places). Nothing is stored or sent. Read by whoever
 	// reads her plan, as GetWeekPlanPdf. INVALID_ARGUMENT "student_id" or "epoch_id" (no UUID); PERMISSION_DENIED "student"; NOT_FOUND "epoch"; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
 	GetCataloguePdf(ctx context.Context, in *GetCataloguePdfRequest, opts ...grpc.CallOption) (*GetCataloguePdfResponse, error)
-	// Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
-	// inside the enrolment window. INVALID_ARGUMENT "alternative_offering_id" when the offering is not one of
-	// the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or
-	// not a UUID; "enrolment_id", "student_id", "idempotency_key". NOT_FOUND "enrolment" for one the student
-	// does not have (or that is cancelled), "epoch". PERMISSION_DENIED "student" for a plan the caller may
-	// not change (staff on behalf may not name an alternative). FAILED_PRECONDITION "not_requested" for an
-	// enrolment in any other state (also WAITLISTED), "window_not_open" and "window_closed" outside the
-	// window, and "plan_confirmed" on a plan the coach confirmed.
-	SetAlternative(ctx context.Context, in *SetAlternativeRequest, opts ...grpc.CallOption) (*SetAlternativeResponse, error)
 	// Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the
 	// normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or
 	// CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED, for staff alone); a decider's
@@ -169,7 +159,7 @@ type PlanServiceClient interface {
 	// (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only
 	// her coach (also her deputy) and the school admin; the plan keeps its state when staff decide (slice 2F.8).
 	// NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT "enrolment_id",
-	// "alternative_offering_id" (not a UUID, or not one of the offering's alternatives), "student_id", "idempotency_key";
+	// "student_id", "idempotency_key";
 	// PERMISSION_DENIED "student" for a caller who may not decide, "plan_confirmed" for an offering's teacher or the
 	// secretary on a confirmed plan; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before
 	// the window, "enrolment_closed" for the student or a guardian after it, and "plan_confirmed" for them on a confirmed plan.
@@ -321,16 +311,6 @@ func (c *planServiceClient) GetCataloguePdf(ctx context.Context, in *GetCatalogu
 	return out, nil
 }
 
-func (c *planServiceClient) SetAlternative(ctx context.Context, in *SetAlternativeRequest, opts ...grpc.CallOption) (*SetAlternativeResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SetAlternativeResponse)
-	err := c.cc.Invoke(ctx, PlanService_SetAlternative_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *planServiceClient) ConvertTrial(ctx context.Context, in *ConvertTrialRequest, opts ...grpc.CallOption) (*ConvertTrialResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ConvertTrialResponse)
@@ -419,12 +399,12 @@ type PlanServiceServer interface {
 	// that clashes or breaks a module rule is no error: it is saved as PENDING with the warnings (CLASH, RULE_*). After the
 	// window closed only the student's coach, the school admin and a teacher of the offering enrol, with the warning
 	// WINDOW_CLOSED that they accept in the same step. INVALID_ARGUMENT "offering_id", "replace_enrolment_id",
-	// "student_id", "alternative_offering_id" (not one of the offering's alternatives), "student_note" (over
+	// "student_id", "student_note" (over
 	// 500 characters) and "idempotency_key" (not a UUID, or used for another command). NOT_FOUND "offering"
 	// for an offering the student may not see (a draft, a cancelled or another student's personal one),
 	// "epoch", and "enrolment" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED "student"
-	// for a plan the caller may not change; "on_behalf" when staff pick with trial or an alternative (those
-	// stay with the student and her guardians). FAILED_PRECONDITION "window_not_open" before the enrolment
+	// for a plan the caller may not change; "on_behalf" when staff pick with trial (it
+	// stays with the student and her guardians). FAILED_PRECONDITION "window_not_open" before the enrolment
 	// window opens; "enrolment_closed" for the student, a guardian and the secretary after the window closed (the way forward is her
 	// coach, the office where she has none); "window_closed" when the choice to replace holds a place (not PENDING) after the window
 	// closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
@@ -488,15 +468,6 @@ type PlanServiceServer interface {
 	// fixed time, room, teachers, description, learning goals and the places that are free (the maximum less the confirmed and the asked-for places). Nothing is stored or sent. Read by whoever
 	// reads her plan, as GetWeekPlanPdf. INVALID_ARGUMENT "student_id" or "epoch_id" (no UUID); PERMISSION_DENIED "student"; NOT_FOUND "epoch"; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
 	GetCataloguePdf(context.Context, *GetCataloguePdfRequest) (*GetCataloguePdfResponse, error)
-	// Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
-	// inside the enrolment window. INVALID_ARGUMENT "alternative_offering_id" when the offering is not one of
-	// the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or
-	// not a UUID; "enrolment_id", "student_id", "idempotency_key". NOT_FOUND "enrolment" for one the student
-	// does not have (or that is cancelled), "epoch". PERMISSION_DENIED "student" for a plan the caller may
-	// not change (staff on behalf may not name an alternative). FAILED_PRECONDITION "not_requested" for an
-	// enrolment in any other state (also WAITLISTED), "window_not_open" and "window_closed" outside the
-	// window, and "plan_confirmed" on a plan the coach confirmed.
-	SetAlternative(context.Context, *SetAlternativeRequest) (*SetAlternativeResponse, error)
 	// Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the
 	// normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or
 	// CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED, for staff alone); a decider's
@@ -504,7 +475,7 @@ type PlanServiceServer interface {
 	// (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only
 	// her coach (also her deputy) and the school admin; the plan keeps its state when staff decide (slice 2F.8).
 	// NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT "enrolment_id",
-	// "alternative_offering_id" (not a UUID, or not one of the offering's alternatives), "student_id", "idempotency_key";
+	// "student_id", "idempotency_key";
 	// PERMISSION_DENIED "student" for a caller who may not decide, "plan_confirmed" for an offering's teacher or the
 	// secretary on a confirmed plan; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before
 	// the window, "enrolment_closed" for the student or a guardian after it, and "plan_confirmed" for them on a confirmed plan.
@@ -592,9 +563,6 @@ func (UnimplementedPlanServiceServer) GetWeekPlanPdf(context.Context, *GetWeekPl
 }
 func (UnimplementedPlanServiceServer) GetCataloguePdf(context.Context, *GetCataloguePdfRequest) (*GetCataloguePdfResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCataloguePdf not implemented")
-}
-func (UnimplementedPlanServiceServer) SetAlternative(context.Context, *SetAlternativeRequest) (*SetAlternativeResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SetAlternative not implemented")
 }
 func (UnimplementedPlanServiceServer) ConvertTrial(context.Context, *ConvertTrialRequest) (*ConvertTrialResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConvertTrial not implemented")
@@ -797,24 +765,6 @@ func _PlanService_GetCataloguePdf_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
-func _PlanService_SetAlternative_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SetAlternativeRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PlanServiceServer).SetAlternative(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: PlanService_SetAlternative_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PlanServiceServer).SetAlternative(ctx, req.(*SetAlternativeRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _PlanService_ConvertTrial_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ConvertTrialRequest)
 	if err := dec(in); err != nil {
@@ -965,10 +915,6 @@ var PlanService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCataloguePdf",
 			Handler:    _PlanService_GetCataloguePdf_Handler,
-		},
-		{
-			MethodName: "SetAlternative",
-			Handler:    _PlanService_SetAlternative_Handler,
 		},
 		{
 			MethodName: "ConvertTrial",

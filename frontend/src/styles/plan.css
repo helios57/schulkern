@@ -452,11 +452,6 @@
   color: var(--sk-muted, inherit);
 }
 
-.sk-oi-alt {
-  margin: 0;
-  min-width: 0;
-}
-
 /* The state of a plan and its action (board Planner): in the page flow on every width, under the meter card
    from 900 px. */
 .sk-pl-actions .sk-btn {

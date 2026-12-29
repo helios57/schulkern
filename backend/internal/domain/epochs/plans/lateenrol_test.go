@@ -48,7 +48,7 @@ func TestEnrol_afterTheWindowOnlyWhoDecides(t *testing.T) {
 		"the student's trial":              enrol(w.noraCtx, "", true),
 		"a guardian":                       enrol(reto, c.mael, false),
 		"the secretary":                    enrol(w.as(c.secretary), c.mael, false),
-		"the student's trial made regular": func() error { _, err := w.convert(w.noraCtx, tried.Enrolment.Id, ""); return err },
+		"the student's trial made regular": func() error { _, err := w.convert(w.noraCtx, tried.Enrolment.Id); return err },
 		"the student's self module":        propose(w.noraCtx, ""),
 		"a guardian's self module":         propose(reto, c.mael),
 	} {

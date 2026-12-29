@@ -128,7 +128,6 @@ function convert(page: Page, server: Server, studentId: string, enrolmentId: str
           idempotencyKey: crypto.randomUUID(),
           studentId,
           enrolmentId,
-          alternativeOfferingId: '',
         }),
       ),
     ),

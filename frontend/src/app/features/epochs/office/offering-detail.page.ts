@@ -100,19 +100,14 @@ export class OfferingDetailPage {
     return r?.drawnOn ? this.i18n.t('epochs.od.draw.at', { date: numericDate(r.drawnOn), time: r.drawnAt }) : '';
   });
   /**
-   * "8 bestätigt, 2 in den Ersatz Töpfern verschoben, 1 beim Coach. Alle sind informiert." once the draw ran: the
+   * "8 bestätigt, 3 beim Coach. Alle sind informiert." once the draw ran: the
    * result of the run, which a later promotion or removal does not change.
    */
   protected readonly drawStatus = computed(() => {
     const d = this.roster()?.drawResult;
     if (!d || !this.offering()) return '';
     const parts = [this.i18n.t('epochs.od.drawStatus.confirmed', { n: d.confirmed })];
-    if (d.moved) {
-      parts.push(this.i18n.t('epochs.od.drawStatus.moved', { m: d.moved, names: d.movedTo.join(', ') }));
-    }
-    if (d.waitlisted > d.moved) {
-      parts.push(this.i18n.t('epochs.od.drawStatus.coach', { k: d.waitlisted - d.moved }));
-    }
+    if (d.waitlisted) parts.push(this.i18n.t('epochs.od.drawStatus.coach', { k: d.waitlisted }));
     return `${parts.join(', ')}. ${this.i18n.t('epochs.od.drawStatus.told')}`;
   });
   protected readonly summary = computed(() => {

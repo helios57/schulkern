@@ -311,69 +311,6 @@ func TestRaisedMaximumPromotes(t *testing.T) {
 	}
 }
 
-// UJ-17.E43 UJ-17.S41: a student the draw moved into her alternative leaves it when a raised maximum gives her the
-// place she was waitlisted for; the teachers of both offerings are told, nobody twice, the actor never.
-func TestRaisedMaximumPromotesFromTheAlternative(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	people := s.students(3)
-	z := s.offer("Töpfern", 2, 4, 4, 1, true)
-	// Another module, another teacher (Ryser, not Ammann): she is told as well.
-	y := s.offer("Theater", 2, 4, 4, 0, true)
-	for _, u := range people {
-		if _, err := s.svc.Enrol(s.as(u), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: z, AlternativeOfferingId: y}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	_, closes := s.closes()
-	if err := s.draw(closes); err != nil {
-		t.Fatal(err)
-	}
-	var waiting []string
-	for _, u := range people {
-		if st, _ := s.status(u, z); st == "WAITLISTED" {
-			waiting = append(waiting, u)
-			if st, _ := s.status(u, y); st != "CONFIRMED" {
-				t.Fatalf("the draw did not move her into the alternative: %s", st)
-			}
-		}
-	}
-	if len(waiting) != 2 {
-		t.Fatalf("waitlisted: %v", waiting)
-	}
-	first := waiting[0]
-	if _, a := s.status(waiting[0], z); func() bool { _, b := s.status(waiting[1], z); return b < a }() {
-		first = waiting[1]
-	}
-	adminCtx := s.staff(authz.RoleSchoolAdmin)
-	adminID := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))
-	want := s.concerned(adminID, []string{first}, []string{z, y})
-	f := s.fieldsOf(adminCtx, z)
-	f.MaxParticipants = 2
-	if _, err := s.off.UpdateOffering(adminCtx, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: z, Fields: f}); err != nil {
-		t.Fatal(err)
-	}
-	if st, _ := s.status(first, z); st != "CONFIRMED" {
-		t.Fatalf("not promoted: %s", st)
-	}
-	if s.count(`SELECT count(*) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-		WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid AND en.status = 'CANCELLED' AND en.cancel_reason = 'PROMOTED'`, s.studentOf(first), y) != 1 {
-		t.Fatal("she did not leave the alternative")
-	}
-	for _, u := range waiting {
-		if u == first {
-			continue
-		}
-		if st, _ := s.status(u, z); st != "WAITLISTED" {
-			t.Fatalf("the second is %s", st)
-		}
-		if st, _ := s.status(u, y); st != "CONFIRMED" {
-			t.Fatalf("the second left the alternative: %s", st)
-		}
-	}
-	s.toldOnce(z, want, plans.KindPromoted)
-}
-
 func TestCancelRenderer(t *testing.T) {
 	t.Parallel()
 	cancelled := offerings.Renderers()[offerings.KindOfferingCancelledPlan]

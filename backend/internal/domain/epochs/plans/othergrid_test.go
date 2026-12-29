@@ -3,8 +3,6 @@ package plans_test
 import (
 	"testing"
 
-	"google.golang.org/grpc/codes"
-
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -17,30 +15,33 @@ func (s *site) toSpielhausen(user string) {
 	s.mustExec(`UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1)`, s.studentOf(user), site)
 }
 
-// UJ-15.S38, REQ-CUST-ACAD-042: an alternative of another grid is refused; a cancelled or rejected enrolment does not keep an offering visible.
+// UJ-15.S38, REQ-CUST-ACAD-042: what else is at the time of an offering is of her own grid; a cancelled or rejected enrolment does not keep an offering visible.
 func TestGrids_alternativeStaysOnTheStudentsGrid(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	user := s.students(1)[0]
 	g1 := s.offer("Geografie: Alpen", 2, 2, 2, 0, true)
 	limited := s.offer("Töpfern", 1, 4, 4, 1, true)
-	a1 := s.offer("Theater", 1, 4, 4, 0, true)
-	a2 := s.offer("Theater", 1, 4, 4, 0, true)
+	s.offer("Theater", 1, 4, 4, 0, true)
 	if _, err := s.enrol(s.as(user), g1, ""); err != nil {
 		t.Fatal(err)
 	}
-	asked, err := s.enrol(s.as(user), limited, "")
-	if err != nil {
+	if _, err := s.enrol(s.as(user), limited, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.SetAlternative(s.as(user), &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: a2}); err != nil {
-		t.Fatalf("an alternative on her grid: %v", err)
+	beside := func() int {
+		got, err := s.svc.GetOfferingInfo(s.as(user), &epochsv1.GetOfferingInfoRequest{OfferingId: limited})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(got.Alternatives)
 	}
-
+	if n := beside(); n != 1 {
+		t.Fatalf("%d offerings at the time on her grid", n)
+	}
 	s.toSpielhausen(user)
-	_, err = s.svc.SetAlternative(s.as(user), &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: a1})
-	if code(err) != codes.InvalidArgument {
-		t.Errorf("an alternative of another grid: %v", err)
+	if n := beside(); n != 0 {
+		t.Errorf("%d offerings of another grid", n)
 	}
 
 	// Her own enrolment keeps an offering of the former grid visible; once cancelled or rejected it does not.
