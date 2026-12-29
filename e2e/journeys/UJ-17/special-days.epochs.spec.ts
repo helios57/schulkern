@@ -228,16 +228,8 @@ test.describe('UJ-17 special days', () => {
     await expect(beside.getByTestId('special.clash.open')).toHaveCount(0);
     await expect(clash.getByTestId('special.clash.choice')).toHaveValue('dropped');
 
-    // An offering without children that the special week covers is dropped unless she keeps it; nothing about it is open.
-    const covered = beside.getByTestId('special.covered');
-    await covered.locator('summary').click();
-    const empty = covered.getByTestId('special.clash').filter({ hasText: EMPTY });
-    await expect(empty).toHaveCount(1);
-    await expect(empty.getByTestId('special.clash.children')).toHaveText('Ohne Kinder');
-    await expect(empty.getByTestId('special.clash.choice')).toHaveValue('');
-    await empty.getByTestId('special.clash.choice').selectOption({ label: 'Findet statt' });
-    await expect(page.getByTestId('special.covered').getByTestId('special.clash.choice')).toHaveValue('kept');
-    await shot('UJ-17.S233', 'SpecialDays', beside);
+    // An offering without children that the special week covers drops out by itself: there is nothing to decide.
+    await expect(page.getByTestId('special.clash').filter({ hasText: EMPTY })).toHaveCount(0);
 
     // Emma has no special week: above her usual one it says what drops out, and it is not next.
     await server.clock.set('2026-11-09T07:00:00+01:00');

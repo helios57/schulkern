@@ -122,17 +122,7 @@ func Renderers() map[string]notify.Renderer {
 			}
 			return staff(v)
 		}, either(gone, i18n.NoticeSpecialDayGone, i18n.NoticeSpecialDayChanged)),
-		covers.KindOpen: text(false, staff, one(i18n.NoticeSpecialOpen)),
-		covers.KindCover: text(false, func(notify.View) string { return "/modules/daysheet" }, func(p notify.Params) i18n.Key {
-			switch p.After {
-			case covers.ToldKept:
-				return i18n.NoticeSpecialKept
-			case covers.ToldUnkept:
-				return i18n.NoticeSpecialUnkept
-			case gone:
-				return i18n.NoticeSpecialCoverGone
-			}
-			return i18n.NoticeSpecialCover
-		}),
+		covers.KindOpen:  text(false, staff, one(i18n.NoticeSpecialOpen)),
+		covers.KindCover: text(false, func(notify.View) string { return "/modules/daysheet" }, either(gone, i18n.NoticeSpecialCoverGone, i18n.NoticeSpecialCover)),
 	}
 }

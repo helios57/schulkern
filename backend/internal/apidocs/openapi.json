@@ -37410,10 +37410,6 @@
             "description": "Repeats the same request without a second effect (UUID).",
             "type": "string"
           },
-          "kept": {
-            "description": "It takes place although the special day covers it (an offering without children).",
-            "type": "boolean"
-          },
           "offeringId": {
             "description": "The offering of the epoch (UUID).",
             "type": "string"
@@ -37423,7 +37419,7 @@
             "type": "string"
           },
           "substituteId": {
-            "description": "Who holds it instead (UUID); empty with dropped and kept false takes the decision back.",
+            "description": "Who holds it instead (UUID); empty with dropped false takes the decision back.",
             "type": "string"
           }
         },
@@ -37671,16 +37667,12 @@
         "type": "object"
       },
       "schulkern.epochs.v1.SpecialClash": {
-        "description": "An offering of the epoch whose teacher holds an offering of the special day at the same time, while it goes on for other children.",
+        "description": "An offering of the epoch whose teacher holds an offering of the special day at the same time, while it goes on for other children, or has none and is not covered by the special day.",
         "properties": {
           "children": {
             "description": "How many children it goes on for.",
             "format": "int32",
             "type": "integer"
-          },
-          "covered": {
-            "description": "The special day covers its level and site, and no child is in it: it does not take place unless it is kept or somebody holds it.",
-            "type": "boolean"
           },
           "date": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
@@ -37693,10 +37685,6 @@
           "endsAt": {
             "description": "Its end, \"HH:MM\".",
             "type": "string"
-          },
-          "kept": {
-            "description": "It takes place although the special day covers it.",
-            "type": "boolean"
           },
           "offeringId": {
             "description": "The offering of the epoch (UUID).",
@@ -95998,7 +95986,7 @@
     },
     "/api/v1/schulkern.epochs.v1.SpecialDayService/SetOfferingCover": {
       "post": {
-        "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. An offering without children whose level and site the special day covers does not take place unless it is kept, which its teachers hear. INVALID_ARGUMENT \"idempotency_key\", \"date\", \"substitute\" (no teacher, or one of the offering), \"kept\" (an offering with children, or with another decision); NOT_FOUND \"special_day\", \"offering\" when there is no such clash; FAILED_PRECONDITION \"not_released\" while the special day is a draft.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back. INVALID_ARGUMENT \"idempotency_key\", \"date\", \"substitute\" (no teacher, or one of the offering); NOT_FOUND \"special_day\", \"offering\" when there is no such clash; FAILED_PRECONDITION \"not_released\" while the special day is a draft.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SpecialDayService_SetOfferingCover",
         "parameters": [
           {
@@ -96024,8 +96012,7 @@
                   "day": "\u003cnumber\u003e"
                 },
                 "dropped": "\u003ctrue or false: ask the person\u003e",
-                "substituteId": "\u003cid from a List... answer\u003e",
-                "kept": "\u003ctrue or false: ask the person\u003e"
+                "substituteId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SetOfferingCoverRequest"
@@ -96080,7 +96067,6 @@
           "idempotency_key",
           "date",
           "substitute",
-          "kept",
           "special_day",
           "offering",
           "not_released"

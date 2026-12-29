@@ -82,7 +82,7 @@ export enum DayLessonState {
   DAY_LESSON_STATE_UNSPECIFIED = 0,
   /** DAY_LESSON_STATE_HELD - It takes place, and she has it. */
   DAY_LESSON_STATE_HELD = 1,
-  /** DAY_LESSON_STATE_DROPPED - It does not take place: the school admin dropped it, or a special day covers it and nobody kept it. */
+  /** DAY_LESSON_STATE_DROPPED - It does not take place: the school admin dropped it, or no child is in it and a special day covers it. */
   DAY_LESSON_STATE_DROPPED = 2,
   /** DAY_LESSON_STATE_AWAY - It does not take place: all of its children are at a special day. */
   DAY_LESSON_STATE_AWAY = 3,
@@ -308,7 +308,10 @@ export interface SpecialOffering {
   state: SpecialEnrolmentState;
 }
 
-/** An offering of the epoch whose teacher holds an offering of the special day at the same time, while it goes on for other children. */
+/**
+ * An offering of the epoch whose teacher holds an offering of the special day at the same time, while it goes on for other children,
+ * or has none and is not covered by the special day.
+ */
 export interface SpecialClash {
   /** The offering of the epoch (UUID). */
   offeringId: string;
@@ -332,10 +335,6 @@ export interface SpecialClash {
   substituteId: string;
   /** Her name. */
   substituteName: string;
-  /** The special day covers its level and site, and no child is in it: it does not take place unless it is kept or somebody holds it. */
-  covered: boolean;
-  /** It takes place although the special day covers it. */
-  kept: boolean;
 }
 
 /** Something at the same time in the room of an offering or with one of its teachers. */
@@ -592,10 +591,8 @@ export interface SetOfferingCoverRequest {
     | undefined;
   /** It does not take place. */
   dropped: boolean;
-  /** Who holds it instead (UUID); empty with dropped and kept false takes the decision back. */
+  /** Who holds it instead (UUID); empty with dropped false takes the decision back. */
   substituteId: string;
-  /** It takes place although the special day covers it (an offering without children). */
-  kept: boolean;
 }
 
 /** The clashes as they are now. */
@@ -1961,8 +1958,6 @@ function createBaseSpecialClash(): SpecialClash {
     dropped: false,
     substituteId: "",
     substituteName: "",
-    covered: false,
-    kept: false,
   };
 }
 
@@ -1997,12 +1992,6 @@ export const SpecialClash: MessageFns<SpecialClash> = {
     }
     if (message.substituteName !== "") {
       writer.uint32(82).string(message.substituteName);
-    }
-    if (message.covered !== false) {
-      writer.uint32(88).bool(message.covered);
-    }
-    if (message.kept !== false) {
-      writer.uint32(96).bool(message.kept);
     }
     return writer;
   },
@@ -2100,22 +2089,6 @@ export const SpecialClash: MessageFns<SpecialClash> = {
             message.substituteName = reader.string();
             continue;
           }
-          case 11: {
-            if (tag !== 88) {
-              break;
-            }
-
-            message.covered = reader.bool();
-            continue;
-          }
-          case 12: {
-            if (tag !== 96) {
-              break;
-            }
-
-            message.kept = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2164,8 +2137,6 @@ export const SpecialClash: MessageFns<SpecialClash> = {
         : isSet(object.substitute_name)
         ? globalThis.String(object.substitute_name)
         : "",
-      covered: isSet(object.covered) ? globalThis.Boolean(object.covered) : false,
-      kept: isSet(object.kept) ? globalThis.Boolean(object.kept) : false,
     };
   },
 
@@ -2201,12 +2172,6 @@ export const SpecialClash: MessageFns<SpecialClash> = {
     if (message.substituteName !== "") {
       obj.substituteName = message.substituteName;
     }
-    if (message.covered !== false) {
-      obj.covered = message.covered;
-    }
-    if (message.kept !== false) {
-      obj.kept = message.kept;
-    }
     return obj;
   },
 
@@ -2225,8 +2190,6 @@ export const SpecialClash: MessageFns<SpecialClash> = {
     message.dropped = object.dropped ?? false;
     message.substituteId = object.substituteId ?? "";
     message.substituteName = object.substituteName ?? "";
-    message.covered = object.covered ?? false;
-    message.kept = object.kept ?? false;
     return message;
   },
 };
@@ -4783,15 +4746,7 @@ export const SetSpecialEnrolmentResponse: MessageFns<SetSpecialEnrolmentResponse
 };
 
 function createBaseSetOfferingCoverRequest(): SetOfferingCoverRequest {
-  return {
-    idempotencyKey: "",
-    specialDayId: "",
-    offeringId: "",
-    date: undefined,
-    dropped: false,
-    substituteId: "",
-    kept: false,
-  };
+  return { idempotencyKey: "", specialDayId: "", offeringId: "", date: undefined, dropped: false, substituteId: "" };
 }
 
 export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
@@ -4813,9 +4768,6 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
     }
     if (message.substituteId !== "") {
       writer.uint32(50).string(message.substituteId);
-    }
-    if (message.kept !== false) {
-      writer.uint32(56).bool(message.kept);
     }
     return writer;
   },
@@ -4881,14 +4833,6 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
             message.substituteId = reader.string();
             continue;
           }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.kept = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4925,7 +4869,6 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
         : isSet(object.substitute_id)
         ? globalThis.String(object.substitute_id)
         : "",
-      kept: isSet(object.kept) ? globalThis.Boolean(object.kept) : false,
     };
   },
 
@@ -4949,9 +4892,6 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
     if (message.substituteId !== "") {
       obj.substituteId = message.substituteId;
     }
-    if (message.kept !== false) {
-      obj.kept = message.kept;
-    }
     return obj;
   },
 
@@ -4966,7 +4906,6 @@ export const SetOfferingCoverRequest: MessageFns<SetOfferingCoverRequest> = {
     message.date = (object.date !== undefined && object.date !== null) ? LocalDate.fromPartial(object.date) : undefined;
     message.dropped = object.dropped ?? false;
     message.substituteId = object.substituteId ?? "";
-    message.kept = object.kept ?? false;
     return message;
   },
 };
@@ -5914,8 +5853,7 @@ export const SpecialDayServiceDefinition = {
     /**
      * Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
      * place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-     * An offering without children whose level and site the special day covers does not take place unless it is kept, which its teachers hear.
-     * INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering), "kept" (an offering with children, or with another decision); NOT_FOUND "special_day", "offering" when there is no such clash;
+     * INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash;
      * FAILED_PRECONDITION "not_released" while the special day is a draft.
      */
     setOfferingCover: {

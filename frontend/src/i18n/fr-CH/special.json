@@ -132,9 +132,6 @@
   "error.substitute": "Merci de choisir une autre personne pour le remplacement.",
   "changes": "Changements dus à une journée spéciale",
   "day.away": "N'a pas lieu : tous les enfants sont à la journée spéciale",
-  "clash.kept": "A lieu",
   "clash.children.none": "Sans enfants",
-  "covered.title": "Offres sans enfants ({n})",
-  "covered.help": "La journée spéciale couvre leur degré et leur site. Elles n'ont pas lieu, sauf si tu les maintiens.",
   "coaching": "Coaching"
 }

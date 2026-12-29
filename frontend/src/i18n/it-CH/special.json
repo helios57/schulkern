@@ -132,9 +132,6 @@
   "error.substitute": "Scegli un'altra persona per la supplenza.",
   "changes": "Cambiamenti per una giornata speciale",
   "day.away": "Non ha luogo: tutti i bambini sono alla giornata speciale",
-  "clash.kept": "Ha luogo",
   "clash.children.none": "Senza bambini",
-  "covered.title": "Offerte senza bambini ({n})",
-  "covered.help": "La giornata speciale copre il loro livello e la loro sede. Non hanno luogo, a meno che tu le mantenga.",
   "coaching": "Coaching"
 }

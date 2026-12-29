@@ -49,8 +49,7 @@ service SpecialDayService {
   rpc SetSpecialEnrolment(SetSpecialEnrolmentRequest) returns (SetSpecialEnrolmentResponse);
   // Decides about an offering of the epoch whose teacher is at a special day at that time (the school admin; once per idempotency key): it does not take
   // place on that day, which its children and their coaches hear, or somebody else holds it, which she and the teachers hear; or the decision is taken back.
-  // An offering without children whose level and site the special day covers does not take place unless it is kept, which its teachers hear.
-  // INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering), "kept" (an offering with children, or with another decision); NOT_FOUND "special_day", "offering" when there is no such clash;
+  // INVALID_ARGUMENT "idempotency_key", "date", "substitute" (no teacher, or one of the offering); NOT_FOUND "special_day", "offering" when there is no such clash;
   // FAILED_PRECONDITION "not_released" while the special day is a draft.
   rpc SetOfferingCover(SetOfferingCoverRequest) returns (SetOfferingCoverResponse);
   // The released special days of a child in an epoch with their offerings, her enrolments and what she has on each of their days, and what changes in her
@@ -194,8 +193,10 @@ message SpecialOffering {
   SpecialEnrolmentState state = 11;
 }
 
-// An offering of the epoch whose teacher holds an offering of the special day at the same time, while it goes on for other children.
+// An offering of the epoch whose teacher holds an offering of the special day at the same time, while it goes on for other children,
+// or has none and is not covered by the special day.
 message SpecialClash {
+  reserved 11, 12;
   // The offering of the epoch (UUID).
   string offering_id = 1;
   // Its title.
@@ -216,10 +217,6 @@ message SpecialClash {
   string substitute_id = 9;
   // Her name.
   string substitute_name = 10;
-  // The special day covers its level and site, and no child is in it: it does not take place unless it is kept or somebody holds it.
-  bool covered = 11;
-  // It takes place although the special day covers it.
-  bool kept = 12;
 }
 
 // Something at the same time in the room of an offering or with one of its teachers.
@@ -454,6 +451,7 @@ message SetSpecialEnrolmentResponse {
 
 // Decides about an offering of the epoch on a day.
 message SetOfferingCoverRequest {
+  reserved 7;
   // Repeats the same request without a second effect (UUID).
   string idempotency_key = 1;
   // The special day the teacher is at (UUID).
@@ -464,10 +462,8 @@ message SetOfferingCoverRequest {
   schulkern.common.v1.LocalDate date = 4;
   // It does not take place.
   bool dropped = 5;
-  // Who holds it instead (UUID); empty with dropped and kept false takes the decision back.
+  // Who holds it instead (UUID); empty with dropped false takes the decision back.
   string substitute_id = 6;
-  // It takes place although the special day covers it (an offering without children).
-  bool kept = 7;
 }
 
 // The clashes as they are now.
@@ -516,7 +512,7 @@ enum DayLessonState {
   DAY_LESSON_STATE_UNSPECIFIED = 0;
   // It takes place, and she has it.
   DAY_LESSON_STATE_HELD = 1;
-  // It does not take place: the school admin dropped it, or a special day covers it and nobody kept it.
+  // It does not take place: the school admin dropped it, or no child is in it and a special day covers it.
   DAY_LESSON_STATE_DROPPED = 2;
   // It does not take place: all of its children are at a special day.
   DAY_LESSON_STATE_AWAY = 3;

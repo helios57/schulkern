@@ -250,8 +250,8 @@ func TestSpecialDay_whoBelongsNoMore(t *testing.T) {
 	}
 }
 
-// An offering without children takes place on a special day unless the special day covers its level and its site; then it is dropped like the others, and the
-// school admin finds it in the same list and can keep it.
+// An offering without children takes place on a special day unless the special day covers its level and its site; then it is dropped by itself, and
+// there is nothing to decide about it.
 // @UJ-17.E237
 func TestSpecialDay_offeringWithoutChildren(t *testing.T) {
 	s := newSite(t)
@@ -285,45 +285,26 @@ func TestSpecialDay_offeringWithoutChildren(t *testing.T) {
 		if x.covered {
 			want, reads = "", "08:00 "+title+" dropped"
 		}
-		if got := s.titles("", teacher, 9); got != want || (c != nil) != x.covered || c != nil && (!c.Covered || c.Kept || c.Children != 0) {
+		if got := s.titles("", teacher, 9); got != want || c != nil {
 			t.Errorf("%s: the calendar has %q, the list %v", x.what, got, c)
 		}
 		if got := s.monday(teacher, ""); got != reads {
 			t.Errorf("%s: her week says %q", x.what, got)
 		}
-		for what, change := range map[string]func(r *epochsv1.SetOfferingCoverRequest){
-			"kept and dropped": func(r *epochsv1.SetOfferingCoverRequest) { r.Kept, r.Dropped = true, true }, "a substitute for nobody": func(r *epochsv1.SetOfferingCoverRequest) { r.SubstituteId = s.user("Petra Lang") },
-		} {
-			if _, err := s.cover(d, usual, change); x.covered && code(err) != codes.InvalidArgument || !x.covered && code(err) != codes.NotFound {
-				t.Errorf("%s, %s: %v", x.what, what, err)
-			}
-		}
+		stand := func(r *epochsv1.SetOfferingCoverRequest) { r.SubstituteId = s.user("Petra Lang") }
+		refused[[]*epochsv1.SpecialClash](t, x.what, codes.NotFound, "offering")(s.cover(d, usual, stand))
+		// Her teacher holds something else at that time: the school admin decides about it only where the special day does not cover it.
+		away := offer("Hütte bauen", 0, date(11, 9))
+		away.TeacherIds = []string{teacher}
+		s.offer(admin, d, away)
 		if x.covered {
-			s.told(teacher)
-			c = mine(must[[]*epochsv1.SpecialClash](t)(s.cover(d, usual, func(r *epochsv1.SetOfferingCoverRequest) { r.Kept = true })))
-			if got := s.titles("", teacher, 9); got != title || !c.Kept || s.told(teacher) != "cover" {
-				t.Errorf("%s, kept: %q, %v", x.what, got, c)
-			}
-			must[[]*epochsv1.SpecialClash](t)(s.cover(d, usual, func(r *epochsv1.SetOfferingCoverRequest) {}))
-			if got := s.titles("", teacher, 9); got != "" || s.told(teacher) != "cover" {
-				t.Errorf("%s, taken back: %q", x.what, got)
-			}
+			refused[[]*epochsv1.SpecialClash](t, x.what+", away", codes.NotFound, "offering")(s.cover(d, usual, stand))
+		} else if c = mine(must[[]*epochsv1.SpecialClash](t)(s.cover(d, usual, stand))); c.GetChildren() != 0 || c.GetSubstituteName() != "Petra Lang" {
+			t.Errorf("%s, away: %v", x.what, c)
 		}
 		d = must[*epochsv1.GetSpecialDayResponse](t)(s.svc.GetSpecialDay(admin, &epochsv1.GetSpecialDayRequest{SpecialDayId: d.Id})).Day
 		must[*epochsv1.DeleteSpecialDayResponse](t)(s.svc.DeleteSpecialDay(admin, &epochsv1.DeleteSpecialDayRequest{IdempotencyKey: key(), SpecialDayId: d.Id, RowVersion: d.RowVersion}))
 	}
-}
-
-// An offering whose teacher is away goes on for others: it is dropped or somebody stands in, and is no offering to keep.
-func TestSpecialDay_keptIsForTheCoveredOnes(t *testing.T) {
-	s := newSite(t)
-	admin := s.staff(authz.RoleSchoolAdmin)
-	usual, teacher, _ := s.normal(s.student("Emma Vogel"), s.student("Anna Nussbaum"))
-	d := must[*epochsv1.SpecialDay](t)(s.release(admin, must[*epochsv1.SpecialDay](t)(s.save(admin, nil, s.week(middle)))))
-	f := offer("Hütte bauen", 0, date(11, 9))
-	f.TeacherIds = []string{teacher}
-	s.offer(admin, d, f)
-	refused[[]*epochsv1.SpecialClash](t, "kept", codes.InvalidArgument, "kept")(s.cover(d, usual, func(r *epochsv1.SetOfferingCoverRequest) { r.Kept = true }))
 }
 
 // A teacher who leaves hands her special offerings after her last day to the successor, also one the successor holds already; the decision that somebody

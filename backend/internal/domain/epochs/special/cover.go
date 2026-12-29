@@ -57,12 +57,6 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 		}
 		decision := ""
 		switch {
-		case req.GetKept() && (!list[at].Covered || req.GetDropped() || substitute != ""):
-			return command.Invalid("kept")
-		case substitute != "" && len(list[at].TeacherNames) == 0:
-			return command.Invalid("substitute") // none of its teachers is away
-		case req.GetKept():
-			decision = covers.Kept
 		case req.GetDropped():
 			decision = covers.Dropped
 		case substitute != "":

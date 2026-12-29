@@ -132,9 +132,6 @@
   "error.substitute": "Bitte wähle eine andere Person für die Vertretung.",
   "changes": "Änderungen wegen eines Spezialtags",
   "day.away": "Fällt aus: Alle Kinder sind am Spezialtag",
-  "clash.kept": "Findet statt",
   "clash.children.none": "Ohne Kinder",
-  "covered.title": "Angebote ohne Kinder ({n})",
-  "covered.help": "Der Spezialtag gilt für ihre Stufe und ihren Standort. Sie fallen aus, ausser du lässt sie stattfinden.",
   "coaching": "Coaching"
 }

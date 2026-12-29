@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -47,7 +46,6 @@ import { SpecialOfferingForm } from './special-offering.form';
     Button,
     Chip,
     Icon,
-    NgTemplateOutlet,
     RouterLink,
     SavedChoice,
     SpecialChildren,
@@ -106,13 +104,7 @@ export class SpecialDayPage {
         : this.i18n.t('special.offer.enrolled', { n: o.enrolled }),
       ...(o.waiting > 0 ? [this.i18n.t('special.offer.waiting', { n: o.waiting })] : []),
     ].join(' · ');
-  /** What waits for a decision, and what the special day covers without a child in it: that is dropped unless it is kept. */
-  protected readonly clashes = computed(() => {
-    const all = this.page()?.clashes ?? [];
-    const quiet = (c: SpecialClash) => c.covered && c.teacherNames.length === 0;
-    return { open: all.filter((c) => !quiet(c)), covered: all.filter(quiet) };
-  });
-  protected readonly choiceOf = (c: SpecialClash) => (c.kept ? 'kept' : c.dropped ? 'dropped' : c.substituteId);
+  protected readonly choiceOf = (c: SpecialClash) => (c.dropped ? 'dropped' : c.substituteId);
   protected readonly clashKey = (c: SpecialClash) => `${c.offeringId}/${iso(c.date)}`;
   protected readonly clashText = (c: SpecialClash) =>
     [c.date ? shortDay(c.date, this.i18n.locale()) : '', hours(c), c.teacherNames.join(', ')].join(' · ');
@@ -203,9 +195,8 @@ export class SpecialDayPage {
   }
 
   protected cover(c: SpecialClash, choice: string): Promise<void> {
-    const [dropped, kept] = [choice === 'dropped', choice === 'kept'];
     return this.act(() =>
-      this.api.cover(this.id(), c, dropped || kept ? { dropped, kept } : choice ? { substituteId: choice } : {}),
+      this.api.cover(this.id(), c, choice === 'dropped' ? { dropped: true } : choice ? { substituteId: choice } : {}),
     );
   }
 

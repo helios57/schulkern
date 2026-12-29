@@ -132,9 +132,6 @@
   "error.substitute": "Please choose another person as substitute.",
   "changes": "Changes because of a special day",
   "day.away": "Cancelled: all children are at the special day",
-  "clash.kept": "Takes place",
   "clash.children.none": "Without children",
-  "covered.title": "Offerings without children ({n})",
-  "covered.help": "The special day covers their level and site. They are cancelled unless you let them take place.",
   "coaching": "Coaching"
 }

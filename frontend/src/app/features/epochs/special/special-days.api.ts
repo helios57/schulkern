@@ -142,9 +142,9 @@ export class SpecialDaysApi {
   cover(
     specialDayId: string,
     { offeringId, date }: { offeringId: string; date?: LocalDate },
-    { dropped = false, kept = false, substituteId = '' }: { dropped?: boolean; kept?: boolean; substituteId?: string },
+    { dropped = false, substituteId = '' }: { dropped?: boolean; substituteId?: string },
   ): Promise<SpecialClash[]> {
-    const input = { specialDayId, offeringId, date, dropped, kept, substituteId };
+    const input = { specialDayId, offeringId, date, dropped, substituteId };
     const { setOfferingCover } = this.service.methods;
     return this.send({ cover: input }, async (idempotencyKey) => {
       const request = { idempotencyKey, ...input };

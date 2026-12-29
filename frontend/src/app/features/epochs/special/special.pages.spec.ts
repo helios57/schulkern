@@ -172,7 +172,7 @@ describe('the pages of the special days', () => {
   it('drops a usual offering, names a substitute and takes the decision back', async () => {
     const p = await open(SpecialDayPage);
     for (const [choice, asked] of [
-      ['dropped', { dropped: true, kept: false }],
+      ['dropped', { dropped: true }],
       ['p', { substituteId: 'p' }],
       ['', {}],
     ] as const) {
@@ -183,26 +183,6 @@ describe('the pages of the special days', () => {
     calls.cover.mockRejectedValueOnce(new GrpcError(GrpcStatus.ABORTED, 'stale'));
     await p.fill('special.clash.choice', 'dropped');
     expect((p.all('special.clash.choice')[0] as HTMLSelectElement).value).toBe('');
-  });
-
-  it('keeps an offering without children that the special day covers, apart from what waits for a decision', async () => {
-    const covered = { offeringId: 'k', date: day(8), title: 'Umgebung', covered: true };
-    const base = page(true);
-    calls.get.mockResolvedValue(
-      GetSpecialDayResponse.fromPartial({ ...base, clashes: [{ ...base.clashes[0], covered: false }, covered] }),
-    );
-    const p = await open(SpecialDayPage);
-    expect(p.all('special.clash.open')).toHaveLength(1);
-    const list = p.all('special.covered')[0];
-    expect(list.textContent).toContain('Umgebung');
-    const choice = list.querySelector('select') as HTMLSelectElement;
-    expect([...choice.options].map((o) => o.value)).toEqual(['', 'kept']);
-    choice.value = 'kept';
-    choice.dispatchEvent(new Event('change'));
-    expect(calls.cover).toHaveBeenLastCalledWith('d', expect.objectContaining({ offeringId: 'k' }), {
-      dropped: false,
-      kept: true,
-    });
   });
 
   it('deletes only after a second click, and says why it was refused', async () => {

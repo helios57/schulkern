@@ -96,7 +96,7 @@ const (
 	DayLessonState_DAY_LESSON_STATE_UNSPECIFIED DayLessonState = 0
 	// It takes place, and she has it.
 	DayLessonState_DAY_LESSON_STATE_HELD DayLessonState = 1
-	// It does not take place: the school admin dropped it, or a special day covers it and nobody kept it.
+	// It does not take place: the school admin dropped it, or no child is in it and a special day covers it.
 	DayLessonState_DAY_LESSON_STATE_DROPPED DayLessonState = 2
 	// It does not take place: all of its children are at a special day.
 	DayLessonState_DAY_LESSON_STATE_AWAY DayLessonState = 3
@@ -875,7 +875,8 @@ func (x *SpecialOffering) GetState() SpecialEnrolmentState {
 	return SpecialEnrolmentState_SPECIAL_ENROLMENT_STATE_UNSPECIFIED
 }
 
-// An offering of the epoch whose teacher holds an offering of the special day at the same time, while it goes on for other children.
+// An offering of the epoch whose teacher holds an offering of the special day at the same time, while it goes on for other children,
+// or has none and is not covered by the special day.
 type SpecialClash struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The offering of the epoch (UUID).
@@ -898,12 +899,8 @@ type SpecialClash struct {
 	SubstituteId string `protobuf:"bytes,9,opt,name=substitute_id,json=substituteId,proto3" json:"substitute_id,omitempty"`
 	// Her name.
 	SubstituteName string `protobuf:"bytes,10,opt,name=substitute_name,json=substituteName,proto3" json:"substitute_name,omitempty"`
-	// The special day covers its level and site, and no child is in it: it does not take place unless it is kept or somebody holds it.
-	Covered bool `protobuf:"varint,11,opt,name=covered,proto3" json:"covered,omitempty"`
-	// It takes place although the special day covers it.
-	Kept          bool `protobuf:"varint,12,opt,name=kept,proto3" json:"kept,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SpecialClash) Reset() {
@@ -1004,20 +1001,6 @@ func (x *SpecialClash) GetSubstituteName() string {
 		return x.SubstituteName
 	}
 	return ""
-}
-
-func (x *SpecialClash) GetCovered() bool {
-	if x != nil {
-		return x.Covered
-	}
-	return false
-}
-
-func (x *SpecialClash) GetKept() bool {
-	if x != nil {
-		return x.Kept
-	}
-	return false
 }
 
 // Something at the same time in the room of an offering or with one of its teachers.
@@ -2533,10 +2516,8 @@ type SetOfferingCoverRequest struct {
 	Date *v1.LocalDate `protobuf:"bytes,4,opt,name=date,proto3" json:"date,omitempty"`
 	// It does not take place.
 	Dropped bool `protobuf:"varint,5,opt,name=dropped,proto3" json:"dropped,omitempty"`
-	// Who holds it instead (UUID); empty with dropped and kept false takes the decision back.
-	SubstituteId string `protobuf:"bytes,6,opt,name=substitute_id,json=substituteId,proto3" json:"substitute_id,omitempty"`
-	// It takes place although the special day covers it (an offering without children).
-	Kept          bool `protobuf:"varint,7,opt,name=kept,proto3" json:"kept,omitempty"`
+	// Who holds it instead (UUID); empty with dropped false takes the decision back.
+	SubstituteId  string `protobuf:"bytes,6,opt,name=substitute_id,json=substituteId,proto3" json:"substitute_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2611,13 +2592,6 @@ func (x *SetOfferingCoverRequest) GetSubstituteId() string {
 		return x.SubstituteId
 	}
 	return ""
-}
-
-func (x *SetOfferingCoverRequest) GetKept() bool {
-	if x != nil {
-		return x.Kept
-	}
-	return false
 }
 
 // The clashes as they are now.
@@ -3141,7 +3115,7 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\awaiting\x18\t \x01(\x05R\awaiting\x12\x19\n" +
 	"\bcan_edit\x18\n" +
 	" \x01(\bR\acanEdit\x12@\n" +
-	"\x05state\x18\v \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\x86\x03\n" +
+	"\x05state\x18\v \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\xe4\x02\n" +
 	"\fSpecialClash\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x14\n" +
@@ -3154,9 +3128,7 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\adropped\x18\b \x01(\bR\adropped\x12#\n" +
 	"\rsubstitute_id\x18\t \x01(\tR\fsubstituteId\x12'\n" +
 	"\x0fsubstitute_name\x18\n" +
-	" \x01(\tR\x0esubstituteName\x12\x18\n" +
-	"\acovered\x18\v \x01(\bR\acovered\x12\x12\n" +
-	"\x04kept\x18\f \x01(\bR\x04kept\"k\n" +
+	" \x01(\tR\x0esubstituteNameJ\x04\b\v\x10\fJ\x04\b\f\x10\r\"k\n" +
 	"\vSpecialBusy\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x122\n" +
 	"\x04date\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04date\x12\x12\n" +
@@ -3265,7 +3237,7 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"_\n" +
 	"\x1bSetSpecialEnrolmentResponse\x12@\n" +
-	"\x05state\x18\x01 \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\x90\x02\n" +
+	"\x05state\x18\x01 \x01(\x0e2*.schulkern.epochs.v1.SpecialEnrolmentStateR\x05state\"\x82\x02\n" +
 	"\x17SetOfferingCoverRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12$\n" +
 	"\x0especial_day_id\x18\x02 \x01(\tR\fspecialDayId\x12\x1f\n" +
@@ -3273,8 +3245,7 @@ const file_schulkern_epochs_v1_special_days_proto_rawDesc = "" +
 	"offeringId\x122\n" +
 	"\x04date\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04date\x12\x18\n" +
 	"\adropped\x18\x05 \x01(\bR\adropped\x12#\n" +
-	"\rsubstitute_id\x18\x06 \x01(\tR\fsubstituteId\x12\x12\n" +
-	"\x04kept\x18\a \x01(\bR\x04kept\"W\n" +
+	"\rsubstitute_id\x18\x06 \x01(\tR\fsubstituteIdJ\x04\b\a\x10\b\"W\n" +
 	"\x18SetOfferingCoverResponse\x12;\n" +
 	"\aclashes\x18\x01 \x03(\v2!.schulkern.epochs.v1.SpecialClashR\aclashes\"\x8c\x01\n" +
 	"\x15GetSpecialWeekRequest\x12\x19\n" +

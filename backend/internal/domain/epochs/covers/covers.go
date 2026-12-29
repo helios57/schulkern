@@ -1,5 +1,5 @@
-// Package covers keeps the decisions about usual offerings on the days of a special day (offering_covers; REQ-CUST-ACAD-114): dropped, held by somebody
-// else, or kept. It alone writes them, and Settle alone says whether one still fits: once, in the last step of the transaction of a change, against what the
+// Package covers keeps the decisions about usual offerings on the days of a special day (offering_covers; REQ-CUST-ACAD-114): dropped, or held by
+// somebody else. It alone writes them, and Settle alone says whether one still fits: once, in the last step of the transaction of a change, against what the
 // whole transaction leaves. A change of one thing settles as its last step (a special day, its offerings, the times of a grid, the days of an epoch, a
 // substitute who is no teacher any more). Usual offerings change several at once and in steps, so the one function that announces a change (offerings.changed)
 // only notes it (Follow), and the end of the command, or of the hand-over after its last unit, settles (Finish).
@@ -39,15 +39,12 @@ const (
 const (
 	Dropped    = "DROPPED"
 	Substitute = "SUBSTITUTE"
-	Kept       = "KEPT"
 )
 
 // What a notice says of a decision (Params.After).
 const (
-	Gone       = "gone"
-	On         = "on"
-	ToldKept   = "kept"
-	ToldUnkept = "unkept"
+	Gone = "gone"
+	On   = "on"
 )
 
 // Day is a special day.
@@ -133,12 +130,9 @@ func forget(ctx context.Context, db catalog.DB, offering string, on time.Time) e
 }
 
 // Tell tells whom a new decision concerns: the children of a dropped offering and their coaches, never their parents; the substitute and the teachers when
-// somebody stands in; the teachers when it is kept.
+// somebody stands in.
 func (c Cover) Tell(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-	switch c.Decision {
-	case Kept:
-		return c.toTeachers(ctx, db, b, ToldKept)
-	case Substitute:
+	if c.Decision == Substitute {
 		return c.toTeachers(ctx, db, b, "", c.Substitute)
 	}
 	return c.toChildren(ctx, db, now, b, "")
@@ -146,19 +140,15 @@ func (c Cover) Tell(ctx context.Context, db catalog.DB, now time.Time, b *notify
 
 // Withdrawn tells the same people that the school admin took a decision back.
 func (c Cover) Withdrawn(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-	switch c.Decision {
-	case Kept:
-		return c.toTeachers(ctx, db, b, ToldUnkept)
-	case Substitute:
+	if c.Decision == Substitute {
 		return c.toTeachers(ctx, db, b, Gone, c.Substitute)
 	}
 	return c.toChildren(ctx, db, now, b, On)
 }
 
-// over tells them that a decision went by itself. An offering that was kept takes place as before, or its own change says what became of it; so does the
-// change of a dropped one that has no lesson on the day any more.
+// over tells them that a decision went by itself, but for a dropped offering that has no lesson on the day any more: its own change says so.
 func (c Cover) over(ctx context.Context, db catalog.DB, now time.Time, b *notify.Batch) error {
-	if c.Decision == Kept || c.Decision == Dropped && !c.lesson {
+	if c.Decision == Dropped && !c.lesson {
 		return nil
 	}
 	return c.Withdrawn(ctx, db, now, b)
@@ -210,14 +200,14 @@ func Coaches(ctx context.Context, db catalog.DB, on time.Time, student string) (
 }
 
 // Clashes are what the school admin decides about: the offerings of the epoch that a teacher of this special day holds at the same time while they go on for
-// other children or for nobody else (UJ-17.S233), and those without children that the special day covers.
+// other children, or have no child and are not covered by the special day (UJ-17.S233).
 func Clashes(ctx context.Context, db catalog.DB, d Day) ([]*epochsv1.SpecialClash, error) {
 	return all(ctx, db, func(r pgx.CollectableRow) (*epochsv1.SpecialClash, error) {
 		var c epochsv1.SpecialClash
 		var on time.Time
 		var decision string
-		err := r.Scan(&c.OfferingId, &on, &c.Title, &c.StartsAt, &c.EndsAt, &c.TeacherNames, &c.Children, &c.Covered, &decision, &c.SubstituteId, &c.SubstituteName)
-		c.Date, c.Dropped, c.Kept = command.WireDay(on), decision == Dropped, decision == Kept
+		err := r.Scan(&c.OfferingId, &on, &c.Title, &c.StartsAt, &c.EndsAt, &c.TeacherNames, &c.Children, &decision, &c.SubstituteId, &c.SubstituteName)
+		c.Date, c.Dropped = command.WireDay(on), decision == Dropped
 		return &c, err
 	}, `
 		WITH busy AS (
@@ -228,34 +218,29 @@ func Clashes(ctx context.Context, db catalog.DB, d Day) ([]*epochsv1.SpecialClas
 		    JOIN epochs e ON e.epoch_id = o.epoch_id AND e.active_period @> x.day
 		    JOIN LATERAL lesson_details(ARRAY[o.offering_id]) l ON l.starts_at < so.ends_at AND so.starts_at < l.ends_at
 		    WHERE so.special_day_id = $1::uuid GROUP BY o.offering_id, x.day),
-		empty AS (
-		    SELECT o.offering_id, g::date AS day, special_day_covers($1::uuid, o.offering_id) AS covered
-		    FROM generate_series($3::date, $4::date, interval '1 day') g JOIN module_offerings o ON o.epoch_id = $2::uuid AND o.status = 'RELEASED' AND o.weekday = extract(isodow FROM g)
-		    JOIN epochs e ON e.epoch_id = o.epoch_id AND e.active_period @> g::date
-		    WHERE NOT EXISTS (SELECT 1 FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED')),
 		list AS (
-		    SELECT offering_id, day, coalesce(b.names, '{}') AS names, e.offering_id IS NOT NULL AS without, coalesce(e.covered, false) AS covered,
-		           (SELECT count(*) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-		            WHERE en.offering_id = b.offering_id AND en.status = 'CONFIRMED' AND special_day_of(pl.student_id, b.day) IS NULL
-		              AND special_day_rank($1::uuid, pl.student_id, b.day) IS NULL)::integer AS children
-		    FROM busy b FULL JOIN (SELECT * FROM empty) e USING (offering_id, day) WHERE b.names IS NOT NULL OR e.covered)
-		SELECT o.offering_id::text, o.day, l.title, coalesce(to_char(l.starts_at, 'HH24:MI'), ''), coalesce(to_char(l.ends_at, 'HH24:MI'), ''), o.names, o.children, o.covered,
+		    SELECT b.*, (SELECT count(*) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		                 WHERE en.offering_id = b.offering_id AND en.status = 'CONFIRMED' AND special_day_of(pl.student_id, b.day) IS NULL
+		                   AND special_day_rank($1::uuid, pl.student_id, b.day) IS NULL)::integer AS children
+		    FROM busy b)
+		SELECT o.offering_id::text, o.day, l.title, coalesce(to_char(l.starts_at, 'HH24:MI'), ''), coalesce(to_char(l.ends_at, 'HH24:MI'), ''), o.names, o.children,
 		       coalesce(c.decision, ''), coalesce(b.user_id::text, ''), coalesce(s.first_name || ' ' || s.last_name, '')
 		FROM list o JOIN LATERAL lesson_details(ARRAY[o.offering_id]) l ON true
 		LEFT JOIN offering_covers c ON c.offering_id = o.offering_id AND c.day = o.day
 		LEFT JOIN offering_substitutes b ON b.offering_id = o.offering_id AND b.day = o.day LEFT JOIN users s ON s.user_id = b.user_id
-		WHERE o.children > 0 OR o.without ORDER BY o.day, l.starts_at, l.title COLLATE "und-x-icu", o.offering_id`, d.ID, d.Epoch, command.ISO(d.First), command.ISO(d.Last))
+		WHERE o.children > 0 OR NOT special_day_covers($1::uuid, o.offering_id)
+		      AND NOT EXISTS (SELECT 1 FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED') ORDER BY o.day, l.starts_at, l.title COLLATE "und-x-icu", o.offering_id`, d.ID, d.Epoch)
 }
 
 // fits is the clash of a special day that a decision is about; nil when it has none any more: the offering has no lesson on the day or at another time,
-// nobody is away for whom the substitute stands in, or the special day does not cover what was kept.
+// or whoever stands in teaches it now.
 func (c Cover) fits(list []*epochsv1.SpecialClash) *epochsv1.SpecialClash {
 	for _, x := range list {
 		on, _ := command.Day(x.Date)
 		if x.OfferingId != c.offering || !on.Equal(c.day) {
 			continue
 		}
-		if c.Decision == Substitute && (len(x.TeacherNames) == 0 || slices.Contains(c.teachers, c.Substitute)) || c.Decision == Kept && !x.Covered {
+		if c.Decision == Substitute && slices.Contains(c.teachers, c.Substitute) {
 			return nil
 		}
 		return x
