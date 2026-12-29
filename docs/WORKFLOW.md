@@ -59,6 +59,8 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 30. **A field that saves at once keeps the last choice:** `[skSaved]` and `Turns` (FRONTEND-AND-UX §7). Its test chooses A, B, A with late answers and with a failed first one.
 31. **A command sees every child:** a page reads through views that leave out whom a pickup restriction keeps from the reader, a command and a job do not. Whatever a command decides by facts about other children takes them from `people.Hers`, `duty.Hooks.StandsInFor` or `onsite.TeamAt`. The test compares, for every child, what the page offers with what the server allows, before and after the kept child moves. The walk of `UJ-10.E90` (`KeptCommands`) calls every command in two schools that differ in where that child is; a new command is in it without an entry, or stands in `neverCarriedOut` with the reason. A new table with a `student_id` is moved in `move()` of that walk, and the kept child gets a record in it that only she has.
 32. **The second review tries what the first one only read:** its brief names those parts and asks for probes there.
+33. **A notice is tested by its words:** the test of whatever tells somebody reads the text each recipient gets, once for every state the action can end in (a place, a request, the waitlist, a refusal) and once after the deadline. It shows no ID and names whoever can help this reader now.
+34. **What goes is searched for by its name on the screen too:** in [STAND.md](STAND.md), both README files, the design table and the comments of the proto files, not only by the names in the code.
 
 ## 4. Rounds
 

@@ -174,3 +174,19 @@ One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, cause
 | The same kinds of defects are found only in the review. | The checklist before the first review, WORKFLOW §3. |
 | Bundles followed the milestones, so several of them touched the same pages one after the other. | Bundles by shared code, PLAN §1b; leftovers of #105 travel with their area. |
 | The CI suite grows faster than it is made faster. | An optimization round after the absences bundle: measure, then the largest causes. |
+
+## 2026-12-29, after the forty-first train (pull request #585)
+
+**Facts**
+
+- The local gates and the CI run were green at the first try, 22 minutes in CI.
+- The last fresh review found two defects in words, not in rules: the reminder of a trial showed an ID, and parents were told to ask the wrong person after the enrolment window.
+- The first review of the next bundle found the same kind again: a child put on the waitlist by the office was reported as enrolled. The tests looked at the state only.
+- The status document for the school still described a page that the bundle had removed.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| Tests check that a notice exists, not what it says in each state. | The words are asserted for every recipient and state (WORKFLOW §3.33). |
+| Removed parts were searched for by their names in the code. | Searched for by their names on the screen too (§3.34). |

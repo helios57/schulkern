@@ -10,6 +10,10 @@ Finance has no task *Vertrag prüfen* and no page *Familienänderungen* any more
 
 The settings have no page *Vorlagen für Rundmeldungen* any more: nothing sends an urgent message yet, and its templates come with the sending (issue 312).
 
+## 2026-12-29: what may go, and the target of the data model (issues 586, 587)
+
+The owner answered question 586: whatever came only from him or an agent, and neither from the head of the partner school nor from how the school works today, may go. The parts leave one bundle after the other (PLAN §1b). The pickup restriction becomes simpler with issue 587; until then its protection stays as it is. The data model is to be clear, optimized and easy to extend, which does not mean the fewest tables.
+
 ## 2026-12-28: fewer special cases in epochs and enrolment (issue 581)
 
 After her answers in issue 576 the undo of a removal is gone: whoever wants a module back enrols again. No grade comes before the others at a limited offering any more, the lot alone decides. Series over several epochs are gone, *Nur für alle Epochen* and their common draw too: an offering belongs to its epoch, and whoever attends all year is enrolled in each epoch, for example by copying the epoch with its enrolments. After the enrolment window a student and her parents enrol and propose nothing any more, the pages say whom to ask; the coach, the school admin and the offering's teacher enrol then, and the coach reads it when it was the teacher. The reminder of a trial nobody decided goes to the school admin for a child without a coach.
