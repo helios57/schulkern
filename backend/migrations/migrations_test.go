@@ -436,7 +436,7 @@ func TestMigration0709_whatWasDecidedStands(t *testing.T) {
 			t.Fatal(err)
 		}
 		if name[:4] == "0650" {
-			exec(`DROP VIEW lesson_substitutes; DROP VIEW lesson_drops; DROP TABLE lesson_covers; DROP FUNCTION staff_works_on; DROP FUNCTION special_day_clash`)
+			exec(`DROP VIEW lesson_substitutes; DROP VIEW lesson_drops; DROP TABLE lesson_covers; DROP FUNCTION lesson_cover_counts; DROP FUNCTION staff_works_on; DROP FUNCTION special_day_clash`)
 		}
 		for _, table := range []string{"offering_covers", "day_substitutions"} {
 			if part := regexp.MustCompile(`(?s)CREATE TABLE ` + table + ` \(.*?\n\);`).FindString(string(sql)); part != "" {

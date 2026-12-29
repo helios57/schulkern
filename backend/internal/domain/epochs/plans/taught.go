@@ -47,7 +47,8 @@ func (Facts) TaughtGroups(ctx context.Context, db people.Querier, day time.Time,
 // Teaching is who teaches whom in the school year of the day: the teachers of the released offerings of all its epochs with their confirmed
 // participants who are at the school on the day. A personal offering counts too: its teacher is in its student's circle.
 func (Facts) Teaching(ctx context.Context, db people.Querier, day time.Time, teacher, student string) ([]people.Teaches, error) {
-	// Only the conditions that are asked stand in the question, so whoever asks for one teacher or one child gets the plan for one.
+	// Only the conditions that are asked stand in the question, so whoever asks for one teacher or one child gets the plan for one. OFFSET 0 keeps the
+	// enrollment a check of each child: how many children a day has is what PostgreSQL guesses worst, and it began with all of them for one teacher.
 	args, one := []any{day.Format(time.DateOnly)}, ""
 	if teacher != "" {
 		args = append(args, teacher)
@@ -61,7 +62,7 @@ func (Facts) Teaching(ctx context.Context, db people.Querier, day time.Time, tea
 		SELECT DISTINCT t.user_id::text, p.student_id::text
 		FROM module_offerings o JOIN module_offering_teachers t USING (offering_id) JOIN epochs e USING (epoch_id) JOIN released_years y USING (academic_year_id)
 		JOIN enrolments en ON en.offering_id = o.offering_id AND en.status = 'CONFIRMED' JOIN epoch_plans p ON p.plan_id = en.plan_id
-		WHERE y.period @> $1::date AND o.status = 'RELEASED' AND EXISTS (SELECT 1 FROM student_enrollments s WHERE s.student_id = p.student_id AND s.active_period @> $1::date)`+one+`
+		WHERE y.period @> $1::date AND o.status = 'RELEASED' AND EXISTS (SELECT 1 FROM student_enrollments s WHERE s.student_id = p.student_id AND s.active_period @> $1::date OFFSET 0)`+one+`
 		ORDER BY 1, 2`, args...)
 	if err != nil {
 		return nil, err

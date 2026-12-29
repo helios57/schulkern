@@ -93,29 +93,37 @@ CREATE OR REPLACE FUNCTION offering_on(p_offering uuid, p_day date) RETURNS text
         ELSE 'AWAY' END
 $$;
 
--- Who stands in for whom at which lesson of a day: the one source for every reader. A row counts while the lesson takes place at the time it had at the
--- decision, the person replaced still holds it, and whoever stands in works at the school that day and does not hold it herself; one of a special day also
--- only while the person replaced is at a special day then, and a teacher stands in. user_id is NULL for somebody without a login.
+-- Whether somebody stands in as it was decided: while the lesson takes place at the time it had at the decision, the person replaced still holds it, and
+-- whoever stands in works at the school that day and does not hold it herself; for a decision of a special day also only while the person replaced is at a
+-- special day then, and a teacher stands in. A function, so that a query on a day without a decision does not plan all of this.
+CREATE FUNCTION lesson_cover_counts(p_cover uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT p.member_id IS NOT NULL AND staff_works_on(p.member_id, p.day) AND CASE WHEN p.offering_id IS NOT NULL THEN
+        offering_on(p.offering_id, p.day) = 'HELD' AND EXISTS (
+            SELECT 1 FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id AND e.active_period @> p.day
+            JOIN module_offering_teachers t ON t.offering_id = o.offering_id JOIN staff_members r ON r.member_id = p.replaced_id AND r.user_id = t.user_id
+            JOIN LATERAL lesson_details(ARRAY[p.offering_id]) l ON l.starts_at IS NOT DISTINCT FROM p.starts_at AND l.ends_at IS NOT DISTINCT FROM p.ends_at
+            WHERE o.offering_id = p.offering_id AND o.status = 'RELEASED' AND o.weekday = extract(isodow FROM p.day)
+              AND (NOT p.special OR special_day_clash(p.offering_id, r.user_id, p.day) IS NOT NULL))
+        AND NOT EXISTS (SELECT 1 FROM module_offering_teachers x JOIN staff_members m ON m.user_id = x.user_id
+                        WHERE x.offering_id = p.offering_id AND m.member_id = p.member_id)
+        AND (NOT p.special OR EXISTS (SELECT 1 FROM users u JOIN staff_members m ON m.user_id = u.user_id
+             WHERE m.member_id = p.member_id AND roles_at(u.user_id, u.roles, (p.day + time '12:00') AT TIME ZONE 'Europe/Zurich') & 4 <> 0))
+    ELSE EXISTS (
+        SELECT 1 FROM coaching_appointments a JOIN staff_members r ON r.member_id = p.replaced_id AND r.user_id = a.coach_user_id
+        LEFT JOIN time_windows w ON w.time_window_id = a.window_id
+        WHERE a.appointment_id = p.appointment_id AND a.weekday = extract(isodow FROM p.day)
+          AND a.first_day <= p.day AND (a.last_day IS NULL OR a.last_day >= p.day) AND (a.repeat <> 'BIWEEKLY' OR (p.day - a.first_day) % 14 = 0)
+          AND coalesce(a.starts_at, w.starts_at) IS NOT DISTINCT FROM p.starts_at AND coalesce(a.ends_at, w.ends_at) IS NOT DISTINCT FROM p.ends_at)
+    END
+    FROM lesson_covers p WHERE p.cover_id = p_cover
+$$;
+
+-- Who stands in for whom at which lesson of a day: the one source for every reader. user_id is NULL for somebody without a login.
 DROP VIEW lesson_substitutes;
 CREATE VIEW lesson_substitutes AS
-    SELECT c.offering_id AS lesson_id, c.day, r.user_id AS replaced_id, coalesce(m.user_id, m.member_id) AS person_id, m.user_id, c.special
+    SELECT coalesce(c.offering_id, c.appointment_id) AS lesson_id, c.day, r.user_id AS replaced_id, coalesce(m.user_id, m.member_id) AS person_id, m.user_id, c.special
     FROM lesson_covers c JOIN staff_members m ON m.member_id = c.member_id JOIN staff_members r ON r.member_id = c.replaced_id
-    JOIN module_offerings o ON o.offering_id = c.offering_id AND o.status = 'RELEASED' AND o.weekday = extract(isodow FROM c.day)
-    JOIN epochs e ON e.epoch_id = o.epoch_id AND e.active_period @> c.day
-    JOIN module_offering_teachers t ON t.offering_id = c.offering_id AND t.user_id = r.user_id
-    JOIN LATERAL lesson_details(ARRAY[c.offering_id]) l ON l.starts_at IS NOT DISTINCT FROM c.starts_at AND l.ends_at IS NOT DISTINCT FROM c.ends_at
-    WHERE staff_works_on(c.member_id, c.day) AND offering_on(c.offering_id, c.day) = 'HELD'
-      AND NOT EXISTS (SELECT 1 FROM module_offering_teachers x WHERE x.offering_id = c.offering_id AND x.user_id = m.user_id)
-      AND (NOT c.special OR special_day_clash(c.offering_id, r.user_id, c.day) IS NOT NULL
-           AND EXISTS (SELECT 1 FROM users u WHERE u.user_id = m.user_id AND roles_at(u.user_id, u.roles, (c.day + time '12:00') AT TIME ZONE 'Europe/Zurich') & 4 <> 0))
-    UNION ALL
-    SELECT c.appointment_id, c.day, r.user_id, coalesce(m.user_id, m.member_id), m.user_id, false
-    FROM lesson_covers c JOIN staff_members m ON m.member_id = c.member_id JOIN staff_members r ON r.member_id = c.replaced_id
-    JOIN coaching_appointments a ON a.appointment_id = c.appointment_id AND a.coach_user_id = r.user_id AND a.weekday = extract(isodow FROM c.day)
-         AND a.first_day <= c.day AND (a.last_day IS NULL OR a.last_day >= c.day) AND (a.repeat <> 'BIWEEKLY' OR (c.day - a.first_day) % 14 = 0)
-    LEFT JOIN time_windows w ON w.time_window_id = a.window_id
-    WHERE staff_works_on(c.member_id, c.day)
-      AND coalesce(a.starts_at, w.starts_at) IS NOT DISTINCT FROM c.starts_at AND coalesce(a.ends_at, w.ends_at) IS NOT DISTINCT FROM c.ends_at;
+    WHERE lesson_cover_counts(c.cover_id);
 
 -- As in 0650: the special day because of which an offering of the epoch is not as usual on a day, first the one a teacher of hers is at by a decision.
 CREATE OR REPLACE FUNCTION special_day_behind(p_offering uuid, p_day date) RETURNS uuid LANGUAGE sql STABLE AS $$
