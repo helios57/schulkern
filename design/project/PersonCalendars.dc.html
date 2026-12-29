@@ -52,7 +52,7 @@ a{color:inherit}
       <a class="sk-btn sk-btn--ghost" href="RosterImport.dc.html">Import</a>
     </nav>
 
-    <section class="sk-card" aria-label="Kalender von anderen Personen" style="display: flex; flpc-direction: column; gap: 10px">
+    <section class="sk-card" aria-label="Kalender von anderen Personen" style="display: flex; flex-direction: column; gap: 10px">
       <div class="sk-seg" role="group" aria-label="Kalender von" style="display: flex">
         <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
           <button type="button" aria-pressed="{{g.on}}" onClick="{{g.pick}}" style="padding: 4px 6px; line-height: 1.2; white-space: normal">{{g.name}}</button>
@@ -66,7 +66,7 @@ a{color:inherit}
       <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{renewText}}</span></div>
       <ul style="list-style: none; margin: 0; padding: 0">
         <sc-for list="{{feeds}}" as="f" hint-placeholder-count="6">
-          <li style="display: flex; flpc-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+          <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
             <span style="flex: 1 1 100px; min-width: 0">
               <span class="sk-sm sk-strong" style="display: block">{{f.name}}</span>
               <span class="sk-xs sk-muted" style="display: block">{{f.meta}}</span>
@@ -78,7 +78,7 @@ a{color:inherit}
               </sc-if>
             </span>
             <sc-if value="{{f.showLink}}" hint-placeholder-val="{{ false }}">
-              <div style="flex: 1 1 100%; min-width: 0; display: flex; flpc-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
+              <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
                 <div class="sk-sm"><span class="sk-strong">Neuer Abo-Link.</span> Er wird nur jetzt angezeigt. Wer ihn kennt, sieht diesen Kalender.</div>
                 <div class="sk-sm sk-num" style="padding: 10px 12px; border: 1px solid var(--sk-border-strong); border-radius: var(--sk-r); background: var(--sk-surface); overflow-wrap: anywhere">{{f.link}}</div>
                 <div class="sk-actions">
@@ -88,7 +88,7 @@ a{color:inherit}
               </div>
             </sc-if>
             <sc-if value="{{f.showActive}}" hint-placeholder-val="{{ false }}">
-              <div style="flex: 1 1 100%; min-width: 0; display: flex; flpc-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
+              <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
                 <div class="sk-sm"><span class="sk-strong">{{f.sinceText}}</span> Aus Sicherheitsgründen zeigen wir ihn nicht noch einmal an. Ist er verloren oder in falsche Hände geraten, erneuere ihn: Der bisherige Link funktioniert dann nicht mehr.</div>
                 <div class="sk-actions">
                   <button type="button" class="sk-btn" onClick="{{f.renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>Link erneuern</button>
@@ -96,7 +96,7 @@ a{color:inherit}
               </div>
             </sc-if>
             <sc-if value="{{f.showNone}}" hint-placeholder-val="{{ false }}">
-              <div style="flex: 1 1 100%; min-width: 0; display: flex; flpc-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
+              <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
                 <div class="sk-sm">Noch kein Abo-Link. Mit einem Abo-Link bleibt der Kalender in der Kalender-App von selbst aktuell.</div>
                 <div class="sk-actions">
                   <button type="button" class="sk-btn" onClick="{{f.renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abo-Link erstellen</button>
