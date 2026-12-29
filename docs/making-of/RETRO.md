@@ -2,6 +2,22 @@
 
 One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, causes, measures. This file is history; the rules that follow from it stand in WORKFLOW and [AGENTS](../../AGENTS.md).
 
+## 2026-12-28, after the fortieth train (pull request #584)
+
+**Facts**
+
+- The first CI run was red twice: four packages were below 90 % coverage, and the new walk over every command died at its limit of ten minutes, although it took 122 seconds on the owner's machine.
+- The last fresh review found that the answer of a command about chores gave a kept child away, in a table the walk did not move.
+- The API comment of the same command still said that nobody is told.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| A red Go test hid the coverage part of the local run. | Coverage per changed package before the report, and read again after the fix (WORKFLOW §3.9). |
+| A heavy test was measured on twelve threads only. | Measured with four threads, with its own entry in the recorded durations (§3.26). |
+| A new table about children was unknown to the walk. | Whoever builds one moves it in the walk (§3.31); comments of changed RPCs are read again (§3.23). |
+
 ## 2026-12-28, retro, planning and optimization round (trains 34 to 38)
 
 **Facts**
