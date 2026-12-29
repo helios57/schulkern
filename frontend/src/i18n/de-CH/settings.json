@@ -389,7 +389,6 @@
   "levels.and": "und",
   "levels.students.one": "{n} Schülerin oder Schüler",
   "levels.students.other": "{n} Schülerinnen und Schüler",
-  "levels.warning.single": "{students} der Klassenstufe {grades} gehört zu keiner Stufe.",
   "levels.warning.one": "{students} der Klassenstufe {grades} gehören zu keiner Stufe.",
   "levels.warning.many": "{students} der Klassenstufen {grades} gehören zu keiner Stufe.",
   "levels.error.name": "Bitte einen Namen eingeben.",

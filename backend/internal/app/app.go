@@ -678,9 +678,6 @@ func (a *App) trackConn(c net.Conn, state http.ConnState) {
 	}
 }
 
-// Addr is the address the server listens on.
-func (a *App) Addr() net.Addr { return a.listener.Addr() }
-
 // Done is closed when the server has stopped serving: after Shutdown, or by
 // itself when its listener failed. Shutdown then returns why.
 func (a *App) Done() <-chan struct{} { return a.served }

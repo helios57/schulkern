@@ -7,7 +7,6 @@ import {
   addressLine,
   addressOf,
   countries,
-  formatAhv,
   formatPhone,
   languages,
   normalizeAhv,
@@ -48,7 +47,6 @@ describe('the contact and statistics data (slice 1A.10)', () => {
     expect(normalizeAhv('756.1234.5678.90')).toBeUndefined();
     expect(normalizeAhv('757.1234.5678.97')).toBeUndefined();
     expect(normalizeAhv('756-1234-5678-97')).toBeUndefined();
-    expect(formatAhv('7561234567897')).toBe('756.1234.5678.97');
   });
 
   it('asks a Type S address for postal code, town and country only once a field is set', () => {

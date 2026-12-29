@@ -69,11 +69,6 @@ func (r Responsible) Is(userID string) bool {
 	return userID != "" && (r.ClassTeacher == userID || r.Coach == userID || r.Deputy == userID)
 }
 
-// ActsAsCoach reports whether the person is the coach or stands in for her.
-func (r Responsible) ActsAsCoach(userID string) bool {
-	return userID != "" && (r.Coach == userID || r.Deputy == userID)
-}
-
 // ResponsibleFor returns who is responsible for the student on the day of an enrolment; a deputy acts only during her own days, so she is asked for today.
 func ResponsibleFor(ctx context.Context, db Querier, day, today time.Time, studentID string) (Responsible, error) {
 	var r Responsible

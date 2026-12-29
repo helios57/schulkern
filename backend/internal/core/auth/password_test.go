@@ -70,9 +70,6 @@ func TestPassword_setThenSignInLikeAfterALink(t *testing.T) {
 		!strings.Contains(notice.Text, baseURL+"/login") || strings.Contains(notice.Text, mirjamChoice) {
 		t.Fatalf("the notice: %q\n%s", notice.Subject, notice.Text)
 	}
-	if at, ok, err := auth.PasswordSetAt(ctx, f.pool, f.session(t, seed.Mirjam).UserID); !ok || err != nil || !at.Equal(setAt) {
-		t.Fatalf("PasswordSetAt = %s %v %v", at, ok, err)
-	}
 
 	// Any spelling of her address works; the session is a full one of method PASSWORD.
 	id, tokens, err := f.svc.SignInWithPassword(ctx, " Mirjam@Example.CH ", mirjamChoice)
@@ -393,8 +390,8 @@ func TestPasswordNoticeJob_payloads(t *testing.T) {
 	if got := len(f.box.To(t, seed.Mirjam.Email)) - before; got != 1 {
 		t.Fatalf("%d notices, want the one of the readable job", got)
 	}
-	if _, ok, err := auth.PasswordSetAt(ctx, f.pool, mirjam.UserID); ok || err != nil {
-		t.Fatalf("PasswordSetAt without a password: %v %v", ok, err)
+	if n := f.count(t, `SELECT count(*) FROM auth_passwords WHERE user_id = $1::uuid`, mirjam.UserID); n != 0 {
+		t.Fatalf("%d passwords are left", n)
 	}
 	if (&auth.LockedError{}).Error() == "" {
 		t.Fatal("LockedError has no text")

@@ -1751,11 +1751,6 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 	return out, nil
 }
 
-// CircleOf lists the accounts of a student's circle (catalog.CircleOf).
-func CircleOf(ctx context.Context, db querier, today time.Time, studentID string) ([]string, error) {
-	return catalog.CircleOf(ctx, db, today, studentID)
-}
-
 // searchStudentsLimit is the most students the person picker lists.
 const searchStudentsLimit = 20
 

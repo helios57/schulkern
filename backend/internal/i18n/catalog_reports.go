@@ -64,7 +64,6 @@ const (
 	ReportEpochs    Key = "report.epochs"
 	// ReportEpoch takes {n}.
 	ReportEpoch            Key = "report.epoch"
-	ReportColPeriod        Key = "report.col_period"
 	ReportColDone          Key = "report.col_done"
 	ReportColEnrolled      Key = "report.col_enrolled"
 	ReportRunning          Key = "report.running"
@@ -144,7 +143,6 @@ func reportCatalogs() map[Locale]map[Key]string {
 			ReportNoSubject:        "ohne Fach",
 			ReportEpochs:           "Epochen",
 			ReportEpoch:            "Epoche {n}",
-			ReportColPeriod:        "Zeitraum",
 			ReportColDone:          "WS abgeschlossen",
 			ReportColEnrolled:      "WS eingeschrieben",
 			ReportRunning:          "läuft",
@@ -214,7 +212,6 @@ func reportCatalogs() map[Locale]map[Key]string {
 			ReportNoSubject:        "sans branche",
 			ReportEpochs:           "Époques",
 			ReportEpoch:            "Époque {n}",
-			ReportColPeriod:        "Période",
 			ReportColDone:          "HS terminées",
 			ReportColEnrolled:      "HS inscrites",
 			ReportRunning:          "en cours",
@@ -284,7 +281,6 @@ func reportCatalogs() map[Locale]map[Key]string {
 			ReportNoSubject:        "senza materia",
 			ReportEpochs:           "Epoche",
 			ReportEpoch:            "Epoca {n}",
-			ReportColPeriod:        "Periodo",
 			ReportColDone:          "OS concluse",
 			ReportColEnrolled:      "OS iscritte",
 			ReportRunning:          "in corso",
@@ -354,7 +350,6 @@ func reportCatalogs() map[Locale]map[Key]string {
 			ReportNoSubject:        "no subject",
 			ReportEpochs:           "Epochs",
 			ReportEpoch:            "Epoch {n}",
-			ReportColPeriod:        "Period",
 			ReportColDone:          "WS completed",
 			ReportColEnrolled:      "WS enrolled",
 			ReportRunning:          "running",

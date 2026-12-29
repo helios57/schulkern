@@ -672,7 +672,7 @@ func TestRelations(t *testing.T) {
 		t.Fatalf("Mirjam: %+v, %v", r, err)
 	}
 	r, err = people.Relations(ctx, s.pool, today, lukas)
-	if err != nil || len(r.Coachees) != 10 || !r.CoachOf(nora) || r.ClassTeacherOf(nora) || !r.ClassTeacherOf(anna) || r.CoachOf(anna) ||
+	if err != nil || len(r.Coachees) != 10 || !r.CoachOf(nora) || r.ClassMembers[nora] || !r.ClassMembers[anna] || r.CoachOf(anna) ||
 		len(r.ClassMembers) != 9 || r.GuardianOf(nora) {
 		t.Fatalf("Lukas: %d coachees, %d class members, %v", len(r.Coachees), len(r.ClassMembers), err)
 	}

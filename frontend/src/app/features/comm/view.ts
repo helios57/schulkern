@@ -8,7 +8,7 @@ export interface PostTab {
   key: I18nKey;
 }
 
-/** Who writes messages (PROFILES §3, row "1:1 threads"); the care and the drivers get the page with their duties. */
+/** Who writes messages (PROFILES §3, row "1:1 threads"). */
 const WRITERS: readonly Role[] = [
   Role.ROLE_GUARDIAN,
   Role.ROLE_STUDENT_OS,

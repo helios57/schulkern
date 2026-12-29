@@ -389,7 +389,6 @@
   "levels.and": "and",
   "levels.students.one": "{n} student",
   "levels.students.other": "{n} students",
-  "levels.warning.single": "{students} in grade {grades} belongs to no level.",
   "levels.warning.one": "{students} in grade {grades} belong to no level.",
   "levels.warning.many": "{students} in grades {grades} belong to no level.",
   "levels.error.name": "Enter a name.",

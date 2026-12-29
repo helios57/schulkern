@@ -357,12 +357,13 @@ func TestLateEntryIsNormal(t *testing.T) {
 	off := s.offering("Holzwerkstatt III", 4, 1, 2, lara, ben)
 	lukas := s.user("Lukas", "Meier")
 	s.at(2027, 1, 6)
+	before := s.count(`SELECT count(*) FROM admin_audit_log`)
 	got, err := s.record(lukas, off, entry(lara, done, "", nil, nil), entry(ben, not, "", nil, nil))
 	if err != nil || got.Saved != 2 {
 		t.Fatalf("late: %v %v", got, err)
 	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COMPLETION_RECORDED_LATE'`); n != "0" {
-		t.Errorf("an audit row: %s", n)
+	if n := s.count(`SELECT count(*) FROM admin_audit_log`); n != before {
+		t.Errorf("%s audit rows, %s before", n, before)
 	}
 	if n := s.sheetNotices(); n != "0" {
 		t.Errorf("notices: %s", n)

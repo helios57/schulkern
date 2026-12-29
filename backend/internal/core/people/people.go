@@ -40,15 +40,12 @@ const SourceRoster = "roster"
 // Status is the state of a person's account as the office reads it.
 type Status string
 
-// The states of the people list (UJ-17.S2). StatusUndeliverable (*E-Mail unzustellbar*) is an
-// invited account whose address the mail server refused (slice 1A.7, UJ-17.S16).
+// The states of the people list (UJ-17.S2).
 const (
-	StatusActive        Status = "ACTIVE"
-	StatusInvited       Status = "INVITED"
-	StatusNotInvited    Status = "NOT_INVITED"
-	StatusNoLogin       Status = "NO_LOGIN"
-	StatusLocked        Status = "LOCKED"
-	StatusUndeliverable Status = "UNDELIVERABLE"
+	StatusActive     Status = "ACTIVE"
+	StatusInvited    Status = "INVITED"
+	StatusNotInvited Status = "NOT_INVITED"
+	StatusLocked     Status = "LOCKED"
 )
 
 // Kind is one of the three groups of the people list.

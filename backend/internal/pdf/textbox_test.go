@@ -38,7 +38,7 @@ func TestTextBox_breaksPages(t *testing.T) {
 	page := PageHeight - Margin - 56
 	small, high := boxOf(5), boxOf(200)
 	almost := boxOf(56) // fits on a page of its own, but not below its heading
-	if h := almost.Height(400); h > page || h+40 <= page {
+	if h := heightOf(almost.lines(400)); h > page || h+40 <= page {
 		t.Fatalf("the box is %.0f high, a page %.0f", h, page)
 	}
 	for name, tc := range map[string]struct {
@@ -72,7 +72,7 @@ func TestTextBox_breaksPages(t *testing.T) {
 // What belongs below the box comes along while a page holds it all; without a box the heading keeps only that.
 func TestTextBox_room(t *testing.T) {
 	b := boxOf(5)
-	h := b.Height(400)
+	h := heightOf(b.lines(400))
 	for _, tc := range []struct{ got, want float64 }{
 		{b.Room(400, 40, 30, 700), 70 + h}, {b.Room(400, 40, 900, 700), 700}, {(*TextBox)(nil).Room(400, 40, 30, 700), 70}, {(*TextBox)(nil).Room(400, 40, 900, 700), 700},
 	} {

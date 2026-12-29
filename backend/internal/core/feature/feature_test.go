@@ -86,7 +86,7 @@ func fixture(rec *record) feature.Feature {
 		Services: []*grpc.ServiceDesc{&fixtureService},
 		Register: func(r *feature.Registrar) error {
 			rec.registered = true
-			if r.Name() != "fixture" || r.Pool == nil || r.Clock == nil || r.Log == nil {
+			if r.Pool == nil || r.Clock == nil || r.Log == nil {
 				return errors.New("the registrar lacks core's parts")
 			}
 			r.Service(&fixtureService, pinger{})
@@ -109,10 +109,6 @@ func fixture(rec *record) feature.Feature {
 				rec.facts = append(rec.facts, f.(absenceChanged).studentID)
 				return nil
 			})
-			r.Notice("fixture.reminder", func(locale string, payload []byte) (feature.Notice, error) {
-				return feature.Notice{Title: "Erinnerung", Body: locale + ":" + string(payload)}, nil
-			})
-			r.ImportKind("fixture.catalog", func(context.Context, pgx.Tx, map[string][]byte, bool) error { return nil })
 			return nil
 		},
 	}
@@ -222,15 +218,11 @@ func TestRegistry_anEnabledFeatureRegistersEverything(t *testing.T) {
 	if state := s.enqueueAndRun(); state != "DONE" || rec.jobs != 1 {
 		t.Fatalf("the job is %s after %d runs", state, rec.jobs)
 	}
+	if got := s.reg.Unready(); !slices.Equal(got, []string{"fixture"}) {
+		t.Fatalf("a feature that says nothing about the school year keeps it from being released: %v", got)
+	}
 	if err := s.publish(absenceChanged{studentID: "s1"}); err != nil || !slices.Equal(rec.facts, []string{"s1"}) {
 		t.Fatalf("the fact: %v, handled %v", err, rec.facts)
-	}
-	n, ok, err := s.reg.RenderNotice("fixture.reminder", "de-CH", []byte("x"))
-	if !ok || err != nil || n != (feature.Notice{Title: "Erinnerung", Body: "de-CH:x"}) {
-		t.Fatalf("the notice: %v %v %v", n, ok, err)
-	}
-	if imp, ok := s.reg.Importer("fixture.catalog"); !ok || imp(context.Background(), nil, nil, true) != nil {
-		t.Fatal("the import kind is missing")
 	}
 }
 
@@ -268,12 +260,6 @@ func TestRegistry_aDisabledFeatureRegistersNothingAndAnswersUnimplemented(t *tes
 	}
 	if err := s.publish(absenceChanged{studentID: "s1"}); err != nil || len(rec.facts) != 0 {
 		t.Fatalf("the fact: %v, handled %v", err, rec.facts)
-	}
-	if _, ok, err := s.reg.RenderNotice("fixture.reminder", "de-CH", nil); ok || err != nil {
-		t.Fatal("a disabled feature renders a notice")
-	}
-	if _, ok := s.reg.Importer("fixture.catalog"); ok {
-		t.Fatal("a disabled feature has an import kind")
 	}
 }
 
@@ -361,8 +347,6 @@ func TestNew_refusesWhatItDoesNotKnow(t *testing.T) {
 
 func TestStart_refusesWrongRegistrations(t *testing.T) {
 	handler := func(context.Context, jobs.Job) error { return nil }
-	render := func(string, []byte) (feature.Notice, error) { return feature.Notice{}, nil }
-	importer := func(context.Context, pgx.Tx, map[string][]byte, bool) error { return nil }
 	for _, c := range []struct {
 		name     string
 		services []*grpc.ServiceDesc
@@ -384,21 +368,6 @@ func TestStart_refusesWrongRegistrations(t *testing.T) {
 			`the job kind "fixture." does not start with "fixture."`},
 		{"a job twice", nil, func(r *feature.Registrar) error { r.Job("fixture.a", handler); r.Job("fixture.a", handler); return nil },
 			`the job kind "fixture.a" is registered twice`},
-		{"a notice of another name", nil, func(r *feature.Registrar) error { r.Notice("reminder", render); return nil },
-			`the notice kind "reminder" does not start with "fixture."`},
-		{"a notice twice", nil, func(r *feature.Registrar) error {
-			r.Notice("fixture.a", render)
-			r.Notice("fixture.a", render)
-			return nil
-		},
-			`the notice kind "fixture.a" is registered twice`},
-		{"an import kind of another name", nil, func(r *feature.Registrar) error { r.ImportKind("roster", importer); return nil },
-			`the import kind "roster" does not start with "fixture."`},
-		{"an import kind twice", nil, func(r *feature.Registrar) error {
-			r.ImportKind("fixture.a", importer)
-			r.ImportKind("fixture.a", importer)
-			return nil
-		}, `the import kind "fixture.a" is registered twice`},
 		{"Register fails", nil, func(*feature.Registrar) error { return errors.New("no settings") }, "feature: fixture: no settings"},
 	} {
 		reg, err := feature.New([]feature.Feature{{Name: "fixture", Services: c.services, Register: c.register}}, []string{"fixture"})
@@ -432,8 +401,6 @@ func TestStart_onceAndNoRegistrationAfterwards(t *testing.T) {
 		"route":   func() { kept.Route("GET /x", http.NotFoundHandler()) },
 		"job":     func() { kept.Job("fixture.x", nil) },
 		"fact":    func() { kept.OnFact("X", nil) },
-		"notice":  func() { kept.Notice("fixture.x", nil) },
-		"import":  func() { kept.ImportKind("fixture.x", nil) },
 		"denied":  func() { kept.OnDenied(nil) },
 	} {
 		func() {

@@ -389,7 +389,6 @@
   "levels.and": "e",
   "levels.students.one": "{n} allieva o allievo",
   "levels.students.other": "{n} allieve e allievi",
-  "levels.warning.single": "{students} del grado {grades} non appartiene ad alcun livello.",
   "levels.warning.one": "{students} del grado {grades} non appartengono ad alcun livello.",
   "levels.warning.many": "{students} dei gradi {grades} non appartengono ad alcun livello.",
   "levels.error.name": "Inserire un nome.",

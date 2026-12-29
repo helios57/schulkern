@@ -45,7 +45,7 @@ func startOn(t *testing.T, pool *pgxpool.Pool) (*App, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return a, "http://" + a.Addr().String()
+	return a, "http://" + a.listener.Addr().String()
 }
 
 func status(t *testing.T, url string) (int, string) {
@@ -466,7 +466,7 @@ func TestStart_theRunnerSendsWithoutBeingAsked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := http.Post("http://"+a.Addr().String()+"/auth/magic-link", "application/json", strings.NewReader(`{"email":"mirjam@example.ch"}`))
+	res, err := http.Post("http://"+a.listener.Addr().String()+"/auth/magic-link", "application/json", strings.NewReader(`{"email":"mirjam@example.ch"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -508,7 +508,7 @@ func TestStart_defaultMailerIsTheConfiguredSMTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := http.Post("http://"+a.Addr().String()+"/auth/magic-link", "application/json", strings.NewReader(`{"email":"mirjam@example.ch"}`))
+	res, err := http.Post("http://"+a.listener.Addr().String()+"/auth/magic-link", "application/json", strings.NewReader(`{"email":"mirjam@example.ch"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

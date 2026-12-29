@@ -222,7 +222,6 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   REGISTERED_LATE: 'people.trail.action.REGISTERED_LATE',
   CONSENT_CHANGED: 'people.trail.action.CONSENT_CHANGED',
   PLAN_CONFIRMED_OVERRIDE: 'people.trail.action.PLAN_CONFIRMED_OVERRIDE',
-  COMPLETION_RECORDED_LATE: 'people.trail.action.COMPLETION_RECORDED_LATE',
   COACHING_CHANGED: 'people.trail.action.COACHING_CHANGED',
   SCHEDULE_CHANGED: 'people.trail.action.SCHEDULE_CHANGED',
   // The lunch (slice 3A.1).
@@ -1475,8 +1474,6 @@ export class AuditText {
         return this.i18n.t('people.trail.change.coachingChanged', { before: entry.before, after: entry.after });
       case 'SCHEDULE_CHANGED':
         return this.schedule(entry);
-      case 'COMPLETION_RECORDED_LATE':
-        return this.i18n.t('people.trail.change.completionLate', { offering: entry.after });
     }
     return (
       mealChange(this.i18n, entry) ??

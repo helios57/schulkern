@@ -114,11 +114,11 @@ func TestRelations(t *testing.T) {
 			t.Errorf("%s: sees calendar %t, want %t", student, r.SeesCalendarOf(student), want)
 		}
 	}
-	if !r.CoachOf("nora") || r.CoachOf("anna") || !r.ClassTeacherOf("anna") || r.ClassTeacherOf("nora") {
+	if !r.CoachOf("nora") || r.CoachOf("anna") || !r.ClassMembers["anna"] || r.ClassMembers["nora"] {
 		t.Fatal("coach and class teacher are separate facts")
 	}
 	var none Relations
-	if none.GuardianOf("leo") || none.ActsFor("leo") || none.CoachOf("leo") || none.ClassTeacherOf("leo") {
+	if none.GuardianOf("leo") || none.ActsFor("leo") || none.CoachOf("leo") || none.ClassMembers["leo"] {
 		t.Fatal("no facts allow nothing")
 	}
 }

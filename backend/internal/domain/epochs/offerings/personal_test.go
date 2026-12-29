@@ -98,7 +98,7 @@ func TestOfferings_personal(t *testing.T) {
 	if _, err := s.svc.UpdateOffering(admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: id, Fields: fields("")}); code(err) != codes.FailedPrecondition {
 		t.Errorf("personal fixed: %v", err)
 	}
-	if circle, err := offerings.CircleOf(t.Context(), s.pool, catalog.Day(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich)), finn); err != nil || !slices.Contains(circle, guardian) || !slices.Contains(circle, coach) || !slices.Contains(circle, finnUser) {
+	if circle, err := catalog.CircleOf(t.Context(), s.pool, catalog.Day(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich)), finn); err != nil || !slices.Contains(circle, guardian) || !slices.Contains(circle, coach) || !slices.Contains(circle, finnUser) {
 		t.Errorf("circle: %v %v", circle, err)
 	}
 	// An info-only guardian is outside the circle: no notice, no live event, no sight of the offering.
@@ -106,7 +106,7 @@ func TestOfferings_personal(t *testing.T) {
 		WHERE student_id = $1::uuid AND guardian_id IN (SELECT guardian_id FROM guardians WHERE user_id = $2::uuid)`, finn, guardian); err != nil {
 		t.Fatal(err)
 	}
-	if circle, err := offerings.CircleOf(t.Context(), s.pool, catalog.Day(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich)), finn); err != nil || slices.Contains(circle, guardian) {
+	if circle, err := catalog.CircleOf(t.Context(), s.pool, catalog.Day(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich)), finn); err != nil || slices.Contains(circle, guardian) {
 		t.Errorf("circle with an info-only guardian: %v %v", circle, err)
 	}
 	if _, err := s.svc.GetOffering(s.as(guardian), &epochsv1.GetOfferingRequest{OfferingId: id}); code(err) != codes.NotFound {

@@ -36,7 +36,7 @@ func TestTags_needAConsentThatStands(t *testing.T) {
 	if got := read(); len(got) != 1 || len(got[mia]) != 2 || got[mia][0] != (diet.Tag{Allergen: diet.Peanuts, LifeThreatening: true}) || got[mia][1].LifeThreatening {
 		t.Errorf("with Mia's consent and without Tim's: %v", got)
 	}
-	if err := diet.Revoke(ctx, pool, now, mia); err != nil || len(read()) != 0 {
+	if _, err := pool.Exec(ctx, `UPDATE student_diet_tags SET revoked_at = $2 WHERE student_id = $1::uuid`, mia, now); err != nil || len(read()) != 0 {
 		t.Errorf("after the consent was withdrawn: %v, %v", read(), err)
 	}
 	// Mia's peanuts are life-threatening, Tim's tag never had a consent.
@@ -54,9 +54,6 @@ func TestTags_needAConsentThatStands(t *testing.T) {
 	pool.Close()
 	if err := diet.Set(ctx, pool, now, mia, diet.Tag{Allergen: diet.Milk}); err == nil {
 		t.Error("Set hides a database error")
-	}
-	if err := diet.Revoke(ctx, pool, now, mia); err == nil {
-		t.Error("Revoke hides a database error")
 	}
 	if _, err := diet.Consented(ctx, pool, []string{mia}); err == nil {
 		t.Error("Consented hides a database error")

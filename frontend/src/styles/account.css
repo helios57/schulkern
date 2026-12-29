@@ -136,20 +136,7 @@
   display: none;
 }
 
-/* Board Account (slice 1C.3): facts, sign-in methods, devices and sessions. */
-.sk-ac-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 32px;
-  margin: 0;
-}
-
-.sk-ac-facts dd {
-  margin: 2px 0 0;
-  overflow-wrap: anywhere;
-}
-
-.sk-ac-method,
+/* Board Account (slice 1C.3): devices and sessions. */
 .sk-ac-device,
 .sk-ac-link {
   display: flex;
@@ -157,7 +144,6 @@
   gap: 12px;
 }
 
-.sk-ac-method-text,
 .sk-ac-device-text {
   flex: 1 1 auto;
   min-width: 0;

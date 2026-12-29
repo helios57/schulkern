@@ -1378,8 +1378,6 @@
   "trail.action.ABSENCE_CHANGED": "Absence modifiée",
   "trail.change.absence": "Absence : {before} → {after}",
   "audit.yearPlanning": "Inscription pour toute l'année scolaire dès le : {before} → {after}",
-  "trail.action.COMPLETION_RECORDED_LATE": "Validation saisie après la semaine de clôture",
-  "trail.change.completionLate": "Validation dans « {offering} » saisie après la semaine de clôture",
   "trail.change.mealWaived": "Repas du {day} pas facturé ({amount})",
   "trail.change.mealSubscribed": "Repas de midi dès le {from} : {plan}",
   "trail.change.mealLinesExported": "Repas de midi {month} exportés pour la comptabilité : {rows} positions, {missing} sans ID externe",

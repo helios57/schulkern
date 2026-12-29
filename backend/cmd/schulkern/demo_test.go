@@ -432,6 +432,9 @@ func TestDemo_offHasNoRouteAndProductionRefusesIt(t *testing.T) {
 	if prodReset.code != 1 || !strings.Contains(prodReset.stderr, "only a test instance") || migrated(t, empty) {
 		t.Fatalf("demo-reset in production: %d\n%s", prodReset.code, prodReset.output())
 	}
+	if res := schulkern(t, bin, map[string]string{"SCHULKERN_ENV": "production", "SCHULKERN_DB_URL": dsn(t, empty)}, "demo-reset", "--if-unseeded"); res.code == 0 || migrated(t, empty) {
+		t.Fatalf("demo-reset --if-unseeded in production: %d\n%s", res.code, res.output())
+	}
 	initRun := schulkern(t, bin, map[string]string{"SCHULKERN_DB_URL": dsn(t, empty)}, "init", "--school-name", "Echte Schule", "--admin-email", tagged("admin@demo.schulkern.test", mine))
 	if initRun.code != 0 {
 		t.Fatalf("init: %d\n%s", initRun.code, initRun.output())
@@ -738,33 +741,4 @@ func TestDemoReset_ifUnseededLoadsChangedData(t *testing.T) {
 	}
 	run(newer, loaded)
 	changed(0)
-}
-
-// The first seeding of a fresh install (the Sync hook Job of components/demo-reset) seeds an empty
-// database once and leaves a seeded one, with the visitors' changes, alone.
-func TestDemoReset_ifUnseededSeedsOnlyAnEmptyDatabase(t *testing.T) {
-	t.Parallel()
-	bin := build(t)
-	pool := testfx.NewEmpty(t)
-	env := resetEnv(dsn(t, pool), "", t.TempDir())
-	ctx := context.Background()
-
-	first := schulkern(t, bin, env, "demo-reset", "--if-unseeded")
-	if first.code != 0 || !strings.Contains(first.stdout, "the demo seed is restored") {
-		t.Fatalf("first run: %d\n%s", first.code, first.output())
-	}
-	if _, err := pool.Exec(ctx, `UPDATE users SET first_name = 'Geändert' WHERE email = $1`, seed.Lukas.Email); err != nil {
-		t.Fatal(err)
-	}
-	again := schulkern(t, bin, env, "demo-reset", "--if-unseeded")
-	if again.code != 0 || !strings.Contains(again.stdout, "already in place") {
-		t.Fatalf("second run: %d\n%s", again.code, again.output())
-	}
-	if n := count(t, pool, `SELECT count(*) FROM users WHERE first_name = 'Geändert'`); n != 1 {
-		t.Fatalf("the second run changed the visitors' data (%d)", n)
-	}
-	prod := map[string]string{"SCHULKERN_ENV": "production", "SCHULKERN_DB_URL": env["SCHULKERN_DB_URL"], "SCHULKERN_BLOB_DIR": env["SCHULKERN_BLOB_DIR"]}
-	if res := schulkern(t, bin, prod, "demo-reset", "--if-unseeded"); res.code == 0 {
-		t.Fatalf("production was not refused\n%s", res.output())
-	}
 }

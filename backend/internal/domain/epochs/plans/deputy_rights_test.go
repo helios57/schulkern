@@ -245,7 +245,7 @@ func TestCoachDeputy_removalKeepsThePast(t *testing.T) {
 		t.Fatal(err)
 	}
 	if w.count(`SELECT count(*) FROM enrolments en WHERE en.enrolment_id = $1::uuid
-		AND acts_as_coach($2::uuid, en.decided_by, (en.decided_at AT TIME ZONE 'Europe/Zurich')::date)`, id, w.coach) != 1 {
+		AND acts_as_coach_of($3::uuid, $2::uuid, en.decided_by, (en.decided_at AT TIME ZONE 'Europe/Zurich')::date)`, id, w.coach, w.student) != 1 {
 		t.Fatal("the decision lost its coach")
 	}
 	if w.count(`SELECT count(*) FROM coach_deputies WHERE period = daterange('2026-10-05', '2026-10-07')`) != 1 {

@@ -53,13 +53,6 @@ export function normalizeAhv(text: string): string | undefined {
   return (10 - (sum % 10)) % 10 === Number(d[12]) ? d : undefined;
 }
 
-/** "756.1234.5678.97". */
-export function formatAhv(digits: string): string {
-  return digits.length === 13
-    ? `${digits.slice(0, 3)}.${digits.slice(3, 7)}.${digits.slice(7, 11)}.${digits.slice(11)}`
-    : digits;
-}
-
 /** The fields of an address as the form holds them. */
 export interface AddressForm {
   street: string;

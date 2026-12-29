@@ -1378,8 +1378,6 @@
   "trail.action.ABSENCE_CHANGED": "Absenz geändert",
   "trail.change.absence": "Absenz: {before} → {after}",
   "audit.yearPlanning": "Einschreibung für das ganze Schuljahr ab: {before} → {after}",
-  "trail.action.COMPLETION_RECORDED_LATE": "Abschluss nach der Abschlusswoche eingetragen",
-  "trail.change.completionLate": "Abschluss in «{offering}» nach der Abschlusswoche eingetragen",
   "trail.change.mealWaived": "Mahlzeit vom {day} nicht verrechnet ({amount})",
   "trail.change.mealSubscribed": "Mittagstisch ab {from}: {plan}",
   "trail.change.mealLinesExported": "Mittagstisch {month} für die Buchhaltung exportiert: {rows} Positionen, {missing} ohne externe ID",

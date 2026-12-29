@@ -58,14 +58,6 @@ func Set(ctx context.Context, db DB, now time.Time, studentID string, t Tag) err
 	return nil
 }
 
-// Revoke withdraws the consent for a student's tags: from now on no feature reads them.
-func Revoke(ctx context.Context, db DB, now time.Time, studentID string) error {
-	if _, err := db.Exec(ctx, `UPDATE student_diet_tags SET revoked_at = $2 WHERE student_id = $1::uuid AND revoked_at IS NULL AND consented_at IS NOT NULL`, studentID, now); err != nil {
-		return fmt.Errorf("diet: revoking the consent: %w", err)
-	}
-	return nil
-}
-
 // Flagged are the students of whom a life-threatening allergy is known although the consent was withdrawn: whoever supervises them, at a meal for example, sees
 // that there is one and asks the parents, never which (the vital interest of REQ-CUST-GOV-004). While `health` is on, a withdrawal deletes the tags and
 // opens a safety flag, which a talk with the parents closes; a tag whose consent was withdrawn without that feature counts the same.

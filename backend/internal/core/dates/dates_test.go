@@ -383,3 +383,13 @@ func TestNewDates_afterTheRelease(t *testing.T) {
 		t.Errorf("a date that is over tells %d", told)
 	}
 }
+
+// A copied date stays on its weekday, however many years on.
+func TestMoved_keepsTheWeekday(t *testing.T) {
+	day := time.Date(2026, 10, 14, 0, 0, 0, 0, time.UTC)
+	for years, want := range map[int]string{0: "2026-10-14", 1: "2027-10-13", 2: "2028-10-11"} {
+		if got := dates.Moved(day, years); got.Format(time.DateOnly) != want || got.Weekday() != day.Weekday() {
+			t.Errorf("%d years on: %s, want %s", years, got.Format("Mon 2006-01-02"), want)
+		}
+	}
+}

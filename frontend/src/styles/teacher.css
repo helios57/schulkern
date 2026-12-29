@@ -180,11 +180,6 @@
   flex-wrap: wrap;
 }
 
-.sk-cmp-error {
-  flex: 1 1 100%;
-  margin: 0;
-}
-
 /* The note under the rows: every value is saved as it is entered. */
 .sk-cmp-bar {
   display: flex;

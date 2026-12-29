@@ -133,9 +133,6 @@ func heightOf(lines []boxLine) float64 {
 	return h
 }
 
-// Height is how much of a page the whole box takes.
-func (b *TextBox) Height(width float64) float64 { return heightOf(b.lines(width)) }
-
 // Room is how much of a page has to be left for a heading that takes above, the box right below it and what goes with them below the box, so that no
 // heading stands alone at the end of a page. page is how much a whole page holds: what is below comes along only if it fits as well, and when the heading
 // and the box do not fit on one page, a few lines are enough to begin. nil: there is no box.

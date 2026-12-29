@@ -318,17 +318,6 @@ func recordFailure(ctx context.Context, tx dbtx, email string, now time.Time) (*
 	return locked, err
 }
 
-// PasswordSetAt returns when the account's password was set; ok is false without one.
-func PasswordSetAt(ctx context.Context, db interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, userID string) (at time.Time, ok bool, err error) {
-	err = db.QueryRow(ctx, `SELECT set_at FROM auth_passwords WHERE user_id = $1::uuid`, userID).Scan(&at)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return time.Time{}, false, nil
-	}
-	return at, err == nil, err
-}
-
 // SignInWithPassword opens a session for an active account whose address and password match. Every
 // answer but a right one is ErrPasswordInvalid or, while the address is locked out, a *LockedError;
 // an address without an account (or without a password) costs the same Argon2id computation and

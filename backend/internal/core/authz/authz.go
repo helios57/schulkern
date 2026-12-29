@@ -200,9 +200,6 @@ func (r Relations) SeesCalendarOf(studentID string) bool {
 // CoachOf reports whether the person acts as the student's coach today: her coach, or that coach's deputy of today.
 func (r Relations) CoachOf(studentID string) bool { return r.Coachees[studentID] }
 
-// ClassTeacherOf reports whether the student is in a class the person teaches as class teacher.
-func (r Relations) ClassTeacherOf(studentID string) bool { return r.ClassMembers[studentID] }
-
 // StudentSight are the facts that decide whether a person may still see a student today: her own
 // account is the student's, she is linked to the student as a guardian (any rights), or the student
 // is enrolled at the school today (in the summer between two school years: at the end of the past one).

@@ -389,7 +389,6 @@
   "levels.and": "et",
   "levels.students.one": "{n} élève",
   "levels.students.other": "{n} élèves",
-  "levels.warning.single": "{students} du degré {grades} n'appartient à aucun niveau.",
   "levels.warning.one": "{students} du degré {grades} n'appartiennent à aucun niveau.",
   "levels.warning.many": "{students} des degrés {grades} n'appartiennent à aucun niveau.",
   "levels.error.name": "Veuillez saisir un nom.",

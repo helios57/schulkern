@@ -157,7 +157,6 @@ a{color:var(--sk-primary-text)}
   border:1px solid var(--sk-border-strong);border-radius:var(--sk-r);background:var(--sk-surface);color:var(--sk-text);
   font:650 var(--sk-fs-sm)/1.2 var(--sk-font);text-decoration:none;text-align:center;cursor:pointer}
 .sk-btn{padding-top:6px;padding-bottom:6px}
-.sk-btn--nowrap{white-space:nowrap}
 .sk-btn:hover{background:var(--sk-sunken)}
 .sk-btn--primary{border-color:transparent;background:var(--sk-primary);color:var(--sk-on-primary)}
 .sk-btn--primary:hover{background:var(--sk-primary-hover)}
@@ -211,7 +210,6 @@ a{color:var(--sk-primary-text)}
 .sk-rank{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--sk-primary);color:var(--sk-on-primary);
   font-size:var(--sk-fs-sm);font-weight:700;font-variant-numeric:tabular-nums}
 .sk-rank--soft{background:var(--sk-primary-soft);color:var(--sk-primary-text)}
-.sk-rank--auto{background:var(--sk-accent);color:var(--sk-on-accent)}
 .sk-meter{height:8px;border-radius:99px;background:var(--sk-sunken);overflow:hidden}
 .sk-meter > span{display:block;height:100%;border-radius:99px;background:var(--sk-primary)}
 .sk-meter--warn > span{background:var(--sk-warn)}
@@ -245,11 +243,6 @@ a{color:var(--sk-primary-text)}
 .sk-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sk-muted);
   font-size:var(--sk-fs-xs);font-weight:650;text-decoration:none}
 .sk-nav a[aria-current="page"]{color:var(--sk-primary-text)}
-.sk-side{display:flex;flex-direction:column;gap:4px;flex:none;width:220px;padding:16px 12px;border-right:1px solid var(--sk-border);background:var(--sk-surface)}
-.sk-side a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:var(--sk-r);color:var(--sk-muted);
-  font-size:var(--sk-fs-sm);font-weight:650;text-decoration:none}
-.sk-side a:hover{background:var(--sk-sunken)}
-.sk-side a[aria-current="page"]{background:var(--sk-primary-soft);color:var(--sk-primary-text)}
 
 /* data */
 .sk-table{width:100%;border-collapse:collapse;font-size:var(--sk-fs-sm)}

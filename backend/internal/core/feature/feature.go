@@ -168,19 +168,6 @@ type Fact interface {
 // whole transaction back.
 type FactHandler func(ctx context.Context, tx pgx.Tx, fact Fact) error
 
-// Notice is the text of one notification in the portal and the email (ADR-12).
-type Notice struct {
-	Title string
-	Body  string
-}
-
-// NoticeRenderer renders a notification of the feature from its stored payload, in a locale.
-type NoticeRenderer func(locale string, payload []byte) (Notice, error)
-
-// Importer applies one upload of an import kind (ADR-24, adapters): the files by name; with
-// dryRun the transaction is rolled back by the caller.
-type Importer func(ctx context.Context, tx pgx.Tx, files map[string][]byte, dryRun bool) error
-
 var validName = regexp.MustCompile(`^[a-z][a-z0-9]*$`)
 
 // Registry holds the features of the catalog, which of them are enabled, and what the enabled
@@ -193,8 +180,6 @@ type Registry struct {
 	started bool
 	routes  []route
 	facts   map[string][]FactHandler
-	notices map[string]NoticeRenderer
-	imports map[string]Importer
 	denied  map[string][]DeniedHandler // by feature
 }
 
@@ -208,7 +193,7 @@ type route struct {
 func New(catalog []Feature, enabled []string) (*Registry, error) {
 	reg := &Registry{
 		catalog: catalog, enabled: map[string]bool{}, disabled: map[string]bool{},
-		facts: map[string][]FactHandler{}, notices: map[string]NoticeRenderer{}, imports: map[string]Importer{},
+		facts:  map[string][]FactHandler{},
 		denied: map[string][]DeniedHandler{},
 	}
 	known := map[string]bool{}
@@ -384,25 +369,8 @@ func (reg *Registry) Publish(ctx context.Context, tx pgx.Tx, fact Fact) error {
 	return nil
 }
 
-// RenderNotice renders a notification of a kind. ok is false when no enabled feature renders
-// that kind (its feature is disabled).
-func (reg *Registry) RenderNotice(kind, locale string, payload []byte) (n Notice, ok bool, err error) {
-	render, ok := reg.notices[kind]
-	if !ok {
-		return Notice{}, false, nil
-	}
-	n, err = render(locale, payload)
-	return n, true, err
-}
-
-// Importer returns the importer of an import kind; ok is false when no enabled feature has it.
-func (reg *Registry) Importer(kind string) (imp Importer, ok bool) {
-	imp, ok = reg.imports[kind]
-	return imp, ok
-}
-
 // Registrar is what an enabled feature's Register receives: core's parts and the registration
-// points. Kinds of jobs, notices and imports start with the feature's name and a dot
+// points. Kinds of jobs start with the feature's name and a dot
 // ("epochs.draw"), so two features never collide. It is valid only during Register.
 type Registrar struct {
 	Deps
@@ -416,9 +384,6 @@ type Registrar struct {
 	closed   bool
 	errs     []error
 }
-
-// Name is the feature's name: the value of background_jobs.feature for its jobs.
-func (r *Registrar) Name() string { return r.feature.Name }
 
 func (r *Registrar) fail(format string, args ...any) {
 	r.errs = append(r.errs, fmt.Errorf("feature: "+r.feature.Name+": "+format, args...))
@@ -468,7 +433,7 @@ func (r *Registrar) Route(pattern string, h http.Handler) {
 	r.reg.routes = append(r.reg.routes, route{pattern: pattern, handler: h})
 }
 
-// Job registers the handler of a job kind. The feature enqueues its jobs with Feature: r.Name().
+// Job registers the handler of a job kind. The feature enqueues its jobs with Feature: its name.
 func (r *Registrar) Job(kind string, h jobs.Handler) {
 	if !r.open("the job "+kind) || !r.ownKind("job kind", kind) {
 		return
@@ -500,28 +465,4 @@ func (r *Registrar) OnDenied(h DeniedHandler) {
 // Publish runs the handlers of a fact inside tx, as Registry.Publish: the feature that owns the fact calls it while serving.
 func (r *Registrar) Publish(ctx context.Context, tx pgx.Tx, fact Fact) error {
 	return r.reg.Publish(ctx, tx, fact)
-}
-
-// Notice registers the renderer of a notification kind.
-func (r *Registrar) Notice(kind string, render NoticeRenderer) {
-	if !r.open("the notice "+kind) || !r.ownKind("notice kind", kind) {
-		return
-	}
-	if _, dup := r.reg.notices[kind]; dup {
-		r.fail("the notice kind %q is registered twice", kind)
-		return
-	}
-	r.reg.notices[kind] = render
-}
-
-// ImportKind registers an import kind for the adapter runner.
-func (r *Registrar) ImportKind(kind string, imp Importer) {
-	if !r.open("the import kind "+kind) || !r.ownKind("import kind", kind) {
-		return
-	}
-	if _, dup := r.reg.imports[kind]; dup {
-		r.fail("the import kind %q is registered twice", kind)
-		return
-	}
-	r.reg.imports[kind] = imp
 }
