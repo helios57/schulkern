@@ -25,9 +25,8 @@ const (
 
 // maxStageName is the most characters of a name, maxRemind the most days a reminder comes before the end of a stage.
 const (
-	maxStageName  = 40
-	maxRemind     = 30
-	defaultRemind = 7
+	maxStageName = 40
+	maxRemind    = 30
 )
 
 var stageNames = [4]string{"FEEDBACK", "WRITING", "READING", "FINISHED"}

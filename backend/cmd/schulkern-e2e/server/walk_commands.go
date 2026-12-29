@@ -253,8 +253,6 @@ var notCarriedOut = map[string]string{
 	"/schulkern.meals.v1.MealService/ChangeMeals":                                   aboutOne,
 	"/schulkern.meals.v1.MealService/SaveMealSettings":                              aSetting,
 	"/schulkern.meals.v1.MealService/SubscribeMeals":                                aboutOne,
-	"/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate":         aSetting,
-	"/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate":           aSetting,
 	"/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange":                 aboutOne,
 	"/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings":                  aSetting,
 }

@@ -189,7 +189,7 @@ func (s MenuService) SaveMenuWeek(ctx context.Context, req *mealsv1.SaveMenuWeek
 		}
 		var published bool
 		if err := tx.QueryRow(ctx, `
-			UPDATE menus SET row_version = row_version + 1, updated_at = $2, updated_by = $3::uuid,
+			UPDATE menus SET row_version = row_version + 1, updated_at = $2,
 			       published_at = CASE WHEN $4 THEN coalesce(published_at, $2) ELSE published_at END,
 			       published_by = CASE WHEN $4 THEN coalesce(published_by, $3::uuid) ELSE published_by END
 			WHERE week_start = $1 RETURNING published_at IS NOT NULL`, monday, now, p.UserID, req.GetPublish()).Scan(&published); err != nil {

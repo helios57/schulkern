@@ -1843,23 +1843,6 @@
       "title": "Care groups (phone)",
       "is_interactive": true
     },
-    "BroadcastTemplates.dc.html": {
-      "x": 1950,
-      "y": 66596,
-      "w": 1280,
-      "h": 1440,
-      "title": "Broadcast templates",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "BroadcastTemplatesPhone.dc.html": {
-      "x": 3310,
-      "y": 66596,
-      "w": 390,
-      "h": 844,
-      "title": "Broadcast templates (phone)",
-      "is_interactive": true
-    },
     "Printouts.dc.html": {
       "x": 3900,
       "y": 66596,
@@ -3810,8 +3793,6 @@
     "BusRidersPhone.dc.html",
     "CareOffers.dc.html",
     "CareOffersPhone.dc.html",
-    "BroadcastTemplates.dc.html",
-    "BroadcastTemplatesPhone.dc.html",
     "Printouts.dc.html",
     "PrintoutsPhone.dc.html",
     "RosterPdf.dc.html",

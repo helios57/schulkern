@@ -233,8 +233,8 @@ func (s *Reports) makePrint(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `UPDATE year_report_prints SET state = 'READY', reports = $2, pdf_sha256 = $3, pdf_bytes = $4, expires_at = $5, left_out = $6::uuid[], holds = $7 WHERE print_id = $1::uuid AND state = 'QUEUED'`,
-			id, printed, sha, len(file), now.Add(printKept), leftOut, holds)
+		tag, err := tx.Exec(ctx, `UPDATE year_report_prints SET state = 'READY', reports = $2, pdf_sha256 = $3, expires_at = $4, left_out = $5::uuid[], holds = $6 WHERE print_id = $1::uuid AND state = 'QUEUED'`,
+			id, printed, sha, now.Add(printKept), leftOut, holds)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}

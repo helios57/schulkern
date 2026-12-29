@@ -326,7 +326,6 @@
       "features/meals/import.page",
       "features/meals/menu.page",
       "features/safety/missing-settings.page",
-      "features/safety/templates.page",
       "core/letters/settings.page",
       "core/letters/communes.page",
       "core/dates/import.page",

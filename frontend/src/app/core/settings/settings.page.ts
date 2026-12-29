@@ -132,14 +132,6 @@ const DAILY_LINKS: readonly {
   },
   {
     feature: 'safety',
-    id: 'settings.broadcasts',
-    path: '/settings/broadcasts',
-    icon: 'message',
-    title: 'settings.broadcasts.title',
-    hint: 'settings.broadcasts.hint',
-  },
-  {
-    feature: 'safety',
     id: 'settings.checkIn',
     path: '/settings/check-in',
     icon: 'check',

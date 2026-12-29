@@ -467,7 +467,6 @@ safety.v1.AttendanceService/GetEvacuationLog	Karin	2.8	7
 safety.v1.AttendanceService/ListEvacuations	Karin	0.6	4
 safety.v1.AttendanceService/ListRunningEvacuations	Karin	0.6	4
 safety.v1.AttendanceService/ListRunningEvacuations	Lukas	0.5	4
-safety.v1.BroadcastTemplateService/ListBroadcastTemplates	Karin	0.7	5
 safety.v1.MissingCaseService/GetSafetySettings	Karin	0.4	4
 safety.v1.MissingCaseService/ListOpenCases	Karin	0.5	4
 safety.v1.MissingCaseService/ListOpenCases	Lukas	0.5	4

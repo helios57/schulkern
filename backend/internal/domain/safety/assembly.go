@@ -183,6 +183,3 @@ func readRollRules(ctx context.Context, db command.Querier, lock string) (rollRu
 	})
 	return r, err
 }
-
-// NewTemplates returns the service.
-func NewTemplates(run command.Runner) *Templates { return &Templates{run: run} }

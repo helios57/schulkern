@@ -1,4 +1,4 @@
-/* The daily features (milestone 6C; boards BusRoutes, BusRiders, CareOffers, BroadcastTemplates, AbsenceReport, Absences): what the
+/* The daily features (milestone 6C; boards BusRoutes, BusRiders, CareOffers, AbsenceReport, Absences): what the
    boards express with inline styles. Semantic tokens only, no colour literals. */
 
 /* The tabs of the daily area scroll in one row where they do not fit. */
@@ -79,18 +79,6 @@
   flex: 1 1 200px;
 }
 
-/* A message in one language. */
-.sk-dl-lang {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.sk-dl-lang > legend {
-  padding: 0 0 8px;
-}
-
-/* What becomes of an absence: one button for each, with what it means below its name. */
 .sk-dl-choices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));

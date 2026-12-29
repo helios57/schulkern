@@ -49696,53 +49696,6 @@
         },
         "type": "object"
       },
-      "schulkern.safety.v1.BroadcastTemplate": {
-        "description": "A prepared message.",
-        "properties": {
-          "id": {
-            "description": "The id of the template (UUID); empty for a new one.",
-            "type": "string"
-          },
-          "name": {
-            "description": "What the school admin picks it by, at most 80 characters; unique.",
-            "type": "string"
-          },
-          "texts": {
-            "description": "Its texts, one per language that has one.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.safety.v1.BroadcastText"
-            },
-            "type": "array"
-          },
-          "version": {
-            "description": "The version of the template, which a save sends back.",
-            "format": "int64",
-            "type": [
-              "string",
-              "integer"
-            ]
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.safety.v1.BroadcastText": {
-        "description": "A template in one language.",
-        "properties": {
-          "body": {
-            "description": "The text, at most 2000 characters.",
-            "type": "string"
-          },
-          "locale": {
-            "description": "The language: de-CH, fr-CH, it-CH or en.",
-            "type": "string"
-          },
-          "title": {
-            "description": "The title, at most 120 characters.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.safety.v1.CloseMissingCaseRequest": {
         "description": "The case is over.",
         "properties": {
@@ -50909,35 +50862,6 @@
         },
         "type": "object"
       },
-      "schulkern.safety.v1.ListBroadcastTemplatesRequest": {
-        "description": "Asks for the templates.",
-        "properties": {},
-        "type": "object"
-      },
-      "schulkern.safety.v1.ListBroadcastTemplatesResponse": {
-        "description": "The templates.",
-        "properties": {
-          "defaultLocale": {
-            "description": "The default language, one of them.",
-            "type": "string"
-          },
-          "locales": {
-            "description": "The languages the school offers, in the order of the page.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "templates": {
-            "description": "The templates, by name.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.safety.v1.BroadcastTemplate"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.safety.v1.ListEvacuationsRequest": {
         "description": "Which part of the log.",
         "properties": {
@@ -51392,33 +51316,6 @@
         },
         "type": "object"
       },
-      "schulkern.safety.v1.RemoveBroadcastTemplateRequest": {
-        "description": "Removes a template.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable.",
-            "type": "string"
-          },
-          "templateId": {
-            "description": "The template.",
-            "type": "string"
-          },
-          "version": {
-            "description": "Its version as opened.",
-            "format": "int64",
-            "type": [
-              "string",
-              "integer"
-            ]
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.safety.v1.RemoveBroadcastTemplateResponse": {
-        "description": "The template is gone.",
-        "properties": {},
-        "type": "object"
-      },
       "schulkern.safety.v1.RollCallEntry": {
         "description": "A child of a list.",
         "properties": {
@@ -51796,30 +51693,6 @@
               "string",
               "integer"
             ]
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.safety.v1.SaveBroadcastTemplateRequest": {
-        "description": "Saves a template.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable.",
-            "type": "string"
-          },
-          "template": {
-            "$ref": "#/components/schemas/schulkern.safety.v1.BroadcastTemplate",
-            "description": "The whole template; a language without title and text has none."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.safety.v1.SaveBroadcastTemplateResponse": {
-        "description": "The template as saved.",
-        "properties": {
-          "template": {
-            "$ref": "#/components/schemas/schulkern.safety.v1.BroadcastTemplate",
-            "description": "The template."
           }
         },
         "type": "object"
@@ -108928,252 +108801,6 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates": {
-      "post": {
-        "description": "The templates, by name, with the languages the school offers. PERMISSION_DENIED for everyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences, bus, care and roll call\" of PROFILES §3); a read-only key may call it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
-        "operationId": "BroadcastTemplateService_ListBroadcastTemplates",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {},
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.safety.v1.ListBroadcastTemplatesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.safety.v1.ListBroadcastTemplatesResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The templates, by name, with the languages the school offers.",
-        "tags": [
-          "BroadcastTemplateService"
-        ],
-        "x-schulkern-action": "daily.settings",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "safety",
-        "x-schulkern-profiles-row": "Settings of absences, bus, care and roll call",
-        "x-schulkern-read-only": true,
-        "x-schulkern-reasons": [],
-        "x-schulkern-roles": [
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate": {
-      "post": {
-        "description": "Removes a template. NOT_FOUND \"template\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences, bus, care and roll call\" of PROFILES §3). Only while the feature safety is on; otherwise UNIMPLEMENTED.",
-        "operationId": "BroadcastTemplateService_RemoveBroadcastTemplate",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "templateId": "\u003cid from a List... answer\u003e",
-                "version": "\u003cnumber\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.safety.v1.RemoveBroadcastTemplateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.safety.v1.RemoveBroadcastTemplateResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Removes a template.",
-        "tags": [
-          "BroadcastTemplateService"
-        ],
-        "x-schulkern-action": "daily.settings",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "NOT_FOUND",
-          "ABORTED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "safety",
-        "x-schulkern-profiles-row": "Settings of absences, bus, care and roll call",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "template",
-          "stale"
-        ],
-        "x-schulkern-roles": [
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate": {
-      "post": {
-        "description": "Creates a template (empty id) or saves it. The text in the school's default language is required; another offered language without a text is a warning on the page, its readers get the default language. INVALID_ARGUMENT \"name\", \"name_taken\", \"text:\u003clocale\u003e\" (a title or a text alone, too long, or none in the default language), \"locale\", \"idempotency_key\"; NOT_FOUND \"template\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences, bus, care and roll call\" of PROFILES §3). Only while the feature safety is on; otherwise UNIMPLEMENTED.",
-        "operationId": "BroadcastTemplateService_SaveBroadcastTemplate",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "template": {
-                  "id": "\u003cid from a List... answer\u003e",
-                  "name": "\u003cname\u003e",
-                  "texts": [
-                    {
-                      "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
-                      "title": "\u003ctitle\u003e",
-                      "body": "\u003cbody\u003e"
-                    }
-                  ],
-                  "version": "\u003cnumber\u003e"
-                }
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.safety.v1.SaveBroadcastTemplateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.safety.v1.SaveBroadcastTemplateResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Creates a template (empty id) or saves it.",
-        "tags": [
-          "BroadcastTemplateService"
-        ],
-        "x-schulkern-action": "daily.settings",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "ABORTED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "safety",
-        "x-schulkern-profiles-row": "Settings of absences, bus, care and roll call",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "name",
-          "name_taken",
-          "text:\u003clocale\u003e",
-          "locale",
-          "idempotency_key",
-          "template",
-          "stale"
-        ],
-        "x-schulkern-roles": [
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.safety.v1.MissingCaseService/AddMissingCall": {
       "post": {
         "description": "Stores a call with its result. INVALID_ARGUMENT \"name\", \"note\"; FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
@@ -113389,10 +113016,6 @@
     {
       "description": "The RPCs of schulkern.safety.v1.AttendanceService.",
       "name": "AttendanceService"
-    },
-    {
-      "description": "The RPCs of schulkern.safety.v1.BroadcastTemplateService.",
-      "name": "BroadcastTemplateService"
     },
     {
       "description": "The RPCs of schulkern.bus.v1.BusRouteService.",

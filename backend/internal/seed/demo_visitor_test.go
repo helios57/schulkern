@@ -126,8 +126,6 @@ var visitorSettings = [][2]string{
 	{"safety_settings", `UPDATE safety_settings SET evacuation_tells_office = false, evacuation_parents_wait = true, take_over_minutes = 60`},
 	{"roll_call_settings", `UPDATE roll_call_settings SET window_minutes = 30, tells_info_only = true, late_count = 1`},
 	{"roll_call_rules", `INSERT INTO roll_call_rules (level_id, morning_due) SELECT level_id, '06:00' FROM school_levels LIMIT 1`},
-	{"broadcast_templates", `UPDATE broadcast_templates SET name = 'Von einem Besucher'`},
-	{"broadcast_template_texts", `UPDATE broadcast_template_texts SET title = 'Von einem Besucher'`},
 	{"bus_stops", `WITH r AS (INSERT INTO bus_routes (name) VALUES ('Linie') RETURNING route_id) INSERT INTO bus_stops (route_id, name) SELECT route_id, 'Halt' FROM r`},
 	{"bus_timetables", `INSERT INTO bus_timetables (route_id, direction, valid_period, weekdays, school_time, created_at) SELECT route_id, 'OUT', '[2026-10-05,)', 1, '07:50', '2026-10-05' FROM bus_routes`},
 	{"bus_timetable_stops", `INSERT INTO bus_timetable_stops (timetable_id, stop_id, position, name, stops_at) SELECT timetable_id, stop_id, 0, 'Halt', '07:30' FROM bus_timetables JOIN bus_stops USING (route_id)`},

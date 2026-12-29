@@ -833,7 +833,7 @@ const (
 // together": ✓ teachers, care staff and the office, each with the fields she reads of a child; a template is the office's to keep.
 const ActionChildLists Action = "childlists.use"
 
-// ActionDailySettings is keeping the lines of the bus, the groups of the care and the prepared broadcasts (slice 6C.0): the PROFILES §3
+// ActionDailySettings is keeping the lines of the bus, and the groups of the care (slice 6C.0): the PROFILES §3
 // row "Settings of absences, bus, care and roll call", the school admin alone.
 const ActionDailySettings Action = "daily.settings"
 

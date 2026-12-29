@@ -42,7 +42,6 @@ import type missing from '../../../i18n/de-CH/missing.json';
 import type roll from '../../../i18n/de-CH/roll.json';
 import type alarm from '../../../i18n/de-CH/alarm.json';
 import type attendance from '../../../i18n/de-CH/attendance.json';
-import type safety from '../../../i18n/de-CH/safety.json';
 import type search from '../../../i18n/de-CH/search.json';
 import type settings from '../../../i18n/de-CH/settings.json';
 import type shell from '../../../i18n/de-CH/shell.json';
@@ -91,7 +90,6 @@ interface Dictionaries {
   missing: typeof missing;
   roll: typeof roll;
   attendance: typeof attendance;
-  safety: typeof safety;
   schoolyear: typeof schoolyear;
   search: typeof search;
   settings: typeof settings;

@@ -922,17 +922,14 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.absences.v1.AbsenceService/GetAbsenceWeek":    personReaders,
 	// The master data of the daily features (slice 6C.0): the school admin keeps it, the secretary reads the lines and keeps the rides,
 	// the care reads its groups.
-	"/schulkern.bus.v1.BusRouteService/ListBusRoutes":                       office,
-	"/schulkern.bus.v1.BusRouteService/SaveBusRoute":                        schoolAdmin,
-	"/schulkern.bus.v1.BusRouteService/RemoveBusRoute":                      schoolAdmin,
-	"/schulkern.bus.v1.BusRouteService/ListBusRiders":                       office,
-	"/schulkern.bus.v1.BusRouteService/SetStudentRides":                     office,
-	"/schulkern.care.v1.CareOfferService/ListCareOffers":                    careReaders,
-	"/schulkern.care.v1.CareOfferService/SaveCareOffer":                     schoolAdmin,
-	"/schulkern.care.v1.CareOfferService/RemoveCareOffer":                   schoolAdmin,
-	"/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates":  schoolAdmin,
-	"/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate":   schoolAdmin,
-	"/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate": schoolAdmin,
+	"/schulkern.bus.v1.BusRouteService/ListBusRoutes":     office,
+	"/schulkern.bus.v1.BusRouteService/SaveBusRoute":      schoolAdmin,
+	"/schulkern.bus.v1.BusRouteService/RemoveBusRoute":    schoolAdmin,
+	"/schulkern.bus.v1.BusRouteService/ListBusRiders":     office,
+	"/schulkern.bus.v1.BusRouteService/SetStudentRides":   office,
+	"/schulkern.care.v1.CareOfferService/ListCareOffers":  careReaders,
+	"/schulkern.care.v1.CareOfferService/SaveCareOffer":   schoolAdmin,
+	"/schulkern.care.v1.CareOfferService/RemoveCareOffer": schoolAdmin,
 }
 
 // reportReaders is the row "Epoch and year reports": the family, every teacher and the school admin; the secretary has none.

@@ -17,24 +17,8 @@ import { MissingApi } from './missing.api';
 import { RollApi } from './roll.api';
 import { rollDictionary } from './roll.i18n';
 import { missingDictionary } from './missing.i18n';
-import { safetyDictionary } from './safety.i18n';
-import { TemplatesApi } from './templates.api';
 
 const mayLeave = afterLoading((page: { mayLeave(): Promise<boolean> | boolean } | null) => page?.mayLeave() ?? true);
-
-/** The prepared urgent messages, under /settings/broadcasts (slice 6C.0). */
-export const safetySettingsRoutes: Routes = [
-  {
-    path: '',
-    providers: [TemplatesApi],
-    resolve: {
-      safety: () => inject(I18n).register('safety', safetyDictionary),
-      styles: () => loadStyles(dailyCss),
-    },
-    canDeactivate: [mayLeave],
-    loadComponent: () => import('./templates.page').then((m) => m.BroadcastTemplatesPage),
-  },
-];
 
 const attendanceTexts = () => {
   const i18n = inject(I18n);

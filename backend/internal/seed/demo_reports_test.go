@@ -78,8 +78,8 @@ func visitYearReports(t *testing.T, pool *pgxpool.Pool) (gone func(t *testing.T)
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(context.Background(), `
-		INSERT INTO year_report_prints (requested_by, academic_year_id, state, reports, pdf_sha256, pdf_bytes, created_at, expires_at)
-		SELECT u.user_id, y.academic_year_id, 'READY', 1, repeat('b', 64), 1, '2026-10-05', '2026-10-06' FROM users u, academic_years y WHERE u.first_name = 'Karin' LIMIT 1`); err != nil {
+		INSERT INTO year_report_prints (requested_by, academic_year_id, state, reports, pdf_sha256, created_at, expires_at)
+		SELECT u.user_id, y.academic_year_id, 'READY', 1, repeat('b', 64), '2026-10-05', '2026-10-06' FROM users u, academic_years y WHERE u.first_name = 'Karin' LIMIT 1`); err != nil {
 		t.Fatal(err)
 	}
 	return func(t *testing.T) {

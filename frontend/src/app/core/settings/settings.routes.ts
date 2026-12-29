@@ -75,11 +75,6 @@ export const settingsRoutes: Routes = [
         loadChildren: () => import('../../features/care/care.routes').then((m) => m.careSettingsRoutes),
       },
       {
-        path: 'broadcasts',
-        canMatch: [featureOn('safety')],
-        loadChildren: () => import('../../features/safety/safety.routes').then((m) => m.safetySettingsRoutes),
-      },
-      {
         path: 'missing',
         canMatch: [featureOn('safety')],
         loadChildren: () => import('../../features/safety/safety.routes').then((m) => m.missingSettingsRoutes),

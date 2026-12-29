@@ -267,7 +267,6 @@
     "journeys/UJ-09/assembly-search.safety.spec.ts": 9,
     "journeys/UJ-09/attendance-week.safety.spec.ts": 8,
     "journeys/UJ-09/attendance.all.spec.ts": 19,
-    "journeys/UJ-09/broadcast-templates.safety.spec.ts": 9,
     "journeys/UJ-09/missing-after-drill.safety.spec.ts": 41,
     "journeys/UJ-09/missing-many.safety.spec.ts": 13,
     "journeys/UJ-09/missing-seen-late.safety.spec.ts": 30,

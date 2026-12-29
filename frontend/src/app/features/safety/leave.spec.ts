@@ -1,27 +1,22 @@
-import { Type, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Route, provideRouter } from '@angular/router';
-import { ListBroadcastTemplatesResponse } from '../../../gen/schulkern/safety/v1/templates';
+import { provideRouter } from '@angular/router';
+import { SafetySettings } from '../../../gen/schulkern/safety/v1/missing';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../core/i18n/i18n';
 import { SessionStore } from '../../core/rpc/session.store';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
 import { shellDictionary } from '../../core/shell/shell.i18n';
-import { safetyDictionary } from './safety.i18n';
-import { safetySettingsRoutes } from './safety.routes';
-import { TemplatesApi } from './templates.api';
-import { BroadcastTemplatesPage } from './templates.page';
+import { MissingApi } from './missing.api';
+import { missingDictionary } from './missing.i18n';
+import { MissingSettingsPage } from './missing-settings.page';
+import { missingSettingsRoutes } from './safety.routes';
 
 // Nothing typed is lost without a question: not by another page, a sign-out or a closed window (core/leave).
-describe('the prepared urgent messages', () => {
-  async function asks(
-    route: Route,
-    page: Type<{ mayLeave(): Promise<boolean> | boolean }>,
-    api: object,
-    opener: string,
-    field: string,
-  ) {
-    expect(route.canDeactivate).toHaveLength(1);
+describe('who is told of a missing child', () => {
+  it('asks before a changed setting is lost', async () => {
+    expect(missingSettingsRoutes[0]!.canDeactivate).toHaveLength(1);
+    const settings = () => Promise.resolve(SafetySettings.fromPartial({ parentsWait: true, takeOverMinutes: 5 }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -35,15 +30,15 @@ describe('the prepared urgent messages', () => {
             me: signal({ today: { year: 2027, month: 1, day: 11 } }),
           },
         },
-        { provide: TemplatesApi, useValue: { changes: signal(0), ...api } },
+        { provide: MissingApi, useValue: { changes: signal(0), settings } },
       ],
     });
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('settings', settingsDictionary);
     await i18n.register('shell', shellDictionary);
-    await i18n.register('safety', safetyDictionary);
-    const fixture = TestBed.createComponent(page);
+    await i18n.register('missing', missingDictionary);
+    const fixture = TestBed.createComponent(MissingSettingsPage);
     fixture.autoDetectChanges();
     const el: HTMLElement = fixture.nativeElement;
     const at = (id: string) => el.querySelector<HTMLInputElement>(`[data-e2e="${id}"]`);
@@ -51,12 +46,10 @@ describe('the prepared urgent messages', () => {
       for (let i = 0; i < 4; i++) await fixture.whenStable();
     };
     await settle();
-    at(opener)!.click();
-    await settle();
     // An open form without a change holds nobody.
     expect(fixture.componentInstance.mayLeave()).toBe(true);
-    at(field)!.value = 'Neu';
-    at(field)!.dispatchEvent(new Event('input'));
+    at('missing.settings.minutes')!.value = '12';
+    at('missing.settings.minutes')!.dispatchEvent(new Event('input'));
     await settle();
     for (const [answer, leaves] of [
       ['stay', false],
@@ -67,19 +60,8 @@ describe('the prepared urgent messages', () => {
       at(`shell.leave.${answer}`)!.click();
       expect(await left).toBe(leaves);
       await settle();
-      expect(at(field) === null).toBe(leaves);
+      // What was typed stays, or is given up.
+      expect(at('missing.settings.minutes') === null).toBe(leaves);
     }
-  }
-
-  it('asks before a typed text is lost', async () => {
-    const list = () =>
-      Promise.resolve(ListBroadcastTemplatesResponse.fromPartial({ locales: ['de-CH'], defaultLocale: 'de-CH' }));
-    await asks(
-      safetySettingsRoutes[0]!,
-      BroadcastTemplatesPage,
-      { list },
-      'safety.template.add',
-      'safety.template.name',
-    );
   });
 });

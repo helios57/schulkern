@@ -2,7 +2,7 @@ package seed
 
 // The daily life of the public demo (features absences, bus, care and safety, who is there, and the pickup restriction; REQ-TECH-QA-012, REQ-CUST-OPS-001, -006, -010,
 // REQ-CUST-SAFE-012): a few invented examples for each page, written with the commands of the features. The tables exist whether a feature is on or
-// not, and with it off nobody sees them. In the summer, without a school day ahead, there are the lines, the groups and the messages alone.
+// not, and with it off nobody sees them. In the summer, without a school day ahead, there are the lines and the groups alone.
 
 import (
 	"context"
@@ -36,7 +36,6 @@ import (
 	absencesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 	busv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/bus/v1"
 	carev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/care/v1"
-	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 )
 
 const (
@@ -80,7 +79,7 @@ func WriteDemoDaily(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys, now 
 		for _, x := range []struct {
 			what  string
 			write func() error
-		}{{"the messages", d.messages}, {"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}, {"who is there", d.onsite}, {"the assembly point", d.alarm}, {"the conferences", d.conferences}, {"the notes", d.conferenceNotes}, {"the check-in", d.checkIn}, {"the special week", d.special}, {"the day sheet of the team", d.teamDay}} {
+		}{{"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}, {"who is there", d.onsite}, {"the assembly point", d.alarm}, {"the conferences", d.conferences}, {"the notes", d.conferenceNotes}, {"the check-in", d.checkIn}, {"the special week", d.special}, {"the day sheet of the team", d.teamDay}} {
 			if err := x.write(); err != nil {
 				return fmt.Errorf("%s: %w", x.what, err)
 			}
@@ -94,36 +93,6 @@ func (d *daily) as(p Person) context.Context {
 }
 
 func (d *daily) key() string { return uuid.New().String() }
-
-// demoMessages are the prepared messages besides the one of a new school.
-var demoMessages = []struct {
-	name  string
-	texts [][3]string
-}{{"Unwetter", [][3]string{
-	{"de-CH", "Unwetter: Die Kinder bleiben im Schulhaus", "Wegen des Unwetters bleiben alle Kinder im Schulhaus, bis es vorbei ist. Bitte holt sie erst ab, wenn wir uns wieder melden."},
-	{"fr-CH", "Intempéries : les enfants restent à l'école", "En raison des intempéries, tous les enfants restent à l'école jusqu'à la fin. Merci de venir les chercher seulement après notre prochain message."},
-	{"it-CH", "Maltempo: i bambini restano a scuola", "A causa del maltempo tutti i bambini restano a scuola finché non è passato. Venite a prenderli solo dopo il nostro prossimo messaggio."},
-	{"en", "Severe weather: the children stay at school", "Because of the severe weather all children stay at school until it is over. Please pick them up only after our next message."},
-}}, {"Schulbus fällt aus", [][3]string{
-	{"de-CH", "Der Schulbus fährt heute nicht", "Der Schulbus fällt heute aus. Bitte bringt und holt die Kinder selbst. Morgen fährt er wieder."},
-	{"fr-CH", "Le bus scolaire ne circule pas aujourd'hui", "Le bus scolaire est supprimé aujourd'hui. Merci d'amener et de venir chercher les enfants. Il circule de nouveau demain."},
-	{"it-CH", "Oggi lo scuolabus non circola", "Lo scuolabus oggi è soppresso. Portate e venite a prendere voi i bambini. Domani circola di nuovo."},
-	{"en", "The school bus does not run today", "The school bus is cancelled today. Please bring and collect the children yourselves. It runs again tomorrow."},
-}}}
-
-func (d *daily) messages() error {
-	svc := safety.NewTemplates(d.run(safety.Name))
-	for _, m := range demoMessages {
-		t := &safetyv1.BroadcastTemplate{Name: m.name}
-		for _, x := range m.texts {
-			t.Texts = append(t.Texts, &safetyv1.BroadcastText{Locale: x[0], Title: x[1], Body: x[2]})
-		}
-		if _, err := svc.SaveBroadcastTemplate(d.as(Karin), &safetyv1.SaveBroadcastTemplateRequest{IdempotencyKey: d.key(), Template: t}); err != nil {
-			return err
-		}
-	}
-	return nil
-}
 
 func (d *daily) care() error {
 	svc := care.NewService(d.run(care.Name))

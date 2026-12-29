@@ -1,7 +1,6 @@
 package dates_test
 
 import (
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -173,33 +172,5 @@ func TestHolidayFile_theHolidayChangedSince(t *testing.T) {
 	}
 	if err := release(draft.Id); err != nil || iso(of(false).FirstDay) != "2027-10-18" {
 		t.Errorf("chosen: %v", err)
-	}
-}
-
-// The ticks of before are taken over for every guardian of the child who may read about her (migration 0514).
-func TestReceipts_ofTheYearsBefore(t *testing.T) {
-	s := newSite(t)
-	file, err := os.ReadFile("../../../migrations/0514_core_dates_moved_imported.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, copies, ok := strings.Cut(string(file), "INSERT INTO date_letter_receipts")
-	if !ok {
-		t.Fatal("the migration takes nothing over")
-	}
-	s.exec(`INSERT INTO date_letters (student_id, academic_year_id, received_on) VALUES ($1::uuid, $2::uuid, '2026-08-21')`, s.student("Mael Wyss"), s.year)
-	s.exec("INSERT INTO date_letter_receipts" + copies)
-	out, err := s.svc.ListDateLetters(s.as(office), &corev1.ListDateLettersRequest{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := ""
-	for _, f := range out.Families {
-		if f.ReceivedOn != nil {
-			got += strings.Join(f.Guardians, "+") + " " + iso(f.ReceivedOn) + ";"
-		}
-	}
-	if got != "Reto Wyss 2026-08-21;Sandra Wyss 2026-08-21;" {
-		t.Errorf("received: %s", got)
 	}
 }

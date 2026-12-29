@@ -116,8 +116,8 @@ func (s *Reports) RemindYearReportField(ctx context.Context, req *learningv1.Rem
 		}
 		r := reminderOf(v.child, k)
 		tag, err := tx.Exec(ctx, `
-			INSERT INTO year_report_reminders (student_id, academic_year_id, field_id, item_id, part, reminded_on, reminded_by)
-			VALUES (NULLIF($1, '')::uuid, $2::uuid, $3::uuid, NULLIF($4, '')::uuid, $5, $6::date, $7::uuid) ON CONFLICT DO NOTHING`, r.student, v.year.id, r.field, r.item, r.part, iso(today), p.UserID)
+			INSERT INTO year_report_reminders (student_id, academic_year_id, field_id, item_id, part, reminded_on)
+			VALUES (NULLIF($1, '')::uuid, $2::uuid, $3::uuid, NULLIF($4, '')::uuid, $5, $6::date) ON CONFLICT DO NOTHING`, r.student, v.year.id, r.field, r.item, r.part, iso(today))
 		if err != nil {
 			return err
 		}

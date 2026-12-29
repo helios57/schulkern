@@ -917,12 +917,6 @@
 - /api/v1/schulkern.safety.v1.AttendanceService/StartEvacuation  [browser only]: Starts an alarm at a site and tells everybody concerned, or joins the one that runs there, as long as somebody has started or ticked in the last 30 minutes.
 - /api/v1/schulkern.safety.v1.AttendanceService/TurnIntoEmergency  [browser only]: *Es ist ein Ernstfall*: the drill becomes an emergency and the ticks stay.
 
-### BroadcastTemplateService
-
-- /api/v1/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates  [read only; roles SCHOOL_ADMIN]: The templates, by name, with the languages the school offers.
-- /api/v1/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate  [roles SCHOOL_ADMIN]: Removes a template.
-- /api/v1/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate  [roles SCHOOL_ADMIN]: Creates a template (empty id) or saves it.
-
 ### MissingCaseService
 
 - /api/v1/schulkern.safety.v1.MissingCaseService/AddMissingCall  [browser only]: Stores a call with its result.

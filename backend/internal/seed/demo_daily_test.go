@@ -54,8 +54,8 @@ func TestWriteDemoDaily(t *testing.T) {
 				}
 				return out
 			}
-			if a, b, m := n(`SELECT count(*) FROM bus_routes`), n(`SELECT count(*) FROM care_offers`), n(`SELECT count(*) FROM broadcast_templates`); a != 2 || b < 3 || m != 3 {
-				t.Errorf("%d lines, %d groups, %d messages", a, b, m)
+			if a, b := n(`SELECT count(*) FROM bus_routes`), n(`SELECT count(*) FROM care_offers`); a != 2 || b < 3 {
+				t.Errorf("%d lines, %d groups", a, b)
 			}
 			riders, absent := n(`SELECT count(*) FROM bus_riders`), n(`SELECT count(*) FROM absences`)
 			asked, named := n(`SELECT count(DISTINCT kind) FROM override_requests WHERE kind LIKE 'absences.%'`), n(`SELECT count(*) FROM pickup_restrictions`)

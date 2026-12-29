@@ -588,7 +588,6 @@
   "audit.settings.day_parts": "Teile des Tages",
   "audit.settings.bus_route": "Linie des Schulbusses",
   "audit.settings.care_offer": "Gruppe des Horts",
-  "audit.settings.broadcast_template": "Vorlage für Rundmeldungen",
   "audit.settings.missing_child": "Ein Kind fehlt nach einem Alarm",
   "audit.settings.new_guardian_flags": "Rechte neuer Bezugspersonen",
   "audit.settings.time_windows": "Zeitfenster",
