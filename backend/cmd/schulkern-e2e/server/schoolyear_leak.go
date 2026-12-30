@@ -286,7 +286,7 @@ func (l *leakTest) people() (staff, others map[string]reader) {
 		}
 	}
 	others["student"] = l.reader(osStudent(l.t))
-	if len(staff) < 2 || len(others) < 6 {
+	if len(staff) < 2 || len(others) < 5 {
 		l.t.Fatalf("%d staff, %d others", len(staff), len(others))
 	}
 	return staff, others

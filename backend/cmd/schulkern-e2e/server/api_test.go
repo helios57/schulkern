@@ -292,7 +292,7 @@ func TestAPI_everyRPCTimesEveryPersonaAsOverTheSocket(t *testing.T) {
 		}
 	}
 	// The matrix holds both answers for every persona together; an empty run proves nothing.
-	if len(people) != 9 || denied < 500 || allowed < 300 {
+	if len(people) != 8 || denied < 500 || allowed < 300 {
 		t.Fatalf("%d personas, %d denied, %d allowed calls", len(people), denied, allowed)
 	}
 }

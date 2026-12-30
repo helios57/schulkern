@@ -124,7 +124,7 @@
 
 ### `UJ-11.S60` — The School's Own Names for the Roles
 1. **Action:** `UP-09` opens *Einstellungen* › *Rollen*, writes *Hort-Team* beside *Betreuung* and saves; then she opens the page of a person of the care staff, and Claudia Schmid (`UP-07`), who uses French, opens her account menu (screens: `SettingsSchool`, `PersonDetail`).
-2. **Expected:** The card lists the eight roles of the staff with the built-in name and, where there is one, the school's. After saving *Hort-Team* stands on the person's page, in the audit trail and in Claudia's menu, in French too, live. *Lehrperson* as the name of another role is refused beside its field, and so is a name of more than 40 characters. One audit row (before, after); nobody is told. An empty field brings *Betreuung* back. No right changes *(Go)*.
+2. **Expected:** The card lists the seven roles of the staff with the built-in name and, where there is one, the school's. After saving *Hort-Team* stands on the person's page, in the audit trail and in Claudia's menu, in French too, live. *Lehrperson* as the name of another role is refused beside its field, and so is a name of more than 40 characters. One audit row (before, after); nobody is told. An empty field brings *Betreuung* back. No right changes *(Go)*.
 
 ### `UJ-11.S61` — A Second Role from One Day until Another
 1. **Action:** On Monday `2027-01-11` `UP-12` (second factor within 10 minutes) opens Petra Lang's page, clicks *Rollen bearbeiten*, ticks *Betreuung* with *ab* `01.02.2027` and *bis* `31.03.2027`, writes a last day for *Lehrperson* too, takes it out again and saves. The clock moves to `2027-02-01`, then to `2027-04-01` (screens: `PersonDetail`, `Notifications`).

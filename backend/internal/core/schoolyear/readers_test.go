@@ -45,7 +45,6 @@ var allowed = map[string]struct {
 	"internal/domain/learning/yearreport/report.go":    {1, "the year of the class of an enrolment"},
 	"internal/domain/learning/yearreport/template.go":  {3, "a year by its ID, one in preparation for the office alone, or the last released one; the name of a template's year"},
 	"internal/domain/learning/yearreport/templates.go": {1, "the names of the templates' years, for the school admin"},
-	"internal/domain/meals/year.go":                    {1, "how far the days of a year can move: to the next one, whether it is released or not"},
 	"internal/seed/demo_dates.go":                      {1, "the year of now, by its name"},
 	"internal/seed/demo_onsite.go":                     {1, "the classes of the year that has begun"},
 	"internal/seed/demo_reports.go":                    {2, "the first year, and the one it writes before it"},

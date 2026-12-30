@@ -68,7 +68,7 @@ test.describe('UJ-11 the roles of the staff', () => {
     await useSession(page, 'karin');
     await openEntry(page, 'settings');
     const card = page.getByTestId('settings.roles');
-    await expect(card.getByRole('listitem')).toHaveCount(8);
+    await expect(card.getByRole('listitem')).toHaveCount(7);
     await card.getByTestId('settings.roles.edit').click();
     await card.getByTestId('settings.roles.name.CARE_STAFF').fill('Lehrperson');
     await card.getByTestId('settings.roles.save').click();
