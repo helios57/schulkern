@@ -84,7 +84,7 @@ test.describe('UJ-10 custody', () => {
     expect(await textOf(page)).not.toContain('Gerichtsentscheid');
     await shot('UJ-10.S3', 'Notifications');
 
-    // What he sends all the same is refused.
+    // What he sends all the same is refused, because he has no custody any more.
     const admin = await rawRpc(karin.request, server.url);
     const mael = await childId(admin, MAEL.name).finally(() => admin.close());
     const schedule = { studentId: mael, halfDays: '1111111111', effectiveFrom: day(2027, 1, 18), reason: 'x' };
@@ -92,7 +92,7 @@ test.describe('UJ-10 custody', () => {
       await refusal(
         call(page, server, ScheduleServiceDefinition, 'requestScheduleChange', { idempotencyKey: key(), ...schedule }),
       ),
-    ).toBe(`${GrpcStatus.PERMISSION_DENIED}:student`);
+    ).toBe(`${GrpcStatus.PERMISSION_DENIED}:custody`);
     // Sandra is not told; her timetable is as it was. A notice about Mael reaches her and not him.
     await expect(sandra.getByTestId('shell.bell.count')).toHaveCount(0);
     const { teachers } = await call(karin, server, MasterDataServiceDefinition, 'listClasses', {});
