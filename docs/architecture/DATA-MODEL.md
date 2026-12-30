@@ -355,7 +355,7 @@ Each row becomes one `invoice_lines` item of kind `OPENING`; a row whose debtor,
 | `VISIT` | `visits`, `visit_told` | The end of the day of the visit | Delete |
 | `HEALTH` | Health profiles, support plans | Consent revoked, or exit + 1 year | Delete |
 | `LOGINS` | `student_logins`, `student_login_values` | 30 days after the child left (core `attending.At`): after her last day within the year, else after the day on which the next school year is settled without her | Delete, with an entry of the log |
-| `WEEK_PLANS` | `week_plans` with `week_plan_areas`, `week_plan_tasks`, `week_plan_steps`, `week_plan_cells`, `week_plan_reflections`, and the `week_plan_pictures` that only they have | `week_plan_settings.keep_years` after the child left, by default one year (core `attending.At`; head of the partner school, 2026-12-25) | Delete; the file of a picture goes 7 days later |
+| `WEEK_PLANS` | `week_plans` with `week_plan_areas`, `week_plan_tasks`, `week_plan_steps`, `week_plan_cells`, `week_plan_reflections`, and the `week_plan_pictures` that only they have | `week_plan_settings.keep_years` after the child left, by default one year (core `attending.At`; head, 2026-12-25) | Delete; the file of a picture goes 7 days later |
 | `ACADEMIC` | Confirmed plans, enrolments, module completions, learning and year reports, certificates | 10 years after exit (cantonal guidance) | Delete |
 | `FINANCIAL` | Invoices, credit notes, camt files, exports | 10 years after fiscal year end (GeBüV) | Blocked, then deleted |
 | `AUDIT_HEALTH` | `audit.entries` | 2 years (≥ 1 year) | `audit.prune` deletes the oldest every night, only from a chain the check of that night found whole; a checkpoint row keeps the rest verifiable, and the deletion is an entry |
@@ -365,7 +365,7 @@ Each row becomes one `invoice_lines` item of kind `OPENING`; a row whose debtor,
 
 A notice that names several students in its payload (`epochs.grid_unlocks` to a coach and `epochs.staff_enrolments` to a teacher: their names in `Params.Before`) is an `OPERATIONAL` row like every notice. The DSAR and erasure hooks of `epochs` (phase 10) find these rows by `kind` and the names, and rewrite them without the name of an erased or exported student; until they exist, the retention above deletes them.
 
-**Legal check of the periods** (SGF 411.0.11, *Reglement zum Gesetz über die obligatorische Schule*, version of 2023-01-01, read 2026-12-22): for schools of the canton Art. 108 keeps personal and school-career data 50 years and destroys everything else when the student leaves. That chapter addresses the *Schuldirektion*; the articles on private schools (139–143) do not refer to it. The DSG applies to the school, and the periods stay settings with the defaults above, also the 10 years of `ACADEMIC` (owner, 2026-12-28, [#545](https://github.com/helios57/schulkern/issues/545)).
+**Legal check of the periods** (SGF 411.0.11, *Reglement zum Gesetz über die obligatorische Schule*, version of 2023-01-01, read 2026-12-22): for schools of the canton Art. 108 keeps personal and school-career data 50 years and destroys everything else when the student leaves. That chapter addresses the *Schuldirektion*; the articles on private schools (139–143) do not refer to it. The DSG applies to the school, and the periods stay settings with the defaults above, also the 10 years of `ACADEMIC` (owner, 2026-12-28, #545).
 
 ## 6. QR-Bill & Bank Data (`finance`)
 
